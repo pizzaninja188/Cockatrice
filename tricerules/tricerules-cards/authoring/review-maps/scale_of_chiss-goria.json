@@ -1,0 +1,69 @@
+{
+  "format_version": 1,
+  "oracle_id": "1ab0a315-0d0d-4247-9bb9-107b35b353d6",
+  "spans": [
+    {
+      "face_id": "scale_of_chiss_goria",
+      "start_line": 1,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords/0",
+        "/faces/0/cost_modifiers/0"
+      ]
+    },
+    {
+      "face_id": "scale_of_chiss_goria",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flash",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "SpellCostModifier::BattlefieldCountGenericReduction",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "PermanentTypeFilter::Artifact",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Chosen",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/PumpTarget/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q92_batch_a::q92_tap_target_pump_canary_hardest_affinity_and_off_axis_pump",
+      "covers": "canary actual scale_of_chiss-goria tap cost and chosen-creature pump"
+    },
+    {
+      "test": "scenario q92_batch_a::q92_tap_target_pump_cards_need_an_untapped_source",
+      "covers": "actual scale_of_chiss-goria is exercised by the shared q92 tap-target scenario"
+    },
+    {
+      "test": "mechanic_registry::q92_batch_a::q92_tap_target_pump_maps_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of scale_of_chiss-goria"
+    },
+    {
+      "test": "mechanic_registry::q92_batch_a::q92_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for scale_of_chiss-goria"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

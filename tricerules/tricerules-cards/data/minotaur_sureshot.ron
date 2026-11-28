@@ -1,0 +1,23 @@
+// Oracle cbb6c481-bcf1-459d-a6fb-bb46cc521368; source/rulings checked 2026-11-28 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 602.1/602.2 (activation and printed cost), 611.2a and 613.4c (the pump lasts until end of turn), 514.2
+// (cleanup expiry) and 702.17 (reach). No card-specific ruling.
+// Copy of Bellows Lizard's activated self-pump; the pump is +1/+0, not the symmetric +1/+1.
+(
+  id: "minotaur_sureshot",
+  name: "Minotaur Sureshot",
+  face_id: "minotaur_sureshot",
+  mana_cost: "{2}{R}",
+  types: ["Creature", "Minotaur", "Archer"],
+  power: 2,
+  toughness: 3,
+  keywords: [Reach],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{1}{R}")],
+      effect: [PumpTarget(power: 1, toughness: 0, subject: Source)],
+    ),
+  ],
+)

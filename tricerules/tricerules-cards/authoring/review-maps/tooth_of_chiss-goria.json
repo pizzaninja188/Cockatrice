@@ -1,0 +1,65 @@
+{
+  "format_version": 1,
+  "oracle_id": "e5e7e7e4-a774-4d68-8767-8ba2bae38250",
+  "spans": [
+    {
+      "face_id": "tooth_of_chiss_goria",
+      "start_line": 1,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords/0",
+        "/faces/0/cost_modifiers/0"
+      ]
+    },
+    {
+      "face_id": "tooth_of_chiss_goria",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flash",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "SpellCostModifier::BattlefieldCountGenericReduction",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "PermanentTypeFilter::Artifact",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Chosen",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/PumpTarget/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q92_batch_a::q92_tap_target_pump_cards_need_an_untapped_source",
+      "covers": "actual tooth_of_chiss-goria is exercised by the shared q92 tap-target scenario"
+    },
+    {
+      "test": "mechanic_registry::q92_batch_a::q92_tap_target_pump_maps_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of tooth_of_chiss-goria"
+    },
+    {
+      "test": "mechanic_registry::q92_batch_a::q92_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for tooth_of_chiss-goria"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

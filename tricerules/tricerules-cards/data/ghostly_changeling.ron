@@ -1,0 +1,28 @@
+// Oracle 4e779540-e667-457e-9071-4cbbd777d9a9; source/rulings checked 2026-11-28 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 602.1/602.2 (activation and printed cost), 611.2a and 613.4c (the pump lasts until end of turn), 514.2
+// (cleanup expiry) and 702.73a (Changeling is a characteristic-defining ability).
+// No card-specific ruling. Copy of Skeletal Changeling's Changeling CDA plus Bellows Lizard's
+// generic-plus-colored activated self-pump.
+(
+  id: "ghostly_changeling",
+  name: "Ghostly Changeling",
+  face_id: "ghostly_changeling",
+  mana_cost: "{2}{B}",
+  types: ["Creature", "Shapeshifter"],
+  power: 2,
+  toughness: 2,
+  characteristic_defining_abilities: [(
+    ability_id: "characteristic_01",
+    presentation: OracleLines([1]),
+    definition: Changeling,
+  )],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{1}{B}")],
+      effect: [PumpTarget(power: 1, toughness: 1, subject: Source)],
+    ),
+  ],
+)

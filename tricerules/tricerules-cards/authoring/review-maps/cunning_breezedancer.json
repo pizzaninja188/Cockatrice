@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "ba997e44-fc80-4463-ad3f-6497be26df0f",
+  "spans": [
+    {
+      "face_id": "cunning_breezedancer",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "cunning_breezedancer",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverPlayerCastsSpell",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellCastFilter.card_type",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger/WheneverPlayerCastsSpell/filter/card_type"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/PumpTarget/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q92_batch_a::q92_noncreature_prowess_canary_hardest_two_colors",
+      "covers": "canary actual cunning_breezedancer noncreature-cast trigger and pump"
+    },
+    {
+      "test": "scenario q92_batch_a::q92_noncreature_prowess_cards_ignore_creature_spells",
+      "covers": "actual cunning_breezedancer is exercised by the shared q92 noncreature-prowess scenario"
+    },
+    {
+      "test": "mechanic_registry::q92_batch_a::q92_noncreature_prowess_maps_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of cunning_breezedancer"
+    },
+    {
+      "test": "mechanic_registry::q92_batch_a::q92_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for cunning_breezedancer"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
