@@ -148,3 +148,6 @@ queue-v94 test instances are observed passing with zero failures in
 
 This is batch queue-v94 batch A, covering 01-unblockable-creatures, 02-must-attack-creatures and
 03-uncounterable-creatures (11 cards).
+
+Delivered as commit `c025c8d66` and pushed to `origin/card-campaign`; the remote SHA was verified by
+`git fetch` and `git rev-parse` as `c025c8d66cf723f9dfca402fe27e25d0d900c2fa`.
