@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "f1929f1f-6aa3-4308-bbff-cab03883ac68",
+  "spans": [
+    {
+      "face_id": "venomous_changeling",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/characteristic_defining_abilities/0"
+      ]
+    },
+    {
+      "face_id": "venomous_changeling",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CharacteristicDefiningAbility::Changeling",
+      "typed_path": "/faces/0/characteristic_defining_abilities/0/definition"
+    },
+    {
+      "symbol": "Keyword::Deathtouch",
+      "typed_path": "/faces/0/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q96_batch_a::q96_changeling_cards_are_every_creature_type_and_keep_their_one_keyword",
+      "covers": "actual venomous_changeling is every creature type, prints exactly Deathtouch, and does not gain noncreature types"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_changeling_cards_are_illegal_targets_for_a_non_elf_removal_spell",
+      "covers": "actual venomous_changeling is an Elf for target legality: Eyeblight's Ending cannot target it while resolving against a Bear"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_changeling_cards_leave_opponents_untouched",
+      "covers": "actual venomous_changeling leaves opponent zones and life totals untouched"
+    },
+    {
+      "test": "mechanic_registry::q96_batch_a::q96_changeling_cards_map_the_cda_and_their_one_keyword",
+      "covers": "reviewed identity, the Changeling CDA and the single printed keyword of venomous_changeling"
+    },
+    {
+      "test": "mechanic_registry::q96_batch_a::q96_changeling_cards_present_the_changeling_line_exactly_once",
+      "covers": "the Changeling Oracle line of venomous_changeling is presented exactly once"
+    },
+    {
+      "test": "mechanic_registry::q96_batch_a::q96_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for venomous_changeling"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,22 @@
+// Oracle f308a1de-94a6-4f9f-8f46-6f2018959b40; source/rulings checked 2026-11-29 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.41a (affinity for Equipment), CR 601.2f (total-cost determination), CR 202.3
+// (mana value unchanged) and CR 702.19 (trample). The counting predicate is an artifact *subtype*,
+// so a plain artifact creature (Myr Enforcer) and a nonartifact creature (Grizzly Bears) must not
+// count; the shared scenario and `q96_affinity_equipment_counter_*` both prove it. No pinned ruling.
+(
+  id: "oxidda_finisher",
+  name: "Oxidda Finisher",
+  face_id: "oxidda_finisher",
+  mana_cost: "{5}{R}{R}",
+  types: ["Creature", "Ogre", "Rebel"],
+  power: 7,
+  toughness: 5,
+  keywords: [Trample],
+  cost_modifiers: [
+    BattlefieldCountGenericReduction(
+      amount_per_match: 1,
+      filter: (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Equipment"])),
+    ),
+  ],
+)

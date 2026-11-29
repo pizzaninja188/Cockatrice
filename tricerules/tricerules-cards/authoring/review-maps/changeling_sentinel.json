@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "2977aae2-225d-4f3f-8bf7-535f542a7391",
+  "spans": [
+    {
+      "face_id": "changeling_sentinel",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/characteristic_defining_abilities/0"
+      ]
+    },
+    {
+      "face_id": "changeling_sentinel",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CharacteristicDefiningAbility::Changeling",
+      "typed_path": "/faces/0/characteristic_defining_abilities/0/definition"
+    },
+    {
+      "symbol": "Keyword::Vigilance",
+      "typed_path": "/faces/0/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q96_batch_a::q96_changeling_cards_are_every_creature_type_and_keep_their_one_keyword",
+      "covers": "actual changeling_sentinel is every creature type, prints exactly Vigilance, and does not gain noncreature types"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_changeling_cards_are_illegal_targets_for_a_non_elf_removal_spell",
+      "covers": "actual changeling_sentinel is an Elf for target legality: Eyeblight's Ending cannot target it while resolving against a Bear"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_changeling_cards_leave_opponents_untouched",
+      "covers": "actual changeling_sentinel leaves opponent zones and life totals untouched"
+    },
+    {
+      "test": "mechanic_registry::q96_batch_a::q96_changeling_cards_map_the_cda_and_their_one_keyword",
+      "covers": "reviewed identity, the Changeling CDA and the single printed keyword of changeling_sentinel"
+    },
+    {
+      "test": "mechanic_registry::q96_batch_a::q96_changeling_cards_present_the_changeling_line_exactly_once",
+      "covers": "the Changeling Oracle line of changeling_sentinel is presented exactly once"
+    },
+    {
+      "test": "mechanic_registry::q96_batch_a::q96_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for changeling_sentinel"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

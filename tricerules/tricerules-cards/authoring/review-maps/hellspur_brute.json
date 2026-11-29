@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "81e5c62c-5aed-41e2-8bd1-610022e880bd",
+  "spans": [
+    {
+      "face_id": "hellspur_brute",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cost_modifiers/0"
+      ]
+    },
+    {
+      "face_id": "hellspur_brute",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellCostModifier::BattlefieldCountGenericReduction",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "Keyword::Trample",
+      "typed_path": "/faces/0/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q96_batch_a::q96_affinity_cards_count_only_their_own_class_you_control",
+      "covers": "actual hellspur_brute reduces only for its own counting class that its controller controls"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_affinity_cards_ignore_opponents_permanents",
+      "covers": "actual hellspur_brute never counts an opponent's permanents"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_affinity_cards_floor_at_zero_and_keep_every_colored_pip",
+      "covers": "actual hellspur_brute floors the reducible generic at zero and keeps every colored pip"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_affinity_cards_leave_opponent_hidden_zones_and_life_untouched",
+      "covers": "actual hellspur_brute leaves opponent zones, hand, library and life totals untouched"
+    },
+    {
+      "test": "mechanic_registry::q96_batch_a::q96_affinity_cards_map_definitions_and_their_one_cost_modifier",
+      "covers": "reviewed identity, printed keywords and the single counted generic reduction of hellspur_brute"
+    },
+    {
+      "test": "mechanic_registry::q96_batch_a::q96_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for hellspur_brute"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_affinity_outlaw_counter_counts_each_outlaw_once_and_never_a_non_outlaw",
+      "covers": "actual hellspur_brute counts each outlaw once, counts a five-subtype changeling once, and never counts a non-outlaw"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

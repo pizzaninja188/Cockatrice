@@ -1,0 +1,22 @@
+// Oracle 384611fb-aca2-4e2d-9125-44ea034de08b; source/rulings checked 2026-11-29 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.73a (changeling characteristic-defining ability), CR 205.3m and CR 702.19 (trample).
+// Byte-for-byte the Gangly Stompling shape: Changeling CDA plus one printed keyword. No pinned
+// ruling.
+(
+  id: "game-trail_changeling",
+  name: "Game-Trail Changeling",
+  face_id: "game_trail_changeling",
+  mana_cost: "{3}{G}{G}",
+  types: ["Creature", "Shapeshifter"],
+  power: 4,
+  toughness: 4,
+  characteristic_defining_abilities: [
+    (
+      ability_id: "characteristic_01",
+      presentation: OracleLines([1]),
+      definition: Changeling,
+    ),
+  ],
+  keywords: [Trample],
+)

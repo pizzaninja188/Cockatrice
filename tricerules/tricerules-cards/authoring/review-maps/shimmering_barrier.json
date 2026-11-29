@@ -1,0 +1,80 @@
+{
+  "format_version": 1,
+  "oracle_id": "94674840-c73c-4659-80b9-11140d1deaa3",
+  "spans": [
+    {
+      "face_id": "shimmering_barrier",
+      "start_line": 1,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "shimmering_barrier",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Defender",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::FirstStrike",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilitySourceZone::Hand",
+      "typed_path": "/faces/0/activated_abilities/0/source_zone"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::DiscardSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q96_batch_a::q96_cycling_cards_cycle_for_their_printed_cost_and_draw_one",
+      "covers": "actual shimmering_barrier cycles for its printed cost, discards itself, draws exactly one, and never becomes a spell"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_cycling_cards_reject_cycling_outside_the_hand",
+      "covers": "actual shimmering_barrier has no activatable cycling ability on the battlefield"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_cycling_cards_carry_their_printed_keywords_and_body",
+      "covers": "actual shimmering_barrier enters with its printed body and keywords"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_cycling_cards_leave_opponents_untouched",
+      "covers": "actual shimmering_barrier leaves opponent zones and life totals untouched"
+    },
+    {
+      "test": "mechanic_registry::q96_batch_a::q96_cycling_cards_map_the_hand_zone_ability_and_their_keywords",
+      "covers": "reviewed identity, hand-zone cycling ability and printed keywords of shimmering_barrier"
+    },
+    {
+      "test": "mechanic_registry::q96_batch_a::q96_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for shimmering_barrier"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_cycling_canary_hardest_shimmering_barrier_keeps_defender_and_first_strike",
+      "covers": "canary hardest shimmering_barrier is a 1/3 defender with first strike that cannot be declared as an attacker"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

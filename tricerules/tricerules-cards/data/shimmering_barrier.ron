@@ -1,0 +1,26 @@
+// Oracle 94674840-c73c-4659-80b9-11140d1deaa3; source/rulings checked 2026-11-29 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.3 (defender: this creature can't attack), 702.7 (first strike), 702.29a-b (cycling is a
+// hand-zone activated ability paid with {2} and discarding this card, then drawing one card).
+// Three Oracle lines, three typed entries: two printed keywords and one hand-zone activation.
+// The pinned 2008-10-01 cycling ruling is exercised by the shared assertion that the stack
+// item carries ability text and the card id, i.e. it is an activated ability and not a spell.
+(
+  id: "shimmering_barrier",
+  name: "Shimmering Barrier",
+  face_id: "shimmering_barrier",
+  mana_cost: "{1}{W}",
+  types: ["Creature", "Wall"],
+  power: 1,
+  toughness: 3,
+  keywords: [Defender, FirstStrike],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([3]),
+      source_zone: Hand,
+      costs: [Mana("{2}"), DiscardSelf],
+      effect: [Draw(count: 1)],
+    ),
+  ],
+)

@@ -1,0 +1,28 @@
+// Oracle a585186c-d7c2-4f8b-acdc-c5f9ab950398; source/rulings checked 2026-11-29 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.17 (reach), 702.29a-b (cycling is a hand-zone activated ability paid with {2} and
+// discarding this card, then drawing one card). Two independent typed entries: one printed keyword
+// and one hand-zone activation. Copy of the reviewed Ridge Rannet / Primoc Escapee cycling shape.
+// The pinned 2008-10-01 ruling: "Cycling is an activated ability. Effects that interact with
+// activated abilities ... will interact with cycling. Effects that interact with spells ... will
+// not."  -> EXERCISED: the scenario asserts the stack item carries ability text and the
+// card id, i.e. it is an activated ability and not a spell.
+(
+  id: "jungle_weaver",
+  name: "Jungle Weaver",
+  face_id: "jungle_weaver",
+  mana_cost: "{5}{G}{G}",
+  types: ["Creature", "Spider"],
+  power: 5,
+  toughness: 6,
+  keywords: [Reach],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      source_zone: Hand,
+      costs: [Mana("{2}"), DiscardSelf],
+      effect: [Draw(count: 1)],
+    ),
+  ],
+)

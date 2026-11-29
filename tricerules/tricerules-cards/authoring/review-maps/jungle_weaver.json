@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "a585186c-d7c2-4f8b-acdc-c5f9ab950398",
+  "spans": [
+    {
+      "face_id": "jungle_weaver",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "jungle_weaver",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Reach",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilitySourceZone::Hand",
+      "typed_path": "/faces/0/activated_abilities/0/source_zone"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::DiscardSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q96_batch_a::q96_cycling_cards_cycle_for_their_printed_cost_and_draw_one",
+      "covers": "actual jungle_weaver cycles for its printed cost, discards itself, draws exactly one, and never becomes a spell"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_cycling_cards_reject_cycling_outside_the_hand",
+      "covers": "actual jungle_weaver has no activatable cycling ability on the battlefield"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_cycling_cards_carry_their_printed_keywords_and_body",
+      "covers": "actual jungle_weaver enters with its printed body and keywords"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_cycling_cards_leave_opponents_untouched",
+      "covers": "actual jungle_weaver leaves opponent zones and life totals untouched"
+    },
+    {
+      "test": "mechanic_registry::q96_batch_a::q96_cycling_cards_map_the_hand_zone_ability_and_their_keywords",
+      "covers": "reviewed identity, hand-zone cycling ability and printed keywords of jungle_weaver"
+    },
+    {
+      "test": "mechanic_registry::q96_batch_a::q96_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for jungle_weaver"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_cycling_canary_simplest_jungle_weaver_cycles_for_two_and_draws_one",
+      "covers": "canary actual jungle_weaver cycles for {2}, discards itself, draws one, and puts an ability (not a spell) on the stack"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

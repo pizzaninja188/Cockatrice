@@ -1,0 +1,32 @@
+// Oracle 1ca8d2cb-58ba-476b-a4f2-1bf273a54cf3; source/rulings checked 2026-11-29 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.41a (affinity for creatures: {1} less per creature you control), CR 601.2f (reduction
+// while the spell is on the stack), CR 202.3 (mana value unchanged) and CR 702.20a-b (vigilance).
+// The counting class is the unfiltered creature predicate, which the wrapper explicitly admits as
+// `kind: Creature`; Salt Road Packbeast is the shipped precedent for affinity-for-creatures.
+// The two pinned 2022-09-09 rulings:
+//   1. "Argivian Phalanx's first ability can't reduce the {W} in its cost."  -> EXERCISED: the
+//      shared scenario grants {3}{W} for a two-reduced cast and requires the pool to end empty, and
+//      the floor scenario grants only the white pip after over-counting. A reduction that reached
+//      the pip would leave both casts unpayable.
+//   2. "To determine the total cost ... add any cost increases, then apply any cost reductions ...
+//      The mana value of the spell is determined by only its mana cost."  -> EXERCISED by the
+//      family's mana-value assertion, which reads the stack spell for Ethersworn Sphinx
+//      (`q96_affinity_canary_hardest_ethersworn_sphinx_*`): two artifacts were counted, seven mana
+//      was paid, and the derived mana value stayed 9. This card itself has no canary.
+(
+  id: "argivian_phalanx",
+  name: "Argivian Phalanx",
+  face_id: "argivian_phalanx",
+  mana_cost: "{5}{W}",
+  types: ["Creature", "Human", "Kor", "Soldier"],
+  power: 4,
+  toughness: 4,
+  keywords: [Vigilance],
+  cost_modifiers: [
+    BattlefieldCountGenericReduction(
+      amount_per_match: 1,
+      filter: (controllers: Controller, matching: (kind: Creature)),
+    ),
+  ],
+)

@@ -1,0 +1,38 @@
+// Oracle 81e5c62c-5aed-41e2-8bd1-610022e880bd; source/rulings checked 2026-11-29 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.41a (affinity for outlaws), CR 601.2f (total-cost determination), CR 202.3
+// (mana value unchanged) and CR 702.19 (trample). "Outlaw" is not a creature type: the
+// printed parenthesis enumerates the five subtypes, so the count is the same five-branch `any_of`
+// that take_the_fall.ron and mine_raider.ron already author. The three pinned 2024-04-12 rulings:
+//   1. "A card, spell, or permanent is an outlaw if it has the Assassin, Mercenary, Pirate, Rogue,
+//      or Warlock creature type. It doesn't matter if it has more than one of those creature
+//      types."  -> EXERCISED: a changeling has all five and still counts exactly once.
+//   2. "Outlaw is not a creature type."  -> EXERCISED: no branch names "Outlaw".
+//   3. "If an ability refers to an outlaw ... it's referring only to permanents ... Notably, it's
+//      not referring to any spell or card not on the battlefield."  -> EXERCISED: the shared
+//      scenario counts controller permanents only, and the spell itself is on the stack.
+(
+  id: "hellspur_brute",
+  name: "Hellspur Brute",
+  face_id: "hellspur_brute",
+  mana_cost: "{4}{R}",
+  types: ["Creature", "Minotaur", "Mercenary"],
+  power: 5,
+  toughness: 4,
+  keywords: [Trample],
+  cost_modifiers: [
+    BattlefieldCountGenericReduction(
+      amount_per_match: 1,
+      filter: (
+        controllers: Controller,
+        any_of: Some([
+          (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Assassin"])),
+          (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Mercenary"])),
+          (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Pirate"])),
+          (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Rogue"])),
+          (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Warlock"])),
+        ]),
+      ),
+    ),
+  ],
+)
