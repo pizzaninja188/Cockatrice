@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "755ab107-0f65-4536-aa4b-8e9d35a9e524",
+  "spans": [
+    {
+      "face_id": "pestilent_kathari",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "pestilent_kathari",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords/1"
+      ]
+    },
+    {
+      "face_id": "pestilent_kathari",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "Keyword::Deathtouch",
+      "typed_path": "/faces/0/keywords/1"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywords",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/GrantKeywords/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q93_batch_a::q93_first_strike_canary_hardest_pestilent_kathari_off_color_activation",
+      "covers": "canary actual pestilent_kathari flying and deathtouch lines plus the off-color {2}{R} grant"
+    },
+    {
+      "test": "scenario q93_batch_a::q93_first_strike_cards_require_the_exact_printed_cost",
+      "covers": "actual pestilent_kathari refuses a black-only pool and leaves the source untapped"
+    },
+    {
+      "test": "scenario q93_batch_a::q93_first_strike_cards_grant_to_the_source_only",
+      "covers": "actual pestilent_kathari grants first strike to itself only"
+    },
+    {
+      "test": "mechanic_registry::q93_batch_a::q93_first_strike_grant_maps_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of pestilent_kathari"
+    },
+    {
+      "test": "mechanic_registry::q93_batch_a::q93_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for pestilent_kathari"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

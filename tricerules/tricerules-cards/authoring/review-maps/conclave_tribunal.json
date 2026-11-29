@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "e938ee4c-d5df-4d93-bd61-9e518fb1dc30",
+  "spans": [
+    {
+      "face_id": "conclave_tribunal",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "conclave_tribunal",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Convoke",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::ExileUntilSourceLeaves",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q93_batch_a::q93_exile_canary_simplest_conclave_tribunal_exiles_and_returns",
+      "covers": "canary actual conclave_tribunal entry target, linked exile and return of the same permanent"
+    },
+    {
+      "test": "mechanic_registry::q93_batch_a::q93_exile_until_leaves_riders_are_the_printed_ones",
+      "covers": "actual conclave_tribunal prints exactly the Convoke keyword on its static line"
+    },
+    {
+      "test": "scenario q93_batch_a::q93_exile_cards_reject_land_and_own_permanent_targets",
+      "covers": "actual conclave_tribunal rejects a land or its controller's own permanent without exiling"
+    },
+    {
+      "test": "scenario q93_batch_a::q93_exile_cards_do_not_exile_when_the_source_left_before_the_trigger",
+      "covers": "actual conclave_tribunal leaves before its entry trigger resolves, per the pinned ruling"
+    },
+    {
+      "test": "scenario q93_batch_a::q93_exile_cards_fizzle_when_the_target_left_before_the_trigger",
+      "covers": "actual conclave_tribunal entry trigger is removed when its target has left before resolution"
+    },
+    {
+      "test": "mechanic_registry::q93_batch_a::q93_exile_until_leaves_maps_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of conclave_tribunal"
+    },
+    {
+      "test": "mechanic_registry::q93_batch_a::q93_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for conclave_tribunal"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

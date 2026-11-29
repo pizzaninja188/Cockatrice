@@ -1,0 +1,23 @@
+// Oracle 69a72414-d02f-4a5c-b5c9-8941bb181f61; source/rulings checked 2026-11-28 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9a-b (flying), 603.6c/700.4 (dies trigger), 603.5 (the printed "you may" makes the
+// trigger optional on resolution) and 121.1 (draw).
+// The card has no pinned ruling.
+// Copy of Darkslick Drake's flying plus WhenSelfDies trigger, with Garruk's Packleader's `may: true`.
+(
+  id: "aven_fisher",
+  name: "Aven Fisher",
+  face_id: "aven_fisher",
+  mana_cost: "{3}{U}",
+  types: ["Creature", "Bird", "Soldier"],
+  power: 2,
+  toughness: 2,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfDies,
+    effect: [Draw(count: 1)],
+    may: true,
+  )],
+)

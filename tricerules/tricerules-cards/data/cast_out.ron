@@ -1,0 +1,30 @@
+// Oracle f90b00f6-36e0-4988-9409-57297483a952; source/rulings checked 2026-11-28 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (entry trigger), 115.1 (target), 610.3 (linked one-shot exile), 608.2b (stale target),
+// 702.8a (flash), 702.29a-b (cycling as a hand-zone activated ability) and 121.1 (draw).
+// Copy of Hieromancer's Cage's linked-exile trigger; the static lines are Flash and the hand-zone
+// cycling ability Ominous Seas ships on an Enchantment body.
+// Pinned 2017-04-18 rulings: the entry trigger exiles and the leave trigger returns as one linked
+// one-shot effect, the return happens immediately with no state-based action in between, an exiled
+// token ceases to exist, and a source that left first never exiles.
+(
+  id: "cast_out",
+  name: "Cast Out",
+  face_id: "cast_out",
+  mana_cost: "{3}{W}",
+  types: ["Enchantment"],
+  keywords: [Flash],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [ExileUntilSourceLeaves(target: (kind: AnyPermanent, controller: Opponent, excluded_permanent_types: [Land]))],
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([3]),
+    source_zone: Hand,
+    costs: [Mana("{W}"), DiscardSelf],
+    effect: [Draw(count: 1)],
+  )],
+)
