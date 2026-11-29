@@ -1,0 +1,16 @@
+// Oracle 864c81e4-d612-4939-b4df-4b125cb8cdf2; source/rulings checked 2026-11-28 against the
+// pinned Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853
+// (and the refreshed tree bulk 1cee09ee; identical on the identity tuple).
+// CR 702.7 (first strike) and 508.1d (an able must-attack creature must be declared as an
+// attacker). Copy of Tattermunge Maniac / Bloodrock Cyclops plus the printed first-strike line.
+(
+  id: "riot_piker",
+  name: "Riot Piker",
+  face_id: "riot_piker",
+  mana_cost: "{1}{R}",
+  types: ["Creature", "Goblin", "Berserker"],
+  power: 2,
+  toughness: 1,
+  keywords: [FirstStrike],
+  must_attack_if_able: true,
+)

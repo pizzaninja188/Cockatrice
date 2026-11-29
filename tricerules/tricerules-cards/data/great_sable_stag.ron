@@ -1,0 +1,25 @@
+// Oracle d6dbb83d-3215-4446-8480-8f1bf8cf2938; source/rulings checked 2026-11-28 against the
+// pinned Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853
+// (and the refreshed tree bulk 1cee09ee; identical on the identity tuple).
+// CR 113.6g (an ability that says a spell can't be countered functions on the stack), 701.6
+// (counter) and 702.16a-b (protection from blue and from black). The pinned 2009-10-01 rulings
+// confirm a counterspell can target it and resolves while only the countering is ignored, and
+// that blue/black Equipment cannot equip it — the first is the shipped SpellCannotBeCountered
+// contract, the second CR 702.16d.
+(
+  id: "great_sable_stag",
+  name: "Great Sable Stag",
+  face_id: "great_sable_stag",
+  mana_cost: "{1}{G}{G}",
+  types: ["Creature", "Elk"],
+  power: 3,
+  toughness: 3,
+  protections: [Color(Blue), Color(Black)],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: SpellCannotBeCountered,
+    ),
+  ],
+)

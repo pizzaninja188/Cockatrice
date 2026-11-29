@@ -1527,3 +1527,6 @@ mod q92_batch_a;
 
 #[path = "../q93_batch_a.rs"]
 mod q93_batch_a;
+
+#[path = "../q94_batch_a.rs"]
+mod q94_batch_a;

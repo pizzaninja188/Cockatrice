@@ -1,0 +1,19 @@
+// Oracle 5ba6a472-b2f3-4d8e-838c-269aaa5eb2e3; source/rulings checked 2026-11-28 against the
+// pinned Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853
+// (and the refreshed tree bulk 1cee09ee; identical on the identity tuple).
+// CR 702.10a-b (haste) and 508.1d (an able must-attack creature must be declared as an
+// attacker). The pinned 2012-07-01 ruling confirms the creature attacks only if it is able
+// as the declare attackers step begins, and that a cost associated with attacking is never
+// forced — both are the engine's existing must_attack_if_able contract. Copy of
+// Tattermunge Maniac / Bloodrock Cyclops plus the printed haste line.
+(
+  id: "reckless_brute",
+  name: "Reckless Brute",
+  face_id: "reckless_brute",
+  mana_cost: "{2}{R}",
+  types: ["Creature", "Ogre", "Warrior"],
+  power: 3,
+  toughness: 1,
+  keywords: [Haste],
+  must_attack_if_able: true,
+)

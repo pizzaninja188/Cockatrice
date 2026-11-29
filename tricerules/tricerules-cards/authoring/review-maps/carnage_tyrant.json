@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "8c411f4e-a091-447c-9450-d895b10b4985",
+  "spans": [
+    {
+      "face_id": "carnage_tyrant",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "carnage_tyrant",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::SpellCannotBeCountered",
+      "typed_path": "/faces/0/static_abilities/0"
+    },
+    {
+      "symbol": "Keyword::Trample",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Hexproof",
+      "typed_path": "/faces/0/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q94_batch_a::q94_uncounterable_cards_all_resolve_through_a_counter_attempt",
+      "covers": "actual carnage_tyrant is not countered and keeps its printed 7/6 body"
+    },
+    {
+      "test": "scenario q94_batch_a::q94_uncounterable_cards_keep_their_printed_keywords",
+      "covers": "actual carnage_tyrant prints Trample and Hexproof"
+    },
+    {
+      "test": "mechanic_registry::q94_batch_a::q94_uncounterable_creatures_map_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of carnage_tyrant"
+    },
+    {
+      "test": "mechanic_registry::q94_batch_a::q94_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for carnage_tyrant"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

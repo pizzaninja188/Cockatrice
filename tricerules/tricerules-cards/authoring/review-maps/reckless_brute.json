@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "5ba6a472-b2f3-4d8e-838c-269aaa5eb2e3",
+  "spans": [
+    {
+      "face_id": "reckless_brute",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "reckless_brute",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/must_attack_if_able"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "must_attack_if_able",
+      "typed_path": "/faces/0/must_attack_if_able"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q94_batch_a::q94_must_attack_canary_hardest_reckless_brute_rejects_omission_and_keeps_haste",
+      "covers": "canary actual reckless_brute printed 3/1 body, haste retained, empty declaration rejected and the legal one accepted"
+    },
+    {
+      "test": "scenario q94_batch_a::q94_must_attack_cards_apply_the_printed_body_and_allow_skip_when_unable",
+      "covers": "actual reckless_brute printed body, rejected omission, and the summoning-sick-with-haste required case"
+    },
+    {
+      "test": "scenario q94_batch_a::q94_must_attack_cards_keep_their_printed_keyword_lines",
+      "covers": "actual reckless_brute prints exactly Haste"
+    },
+    {
+      "test": "mechanic_registry::q94_batch_a::q94_must_attack_creatures_map_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of reckless_brute"
+    },
+    {
+      "test": "mechanic_registry::q94_batch_a::q94_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for reckless_brute"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

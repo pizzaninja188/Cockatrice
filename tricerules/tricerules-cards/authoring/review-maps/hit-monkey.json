@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "e27d1993-8d83-449d-8a64-8b66086db995",
+  "spans": [
+    {
+      "face_id": "hit_monkey",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "hit_monkey",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::SpellCannotBeCountered",
+      "typed_path": "/faces/0/static_abilities/0"
+    },
+    {
+      "symbol": "Keyword::Reach",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Vigilance",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Deathtouch",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Hexproof",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q94_batch_a::q94_uncounterable_cards_all_resolve_through_a_counter_attempt",
+      "covers": "actual hit-monkey is not countered and keeps its printed 3/3 body"
+    },
+    {
+      "test": "scenario q94_batch_a::q94_uncounterable_cards_keep_their_printed_keywords",
+      "covers": "actual hit-monkey prints Reach, Vigilance, Deathtouch, Hexproof and Haste"
+    },
+    {
+      "test": "mechanic_registry::q94_batch_a::q94_uncounterable_creatures_map_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of hit-monkey"
+    },
+    {
+      "test": "mechanic_registry::q94_batch_a::q94_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for hit-monkey"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

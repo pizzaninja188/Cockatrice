@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "d6dbb83d-3215-4446-8480-8f1bf8cf2938",
+  "spans": [
+    {
+      "face_id": "great_sable_stag",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "great_sable_stag",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/protections"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::SpellCannotBeCountered",
+      "typed_path": "/faces/0/static_abilities/0"
+    },
+    {
+      "symbol": "Protection::Color",
+      "typed_path": "/faces/0/protections"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q94_batch_a::q94_uncounterable_canary_hardest_great_sable_stag_unblockable_by_blue_or_black",
+      "covers": "canary actual great_sable_stag rejects both a blue and a black targeted spell without spending a card"
+    },
+    {
+      "test": "scenario q94_batch_a::q94_uncounterable_great_sable_stag_rejects_blue_and_black_equipment",
+      "covers": "actual great_sable_stag rejects a blue and a black Equipment as equip recipient while an unprotected creature is a legal recipient"
+    },
+    {
+      "test": "scenario q94_batch_a::q94_uncounterable_cards_all_resolve_through_a_counter_attempt",
+      "covers": "actual great_sable_stag is not countered and keeps its printed 3/3 body"
+    },
+    {
+      "test": "scenario q94_batch_a::q94_uncounterable_cards_keep_their_printed_keywords",
+      "covers": "actual great_sable_stag prints no keyword line of its own"
+    },
+    {
+      "test": "mechanic_registry::q94_batch_a::q94_uncounterable_creatures_map_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of great_sable_stag"
+    },
+    {
+      "test": "mechanic_registry::q94_batch_a::q94_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for great_sable_stag"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

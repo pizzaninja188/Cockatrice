@@ -1,0 +1,24 @@
+// Oracle 153a4c11-e75f-46d7-b684-17d500ea13e6; source/rulings checked 2026-11-28 against the
+// pinned Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853
+// (and the refreshed tree bulk 1cee09ee; identical on the identity tuple).
+// CR 113.6g (an ability that says a spell can't be countered functions on the stack), 701.6
+// (counter), 702.8 (flash), 702.16a-b (protection) and 702.17 (reach). Copy of Scragnoth's
+// uncounterable static plus its color protection, with Flash and Reach.
+(
+  id: "skylasher",
+  name: "Skylasher",
+  face_id: "skylasher",
+  mana_cost: "{1}{G}",
+  types: ["Creature", "Insect"],
+  power: 2,
+  toughness: 2,
+  keywords: [Reach, Flash],
+  protections: [Color(Blue)],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: SpellCannotBeCountered,
+    ),
+  ],
+)

@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "57d93683-8739-49ef-856a-5a70f92d8763",
+  "spans": [
+    {
+      "face_id": "urborg_drake",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "urborg_drake",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/must_attack_if_able"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "must_attack_if_able",
+      "typed_path": "/faces/0/must_attack_if_able"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q94_batch_a::q94_must_attack_canary_simplest_urborg_drake_must_attack",
+      "covers": "canary actual urborg_drake printed 2/3 body, loaded must-attack characteristic and accepted declaration"
+    },
+    {
+      "test": "scenario q94_batch_a::q94_must_attack_cards_apply_the_printed_body_and_allow_skip_when_unable",
+      "covers": "actual urborg_drake printed body, rejected omission and the summoning-sick skip"
+    },
+    {
+      "test": "scenario q94_batch_a::q94_must_attack_cards_keep_their_printed_keyword_lines",
+      "covers": "actual urborg_drake prints exactly Flying"
+    },
+    {
+      "test": "mechanic_registry::q94_batch_a::q94_must_attack_creatures_map_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of urborg_drake"
+    },
+    {
+      "test": "mechanic_registry::q94_batch_a::q94_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for urborg_drake"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
