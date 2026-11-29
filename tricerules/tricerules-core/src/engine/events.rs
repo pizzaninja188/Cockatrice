@@ -232,42 +232,56 @@ impl GameEngine {
         let mut per_event_prevention = 0u32;
         let mut prevents_all = false;
         let mut prevents_all_combat = false;
+        let mut prevents_all_noncombat = false;
         let mut prevents_all_combat_by = false;
+        let this_instance = (oid, generation);
         for effect in &self.state.damage_prevention_effects {
             if effect.duration != EffectDuration::UntilEndOfTurn {
                 continue;
             }
-            if effect.scope
-                == (DamagePreventionScope::CombatSource {
-                    object_id: oid,
-                    zone_change_generation: generation,
-                })
-            {
-                prevents_all_combat_by |= effect.amount == DamagePreventionAmount::All;
+            let protects_this = match effect.scope {
+                DamagePreventionScope::Recipient(recipient) => recipient == oid,
+                DamagePreventionScope::RecipientInstance {
+                    object_id,
+                    zone_change_generation,
+                } => (object_id, zone_change_generation) == this_instance,
+                DamagePreventionScope::SourceInstance {
+                    object_id,
+                    zone_change_generation,
+                } => {
+                    if (object_id, zone_change_generation) == this_instance
+                        && effect.damage == PreventedDamageClass::Combat
+                    {
+                        prevents_all_combat_by |= effect.amount == DamagePreventionAmount::All;
+                    }
+                    continue;
+                }
+                DamagePreventionScope::AnyRecipient
+                | DamagePreventionScope::OtherCreaturesYouControl { .. }
+                | DamagePreventionScope::ControllerAndPlaneswalkers { .. } => false,
+            };
+            if !protects_this {
                 continue;
             }
-            if effect.scope
-                == (DamagePreventionScope::CombatRecipient {
-                    object_id: oid,
-                    zone_change_generation: generation,
-                })
-            {
-                prevents_all_combat |= effect.amount == DamagePreventionAmount::All;
-                continue;
-            }
-            if effect.scope != DamagePreventionScope::Recipient(oid) {
-                continue;
-            }
-            match effect.amount {
-                DamagePreventionAmount::Remaining(amount) => {
+            match (effect.damage, effect.amount) {
+                (PreventedDamageClass::Combat, DamagePreventionAmount::All) => {
+                    prevents_all_combat = true;
+                }
+                (PreventedDamageClass::Noncombat, DamagePreventionAmount::All) => {
+                    prevents_all_noncombat = true;
+                }
+                // No temporary class-limited partial shield exists; never mislabel one as
+                // covering every damage event.
+                (PreventedDamageClass::Combat | PreventedDamageClass::Noncombat, _) => {}
+                (PreventedDamageClass::Any, DamagePreventionAmount::Remaining(amount)) => {
                     remaining_prevention = remaining_prevention.saturating_add(amount);
                 }
-                DamagePreventionAmount::FixedPerEvent(amount) => {
+                (PreventedDamageClass::Any, DamagePreventionAmount::FixedPerEvent(amount)) => {
                     per_event_prevention = per_event_prevention.saturating_add(amount);
                 }
-                DamagePreventionAmount::All => prevents_all = true,
+                (PreventedDamageClass::Any, DamagePreventionAmount::All) => prevents_all = true,
                 // The emblem is indefinite and never contributes a temporary object label.
-                DamagePreventionAmount::AllButOne => {}
+                (PreventedDamageClass::Any, DamagePreventionAmount::AllButOne) => {}
             }
         }
         if remaining_prevention > 0 {
@@ -278,6 +292,9 @@ impl GameEngine {
         }
         if prevents_all_combat {
             labels.push("Prevent all combat damage".to_string());
+        }
+        if prevents_all_noncombat {
+            labels.push("Prevent all noncombat damage".to_string());
         }
         if prevents_all_combat_by {
             labels.push("Prevent all combat damage dealt by this creature".to_string());

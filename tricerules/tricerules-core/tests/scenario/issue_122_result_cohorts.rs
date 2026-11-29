@@ -219,7 +219,7 @@ fn grab_the_prize_rejects_a_normal_cast_without_its_mandatory_discard_atomically
 fn grab_the_prize_each_opponent_damage_resumes_after_competing_first_player_preventions_once() {
     use tricerules_core::state::{
         ActiveDamagePrevention, DamagePreventionAmount, DamagePreventionScope,
-        ReplacementSourcePresentation,
+        PreventedDamageClass, ReplacementSourcePresentation,
     };
 
     fn fixture(seed: u64) -> GameEngine {
@@ -236,6 +236,7 @@ fn grab_the_prize_each_opponent_damage_resumes_after_competing_first_player_prev
                 scope: DamagePreventionScope::Recipient(
                     u32::try_from(engine.state.players[1].id).expect("positive player ID"),
                 ),
+                damage: PreventedDamageClass::Any,
                 amount: DamagePreventionAmount::All,
                 duration: tricerules_card_model::primitives::EffectDuration::UntilEndOfTurn,
                 additional_effect: None,

@@ -1291,10 +1291,11 @@ pub(super) fn prevent_all_combat_damage_turn(
     let events = &mut *cx.events;
 
     // CR 614.1a: prevent all combat damage this turn (Fog, Holy Day).
-    engine.add_damage_prevention(
+    engine.add_classified_damage_prevention(
         Some(cx.top),
         cx.spell_label,
-        DamagePreventionScope::Combat,
+        DamagePreventionScope::AnyRecipient,
+        PreventedDamageClass::Combat,
         DamagePreventionAmount::All,
     );
     events.push(ev_log(
@@ -1322,13 +1323,14 @@ pub(super) fn prevent_all_combat_damage_to_target_turn(
         .copied()
         .unwrap_or(0);
     let target_name = object_display_name(&cx.engine.state, cx.engine.registry, target_id);
-    cx.engine.add_damage_prevention(
+    cx.engine.add_classified_damage_prevention(
         Some(cx.top),
         cx.spell_label,
-        DamagePreventionScope::CombatRecipient {
+        DamagePreventionScope::RecipientInstance {
             object_id: target_id,
             zone_change_generation: generation,
         },
+        PreventedDamageClass::Combat,
         DamagePreventionAmount::All,
     );
     cx.events.push(ev_log(format!(
@@ -1355,13 +1357,14 @@ pub(super) fn prevent_all_combat_damage_by_target_turn(
         .get(&object_id)
         .copied()
         .unwrap_or(0);
-    cx.engine.add_damage_prevention(
+    cx.engine.add_classified_damage_prevention(
         Some(cx.top),
         cx.spell_label,
-        DamagePreventionScope::CombatSource {
+        DamagePreventionScope::SourceInstance {
             object_id,
             zone_change_generation,
         },
+        PreventedDamageClass::Combat,
         DamagePreventionAmount::All,
     );
     let target_name = object_display_name(&cx.engine.state, cx.engine.registry, object_id);

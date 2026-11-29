@@ -372,15 +372,20 @@ impl GameEngine {
                 return false;
             }
         }
+        if !effect
+            .damage
+            .includes(event.classification == DamageClassification::Combat)
+        {
+            return false;
+        }
         let key = event.recipient.prevention_key();
         match effect.scope {
             DamagePreventionScope::Recipient(recipient) => recipient == key,
-            DamagePreventionScope::CombatRecipient {
+            DamagePreventionScope::RecipientInstance {
                 object_id,
                 zone_change_generation,
             } => {
-                event.classification == DamageClassification::Combat
-                    && event.recipient == DamageRecipient::Permanent(object_id)
+                event.recipient == DamageRecipient::Permanent(object_id)
                     && self
                         .state
                         .zone_change_generation
@@ -389,15 +394,14 @@ impl GameEngine {
                         .unwrap_or(0)
                         == zone_change_generation
             }
-            DamagePreventionScope::CombatSource {
+            DamagePreventionScope::SourceInstance {
                 object_id,
                 zone_change_generation,
             } => {
-                event.classification == DamageClassification::Combat
-                    && event.source.object_id == object_id
+                event.source.object_id == object_id
                     && event.source.zone_change_generation == Some(zone_change_generation)
             }
-            DamagePreventionScope::Combat => event.classification == DamageClassification::Combat,
+            DamagePreventionScope::AnyRecipient => true,
             DamagePreventionScope::OtherCreaturesYouControl {
                 source_id,
                 controller,
@@ -2268,6 +2272,25 @@ impl GameEngine {
         scope: DamagePreventionScope,
         amount: DamagePreventionAmount,
     ) -> u32 {
+        self.add_classified_damage_prevention(
+            source,
+            source_label,
+            scope,
+            PreventedDamageClass::Any,
+            amount,
+        )
+    }
+
+    /// Adds a until-end-of-turn prevention effect limited to one damage class (CR 510.2 /
+    /// 120.2), such as Fog's combat-only prevention.
+    pub(crate) fn add_classified_damage_prevention(
+        &mut self,
+        source: Option<&StackItem>,
+        source_label: impl Into<String>,
+        scope: DamagePreventionScope,
+        damage: PreventedDamageClass,
+        amount: DamagePreventionAmount,
+    ) -> u32 {
         let id = self.state.next_damage_prevention_effect_id;
         self.state.next_damage_prevention_effect_id = id.saturating_add(1);
         let source_presentation = source
@@ -2282,6 +2305,7 @@ impl GameEngine {
                 source_label: source_label.into(),
                 source_presentation,
                 scope,
+                damage,
                 amount,
                 duration: EffectDuration::UntilEndOfTurn,
                 additional_effect: None,
@@ -2541,6 +2565,88 @@ mod tests {
             .damage_doubling_effects
             .iter()
             .any(|effect| effect.id == doubler_id));
+    }
+
+    /// Issue #409: damage class is a filter orthogonal to the protected subject. `Combat`
+    /// is Diamond Weapon / Seraph of the Sword; `Noncombat` with `OtherCreaturesYouControl` is
+    /// Tajic, Legion's Edge and Crystal Barricade (CR 120.2a-b / 510.2).
+    #[test]
+    fn static_prevention_damage_class_filters_combat_and_noncombat_for_each_subject() {
+        fn applies(engine: &GameEngine, recipient: ObjectId, combat: bool) -> bool {
+            let event = if combat {
+                DamageEvent::combat(
+                    99,
+                    1,
+                    "Opposing Source",
+                    DamageRecipient::Permanent(recipient),
+                    2,
+                )
+            } else {
+                DamageEvent::noncombat(
+                    99,
+                    1,
+                    "Opposing Source",
+                    DamageRecipient::Permanent(recipient),
+                    2,
+                )
+            };
+            engine
+                .state
+                .damage_prevention_effects
+                .iter()
+                .any(|effect| engine.prevention_effect_applies(effect, &event))
+        }
+        let cases = [
+            ("Source", "Any", true, true, false, false),
+            ("Source", "Combat", true, false, false, false),
+            ("Source", "Noncombat", false, true, false, false),
+            (
+                "OtherCreaturesYouControl",
+                "Combat",
+                false,
+                false,
+                true,
+                false,
+            ),
+            (
+                "OtherCreaturesYouControl",
+                "Noncombat",
+                false,
+                false,
+                false,
+                true,
+            ),
+        ];
+        for (subject, class, self_combat, self_noncombat, other_combat, other_noncombat) in cases {
+            let (mut engine, source) = damage_doubler_engine(&format!(
+                r#"(ability_id: "prevent", presentation: Fallback,
+                    definition: PreventDamage(subject: {subject}, amount: All, damage: {class}))"#
+            ));
+            let other =
+                move_fixture_source_to_battlefield(&mut engine, "plain_creature_fixture", 0);
+            assert_eq!(engine.state.damage_prevention_effects.len(), 1);
+            let label = format!("{subject}/{class}");
+            assert_eq!(
+                applies(&engine, source, true),
+                self_combat,
+                "{label} self combat"
+            );
+            assert_eq!(
+                applies(&engine, source, false),
+                self_noncombat,
+                "{label} self noncombat"
+            );
+            assert_eq!(
+                applies(&engine, other, true),
+                other_combat,
+                "{label} other combat"
+            );
+            assert_eq!(
+                applies(&engine, other, false),
+                other_noncombat,
+                "{label} other noncombat"
+            );
+        }
     }
 
     #[test]
@@ -3662,13 +3768,14 @@ mod tests {
         )
         .unwrap();
         let source = move_bear_to_battlefield(&mut engine);
-        let id = engine.add_damage_prevention(
+        let id = engine.add_classified_damage_prevention(
             None,
             "Maze outgoing",
-            DamagePreventionScope::CombatSource {
+            DamagePreventionScope::SourceInstance {
                 object_id: source,
                 zone_change_generation: 0,
             },
+            PreventedDamageClass::Combat,
             DamagePreventionAmount::All,
         );
         let effect = engine

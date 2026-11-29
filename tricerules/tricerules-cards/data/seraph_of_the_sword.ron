@@ -1,0 +1,21 @@
+// Oracle 84ee74e9-b3e3-4f47-8b3c-5c1a70f5cad6; source/rulings checked 2026-11-29 against the local
+// pinned Scryfall oracle bulk and the card's rulings_uri.
+// CR 702.9 (flying), 120.2a-b/510.2 (combat damage only) and 615.1a (prevention effect from a
+// static ability). Ruling 2013-07-01: a blocked trampler must still assign lethal damage to it.
+(
+  id: "seraph_of_the_sword",
+  name: "Seraph of the Sword",
+  face_id: "seraph_of_the_sword",
+  mana_cost: "{3}{W}",
+  types: ["Creature", "Angel"],
+  power: 3,
+  toughness: 3,
+  keywords: [Flying],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([2]), definition: PreventDamage(
+      subject: Source,
+      amount: All,
+      damage: Combat,
+    )),
+  ],
+)

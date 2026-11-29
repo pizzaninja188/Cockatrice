@@ -7,6 +7,7 @@ mod mana_restrictions;
 pub use mana_restrictions::{ManaRestrictionGroup, ManaRestrictionGroups};
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
+pub use tricerules_card_model::primitives::PreventedDamageClass;
 use tricerules_card_model::primitives::ResultSlotId;
 use tricerules_card_model::primitives::{
     ActivatedAbilityDef, ArmySubtype, CardResultAction, CardSearchZone, CardTypeFilter,
@@ -850,18 +851,20 @@ impl RoomState {
 #[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DamagePreventionScope {
     Recipient(ObjectId),
-    /// One exact CR 400.7 permanent generation, and only for combat damage. ObjectIds are reused
-    /// across zone changes for relay identity, so the generation is part of the rules identity.
-    CombatRecipient {
+    /// One exact CR 400.7 permanent generation. ObjectIds are reused across zone changes for
+    /// relay identity, so the generation is part of the rules identity.
+    RecipientInstance {
         object_id: ObjectId,
         zone_change_generation: u64,
     },
-    /// Source identity is captured on the damage event, including through parked choices.
-    CombatSource {
+    /// Damage dealt by one source incarnation. Source identity is captured on the damage event,
+    /// including through parked choices.
+    SourceInstance {
         object_id: ObjectId,
         zone_change_generation: u64,
     },
-    Combat,
+    /// Every recipient (combat fogs pair this with `PreventedDamageClass::Combat`).
+    AnyRecipient,
     OtherCreaturesYouControl {
         source_id: ObjectId,
         controller: PlayerId,
@@ -901,6 +904,8 @@ pub struct ActiveDamagePrevention {
     pub source_label: String,
     pub source_presentation: ReplacementSourcePresentation,
     pub scope: DamagePreventionScope,
+    /// Combat/noncombat filter, orthogonal to `scope` (CR 120.2a-b / 510.2).
+    pub damage: PreventedDamageClass,
     pub amount: DamagePreventionAmount,
     pub duration: EffectDuration,
     pub additional_effect: Option<DamagePreventionAdditionalEffect>,
@@ -5080,6 +5085,7 @@ impl GameState {
             source_label: "Prevention shield".to_string(),
             source_presentation: ReplacementSourcePresentation::default(),
             scope: DamagePreventionScope::Recipient(recipient),
+            damage: PreventedDamageClass::Any,
             amount: DamagePreventionAmount::Remaining(amount),
             duration: EffectDuration::UntilEndOfTurn,
             additional_effect: None,

@@ -4289,7 +4289,7 @@ fn program_choose_cast_cost_receipt_survives_spell_copy() {
 fn program_damage_replacement_preserves_cursor_and_runs_following_tail_once() {
     use tricerules_core::state::{
         ActiveDamagePrevention, DamagePreventionAmount, DamagePreventionScope,
-        ReplacementSourcePresentation,
+        PreventedDamageClass, ReplacementSourcePresentation,
     };
 
     let program = r#"(
@@ -4343,6 +4343,7 @@ fn program_damage_replacement_preserves_cursor_and_runs_following_tail_once() {
             source_label: format!("test prevention {id}"),
             source_presentation: ReplacementSourcePresentation::default(),
             scope: DamagePreventionScope::Recipient(1),
+            damage: PreventedDamageClass::Any,
             amount: DamagePreventionAmount::All,
             duration: tricerules_card_model::primitives::EffectDuration::UntilEndOfTurn,
             additional_effect: None,

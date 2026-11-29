@@ -948,7 +948,7 @@ fn issue_240_departed_controller_cannot_delegate_commander_destination() {
 fn issue_240_damage_replacement_resumes_one_paid_branch_and_lexical_tail() {
     use tricerules_core::state::{
         ActiveDamagePrevention, DamagePreventionAmount, DamagePreventionScope,
-        ReplacementSourcePresentation,
+        PreventedDamageClass, ReplacementSourcePresentation,
     };
 
     let program = r#"(
@@ -1009,6 +1009,7 @@ fn issue_240_damage_replacement_resumes_one_paid_branch_and_lexical_tail() {
             source_label: format!("test prevention {id}"),
             source_presentation: ReplacementSourcePresentation::default(),
             scope: DamagePreventionScope::Recipient(target),
+            damage: PreventedDamageClass::Any,
             amount: DamagePreventionAmount::All,
             duration: tricerules_card_model::primitives::EffectDuration::UntilEndOfTurn,
             additional_effect: None,

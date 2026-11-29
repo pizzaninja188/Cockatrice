@@ -1,0 +1,40 @@
+{
+  "format_version": 1,
+  "oracle_id": "964e065f-380d-491b-9225-244c5f9edda7",
+  "spans": [
+    {
+      "face_id": "everdawn_champion",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::PreventDamage",
+      "typed_path": "/faces/0/static_abilities/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_409_combat_damage_immunity::issue_409_cohort_takes_no_combat_damage_while_blocking",
+      "covers": "actual everdawn_champion casts for its printed cost, blocks Craw Wurm, takes no combat damage and still deals its own"
+    },
+    {
+      "test": "scenario issue_409_combat_damage_immunity::issue_409_cohort_takes_no_combat_damage_while_attacking_and_defender_cannot_attack",
+      "covers": "actual everdawn_champion attacks into Serra Angel, takes no combat damage and still deals its own"
+    },
+    {
+      "test": "scenario issue_409_combat_damage_immunity::issue_409_cohort_still_takes_noncombat_damage_and_its_prevention_leaves_with_it",
+      "covers": "Lightning Bolt's noncombat damage destroys actual everdawn_champion, and its static prevention ends when it leaves"
+    },
+    {
+      "test": "mechanic_registry::issue_409_combat_damage_immunity::issue_409_cohort_maps_combat_only_self_prevention_and_printed_faces",
+      "covers": "reviewed identity, printed mana, types, body, keywords and combat-only self prevention of everdawn_champion"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

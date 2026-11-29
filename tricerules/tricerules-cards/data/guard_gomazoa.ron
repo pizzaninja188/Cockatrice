@@ -1,0 +1,21 @@
+// Oracle 7c565975-aebc-4599-ac32-5594c718e2cb; source/rulings checked 2026-11-29 against the local
+// pinned Scryfall oracle bulk and the card's rulings_uri (no rulings).
+// CR 702.3 (defender), 702.9 (flying), 120.2a-b/510.2 (combat damage only) and 615.1a (prevention
+// effect from a static ability).
+(
+  id: "guard_gomazoa",
+  name: "Guard Gomazoa",
+  face_id: "guard_gomazoa",
+  mana_cost: "{2}{U}",
+  types: ["Creature", "Jellyfish"],
+  power: 1,
+  toughness: 3,
+  keywords: [Defender, Flying],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([2]), definition: PreventDamage(
+      subject: Source,
+      amount: All,
+      damage: Combat,
+    )),
+  ],
+)

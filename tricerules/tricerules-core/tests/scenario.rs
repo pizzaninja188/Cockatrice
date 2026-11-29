@@ -2740,6 +2740,8 @@ mod issue_535_bounty_hunter;
 #[path = "scenario/issue_536_heroes_for_hire.rs"]
 mod issue_536_heroes_for_hire;
 
+#[path = "scenario/issue_409_combat_damage_immunity.rs"]
+mod issue_409_combat_damage_immunity;
 #[path = "scenario/issue_538_depletion_lands.rs"]
 mod issue_538_depletion_lands;
 #[path = "scenario/issue_539_mana_rider_replacement_order.rs"]

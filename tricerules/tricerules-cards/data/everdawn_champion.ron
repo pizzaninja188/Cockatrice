@@ -1,0 +1,20 @@
+// Oracle 964e065f-380d-491b-9225-244c5f9edda7; source/rulings checked 2026-11-29 against the local
+// pinned Scryfall oracle bulk and the card's rulings_uri.
+// CR 120.2a-b/510.2 (combat damage only) and 615.1a (prevention effect from a static ability).
+// Ruling 2018-01-19: combat damage is assigned to it as normal, even though it is prevented.
+(
+  id: "everdawn_champion",
+  name: "Everdawn Champion",
+  face_id: "everdawn_champion",
+  mana_cost: "{1}{W}{W}",
+  types: ["Creature", "Human", "Soldier"],
+  power: 2,
+  toughness: 2,
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([1]), definition: PreventDamage(
+      subject: Source,
+      amount: All,
+      damage: Combat,
+    )),
+  ],
+)

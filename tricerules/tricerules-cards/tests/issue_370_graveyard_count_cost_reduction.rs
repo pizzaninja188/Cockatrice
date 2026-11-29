@@ -3,12 +3,11 @@
 //! printed clause is covered by an exact recipe, and the cost modifier resolves from the
 //! controller's public graveyard at cost determination (CR 601.2f, 404.2).
 //!
-//! Diamond Weapon (Immune), Hollow Marauder (per-opponent discard rider), The Dawning Archaic
-//! (graveyard cast permission), Serpent of the Pass (conditional flash permission), and
-//! Fugitive Codebreaker (Disguise, #345) stay unretained. Their exact cost-reduction recipes are
-//! catalog-tested, but their identities keep their existing blockers. The permanent-card and
-//! noncreature-nonland payloads therefore have no retained card consumer; the final test proves
-//! those exact emitted shapes are registry-loadable.
+//! Hollow Marauder (per-opponent discard rider), The Dawning Archaic (graveyard cast
+//! permission), Serpent of the Pass (conditional flash permission), and Fugitive Codebreaker
+//! (Disguise, #345) stay unretained; their identities keep their existing blockers. Diamond
+//! Weapon was completed by #409 and consumes the permanent-card payload proved below; the
+//! noncreature-nonland payload still has no retained card consumer.
 
 use tricerules_cards::primitives::{
     Amount, BattlefieldPermanentFilter, CardTypeFilter, CountExpression, QuantityTerm,
@@ -208,7 +207,6 @@ fn issue_370_tolarian_terror_cost_modifier_payload_is_exact() {
 fn issue_370_excludes_the_unretained_identities() {
     let registry = tricerules_cards::registry::global();
     for name in [
-        "Diamond Weapon",
         "Hollow Marauder",
         "The Dawning Archaic",
         "Serpent of the Pass",

@@ -2,7 +2,8 @@
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_core::state::{
-    DamagePreventionProhibition, DamagePreventionScope, ResolutionContinuation,
+    DamagePreventionProhibition, DamagePreventionScope, PreventedDamageClass,
+    ResolutionContinuation,
 };
 use tricerules_core::{TurnStep, Zone};
 
@@ -241,7 +242,7 @@ fn maze_outgoing_overlap_parks_the_entire_combat_batch_and_replays_choices() {
     );
     assert_eq!(first.state.objects[&attacker].damage, 0);
     let outgoing = first.state.damage_prevention_effects.iter().find(|effect|
-        matches!(effect.scope, DamagePreventionScope::CombatSource { object_id, .. } if object_id == attacker)).unwrap().id;
+        effect.damage == PreventedDamageClass::Combat && matches!(effect.scope, DamagePreventionScope::SourceInstance { object_id, .. } if object_id == attacker)).unwrap().id;
     let ResolutionContinuation::CombatDamageReplacement { effect_ids } = &pending.continuation
     else {
         panic!("private combat continuation")

@@ -470,9 +470,9 @@ pub(in crate::engine) fn commit_zone_move(
         state.damage_prevention_effects.retain(|effect| {
             let recipient_is_this_object = match effect.scope {
                 DamagePreventionScope::Recipient(recipient) => recipient == oid,
-                DamagePreventionScope::CombatRecipient { object_id, .. }
-                | DamagePreventionScope::CombatSource { object_id, .. } => object_id == oid,
-                DamagePreventionScope::Combat
+                DamagePreventionScope::RecipientInstance { object_id, .. }
+                | DamagePreventionScope::SourceInstance { object_id, .. } => object_id == oid,
+                DamagePreventionScope::AnyRecipient
                 | DamagePreventionScope::OtherCreaturesYouControl { .. }
                 | DamagePreventionScope::ControllerAndPlaneswalkers { .. } => false,
             };

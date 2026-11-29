@@ -2864,6 +2864,30 @@ pub enum StaticDamagePreventionAmount {
     FixedPerEvent(u32),
 }
 
+/// Which damage events a prevention effect applies to, independent of who it protects.
+/// CR 120.2a defines combat damage (dealt in the combat damage step, CR 510.2); CR 120.2b covers
+/// damage from spells and abilities, which is noncombat damage. `Combat` covers Diamond Weapon
+/// and Seraph of the Sword ("Prevent all combat damage that would be dealt to this creature");
+/// `Noncombat` covers Tajic, Legion's Edge and Crystal Barricade.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum PreventedDamageClass {
+    #[default]
+    Any,
+    Combat,
+    Noncombat,
+}
+
+impl PreventedDamageClass {
+    /// True when an event with the given classification falls within this class.
+    pub fn includes(self, is_combat: bool) -> bool {
+        match self {
+            Self::Any => true,
+            Self::Combat => is_combat,
+            Self::Noncombat => !is_combat,
+        }
+    }
+}
+
 /// Which quantity an additional prevention effect uses. `Attempted` is the damage still present
 /// when this application begins (Anti-Venom); `Prevented` supports wording such as Vigor's
 /// "for each 1 damage prevented this way".
@@ -3281,10 +3305,13 @@ pub enum StaticAbilityDef {
     },
     /// CR 615: a prevention effect generated continuously while this permanent is on the
     /// battlefield. Anti-Venom protects itself and counts attempted damage; Vigor protects other
-    /// creatures its controller controls and counts damage actually prevented.
+    /// creatures its controller controls and counts damage actually prevented. `damage` limits
+    /// the effect to combat or noncombat damage (Diamond Weapon, Tajic); omitted means any.
     PreventDamage {
         subject: DamagePreventionSubject,
         amount: StaticDamagePreventionAmount,
+        #[serde(default)]
+        damage: PreventedDamageClass,
         #[serde(default)]
         additional_effect: Option<DamagePreventionAdditionalEffect>,
     },
@@ -3644,6 +3671,40 @@ mod source_copy_tests {
                 ability.validate_shape().is_err(),
                 "source copy needs battlefield identity"
             );
+        }
+    }
+}
+
+#[cfg(test)]
+mod prevented_damage_class_tests {
+    use super::*;
+
+    #[test]
+    fn issue_409_static_prevention_damage_class_defaults_to_any_and_filters_by_class() {
+        let parse = |fields: &str| -> PreventedDamageClass {
+            match ron::from_str::<StaticAbilityDef>(&format!(
+                "PreventDamage(subject: Source, amount: All{fields})"
+            ))
+            .expect("static prevention parses")
+            {
+                StaticAbilityDef::PreventDamage { damage, .. } => damage,
+                other => panic!("unexpected static ability {other:?}"),
+            }
+        };
+        assert_eq!(parse(""), PreventedDamageClass::Any);
+        assert_eq!(parse(", damage: Combat"), PreventedDamageClass::Combat);
+        assert_eq!(
+            parse(", damage: Noncombat"),
+            PreventedDamageClass::Noncombat
+        );
+
+        for (class, combat, noncombat) in [
+            (PreventedDamageClass::Any, true, true),
+            (PreventedDamageClass::Combat, true, false),
+            (PreventedDamageClass::Noncombat, false, true),
+        ] {
+            assert_eq!(class.includes(true), combat, "{class:?} combat");
+            assert_eq!(class.includes(false), noncombat, "{class:?} noncombat");
         }
     }
 }

@@ -1,0 +1,35 @@
+// Oracle 3beba02f-4d50-4a93-a13b-78d4595bfbfc; source/rulings checked 2026-11-29 against the local
+// pinned Scryfall oracle bulk and the card's rulings_uri.
+// CR 601.2f (cost reduction while casting; a permanent card is any card that is not an instant
+// or sorcery, per the CR glossary "Permanent Card"; same reviewed filter as #370), 702.17
+// (reach), 207.2c (Immune is an ability word), 120.2a-b/510.2 (combat damage only) and 615.1a
+// (prevention effect from a static ability).
+// Ruling 2025-06-06: the prevention is not considered while a trampler assigns combat damage.
+(
+  id: "diamond_weapon",
+  name: "Diamond Weapon",
+  face_id: "diamond_weapon",
+  mana_cost: "{7}{G}{G}",
+  supertypes: ["Legendary"],
+  types: ["Artifact", "Creature", "Elemental"],
+  power: 8,
+  toughness: 8,
+  keywords: [Reach],
+  cost_modifiers: [
+    GenericReduction(
+      amount: Count(
+        GraveyardCards(
+          owners: Controller,
+          filter: Some((excluded_card_types: [Instant, Sorcery])),
+        ),
+      ),
+    ),
+  ],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([3]), definition: PreventDamage(
+      subject: Source,
+      amount: All,
+      damage: Combat,
+    )),
+  ],
+)

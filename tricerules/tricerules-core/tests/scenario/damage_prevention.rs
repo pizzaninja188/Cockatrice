@@ -1,7 +1,9 @@
 use crate::helpers::ScenarioCommandExt;
 use crate::helpers::*;
 use tricerules_cards::primitives::CounterKind;
-use tricerules_core::state::{DamagePreventionScope, PendingResolution, ResolutionContinuation};
+use tricerules_core::state::{
+    DamagePreventionScope, PendingResolution, PreventedDamageClass, ResolutionContinuation,
+};
 
 fn damage_effect_ids(pending: &PendingResolution) -> &[u32] {
     match &pending.continuation {
@@ -1061,11 +1063,12 @@ fn combat_with_fleeting_flight_and_finite_shield(seed: u64) -> (GameEngine, u32,
         .damage_prevention_effects
         .iter()
         .find_map(|effect| {
-            matches!(
-                effect.scope,
-                DamagePreventionScope::CombatRecipient { object_id, .. }
-                    if object_id == attacker
-            )
+            (effect.damage == PreventedDamageClass::Combat
+                && matches!(
+                    effect.scope,
+                    DamagePreventionScope::RecipientInstance { object_id, .. }
+                        if object_id == attacker
+                ))
             .then_some(effect.id)
         })
         .expect("Fleeting Flight prevention effect");
@@ -1159,10 +1162,11 @@ fn fleeting_flight_scope_does_not_follow_a_returned_object() {
         .state
         .damage_prevention_effects
         .iter()
-        .any(|effect| matches!(
-            effect.scope,
-            DamagePreventionScope::CombatRecipient { object_id, .. } if object_id == returned
-        )));
+        .any(|effect| effect.damage == PreventedDamageClass::Combat
+            && matches!(
+                effect.scope,
+                DamagePreventionScope::RecipientInstance { object_id, .. } if object_id == returned
+            )));
 }
 
 #[test]

@@ -1103,6 +1103,7 @@ impl GameEngine {
                 StaticAbilityDef::PreventDamage {
                     subject,
                     amount,
+                    damage,
                     additional_effect,
                 } => {
                     let scope = match subject {
@@ -1135,6 +1136,7 @@ impl GameEngine {
                             source_label,
                             source_presentation,
                             scope,
+                            damage,
                             amount,
                             duration: EffectDuration::WhileSourceOnBattlefield,
                             additional_effect,
