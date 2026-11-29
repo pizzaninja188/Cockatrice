@@ -5,7 +5,8 @@
 - Band: multi-clause composition (3).
 - Status: **verified**. Independent read-only review round 1 then round 2 delta (both
   bundles hash-verified); batch gate `verify-2f3029de-10c6-4ffd-932e-7890cd4aeeb8` **Status Pass, ExitCode 0** covering all three
-  queue-v93 families (01-exile-until-leaves..03-first-strike-grant, 9 cards).
+  queue-v93 families (01-exile-until-leaves..03-first-strike-grant, 9 cards);
+  commit `5b2ddb2d8`, remote `5b2ddb2d856f8c9ec54ad39a8b872cb86d19ff22` on `origin/card-campaign`.
 - Pinned bulk: SHA-256 `1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6`.
 - Pinned rulings: SHA-256 `84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d`.
 
@@ -172,3 +173,6 @@ whole batch on the final reviewed bytes: gate `verify-2f3029de-10c6-4ffd-932e-78
 dependency boundary, Rust formatting for all five packages, `cargo clippy --all-targets -- -D
 warnings`, and the full Rust test suite. All 21 queue-v93 test instances are observed passing with
 zero failures in `20261128-211955-194-Rust-tests.log`.
+
+Delivered as commit `5b2ddb2d8` and pushed to `origin/card-campaign`; the remote SHA was
+verified by `git fetch` and `git rev-parse` as `5b2ddb2d856f8c9ec54ad39a8b872cb86d19ff22`.
