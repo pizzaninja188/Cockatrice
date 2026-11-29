@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "65f3ebeb-1ca5-4923-b681-032579991c8a",
+  "spans": [
+    {
+      "face_id": "academy_drake",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cast_cost_groups/0"
+      ]
+    },
+    {
+      "face_id": "academy_drake",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "academy_drake",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CastCostOptionDef::Mana",
+      "typed_path": "/faces/0/cast_cost_groups/0/options/0"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::EntersWithCounters",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q95_batch_a::q95_kicker_cards_take_exactly_two_extra_for_the_same_two_counters",
+      "covers": "actual academy_drake enters with two +1/+1 counters iff its printed kicker fee was paid"
+    },
+    {
+      "test": "scenario q95_batch_a::q95_kicker_cards_reject_the_kicker_fee_when_it_cannot_be_paid",
+      "covers": "actual academy_drake rejects an unpayable kicker announcement and leaves the card in hand"
+    },
+    {
+      "test": "scenario q95_batch_a::q95_kicker_cards_leave_opponents_untouched",
+      "covers": "actual academy_drake leaves the opponent's hand, library and life untouched"
+    },
+    {
+      "test": "mechanic_registry::q95_batch_a::q95_kicker_cards_map_kicker_and_the_linked_entry_replacement",
+      "covers": "reviewed kicker group and linked entry replacement of academy_drake"
+    },
+    {
+      "test": "mechanic_registry::q95_batch_a::q95_kicker_cards_present_every_oracle_line_exactly_once",
+      "covers": "every printed Oracle line of academy_drake is presented exactly once"
+    },
+    {
+      "test": "mechanic_registry::q95_batch_a::q95_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for academy_drake"
+    },
+    {
+      "test": "scenario q95_batch_a::q95_kicker_canary_simplest_academy_drake_enters_with_two_counters_only_when_kicked",
+      "covers": "actual academy_drake enters with exactly two +1/+1 counters iff its kicker fee was paid"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

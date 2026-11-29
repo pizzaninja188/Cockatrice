@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "53ec394a-5aaa-4d83-82ec-f00e99902c0d",
+  "spans": [
+    {
+      "face_id": "shalais_acolyte",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cast_cost_groups/0"
+      ]
+    },
+    {
+      "face_id": "shalais_acolyte",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "shalais_acolyte",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CastCostOptionDef::Mana",
+      "typed_path": "/faces/0/cast_cost_groups/0/options/0"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::EntersWithCounters",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q95_batch_a::q95_kicker_cards_take_exactly_two_extra_for_the_same_two_counters",
+      "covers": "actual shalais_acolyte enters with two +1/+1 counters iff its printed kicker fee was paid"
+    },
+    {
+      "test": "scenario q95_batch_a::q95_kicker_cards_reject_the_kicker_fee_when_it_cannot_be_paid",
+      "covers": "actual shalais_acolyte rejects an unpayable kicker announcement and leaves the card in hand"
+    },
+    {
+      "test": "scenario q95_batch_a::q95_kicker_cards_leave_opponents_untouched",
+      "covers": "actual shalais_acolyte leaves the opponent's hand, library and life untouched"
+    },
+    {
+      "test": "mechanic_registry::q95_batch_a::q95_kicker_cards_map_kicker_and_the_linked_entry_replacement",
+      "covers": "reviewed kicker group and linked entry replacement of shalais_acolyte"
+    },
+    {
+      "test": "mechanic_registry::q95_batch_a::q95_kicker_cards_present_every_oracle_line_exactly_once",
+      "covers": "every printed Oracle line of shalais_acolyte is presented exactly once"
+    },
+    {
+      "test": "mechanic_registry::q95_batch_a::q95_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for shalais_acolyte"
+    },
+    {
+      "test": "scenario q95_batch_a::q95_kicker_canary_hardest_shalais_acolyte_charges_its_green_fee_on_a_white_body",
+      "covers": "actual shalais_acolyte charges its literal {1}{G} kicker fee and enters with two +1/+1 counters"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

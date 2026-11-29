@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "9c51d843-d155-44ed-ab1f-dfa2ff848f53",
+  "spans": [
+    {
+      "face_id": "oxidda_golem",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cost_modifiers/0"
+      ]
+    },
+    {
+      "face_id": "oxidda_golem",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellCostModifier::BattlefieldCountGenericReduction",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q95_batch_a::q95_affinity_cards_count_only_their_own_class_you_control",
+      "covers": "actual oxidda_golem reduces only for its own counting class that its controller controls"
+    },
+    {
+      "test": "scenario q95_batch_a::q95_affinity_cards_ignore_opponents_permanents",
+      "covers": "actual oxidda_golem never counts an opponent's permanents"
+    },
+    {
+      "test": "scenario q95_batch_a::q95_affinity_cards_floor_at_zero_and_never_require_negative_generic",
+      "covers": "actual oxidda_golem floors the reducible generic at zero and keeps every colored pip"
+    },
+    {
+      "test": "scenario q95_batch_a::q95_affinity_cards_leave_opponent_hidden_zones_and_life_untouched",
+      "covers": "actual oxidda_golem leaves opponent zones, hand, library and life totals untouched"
+    },
+    {
+      "test": "mechanic_registry::q95_batch_a::q95_affinity_cards_map_definitions_and_their_one_cost_modifier",
+      "covers": "reviewed identity and single counted generic reduction of oxidda_golem"
+    },
+    {
+      "test": "mechanic_registry::q95_batch_a::q95_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for oxidda_golem"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

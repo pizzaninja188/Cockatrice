@@ -2754,3 +2754,6 @@ mod q93_batch_a;
 
 #[path = "scenario/q94_batch_a.rs"]
 mod q94_batch_a;
+
+#[path = "scenario/q95_batch_a.rs"]
+mod q95_batch_a;
