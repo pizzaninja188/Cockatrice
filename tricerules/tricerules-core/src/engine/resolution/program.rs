@@ -1888,15 +1888,14 @@ crate::state::ResolutionContinuation::EquipmentReceiptAttach {
                                 choose.original_chooser,
                                 &branch.cost,
                             )
-                            && self
-                                .program_choose_requirement_holds(
-                                    &stack.item,
-                                    &branch.requirement,
-                                    choose
-                                        .frozen_game_condition_results
-                                        .get(&branch.branch_id)
-                                        .copied(),
-                                )
+                            && self.program_choose_requirement_holds(
+                                &stack.item,
+                                &branch.requirement,
+                                choose
+                                    .frozen_game_condition_results
+                                    .get(&branch.branch_id)
+                                    .copied(),
+                            )
                             && self.program_choose_leaf_is_selectable(
                                 &stack.item,
                                 stack.previous_result(),
@@ -1904,47 +1903,10 @@ crate::state::ResolutionContinuation::EquipmentReceiptAttach {
                             )
                     })
                     .map(|(index, branch)| {
-                        let (cost_kind, cost_text) = match &branch.cost {
-                            ResolutionCost::None => {
-                                (rv1::ResolutionBranchCostKind::Unspecified, String::new())
-                            }
-                            ResolutionCost::Mana(cost) => {
-                                (rv1::ResolutionBranchCostKind::Mana, cost.to_string())
-                            }
-                            ResolutionCost::Waterbend(cost) => (
-                                rv1::ResolutionBranchCostKind::Waterbend,
-                                format!("Waterbend {cost}"),
-                            ),
-                            ResolutionCost::PutHandCardOnLibraryBottom => (
-                                rv1::ResolutionBranchCostKind::PutHandCardOnLibraryBottom,
-                                "Put a card on the bottom of your library".to_string(),
-                            ),
-                            ResolutionCost::Blight { count } => (
-                                rv1::ResolutionBranchCostKind::Blight,
-                                format!("Blight {count}"),
-                            ),
-                            ResolutionCost::TapPermanents { count, .. } => (
-                                rv1::ResolutionBranchCostKind::TapPermanents,
-                                format!("tap {count} matching permanents"),
-                            ),
-                            ResolutionCost::ExileGraveyardCard { .. } => (
-                                rv1::ResolutionBranchCostKind::ExileGraveyardCard,
-                                "exile a matching card from your graveyard".to_string(),
-                            ),
-                            ResolutionCost::DiscardCard {
-                                filter: Some(
-                                    tricerules_card_model::primitives::CardTypeFilter::Creature,
-                                ),
-                            } => (
-                                rv1::ResolutionBranchCostKind::DiscardCard,
-                                "discard a creature card".to_string(),
-                            ),
-                            ResolutionCost::SacrificePermanent { .. } => (
-                                rv1::ResolutionBranchCostKind::SacrificePermanent,
-                                "sacrifice a matching permanent".to_string(),
-                            ),
-                            _ => return None,
-                        };
+                        let (cost_kind, cost_text) =
+                            crate::engine::payment::resolution_cost::resolution_branch_cost_option(
+                                &branch.cost,
+                            );
                         let label = branch.fallback_label();
                         Some(rv1::ResolutionBranchOption {
                             branch_index: index as u32,
@@ -1963,7 +1925,9 @@ crate::state::ResolutionContinuation::EquipmentReceiptAttach {
                                         .and_then(|presentation| presentation.primary.as_ref()),
                                     stack.item.ability_text.is_none(),
                                 ),
-                                PresentationPathComponent::ResolutionBranch(branch.branch_id.clone()),
+                                PresentationPathComponent::ResolutionBranch(
+                                    branch.branch_id.clone(),
+                                ),
                                 &branch.presentation,
                                 label,
                             ),
@@ -1972,12 +1936,7 @@ crate::state::ResolutionContinuation::EquipmentReceiptAttach {
                     })
                     .collect::<Option<Vec<_>>>()?
             }
-            crate::state::PendingProgramChooseStage::PayingMana { .. } => return None,
-            crate::state::PendingProgramChooseStage::PayingHandCard { .. }
-            | crate::state::PendingProgramChooseStage::PayingGraveyardCardCost { .. }
-            | crate::state::PendingProgramChooseStage::PayingDiscardCardCost { .. }
-            | crate::state::PendingProgramChooseStage::PayingBlight { .. }
-            | crate::state::PendingProgramChooseStage::PayingPermanentCost { .. }
+            crate::state::PendingProgramChooseStage::PayingCost { .. }
             | crate::state::PendingProgramChooseStage::ChoosingCommanderDestination { .. } => {
                 return None;
             }
@@ -7399,10 +7358,13 @@ mod invariant_rollback_tests {
         else {
             panic!("the refreshed tap payment remains a Program Choose");
         };
-        let crate::state::PendingProgramChooseStage::PayingPermanentCost {
+        let crate::state::PendingProgramChooseStage::PayingCost { payment, .. } = &choose.stage
+        else {
+            panic!("the refreshed tap offer retains its permanent-cost stage");
+        };
+        let crate::state::PendingCostPaymentStage::Objects {
             candidate_generations,
-            ..
-        } = &choose.stage
+        } = &payment.stage
         else {
             panic!("the refreshed tap offer retains its permanent-cost stage");
         };
@@ -7813,10 +7775,13 @@ mod invariant_rollback_tests {
         else {
             panic!("the refreshed sacrifice occurrence stays parked");
         };
-        let crate::state::PendingProgramChooseStage::PayingPermanentCost {
+        let crate::state::PendingProgramChooseStage::PayingCost { payment, .. } = &choose.stage
+        else {
+            panic!("the refreshed payment retains its exact Program stage");
+        };
+        let crate::state::PendingCostPaymentStage::Objects {
             candidate_generations,
-            ..
-        } = &choose.stage
+        } = &payment.stage
         else {
             panic!("the refreshed payment retains its exact Program stage");
         };
@@ -7874,10 +7839,13 @@ mod invariant_rollback_tests {
         assert!(!choose.optional, "the fixture is a mandatory Choose");
         let original_program = format!("{:?}", stack.program());
         let old_generation = engine.state.zone_change_generation[&borrowed];
-        let crate::state::PendingProgramChooseStage::PayingPermanentCost {
+        let crate::state::PendingProgramChooseStage::PayingCost { payment, .. } = &choose.stage
+        else {
+            panic!("the saved continuation retains its permanent-cost stage");
+        };
+        let crate::state::PendingCostPaymentStage::Objects {
             candidate_generations: original_generations,
-            ..
-        } = &choose.stage
+        } = &payment.stage
         else {
             panic!("the saved continuation retains its permanent-cost stage");
         };
@@ -7946,10 +7914,13 @@ mod invariant_rollback_tests {
         };
         assert!(!choose.optional);
         assert_eq!(format!("{:?}", stack.program()), original_program);
-        let crate::state::PendingProgramChooseStage::PayingPermanentCost {
+        let crate::state::PendingProgramChooseStage::PayingCost { payment, .. } = &choose.stage
+        else {
+            panic!("restored payment retains its permanent-cost stage");
+        };
+        let crate::state::PendingCostPaymentStage::Objects {
             candidate_generations,
-            ..
-        } = &choose.stage
+        } = &payment.stage
         else {
             panic!("restored payment retains its permanent-cost stage");
         };
@@ -8007,7 +7978,6 @@ mod invariant_rollback_tests {
     #[test]
     fn synthetic_program_choose_filtered_discard_payment_restores_same_candidates_after_observer_return(
     ) {
-        use crate::state::PendingProgramChooseStage;
         use tricerules_proto::ruled::v1::ResolutionChoiceDecision as Decision;
 
         let (mut engine, top, owners, _source, candidate) =
@@ -8057,10 +8027,13 @@ mod invariant_rollback_tests {
             .get(&candidate)
             .copied()
             .unwrap_or(0);
-        let PendingProgramChooseStage::PayingDiscardCardCost {
+        let crate::state::PendingProgramChooseStage::PayingCost { payment, .. } = &choose.stage
+        else {
+            panic!("the saved fixture is in its filtered-discard payment stage");
+        };
+        let crate::state::PendingCostPaymentStage::Objects {
             candidate_generations,
-            ..
-        } = &choose.stage
+        } = &payment.stage
         else {
             panic!("the saved fixture is in its filtered-discard payment stage");
         };
@@ -8124,10 +8097,13 @@ mod invariant_rollback_tests {
         assert_eq!(stack.item.id, original_stack_id);
         assert_eq!(stack.item.controller, original_controller);
         assert_eq!(stack.item.source_owner, original_owner);
-        let PendingProgramChooseStage::PayingDiscardCardCost {
+        let crate::state::PendingProgramChooseStage::PayingCost { payment, .. } = &choose.stage
+        else {
+            panic!("restoration retains the filtered-discard cost stage");
+        };
+        let crate::state::PendingCostPaymentStage::Objects {
             candidate_generations,
-            ..
-        } = &choose.stage
+        } = &payment.stage
         else {
             panic!("restoration retains the filtered-discard cost stage");
         };
@@ -8167,7 +8143,6 @@ mod invariant_rollback_tests {
 
     #[test]
     fn synthetic_program_choose_filtered_discard_refreshes_returned_candidate_generation() {
-        use crate::state::PendingProgramChooseStage;
         use tricerules_proto::ruled::v1::ResolutionChoiceDecision as Decision;
 
         let (mut engine, top, owners, _source, candidate) =
@@ -8205,10 +8180,13 @@ mod invariant_rollback_tests {
             let ResolutionContinuation::ProgramChoose { choose, .. } = &pending.continuation else {
                 panic!("the original filtered-discard offer remains in ProgramChoose");
             };
-            let PendingProgramChooseStage::PayingDiscardCardCost {
+            let crate::state::PendingProgramChooseStage::PayingCost { payment, .. } = &choose.stage
+            else {
+                panic!("the original offer is in its discard-cost stage");
+            };
+            let crate::state::PendingCostPaymentStage::Objects {
                 candidate_generations,
-                ..
-            } = &choose.stage
+            } = &payment.stage
             else {
                 panic!("the original offer is in its discard-cost stage");
             };
@@ -8266,10 +8244,13 @@ mod invariant_rollback_tests {
         let ResolutionContinuation::ProgramChoose { choose, .. } = &pending.continuation else {
             panic!("the refreshed offer stays in ProgramChoose");
         };
-        let PendingProgramChooseStage::PayingDiscardCardCost {
+        let crate::state::PendingProgramChooseStage::PayingCost { payment, .. } = &choose.stage
+        else {
+            panic!("the refreshed offer stays in its discard-cost stage");
+        };
+        let crate::state::PendingCostPaymentStage::Objects {
             candidate_generations,
-            ..
-        } = &choose.stage
+        } = &payment.stage
         else {
             panic!("the refreshed offer stays in its discard-cost stage");
         };
@@ -10348,7 +10329,7 @@ mod invariant_rollback_tests {
                 .continuation,
             ResolutionContinuation::ProgramChoose {
                 choose: crate::state::PendingProgramChoose {
-                    stage: crate::state::PendingProgramChooseStage::PayingMana {
+                    stage: crate::state::PendingProgramChooseStage::PayingCost {
                         selected_branch: 0,
                         ..
                     },

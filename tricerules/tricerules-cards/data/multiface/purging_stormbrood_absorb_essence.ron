@@ -1,0 +1,48 @@
+// Purging Stormbrood // Absorb Essence (Tarkir: Dragonstorm) — Omen, CR 720.
+// Oracle and rulings checked 2026-11-29 against pinned Scryfall oracle 5e8086d5-ea48-4555-b65a-a33d08ba4afd.
+// Reviewed direct-RON promotion (#418): Ward—Pay 2 life is the shared resolution-cost PayLife
+// payment; the Omen face reuses the Dirgur Island Dragon // Skimming Strike layout.
+(
+  id: "purging_stormbrood_absorb_essence",
+  name: "Purging Stormbrood // Absorb Essence",
+  layout: Omen,
+  faces: [
+    (
+      name: "Purging Stormbrood",
+      face_id: "purging_stormbrood",
+      mana_cost: "{4}{B}",
+      types: ["Creature", "Dragon"],
+      power: 4,
+      toughness: 4,
+      keywords: [Flying],
+      triggered_abilities: [
+        (
+          ability_id: "triggered_01",
+          presentation: OracleLines([2]),
+          trigger: WheneverSelfBecomesTarget(source: SpellOrAbility, source_controller: Opponent),
+          program: Some((body: (steps: [
+            (id: "ward", kind: Perform(CounterTriggeringStackObjectUnlessPays(cost: PayLife(amount: 2)))),
+          ]))),
+        ),
+        (
+          ability_id: "triggered_02",
+          presentation: OracleLines([3]),
+          trigger: WhenSelfEntersBattlefield,
+          effect: [RemoveAllCounters(subject: Chosen((kind: Creature)))],
+          targeting: Some((groups: [(min: 0, max: 1, effect_indices: [0])])),
+        ),
+      ],
+    ),
+    (
+      name: "Absorb Essence",
+      face_id: "absorb_essence",
+      mana_cost: "{1}{W}",
+      types: ["Instant", "Omen"],
+      spell_effect: [
+        PumpTarget(power: 2, toughness: 2, subject: Chosen((kind: Creature))),
+        GrantKeywords(subject: Chosen((kind: Creature)), keywords: [Lifelink, Hexproof]),
+      ],
+      targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0, 1])])),
+    ),
+  ],
+)

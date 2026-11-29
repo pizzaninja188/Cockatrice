@@ -844,6 +844,11 @@ pub enum ResolutionCost {
     /// Manhole Missile, Fire Prophecy, and Volcanic Spite: exactly one nontargeted card from
     /// the payer's hand goes to the bottom of its owner's library (CR 118.12).
     PutHandCardOnLibraryBottom,
+    /// Ward—Pay N life (Gev, Scaled Scorch; Zul Ashur, Lich Lord). A player may pay only when
+    /// their life total is at least `amount`; paying to exactly 0 is allowed (CR 119.4).
+    PayLife {
+        amount: u32,
+    },
     SacrificePermanent {
         filter: ObjectFilter,
         /// Servant of the Stinger pays with its own incarnation; Crypt Lurker can pay with
@@ -857,6 +862,66 @@ pub enum ResolutionCost {
         #[serde(default)]
         exclude_source: bool,
     },
+}
+
+impl ResolutionCost {
+    /// Public payment wording shared by flat branches, Program `Choose` branches and Ward
+    /// prompts. `None` has no payment of its own; its consumer labels the branch body instead.
+    pub fn payment_label(&self) -> Option<String> {
+        Some(match self {
+            Self::None => return None,
+            Self::Waterbend(cost) => format!("Waterbend {cost}"),
+            Self::Blight { count } => format!("Blight {count}"),
+            Self::Mana(cost) => format!("Pay {cost}"),
+            Self::PayLife { amount } => format!("Pay {amount} life"),
+            Self::DiscardCard {
+                filter: Some(CardTypeFilter::Creature),
+            } => "Discard a creature card".into(),
+            Self::DiscardCard { .. } => "Discard a card".into(),
+            Self::ExileGraveyardCard { .. } => "Exile a card from your graveyard".into(),
+            Self::PutHandCardOnLibraryBottom => {
+                "Put a card from your hand on the bottom of your library".into()
+            }
+            Self::SacrificePermanent { .. } => "Sacrifice a permanent".into(),
+            Self::TapPermanents { count, .. } => format!("Tap {count} permanent(s)"),
+        })
+    }
+
+    /// CR 702.21a: a ward cost is paid through the shared resolution-cost payment service.
+    /// Admit only the ward costs printed on shipped cards: fixed mana (Thorin Oakenshield),
+    /// discarding a card (Sunset Saboteur) and paying life (Zul Ashur, Lich Lord).
+    pub fn validate_ward_cost(&self) -> Result<(), String> {
+        match self {
+            Self::Mana(cost)
+                if !cost.pips.is_empty()
+                    && cost.mana_value() > 0
+                    && !cost
+                        .pips
+                        .iter()
+                        .any(|pip| matches!(pip, crate::ManaSymbol::X)) =>
+            {
+                Ok(())
+            }
+            Self::Mana(_) => {
+                Err("Ward mana cost must be nonempty, nonzero, and cannot contain X".into())
+            }
+            Self::DiscardCard { filter: None } => Ok(()),
+            Self::DiscardCard { .. } => {
+                Err("Ward discard costs are unfiltered; no printed ward filters its discard".into())
+            }
+            Self::PayLife { amount: 0 } => Err("Ward life payment must be at least 1".into()),
+            Self::PayLife { .. } => Ok(()),
+            Self::Waterbend(_)
+            | Self::None
+            | Self::Blight { .. }
+            | Self::ExileGraveyardCard { .. }
+            | Self::PutHandCardOnLibraryBottom
+            | Self::SacrificePermanent { .. }
+            | Self::TapPermanents { .. } => {
+                Err("Ward supports only mana, discard-card, and pay-life costs".into())
+            }
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -881,22 +946,14 @@ impl ResolutionBranchDef {
             return fallback.clone();
         }
         match &self.cost {
-            ResolutionCost::Waterbend(cost) => format!("Waterbend {cost}"),
-            ResolutionCost::Blight { count } => format!("Blight {count}"),
-            ResolutionCost::Mana(cost) => format!("Pay {cost}"),
-            ResolutionCost::DiscardCard { .. } => "Discard a card".into(),
             // Flat legacy definitions reject this cost, but keep the public formatter total when
             // called directly on an invalid definition.
             ResolutionCost::ExileGraveyardCard { .. } => choice_fallback("Choice", &self.branch_id),
-            ResolutionCost::PutHandCardOnLibraryBottom => {
-                "Put a card from your hand on the bottom of your library".into()
-            }
-            ResolutionCost::SacrificePermanent { .. } => "Sacrifice a permanent".into(),
-            ResolutionCost::TapPermanents { count, .. } => {
-                format!("Tap {count} permanent(s)")
-            }
             ResolutionCost::None if self.effects.is_empty() => "Continue".into(),
             ResolutionCost::None => super::presentation::branch_label(&self.effects)
+                .unwrap_or_else(|| choice_fallback("Choice", &self.branch_id)),
+            cost => cost
+                .payment_label()
                 .unwrap_or_else(|| choice_fallback("Choice", &self.branch_id)),
         }
     }
@@ -7379,30 +7436,9 @@ impl SpellEffectKind {
                 unless_controller_pays: Some(Amount::Fixed(0)),
                 ..
             } => Err("CounterTargetSpell unless_controller_pays must be at least 1".into()),
-            SpellEffectKind::CounterTriggeringStackObjectUnlessPays { cost } => match cost {
-                ResolutionCost::Mana(cost)
-                    if !cost.pips.is_empty()
-                        && !cost
-                            .pips
-                            .iter()
-                            .any(|pip| matches!(pip, crate::ManaSymbol::X)) =>
-                {
-                    Ok(())
-                }
-                ResolutionCost::DiscardCard { .. } => Ok(()),
-                ResolutionCost::Mana(_) => {
-                    Err("Ward mana cost must be nonempty and cannot contain X".into())
-                }
-                ResolutionCost::Waterbend(_)
-                | ResolutionCost::None
-                | ResolutionCost::Blight { .. }
-                | ResolutionCost::ExileGraveyardCard { .. }
-                | ResolutionCost::PutHandCardOnLibraryBottom
-                | ResolutionCost::SacrificePermanent { .. }
-                | ResolutionCost::TapPermanents { .. } => {
-                    Err("Ward supports only mana and discard-card costs".into())
-                }
-            },
+            SpellEffectKind::CounterTriggeringStackObjectUnlessPays { cost } => {
+                cost.validate_ward_cost()
+            }
             // Library searches use the resolution-interrupt machinery and are legal on spells
             // and nonmana abilities alike (Demonic Tutor, Evolving Wilds).
             SpellEffectKind::SearchLibrary {

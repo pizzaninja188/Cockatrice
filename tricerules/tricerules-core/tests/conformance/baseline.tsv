@@ -1614,6 +1614,7 @@ hermitic_nautilus	0	cast	exercised
 hero_in_training	0	cast	exercised
 heroic_reinforcements	0	cast	exercised
 heros_downfall	0	cast	exercised
+hexing_squelcher	0	cast	exercised
 hexplate_golem	0	cast	exercised
 hidden_grotto	0	ability:0	exercised
 hidden_grotto	0	ability:1	exercised
@@ -2568,6 +2569,8 @@ pulse_tracker	0	cast	exercised
 pumpkin_bombardment	0	cast	exercised
 punish_ignorance	0	cast	exercised
 punk_frogs	0	cast	exercised
+purging_stormbrood_absorb_essence	0	cast	exercised
+purging_stormbrood_absorb_essence	1	cast	exercised
 purple_dragon_punks	0	ability:0	exercised
 purple_dragon_punks	0	cast	exercised
 putrid_pals	0	cast	exercised

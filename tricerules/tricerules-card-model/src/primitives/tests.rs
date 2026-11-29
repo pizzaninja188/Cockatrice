@@ -16529,7 +16529,11 @@ fn ward_program_admission_is_ability_owned_and_requires_its_exact_trigger_produc
 
     let targeting_trigger =
         "WheneverSelfBecomesTarget(source: SpellOrAbility, source_controller: Opponent)";
-    for cost in ["Mana(\"{2}\")", "DiscardCard(filter: None)"] {
+    for cost in [
+        "Mana(\"{2}\")",
+        "DiscardCard(filter: None)",
+        "PayLife(amount: 2)",
+    ] {
         let definition = triggered_definition(targeting_trigger, cost);
         let registry = crate::CardRegistry::from_chunks_and_tokens(&[&definition], &[])
             .unwrap_or_else(|error| panic!("supported Ward Program cost {cost} rejected: {error}"));
@@ -16557,6 +16561,8 @@ fn ward_program_admission_is_ability_owned_and_requires_its_exact_trigger_produc
         "Mana(\"{0}\")",
         "Waterbend(\"{2}\")",
         "DiscardCard(filter: Some(Creature))",
+        "PayLife(amount: 0)",
+        "Blight(count: 1)",
     ] {
         let _: crate::primitives::ResolutionCost = ron::from_str(cost).unwrap_or_else(|error| {
             panic!("unsupported Ward cost fixture {cost} is malformed: {error}")

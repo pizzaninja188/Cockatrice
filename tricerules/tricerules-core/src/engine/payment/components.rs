@@ -146,9 +146,10 @@ impl ObjectPaymentComponent {
                 cast_cost_kind: None,
             },
             ResolutionCost::Blight { count } => Self::Blight { count: *count },
-            ResolutionCost::None | ResolutionCost::Mana(_) | ResolutionCost::Waterbend(_) => {
-                return None
-            }
+            ResolutionCost::None
+            | ResolutionCost::Mana(_)
+            | ResolutionCost::Waterbend(_)
+            | ResolutionCost::PayLife { .. } => return None,
         })
     }
 

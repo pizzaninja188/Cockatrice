@@ -1328,37 +1328,14 @@ impl GameEngine {
             &pending.continuation,
             ResolutionContinuation::ProgramChoose {
                 choose: crate::state::PendingProgramChoose {
-                    stage: crate::state::PendingProgramChooseStage::PayingPermanentCost { .. },
+                    stage: crate::state::PendingProgramChooseStage::PayingCost { .. },
                     ..
                 },
                 ..
             }
-        ) {
-            return self.finish_program_choose_permanent_cost(pending, answer, decision);
-        }
-        if matches!(
-            &pending.continuation,
-            ResolutionContinuation::ProgramChoose {
-                choose: crate::state::PendingProgramChoose {
-                    stage: crate::state::PendingProgramChooseStage::PayingGraveyardCardCost { .. },
-                    ..
-                },
-                ..
-            }
-        ) {
-            return self.finish_program_choose_graveyard_card_cost(pending, answer, decision);
-        }
-        if matches!(
-            &pending.continuation,
-            ResolutionContinuation::ProgramChoose {
-                choose: crate::state::PendingProgramChoose {
-                    stage: crate::state::PendingProgramChooseStage::PayingDiscardCardCost { .. },
-                    ..
-                },
-                ..
-            }
-        ) {
-            return self.finish_program_choose_discard_card_cost(pending, answer, decision);
+        ) && pending.continuation.mana_payment().is_none()
+        {
+            return self.finish_program_choose_cost(pending, answer, decision);
         }
         if let ResolutionContinuation::BattlefieldCohortMove { pending: plan } =
             &pending.continuation
@@ -1442,29 +1419,10 @@ impl GameEngine {
         }
         if matches!(
             pending.continuation,
-            ResolutionContinuation::WardPayment {
-                ward: PendingWardPayment {
-                    stage: PendingWardPaymentStage::Discard { .. },
-                    ..
-                },
-                ..
-            }
+            ResolutionContinuation::WardPayment { .. }
         ) {
-            if decision == rv1::ResolutionChoiceDecision::Decline {
-                if !answer.chosen_object_ids.is_empty() {
-                    self.state.pending_resolution = Some(pending);
-                    return Err(EngineError::Illegal(
-                        "declining Ward cannot include a discard",
-                    ));
-                }
-                return self.finish_ward_discard(pending, &[]);
-            }
-            if decision != rv1::ResolutionChoiceDecision::Unspecified {
-                self.state.pending_resolution = Some(pending);
-                return Err(EngineError::Illegal(
-                    "Ward discard requires a card choice or decline",
-                ));
-            }
+            // Mana Ward offers were routed through the staged mana payment above.
+            return self.finish_ward_payment(pending, answer, decision);
         }
         if matches!(
             &pending.continuation,
@@ -1686,31 +1644,6 @@ impl GameEngine {
             ResolutionContinuation::AuthoredBranch { .. } => {
                 self.finish_resolution_branch_object(pending, chosen)
             }
-            ResolutionContinuation::ProgramChoose {
-                choose:
-                    crate::state::PendingProgramChoose {
-                        stage:
-                            crate::state::PendingProgramChooseStage::PayingGraveyardCardCost { .. },
-                        ..
-                    },
-                ..
-            } => self.finish_program_choose_graveyard_card_cost(pending, answer, decision),
-            ResolutionContinuation::ProgramChoose {
-                choose:
-                    crate::state::PendingProgramChoose {
-                        stage: crate::state::PendingProgramChooseStage::PayingHandCard { .. },
-                        ..
-                    },
-                ..
-            } => self.finish_program_choose_hand_bottom_object(pending, chosen),
-            ResolutionContinuation::ProgramChoose {
-                choose:
-                    crate::state::PendingProgramChoose {
-                        stage: crate::state::PendingProgramChooseStage::PayingBlight { .. },
-                        ..
-                    },
-                ..
-            } => self.finish_program_choose_blight_object(pending, chosen),
             ResolutionContinuation::PermanentChoice { .. } => {
                 self.finish_permanent_choice(pending, chosen)
             }
@@ -1729,7 +1662,9 @@ impl GameEngine {
             ResolutionContinuation::AmassChoice { .. } => {
                 self.finish_amass_choice(pending, chosen[0])
             }
-            ResolutionContinuation::WardPayment { .. } => self.finish_ward_discard(pending, chosen),
+            ResolutionContinuation::WardPayment { .. } => {
+                unreachable!("Ward payment handled before object-choice validation")
+            }
             ResolutionContinuation::EntryCopySource { .. } => {
                 self.finish_entry_copy_source_choice(pending, chosen)
             }
@@ -3993,14 +3928,22 @@ mod resolution_payment_actor_tests {
                         branch_id: tricerules_card_model::ChoiceId::new("tap_a_creature").unwrap(),
                         presentation: tricerules_card_model::ChoicePresentation::Generated,
                         runtime_fallback: None,
-                        cost,
+                        cost: cost.clone(),
                         requirement:
                             tricerules_card_model::primitives::ResolutionBranchRequirement::Always,
                         effects: Vec::new(),
                     }],
-                    stage: PendingResolutionBranchStage::PayingObjects {
+                    stage: PendingResolutionBranchStage::Paying {
                         selected_branch: 0,
-                        candidate_generations: vec![(payer_creature, candidate_generation)],
+                        payment: Box::new(crate::state::PendingCostPayment {
+                            payer: 1,
+                            source: (stack_item_id, 0),
+                            cost: cost.clone(),
+                            optional: false,
+                            stage: crate::state::PendingCostPaymentStage::Objects {
+                                candidate_generations: vec![(payer_creature, candidate_generation)],
+                            },
+                        }),
                     },
                 },
             },

@@ -919,7 +919,7 @@ fn crypt_lurker_discard_branch_pays_then_draws() {
         ResolutionContinuation::ProgramChoose { .. }
     ));
     assert!(
-        format!("{discard_continuation:?}").contains("PayingDiscardCardCost"),
+        format!("{discard_continuation:?}").contains("PayingCost"),
         "the Program Choose owns its generation-bound discard-cost continuation"
     );
     assert_eq!(discard_payment.choice_kind, ChoiceKind::HandCards);
@@ -1369,7 +1369,7 @@ fn crypt_lurker_payer_concession_does_not_delegate_or_draw_during_discard_paymen
         &payment.continuation,
         ResolutionContinuation::ProgramChoose { .. }
     ));
-    assert!(format!("{:?}", payment.continuation).contains("PayingDiscardCardCost"));
+    assert!(format!("{:?}", payment.continuation).contains("PayingCost"));
     assert!(engine.state.players[0].hand.contains(&discard_candidate));
     let draw_counts_before: Vec<_> = engine
         .state

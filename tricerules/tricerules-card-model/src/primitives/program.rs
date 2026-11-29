@@ -514,6 +514,7 @@ impl CompiledChooseBranch {
         match &self.cost {
             ResolutionCost::Waterbend(cost) => format!("Waterbend {cost}"),
             ResolutionCost::Mana(cost) => format!("Pay {cost}"),
+            ResolutionCost::PayLife { amount } => format!("Pay {amount} life"),
             ResolutionCost::SacrificePermanent { .. } => "Sacrifice a permanent".into(),
             ResolutionCost::TapPermanents { count, .. } => {
                 format!("Tap {count} permanent(s)")
@@ -5822,21 +5823,9 @@ fn compile_operation(
                             .into(),
                     );
                 }
-                match cost {
-                    ResolutionCost::Mana(mana)
-                        if !mana.pips.is_empty()
-                            && mana.mana_value() > 0
-                            && !mana.pips.iter().any(|pip| matches!(pip, crate::ManaSymbol::X)) =>
-                    {
-                    }
-                    ResolutionCost::DiscardCard { filter: None } => {}
-                    _ => {
-                        return Err(
-                            "CounterTriggeringStackObjectUnlessPays in a resolution program supports only fixed nonempty no-X mana or an unfiltered discard-card cost"
-                                .into(),
-                        )
-                    }
-                }
+                cost.validate_ward_cost().map_err(|reason| {
+                    format!("CounterTriggeringStackObjectUnlessPays in a resolution program: {reason}")
+                })?;
                 effect.validate(context)?;
                 Ok(Vec::new())
             }

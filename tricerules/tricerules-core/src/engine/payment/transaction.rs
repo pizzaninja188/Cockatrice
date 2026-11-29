@@ -316,7 +316,7 @@ pub(in crate::engine) fn committed_card_result_entry(
 /// Casting, activation, resolution, and turn-based attack costs share debits; only casting
 /// expends mana through a stack-object cost receipt.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum CostPurpose {
+pub(super) enum CostPurpose {
     Spell,
     Ability,
     Resolution,
@@ -325,11 +325,11 @@ enum CostPurpose {
 
 #[derive(Clone)]
 pub(in crate::engine) struct CostTransactionPlan {
-    purpose: CostPurpose,
-    player: PlayerId,
-    player_idx: usize,
-    debits: Vec<CostDebit>,
-    cast_cost_receipts: Vec<CastCostReceipt>,
+    pub(super) purpose: CostPurpose,
+    pub(super) player: PlayerId,
+    pub(super) player_idx: usize,
+    pub(super) debits: Vec<CostDebit>,
+    pub(super) cast_cost_receipts: Vec<CastCostReceipt>,
 }
 
 /// Result of validating all other debits before considering a live mana permission.

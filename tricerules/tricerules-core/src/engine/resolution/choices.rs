@@ -2093,39 +2093,10 @@ pub(in crate::engine) fn authored_resolution_branch_choice_event(
                 )
             })
             .map(|(index, option)| {
-                let (kind, cost_text) = match &option.cost {
-                    ResolutionCost::None => {
-                        (rv1::ResolutionBranchCostKind::Unspecified, String::new())
-                    }
-                    ResolutionCost::Blight { count } => (
-                        rv1::ResolutionBranchCostKind::Blight,
-                        format!("Blight {count}"),
-                    ),
-                    ResolutionCost::Waterbend(cost) => (
-                        rv1::ResolutionBranchCostKind::Waterbend,
-                        format!("Waterbend {cost}"),
-                    ),
-                    ResolutionCost::Mana(cost) => {
-                        (rv1::ResolutionBranchCostKind::Mana, cost.to_string())
-                    }
-                    ResolutionCost::DiscardCard { .. } => {
-                        unreachable!("flat authored branches reject discard costs")
-                    }
-                    ResolutionCost::PutHandCardOnLibraryBottom => {
-                        unreachable!("flat authored branches reject hand-bottom costs")
-                    }
-                    ResolutionCost::ExileGraveyardCard { .. } => {
-                        unreachable!("flat authored branches reject graveyard-exile costs")
-                    }
-                    ResolutionCost::SacrificePermanent { .. } => (
-                        rv1::ResolutionBranchCostKind::SacrificePermanent,
-                        "sacrifice a matching permanent".into(),
-                    ),
-                    ResolutionCost::TapPermanents { count, .. } => (
-                        rv1::ResolutionBranchCostKind::TapPermanents,
-                        format!("tap {count} matching permanents"),
-                    ),
-                };
+                let (kind, cost_text) =
+                    crate::engine::payment::resolution_cost::resolution_branch_cost_option(
+                        &option.cost,
+                    );
                 rv1::ResolutionBranchOption {
                     branch_index: index as u32,
                     label: option.fallback_label(),
@@ -2152,8 +2123,7 @@ pub(in crate::engine) fn authored_resolution_branch_choice_event(
                 }
             })
             .collect(),
-        PendingResolutionBranchStage::PayingMana { .. }
-        | PendingResolutionBranchStage::PayingObjects { .. } => return None,
+        PendingResolutionBranchStage::Paying { .. } => return None,
     };
     Some(rv1::RuledEvent {
         ev: Some(rv1::ruled_event::Ev::ResolutionChoiceRequired(

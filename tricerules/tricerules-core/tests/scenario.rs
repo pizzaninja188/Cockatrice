@@ -1101,6 +1101,8 @@ mod issue_415_clue_equipment;
 mod issue_416_roads_entry;
 #[path = "scenario/issue_417_self_sacrifice_mana.rs"]
 mod issue_417_self_sacrifice_mana;
+#[path = "scenario/issue_418_pay_life_ward.rs"]
+mod issue_418_pay_life_ward;
 #[path = "scenario/issue_423_station_thresholds.rs"]
 mod issue_423_station_thresholds;
 #[path = "scenario/issue_424_triggered_modal_etb.rs"]

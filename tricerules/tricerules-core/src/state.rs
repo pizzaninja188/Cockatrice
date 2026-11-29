@@ -20,7 +20,7 @@ use tricerules_card_model::primitives::{
     SearchSelectionSlot, SearchZoneSelection, StaticEmblemEffect, TriggeredAbilityDef,
     TypeLineReplacement, ZoneCardFilter,
 };
-use tricerules_card_model::primitives::{PlayerRecipient, ResolutionBranchDef};
+use tricerules_card_model::primitives::{PlayerRecipient, ResolutionBranchDef, ResolutionCost};
 pub use tricerules_card_model::AbilityDefinitionId;
 use tricerules_card_model::{
     is_creature_type, AbilityLinkId, CardFace, ChoiceId, DiscardResultOutcome, ExiledCohortId,
@@ -1283,15 +1283,40 @@ impl PendingManaPayment {
 #[derive(serde::Serialize, Debug, Clone)]
 pub struct PendingWardPayment {
     pub target: StackObjectRef,
-    pub stage: PendingWardPaymentStage,
+    pub payment: Box<PendingCostPayment>,
+}
+
+/// One parked resolution-time "pay this cost or decline" offer (CR 118.12). The shared payment
+/// service in `engine::payment::resolution_cost` owns its candidates, prompt, submit validation,
+/// commit and refresh; each consumer (Ward, unless-pays counters, authored branches, Program
+/// `Choose`) owns only who pays and what happens when the payer pays or declines.
+#[derive(serde::Serialize, Debug, Clone)]
+pub struct PendingCostPayment {
+    pub payer: PlayerId,
+    /// The paying effect's source incarnation. Object costs use it for source-relative
+    /// exclusions and source-only sacrifices; Ward pays relative to no source (`(0, 0)`).
+    pub source: (ObjectId, u64),
+    pub cost: ResolutionCost,
+    pub optional: bool,
+    pub stage: PendingCostPaymentStage,
 }
 
 #[derive(serde::Serialize, Debug, Clone)]
-pub enum PendingWardPaymentStage {
+pub enum PendingCostPaymentStage {
     Mana(PendingManaPayment),
-    Discard {
+    Life,
+    Objects {
         candidate_generations: Vec<(ObjectId, u64)>,
     },
+}
+
+impl PendingCostPayment {
+    pub fn mana(&self) -> Option<&PendingManaPayment> {
+        match &self.stage {
+            PendingCostPaymentStage::Mana(payment) => Some(payment),
+            PendingCostPaymentStage::Life | PendingCostPaymentStage::Objects { .. } => None,
+        }
+    }
 }
 
 #[derive(serde::Serialize, Debug, Clone)]
@@ -1338,13 +1363,10 @@ pub enum PendingResolutionBranchStage {
         candidates: Vec<Option<PlayerId>>,
     },
     Selecting,
-    PayingMana {
+    /// The selected branch's cost is parked on the shared resolution-cost payment service.
+    Paying {
         selected_branch: usize,
-        payment: PendingManaPayment,
-    },
-    PayingObjects {
-        selected_branch: usize,
-        candidate_generations: Vec<(ObjectId, u64)>,
+        payment: Box<PendingCostPayment>,
     },
 }
 
@@ -1683,36 +1705,11 @@ pub(crate) enum PendingProgramChooseStage {
     ChoosingDelegate {
         candidates: Vec<Option<PlayerId>>,
     },
-    PayingMana {
+    /// The selected branch's cost is parked on the shared resolution-cost payment service.
+    PayingCost {
         selected_branch: usize,
         branch_id: ChoiceId,
-        payment: PendingManaPayment,
-    },
-    PayingHandCard {
-        selected_branch: usize,
-        branch_id: ChoiceId,
-        candidate_generations: Vec<(ObjectId, u64)>,
-    },
-    PayingGraveyardCardCost {
-        selected_branch: usize,
-        branch_id: ChoiceId,
-        candidate_generations: Vec<(ObjectId, u64)>,
-    },
-    PayingDiscardCardCost {
-        selected_branch: usize,
-        branch_id: ChoiceId,
-        candidate_generations: Vec<(ObjectId, u64)>,
-    },
-    PayingBlight {
-        selected_branch: usize,
-        branch_id: ChoiceId,
-        count: u32,
-        candidate_generations: Vec<(ObjectId, u64)>,
-    },
-    PayingPermanentCost {
-        selected_branch: usize,
-        branch_id: ChoiceId,
-        candidate_generations: Vec<(ObjectId, u64)>,
+        payment: Box<PendingCostPayment>,
     },
     ChoosingCommanderDestination {
         selected_branch: usize,
@@ -2964,27 +2961,20 @@ impl ResolutionContinuation {
             Self::AuthoredBranch {
                 branch:
                     PendingResolutionBranch {
-                        stage: PendingResolutionBranchStage::PayingMana { payment, .. },
+                        stage: PendingResolutionBranchStage::Paying { payment, .. },
                         ..
                     },
                 ..
-            } => Some(payment),
+            } => payment.mana(),
             Self::ProgramChoose {
                 choose:
                     PendingProgramChoose {
-                        stage: PendingProgramChooseStage::PayingMana { payment, .. },
+                        stage: PendingProgramChooseStage::PayingCost { payment, .. },
                         ..
                     },
                 ..
-            } => Some(payment),
-            Self::WardPayment {
-                ward:
-                    PendingWardPayment {
-                        stage: PendingWardPaymentStage::Mana(payment),
-                        ..
-                    },
-                ..
-            } => Some(payment),
+            } => payment.mana(),
+            Self::WardPayment { ward, .. } => ward.payment.mana(),
             _ => None,
         }
     }

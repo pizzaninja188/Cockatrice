@@ -13,6 +13,7 @@ pub(super) use feasibility::PoolPaymentFeasibility;
 #[cfg(test)]
 mod hybrid_phyrexian_tests;
 pub(super) mod mana;
+pub(super) mod resolution_cost;
 pub(super) mod transaction;
 pub(super) mod waterbend;
 

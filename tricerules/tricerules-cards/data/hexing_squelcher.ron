@@ -1,0 +1,44 @@
+// Oracle and rulings checked 2026-11-29 against pinned Scryfall oracle 96c2d71e-0fc9-42aa-bc6b-6d0ae3f66f8b.
+// Handwritten typed definition promoted through the reviewed direct-RON path (#418): Ward—Pay
+// 2 life is the shared resolution-cost PayLife payment, and the granted Ward reuses the
+// Thorin Oakenshield triggered-ability grant over other creatures its controller controls.
+(
+  id: "hexing_squelcher",
+  name: "Hexing Squelcher",
+  face_id: "hexing_squelcher",
+  mana_cost: "{1}{R}",
+  types: ["Creature", "Goblin", "Sorcerer"],
+  power: 2,
+  toughness: 2,
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([1]), definition: SpellCannotBeCountered),
+    (
+      ability_id: "static_02",
+      presentation: OracleLines([3]),
+      definition: ControllerSpellsCannotBeCountered(spell_filter: ()),
+    ),
+    (
+      ability_id: "static_03",
+      presentation: OracleLines([4]),
+      definition: GrantTriggeredAbilityToPermanents(
+        filter: (kind: Creature, controller: You, excluded_objects: [Source]),
+        triggered_abilities: [(
+          ability_id: "triggered_granted_ward",
+          presentation: OracleFragment(line: 4, part: Quote(1)),
+          trigger: WheneverSelfBecomesTarget(source: SpellOrAbility, source_controller: Opponent),
+          program: Some((body: (steps: [
+            (id: "ward", kind: Perform(CounterTriggeringStackObjectUnlessPays(cost: PayLife(amount: 2)))),
+          ]))),
+        )],
+      ),
+    ),
+  ],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverSelfBecomesTarget(source: SpellOrAbility, source_controller: Opponent),
+    program: Some((body: (steps: [
+      (id: "ward", kind: Perform(CounterTriggeringStackObjectUnlessPays(cost: PayLife(amount: 2)))),
+    ]))),
+  )],
+)

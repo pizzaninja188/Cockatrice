@@ -1,4 +1,3 @@
-use super::super::payment::PaidCardCost;
 use super::*;
 use crate::state::{PendingProgramChoose, PendingProgramChooseStage};
 
@@ -119,185 +118,102 @@ impl GameEngine {
         decision: rv1::ResolutionChoiceDecision,
         player: PlayerId,
     ) -> Result<RuledEventBatch, EngineError> {
-        if !answer.chosen_object_ids.is_empty() {
-            self.state.pending_resolution = Some(pending);
-            return Err(EngineError::Illegal(
-                "mana payment choice cannot include object ids",
-            ));
-        }
-        let mut events = Vec::new();
+        let submission = match self.submit_resolution_mana(
+            player,
+            &payment,
+            pending.presentation.source_object_id,
+            answer,
+            decision,
+        ) {
+            Ok(submission) => submission,
+            Err(error) => {
+                self.state.pending_resolution = Some(pending);
+                return Err(error);
+            }
+        };
         let program_choose_payment = matches!(
             &pending.continuation,
             ResolutionContinuation::ProgramChoose {
                 choose: PendingProgramChoose {
-                    stage: PendingProgramChooseStage::PayingMana { .. },
+                    stage: PendingProgramChooseStage::PayingCost { .. },
                     ..
                 },
                 ..
             }
         );
-        let soft_counter_paid = matches!(
+        let ward_payment = matches!(
+            pending.continuation,
+            ResolutionContinuation::WardPayment { .. }
+        );
+        let soft_counter = matches!(
             pending.continuation,
             ResolutionContinuation::ManaPayment { .. }
-        )
-        .then_some(decision == rv1::ResolutionChoiceDecision::PayMana);
-        match decision {
-            rv1::ResolutionChoiceDecision::PayMana => {
-                let result = (|| {
-                    let costs = self.prepare_resolution_payment_costs(
-                        player,
-                        &payment,
-                        &answer.restricted_mana,
-                        &answer.flex_payments,
-                    )?;
-                    let selection = answer
-                        .payment
-                        .as_ref()
-                        .ok_or(EngineError::Illegal("resolution payment was not previewed"))?;
-                    let life = self.validate_explicit_payment(
-                        player,
-                        pending.presentation.source_object_id,
-                        false,
-                        &costs,
-                        selection,
-                    )?;
-                    let plan = costs.finish_explicit_with_any_color(
-                        &self.state,
-                        selection,
-                        life,
-                        self.may_spend_mana_as_any_color(player),
-                    )?;
-                    self.commit_cost_transaction(plan)
-                })();
-                let receipt = match result {
-                    Ok(receipt) => receipt,
-                    Err(error) => {
-                        self.state.pending_resolution = Some(pending);
-                        return Err(error);
-                    }
-                };
-                self.fire_resolution_cost_triggers(
-                    receipt.trigger_events,
-                    receipt.sacrificed,
-                    &mut events,
-                );
-                events.extend(receipt.move_events);
-                let cost_label = if payment.mana_cost.pips.is_empty() {
-                    format!("{{{}}}", payment.generic_mana_cost)
-                } else {
-                    payment.mana_cost.to_string()
-                };
-                events.push(ev_log(format!(
-                    "P{player} pays {cost_label} during resolution."
-                )));
-                self.state.undoable_mana_abilities.clear();
+        );
+        let mut events = match submission {
+            super::super::payment::resolution_cost::CostSubmission::Paid { events, .. } => {
+                if ward_payment {
+                    return self.finish_ward_paid(pending, events);
+                }
+                if program_choose_payment {
+                    return self.resume_program_choose_payment(pending, true, events);
+                }
+                let outcome = soft_counter
+                    .then_some(tricerules_card_model::primitives::CounterPaymentOutcome::Paid);
+                return self.resume_mana_payment_continuation(pending, outcome, events);
             }
-            rv1::ResolutionChoiceDecision::Decline => {
-                if answer.payment.is_some() || !answer.restricted_mana.is_empty() {
-                    self.state.pending_resolution = Some(pending);
-                    return Err(EngineError::Illegal("decline cannot include a payment"));
-                }
-                while self.state.undoable_mana_abilities.len() > payment.undo_history_start {
-                    events.push(
-                        self.rewind_last_undoable_mana_ability(player, payment.undo_history_start)?,
-                    );
-                }
-                // Resolution is consequential even though the payment-time entries were
-                // rewound. Older float stays in the pool but is no longer eligible for Undo.
-                self.state.undoable_mana_abilities.clear();
-                if matches!(
-                    pending.continuation,
-                    ResolutionContinuation::AuthoredBranch { .. }
-                ) {
-                    let stack = pending
-                        .continuation
-                        .stack()
-                        .expect("authored branch has a stack continuation");
-                    let effect_index = stack
-                        .resume_effect_index()
-                        .and_then(|next| next.checked_sub(1))
-                        .ok_or(EngineError::Illegal(
-                            "resolution branch continuation missing",
-                        ))?;
-                    let mut retry = stack.clone();
-                    if let ResolutionContinuation::AuthoredBranch { branch, .. } =
-                        &pending.continuation
-                    {
-                        if branch.optional {
-                            retry
-                                .item
-                                .resolution_branch_choices
-                                .insert(effect_index, None);
-                        } else {
-                            // Cancelling a payment is not permission to omit a mandatory choice.
-                            retry.item.resolution_branch_choices.remove(&effect_index);
-                        }
-                    }
-                    retry.set_resume_effect_index(Some(effect_index));
-                    return self.resume_parked_stack(retry, events);
-                } else if program_choose_payment {
-                    events.push(ev_log(format!(
-                        "P{player} declines the program Choose payment."
-                    )));
-                    return self.resume_program_choose_payment(pending, false, events);
-                } else if let ResolutionContinuation::WardPayment { stack, ward } =
-                    &pending.continuation
-                {
-                    let label = stack
+            super::super::payment::resolution_cost::CostSubmission::Declined(events) => events,
+        };
+        if ward_payment {
+            return self.finish_ward_declined(pending, events);
+        }
+        if matches!(
+            pending.continuation,
+            ResolutionContinuation::AuthoredBranch { .. }
+        ) {
+            let stack = pending
+                .continuation
+                .stack()
+                .expect("authored branch has a stack continuation");
+            let effect_index = stack
+                .resume_effect_index()
+                .and_then(|next| next.checked_sub(1))
+                .ok_or(EngineError::Illegal(
+                    "resolution branch continuation missing",
+                ))?;
+            let mut retry = stack.clone();
+            if let ResolutionContinuation::AuthoredBranch { branch, .. } = &pending.continuation {
+                if branch.optional {
+                    retry
                         .item
-                        .ability_text
-                        .as_deref()
-                        .unwrap_or("Ward")
-                        .to_string();
-                    counter_stack_object_ref(self, ward.target, &label, &mut events)?;
+                        .resolution_branch_choices
+                        .insert(effect_index, None);
                 } else {
-                    let stack = pending
-                        .continuation
-                        .stack()
-                        .expect("mana payment has a stack continuation");
-                    let counter_label = self
-                        .registry
-                        .get(&stack.item.card_id)
-                        .map(|definition| definition.name.clone())
-                        .unwrap_or_else(|| stack.item.card_id.clone());
-                    counter_stack_object(
-                        self,
-                        payment.target_spell_id,
-                        &counter_label,
-                        &mut events,
-                    )?;
+                    // Cancelling a payment is not permission to omit a mandatory choice.
+                    retry.item.resolution_branch_choices.remove(&effect_index);
                 }
             }
-            rv1::ResolutionChoiceDecision::Unspecified => {
-                self.state.pending_resolution = Some(pending);
-                return Err(EngineError::Illegal(
-                    "mana payment choice requires pay or decline",
-                ));
-            }
-            rv1::ResolutionChoiceDecision::SelectBranch => {
-                self.state.pending_resolution = Some(pending);
-                return Err(EngineError::Illegal(
-                    "mana payment choice cannot select a branch",
-                ));
-            }
-            rv1::ResolutionChoiceDecision::CastSpell => {
-                self.state.pending_resolution = Some(pending);
-                return Err(EngineError::Illegal(
-                    "mana payment choice cannot cast a transformed card",
-                ));
-            }
+            retry.set_resume_effect_index(Some(effect_index));
+            return self.resume_parked_stack(retry, events);
         }
-        let counter_payment_outcome = soft_counter_paid.map(|paid| {
-            if paid {
-                tricerules_card_model::primitives::CounterPaymentOutcome::Paid
-            } else {
-                tricerules_card_model::primitives::CounterPaymentOutcome::Declined
-            }
-        });
         if program_choose_payment {
-            return self.resume_program_choose_payment(pending, true, events);
+            events.push(ev_log(format!(
+                "P{player} declines the program Choose payment."
+            )));
+            return self.resume_program_choose_payment(pending, false, events);
         }
-        self.resume_mana_payment_continuation(pending, counter_payment_outcome, events)
+        let stack = pending
+            .continuation
+            .stack()
+            .expect("mana payment has a stack continuation");
+        let counter_label = self
+            .registry
+            .get(&stack.item.card_id)
+            .map(|definition| definition.name.clone())
+            .unwrap_or_else(|| stack.item.card_id.clone());
+        counter_stack_object(self, payment.target_spell_id, &counter_label, &mut events)?;
+        let outcome = soft_counter
+            .then_some(tricerules_card_model::primitives::CounterPaymentOutcome::Declined);
+        self.resume_mana_payment_continuation(pending, outcome, events)
     }
 
     fn resume_program_choose_payment(
@@ -318,8 +234,8 @@ impl GameEngine {
             }
         };
         let branch_id = match choose.stage {
-            PendingProgramChooseStage::PayingMana { branch_id, .. } if paid => Some(branch_id),
-            PendingProgramChooseStage::PayingMana { .. } if !paid => None,
+            PendingProgramChooseStage::PayingCost { branch_id, .. } if paid => Some(branch_id),
+            PendingProgramChooseStage::PayingCost { .. } if !paid => None,
             _ => {
                 self.state.pending_resolution = Some(pending);
                 return Err(EngineError::Illegal("program Choose payment stage changed"));
@@ -432,176 +348,32 @@ impl GameEngine {
         .map_or_else(Vec::new, |component| component.candidates(self, player))
     }
 
+    /// A costed Program `Choose` branch is selectable exactly when the shared payment service
+    /// would offer its cost to the payer now.
     pub(in crate::engine) fn program_choose_cost_is_selectable(
         &self,
         stack: &StackItem,
         payer: PlayerId,
         cost: &ResolutionCost,
     ) -> bool {
-        if !matches!(
-            cost,
-            ResolutionCost::PutHandCardOnLibraryBottom
-                | ResolutionCost::ExileGraveyardCard { .. }
-                | ResolutionCost::DiscardCard {
-                    filter: Some(tricerules_card_model::primitives::CardTypeFilter::Creature),
-                }
-                | ResolutionCost::Blight { .. }
-                | ResolutionCost::TapPermanents { .. }
-                | ResolutionCost::SacrificePermanent { .. }
-        ) {
+        if *cost == ResolutionCost::None {
             return true;
         }
-        !self
-            .resolution_cost_candidates(
+        matches!(
+            self.offer_resolution_cost(super::super::payment::resolution_cost::CostOfferRequest {
                 payer,
-                stack.source_permanent_id.unwrap_or(stack.id),
-                stack.source_zone_change,
-                cost,
-            )
-            .is_empty()
-    }
-
-    fn program_choose_blight_cost_choice_event(
-        &self,
-        pending: &PendingResolution,
-        count: u32,
-        candidates: &[ObjectId],
-    ) -> rv1::RuledEvent {
-        let prompt = format!("Blight {count}: choose one creature you control.");
-        rv1::RuledEvent {
-            ev: Some(rv1::ruled_event::Ev::ResolutionChoiceRequired(
-                rv1::ResolutionChoiceRequired {
-                    resolution_prompt_id: pending.resolution_prompt_id.get(),
-                    deciding_player_id: pending.deciding_player,
-                    source_object_id: pending.presentation.source_object_id,
-                    prompt_text: prompt,
-                    choice_kind: rv1::ChoiceKind::CostObjects as i32,
-                    candidate_object_ids: candidates.to_vec(),
-                    candidate_names: self.object_names(candidates),
-                    min: 1,
-                    max: 1,
-                    ..Default::default()
-                },
-            )),
-        }
-    }
-
-    fn program_choose_permanent_cost_choice_event(
-        &self,
-        pending: &PendingResolution,
-        candidates: &[ObjectId],
-        cost: &ResolutionCost,
-        optional: bool,
-    ) -> Result<rv1::RuledEvent, EngineError> {
-        let action = match cost {
-            ResolutionCost::TapPermanents { .. } => "tap",
-            ResolutionCost::SacrificePermanent { .. } => "sacrifice",
-            _ => {
-                return Err(EngineError::ProgramInvariant(
-                    "Program Choose permanent-cost prompt has an unsupported cost",
-                ));
-            }
-        };
-        Ok(rv1::RuledEvent {
-            ev: Some(rv1::ruled_event::Ev::ResolutionChoiceRequired(
-                rv1::ResolutionChoiceRequired {
-                    resolution_prompt_id: pending.resolution_prompt_id.get(),
-                    deciding_player_id: pending.deciding_player,
-                    source_object_id: pending.presentation.source_object_id,
-                    prompt_text: if optional {
-                        format!("Choose a permanent to {action}, or decline.")
-                    } else {
-                        format!("Choose a permanent to {action}.")
-                    },
-                    choice_kind: rv1::ChoiceKind::CostObjects as i32,
-                    candidate_object_ids: candidates.to_vec(),
-                    candidate_names: self.object_names(candidates),
-                    min: u32::from(!optional),
-                    max: 1,
-                    ..Default::default()
-                },
-            )),
-        })
-    }
-
-    fn hand_bottom_candidate_generations(&self, candidates: &[ObjectId]) -> Vec<(ObjectId, u64)> {
-        candidates
-            .iter()
-            .map(|object_id| {
-                (
-                    *object_id,
-                    self.state
-                        .zone_change_generation
-                        .get(object_id)
-                        .copied()
-                        .unwrap_or(0),
-                )
-            })
-            .collect()
-    }
-
-    fn card_cost_choice_prompt(
-        &self,
-        pending: &PendingResolution,
-        candidates: &[ObjectId],
-        choice_kind: rv1::ChoiceKind,
-    ) -> rv1::ResolutionChoiceRequired {
-        rv1::ResolutionChoiceRequired {
-            resolution_prompt_id: pending.resolution_prompt_id.get(),
-            deciding_player_id: pending.deciding_player,
-            source_object_id: pending.presentation.source_object_id,
-            prompt_text: pending.presentation.prompt.clone(),
-            choice_kind: choice_kind as i32,
-            candidate_object_ids: candidates.to_vec(),
-            candidate_card_ids: candidates
-                .iter()
-                .map(|object_id| {
-                    self.state
-                        .objects
-                        .get(object_id)
-                        .map(|object| object.card_id.clone())
-                        .unwrap_or_default()
-                })
-                .collect(),
-            candidate_names: self.object_names(candidates),
-            min: pending.presentation.min,
-            max: 1,
-            ..Default::default()
-        }
-    }
-
-    fn hand_card_cost_choice_event(
-        &self,
-        pending: &PendingResolution,
-        candidates: &[ObjectId],
-    ) -> rv1::RuledEvent {
-        rv1::RuledEvent {
-            ev: Some(rv1::ruled_event::Ev::ResolutionChoiceRequired(
-                self.card_cost_choice_prompt(pending, candidates, rv1::ChoiceKind::HandCards),
-            )),
-        }
-    }
-
-    fn program_choose_graveyard_cost_choice_event(
-        &self,
-        pending: &PendingResolution,
-        candidates: &[ObjectId],
-    ) -> rv1::RuledEvent {
-        rv1::RuledEvent {
-            ev: Some(rv1::ruled_event::Ev::ResolutionChoiceRequired(
-                rv1::ResolutionChoiceRequired {
-                    candidate_source_zones: vec![
-                        rv1::ChoiceCandidateSourceZone::Graveyard as i32;
-                        candidates.len()
-                    ],
-                    ..self.card_cost_choice_prompt(
-                        pending,
-                        candidates,
-                        rv1::ChoiceKind::GraveyardCards,
-                    )
-                },
-            )),
-        }
+                source: (
+                    stack.source_permanent_id.unwrap_or(stack.id),
+                    stack.source_zone_change,
+                ),
+                cost: cost.clone(),
+                optional: true,
+                mana_target: 0,
+                prompt_source: stack.id,
+                prompt: String::new(),
+            }),
+            Ok(super::super::payment::resolution_cost::CostOffer::Prompt { .. })
+        )
     }
 
     fn hand_bottom_commander_choice_event(&self, pending: &PendingResolution) -> rv1::RuledEvent {
@@ -708,84 +480,109 @@ impl GameEngine {
         self.resume_parked_stack(stack, events)
     }
 
-    pub(super) fn finish_program_choose_blight_object(
+    /// Complete a Program `Choose` branch cost parked on the shared payment service. Mana costs
+    /// finish through the staged mana payment instead.
+    pub(super) fn finish_program_choose_cost(
         &mut self,
-        pending: PendingResolution,
-        chosen: &[ObjectId],
+        mut pending: PendingResolution,
+        answer: &rv1::SubmitResolutionChoice,
+        decision: rv1::ResolutionChoiceDecision,
     ) -> Result<RuledEventBatch, EngineError> {
-        let (stack, choose, selected_branch, branch_id, count, candidate_generations) =
-            match &pending.continuation {
-                ResolutionContinuation::ProgramChoose { stack, choose } => match &choose.stage {
-                    PendingProgramChooseStage::PayingBlight {
-                        selected_branch,
-                        branch_id,
-                        count,
-                        candidate_generations,
-                    } => (
-                        stack.clone(),
-                        choose.clone(),
-                        *selected_branch,
-                        branch_id.clone(),
-                        *count,
-                        candidate_generations.clone(),
-                    ),
-                    _ => {
-                        self.state.pending_resolution = Some(pending);
-                        return Err(EngineError::Illegal(
-                            "program Choose is not awaiting a Blight payment",
-                        ));
-                    }
-                },
+        let (stack, choose, selected_branch, branch_id, payment) = match &pending.continuation {
+            ResolutionContinuation::ProgramChoose { stack, choose } => match &choose.stage {
+                PendingProgramChooseStage::PayingCost {
+                    selected_branch,
+                    branch_id,
+                    payment,
+                } if payment.mana().is_none() => (
+                    stack.clone(),
+                    choose.clone(),
+                    *selected_branch,
+                    branch_id.clone(),
+                    payment.clone(),
+                ),
                 _ => {
                     self.state.pending_resolution = Some(pending);
                     return Err(EngineError::Illegal(
-                        "program Choose Blight continuation missing",
+                        "program Choose is not awaiting a cost payment",
                     ));
                 }
-            };
+            },
+            _ => {
+                self.state.pending_resolution = Some(pending);
+                return Err(EngineError::Illegal(
+                    "program Choose payment continuation missing",
+                ));
+            }
+        };
         if pending.deciding_player != choose.original_chooser {
             self.state.pending_resolution = Some(pending);
             return Err(EngineError::Illegal(
-                "program Choose Blight payment cannot be delegated",
+                "program Choose cost payment cannot be delegated",
             ));
         }
-        if chosen.len() != 1 {
-            self.state.pending_resolution = Some(pending);
-            return Err(EngineError::Illegal("Blight payment requires one creature"));
+        // An accepted decline takes Otherwise without re-deriving the branch: a cost that has
+        // become unpayable (for example a returned source) must still be declinable.
+        let declining = decision == rv1::ResolutionChoiceDecision::Decline
+            || (decision == rv1::ResolutionChoiceDecision::Unspecified
+                && answer.chosen_object_ids.is_empty()
+                && matches!(
+                    payment.stage,
+                    crate::state::PendingCostPaymentStage::Objects { .. }
+                ));
+        if declining {
+            let accepted = if matches!(
+                payment.cost,
+                ResolutionCost::PutHandCardOnLibraryBottom | ResolutionCost::Blight { .. }
+            ) {
+                self.submit_resolution_cost_selection(
+                    &payment,
+                    &pending.presentation,
+                    answer,
+                    decision,
+                )
+                .map(|selection| selection.is_none())
+            } else {
+                self.submit_resolution_cost(&payment, &pending.presentation, answer, decision)
+                    .map(|submission| {
+                        matches!(
+                            submission,
+                            super::super::payment::resolution_cost::CostSubmission::Declined(_)
+                        )
+                    })
+            };
+            match accepted {
+                Ok(true) => {
+                    let payer = pending.deciding_player;
+                    let log = if payment.cost == ResolutionCost::PutHandCardOnLibraryBottom {
+                        format!("P{payer} declines the optional hand-card payment.")
+                    } else {
+                        format!(
+                            "P{payer} declines the program Choose {}; Otherwise resolves.",
+                            program_choose_cost_noun(&payment.cost).replace('-', " ")
+                        )
+                    };
+                    return self.complete_program_choose_otherwise_from_parts(stack, choose, log);
+                }
+                Ok(false) => {
+                    return Err(EngineError::ProgramInvariant(
+                        "a decline answer committed a payment",
+                    ));
+                }
+                Err(error) => {
+                    self.state.pending_resolution = Some(pending);
+                    return Err(error);
+                }
+            }
         }
-        let object_id = chosen[0];
-        let Some(zone_change_generation) = candidate_generations
-            .iter()
-            .find_map(|(candidate, generation)| (*candidate == object_id).then_some(*generation))
-        else {
-            self.state.pending_resolution = Some(pending);
-            return Err(EngineError::Illegal("Blight payment choice is stale"));
-        };
-        let current_generation = self
-            .state
-            .zone_change_generation
-            .get(&object_id)
-            .copied()
-            .unwrap_or(0);
-        let cost = ResolutionCost::Blight { count };
-        let candidates = self.resolution_cost_candidates(
-            choose.original_chooser,
-            stack.item.source_permanent_id.unwrap_or(stack.item.id),
-            stack.item.source_zone_change,
-            &cost,
-        );
-        if current_generation != zone_change_generation || !candidates.contains(&object_id) {
-            self.state.pending_resolution = Some(pending);
-            return Err(EngineError::Illegal("Blight payment choice became stale"));
-        }
-        let branch = match self.program_choose_selected_branch(
+        match self.program_choose_selected_branch(
             &stack,
             &choose.occurrence,
             choose.original_chooser,
             &choose.frozen_game_condition_results,
             selected_branch,
         ) {
-            Ok(branch) if branch.branch_id == branch_id && branch.cost == cost => branch,
+            Ok(branch) if branch.branch_id == branch_id && branch.cost == payment.cost => {}
             Ok(_) => {
                 self.state.pending_resolution = Some(pending);
                 return Err(EngineError::Illegal("program Choose branch became stale"));
@@ -794,15 +591,121 @@ impl GameEngine {
                 self.state.pending_resolution = Some(pending);
                 return Err(error);
             }
-        };
-        let _ = branch;
+        }
+
+        if matches!(
+            payment.cost,
+            ResolutionCost::PutHandCardOnLibraryBottom | ResolutionCost::Blight { .. }
+        ) {
+            // These consumers finish the commit: a hand-bottom Commander may be redirected to
+            // the command zone (CR 903.9), and Blight may park a counter-replacement order.
+            let selection = match self.submit_resolution_cost_selection(
+                &payment,
+                &pending.presentation,
+                answer,
+                decision,
+            ) {
+                Ok(selection) => selection,
+                Err(error) => {
+                    self.state.pending_resolution = Some(pending);
+                    return Err(error);
+                }
+            };
+            let Some(selected) = selection.and_then(|selected| selected.first().copied()) else {
+                let payer = pending.deciding_player;
+                return self.complete_program_choose_otherwise(
+                    pending,
+                    format!("P{payer} declines the optional hand-card payment."),
+                );
+            };
+            if let ResolutionCost::Blight { count } = payment.cost {
+                return self.commit_program_choose_blight(pending, stack, choose, selected, count);
+            }
+            if self.hand_bottom_commander_is_current(
+                pending.deciding_player,
+                selected.object_id,
+                selected.zone_change_generation,
+            ) {
+                pending.presentation.choice_kind = rv1::ChoiceKind::ResolutionBranch;
+                pending.presentation.candidates = vec![selected.object_id];
+                pending.presentation.min = 1;
+                pending.presentation.max = 1;
+                pending.presentation.prompt = format!(
+                    "P{}: put this commander into the command zone or on the bottom of your library?",
+                    pending.deciding_player
+                );
+                let ResolutionContinuation::ProgramChoose { choose, .. } =
+                    &mut pending.continuation
+                else {
+                    unreachable!("validated ProgramChoose continuation")
+                };
+                choose.stage = PendingProgramChooseStage::ChoosingCommanderDestination {
+                    selected_branch,
+                    branch_id,
+                    object_id: selected.object_id,
+                    zone_change_generation: selected.zone_change_generation,
+                };
+                let event = self.hand_bottom_commander_choice_event(&pending);
+                self.state.pending_resolution = Some(pending);
+                return Ok(finish_with_events(self, vec![event]));
+            }
+            return self.finish_program_choose_hand_bottom_payment(
+                pending,
+                stack,
+                choose,
+                branch_id,
+                selected,
+                Zone::Library,
+            );
+        }
+
+        let submission =
+            match self.submit_resolution_cost(&payment, &pending.presentation, answer, decision) {
+                Ok(submission) => submission,
+                Err(error) => {
+                    self.state.pending_resolution = Some(pending);
+                    return Err(error);
+                }
+            };
+        match submission {
+            super::super::payment::resolution_cost::CostSubmission::Declined(_) => self
+                .complete_program_choose_otherwise_from_parts(
+                    stack,
+                    choose,
+                    format!(
+                        "P{} declines the program Choose {}; Otherwise resolves.",
+                        pending.deciding_player,
+                        program_choose_cost_noun(&payment.cost).replace('-', " ")
+                    ),
+                ),
+            super::super::payment::resolution_cost::CostSubmission::Paid {
+                events,
+                blight_receipts,
+            } => {
+                let mut stack = stack;
+                stack.item.blight_receipts.extend(blight_receipts);
+                self.enter_program_choose_body(&mut stack, &choose.occurrence, Some(&branch_id))?;
+                self.resume_parked_stack(stack, events)
+            }
+        }
+    }
+
+    /// Commit a Program `Choose` Blight payment, parking its counter-placement replacement order
+    /// when one applies (CR 616.1).
+    fn commit_program_choose_blight(
+        &mut self,
+        pending: PendingResolution,
+        stack: ParkedStackResolution,
+        choose: PendingProgramChoose,
+        selected: rv1::CostObjectRef,
+        count: u32,
+    ) -> Result<RuledEventBatch, EngineError> {
+        let object_id = selected.object_id;
+        let zone_change_generation = selected.zone_change_generation;
+        let cost = ResolutionCost::Blight { count };
         let source = rv1::CostObjectRef {
             object_id: stack.item.source_permanent_id.unwrap_or(stack.item.id),
             zone_change_generation: stack.item.source_zone_change,
-        };
-        let selected = rv1::CostObjectRef {
-            object_id,
-            zone_change_generation,
         };
         let result = (|| {
             let plan = self.plan_resolution_object_costs(
@@ -867,606 +770,6 @@ impl GameEngine {
         result
     }
 
-    pub(super) fn finish_program_choose_graveyard_card_cost(
-        &mut self,
-        pending: PendingResolution,
-        answer: &rv1::SubmitResolutionChoice,
-        decision: rv1::ResolutionChoiceDecision,
-    ) -> Result<RuledEventBatch, EngineError> {
-        let (stack, choose, selected_branch, branch_id, candidate_generations) =
-            match &pending.continuation {
-                ResolutionContinuation::ProgramChoose { stack, choose } => match &choose.stage {
-                    PendingProgramChooseStage::PayingGraveyardCardCost {
-                        selected_branch,
-                        branch_id,
-                        candidate_generations,
-                    } => (
-                        stack.clone(),
-                        choose.clone(),
-                        *selected_branch,
-                        branch_id.clone(),
-                        candidate_generations.clone(),
-                    ),
-                    _ => {
-                        self.state.pending_resolution = Some(pending);
-                        return Err(EngineError::Illegal(
-                            "program Choose is not awaiting a graveyard-card payment",
-                        ));
-                    }
-                },
-                _ => {
-                    self.state.pending_resolution = Some(pending);
-                    return Err(EngineError::Illegal(
-                        "program Choose graveyard-cost continuation missing",
-                    ));
-                }
-            };
-        let invalid_fields = !answer.chosen_player_ids.is_empty()
-            || answer.selected_branch_index != 0
-            || answer.cast_spell.is_some()
-            || answer.chosen_combat_defender.is_some()
-            || answer.payment.is_some()
-            || !answer.restricted_mana.is_empty()
-            || answer.spell_cast_announcement.is_some();
-        if invalid_fields {
-            self.state.pending_resolution = Some(pending);
-            return Err(EngineError::Illegal(
-                "graveyard-cost payment choice contains unrelated fields",
-            ));
-        }
-        if pending.deciding_player != choose.original_chooser {
-            self.state.pending_resolution = Some(pending);
-            return Err(EngineError::Illegal(
-                "program Choose graveyard-cost payment cannot be delegated",
-            ));
-        }
-        if decision == rv1::ResolutionChoiceDecision::Decline {
-            if !choose.optional {
-                self.state.pending_resolution = Some(pending);
-                return Err(EngineError::Illegal(
-                    "required graveyard-cost payment cannot be declined",
-                ));
-            }
-            if !answer.chosen_object_ids.is_empty() {
-                self.state.pending_resolution = Some(pending);
-                return Err(EngineError::Illegal(
-                    "declining a graveyard-cost payment cannot include an object",
-                ));
-            }
-            return self.complete_program_choose_otherwise_from_parts(
-                stack,
-                choose,
-                format!(
-                    "P{} declines the program Choose graveyard cost; Otherwise resolves.",
-                    pending.deciding_player
-                ),
-            );
-        }
-        if decision != rv1::ResolutionChoiceDecision::Unspecified {
-            self.state.pending_resolution = Some(pending);
-            return Err(EngineError::Illegal(
-                "graveyard-cost payment requires an object choice or decline",
-            ));
-        }
-        if answer.chosen_object_ids.is_empty() {
-            if !choose.optional {
-                self.state.pending_resolution = Some(pending);
-                return Err(EngineError::Illegal(
-                    "required graveyard-cost payment needs one card",
-                ));
-            }
-            return self.complete_program_choose_otherwise_from_parts(
-                stack,
-                choose,
-                format!(
-                    "P{} declines the program Choose graveyard cost; Otherwise resolves.",
-                    pending.deciding_player
-                ),
-            );
-        }
-        if answer.chosen_object_ids.len() != 1 {
-            self.state.pending_resolution = Some(pending);
-            return Err(EngineError::Illegal(
-                "graveyard-cost payment requires one card",
-            ));
-        }
-
-        let branch = match self.program_choose_selected_branch(
-            &stack,
-            &choose.occurrence,
-            choose.original_chooser,
-            &choose.frozen_game_condition_results,
-            selected_branch,
-        ) {
-            Ok(branch)
-                if branch.branch_id == branch_id
-                    && matches!(&branch.cost, ResolutionCost::ExileGraveyardCard { .. }) =>
-            {
-                branch
-            }
-            Ok(_) => {
-                self.state.pending_resolution = Some(pending);
-                return Err(EngineError::Illegal("program Choose branch became stale"));
-            }
-            Err(error) => {
-                self.state.pending_resolution = Some(pending);
-                return Err(error);
-            }
-        };
-        let object_id = answer.chosen_object_ids[0];
-        let Some(zone_change_generation) = candidate_generations
-            .iter()
-            .find_map(|(candidate, generation)| (*candidate == object_id).then_some(*generation))
-        else {
-            self.state.pending_resolution = Some(pending);
-            return Err(EngineError::Illegal(
-                "graveyard-cost payment choice is stale",
-            ));
-        };
-        let current_generation = self
-            .state
-            .zone_change_generation
-            .get(&object_id)
-            .copied()
-            .unwrap_or(0);
-        let source = rv1::CostObjectRef {
-            object_id: stack.item.source_permanent_id.unwrap_or(stack.item.id),
-            zone_change_generation: stack.item.source_zone_change,
-        };
-        let selected = rv1::CostObjectRef {
-            object_id,
-            zone_change_generation,
-        };
-        let legal_candidates = self.resolution_cost_candidates(
-            choose.original_chooser,
-            source.object_id,
-            source.zone_change_generation,
-            &branch.cost,
-        );
-        if current_generation != zone_change_generation
-            || !pending.presentation.candidates.contains(&object_id)
-            || !legal_candidates.contains(&object_id)
-        {
-            self.state.pending_resolution = Some(pending);
-            return Err(EngineError::Illegal(
-                "graveyard-cost payment choice became stale",
-            ));
-        }
-        let receipt = match self
-            .plan_resolution_object_costs(
-                choose.original_chooser,
-                source,
-                &branch.cost,
-                &[selected],
-            )
-            .and_then(|plan| self.commit_cost_transaction(plan))
-        {
-            Ok(receipt) => receipt,
-            Err(error) => {
-                self.state.pending_resolution = Some(pending);
-                return Err(error);
-            }
-        };
-        let mut events = receipt.move_events;
-        self.fire_resolution_cost_triggers(receipt.trigger_events, receipt.sacrificed, &mut events);
-        for cost in receipt.paid_card_costs {
-            if let PaidCardCost::Exile { card_name, .. } = cost {
-                events.push(ev_log(format!(
-                    "P{} exiles {card_name}.",
-                    choose.original_chooser
-                )));
-            }
-        }
-        let mut stack = stack;
-        self.enter_program_choose_body(&mut stack, &choose.occurrence, Some(&branch_id))?;
-        self.resume_parked_stack(stack, events)
-    }
-
-    pub(super) fn finish_program_choose_discard_card_cost(
-        &mut self,
-        pending: PendingResolution,
-        answer: &rv1::SubmitResolutionChoice,
-        decision: rv1::ResolutionChoiceDecision,
-    ) -> Result<RuledEventBatch, EngineError> {
-        let (stack, choose, selected_branch, branch_id, candidate_generations) =
-            match &pending.continuation {
-                ResolutionContinuation::ProgramChoose { stack, choose } => match &choose.stage {
-                    PendingProgramChooseStage::PayingDiscardCardCost {
-                        selected_branch,
-                        branch_id,
-                        candidate_generations,
-                    } => (
-                        stack.clone(),
-                        choose.clone(),
-                        *selected_branch,
-                        branch_id.clone(),
-                        candidate_generations.clone(),
-                    ),
-                    _ => {
-                        self.state.pending_resolution = Some(pending);
-                        return Err(EngineError::Illegal(
-                            "program Choose is not awaiting a discard-card payment",
-                        ));
-                    }
-                },
-                _ => {
-                    self.state.pending_resolution = Some(pending);
-                    return Err(EngineError::Illegal(
-                        "program Choose discard-cost continuation missing",
-                    ));
-                }
-            };
-        let invalid_fields = !answer.chosen_player_ids.is_empty()
-            || answer.selected_branch_index != 0
-            || answer.cast_spell.is_some()
-            || answer.chosen_combat_defender.is_some()
-            || answer.payment.is_some()
-            || !answer.restricted_mana.is_empty()
-            || answer.spell_cast_announcement.is_some();
-        if invalid_fields {
-            self.state.pending_resolution = Some(pending);
-            return Err(EngineError::Illegal(
-                "discard-cost payment choice contains unrelated fields",
-            ));
-        }
-        if pending.deciding_player != choose.original_chooser {
-            self.state.pending_resolution = Some(pending);
-            return Err(EngineError::Illegal(
-                "program Choose discard-cost payment cannot be delegated",
-            ));
-        }
-        let branch = match self.program_choose_selected_branch(
-            &stack,
-            &choose.occurrence,
-            choose.original_chooser,
-            &choose.frozen_game_condition_results,
-            selected_branch,
-        ) {
-            Ok(branch)
-                if branch.branch_id == branch_id
-                    && matches!(
-                        &branch.cost,
-                        ResolutionCost::DiscardCard {
-                            filter: Some(
-                                tricerules_card_model::primitives::CardTypeFilter::Creature
-                            ),
-                        }
-                    ) =>
-            {
-                branch
-            }
-            Ok(_) => {
-                self.state.pending_resolution = Some(pending);
-                return Err(EngineError::Illegal("program Choose branch became stale"));
-            }
-            Err(error) => {
-                self.state.pending_resolution = Some(pending);
-                return Err(error);
-            }
-        };
-
-        if decision == rv1::ResolutionChoiceDecision::Decline {
-            if !choose.optional {
-                self.state.pending_resolution = Some(pending);
-                return Err(EngineError::Illegal(
-                    "required discard-cost payment cannot be declined",
-                ));
-            }
-            if !answer.chosen_object_ids.is_empty() {
-                self.state.pending_resolution = Some(pending);
-                return Err(EngineError::Illegal(
-                    "declining a discard-cost payment cannot include an object",
-                ));
-            }
-            return self.complete_program_choose_otherwise_from_parts(
-                stack,
-                choose,
-                format!(
-                    "P{} declines the program Choose discard cost; Otherwise resolves.",
-                    pending.deciding_player
-                ),
-            );
-        }
-        if decision != rv1::ResolutionChoiceDecision::Unspecified {
-            self.state.pending_resolution = Some(pending);
-            return Err(EngineError::Illegal(
-                "discard-cost payment requires an object choice or decline",
-            ));
-        }
-        if answer.chosen_object_ids.is_empty() {
-            if !choose.optional {
-                self.state.pending_resolution = Some(pending);
-                return Err(EngineError::Illegal(
-                    "required discard-cost payment needs one card",
-                ));
-            }
-            return self.complete_program_choose_otherwise_from_parts(
-                stack,
-                choose,
-                format!(
-                    "P{} declines the program Choose discard cost; Otherwise resolves.",
-                    pending.deciding_player
-                ),
-            );
-        }
-        if answer.chosen_object_ids.len() != 1 {
-            self.state.pending_resolution = Some(pending);
-            return Err(EngineError::Illegal(
-                "discard-cost payment requires one card",
-            ));
-        }
-
-        let object_id = answer.chosen_object_ids[0];
-        let Some(zone_change_generation) = candidate_generations
-            .iter()
-            .find_map(|(candidate, generation)| (*candidate == object_id).then_some(*generation))
-        else {
-            self.state.pending_resolution = Some(pending);
-            return Err(EngineError::Illegal("discard-cost payment choice is stale"));
-        };
-        let current_generation = self
-            .state
-            .zone_change_generation
-            .get(&object_id)
-            .copied()
-            .unwrap_or(0);
-        let source = rv1::CostObjectRef {
-            object_id: stack.item.source_permanent_id.unwrap_or(stack.item.id),
-            zone_change_generation: stack.item.source_zone_change,
-        };
-        let selected = rv1::CostObjectRef {
-            object_id,
-            zone_change_generation,
-        };
-        let legal_candidates = self.resolution_cost_candidates(
-            choose.original_chooser,
-            source.object_id,
-            source.zone_change_generation,
-            &branch.cost,
-        );
-        if current_generation != zone_change_generation
-            || !pending.presentation.candidates.contains(&object_id)
-            || !legal_candidates.contains(&object_id)
-        {
-            self.state.pending_resolution = Some(pending);
-            return Err(EngineError::Illegal(
-                "discard-cost payment choice became stale",
-            ));
-        }
-        let receipt = match self
-            .plan_resolution_object_costs(
-                choose.original_chooser,
-                source,
-                &branch.cost,
-                &[selected],
-            )
-            .and_then(|plan| self.commit_cost_transaction(plan))
-        {
-            Ok(receipt) => receipt,
-            Err(error) => {
-                self.state.pending_resolution = Some(pending);
-                return Err(error);
-            }
-        };
-        let mut events = receipt.move_events;
-        self.fire_resolution_cost_triggers(receipt.trigger_events, receipt.sacrificed, &mut events);
-        for cost in receipt.paid_card_costs {
-            if let PaidCardCost::Discard { card_name, .. } = cost {
-                events.push(ev_log(format!(
-                    "P{} discards {card_name}.",
-                    choose.original_chooser
-                )));
-            }
-        }
-        let mut stack = stack;
-        self.enter_program_choose_body(&mut stack, &choose.occurrence, Some(&branch_id))?;
-        self.resume_parked_stack(stack, events)
-    }
-
-    pub(super) fn finish_program_choose_permanent_cost(
-        &mut self,
-        pending: PendingResolution,
-        answer: &rv1::SubmitResolutionChoice,
-        decision: rv1::ResolutionChoiceDecision,
-    ) -> Result<RuledEventBatch, EngineError> {
-        let (stack, choose, selected_branch, branch_id, candidate_generations) =
-            match &pending.continuation {
-                ResolutionContinuation::ProgramChoose { stack, choose } => match &choose.stage {
-                    PendingProgramChooseStage::PayingPermanentCost {
-                        selected_branch,
-                        branch_id,
-                        candidate_generations,
-                    } => (
-                        stack.clone(),
-                        choose.clone(),
-                        *selected_branch,
-                        branch_id.clone(),
-                        candidate_generations.clone(),
-                    ),
-                    _ => {
-                        self.state.pending_resolution = Some(pending);
-                        return Err(EngineError::Illegal(
-                            "program Choose is not awaiting a permanent-cost payment",
-                        ));
-                    }
-                },
-                _ => {
-                    self.state.pending_resolution = Some(pending);
-                    return Err(EngineError::Illegal(
-                        "program Choose permanent-cost continuation missing",
-                    ));
-                }
-            };
-        let invalid_fields = !answer.chosen_player_ids.is_empty()
-            || answer.selected_branch_index != 0
-            || answer.cast_spell.is_some()
-            || answer.chosen_combat_defender.is_some()
-            || answer.payment.is_some()
-            || !answer.restricted_mana.is_empty()
-            || answer.spell_cast_announcement.is_some();
-        if invalid_fields {
-            self.state.pending_resolution = Some(pending);
-            return Err(EngineError::Illegal(
-                "permanent-cost payment choice contains unrelated fields",
-            ));
-        }
-        if pending.deciding_player != choose.original_chooser {
-            self.state.pending_resolution = Some(pending);
-            return Err(EngineError::Illegal(
-                "program Choose permanent-cost payment cannot be delegated",
-            ));
-        }
-        if decision == rv1::ResolutionChoiceDecision::Decline {
-            if !choose.optional {
-                self.state.pending_resolution = Some(pending);
-                return Err(EngineError::Illegal(
-                    "required permanent-cost payment cannot be declined",
-                ));
-            }
-            if !answer.chosen_object_ids.is_empty() {
-                self.state.pending_resolution = Some(pending);
-                return Err(EngineError::Illegal(
-                    "declining a permanent-cost payment cannot include an object",
-                ));
-            }
-            return self.complete_program_choose_otherwise_from_parts(
-                stack,
-                choose,
-                format!(
-                    "P{} declines the program Choose permanent cost; Otherwise resolves.",
-                    pending.deciding_player
-                ),
-            );
-        }
-        if decision != rv1::ResolutionChoiceDecision::Unspecified {
-            self.state.pending_resolution = Some(pending);
-            return Err(EngineError::Illegal(
-                "permanent-cost payment requires an object choice or decline",
-            ));
-        }
-        if answer.chosen_object_ids.is_empty() {
-            if !choose.optional {
-                self.state.pending_resolution = Some(pending);
-                return Err(EngineError::Illegal(
-                    "required permanent-cost payment needs one permanent",
-                ));
-            }
-            return self.complete_program_choose_otherwise_from_parts(
-                stack,
-                choose,
-                format!(
-                    "P{} declines the program Choose permanent cost; Otherwise resolves.",
-                    pending.deciding_player
-                ),
-            );
-        }
-        if answer.chosen_object_ids.len() != 1 {
-            self.state.pending_resolution = Some(pending);
-            return Err(EngineError::Illegal(
-                "permanent-cost payment requires one permanent",
-            ));
-        }
-
-        let branch = match self.program_choose_selected_branch(
-            &stack,
-            &choose.occurrence,
-            choose.original_chooser,
-            &choose.frozen_game_condition_results,
-            selected_branch,
-        ) {
-            Ok(branch)
-                if branch.branch_id == branch_id
-                    && matches!(
-                        &branch.cost,
-                        ResolutionCost::TapPermanents { .. }
-                            | ResolutionCost::SacrificePermanent { .. }
-                    ) =>
-            {
-                branch
-            }
-            Ok(_) => {
-                self.state.pending_resolution = Some(pending);
-                return Err(EngineError::Illegal("program Choose branch became stale"));
-            }
-            Err(error) => {
-                self.state.pending_resolution = Some(pending);
-                return Err(error);
-            }
-        };
-        let object_id = answer.chosen_object_ids[0];
-        let Some(zone_change_generation) = candidate_generations
-            .iter()
-            .find_map(|(candidate, generation)| (*candidate == object_id).then_some(*generation))
-        else {
-            self.state.pending_resolution = Some(pending);
-            return Err(EngineError::Illegal(
-                "permanent-cost payment choice is stale",
-            ));
-        };
-        let current_generation = self
-            .state
-            .zone_change_generation
-            .get(&object_id)
-            .copied()
-            .unwrap_or(0);
-        let source = rv1::CostObjectRef {
-            object_id: stack.item.source_permanent_id.unwrap_or(stack.item.id),
-            zone_change_generation: stack.item.source_zone_change,
-        };
-        let selected = rv1::CostObjectRef {
-            object_id,
-            zone_change_generation,
-        };
-        let legal_candidates = self.resolution_cost_candidates(
-            choose.original_chooser,
-            source.object_id,
-            source.zone_change_generation,
-            &branch.cost,
-        );
-        if current_generation != zone_change_generation
-            || !pending.presentation.candidates.contains(&object_id)
-            || !legal_candidates.contains(&object_id)
-        {
-            self.state.pending_resolution = Some(pending);
-            return Err(EngineError::Illegal(
-                "permanent-cost payment choice became stale",
-            ));
-        }
-        let receipt = match self
-            .plan_resolution_object_costs(
-                choose.original_chooser,
-                source,
-                &branch.cost,
-                &[selected],
-            )
-            .and_then(|plan| self.commit_cost_transaction(plan))
-        {
-            Ok(receipt) => receipt,
-            Err(error) => {
-                self.state.pending_resolution = Some(pending);
-                return Err(error);
-            }
-        };
-        let mut events = receipt.move_events;
-        self.fire_resolution_cost_triggers(receipt.trigger_events, receipt.sacrificed, &mut events);
-        for cost in receipt.paid_card_costs {
-            match cost {
-                PaidCardCost::Sacrifice { card_name, .. } => events.push(ev_log(format!(
-                    "P{} sacrifices {card_name}.",
-                    choose.original_chooser
-                ))),
-                PaidCardCost::Tap { card_name, .. } => events.push(ev_log(format!(
-                    "P{} taps {card_name}.",
-                    choose.original_chooser
-                ))),
-                _ => {}
-            }
-        }
-        let mut stack = stack;
-        self.enter_program_choose_body(&mut stack, &choose.occurrence, Some(&branch_id))?;
-        self.resume_parked_stack(stack, events)
-    }
-
     pub(in crate::engine) fn finish_program_choose_blight_payment(
         &mut self,
         mut stack: ParkedStackResolution,
@@ -1476,12 +779,16 @@ impl GameEngine {
         placements: Vec<super::super::replacement::ProposedCounterPlacement>,
     ) -> Result<RuledEventBatch, EngineError> {
         let (selected_branch, branch_id, count) = match &choose.stage {
-            PendingProgramChooseStage::PayingBlight {
+            PendingProgramChooseStage::PayingCost {
                 selected_branch,
                 branch_id,
-                count,
-                ..
-            } => (*selected_branch, branch_id.clone(), *count),
+                payment,
+            } if matches!(payment.cost, ResolutionCost::Blight { .. }) => {
+                let ResolutionCost::Blight { count } = payment.cost else {
+                    unreachable!("guarded Blight payment")
+                };
+                (*selected_branch, branch_id.clone(), count)
+            }
             _ => {
                 return Err(EngineError::ProgramInvariant(
                     "counter replacement lost the pending Choose Blight occurrence",
@@ -1533,145 +840,6 @@ impl GameEngine {
         stack.item.blight_receipts.extend(payment.blight_receipts);
         self.enter_program_choose_body(&mut stack, &choose.occurrence, Some(&branch_id))?;
         self.resume_parked_stack(stack, events)
-    }
-
-    pub(super) fn finish_program_choose_hand_bottom_object(
-        &mut self,
-        mut pending: PendingResolution,
-        chosen: &[ObjectId],
-    ) -> Result<RuledEventBatch, EngineError> {
-        let (stack, choose, selected_branch, branch_id, candidate_generations) =
-            match &pending.continuation {
-                ResolutionContinuation::ProgramChoose { stack, choose } => match &choose.stage {
-                    PendingProgramChooseStage::PayingHandCard {
-                        selected_branch,
-                        branch_id,
-                        candidate_generations,
-                    } => (
-                        stack.clone(),
-                        choose.clone(),
-                        *selected_branch,
-                        branch_id.clone(),
-                        candidate_generations.clone(),
-                    ),
-                    _ => {
-                        self.state.pending_resolution = Some(pending);
-                        return Err(EngineError::Illegal(
-                            "program Choose is not awaiting a hand-card payment",
-                        ));
-                    }
-                },
-                _ => {
-                    self.state.pending_resolution = Some(pending);
-                    return Err(EngineError::Illegal(
-                        "program Choose hand-card continuation missing",
-                    ));
-                }
-            };
-        if chosen.is_empty() {
-            if !choose.optional {
-                self.state.pending_resolution = Some(pending);
-                return Err(EngineError::Illegal(
-                    "program Choose hand-card payment is required",
-                ));
-            }
-            let payer = pending.deciding_player;
-            return self.complete_program_choose_otherwise(
-                pending,
-                format!("P{payer} declines the optional hand-card payment."),
-            );
-        }
-        if chosen.len() != 1 {
-            self.state.pending_resolution = Some(pending);
-            return Err(EngineError::Illegal(
-                "hand-bottom payment requires one hand card",
-            ));
-        }
-        let object_id = chosen[0];
-        let generation = match candidate_generations
-            .iter()
-            .find_map(|(candidate, generation)| (*candidate == object_id).then_some(*generation))
-        {
-            Some(generation) => generation,
-            None => {
-                self.state.pending_resolution = Some(pending);
-                return Err(EngineError::Illegal("resolution payment choice is stale"));
-            }
-        };
-        let branch = match self.program_choose_selected_branch(
-            &stack,
-            &choose.occurrence,
-            choose.original_chooser,
-            &choose.frozen_game_condition_results,
-            selected_branch,
-        ) {
-            Ok(branch) if branch.branch_id == branch_id => branch,
-            Ok(_) => {
-                self.state.pending_resolution = Some(pending);
-                return Err(EngineError::Illegal("program Choose branch became stale"));
-            }
-            Err(error) => {
-                self.state.pending_resolution = Some(pending);
-                return Err(error);
-            }
-        };
-        if branch.cost != ResolutionCost::PutHandCardOnLibraryBottom
-            || !self
-                .resolution_cost_candidates(
-                    pending.deciding_player,
-                    stack.item.source_permanent_id.unwrap_or(stack.item.id),
-                    stack.item.source_zone_change,
-                    &ResolutionCost::PutHandCardOnLibraryBottom,
-                )
-                .contains(&object_id)
-            || self
-                .state
-                .zone_change_generation
-                .get(&object_id)
-                .copied()
-                .unwrap_or(0)
-                != generation
-        {
-            self.state.pending_resolution = Some(pending);
-            return Err(EngineError::Illegal(
-                "resolution payment choice became stale",
-            ));
-        }
-        let selected = rv1::CostObjectRef {
-            object_id,
-            zone_change_generation: generation,
-        };
-        if self.hand_bottom_commander_is_current(pending.deciding_player, object_id, generation) {
-            pending.presentation.choice_kind = rv1::ChoiceKind::ResolutionBranch;
-            pending.presentation.candidates = vec![object_id];
-            pending.presentation.min = 1;
-            pending.presentation.max = 1;
-            pending.presentation.prompt = format!(
-                "P{}: put this commander into the command zone or on the bottom of your library?",
-                pending.deciding_player
-            );
-            let ResolutionContinuation::ProgramChoose { choose, .. } = &mut pending.continuation
-            else {
-                unreachable!("validated ProgramChoose continuation")
-            };
-            choose.stage = PendingProgramChooseStage::ChoosingCommanderDestination {
-                selected_branch,
-                branch_id,
-                object_id,
-                zone_change_generation: generation,
-            };
-            let event = self.hand_bottom_commander_choice_event(&pending);
-            self.state.pending_resolution = Some(pending);
-            return Ok(finish_with_events(self, vec![event]));
-        }
-        self.finish_program_choose_hand_bottom_payment(
-            pending,
-            stack,
-            choose,
-            branch_id,
-            selected,
-            Zone::Library,
-        )
     }
 
     pub(super) fn finish_program_choose_hand_bottom_commander(
@@ -1865,7 +1033,6 @@ impl GameEngine {
             "P{} chooses: {label}.",
             pending.deciding_player
         ))];
-        let waterbend = matches!(&branch.cost, ResolutionCost::Waterbend(_));
         match branch.cost {
             ResolutionCost::None => {
                 let mut stack = stack;
@@ -1876,269 +1043,90 @@ impl GameEngine {
                 )?;
                 self.resume_parked_stack(stack.clone(), events)
             }
-            ResolutionCost::Mana(cost) | ResolutionCost::Waterbend(cost) => {
-                pending.presentation.choice_kind = rv1::ChoiceKind::ManaPayment;
-                pending.presentation.min = 0;
-                pending.presentation.max = 1;
-                pending.presentation.prompt = format!("Pay {cost}?");
-                let mut payment = PendingManaPayment::from_cost(
-                    0,
-                    cost,
-                    self.state.undoable_mana_abilities.len(),
-                );
-                payment.waterbend = waterbend;
+            cost => {
+                // A mana payment stays with the current chooser; every object or life cost is
+                // paid by the original chooser and cannot be delegated.
+                let mana = matches!(cost, ResolutionCost::Mana(_) | ResolutionCost::Waterbend(_));
+                let payer = if mana {
+                    pending.deciding_player
+                } else {
+                    choose_state.original_chooser
+                };
+                // Blight has no decline once its branch is chosen.
+                let optional =
+                    !matches!(cost, ResolutionCost::Blight { .. }) && choose_state.optional;
+                let prompt = match program_choose_cost_prompt(&cost, choose_state.optional) {
+                    Some(prompt) => prompt,
+                    None => {
+                        self.state.pending_resolution = Some(pending);
+                        return Err(EngineError::ProgramInvariant(
+                            "compiled program Choose has an unsupported resolution cost",
+                        ));
+                    }
+                };
+                let offer = match self.offer_resolution_cost(
+                    super::super::payment::resolution_cost::CostOfferRequest {
+                        payer,
+                        source: (
+                            stack.item.source_permanent_id.unwrap_or(stack.item.id),
+                            stack.item.source_zone_change,
+                        ),
+                        cost: cost.clone(),
+                        optional,
+                        mana_target: 0,
+                        prompt_source: pending.presentation.source_object_id,
+                        prompt,
+                    },
+                ) {
+                    Ok(offer) => offer,
+                    Err(error) => {
+                        self.state.pending_resolution = Some(pending);
+                        return Err(error);
+                    }
+                };
+                let (payment, mut presentation) = match offer {
+                    super::super::payment::resolution_cost::CostOffer::Prompt {
+                        payment,
+                        presentation,
+                    } => (payment, presentation),
+                    super::super::payment::resolution_cost::CostOffer::Unaffordable => {
+                        if let Some(message) = program_choose_unpayable_selection_error(&cost) {
+                            self.state.pending_resolution = Some(pending);
+                            return Err(EngineError::Illegal(message));
+                        }
+                        let mut otherwise = self.complete_program_choose_otherwise_from_parts(
+                            stack,
+                            choose_state,
+                            program_choose_unaffordable_log(&cost),
+                        )?;
+                        events.extend(otherwise.events);
+                        otherwise.events = events;
+                        return Ok(otherwise);
+                    }
+                };
+                if cost == ResolutionCost::PutHandCardOnLibraryBottom {
+                    presentation.min = 0;
+                }
+                pending.deciding_player = payer;
+                pending.presentation = presentation;
+                events.push(self.cost_payment_choice_event(
+                    payer,
+                    pending.resolution_prompt_id.get(),
+                    &pending.presentation,
+                    &payment,
+                ));
                 let ResolutionContinuation::ProgramChoose { choose, .. } =
                     &mut pending.continuation
                 else {
                     unreachable!("validated program Choose continuation")
                 };
-                choose.stage = PendingProgramChooseStage::PayingMana {
+                choose.stage = PendingProgramChooseStage::PayingCost {
                     selected_branch: branch_index,
                     branch_id: branch.branch_id,
                     payment,
                 };
                 self.state.pending_resolution = Some(pending);
-                events.push(
-                    self.resolution_payment_choice_event()
-                        .expect("program Choose payment remains parked"),
-                );
                 Ok(finish_with_events(self, events))
-            }
-            ResolutionCost::PutHandCardOnLibraryBottom => {
-                let payer = choose_state.original_chooser;
-                let candidates = self.resolution_cost_candidates(
-                    payer,
-                    stack.item.source_permanent_id.unwrap_or(stack.item.id),
-                    stack.item.source_zone_change,
-                    &branch.cost,
-                );
-                if candidates.is_empty() {
-                    self.state.pending_resolution = Some(pending);
-                    return Err(EngineError::Illegal(
-                        "that program Choose branch no longer has a hand card to pay with",
-                    ));
-                }
-                pending.deciding_player = payer;
-                pending.presentation.choice_kind = rv1::ChoiceKind::HandCards;
-                pending.presentation.candidates = candidates.clone();
-                pending.presentation.min = 0;
-                pending.presentation.max = 1;
-                pending.presentation.prompt =
-                    "Choose a card to put on the bottom of your library, or decline.".into();
-                let candidate_generations = self.hand_bottom_candidate_generations(&candidates);
-                let ResolutionContinuation::ProgramChoose { choose, .. } =
-                    &mut pending.continuation
-                else {
-                    unreachable!("validated program Choose continuation")
-                };
-                choose.stage = PendingProgramChooseStage::PayingHandCard {
-                    selected_branch: branch_index,
-                    branch_id: branch.branch_id,
-                    candidate_generations,
-                };
-                let event = self.hand_card_cost_choice_event(&pending, &candidates);
-                self.state.pending_resolution = Some(pending);
-                events.push(event);
-                Ok(finish_with_events(self, events))
-            }
-            cost @ ResolutionCost::ExileGraveyardCard { .. } => {
-                let payer = choose_state.original_chooser;
-                let candidates = self.resolution_cost_candidates(
-                    payer,
-                    stack.item.source_permanent_id.unwrap_or(stack.item.id),
-                    stack.item.source_zone_change,
-                    &cost,
-                );
-                if candidates.is_empty() {
-                    let mut otherwise = self.complete_program_choose_otherwise_from_parts(
-                        stack,
-                        choose_state,
-                        "No card remains in the payer's graveyard for the program Choose cost; Otherwise resolves."
-                            .into(),
-                    )?;
-                    events.extend(otherwise.events);
-                    otherwise.events = events;
-                    return Ok(otherwise);
-                }
-                pending.deciding_player = payer;
-                pending.presentation.choice_kind = rv1::ChoiceKind::GraveyardCards;
-                pending.presentation.candidates = candidates.clone();
-                pending.presentation.min = 0;
-                pending.presentation.max = 1;
-                pending.presentation.prompt =
-                    "Choose a card from your graveyard to exile, or decline.".into();
-                let candidate_generations = self.hand_bottom_candidate_generations(&candidates);
-                let ResolutionContinuation::ProgramChoose { choose, .. } =
-                    &mut pending.continuation
-                else {
-                    unreachable!("validated ProgramChoose continuation")
-                };
-                choose.stage = PendingProgramChooseStage::PayingGraveyardCardCost {
-                    selected_branch: branch_index,
-                    branch_id: branch.branch_id,
-                    candidate_generations,
-                };
-                let event = self.program_choose_graveyard_cost_choice_event(&pending, &candidates);
-                self.state.pending_resolution = Some(pending);
-                events.push(event);
-                Ok(finish_with_events(self, events))
-            }
-            cost @ ResolutionCost::DiscardCard {
-                filter: Some(tricerules_card_model::primitives::CardTypeFilter::Creature),
-            } => {
-                let payer = choose_state.original_chooser;
-                let candidates = self.resolution_cost_candidates(
-                    payer,
-                    stack.item.source_permanent_id.unwrap_or(stack.item.id),
-                    stack.item.source_zone_change,
-                    &cost,
-                );
-                if candidates.is_empty() {
-                    let mut otherwise = self.complete_program_choose_otherwise_from_parts(
-                        stack,
-                        choose_state,
-                        "No creature card remains in the payer's hand for the program Choose cost; Otherwise resolves."
-                            .into(),
-                    )?;
-                    events.extend(otherwise.events);
-                    otherwise.events = events;
-                    return Ok(otherwise);
-                }
-                pending.deciding_player = payer;
-                pending.presentation.choice_kind = rv1::ChoiceKind::HandCards;
-                pending.presentation.candidates = candidates.clone();
-                pending.presentation.min = 0;
-                pending.presentation.max = 1;
-                pending.presentation.prompt =
-                    "Choose a creature card to discard, or decline.".into();
-                let candidate_generations = self.hand_bottom_candidate_generations(&candidates);
-                let ResolutionContinuation::ProgramChoose { choose, .. } =
-                    &mut pending.continuation
-                else {
-                    unreachable!("validated ProgramChoose continuation")
-                };
-                choose.stage = PendingProgramChooseStage::PayingDiscardCardCost {
-                    selected_branch: branch_index,
-                    branch_id: branch.branch_id,
-                    candidate_generations,
-                };
-                let event = self.hand_card_cost_choice_event(&pending, &candidates);
-                self.state.pending_resolution = Some(pending);
-                events.push(event);
-                Ok(finish_with_events(self, events))
-            }
-            ResolutionCost::Blight { count } => {
-                let payer = choose_state.original_chooser;
-                let candidates = self.resolution_cost_candidates(
-                    payer,
-                    stack.item.source_permanent_id.unwrap_or(stack.item.id),
-                    stack.item.source_zone_change,
-                    &ResolutionCost::Blight { count },
-                );
-                if candidates.is_empty() {
-                    self.state.pending_resolution = Some(pending);
-                    return Err(EngineError::Illegal(
-                        "that program Choose branch no longer has a creature to blight",
-                    ));
-                }
-                pending.deciding_player = payer;
-                pending.presentation.choice_kind = rv1::ChoiceKind::CostObjects;
-                pending.presentation.candidates = candidates.clone();
-                pending.presentation.min = 1;
-                pending.presentation.max = 1;
-                pending.presentation.prompt =
-                    format!("Blight {count}: choose one creature you control.");
-                let candidate_generations = candidates
-                    .iter()
-                    .map(|object_id| {
-                        (
-                            *object_id,
-                            self.state
-                                .zone_change_generation
-                                .get(object_id)
-                                .copied()
-                                .unwrap_or(0),
-                        )
-                    })
-                    .collect();
-                let ResolutionContinuation::ProgramChoose { choose, .. } =
-                    &mut pending.continuation
-                else {
-                    unreachable!("validated program Choose continuation")
-                };
-                choose.stage = PendingProgramChooseStage::PayingBlight {
-                    selected_branch: branch_index,
-                    branch_id: branch.branch_id,
-                    count,
-                    candidate_generations,
-                };
-                let event =
-                    self.program_choose_blight_cost_choice_event(&pending, count, &candidates);
-                self.state.pending_resolution = Some(pending);
-                events.push(event);
-                Ok(finish_with_events(self, events))
-            }
-            cost @ (ResolutionCost::TapPermanents { .. }
-            | ResolutionCost::SacrificePermanent { .. }) => {
-                let payer = choose_state.original_chooser;
-                let candidates = self.resolution_cost_candidates(
-                    payer,
-                    stack.item.source_permanent_id.unwrap_or(stack.item.id),
-                    stack.item.source_zone_change,
-                    &cost,
-                );
-                if candidates.is_empty() {
-                    let mut otherwise = self.complete_program_choose_otherwise_from_parts(
-                        stack,
-                        choose_state,
-                        "No permanent remains to pay the program Choose cost; Otherwise resolves."
-                            .into(),
-                    )?;
-                    events.extend(otherwise.events);
-                    otherwise.events = events;
-                    return Ok(otherwise);
-                }
-                pending.deciding_player = payer;
-                pending.presentation.choice_kind = rv1::ChoiceKind::CostObjects;
-                pending.presentation.candidates = candidates.clone();
-                pending.presentation.min = u32::from(!choose_state.optional);
-                pending.presentation.max = 1;
-                let action = match &cost {
-                    ResolutionCost::TapPermanents { .. } => "tap",
-                    ResolutionCost::SacrificePermanent { .. } => "sacrifice",
-                    _ => unreachable!("validated Program Choose permanent cost"),
-                };
-                pending.presentation.prompt = if choose_state.optional {
-                    format!("Choose a permanent to {action}, or decline.")
-                } else {
-                    format!("Choose a permanent to {action}.")
-                };
-                let candidate_generations = self.hand_bottom_candidate_generations(&candidates);
-                let ResolutionContinuation::ProgramChoose { choose, .. } =
-                    &mut pending.continuation
-                else {
-                    unreachable!("validated program Choose continuation")
-                };
-                choose.stage = PendingProgramChooseStage::PayingPermanentCost {
-                    selected_branch: branch_index,
-                    branch_id: branch.branch_id,
-                    candidate_generations,
-                };
-                let event = self.program_choose_permanent_cost_choice_event(
-                    &pending,
-                    &candidates,
-                    &cost,
-                    choose_state.optional,
-                )?;
-                self.state.pending_resolution = Some(pending);
-                events.push(event);
-                Ok(finish_with_events(self, events))
-            }
-            _ => {
-                self.state.pending_resolution = Some(pending);
-                Err(EngineError::ProgramInvariant(
-                    "compiled program Choose has an unsupported resolution cost",
-                ))
             }
         }
     }
@@ -2338,23 +1326,6 @@ impl GameEngine {
                 "that resolution branch is no longer legal",
             ));
         }
-        let candidates = self.resolution_cost_candidates(
-            pending.deciding_player,
-            stack.item.source_permanent_id.unwrap_or(stack.item.id),
-            stack.item.source_zone_change,
-            &branch.cost,
-        );
-        let required_candidates = match branch.cost {
-            ResolutionCost::TapPermanents { count, .. } => count as usize,
-            ResolutionCost::None | ResolutionCost::Mana(_) | ResolutionCost::Waterbend(_) => 0,
-            _ => 1,
-        };
-        if candidates.len() < required_candidates {
-            self.state.pending_resolution = Some(pending);
-            return Err(EngineError::Illegal(
-                "that resolution branch no longer has a legal payment",
-            ));
-        }
         pending
             .continuation
             .stack_mut()
@@ -2367,7 +1338,6 @@ impl GameEngine {
             pending.deciding_player,
             branch.fallback_label()
         ))];
-        let is_waterbend = matches!(branch.cost, ResolutionCost::Waterbend(_));
         match branch.cost {
             ResolutionCost::None => {
                 let stack = pending
@@ -2382,30 +1352,6 @@ impl GameEngine {
                         self.resume_parked_stack(stack, ev)
                     }
                 };
-            }
-            ResolutionCost::Mana(mana_cost) | ResolutionCost::Waterbend(mana_cost) => {
-                pending.presentation.choice_kind = rv1::ChoiceKind::ManaPayment;
-                pending.presentation.prompt = format!("Pay {}?", mana_cost);
-                let mut payment = PendingManaPayment::from_cost(
-                    0,
-                    mana_cost,
-                    self.state.undoable_mana_abilities.len(),
-                );
-                payment.waterbend = is_waterbend;
-                let ResolutionContinuation::AuthoredBranch { branch, .. } =
-                    &mut pending.continuation
-                else {
-                    unreachable!("validated authored branch continuation")
-                };
-                branch.stage = PendingResolutionBranchStage::PayingMana {
-                    selected_branch: branch_index,
-                    payment,
-                };
-                self.state.pending_resolution = Some(pending);
-                ev.push(
-                    self.resolution_payment_choice_event()
-                        .expect("resolution branch payment remains parked"),
-                );
             }
             ResolutionCost::PutHandCardOnLibraryBottom => {
                 self.state.pending_resolution = Some(pending);
@@ -2425,105 +1371,74 @@ impl GameEngine {
                     "DiscardCard costs require an authored Program Choose branch",
                 ));
             }
-            ResolutionCost::SacrificePermanent { .. }
-            | ResolutionCost::Blight { .. }
-            | ResolutionCost::TapPermanents { .. } => {
-                let is_tap = matches!(branch.cost, ResolutionCost::TapPermanents { .. });
-                let count = match branch.cost {
-                    ResolutionCost::TapPermanents { count, .. } => count,
-                    _ => 1,
+            ResolutionCost::PayLife { .. } => {
+                self.state.pending_resolution = Some(pending);
+                return Err(EngineError::ProgramInvariant(
+                    "flat authored branches do not offer life payments",
+                ));
+            }
+            cost => {
+                let optional = branch_state.optional;
+                let decline = if optional { ", or decline" } else { "" };
+                let prompt = match &cost {
+                    ResolutionCost::Mana(mana_cost) | ResolutionCost::Waterbend(mana_cost) => {
+                        format!("Pay {mana_cost}?")
+                    }
+                    ResolutionCost::Blight { count } => {
+                        format!("Blight {count}: choose one creature you control{decline}.")
+                    }
+                    ResolutionCost::TapPermanents { count, .. } => {
+                        let plural = if *count == 1 { "" } else { "s" };
+                        format!("Choose {count} untapped permanent{plural} to tap{decline}.")
+                    }
+                    _ => "Choose a permanent to sacrifice, or decline.".into(),
                 };
-                pending.presentation.choice_kind = if is_tap
-                    || matches!(
-                        branch.cost,
-                        ResolutionCost::Blight { .. } | ResolutionCost::SacrificePermanent { .. }
-                    ) {
-                    rv1::ChoiceKind::CostObjects
-                } else {
-                    rv1::ChoiceKind::TargetObjects
+                let offer = match self.offer_resolution_cost(
+                    super::super::payment::resolution_cost::CostOfferRequest {
+                        payer: pending.deciding_player,
+                        source: (
+                            stack.item.source_permanent_id.unwrap_or(stack.item.id),
+                            stack.item.source_zone_change,
+                        ),
+                        cost,
+                        optional,
+                        mana_target: 0,
+                        prompt_source: pending.presentation.source_object_id,
+                        prompt,
+                    },
+                ) {
+                    Ok(offer) => offer,
+                    Err(error) => {
+                        self.state.pending_resolution = Some(pending);
+                        return Err(error);
+                    }
                 };
-                pending.presentation.candidates = candidates.clone();
-                pending.presentation.min = if branch_state.optional { 0 } else { count };
-                pending.presentation.max = count;
-                pending.presentation.prompt = if let ResolutionCost::Blight { count } = branch.cost
-                {
-                    format!(
-                        "Blight {count}: choose one creature you control{}.",
-                        if branch_state.optional {
-                            ", or decline"
-                        } else {
-                            ""
-                        }
-                    )
-                } else if is_tap {
-                    let plural = if count == 1 { "" } else { "s" };
-                    let decline = if branch_state.optional {
-                        ", or decline"
-                    } else {
-                        ""
-                    };
-                    format!("Choose {count} untapped permanent{plural} to tap{decline}.")
-                } else {
-                    "Choose a permanent to sacrifice, or decline.".into()
+                let super::super::payment::resolution_cost::CostOffer::Prompt {
+                    payment,
+                    presentation,
+                } = offer
+                else {
+                    self.state.pending_resolution = Some(pending);
+                    return Err(EngineError::Illegal(
+                        "that resolution branch no longer has a legal payment",
+                    ));
                 };
-                let candidate_generations = candidates
-                    .iter()
-                    .map(|oid| {
-                        (
-                            *oid,
-                            self.state
-                                .zone_change_generation
-                                .get(oid)
-                                .copied()
-                                .unwrap_or(0),
-                        )
-                    })
-                    .collect();
+                pending.presentation = presentation;
+                ev.push(self.cost_payment_choice_event(
+                    pending.deciding_player,
+                    pending.resolution_prompt_id.get(),
+                    &pending.presentation,
+                    &payment,
+                ));
                 let ResolutionContinuation::AuthoredBranch { branch, .. } =
                     &mut pending.continuation
                 else {
                     unreachable!("validated authored branch continuation")
                 };
-                branch.stage = PendingResolutionBranchStage::PayingObjects {
+                branch.stage = PendingResolutionBranchStage::Paying {
                     selected_branch: branch_index,
-                    candidate_generations,
+                    payment,
                 };
-                let candidate_card_ids = candidates
-                    .iter()
-                    .map(|oid| {
-                        self.state
-                            .objects
-                            .get(oid)
-                            .map(|object| object.card_id.clone())
-                            .unwrap_or_default()
-                    })
-                    .collect::<Vec<_>>();
-                ev.push(rv1::RuledEvent {
-                    ev: Some(rv1::ruled_event::Ev::ResolutionChoiceRequired(
-                        rv1::ResolutionChoiceRequired {
-                            resolution_prompt_id: 0,
-                            accepted_permanent_selections: Vec::new(),
-                            candidate_token_identities: Vec::new(),
-                            candidate_player_ids: Vec::new(),
-                            deciding_player_id: pending.deciding_player,
-                            source_object_id: pending.presentation.source_object_id,
-                            prompt_text: pending.presentation.prompt.clone(),
-                            choice_kind: pending.presentation.choice_kind as i32,
-                            candidate_object_ids: candidates.clone(),
-                            candidate_card_ids,
-                            min: pending.presentation.min,
-                            max: count,
-                            ordered: false,
-                            candidate_names: self.object_names(&candidates),
-                            candidate_server_card_ids: Vec::new(),
-                            candidate_selectable: Vec::new(),
-                            unique_names: false,
-                            public_reveal: None,
-                            candidate_source_zones: Vec::new(),
-                            ..Default::default()
-                        },
-                    )),
-                });
                 self.state.pending_resolution = Some(pending);
             }
         }
@@ -2769,349 +1684,37 @@ impl GameEngine {
             events.extend(completed.events);
             return Ok(());
         }
-        if matches!(
-            choose.stage,
-            PendingProgramChooseStage::PayingGraveyardCardCost { .. }
-        ) && choose.original_chooser == controller
-            && !original_chooser_live
-        {
-            // This own-graveyard payment belongs to the resolving controller. Once that player
-            // leaves, their spell's parked resolution ends under CR 800.4a; it does not take
-            // Otherwise or the parent program tail.
-            return Ok(());
-        }
-        if matches!(
-            choose.stage,
-            PendingProgramChooseStage::PayingDiscardCardCost { .. }
-        ) && choose.original_chooser == controller
-            && !original_chooser_live
-        {
-            // This controller-only payment has no delegate. If the controlling player leaves
-            // during the hand-cost prompt, the parked ability ends rather than entering
-            // Otherwise.
-            return Ok(());
-        }
         let delegate_prompt = matches!(
             choose.stage,
             PendingProgramChooseStage::ChoosingDelegate { .. }
         );
         let payment_prompt = matches!(
             choose.stage,
-            PendingProgramChooseStage::PayingMana { .. }
-                | PendingProgramChooseStage::PayingHandCard { .. }
-                | PendingProgramChooseStage::PayingGraveyardCardCost { .. }
-                | PendingProgramChooseStage::PayingDiscardCardCost { .. }
-                | PendingProgramChooseStage::PayingBlight { .. }
-                | PendingProgramChooseStage::PayingPermanentCost { .. }
+            PendingProgramChooseStage::PayingCost { .. }
                 | PendingProgramChooseStage::ChoosingCommanderDestination { .. }
         );
 
-        if let PendingProgramChooseStage::PayingPermanentCost {
+        if let PendingProgramChooseStage::PayingCost {
             selected_branch,
             branch_id,
-            candidate_generations: previous_candidates,
+            payment,
         } = &choose.stage
         {
-            if !original_chooser_live {
-                // Controller-only Program permanent-cost payment has no delegate. The controlling
-                // player left, so the owning resolution has already ended under CR 800.4a; do
-                // not enter the paid body, Otherwise, or parent tail.
-                return Ok(());
-            }
-            if !current_chooser_live || pending.deciding_player != choose.original_chooser {
-                let completed = self.complete_program_choose_otherwise(
+            if payment.mana().is_none()
+                && payment.cost != ResolutionCost::PutHandCardOnLibraryBottom
+            {
+                return self.refresh_program_choose_cost(
                     pending,
-                    "The program Choose permanent-cost payment cannot be delegated; Otherwise resolves."
-                        .into(),
-                )?;
-                events.extend(completed.events);
-                return Ok(());
-            }
-            if choose.original_chooser != controller {
-                self.state.pending_resolution = Some(pending);
-                return Err(EngineError::ProgramInvariant(
-                    "Controller permanent-cost payment lost its resolving controller",
-                ));
-            }
-            let branch = match self.program_choose_branch_at_occurrence(
-                &stack,
-                &choose.occurrence,
-                *selected_branch,
-            ) {
-                Ok(branch)
-                    if branch.branch_id == *branch_id
-                        && matches!(
-                            &branch.cost,
-                            ResolutionCost::TapPermanents { .. }
-                                | ResolutionCost::SacrificePermanent { .. }
-                        ) =>
-                {
-                    branch
-                }
-                Ok(_) => {
-                    self.state.pending_resolution = Some(pending);
-                    return Err(EngineError::ProgramInvariant(
-                        "parked Program permanent-cost branch changed identity",
-                    ));
-                }
-                Err(error) => {
-                    self.state.pending_resolution = Some(pending);
-                    return Err(error);
-                }
-            };
-            let candidates = self.resolution_cost_candidates(
-                choose.original_chooser,
-                stack.item.source_permanent_id.unwrap_or(stack.item.id),
-                stack.item.source_zone_change,
-                &branch.cost,
-            );
-            if candidates.is_empty() {
-                let completed = self.complete_program_choose_otherwise_from_parts(
                     stack,
-                    choose,
-                    "No permanent remains to pay the program Choose cost; Otherwise resolves."
-                        .into(),
-                )?;
-                events.extend(completed.events);
-                return Ok(());
-            }
-            let candidate_generations = self.hand_bottom_candidate_generations(&candidates);
-            let candidates_changed = candidate_generations != *previous_candidates;
-            let prompt_was_reset = pending.resolution_prompt_id.get() == 0;
-            let action = match &branch.cost {
-                ResolutionCost::TapPermanents { .. } => "tap",
-                ResolutionCost::SacrificePermanent { .. } => "sacrifice",
-                _ => unreachable!("validated Program Choose permanent cost"),
-            };
-            pending.presentation.min = u32::from(!choose.optional);
-            pending.presentation.max = 1;
-            pending.presentation.prompt = if choose.optional {
-                format!("Choose a permanent to {action}, or decline.")
-            } else {
-                format!("Choose a permanent to {action}.")
-            };
-            if candidates_changed {
-                pending.presentation.candidates = candidates.clone();
-                pending.resolution_prompt_semantics = None;
-                let ResolutionContinuation::ProgramChoose { choose, .. } =
-                    &mut pending.continuation
-                else {
-                    unreachable!("validated ProgramChoose continuation")
-                };
-                let PendingProgramChooseStage::PayingPermanentCost {
-                    candidate_generations: saved,
-                    ..
-                } = &mut choose.stage
-                else {
-                    unreachable!("validated Program permanent-cost payment stage")
-                };
-                *saved = candidate_generations;
-            }
-            self.state.pending_resolution = Some(pending);
-            if candidates_changed || prompt_was_reset {
-                let pending = self
-                    .state
-                    .pending_resolution
-                    .as_ref()
-                    .expect("refreshed Program permanent-cost payment remains parked");
-                let branch = self.program_choose_branch_at_occurrence(
-                    &stack,
-                    &choose.occurrence,
+                    choose.clone(),
                     *selected_branch,
-                )?;
-                events.push(self.program_choose_permanent_cost_choice_event(
-                    pending,
-                    &candidates,
-                    &branch.cost,
-                    choose.optional,
-                )?);
+                    branch_id.clone(),
+                    (**payment).clone(),
+                    original_chooser_live,
+                    current_chooser_live,
+                    events,
+                );
             }
-            return Ok(());
-        }
-
-        if let PendingProgramChooseStage::PayingDiscardCardCost {
-            selected_branch,
-            branch_id,
-            candidate_generations: previous_candidates,
-        } = &choose.stage
-        {
-            if !original_chooser_live {
-                // Controller-only hand-cost payment has no delegate. If the controlling player
-                // leaves, the parked ability ends under CR 800.4a.
-                return Ok(());
-            }
-            if !current_chooser_live || pending.deciding_player != choose.original_chooser {
-                let completed = self.complete_program_choose_otherwise(
-                    pending,
-                    "The program Choose discard-cost payment cannot be delegated; Otherwise resolves."
-                        .into(),
-                )?;
-                events.extend(completed.events);
-                return Ok(());
-            }
-            if choose.original_chooser != controller {
-                self.state.pending_resolution = Some(pending);
-                return Err(EngineError::ProgramInvariant(
-                    "Controller discard-cost payment lost its resolving controller",
-                ));
-            }
-            let branch = match self.program_choose_branch_at_occurrence(
-                &stack,
-                &choose.occurrence,
-                *selected_branch,
-            ) {
-                Ok(branch)
-                    if branch.branch_id == *branch_id
-                        && matches!(
-                            &branch.cost,
-                            ResolutionCost::DiscardCard {
-                                filter: Some(
-                                    tricerules_card_model::primitives::CardTypeFilter::Creature
-                                ),
-                            }
-                        ) =>
-                {
-                    branch
-                }
-                Ok(_) => {
-                    self.state.pending_resolution = Some(pending);
-                    return Err(EngineError::ProgramInvariant(
-                        "parked Program discard-cost branch changed identity",
-                    ));
-                }
-                Err(error) => {
-                    self.state.pending_resolution = Some(pending);
-                    return Err(error);
-                }
-            };
-            let candidates = self.resolution_cost_candidates(
-                choose.original_chooser,
-                stack.item.source_permanent_id.unwrap_or(stack.item.id),
-                stack.item.source_zone_change,
-                &branch.cost,
-            );
-            if candidates.is_empty() {
-                let completed = self.complete_program_choose_otherwise_from_parts(
-                    stack,
-                    choose,
-                    "No creature card remains in the payer's hand for the program Choose cost; Otherwise resolves."
-                        .into(),
-                )?;
-                events.extend(completed.events);
-                return Ok(());
-            }
-            let candidate_generations = self.hand_bottom_candidate_generations(&candidates);
-            let candidates_changed = candidate_generations != *previous_candidates;
-            let prompt_was_reset = pending.resolution_prompt_id.get() == 0;
-            if candidates_changed {
-                pending.presentation.candidates = candidates.clone();
-                pending.presentation.choice_kind = rv1::ChoiceKind::HandCards;
-                pending.presentation.min = 0;
-                pending.presentation.max = 1;
-                pending.presentation.prompt =
-                    "Choose a creature card to discard, or decline.".into();
-                pending.resolution_prompt_semantics = None;
-                let ResolutionContinuation::ProgramChoose { choose, .. } =
-                    &mut pending.continuation
-                else {
-                    unreachable!("validated ProgramChoose continuation")
-                };
-                let PendingProgramChooseStage::PayingDiscardCardCost {
-                    candidate_generations: saved,
-                    ..
-                } = &mut choose.stage
-                else {
-                    unreachable!("validated Program discard-cost payment stage")
-                };
-                *saved = candidate_generations;
-            }
-            self.state.pending_resolution = Some(pending);
-            if candidates_changed || prompt_was_reset {
-                let pending = self
-                    .state
-                    .pending_resolution
-                    .as_ref()
-                    .expect("refreshed Program discard-cost payment remains parked");
-                events.push(self.hand_card_cost_choice_event(pending, &candidates));
-            }
-            return Ok(());
-        }
-
-        if let PendingProgramChooseStage::PayingBlight {
-            selected_branch,
-            branch_id,
-            count,
-            candidate_generations: previous_candidates,
-        } = &choose.stage
-        {
-            if !original_chooser_live || !current_chooser_live {
-                let completed = self.complete_program_choose_otherwise(
-                    pending,
-                    "The departed payer cannot complete the program Choose Blight payment; Otherwise resolves."
-                        .into(),
-                )?;
-                events.extend(completed.events);
-                return Ok(());
-            }
-            if pending.deciding_player != choose.original_chooser {
-                let completed = self.complete_program_choose_otherwise(
-                    pending,
-                    "The program Choose Blight payment cannot be delegated; Otherwise resolves."
-                        .into(),
-                )?;
-                events.extend(completed.events);
-                return Ok(());
-            }
-            let candidates = self.resolution_cost_candidates(
-                choose.original_chooser,
-                stack.item.source_permanent_id.unwrap_or(stack.item.id),
-                stack.item.source_zone_change,
-                &ResolutionCost::Blight { count: *count },
-            );
-            if candidates.is_empty() {
-                let completed = self.complete_program_choose_otherwise(
-                    pending,
-                    "No creature remains to pay the program Choose Blight cost; Otherwise resolves."
-                        .into(),
-                )?;
-                events.extend(completed.events);
-                return Ok(());
-            }
-            let candidate_generations = self.hand_bottom_candidate_generations(&candidates);
-            let candidates_changed = candidate_generations != *previous_candidates;
-            let prompt_was_reset = pending.resolution_prompt_id.get() == 0;
-            if candidates_changed {
-                pending.presentation.candidates = candidates.clone();
-                pending.resolution_prompt_semantics = None;
-                let ResolutionContinuation::ProgramChoose { choose, .. } =
-                    &mut pending.continuation
-                else {
-                    unreachable!("validated ProgramChoose continuation")
-                };
-                let PendingProgramChooseStage::PayingBlight {
-                    candidate_generations: saved,
-                    ..
-                } = &mut choose.stage
-                else {
-                    unreachable!("validated Blight payment stage")
-                };
-                *saved = candidate_generations;
-            }
-            self.state.pending_resolution = Some(pending);
-            if candidates_changed || prompt_was_reset {
-                let pending = self
-                    .state
-                    .pending_resolution
-                    .as_ref()
-                    .expect("refreshed program Blight payment remains parked");
-                events.push(self.program_choose_blight_cost_choice_event(
-                    pending,
-                    *count,
-                    &candidates,
-                ));
-            }
-            let _ = (selected_branch, branch_id);
-            return Ok(());
         }
 
         if payment_prompt && original_chooser_live && current_chooser_live {
@@ -3264,6 +1867,114 @@ impl GameEngine {
         Ok(())
     }
 
+    /// Reconcile a parked Program `Choose` object cost after a departure or observer return.
+    /// Departure policy stays with this consumer; candidates and the prompt come from the
+    /// shared payment service.
+    #[allow(clippy::too_many_arguments)]
+    fn refresh_program_choose_cost(
+        &mut self,
+        mut pending: PendingResolution,
+        stack: ParkedStackResolution,
+        choose: PendingProgramChoose,
+        selected_branch: usize,
+        branch_id: tricerules_card_model::ChoiceId,
+        mut payment: crate::state::PendingCostPayment,
+        original_chooser_live: bool,
+        current_chooser_live: bool,
+        events: &mut Vec<rv1::RuledEvent>,
+    ) -> Result<(), EngineError> {
+        let controller = stack.item.controller;
+        let controller_only = matches!(
+            payment.cost,
+            ResolutionCost::ExileGraveyardCard { .. }
+                | ResolutionCost::DiscardCard { .. }
+                | ResolutionCost::TapPermanents { .. }
+                | ResolutionCost::SacrificePermanent { .. }
+        );
+        if controller_only && choose.original_chooser == controller && !original_chooser_live {
+            // This controller-only payment has no delegate. Once the controlling player leaves,
+            // the parked resolution ends under CR 800.4a; it does not take Otherwise or the
+            // parent program tail.
+            return Ok(());
+        }
+        let noun = program_choose_cost_noun(&payment.cost);
+        if !original_chooser_live || !current_chooser_live {
+            let completed = self.complete_program_choose_otherwise(
+                pending,
+                format!(
+                    "The departed payer cannot complete the program Choose {noun} payment; Otherwise resolves."
+                ),
+            )?;
+            events.extend(completed.events);
+            return Ok(());
+        }
+        if pending.deciding_player != choose.original_chooser {
+            let completed = self.complete_program_choose_otherwise(
+                pending,
+                format!(
+                    "The program Choose {noun} payment cannot be delegated; Otherwise resolves."
+                ),
+            )?;
+            events.extend(completed.events);
+            return Ok(());
+        }
+        match self.program_choose_branch_at_occurrence(&stack, &choose.occurrence, selected_branch)
+        {
+            Ok(branch) if branch.branch_id == branch_id && branch.cost == payment.cost => {}
+            Ok(_) => {
+                self.state.pending_resolution = Some(pending);
+                return Err(EngineError::ProgramInvariant(
+                    "parked Program Choose cost branch changed identity",
+                ));
+            }
+            Err(error) => {
+                self.state.pending_resolution = Some(pending);
+                return Err(error);
+            }
+        }
+        let previous = payment.clone();
+        let mut presentation = pending.presentation.clone();
+        match self.refresh_resolution_cost(&mut payment, &mut presentation) {
+            super::super::payment::resolution_cost::CostRefresh::Unaffordable => {
+                let completed = self.complete_program_choose_otherwise_from_parts(
+                    stack,
+                    choose,
+                    program_choose_unaffordable_log(&payment.cost),
+                )?;
+                events.extend(completed.events);
+                Ok(())
+            }
+            super::super::payment::resolution_cost::CostRefresh::Offered => {
+                let changed = format!("{:?}", previous.stage) != format!("{:?}", payment.stage);
+                let prompt_was_reset = pending.resolution_prompt_id.get() == 0;
+                if changed {
+                    pending.presentation.candidates = presentation.candidates;
+                    pending.resolution_prompt_semantics = None;
+                    let ResolutionContinuation::ProgramChoose { choose, .. } =
+                        &mut pending.continuation
+                    else {
+                        unreachable!("validated ProgramChoose continuation")
+                    };
+                    choose.stage = PendingProgramChooseStage::PayingCost {
+                        selected_branch,
+                        branch_id,
+                        payment: Box::new(payment.clone()),
+                    };
+                }
+                if changed || prompt_was_reset {
+                    events.push(self.cost_payment_choice_event(
+                        pending.deciding_player,
+                        pending.resolution_prompt_id.get(),
+                        &pending.presentation,
+                        &payment,
+                    ));
+                }
+                self.state.pending_resolution = Some(pending);
+                Ok(())
+            }
+        }
+    }
+
     /// Reassign an authored branch choice when its current decider leaves. CR 800.4g directs the
     /// object controller to select another player; the candidate vector preserves old indices so
     /// a stale answer cannot silently select a different delegate.
@@ -3306,11 +2017,7 @@ impl GameEngine {
             branch.stage,
             PendingResolutionBranchStage::ChoosingDelegate { .. }
         );
-        let is_payment_prompt = matches!(
-            branch.stage,
-            PendingResolutionBranchStage::PayingMana { .. }
-                | PendingResolutionBranchStage::PayingObjects { .. }
-        );
+        let is_payment_prompt = matches!(branch.stage, PendingResolutionBranchStage::Paying { .. });
         if is_payment_prompt {
             if chooser_live && original_chooser_live {
                 self.state.pending_resolution = Some(pending);
@@ -3468,134 +2175,136 @@ impl GameEngine {
         pending: PendingResolution,
         chosen: &[ObjectId],
     ) -> Result<RuledEventBatch, EngineError> {
-        let (mut stack, branch_state, branch_index, candidate_generations) =
-            match &pending.continuation {
-                ResolutionContinuation::AuthoredBranch { stack, branch } => match branch.stage {
-                    PendingResolutionBranchStage::PayingObjects {
-                        selected_branch,
-                        ref candidate_generations,
-                    } => (
-                        stack.clone(),
-                        branch.clone(),
-                        selected_branch,
-                        candidate_generations.clone(),
-                    ),
-                    _ => {
-                        self.state.pending_resolution = Some(pending);
-                        return Err(EngineError::Illegal("resolution branch was not selected"));
-                    }
-                },
+        let (mut stack, payment) = match &pending.continuation {
+            ResolutionContinuation::AuthoredBranch { stack, branch } => match &branch.stage {
+                PendingResolutionBranchStage::Paying { payment, .. }
+                    if payment.mana().is_none() =>
+                {
+                    (stack.clone(), payment.clone())
+                }
                 _ => {
                     self.state.pending_resolution = Some(pending);
-                    return Err(EngineError::Illegal(
-                        "resolution branch continuation missing",
-                    ));
+                    return Err(EngineError::Illegal("resolution branch was not selected"));
                 }
-            };
-        let branch = branch_state
-            .branches
-            .get(branch_index)
-            .cloned()
-            .ok_or(EngineError::Illegal("resolution branch became stale"))?;
-        let effect_index = stack
-            .resume_effect_index()
-            .and_then(|next| next.checked_sub(1))
-            .ok_or(EngineError::Illegal(
-                "resolution branch effect index missing",
-            ))?;
-        if chosen.is_empty() {
-            if !branch_state.optional {
+            },
+            _ => {
                 self.state.pending_resolution = Some(pending);
                 return Err(EngineError::Illegal(
-                    "resolution branch payment is required",
+                    "resolution branch continuation missing",
                 ));
             }
-            let mut stack = stack;
-            stack
-                .item
-                .resolution_branch_choices
-                .insert(effect_index, None);
-            return {
-                stack.set_resume_effect_index(Some(effect_index));
-                self.resume_parked_stack(
-                    stack,
-                    vec![ev_log(format!(
-                        "P{} declines the optional resolution choice.",
-                        pending.deciding_player
-                    ))],
-                )
+        };
+        let Some(effect_index) = stack
+            .resume_effect_index()
+            .and_then(|next| next.checked_sub(1))
+        else {
+            self.state.pending_resolution = Some(pending);
+            return Err(EngineError::Illegal(
+                "resolution branch effect index missing",
+            ));
+        };
+        let submission =
+            match self.pay_resolution_cost_objects(&payment, &pending.presentation, chosen) {
+                Ok(submission) => submission,
+                Err(error) => {
+                    self.state.pending_resolution = Some(pending);
+                    return Err(error);
+                }
             };
-        }
-        let result = (|| {
-            let selected = chosen
-                .iter()
-                .map(|oid| {
-                    candidate_generations
-                        .iter()
-                        .find_map(|(candidate, generation)| {
-                            (*candidate == *oid).then_some(rv1::CostObjectRef {
-                                object_id: *oid,
-                                zone_change_generation: *generation,
-                            })
-                        })
-                        .ok_or(EngineError::Illegal("resolution payment choice is stale"))
-                })
-                .collect::<Result<Vec<_>, _>>()?;
-            let plan = self.plan_resolution_object_costs(
-                pending.deciding_player,
-                rv1::CostObjectRef {
-                    object_id: stack.item.source_permanent_id.unwrap_or(stack.item.id),
-                    zone_change_generation: stack.item.source_zone_change,
-                },
-                &branch.cost,
-                &selected,
-            )?;
-            self.commit_cost_transaction(plan)
-        })();
-        let receipt = match result {
-            Ok(receipt) => receipt,
-            Err(error) => {
-                self.state.pending_resolution = Some(pending);
-                return Err(error);
+        let ev = match submission {
+            super::super::payment::resolution_cost::CostSubmission::Declined(_) => {
+                stack
+                    .item
+                    .resolution_branch_choices
+                    .insert(effect_index, None);
+                vec![ev_log(format!(
+                    "P{} declines the optional resolution choice.",
+                    pending.deciding_player
+                ))]
+            }
+            super::super::payment::resolution_cost::CostSubmission::Paid {
+                events,
+                blight_receipts,
+            } => {
+                stack.item.blight_receipts.extend(blight_receipts);
+                events
             }
         };
-        let mut ev = receipt.move_events;
-        self.fire_resolution_cost_triggers(receipt.trigger_events, receipt.sacrificed, &mut ev);
-        if let ResolutionCost::Blight { count } = branch.cost {
-            // Blight does not move its creature; the public name remains available here.
-            let name = object_display_name(&self.state, self.registry, chosen[0]);
-            ev.push(ev_log(format!(
-                "P{} blights {count} using {name}.",
-                pending.deciding_player
-            )));
-        } else {
-            for cost in receipt.paid_card_costs {
-                let (verb, name) = match cost {
-                    PaidCardCost::Discard { card_name, .. } => ("discards", card_name),
-                    PaidCardCost::Sacrifice { card_name, .. } => ("sacrifices", card_name),
-                    PaidCardCost::Tap { card_name, .. } => ("taps", card_name),
-                    PaidCardCost::Exile { card_name, .. } => ("exiles", card_name),
-                    PaidCardCost::PutOnLibraryBottom { .. } => {
-                        ev.push(ev_log(format!(
-                            "P{} puts a card on the bottom of their library.",
-                            pending.deciding_player
-                        )));
-                        continue;
-                    }
-                };
-                ev.push(ev_log(format!(
-                    "P{} {verb} {name}.",
-                    pending.deciding_player
-                )));
-            }
-        }
-        stack.item.blight_receipts.extend(receipt.blight_receipts);
-        {
-            let mut stack = stack;
-            {
-                stack.set_resume_effect_index(Some(effect_index));
-                self.resume_parked_stack(stack, ev)
-            }
-        }
+        stack.set_resume_effect_index(Some(effect_index));
+        self.resume_parked_stack(stack, ev)
     }
+}
+
+/// Public noun for a Program `Choose` branch cost in departure and decline logs.
+fn program_choose_cost_noun(cost: &ResolutionCost) -> &'static str {
+    match cost {
+        ResolutionCost::TapPermanents { .. } | ResolutionCost::SacrificePermanent { .. } => {
+            "permanent-cost"
+        }
+        ResolutionCost::DiscardCard { .. } => "discard-cost",
+        ResolutionCost::ExileGraveyardCard { .. } => "graveyard-cost",
+        ResolutionCost::Blight { .. } => "Blight",
+        ResolutionCost::PutHandCardOnLibraryBottom => "hand-card",
+        ResolutionCost::PayLife { .. } => "life",
+        ResolutionCost::None | ResolutionCost::Mana(_) | ResolutionCost::Waterbend(_) => "cost",
+    }
+}
+
+/// The payer-facing prompt for a selected Program `Choose` branch cost.
+fn program_choose_cost_prompt(cost: &ResolutionCost, optional: bool) -> Option<String> {
+    let decline = if optional { ", or decline" } else { "" };
+    Some(match cost {
+        ResolutionCost::None => return None,
+        ResolutionCost::Mana(cost) | ResolutionCost::Waterbend(cost) => format!("Pay {cost}?"),
+        ResolutionCost::PutHandCardOnLibraryBottom => {
+            "Choose a card to put on the bottom of your library, or decline.".into()
+        }
+        ResolutionCost::ExileGraveyardCard { .. } => {
+            "Choose a card from your graveyard to exile, or decline.".into()
+        }
+        ResolutionCost::DiscardCard { .. } => {
+            "Choose a creature card to discard, or decline.".into()
+        }
+        ResolutionCost::Blight { count } => {
+            format!("Blight {count}: choose one creature you control.")
+        }
+        ResolutionCost::TapPermanents { .. } => format!("Choose a permanent to tap{decline}."),
+        ResolutionCost::SacrificePermanent { .. } => {
+            format!("Choose a permanent to sacrifice{decline}.")
+        }
+        ResolutionCost::PayLife { amount } => format!("Pay {amount} life?"),
+    })
+}
+
+/// Selecting a branch whose cost cannot be paid is rejected for costs that compile only as
+/// required payments; the others resolve Otherwise.
+fn program_choose_unpayable_selection_error(cost: &ResolutionCost) -> Option<&'static str> {
+    match cost {
+        ResolutionCost::PutHandCardOnLibraryBottom => {
+            Some("that program Choose branch no longer has a hand card to pay with")
+        }
+        ResolutionCost::Blight { .. } => {
+            Some("that program Choose branch no longer has a creature to blight")
+        }
+        _ => None,
+    }
+}
+
+fn program_choose_unaffordable_log(cost: &ResolutionCost) -> String {
+    match cost {
+        ResolutionCost::DiscardCard { .. } => {
+            "No creature card remains in the payer's hand for the program Choose cost; Otherwise resolves."
+        }
+        ResolutionCost::ExileGraveyardCard { .. } => {
+            "No card remains in the payer's graveyard for the program Choose cost; Otherwise resolves."
+        }
+        ResolutionCost::Blight { .. } => {
+            "No creature remains to pay the program Choose Blight cost; Otherwise resolves."
+        }
+        ResolutionCost::PayLife { .. } => {
+            "The payer cannot pay the program Choose life cost; Otherwise resolves."
+        }
+        _ => "No permanent remains to pay the program Choose cost; Otherwise resolves.",
+    }
+    .into()
 }

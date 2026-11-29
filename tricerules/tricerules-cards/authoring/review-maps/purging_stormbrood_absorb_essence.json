@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "5e8086d5-ea48-4555-b65a-a33d08ba4afd",
+  "spans": [
+    {
+      "face_id": "purging_stormbrood",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "purging_stormbrood",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/CounterTriggeringStackObjectUnlessPays"
+      ]
+    },
+    {
+      "face_id": "purging_stormbrood",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/1",
+        "/faces/0/triggered_abilities/1/targeting"
+      ]
+    },
+    {
+      "face_id": "absorb_essence",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/1/spell_effect/0",
+        "/faces/1/spell_effect/1",
+        "/faces/1/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ResolutionCost::PayLife",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/CounterTriggeringStackObjectUnlessPays/cost"
+    },
+    {
+      "symbol": "SpellEffectKind::RemoveAllCounters",
+      "typed_path": "/faces/0/triggered_abilities/1/effect/0"
+    },
+    {
+      "symbol": "Layout::Omen",
+      "typed_path": "/layout"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_418_pay_life_ward::issue_418_purging_stormbrood_ward_and_entry_counter_removal",
+      "covers": "the creature face's Ward\u2014Pay 2 life counters an opposing spell unless paid, and its entry trigger removes every counter from up to one target creature"
+    },
+    {
+      "test": "scenario issue_418_pay_life_ward::issue_418_absorb_essence_pumps_and_grants_lifelink_and_hexproof",
+      "covers": "the Omen face gives target creature +2/+2, lifelink and hexproof until end of turn and is shuffled into its owner's library"
+    },
+    {
+      "test": "mechanic_registry::issue_418_direct_ron::issue_418_purging_stormbrood_maps_both_omen_faces",
+      "covers": "reviewed Omen layout, creature-face Flying, PayLife Ward and up-to-one counter-removal trigger, and the Omen instant face"
+    },
+    {
+      "test": "mechanic_registry::issue_418_direct_ron::issue_418_direct_ron_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprints for both faces"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

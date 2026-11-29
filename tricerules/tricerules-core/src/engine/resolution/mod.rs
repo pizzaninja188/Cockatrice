@@ -4026,9 +4026,9 @@ mod attached_subject_tests {
         let original_resume_effect_index = stack.resume_effect_index();
         assert_eq!(original_resume_effect_index, None);
         assert!(stack.program().is_some(), "Ward parks its Program cursor");
-        let crate::state::PendingWardPaymentStage::Discard {
+        let crate::state::PendingCostPaymentStage::Objects {
             candidate_generations: original_generations,
-        } = &ward.stage
+        } = &ward.payment.stage
         else {
             panic!("printed Spectral Snatcher uses discard Ward");
         };
@@ -4133,9 +4133,9 @@ mod attached_subject_tests {
             original_previous_result_debug
         );
         assert_eq!(stack.resume_effect_index(), original_resume_effect_index);
-        let crate::state::PendingWardPaymentStage::Discard {
+        let crate::state::PendingCostPaymentStage::Objects {
             candidate_generations,
-        } = &ward.stage
+        } = &ward.payment.stage
         else {
             panic!("restored Ward continuation retains its discard payment");
         };
@@ -4364,9 +4364,9 @@ mod attached_subject_tests {
                 .map(|object| object.object_id),
             Some(target)
         );
-        let crate::state::PendingWardPaymentStage::Discard {
+        let crate::state::PendingCostPaymentStage::Objects {
             candidate_generations,
-        } = &ward.stage
+        } = &ward.payment.stage
         else {
             panic!("restored Ward offer remains a discard payment");
         };

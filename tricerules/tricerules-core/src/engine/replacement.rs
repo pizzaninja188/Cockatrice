@@ -1821,10 +1821,7 @@ impl GameEngine {
             return None;
         };
         let payer = entry.event.destination_controller;
-        let selectable = self
-            .state
-            .player_idx(payer)
-            .is_some_and(|index| self.state.players[index].life >= amount as i32);
+        let selectable = self.can_pay_resolution_life(payer, amount);
         let name = self
             .battlefield_entry_face(&entry.event)
             .map(|face| face.name.clone())
@@ -5505,21 +5502,19 @@ impl GameEngine {
         let mut events = Vec::new();
         match (decision, cost) {
             (rv1::ResolutionChoiceDecision::SelectBranch, EntryCost::PayLife { amount }) => {
-                let Some(player_index) = self.state.player_idx(payer) else {
+                if self.state.player_idx(payer).is_none() {
                     return restore(self, pending, entry, "entry cost payer is stale");
-                };
-                if self.state.players[player_index].life < amount as i32 {
+                }
+                if !self.can_pay_resolution_life(payer, amount) {
                     return restore(self, pending, entry, "entry life payment is unaffordable");
                 }
-                super::history::commit_life_change(&mut self.state, player_index, -(amount as i32));
-                events.push(rv1::RuledEvent {
-                    ev: Some(rv1::ruled_event::Ev::LifeChanged(rv1::LifeChanged {
-                        player_id: payer,
-                        new_total: self.state.players[player_index].life,
-                        delta: -(amount as i32),
-                    })),
-                });
-                events.push(ev_log(format!("P{payer} pays {amount} life.")));
+                // CR 119.4: the same cost transaction pays every resolution-time life cost.
+                if self
+                    .commit_resolution_life_payment(payer, amount, &mut events)
+                    .is_err()
+                {
+                    return restore(self, pending, entry, "entry life payment is unaffordable");
+                }
                 entry.event.applied_effects.push(effect_id);
             }
             (rv1::ResolutionChoiceDecision::Decline, _) => {

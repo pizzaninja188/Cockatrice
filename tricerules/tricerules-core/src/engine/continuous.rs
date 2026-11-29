@@ -1428,7 +1428,9 @@ impl GameEngine {
                     let affected = AffectedScope::PermanentsMatching {
                         reference_player: controller,
                         filter: Box::new(filter),
-                        exclude: None,
+                        // The reference for an explicit Source exclusion predicate, as for the
+                        // activated grant above (Hexing Squelcher's "Other creatures").
+                        exclude: Some(object_id),
                     };
                     for ability in triggered_abilities {
                         let mut granted_definition = definition.clone();

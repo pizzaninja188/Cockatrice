@@ -95,58 +95,45 @@ pub(super) fn counter_target_spell(
             let prompt = format!(
                 "Pay {{{generic_mana_cost}}} to prevent {spell_label} from countering this spell?"
             );
-            let payment_currently_legal =
-                engine.can_pay_generic_mana(deciding_player, generic_mana_cost);
-            events.push(rv1::RuledEvent {
-                ev: Some(rv1::ruled_event::Ev::ResolutionChoiceRequired(
-                    rv1::ResolutionChoiceRequired {
-                        resolution_prompt_id: 0,
-                        accepted_permanent_selections: Vec::new(),
-                        candidate_token_identities: Vec::new(),
-                        candidate_player_ids: Vec::new(),
-                        deciding_player_id: deciding_player,
-                        source_object_id: cx.top.id,
-                        prompt_text: prompt.clone(),
-                        choice_kind: custom::ChoiceKind::ManaPayment as i32,
-                        candidate_object_ids: Vec::new(),
-                        candidate_card_ids: Vec::new(),
-                        min: 0,
-                        max: 0,
-                        ordered: false,
-                        candidate_names: Vec::new(),
-                        candidate_server_card_ids: Vec::new(),
-                        candidate_selectable: Vec::new(),
-                        unique_names: false,
-                        generic_mana_cost,
-                        payment_currently_legal,
-                        public_reveal: None,
-                        candidate_source_zones: Vec::new(),
-                        ..Default::default()
-                    },
-                )),
-            });
+            let offer = engine.offer_resolution_cost(
+                crate::engine::payment::resolution_cost::CostOfferRequest {
+                    payer: deciding_player,
+                    source: (cx.top.id, 0),
+                    cost: ResolutionCost::Mana(ManaCost {
+                        pips: vec![ManaSymbol::Generic(generic_mana_cost)],
+                    }),
+                    optional: true,
+                    mana_target: tid,
+                    prompt_source: cx.top.id,
+                    prompt,
+                },
+            )?;
+            let crate::engine::payment::resolution_cost::CostOffer::Prompt {
+                payment,
+                presentation,
+            } = offer
+            else {
+                return Err(EngineError::ProgramInvariant(
+                    "a mana payment offer is always published",
+                ));
+            };
+            events.push(engine.cost_payment_choice_event(
+                deciding_player,
+                0,
+                &presentation,
+                &payment,
+            ));
+            let crate::state::PendingCostPaymentStage::Mana(payment) = payment.stage else {
+                return Err(EngineError::ProgramInvariant(
+                    "a mana payment offer stages a mana payment",
+                ));
+            };
             engine.state.pending_resolution = Some(PendingResolution::new_choice(
                 deciding_player,
-                PendingResolutionPresentation {
-                    source_object_id: cx.top.id,
-                    candidates: Vec::new(),
-                    min: 0,
-                    max: 0,
-                    ordered: false,
-                    prompt,
-                    choice_kind: custom::ChoiceKind::ManaPayment,
-                    unique_names: false,
-                },
+                presentation,
                 ResolutionContinuation::ManaPayment {
                     stack: parked_stack,
-                    payment: PendingManaPayment {
-                        waterbend: false,
-                        variable_mana_contribution: false,
-                        target_spell_id: tid,
-                        generic_mana_cost,
-                        mana_cost: ManaCost::default(),
-                        undo_history_start: engine.state.undoable_mana_abilities.len(),
-                    },
+                    payment,
                 },
             ));
             // The payment is part of this spell's resolution (CR 608.2g). Keep the resolving
@@ -408,163 +395,46 @@ pub(super) fn counter_triggering_stack_object_unless_pays(
         return Ok(EffectOutcome::Continue);
     }
     let prompt = match &cost {
-        ResolutionCost::Mana(mana) => format!("Pay {mana} for {ward_text}?"),
         ResolutionCost::DiscardCard { .. } => {
             format!("Discard a matching card to pay for {ward_text}, or decline.")
         }
-        ResolutionCost::Waterbend(_)
-        | ResolutionCost::None
-        | ResolutionCost::Blight { .. }
-        | ResolutionCost::ExileGraveyardCard { .. }
-        | ResolutionCost::PutHandCardOnLibraryBottom
-        | ResolutionCost::SacrificePermanent { .. }
-        | ResolutionCost::TapPermanents { .. } => {
-            return Err(EngineError::Illegal("unsupported Ward cost"));
-        }
+        cost => format!(
+            "{} for {ward_text}?",
+            cost.payment_label()
+                .ok_or(EngineError::Illegal("unsupported Ward cost"))?
+        ),
     };
-
-    let (presentation, stage, event) = match cost {
-        ResolutionCost::Mana(mana_cost) => {
-            let payment = PendingManaPayment::from_cost(
-                target.object_id,
-                mana_cost.clone(),
-                cx.engine.state.undoable_mana_abilities.len(),
-            );
-            let generic_mana_cost = payment.generic_mana_cost;
-            let payment_mana_cost = &payment.mana_cost;
-            let presentation = PendingResolutionPresentation {
-                source_object_id: cx.top.id,
-                candidates: Vec::new(),
-                min: 0,
-                max: 0,
-                ordered: false,
-                prompt: prompt.clone(),
-                choice_kind: custom::ChoiceKind::ManaPayment,
-                unique_names: false,
-            };
-            let event = rv1::ResolutionChoiceRequired {
-                resolution_prompt_id: 0,
-                accepted_permanent_selections: Vec::new(),
-                candidate_token_identities: Vec::new(),
-                candidate_player_ids: Vec::new(),
-                deciding_player_id: deciding_player,
-                source_object_id: cx.top.id,
-                prompt_text: prompt.clone(),
-                choice_kind: custom::ChoiceKind::ManaPayment as i32,
-                candidate_object_ids: Vec::new(),
-                candidate_card_ids: Vec::new(),
-                min: 0,
-                max: 0,
-                ordered: false,
-                candidate_names: Vec::new(),
-                candidate_server_card_ids: Vec::new(),
-                candidate_selectable: Vec::new(),
-                mana_cost: payment_mana_cost.to_string(),
-                unique_names: false,
-                generic_mana_cost,
-                payment_currently_legal: if payment_mana_cost.is_empty() {
-                    cx.engine
-                        .can_pay_generic_mana(deciding_player, generic_mana_cost)
-                } else {
-                    cx.engine
-                        .can_pay_resolution_mana(deciding_player, payment_mana_cost)
-                },
-                public_reveal: None,
-                candidate_source_zones: Vec::new(),
-                ..Default::default()
-            };
-            (presentation, PendingWardPaymentStage::Mana(payment), event)
+    let offer = cx.engine.offer_resolution_cost(
+        crate::engine::payment::resolution_cost::CostOfferRequest {
+            payer: deciding_player,
+            // Ward's payment is relative to no source: the warded permanent is not an exclusion.
+            source: (0, 0),
+            cost,
+            optional: true,
+            mana_target: target.object_id,
+            prompt_source: cx.top.id,
+            prompt,
+        },
+    )?;
+    let (payment, presentation) = match offer {
+        crate::engine::payment::resolution_cost::CostOffer::Unaffordable => {
+            // CR 702.21a: a cost that cannot be paid counters the triggering object.
+            counter_stack_object_ref(cx.engine, target, &ward_text, cx.events)?;
+            cx.effect_result
+                .set(crate::state::ProgramValue::CounterPaymentOutcome(
+                    tricerules_card_model::primitives::CounterPaymentOutcome::NotOffered,
+                ));
+            return Ok(EffectOutcome::Continue);
         }
-        ResolutionCost::DiscardCard { filter } => {
-            let cost = ResolutionCost::DiscardCard { filter };
-            let candidates = cx
-                .engine
-                .resolution_cost_candidates(deciding_player, 0, 0, &cost);
-            if candidates.is_empty() {
-                counter_stack_object_ref(cx.engine, target, &ward_text, cx.events)?;
-                return Ok(EffectOutcome::Continue);
-            }
-            let candidate_generations = candidates
-                .iter()
-                .map(|oid| {
-                    (
-                        *oid,
-                        cx.engine
-                            .state
-                            .zone_change_generation
-                            .get(oid)
-                            .copied()
-                            .unwrap_or(0),
-                    )
-                })
-                .collect();
-            let candidate_card_ids = candidates
-                .iter()
-                .map(|oid| {
-                    cx.engine
-                        .state
-                        .objects
-                        .get(oid)
-                        .map(|object| object.card_id.clone())
-                        .unwrap_or_default()
-                })
-                .collect();
-            let candidate_names = candidates
-                .iter()
-                .map(|oid| object_display_name(&cx.engine.state, cx.engine.registry, *oid))
-                .collect();
-            let presentation = PendingResolutionPresentation {
-                source_object_id: cx.top.id,
-                candidates: candidates.clone(),
-                min: 0,
-                max: 1,
-                ordered: false,
-                prompt: prompt.clone(),
-                choice_kind: custom::ChoiceKind::HandCards,
-                unique_names: false,
-            };
-            let event = rv1::ResolutionChoiceRequired {
-                resolution_prompt_id: 0,
-                accepted_permanent_selections: Vec::new(),
-                candidate_token_identities: Vec::new(),
-                candidate_player_ids: Vec::new(),
-                deciding_player_id: deciding_player,
-                source_object_id: cx.top.id,
-                prompt_text: prompt.clone(),
-                choice_kind: custom::ChoiceKind::HandCards as i32,
-                candidate_object_ids: candidates,
-                candidate_card_ids,
-                min: 0,
-                max: 1,
-                ordered: false,
-                candidate_names,
-                candidate_server_card_ids: Vec::new(),
-                candidate_selectable: Vec::new(),
-                unique_names: false,
-                public_reveal: None,
-                candidate_source_zones: Vec::new(),
-                ..Default::default()
-            };
-            (
-                presentation,
-                PendingWardPaymentStage::Discard {
-                    candidate_generations,
-                },
-                event,
-            )
-        }
-        ResolutionCost::Waterbend(_)
-        | ResolutionCost::None
-        | ResolutionCost::Blight { .. }
-        | ResolutionCost::ExileGraveyardCard { .. }
-        | ResolutionCost::PutHandCardOnLibraryBottom
-        | ResolutionCost::SacrificePermanent { .. }
-        | ResolutionCost::TapPermanents { .. } => unreachable!(),
+        crate::engine::payment::resolution_cost::CostOffer::Prompt {
+            payment,
+            presentation,
+        } => (payment, presentation),
     };
-
-    cx.events.push(rv1::RuledEvent {
-        ev: Some(rv1::ruled_event::Ev::ResolutionChoiceRequired(event)),
-    });
+    let event = cx
+        .engine
+        .cost_payment_choice_event(deciding_player, 0, &presentation, &payment);
+    cx.events.push(event);
     cx.events.push(ev_log(format!(
         "P{deciding_player} must decide whether to pay {ward_text}."
     )));
@@ -573,7 +443,7 @@ pub(super) fn counter_triggering_stack_object_unless_pays(
         presentation,
         ResolutionContinuation::WardPayment {
             stack: cx.parked_stack(),
-            ward: PendingWardPayment { target, stage },
+            ward: PendingWardPayment { target, payment },
         },
     ));
     if !cx

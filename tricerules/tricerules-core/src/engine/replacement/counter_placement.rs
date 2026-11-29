@@ -4127,7 +4127,8 @@ impl GameEngine {
             };
             if !matches!(
                 &choose.stage,
-                crate::state::PendingProgramChooseStage::PayingBlight { .. }
+                crate::state::PendingProgramChooseStage::PayingCost { payment, .. }
+                    if matches!(payment.cost, ResolutionCost::Blight { .. })
             ) {
                 self.state.pending_replacement_event =
                     Some(PendingReplacementEvent::Counters(Box::new(batch)));

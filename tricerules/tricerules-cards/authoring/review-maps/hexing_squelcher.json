@@ -1,0 +1,78 @@
+{
+  "format_version": 1,
+  "oracle_id": "96c2d71e-0fc9-42aa-bc6b-6d0ae3f66f8b",
+  "spans": [
+    {
+      "face_id": "hexing_squelcher",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "hexing_squelcher",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/CounterTriggeringStackObjectUnlessPays"
+      ]
+    },
+    {
+      "face_id": "hexing_squelcher",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/1"
+      ]
+    },
+    {
+      "face_id": "hexing_squelcher",
+      "start_line": 4,
+      "end_line": 4,
+      "typed_paths": [
+        "/faces/0/static_abilities/2",
+        "/faces/0/static_abilities/2/definition/GrantTriggeredAbilityToPermanents/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::SpellCannotBeCountered",
+      "typed_path": "/faces/0/static_abilities/0"
+    },
+    {
+      "symbol": "ResolutionCost::PayLife",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/CounterTriggeringStackObjectUnlessPays/cost"
+    },
+    {
+      "symbol": "StaticAbilityDef::ControllerSpellsCannotBeCountered",
+      "typed_path": "/faces/0/static_abilities/1"
+    },
+    {
+      "symbol": "StaticAbilityDef::GrantTriggeredAbilityToPermanents",
+      "typed_path": "/faces/0/static_abilities/2"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_418_pay_life_ward::issue_418_hexing_squelcher_wards_itself_and_other_creatures",
+      "covers": "Squelcher's own Ward\u2014Pay 2 life and the granted Ward on another creature its controller controls each counter an opposing spell unless its controller pays 2 life; the grant excludes the Squelcher itself so only one Ward triggers for it"
+    },
+    {
+      "test": "scenario issue_418_pay_life_ward::issue_418_hexing_squelcher_and_its_controllers_spells_cannot_be_countered",
+      "covers": "the Squelcher spell and its controller's later spells are not countered by an opposing counterspell"
+    },
+    {
+      "test": "mechanic_registry::issue_418_direct_ron::issue_418_hexing_squelcher_maps_uncounterable_ward_and_granted_ward",
+      "covers": "reviewed identity, printed P/T, both can't-be-countered statics, the PayLife Ward trigger and the other-creatures Ward grant"
+    },
+    {
+      "test": "mechanic_registry::issue_418_direct_ron::issue_418_direct_ron_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
