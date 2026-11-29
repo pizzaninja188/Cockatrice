@@ -10,7 +10,7 @@ type Card = (
     &'static str,
     &'static [&'static str],
     &'static [&'static str],
-    Option<(u32, u32)>,
+    Option<(i32, i32)>,
     &'static str,
 );
 

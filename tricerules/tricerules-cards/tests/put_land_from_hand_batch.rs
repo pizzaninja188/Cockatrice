@@ -13,7 +13,7 @@ struct ExpectedCard {
     name: &'static str,
     mana_cost: &'static str,
     types: &'static [&'static str],
-    body: Option<(u32, u32)>,
+    body: Option<(i32, i32)>,
     oracle_text_sha256: &'static str,
 }
 

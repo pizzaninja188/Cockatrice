@@ -180,7 +180,11 @@ fn q69_batch_a_cohorts_map_definitions() {
         ),
     ] {
         let f = face(id, name, mana, types);
-        assert_eq!((f.power, f.toughness), (Some(p), Some(t)), "{id}");
+        assert_eq!(
+            (f.power, f.toughness),
+            (Some(p as i32), Some(t as i32)),
+            "{id}"
+        );
         assert!(f.keywords.is_empty(), "{id}");
         assert_eq!(f.activated_abilities.len(), 2, "{id}");
         let first = activated(f, 0, id);
@@ -335,7 +339,11 @@ fn q69_batch_a_cohorts_map_definitions() {
         if p == 0 && t == 0 {
             assert_eq!((f.power, f.toughness), (None, None), "{id}");
         } else {
-            assert_eq!((f.power, f.toughness), (Some(p), Some(t)), "{id}");
+            assert_eq!(
+                (f.power, f.toughness),
+                (Some(p as i32), Some(t as i32)),
+                "{id}"
+            );
         }
         assert!(f.keywords.is_empty(), "{id}");
         let expected_abilities = if matches!(id, "bronze_walrus" | "mana_geode") {

@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "758aeca5-6ef3-4463-a65a-66b39289cc86",
+  "spans": [
+    {
+      "face_id": "char_rumbler",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "char_rumbler",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::DoubleStrike",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/PumpTarget/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_540_char_rumbler::issue_540_char_rumbler_keeps_its_negative_printed_power_through_layer_seven",
+      "covers": "actual char_rumbler casts for its exact mana, keeps printed -1/3 as the signed layer-7 base, projects -1/3 on the public battlefield view, and its {R} source-only +1/+0 pump raises power to 0 then 1"
+    },
+    {
+      "test": "scenario issue_540_char_rumbler::issue_540_char_rumbler_deals_no_combat_damage_until_pumped_twice",
+      "covers": "actual char_rumbler with double strike creates a first-strike damage step, deals no combat damage at -1 or 0 power, and deals 1 in each damage step after two pumps"
+    },
+    {
+      "test": "mechanic_registry::issue_540_char_rumbler::issue_540_char_rumbler_maps_the_signed_printed_definition",
+      "covers": "reviewed identity, printed mana, types, signed -1/3 body, double strike, cost and source-only power pump of char_rumbler"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

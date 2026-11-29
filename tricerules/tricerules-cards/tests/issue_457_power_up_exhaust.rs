@@ -30,7 +30,7 @@ struct TwoCounterCase {
     face_id: &'static str,
     mana_cost: &'static str,
     types: &'static [&'static str],
-    power_toughness: (u32, u32),
+    power_toughness: (i32, i32),
     keywords: &'static [Keyword],
     ability_cost: &'static str,
     power_up: bool,

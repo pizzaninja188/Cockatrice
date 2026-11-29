@@ -6,8 +6,8 @@ struct ExpectedCard {
     name: &'static str,
     types: &'static [&'static str],
     mana_cost: &'static str,
-    power: Option<u32>,
-    toughness: Option<u32>,
+    power: Option<i32>,
+    toughness: Option<i32>,
 }
 
 const COHORT: &[ExpectedCard] = &[

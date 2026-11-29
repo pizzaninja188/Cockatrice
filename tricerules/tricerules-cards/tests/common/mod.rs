@@ -44,7 +44,7 @@ pub struct FaceExpectation<'a> {
     pub mana_cost: &'a str,
     pub types: &'a [&'a str],
     pub keywords: &'a [Keyword],
-    pub power_toughness: Option<(u32, u32)>,
+    pub power_toughness: Option<(i32, i32)>,
 }
 
 #[allow(dead_code)]

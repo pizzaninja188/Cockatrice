@@ -9,7 +9,7 @@ struct Card {
     name: &'static str,
     mana: &'static str,
     types: &'static [&'static str],
-    body: (u32, u32),
+    body: (i32, i32),
     protection: Color,
     keywords: &'static [Keyword],
     cycling: bool,

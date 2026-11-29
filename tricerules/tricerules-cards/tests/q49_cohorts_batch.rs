@@ -32,7 +32,7 @@ fn identity(
     name: &str,
     mana: &str,
     types: &[&str],
-    body: Option<(u32, u32)>,
+    body: Option<(i32, i32)>,
 ) -> &'static CardFace {
     let definition = definition(id);
     assert_eq!(definition.layout, Layout::Normal, "{id}");
@@ -63,7 +63,7 @@ fn q49_protection_white_maps_definitions() {
         name: &'static str,
         mana: &'static str,
         types: &'static [&'static str],
-        body: (u32, u32),
+        body: (i32, i32),
         keywords: &'static [Keyword],
     }
     for case in [

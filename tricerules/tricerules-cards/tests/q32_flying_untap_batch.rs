@@ -6,7 +6,7 @@ struct Card {
     id: &'static str,
     name: &'static str,
     mana_cost: &'static str,
-    body: (u32, u32),
+    body: (i32, i32),
     activation: &'static str,
     fingerprint: &'static str,
 }

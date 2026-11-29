@@ -13,7 +13,7 @@ type Card = (
     &'static str,
     &'static str,
     &'static [&'static str],
-    (u32, u32),
+    (i32, i32),
     &'static str,
 );
 

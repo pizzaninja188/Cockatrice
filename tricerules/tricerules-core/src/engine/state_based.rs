@@ -2200,7 +2200,7 @@ mod sba_tests {
                 tapped: false,
                 summoning_sick: false,
                 power: Some(2),
-                toughness: Some(toughness),
+                toughness: Some(i32::try_from(toughness).unwrap()),
                 damage,
                 deathtouch_damage: false,
                 counters: Default::default(),

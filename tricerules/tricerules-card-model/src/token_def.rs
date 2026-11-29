@@ -39,9 +39,9 @@ pub struct TokenDefinition {
     #[serde(default)]
     pub colors: Vec<Color>,
     #[serde(default)]
-    pub power: Option<u32>,
+    pub power: Option<i32>,
     #[serde(default)]
-    pub toughness: Option<u32>,
+    pub toughness: Option<i32>,
     /// Static keyword abilities printed on the token (e.g. Flying for a Spirit token).
     #[serde(default)]
     pub keywords: Vec<Keyword>,

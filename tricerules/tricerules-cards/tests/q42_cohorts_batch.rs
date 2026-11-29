@@ -25,8 +25,8 @@ struct Card {
     name: &'static str,
     mana: &'static str,
     types: &'static [&'static str],
-    power: u32,
-    toughness: u32,
+    power: i32,
+    toughness: i32,
 }
 
 #[test]
@@ -227,7 +227,10 @@ fn q42_regenerate_self_maps_definitions() {
         assert_eq!(f.name, name);
         assert_eq!(f.mana_cost.to_string(), mana);
         assert_eq!(f.types, types);
-        assert_eq!((f.power, f.toughness), (Some(power), Some(toughness)));
+        assert_eq!(
+            (f.power, f.toughness),
+            (Some(power as i32), Some(toughness as i32))
+        );
         assert_eq!(f.keywords, vec![keyword]);
         assert_eq!(f.activated_abilities.len(), 1, "{id}");
         let ability = &f.activated_abilities[0];
@@ -305,7 +308,10 @@ fn q42_landfall_pump_maps_definitions() {
         assert_eq!(f.name, name);
         assert_eq!(f.mana_cost.to_string(), mana);
         assert_eq!(f.types, types);
-        assert_eq!((f.power, f.toughness), (Some(power), Some(toughness)));
+        assert_eq!(
+            (f.power, f.toughness),
+            (Some(power as i32), Some(toughness as i32))
+        );
         assert_eq!(f.keywords, keyword.into_iter().collect::<Vec<_>>());
         let has_restriction = f.static_abilities.iter().any(|ability| {
             matches!(
@@ -393,7 +399,10 @@ fn q42_cast_trigger_pump_maps_definitions() {
         let f = definition(id).primary_face();
         assert_eq!(f.name, name);
         assert_eq!(f.mana_cost.to_string(), mana);
-        assert_eq!((f.power, f.toughness), (Some(power), Some(toughness)));
+        assert_eq!(
+            (f.power, f.toughness),
+            (Some(power as i32), Some(toughness as i32))
+        );
         assert_eq!(f.keywords, keyword.into_iter().collect::<Vec<_>>());
         assert_eq!(f.triggered_abilities.len(), 1, "{id}");
         let trigger = &f.triggered_abilities[0];
@@ -488,7 +497,10 @@ fn q42_explore_etb_maps_definitions() {
         assert_eq!(f.name, name);
         assert_eq!(f.mana_cost.to_string(), mana);
         assert_eq!(f.types, types);
-        assert_eq!((f.power, f.toughness), (Some(power), Some(toughness)));
+        assert_eq!(
+            (f.power, f.toughness),
+            (Some(power as i32), Some(toughness as i32))
+        );
         assert_eq!(f.keywords, vec![keyword]);
         assert_eq!(f.triggered_abilities.len(), 1, "{id}");
         let trigger = &f.triggered_abilities[0];
@@ -547,7 +559,10 @@ fn q42_combat_damage_counter_maps_definitions() {
         let f = definition(id).primary_face();
         assert_eq!(f.name, name);
         assert_eq!(f.mana_cost.to_string(), mana);
-        assert_eq!((f.power, f.toughness), (Some(power), Some(toughness)));
+        assert_eq!(
+            (f.power, f.toughness),
+            (Some(power as i32), Some(toughness as i32))
+        );
         assert_eq!(f.keywords, keyword.into_iter().collect::<Vec<_>>());
         assert_eq!(f.triggered_abilities.len(), 1, "{id}");
         let trigger = &f.triggered_abilities[0];
@@ -634,7 +649,10 @@ fn q42_activated_self_pump_maps_definitions() {
         let f = definition(id).primary_face();
         assert_eq!(f.name, name);
         assert_eq!(f.mana_cost.to_string(), mana);
-        assert_eq!((f.power, f.toughness), (Some(power), Some(toughness)));
+        assert_eq!(
+            (f.power, f.toughness),
+            (Some(power as i32), Some(toughness as i32))
+        );
         assert_eq!(f.activated_abilities.len(), 1, "{id}");
         let ability = &f.activated_abilities[0];
         assert_eq!(

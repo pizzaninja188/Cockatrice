@@ -72,7 +72,7 @@ fn issue_misc3_batch_maps_definitions() {
         assert_eq!(f.colors_override, Some(colors), "{id} colors");
         assert_eq!(
             (f.power, f.toughness),
-            (Some(power), Some(toughness)),
+            (Some(power as i32), Some(toughness as i32)),
             "{id} stats"
         );
         assert_eq!(f.keywords, keywords, "{id} keywords");

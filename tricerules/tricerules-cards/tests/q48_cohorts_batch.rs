@@ -38,7 +38,7 @@ fn identity(
     name: &str,
     mana: &str,
     types: &[&str],
-    body: Option<(u32, u32)>,
+    body: Option<(i32, i32)>,
 ) -> &'static CardFace {
     let definition = definition(id);
     assert_eq!(definition.layout, Layout::Normal, "{id}");
@@ -76,7 +76,7 @@ fn q48_team_anthem_maps_definitions() {
         name: &'static str,
         mana: &'static str,
         types: &'static [&'static str],
-        body: Option<(u32, u32)>,
+        body: Option<(i32, i32)>,
         legendary: bool,
         keywords: &'static [Keyword],
         presentation: u32,

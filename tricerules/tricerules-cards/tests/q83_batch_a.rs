@@ -290,7 +290,7 @@ fn q83_etb_lose_life_map_definitions() {
         );
         assert_eq!(
             (face.power, face.toughness),
-            (Some(power), Some(toughness)),
+            (Some(power as i32), Some(toughness as i32)),
             "{id} body"
         );
         assert!(face.keywords.is_empty(), "{id}");
@@ -335,7 +335,7 @@ struct HeroicCase {
     id: &'static str,
     name: &'static str,
     mana: &'static str,
-    body: (u32, u32),
+    body: (i32, i32),
     keywords: &'static [Keyword],
 }
 

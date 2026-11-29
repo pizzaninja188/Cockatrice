@@ -2742,3 +2742,5 @@ mod issue_536_heroes_for_hire;
 mod issue_538_depletion_lands;
 #[path = "scenario/issue_539_mana_rider_replacement_order.rs"]
 mod issue_539_mana_rider_replacement_order;
+#[path = "scenario/issue_540_char_rumbler.rs"]
+mod issue_540_char_rumbler;

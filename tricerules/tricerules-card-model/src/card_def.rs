@@ -18,8 +18,8 @@ use crate::primitives::{
     AbilityCost, ActivatedAbilityDef, AdditionalCost, Amount, CardTypeFilter, CastCostGroupDef,
     CastCostOptionDef, CastCostOptionRef, CastCostReceiptCondition, Color, CountExpression,
     CounterKind, EffectContext, EntersWithCountersAffected, Evasion, GameCondition, Keyword,
-    PermanentTypeFilter, PowerComparison, ProtectionQuality, SpellCostModifier, SpellEffectKind,
-    StaticAbilityDef, TargetingDef, TriggeredAbilityDef, ZoneCardFilter,
+    PermanentTypeFilter, ProtectionQuality, SpellCostModifier, SpellEffectKind, StaticAbilityDef,
+    TargetingDef, TriggeredAbilityDef, ZoneCardFilter,
 };
 use crate::{AbilityId, AbilityPresentation, CardFaceId, CardProgram, IdentifiedAbility, ModeId};
 use serde::{Deserialize, Serialize};
@@ -657,10 +657,12 @@ pub struct CardFace {
     /// Supertypes (e.g. `["Legendary"]`). Source of truth for [`Self::is_legendary`].
     #[serde(default)]
     pub supertypes: Vec<String>,
+    /// Printed power/toughness (CR 208.1). Signed because a few cards print a negative value
+    /// (Char-Rumbler -1/3, Spinal Parasite -1/-1); layer 7 carries the signed base (CR 613.4).
     #[serde(default)]
-    pub power: Option<u32>,
+    pub power: Option<i32>,
     #[serde(default)]
-    pub toughness: Option<u32>,
+    pub toughness: Option<i32>,
     /// Printed starting loyalty for a planeswalker face (CR 306.5b).
     #[serde(default)]
     pub loyalty: Option<u32>,
@@ -762,8 +764,8 @@ pub struct CardFace {
 #[serde(deny_unknown_fields)]
 pub struct PrototypeCharacteristics {
     pub mana_cost: ManaCost,
-    pub power: u32,
-    pub toughness: u32,
+    pub power: i32,
+    pub toughness: i32,
 }
 
 impl CardFace {
@@ -1101,9 +1103,9 @@ pub struct RawCardDefinition {
     #[serde(default)]
     pub supertypes: Vec<String>,
     #[serde(default)]
-    pub power: Option<u32>,
+    pub power: Option<i32>,
     #[serde(default)]
-    pub toughness: Option<u32>,
+    pub toughness: Option<i32>,
     #[serde(default)]
     pub loyalty: Option<u32>,
     #[serde(default)]
@@ -1456,10 +1458,7 @@ impl CardDefinition {
             && filter.printed_power.is_none_or(|comparison| {
                 self.primary_face()
                     .power
-                    .is_some_and(|power| match comparison {
-                        PowerComparison::AtLeast(minimum) => power >= minimum,
-                        PowerComparison::AtMost(maximum) => power <= maximum,
-                    })
+                    .is_some_and(|power| comparison.matches_signed(i64::from(power)))
             })
     }
 
@@ -1513,10 +1512,8 @@ impl CardDefinition {
                 .has_adventure
                 .is_none_or(|required| (self.layout == Layout::Adventure) == required)
             && filter.printed_power.is_none_or(|comparison| {
-                face.power.is_some_and(|power| match comparison {
-                    PowerComparison::AtLeast(minimum) => power >= minimum,
-                    PowerComparison::AtMost(maximum) => power <= maximum,
-                })
+                face.power
+                    .is_some_and(|power| comparison.matches_signed(i64::from(power)))
             })
     }
 
@@ -1792,6 +1789,7 @@ fn push_effect_mana_colors(collected: &mut Vec<Color>, effect: &SpellEffectKind)
 mod tests {
     use super::*;
     use crate::AbilitySourceZone;
+    use crate::PowerComparison;
 
     fn face(types: &[&str]) -> CardFace {
         let mut face = CardFace {
@@ -1866,6 +1864,25 @@ mod tests {
                 Color::Green
             ]
         );
+    }
+
+    #[test]
+    fn negative_printed_power_and_toughness_parse_as_signed_values() {
+        // CR 208.1: Char-Rumbler prints -1/3 and Spinal Parasite -1/-1.
+        let raw: RawCardDefinition = ron::from_str(
+            r#"(id: "spinal_fixture", name: "Spinal Fixture", mana_cost: "{1}", types: ["Artifact", "Creature"], power: Some(-1), toughness: Some(-1))"#,
+        )
+        .expect("a negative printed body parses");
+        let definition = raw.into_definition().expect("normal card definition");
+        let face = definition.primary_face();
+        assert_eq!((face.power, face.toughness), (Some(-1), Some(-1)));
+    }
+
+    #[test]
+    fn printed_power_filters_compare_the_signed_printed_value() {
+        assert!(!PowerComparison::AtLeast(0).matches_signed(-1));
+        assert!(PowerComparison::AtMost(0).matches_signed(-1));
+        assert!(PowerComparison::AtLeast(0).matches_signed(0));
     }
 
     #[test]

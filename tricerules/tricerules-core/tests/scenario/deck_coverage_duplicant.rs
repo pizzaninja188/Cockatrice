@@ -984,7 +984,7 @@ fn duplicant_refreshes_linked_hand_count_and_public_view_snapshot() {
         .expect("updated public battlefield includes Duplicant");
     assert_eq!(
         (public_duplicant.power, public_duplicant.toughness),
-        (before + 1, before + 1)
+        (before as i32 + 1, before as i32 + 1)
     );
     assert!(public_duplicant
         .rules_annotation_labels

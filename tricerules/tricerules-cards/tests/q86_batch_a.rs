@@ -21,7 +21,7 @@ struct AllyCase {
     name: &'static str,
     mana: &'static str,
     type_line: &'static [&'static str],
-    body: (u32, u32),
+    body: (i32, i32),
     keywords: &'static [Keyword],
     cant_block: bool,
 }
@@ -190,7 +190,7 @@ struct VehicleCase {
     id: &'static str,
     name: &'static str,
     mana: &'static str,
-    body: (u32, u32),
+    body: (i32, i32),
     keywords: &'static [Keyword],
     crew: u32,
 }

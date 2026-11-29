@@ -94,8 +94,8 @@ fn high_rise_sawjack_batch_maps_definitions() {
         assert_eq!(f.name, name, "{id} name");
         assert_eq!(f.mana_cost.to_string(), mana, "{id} mana cost");
         assert_eq!(f.types, types, "{id} types");
-        assert_eq!(f.power, Some(power as u32), "{id} power");
-        assert_eq!(f.toughness, Some(toughness as u32), "{id} toughness");
+        assert_eq!(f.power, Some(power), "{id} power");
+        assert_eq!(f.toughness, Some(toughness), "{id} toughness");
         assert_eq!(f.keywords, vec![Keyword::Reach], "{id} reach");
 
         let [ability] = f.triggered_abilities.as_slice() else {

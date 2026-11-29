@@ -14,7 +14,7 @@ struct ShieldCase {
     name: &'static str,
     mana: &'static str,
     type_line: &'static [&'static str],
-    body: (u32, u32),
+    body: (i32, i32),
     keyword: Keyword,
     amount: u32,
 }
@@ -121,7 +121,7 @@ struct PumpCase {
     name: &'static str,
     mana: &'static str,
     type_line: &'static [&'static str],
-    body: (u32, u32),
+    body: (i32, i32),
     keyword: Keyword,
 }
 
@@ -225,7 +225,7 @@ struct DeathtouchCase {
     name: &'static str,
     mana: &'static str,
     type_line: &'static [&'static str],
-    body: (u32, u32),
+    body: (i32, i32),
     keyword: Option<Keyword>,
     changeling: bool,
 }

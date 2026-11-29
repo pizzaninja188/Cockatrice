@@ -188,8 +188,8 @@ fn q40_etb_look_choose_maps_definitions() {
         name: &'static str,
         mana: &'static str,
         types: &'static [&'static str],
-        power: u32,
-        toughness: u32,
+        power: i32,
+        toughness: i32,
         count: u32,
         bottom: LibraryBottomOrder,
     }
@@ -277,8 +277,8 @@ fn q40_etb_surveil_maps_definitions() {
         name: &'static str,
         mana: &'static str,
         types: &'static [&'static str],
-        power: u32,
-        toughness: u32,
+        power: i32,
+        toughness: i32,
         count: u32,
         keywords: &'static [tricerules_cards::primitives::Keyword],
         line: u16,
@@ -415,7 +415,10 @@ fn q40_etb_shrink_maps_definitions() {
         let f = definition(id).primary_face();
         assert_eq!(f.name, name);
         assert_eq!(f.mana_cost.to_string(), mana);
-        assert_eq!((f.power, f.toughness), (Some(power), Some(toughness)));
+        assert_eq!(
+            (f.power, f.toughness),
+            (Some(power as i32), Some(toughness as i32))
+        );
         assert_eq!(f.keywords, keywords);
         assert_eq!(f.triggered_abilities.len(), 1);
         let trigger = &f.triggered_abilities[0];
@@ -458,7 +461,10 @@ fn q40_etb_drain_maps_definitions() {
         let f = definition(id).primary_face();
         assert_eq!(f.name, name);
         assert_eq!(f.mana_cost.to_string(), mana);
-        assert_eq!((f.power, f.toughness), (Some(power), Some(toughness)));
+        assert_eq!(
+            (f.power, f.toughness),
+            (Some(power as i32), Some(toughness as i32))
+        );
         assert_eq!(
             f.keywords
                 .contains(&tricerules_cards::primitives::Keyword::Flying),
@@ -555,7 +561,10 @@ fn q40_attack_self_pump_maps_definitions() {
         let f = definition(id).primary_face();
         assert_eq!(f.name, name);
         assert_eq!(f.mana_cost.to_string(), mana);
-        assert_eq!((f.power, f.toughness), (Some(power), Some(toughness)));
+        assert_eq!(
+            (f.power, f.toughness),
+            (Some(power as i32), Some(toughness as i32))
+        );
         assert_eq!(f.keywords, keywords);
         assert_eq!(f.triggered_abilities.len(), 1);
         let trigger = &f.triggered_abilities[0];
@@ -640,7 +649,10 @@ fn q40_dies_return_self_maps_definitions() {
         let f = definition(id).primary_face();
         assert_eq!(f.name, name);
         assert_eq!(f.mana_cost.to_string(), mana);
-        assert_eq!((f.power, f.toughness), (Some(power), Some(toughness)));
+        assert_eq!(
+            (f.power, f.toughness),
+            (Some(power as i32), Some(toughness as i32))
+        );
         assert_eq!(f.keywords, keywords);
         assert_eq!(f.triggered_abilities.len(), 1);
         let trigger = &f.triggered_abilities[0];
@@ -697,7 +709,10 @@ fn q40_dies_draw_maps_definitions() {
         let f = definition(id).primary_face();
         assert_eq!(f.name, name);
         assert_eq!(f.mana_cost.to_string(), mana);
-        assert_eq!((f.power, f.toughness), (Some(power), Some(toughness)));
+        assert_eq!(
+            (f.power, f.toughness),
+            (Some(power as i32), Some(toughness as i32))
+        );
         assert_eq!(f.keywords, keywords);
         assert_eq!(f.triggered_abilities.len(), 1);
         let trigger = &f.triggered_abilities[0];

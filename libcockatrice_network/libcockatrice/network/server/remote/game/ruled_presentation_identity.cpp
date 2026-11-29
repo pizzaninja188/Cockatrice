@@ -97,7 +97,9 @@ bool supportedSchema()
         // PresentationRef.oracle_spans replaces oracle_line_indices. OracleSpan line/start/end are
         // Oracle text coordinates (one-based line, Unicode-scalar range), never object or player
         // identities, and stay public like the enclosing presentation reference.
-        const QByteArray expected("1b356b443e2d479f53ca3459038ed05c472b18289693efb59dc6dddb0c94cffa");
+        // BattlefieldObject.power/toughness became int32 for signed P/T (Char-Rumbler's printed
+        // -1); they are public characteristic values, never object or player identities.
+        const QByteArray expected("5ef5a1a0a0589f80dd3fee46f46541815c8f1c82f734f74d8596cdd4202ba82d");
         if (digest != expected)
             qCritical() << "ruled presentation schema needs an identity audit:" << digest;
         return digest == expected;

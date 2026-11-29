@@ -33,7 +33,7 @@ struct CohortEntry {
     mana: &'static str,
     types: &'static [&'static str],
     keywords: &'static [Keyword],
-    power_toughness: Option<(u32, u32)>,
+    power_toughness: Option<(i32, i32)>,
     layout: Layout,
     face_count: usize,
 }

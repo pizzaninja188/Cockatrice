@@ -15,7 +15,7 @@ struct ExpectedCard {
     name: &'static str,
     mana_cost: &'static str,
     types: &'static [&'static str],
-    stats: (Option<u32>, Option<u32>),
+    stats: (Option<i32>, Option<i32>),
     keywords: &'static [Keyword],
 }
 

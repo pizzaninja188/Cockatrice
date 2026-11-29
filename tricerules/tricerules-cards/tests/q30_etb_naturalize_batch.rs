@@ -8,7 +8,7 @@ struct Card {
     id: &'static str,
     name: &'static str,
     mana: &'static str,
-    body: (u32, u32),
+    body: (i32, i32),
     permanent: PermanentTypeFilter,
     fingerprint: &'static str,
 }

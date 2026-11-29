@@ -12,8 +12,8 @@ struct Card {
     mana: &'static str,
     supertypes: &'static [&'static str],
     types: &'static [&'static str],
-    power: u32,
-    toughness: u32,
+    power: i32,
+    toughness: i32,
     keywords: &'static [&'static str],
     fingerprint: &'static str,
 }

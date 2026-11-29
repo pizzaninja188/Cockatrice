@@ -76,7 +76,7 @@ fn vanilla_vehicles_batch_maps_definitions() {
         assert_eq!(face.types, ["Artifact", "Vehicle"], "{id} types");
         assert_eq!(
             (face.power, face.toughness),
-            (Some(power), Some(toughness)),
+            (Some(power as i32), Some(toughness as i32)),
             "{id}"
         );
         assert!(face.keywords.is_empty(), "{id} keywords");

@@ -14,7 +14,7 @@ struct Card {
     face_id: &'static str,
     fingerprint: &'static str,
     types: &'static [&'static str],
-    body: Option<(u32, u32)>,
+    body: Option<(i32, i32)>,
     keywords: &'static [Keyword],
 }
 

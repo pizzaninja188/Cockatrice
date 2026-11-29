@@ -48,12 +48,38 @@ pub struct Characteristics {
     pub(crate) granted_cant_be_blocked: bool,
     pub power: Option<u32>,
     pub toughness: Option<u32>,
-    /// Signed rules values for quantity arithmetic; the existing wire projection stays unsigned.
+    /// Signed rules values (CR 208.1) for quantity arithmetic and the public wire projection;
+    /// `power`/`toughness` above are their nonnegative damage projections.
     pub(crate) signed_power: Option<i64>,
     pub(crate) signed_toughness: Option<i64>,
 }
 
+/// The nonnegative projection used for combat damage and other quantities that cannot be
+/// negative (CR 510.1a: a creature with 0 or less power assigns no combat damage).
+fn unsigned_projection(value: i64) -> u32 {
+    value.clamp(0, i64::from(u32::MAX)) as u32
+}
+
 impl Characteristics {
+    /// Set the pre-layer-7 base power/toughness, keeping the signed rules value and its
+    /// nonnegative projection in step.
+    pub(crate) fn set_base_power_toughness(&mut self, power: Option<i32>, toughness: Option<i32>) {
+        self.signed_power = power.map(i64::from);
+        self.signed_toughness = toughness.map(i64::from);
+        self.power = self.signed_power.map(unsigned_projection);
+        self.toughness = self.signed_toughness.map(unsigned_projection);
+    }
+
+    /// Signed current power (CR 208.1); `power` is its nonnegative damage projection.
+    pub fn signed_power(&self) -> Option<i64> {
+        self.signed_power
+    }
+
+    /// Signed current toughness (CR 208.1); `toughness` is its nonnegative projection.
+    pub fn signed_toughness(&self) -> Option<i64> {
+        self.signed_toughness
+    }
+
     pub fn has_name(&self, name: &str) -> bool {
         self.names.iter().any(|candidate| candidate == name)
     }
@@ -412,8 +438,12 @@ pub(super) fn spell_cast_characteristics(
         protections: face.protections.clone(),
         evasions: face.evasions.clone(),
         granted_cant_be_blocked: false,
-        power: face.power,
-        toughness: face.toughness,
+        power: face
+            .power
+            .map(|value| unsigned_projection(i64::from(value))),
+        toughness: face
+            .toughness
+            .map(|value| unsigned_projection(i64::from(value))),
         signed_power: face.power.map(i64::from),
         signed_toughness: face.toughness.map(i64::from),
     };
@@ -798,19 +828,20 @@ impl CharacteristicsEvaluator<'_> {
             protections: face.protections.to_vec(),
             evasions: face.evasions.to_vec(),
             granted_cant_be_blocked: false,
-            // Object snapshots take precedence for tokens and scenario overrides. Multi-face
-            // objects leave these unset and read the active face.
-            power: if copied.is_some() || object.prototyped {
-                face.power
-            } else {
-                object.power.or(face.power)
-            },
-            toughness: if copied.is_some() || object.prototyped {
-                face.toughness
-            } else {
-                object.toughness.or(face.toughness)
-            },
+            power: None,
+            toughness: None,
         };
+        // Object snapshots take precedence for tokens and scenario overrides. Multi-face
+        // objects leave these unset and read the active face.
+        let (base_power, base_toughness) = if copied.is_some() || object.prototyped {
+            (face.power, face.toughness)
+        } else {
+            (
+                object.power.or(face.power),
+                object.toughness.or(face.toughness),
+            )
+        };
+        result.set_base_power_toughness(base_power, base_toughness);
 
         self.apply_layer_1_copy(&mut result);
         self.apply_layer_1b_face_down(face_down, &mut result);
@@ -1801,8 +1832,7 @@ pub(super) fn apply_face_down_values(result: &mut Characteristics) {
     result.protections.clear();
     result.evasions.clear();
     result.granted_cant_be_blocked = false;
-    result.power = Some(2);
-    result.toughness = Some(2);
+    result.set_base_power_toughness(Some(2), Some(2));
 }
 
 /// Availability of printed/copied static hooks using the same pure removal predicate as static
@@ -2610,26 +2640,18 @@ pub(super) fn permanent_matches_filter_characteristics(
         return false;
     }
     if let Some(comparison) = filter.power {
-        let Some(power) = characteristics.power else {
+        let Some(power) = characteristics.signed_power else {
             return false;
         };
-        let matches = match comparison {
-            PowerComparison::AtLeast(minimum) => power >= minimum,
-            PowerComparison::AtMost(maximum) => power <= maximum,
-        };
-        if !matches {
+        if !comparison.matches_signed(power) {
             return false;
         }
     }
     if let Some(comparison) = filter.toughness {
-        let Some(toughness) = characteristics.toughness else {
+        let Some(toughness) = characteristics.signed_toughness else {
             return false;
         };
-        let matches = match comparison {
-            PowerComparison::AtLeast(minimum) => toughness >= minimum,
-            PowerComparison::AtMost(maximum) => toughness <= maximum,
-        };
-        if !matches {
+        if !comparison.matches_signed(toughness) {
             return false;
         }
     }
@@ -2785,8 +2807,9 @@ impl CharacteristicsEvaluator<'_> {
         // CR 208.5: a creature with an undefined power or toughness uses zero.
         // This also supplies the base values when layer 6 removes a */* CDA.
         let creature_default = result.is_creature().then_some(0);
-        let mut power = result.power.or(creature_default).map(i64::from);
-        let mut toughness = result.toughness.or(creature_default).map(i64::from);
+        // The signed base keeps a negative printed value (Char-Rumbler's -1, CR 208.1).
+        let mut power = result.signed_power.or(creature_default);
+        let mut toughness = result.signed_toughness.or(creature_default);
         if !object.face_down
             && !abilities_removed
             && printed_rules_text_is_present(self.state, self.registry, oid)
@@ -2933,8 +2956,8 @@ impl CharacteristicsEvaluator<'_> {
         }
         result.signed_power = power;
         result.signed_toughness = toughness;
-        result.power = power.map(|value| value.clamp(0, u32::MAX as i64) as u32);
-        result.toughness = toughness.map(|value| value.clamp(0, u32::MAX as i64) as u32);
+        result.power = power.map(unsigned_projection);
+        result.toughness = toughness.map(unsigned_projection);
     }
 }
 
@@ -5110,8 +5133,8 @@ mod tests {
         let make_object = |id: ObjectId,
                            controller: PlayerId,
                            card_id: &str,
-                           power: Option<u32>,
-                           toughness: Option<u32>| GameObject {
+                           power: Option<i32>,
+                           toughness: Option<i32>| GameObject {
             prototyped: false,
             id,
             owner: controller,

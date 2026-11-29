@@ -6,8 +6,8 @@ struct Card {
     id: &'static str,
     name: &'static str,
     mana: &'static str,
-    power: u32,
-    toughness: u32,
+    power: i32,
+    toughness: i32,
     keywords: &'static [tricerules_cards::Keyword],
     ping_mana: Option<&'static str>,
 }

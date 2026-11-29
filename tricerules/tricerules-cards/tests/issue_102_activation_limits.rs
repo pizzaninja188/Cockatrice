@@ -6,8 +6,8 @@ struct ExpectedDevotee {
     name: &'static str,
     mana_cost: &'static str,
     types: &'static [&'static str],
-    power: u32,
-    toughness: u32,
+    power: i32,
+    toughness: i32,
     keywords: &'static [Keyword],
     mana_options: &'static [ManaAmount],
 }

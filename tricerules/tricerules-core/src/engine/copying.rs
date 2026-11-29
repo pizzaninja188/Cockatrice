@@ -45,16 +45,15 @@ fn apply_token_copy_exception_to_face(
             "token copy exception power and toughness must be specified together",
         ));
     }
-    let power = exception
-        .power
-        .map(u32::try_from)
-        .transpose()
-        .map_err(|_| EngineError::Illegal("negative token copy exception power"))?;
-    let toughness = exception
-        .toughness
-        .map(u32::try_from)
-        .transpose()
-        .map_err(|_| EngineError::Illegal("negative token copy exception toughness"))?;
+    if exception.power.is_some_and(i32::is_negative) {
+        return Err(EngineError::Illegal("negative token copy exception power"));
+    }
+    if exception.toughness.is_some_and(i32::is_negative) {
+        return Err(EngineError::Illegal(
+            "negative token copy exception toughness",
+        ));
+    }
+    let (power, toughness) = (exception.power, exception.toughness);
 
     face.characteristic_defining_abilities.retain(|ability| {
         let remove_color_cda = exception.colors.is_some()

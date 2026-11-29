@@ -1,0 +1,24 @@
+// Oracle 758aeca5-6ef3-4463-a65a-66b39289cc86; source/rulings checked 2026-11-28 against the local
+// pinned Scryfall oracle bulk and the card's rulings_uri.
+// CR 208.1 (printed -1 power is the base), 702.4 (double strike), 602.2 (activated ability),
+// 613.4c/611.2a/514.2 (until-end-of-turn pump in layer 7c), 510.1a (0 or less power assigns no
+// combat damage). Rulings 2007-05-01/2021-03-19: no damage at -1 or 0; it needs +2/+0 to deal any.
+// Copy of the reviewed Furnace Whelp {R} self-pump with double strike instead of flying.
+(
+  id: "char-rumbler",
+  name: "Char-Rumbler",
+  face_id: "char_rumbler",
+  mana_cost: "{2}{R}{R}",
+  types: ["Creature", "Elemental"],
+  power: -1,
+  toughness: 3,
+  keywords: [DoubleStrike],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{R}")],
+      effect: [PumpTarget(power: 1, toughness: 0, subject: Source)],
+    ),
+  ],
+)

@@ -1909,6 +1909,17 @@ pub enum PowerComparison {
     AtMost(u32),
 }
 
+impl PowerComparison {
+    /// Compare a signed rules value: a power of -1 is less than 0 (CR 208.1), so a clamped
+    /// projection must not be used for these thresholds.
+    pub fn matches_signed(self, value: i64) -> bool {
+        match self {
+            Self::AtLeast(minimum) => value >= i64::from(minimum),
+            Self::AtMost(maximum) => value <= i64::from(maximum),
+        }
+    }
+}
+
 /// Authoritative combat designation required by a permanent filter. Keeping the three useful
 /// forms in one enum avoids contradictory boolean combinations while covering attacking-only,
 /// blocking-only, and the common union used by combat tricks.

@@ -332,17 +332,21 @@ fn validate_identity(definition: &CardDefinition, source: &Value) -> Result<(), 
                 "draft face {index} type line does not match the source"
             ));
         }
+        // Printed power/toughness are signed (CR 208.1); loyalty and defense are not.
         for (field, authored) in [
-            ("power", draft.power),
-            ("toughness", draft.toughness),
-            ("loyalty", draft.loyalty),
-            ("defense", draft.defense),
+            ("power", draft.power.map(i64::from)),
+            ("toughness", draft.toughness.map(i64::from)),
+            ("loyalty", draft.loyalty.map(i64::from)),
+            ("defense", draft.defense.map(i64::from)),
         ] {
             let expected = source
                 .value
                 .get(field)
                 .and_then(Value::as_str)
-                .and_then(|value| value.parse::<u32>().ok());
+                .and_then(|value| match field {
+                    "power" | "toughness" => value.parse::<i32>().ok().map(i64::from),
+                    _ => value.parse::<u32>().ok().map(i64::from),
+                });
             if authored != expected {
                 return Err(format!(
                     "draft face {index} printed {field} does not match the source"

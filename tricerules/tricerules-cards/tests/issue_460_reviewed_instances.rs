@@ -50,7 +50,7 @@ struct ReviewedIdentity {
     mana_cost: &'static str,
     types: &'static [&'static str],
     keywords: &'static [Keyword],
-    power_toughness: Option<(u32, u32)>,
+    power_toughness: Option<(i32, i32)>,
 }
 
 const REVIEWED_IDENTITIES: [ReviewedIdentity; 5] = [

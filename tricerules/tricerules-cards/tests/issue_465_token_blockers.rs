@@ -54,7 +54,7 @@ fn issue_465_token_blockers_maps_definitions() {
         assert_eq!(f.types, types, "{id} types");
         assert_eq!(
             (f.power, f.toughness),
-            (Some(power), Some(toughness)),
+            (Some(power as i32), Some(toughness as i32)),
             "{id}"
         );
         assert_eq!(f.colors_override, colors, "{id} colors");

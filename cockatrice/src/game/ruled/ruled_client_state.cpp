@@ -2121,9 +2121,10 @@ quint32 RuledClientState::currentCombatDamageAttackerOid() const
 
 int RuledClientState::combatPowerForCreatureOid(quint32 engineOid) const
 {
-    const int fromEngine = engineOidBattlefieldPower.value(engineOid, 0);
-    if (fromEngine > 0) {
-        return fromEngine;
+    // The engine's signed power is authoritative once published: 0 or less (Char-Rumbler's printed
+    // -1, -1/-1 counters) assigns no combat damage (CR 510.1a), so Oracle display P/T never applies.
+    if (const auto it = engineOidBattlefieldPower.constFind(engineOid); it != engineOidBattlefieldPower.constEnd()) {
+        return qMax(0, it.value());
     }
     if (engineOid == 0) {
         return 0;
@@ -2138,9 +2139,9 @@ int RuledClientState::combatPowerForCreatureOid(quint32 engineOid) const
 
 int RuledClientState::combatToughnessForCreatureOid(quint32 engineOid) const
 {
-    const int fromEngine = engineOidBattlefieldToughness.value(engineOid, 0);
-    if (fromEngine > 0) {
-        return fromEngine;
+    if (const auto it = engineOidBattlefieldToughness.constFind(engineOid);
+        it != engineOidBattlefieldToughness.constEnd()) {
+        return qMax(1, it.value());
     }
     if (engineOid == 0) {
         return 1;

@@ -18,7 +18,7 @@ struct ScryCase {
     name: &'static str,
     mana: &'static str,
     type_line: &'static [&'static str],
-    body: (u32, u32),
+    body: (i32, i32),
     keyword: Option<Keyword>,
     scry: u32,
 }
@@ -183,7 +183,7 @@ struct DiesCase {
     name: &'static str,
     mana: &'static str,
     types: &'static [&'static str],
-    body: (u32, u32),
+    body: (i32, i32),
 }
 
 fn dies_cases() -> [DiesCase; 4] {
@@ -378,7 +378,7 @@ struct LifeCase {
     name: &'static str,
     mana: &'static str,
     types: &'static [&'static str],
-    body: (u32, u32),
+    body: (i32, i32),
     life: u32,
     keyword: Option<Keyword>,
 }

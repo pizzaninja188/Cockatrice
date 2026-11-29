@@ -658,8 +658,9 @@ RuledPlayerBinding::applyRuledEngineZoneView(Server_Player *player,
 
                     if (tapGes) {
                         const bool isCreature = battlefieldObject.is_creature();
-                        const auto pwr = static_cast<uint32_t>(battlefieldObject.power());
-                        const auto tgh = static_cast<uint32_t>(battlefieldObject.toughness());
+                        // Signed: Char-Rumbler prints -1 power and -1/-1 counters can go below 0.
+                        const int pwr = battlefieldObject.power();
+                        const int tgh = battlefieldObject.toughness();
                         const auto dmg = static_cast<uint32_t>(battlefieldObject.damage());
 
                         // Earthbend and other type-changing effects must also remove a former

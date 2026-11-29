@@ -338,7 +338,11 @@ fn push_optional_number(output: &mut String, face: &Value, field: &str, indent: 
     let Some(value) = face.get(field).filter(|value| !value.is_null()) else {
         return;
     };
-    match value.as_str().and_then(|value| value.parse::<u32>().ok()) {
+    let parsed = value.as_str().and_then(|value| match field {
+        "power" | "toughness" => value.parse::<i32>().ok().map(i64::from),
+        _ => value.parse::<u32>().ok().map(i64::from),
+    });
+    match parsed {
         Some(value) => output.push_str(&format!("{indent}{field}: {value},\n")),
         None => output.push_str(&format!(
             "{indent}// Source {field}: {value}; TODO represent this non-integer characteristic manually.\n"

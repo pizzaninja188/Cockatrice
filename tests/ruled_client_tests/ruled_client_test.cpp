@@ -12398,6 +12398,26 @@ TEST_F(RuledClientTest, TrampleAssignsLethalToBlockerAndTheRemainderToThePlayer)
     EXPECT_FALSE(state->localCombatDamageAssignmentLegal());
 }
 
+TEST_F(RuledClientTest, NegativeEnginePowerIsShownSignedAndNeverFallsBackToOracle)
+{
+    // Issue #540: Char-Rumbler prints -1/3. The display data must not replace engine power.
+    host.fallbackPt.insert(100, {5, 5});
+    ruled::v1::RuledEventBatch batch;
+    auto *entry = addPermanent(batch.add_events(), kLocalPlayer, 100, 7);
+    entry->set_is_creature(true);
+    auto *player = batch.add_events()->mutable_zone_view()->add_per_player();
+    player->set_player_id(kLocalPlayer);
+    auto *object = player->add_battlefield_objects();
+    object->set_object_id(100);
+    object->set_is_creature(true);
+    object->set_power(-1);
+    object->set_toughness(3);
+    apply(batch);
+    EXPECT_EQ(state->battlefieldPowerToughness(100), QStringLiteral("-1/3"));
+    EXPECT_EQ(state->combatPowerForCreatureOid(100), 0);
+    EXPECT_EQ(state->combatToughnessForCreatureOid(100), 3);
+}
+
 TEST_F(RuledClientTest, CombatPowerFallsBackToTheHostWhenZoneViewIsAbsent)
 {
     host.fallbackPt.insert(100, {4, 4});

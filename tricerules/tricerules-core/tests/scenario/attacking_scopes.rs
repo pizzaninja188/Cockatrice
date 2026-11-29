@@ -78,7 +78,7 @@ fn battlefield_power(
     view: &tricerules_proto::ruled::v1::ZoneViewSync,
     player_id: i32,
     object_id: u32,
-) -> u32 {
+) -> i32 {
     view.per_player
         .iter()
         .find(|player| player.player_id == player_id)

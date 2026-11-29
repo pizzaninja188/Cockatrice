@@ -26,8 +26,8 @@ fn q41_subtype_tutor_maps_definitions() {
         name: &'static str,
         mana: &'static str,
         types: &'static [&'static str],
-        power: u32,
-        toughness: u32,
+        power: i32,
+        toughness: i32,
         ability_cost: &'static str,
         subtype: &'static str,
         max_mana_value: u32,
@@ -197,7 +197,10 @@ fn q41_threshold_pump_maps_definitions() {
         let f = definition(id).primary_face();
         assert_eq!(f.name, name);
         assert_eq!(f.mana_cost.to_string(), mana);
-        assert_eq!((f.power, f.toughness), (Some(power), Some(toughness)));
+        assert_eq!(
+            (f.power, f.toughness),
+            (Some(power as i32), Some(toughness as i32))
+        );
         assert!(f.keywords.is_empty());
         assert_eq!(f.static_abilities.len(), 1, "{id}");
         let ability = &f.static_abilities[0];
@@ -238,7 +241,10 @@ fn q41_etb_each_loses_life_maps_definitions() {
         let f = definition(id).primary_face();
         assert_eq!(f.name, name);
         assert_eq!(f.mana_cost.to_string(), mana);
-        assert_eq!((f.power, f.toughness), (Some(power), Some(toughness)));
+        assert_eq!(
+            (f.power, f.toughness),
+            (Some(power as i32), Some(toughness as i32))
+        );
         assert_eq!(f.keywords, vec![Keyword::Flying]);
         assert_eq!(f.triggered_abilities.len(), 1, "{id}");
         let trigger = &f.triggered_abilities[0];
@@ -506,7 +512,10 @@ fn q41_cascade_creatures_map_definitions() {
         assert_eq!(f.name, name);
         assert_eq!(f.mana_cost.to_string(), mana);
         assert_eq!(f.types, types);
-        assert_eq!((f.power, f.toughness), (Some(power), Some(toughness)));
+        assert_eq!(
+            (f.power, f.toughness),
+            (Some(power as i32), Some(toughness as i32))
+        );
         assert_eq!(f.spell_keywords, vec![SpellKeyword::Cascade]);
         assert!(f.keywords.is_empty());
         assert!(f.spell_effect.is_empty());

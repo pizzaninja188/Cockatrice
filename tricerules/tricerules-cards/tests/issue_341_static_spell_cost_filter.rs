@@ -91,7 +91,7 @@ struct ReviewedIdentity {
     face_id: &'static str,
     cost: &'static str,
     types: &'static [&'static str],
-    power_toughness: Option<(u32, u32)>,
+    power_toughness: Option<(i32, i32)>,
 }
 
 const REVIEWED_IDENTITIES: [ReviewedIdentity; 5] = [

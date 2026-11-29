@@ -34,7 +34,7 @@ fn identity(
     name: &str,
     mana: &str,
     types: &[&str],
-    body: Option<(u32, u32)>,
+    body: Option<(i32, i32)>,
 ) -> &'static CardFace {
     let definition = definition(id);
     assert_eq!(definition.layout, Layout::Normal, "{id}");
@@ -176,7 +176,7 @@ fn q49_sacrifice_mana_maps_definitions() {
         name: &'static str,
         mana: &'static str,
         types: &'static [&'static str],
-        body: (u32, u32),
+        body: (i32, i32),
         cost_kinds: &'static [&'static str],
         mana_cost: Option<&'static str>,
         output: ManaAmount,

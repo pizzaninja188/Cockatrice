@@ -52,7 +52,7 @@ const CARDS: &[Card] = &[
     ),
 ];
 
-fn check_card(id: &str, name: &str, mana: &str, power: u32, toughness: u32, crew: u32) {
+fn check_card(id: &str, name: &str, mana: &str, power: i32, toughness: i32, crew: u32) {
     let registry = tricerules_cards::registry::global();
     let definition = registry.get(id).unwrap_or_else(|| panic!("missing {id}"));
     assert_eq!(definition.layout, Layout::Normal, "{id}");
@@ -130,7 +130,7 @@ fn vigilance_crew_batch_canary_cards_match_their_typed_shape() {
 #[test]
 fn vigilance_crew_batch_maps_definitions() {
     for &(id, name, mana, power, toughness, crew, _fingerprint) in CARDS {
-        check_card(id, name, mana, power, toughness, crew);
+        check_card(id, name, mana, power as i32, toughness as i32, crew);
     }
 }
 

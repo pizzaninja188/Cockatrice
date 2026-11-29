@@ -12,8 +12,8 @@ struct ExpectedCard {
     name: &'static str,
     mana_cost: &'static str,
     types: &'static [&'static str],
-    power: u32,
-    toughness: u32,
+    power: i32,
+    toughness: i32,
     keywords: &'static [Keyword],
     activated_abilities: usize,
 }

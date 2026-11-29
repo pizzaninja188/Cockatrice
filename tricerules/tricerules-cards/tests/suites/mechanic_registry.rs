@@ -1516,3 +1516,6 @@ mod issue_536_heroes_for_hire;
 
 #[path = "../issue_538_depletion_lands.rs"]
 mod issue_538_depletion_lands;
+
+#[path = "../issue_540_char_rumbler.rs"]
+mod issue_540_char_rumbler;

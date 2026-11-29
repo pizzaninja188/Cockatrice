@@ -122,7 +122,7 @@ fn flying_etb_scry_batch_maps_definitions() {
         assert!(f.supertypes.is_empty(), "{id} supertypes");
         assert_eq!(
             (f.power, f.toughness),
-            (Some(body.0), Some(body.1)),
+            (Some(body.0 as i32), Some(body.1 as i32)),
             "{id} body"
         );
         assert_eq!(f.keywords, [Keyword::Flying], "{id} keyword");

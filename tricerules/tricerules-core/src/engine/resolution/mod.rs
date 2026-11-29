@@ -2843,7 +2843,7 @@ pub(super) struct PreparedZoneMove {
     last_known_characteristics: Option<super::characteristics::Characteristics>,
     copy: Option<crate::state::TokenCopySnapshot>,
     last_known_attached_object: Option<crate::state::AttachedObjectLki>,
-    front_face_values: Option<(Option<u32>, Option<u32>, bool, bool)>,
+    front_face_values: Option<(Option<i32>, Option<i32>, bool, bool)>,
     counters: std::collections::BTreeMap<CounterKind, u32>,
     tapped: bool,
     old_controller: PlayerId,
@@ -10212,7 +10212,8 @@ mod attached_subject_tests {
             )
             .unwrap();
             let source = add_battlefield_object(&mut engine, 0, "grizzly_bears");
-            engine.state.objects.get_mut(&source).unwrap().power = Some(power);
+            engine.state.objects.get_mut(&source).unwrap().power =
+                Some(i32::try_from(power).unwrap());
             let item = quantity_item(
                 source,
                 vec![
@@ -10312,7 +10313,8 @@ mod attached_subject_tests {
             )
             .unwrap();
             let source = add_battlefield_object(&mut engine, 0, "grizzly_bears");
-            engine.state.objects.get_mut(&source).unwrap().power = Some(power);
+            engine.state.objects.get_mut(&source).unwrap().power =
+                Some(i32::try_from(power).unwrap());
             let mut target = triggered_item(source, 0);
             target.id += 1;
             target.controller = 1;

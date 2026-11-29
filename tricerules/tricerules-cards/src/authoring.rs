@@ -229,13 +229,14 @@ pub fn clone_draft(text: &str, source: &Value) -> Result<(String, Value), String
             raw.types.push(word.into());
         }
     }
-    fn stat(source: &Value, name: &str) -> Result<Option<u32>, String> {
-        source[name].as_str().map(|s| s.parse::<u32>().map_err(|_| format!("non-numeric {name}: use source scaffold and review characteristic definitions"))).transpose()
+    fn stat<T: std::str::FromStr>(source: &Value, name: &str) -> Result<Option<T>, String> {
+        source[name].as_str().map(|s| s.parse::<T>().map_err(|_| format!("non-numeric {name}: use source scaffold and review characteristic definitions"))).transpose()
     }
-    raw.power = stat(source, "power")?;
-    raw.toughness = stat(source, "toughness")?;
-    raw.loyalty = stat(source, "loyalty")?;
-    raw.defense = stat(source, "defense")?;
+    // Printed power/toughness may be negative (Char-Rumbler -1/3); loyalty/defense may not.
+    raw.power = stat::<i32>(source, "power")?;
+    raw.toughness = stat::<i32>(source, "toughness")?;
+    raw.loyalty = stat::<u32>(source, "loyalty")?;
+    raw.defense = stat::<u32>(source, "defense")?;
     if source.get("color_indicator").is_some() {
         return Err("color indicator needs explicit scaffold review".into());
     }

@@ -739,8 +739,8 @@ pub struct GameObject {
     pub zone: Zone,
     pub tapped: bool,
     pub summoning_sick: bool,
-    pub power: Option<u32>,
-    pub toughness: Option<u32>,
+    pub power: Option<i32>,
+    pub toughness: Option<i32>,
     pub damage: u32,
     /// True if this permanent has received any amount of damage from a source with deathtouch
     /// this turn (CR 702.2b / CR 704.5h). Cleared during the cleanup step alongside `damage`.

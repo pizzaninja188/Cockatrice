@@ -919,16 +919,16 @@ impl GameEngine {
                             power: if is_creature {
                                 characteristics
                                     .as_ref()
-                                    .and_then(|value| value.power)
-                                    .unwrap_or(0)
+                                    .and_then(|value| value.signed_power)
+                                    .map_or(0, wire_signed_stat)
                             } else {
                                 0
                             },
                             toughness: if is_creature {
                                 characteristics
                                     .as_ref()
-                                    .and_then(|value| value.toughness)
-                                    .unwrap_or(0)
+                                    .and_then(|value| value.signed_toughness)
+                                    .map_or(0, wire_signed_stat)
                             } else {
                                 0
                             },
@@ -1248,6 +1248,11 @@ pub(super) fn ev_game_over(outcome: crate::state::GameOutcome) -> RuledEvent {
 
 /// Render a color set as Cockatrice's lowercase WUBRG color string (e.g. `[White, Blue]` → "wu",
 /// colorless → ""). Used to populate the token identity the relay feeds to Event_CreateToken.
+/// Saturate a signed rules value into the `int32` wire field.
+fn wire_signed_stat(value: i64) -> i32 {
+    value.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32
+}
+
 pub(super) fn color_string(colors: &[Color]) -> String {
     // Canonical WUBRG order regardless of input order.
     [

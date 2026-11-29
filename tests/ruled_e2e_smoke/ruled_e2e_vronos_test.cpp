@@ -244,8 +244,8 @@ TEST_F(RuledE2ESmokeTest, ActualVronosPhasesReturnsAndAnimatesAcrossTwoRecipient
         EXPECT_EQ(recipient->graveyardOwnerByEngineOid.at(source), actor);
         const auto &animated = recipient->publicObjects.at(artifact);
         EXPECT_TRUE(animated.is_creature());
-        EXPECT_EQ(animated.power(), 9u);
-        EXPECT_EQ(animated.toughness(), 9u);
+        EXPECT_EQ(animated.power(), 9);
+        EXPECT_EQ(animated.toughness(), 9);
         EXPECT_EQ(animated.zone_change_generation(), artifactGeneration);
         EXPECT_EQ(recipient->serverCardByEngineOid.at(artifact), artifactPhysical);
         for (const char *keyword : {"Flying", "Vigilance", "Indestructible"})

@@ -2465,8 +2465,11 @@ message BattlefieldObject {
   bool tapped = 3 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
   bool summoning_sick = 4 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
   bool is_creature = 5 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
-  uint32 power = 6 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
-  uint32 toughness = 7 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
+  // Signed current power/toughness (CR 208.1): Char-Rumbler prints -1, and -1/-1 counters or
+  // negative pumps can lower either below zero. int32 keeps the uint32 varint encoding for
+  // nonnegative values.
+  int32 power = 6 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
+  int32 toughness = 7 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
   uint32 damage = 8 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
   // Effective Keyword variant names (e.g. "Haste", "FirstStrike"). Adding a keyword does not
   // require a protobuf field or synchronized relay/client boolean.

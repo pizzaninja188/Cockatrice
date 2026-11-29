@@ -3352,10 +3352,9 @@ impl GameEngine {
                 .iter()
                 .all(|keyword| !characteristics.has_keyword(*keyword))
             && filter.power.is_none_or(|comparison| {
-                characteristics.power.is_some_and(|power| match comparison {
-                    PowerComparison::AtLeast(minimum) => power >= minimum,
-                    PowerComparison::AtMost(maximum) => power <= maximum,
-                })
+                characteristics
+                    .signed_power
+                    .is_some_and(|power| comparison.matches_signed(power))
             })
     }
 

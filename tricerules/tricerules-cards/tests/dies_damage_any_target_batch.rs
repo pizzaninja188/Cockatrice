@@ -86,7 +86,7 @@ fn dies_damage_any_target_batch_maps_definitions() {
         assert_eq!(f.types, types, "{id} types");
         assert_eq!(
             (f.power, f.toughness),
-            (Some(power), Some(toughness)),
+            (Some(power as i32), Some(toughness as i32)),
             "{id} body"
         );
         assert!(f.keywords.is_empty(), "{id}");

@@ -16,8 +16,8 @@ type Card = (
     &'static str,
     &'static str,
     &'static [&'static str],
-    u32,
-    u32,
+    i32,
+    i32,
     &'static str,
 );
 
@@ -51,7 +51,7 @@ const CARDS: &[Card] = &[
     ),
 ];
 
-fn check_card(id: &str, name: &str, mana: &str, types: &[&str], power: u32, toughness: u32) {
+fn check_card(id: &str, name: &str, mana: &str, types: &[&str], power: i32, toughness: i32) {
     let registry = tricerules_cards::registry::global();
     let definition = registry.get(id).unwrap_or_else(|| panic!("missing {id}"));
     assert_eq!(definition.layout, Layout::Normal, "{id}");

@@ -9,8 +9,8 @@ struct Card {
     name: &'static str,
     mana: &'static str,
     types: &'static [&'static str],
-    power: u32,
-    toughness: u32,
+    power: i32,
+    toughness: i32,
     effect: Effect,
     fingerprint: &'static str,
 }

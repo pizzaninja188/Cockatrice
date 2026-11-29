@@ -143,8 +143,8 @@ struct TokenCase {
     flashback: ManaGift,
     token: &'static str,
     count: usize,
-    power: u32,
-    toughness: u32,
+    power: i32,
+    toughness: i32,
     flying: bool,
 }
 

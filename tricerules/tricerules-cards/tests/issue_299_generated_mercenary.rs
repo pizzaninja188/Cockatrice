@@ -12,7 +12,7 @@ fn issue_299_registers_exactly_the_reviewed_dies_mercenary_cohort() {
                        name: &str,
                        mana_cost: &str,
                        types: &[&str],
-                       stats: (Option<u32>, Option<u32>),
+                       stats: (Option<i32>, Option<i32>),
                        keywords: &[Keyword],
                        line: u16| {
         let definition = registry

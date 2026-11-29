@@ -5674,6 +5674,25 @@ TEST_F(RuledBatchTest, EarthbendUpdatesBadgeAndRowOnAnExistingLand)
     EXPECT_EQ(findCardByEngineOid(p1, 101u), land);
 }
 
+TEST_F(RuledBatchTest, NegativeEnginePowerRendersAsASignedBadge)
+{
+    // Issue #540: Char-Rumbler prints -1/3; the badge must not wrap to an unsigned value.
+    seedCardCatalog({"Char-Rumbler"});
+    Server_Card *rumbler = addCardToTable(p1, "Char-Rumbler");
+    auto view = buildPerPlayerView(p1, {148u}, {false});
+    auto *object = view.mutable_battlefield_objects(0);
+    object->set_is_creature(true);
+    object->set_power(-1);
+    object->set_toughness(3);
+    GameEventStorage events;
+    applyZoneView(p1, view, &events);
+    EXPECT_EQ(rumbler->getPT(), QStringLiteral("-1/3"));
+
+    object->set_power(0);
+    applyZoneView(p1, view, &events);
+    EXPECT_EQ(rumbler->getPT(), QStringLiteral("0/3"));
+}
+
 TEST_F(RuledBatchTest, StationThresholdUpdatesExistingPhysicalCardWithoutChangingIdentity)
 {
     seedCardCatalog({"Wurmwall Sweeper"});

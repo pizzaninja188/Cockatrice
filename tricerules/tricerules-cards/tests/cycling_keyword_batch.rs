@@ -14,8 +14,8 @@ type Card = (
     &'static str,
     &'static str,
     &'static [&'static str],
-    u32,
-    u32,
+    i32,
+    i32,
     &'static str,
     &'static str,
 );
@@ -58,8 +58,8 @@ fn check_card(
     name: &str,
     mana: &str,
     types: &[&str],
-    power: u32,
-    toughness: u32,
+    power: i32,
+    toughness: i32,
     cycling: &str,
 ) {
     let registry = tricerules_cards::registry::global();

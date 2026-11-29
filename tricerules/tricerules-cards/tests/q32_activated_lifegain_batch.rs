@@ -7,7 +7,7 @@ struct Card {
     name: &'static str,
     mana_cost: &'static str,
     types: &'static [&'static str],
-    body: Option<(u32, u32)>,
+    body: Option<(i32, i32)>,
     activation: &'static str,
     amount: u32,
     fingerprint: &'static str,

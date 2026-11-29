@@ -38,7 +38,7 @@ fn identity(
     name: &str,
     mana: &str,
     types: &[&str],
-    body: Option<(u32, u32)>,
+    body: Option<(i32, i32)>,
 ) -> &'static CardFace {
     let definition = definition(id);
     assert_eq!(definition.layout, Layout::Normal, "{id}");
@@ -333,7 +333,7 @@ fn q50_etb_shrink_maps_definitions() {
         name: &'static str,
         mana: &'static str,
         types: &'static [&'static str],
-        body: (u32, u32),
+        body: (i32, i32),
         keywords: &'static [Keyword],
         power: i32,
         toughness: i32,
@@ -416,7 +416,7 @@ fn q50_etb_pump_maps_definitions() {
         name: &'static str,
         mana: &'static str,
         types: &'static [&'static str],
-        body: (u32, u32),
+        body: (i32, i32),
         power: i32,
         toughness: i32,
         indestructible: bool,
@@ -500,7 +500,7 @@ fn q50_etb_counter_maps_definitions() {
         name: &'static str,
         mana: &'static str,
         types: &'static [&'static str],
-        body: (u32, u32),
+        body: (i32, i32),
         subtype: &'static str,
     }
     for case in [
@@ -571,7 +571,7 @@ fn q50_basic_land_maps_definitions() {
         name: &'static str,
         mana: &'static str,
         types: &'static [&'static str],
-        body: (u32, u32),
+        body: (i32, i32),
         keywords: &'static [Keyword],
     }
     for case in [
@@ -634,7 +634,7 @@ fn q50_treasure_maps_definitions() {
         name: &'static str,
         mana: &'static str,
         types: &'static [&'static str],
-        body: (u32, u32),
+        body: (i32, i32),
         keywords: &'static [Keyword],
         trigger: TriggerCondition,
     }

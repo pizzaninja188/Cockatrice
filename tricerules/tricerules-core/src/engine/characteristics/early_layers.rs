@@ -336,11 +336,6 @@ impl CharacteristicsEvaluator<'_> {
         self.apply_early_timestamp_layer(inputs, &mut view, 3);
         self.apply_dependency_ordered_types(inputs, &mut view);
         self.apply_early_timestamp_layer(inputs, &mut view, 5);
-        for object in view.objects.values_mut() {
-            object.characteristics.signed_power = object.characteristics.power.map(i64::from);
-            object.characteristics.signed_toughness =
-                object.characteristics.toughness.map(i64::from);
-        }
         Some(view)
     }
 

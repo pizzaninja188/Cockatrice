@@ -14,8 +14,8 @@ struct Card {
     name: &'static str,
     mana_cost: &'static str,
     types: &'static [&'static str],
-    power: Option<u32>,
-    toughness: Option<u32>,
+    power: Option<i32>,
+    toughness: Option<i32>,
     options: [Mana; 3],
     fingerprint: &'static str,
 }

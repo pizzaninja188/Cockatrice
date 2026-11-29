@@ -19,7 +19,7 @@ fn identity(id: &str, name: &str, mana: &str, types: &[&str]) -> &'static CardFa
     f
 }
 
-fn assert_pt(f: &CardFace, id: &str, power: u32, toughness: u32) {
+fn assert_pt(f: &CardFace, id: &str, power: i32, toughness: i32) {
     assert_eq!(
         (f.power, f.toughness),
         (Some(power), Some(toughness)),
