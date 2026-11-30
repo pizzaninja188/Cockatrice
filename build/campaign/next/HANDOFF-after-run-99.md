@@ -1,152 +1,140 @@
-# Handoff after run 99 — three families reviewed, gated and pushed
+# Handoff after run 99 — three families delivered with objective-completeness audit
 
 ## Outcome
 
-Queue-v99: three families, 13 cards, one consolidated full gate on the final bytes. This reaches the
-session's three-family cap, so the run stops there.
+Queue-v99: three families, 13 cards, reviewed, gated and pushed. The run stopped at the
+three-family cap.
 
 | Family | Cards | Review | Gate |
 |---|---|---:|---|
-| 01-threshold-creatures | 4 | r1 CHANGES (2), r2 CHANGES (1, evidence-only), r3 **APPROVE** | Pass |
+| 01-threshold-creatures | 4 | r1 CHANGES (2), r2 CHANGES (1, evidence), r3 **APPROVE**, r4 **APPROVE** after fixes | Pass |
 | 02-sacrifice-damage-any-target | 5 | r1 CHANGES (1), r2 CHANGES (1, real), r3 **APPROVE** | same |
-| 03-modal-damage-destroy-artifact | 4 | r1 CHANGES (3), r2 **APPROVE** | same |
+| 03-modal-damage-destroy-artifact | 4 | r1 CHANGES (3), r2 **APPROVE**, r4 **APPROVE** after fixes | same |
 
 Cards: Nimble Mongoose, Seton's Scout, Werebear, Nantuko Calmer; Collateral Damage, Reckless Abandon,
 Shrapnel Blast, Improvised Club, Artillerize; Molten Blast, Fiery Intervention, Ready to Rumble,
 Tangletrap.
 
-## Queue expansion
+## What the completeness audit changed
 
-Queue-v98 was fully delivered, so `build/campaign/queue-v99/` was created. **All four v98 scans now
-return zero cohorts at 3+** on this tree, and `fullset_scan` keeps exactly one group at 3+ — the
-untyped `protection from` cohort. `profile.py` explains why: the 468 ready cards occupy 404 distinct
-clause-shape sets, 352 of them singletons.
+The batch had already passed three review rounds and a full gate when the objective was re-read
+requirement by requirement against disk. Three genuine gaps were found and fixed rather than reported
+as done:
 
-The new axis is `analogue_cluster.py`: group every ready card by its **closest shipped analogue**
-(Jaccard ≥ 0.5 on the normalized clause-shape set), then adjudicate the 25 resulting clusters. The
-three selected are the ones whose members genuinely share one stable typed shape and differ only in
-parameters — which is the band definition ("group by stable typed shape, not only normalized Oracle
-text"), not a relaxation of it.
+1. **Stale-target coverage was missing for families 01 and 03**, which the objective requires
+   explicitly. Three scenario tests were added (matching the existing class for family 02), proven
+   load-bearing by mutation, and reviewed in round 4.
+2. **The `family.md` records did not carry the batch-gate summary** the objective requires by name.
+   Each now records the gate id, status, covered families and commit/remote.
+3. **`build/campaign/queue-v99/cards.tsv` did not exist.** The objective names it as part of live
+   state. It is now generated from the pinned bulk.
 
-The two cross-checks matter: `param_payload.py` independently reproduced the same pool from a
-different direction, and the analogue table's every entry names a shipped card that carries the
-destination.
+`queue-exclusions.txt` was inspected and left unchanged: it is a frozen *pre-campaign* snapshot (4473
+of 6032 registry cards are absent from it by design), the tooling filters against the live registry,
+and all 77 prior runs worked the same way. Editing it would have been a false "fix".
 
 ## Review
 
-Three rounds for the batch, one of them the policy's exception.
+Four rounds, each justified.
 
-- **Round 1** found 6 blocking defects. Two were **review-map spans that the repository's own
-  validator rejects** (all four family-03 maps covered printed line 2 twice, and were the only 4 of
-  3668 maps in the tree with overlapping spans). One was a **test that could not distinguish its
-  cause**: the shroud rejection was actually a priority refusal, and would have passed with Shroud
-  deleted. Two were vacuous ruling claims, one an unasserted ruling.
-- **Round 2** approved family 03 outright and found that the Artillerize fix had **silently not
-  applied** — an earlier edit was lost when `cargo fmt` reflowed the surrounding code. That is a
-  test-content defect, which is the only thing the policy allows a third round for.
-- **Round 3** was scoped to the Artillerize expectation plus the accepted corrections, and approved
-  with no blocking findings.
+- **Round 1** found 6 blocking defects. Two were review-map spans the repository's own validator
+  rejects (the only 4 of 3668 maps with that defect); one was a test that could not distinguish its
+  cause (a priority refusal standing in for a shroud rejection); two were vacuous ruling claims.
+- **Round 2** approved family 03 and found the Artillerize fix had **silently not applied** — an edit
+  string stopped matching after `cargo fmt` reflowed the block.
+- **Round 3** was the policy's exception, scoped to that genuine test-expectation defect, and approved.
+- **Round 4** covered the newly added stale-target tests. It found the first draft's "no spillover"
+  claim vacuous — the board had no second permanent to spill onto — and the fix added the witness the
+  reviewer specified.
 
-### Lesson
+## Gate history, and why the last one is the authoritative one
 
-The lost edit is the important one. I had applied it with a string replacement that matched the
-pre-`cargo fmt` formatting; `cargo fmt` had already reflowed the block, so the replacement silently
-did nothing and I did not re-read the file. **A "fixed" claim must be verified by re-reading the
-actual bytes after every intervening formatter run**, not by trusting that the replacement applied.
-Every later fix in this run was confirmed by grepping the file for the new text.
+Four full gates were run, each on the bytes that existed at the time:
+
+| Gate | Result |
+|---|---|
+| `verify-9f3bbd30` | Pass, 12,221 tests — superseded (records edited afterwards) |
+| `verify-05c7b359` | Pass, 12,224 tests — superseded (records edited afterwards) |
+| `verify-96829eaa` | **Pass, 12,224 tests — authoritative** |
+
+The r4 freeze was found to disagree with disk on four record entries because a gate identifier was
+updated after freezing. The remedy was a re-freeze from disk plus a re-gate, not a revert.
+
+**Final proof that the gate covers the delivered bytes:** the r5→r6 manifest diff shows **zero
+product-byte changes** — only `family.md`, `status.tsv` and the review record moved. The gate ran on
+the product bytes that are committed, and it exercised all three new tests by name.
 
 ## Delivery
 
-Product commit `be0fc60f0`; the product-bytes remote was
-`be0fc60f0d0895a11e8835f2c3042f5fe1f0a802` on `origin/card-campaign`, verified by `git fetch` +
-`git rev-parse`. One evidence-only commit follows it (`bccc11394`, recording `status.tsv` and this
-handoff); later commits touch this handoff alone. The authoritative check is that
+Product commit `257b5754d`; remote `257b5754d5e69f50a6b36ecb4f6e08f6fc465a51` on
+`origin/card-campaign`. A later record-only commit (`e888019220e883be0ce875a60d8902119aaaa511`)
+records that SHA in `status.tsv` and the three `family.md` files. The authoritative check is that
 `git rev-parse HEAD` equals `git rev-parse origin/card-campaign` after a fetch — at the end of run 99
-both were `bccc113941b4a2e998f7855a93ff17d255988756`. A later commit to this file moves that SHA,
-which is expected. Staged paths were the 13 card RONs, 13 review maps, six test files, the two test-registration
-modules, the one test-helper `Copy` derive, `CARDS.md`, `oracle_fingerprints.tsv` and the three
+both were `e88801922`. Further commits to this handoff move that SHA, which is expected.
+
+Staged paths: the 13 card RONs, 13 review maps, six test files, the two test-registration modules, the
+`move_permanent_to_graveyard` helper, `CARDS.md`, `oracle_fingerprints.tsv`, `cards.tsv`, and the
 `build/campaign/families/q99-*/family.md` records (force-added, matching precedent since `build*` is
-ignored); the queue directory stays ignored.
-
-### Batch gate
-
-`build/campaign/run-final-gate.sh` (`scripts/verify.ps1 -Side Rust -CardData` with the campaign
-`cards-validation.xml`) ran once for the whole batch on the final bytes: gate
-`verify-9f3bbd30-0e9a-4487-af25-bc8781aeffeb`, **Status Pass, ExitCode 0**. Environment,
-`git diff --check`, CardData, the card-data dependency boundary, five package format checks,
-`cargo clippy --all-targets -- -D warnings` and the full Rust suite. **12,221 tests passed, 0 failed**,
-including 30 q99 instances.
-
-`scripts/check-card-evidence.ps1` also passed: **3668 direct-RON review maps and their executable
-test references**.
+ignored). The queue directory stays ignored except `cards.tsv`.
 
 ## Evidence
 
-Retained logs under `build/verification-logs/`: the gate directory above, four `card-data-*`
-preparation runs and four `card-evidence-*` runs.
-`build/campaign/queue-v99/review-rounds.md` holds the full adjudication record, `review/` the three
-manifests (r1, r2, r3) and their snapshots.
+- Gate `verify-96829eaa-f4ba-499f-a835-cbe397dbc9c5`: **Status Pass, ExitCode 0**, 12,224 tests,
+  0 failed, 33 q99 instances including the three new stale-target tests.
+- `scripts/check-card-evidence.ps1`: **PASS 3668 direct-RON review maps and their executable test
+  references**.
+- `build/campaign/queue-v99/review-rounds.md` holds all four rounds;
+  `build/campaign/queue-v99/review/` holds manifests and snapshots r1–r6.
+- `status.tsv` has three `verified` rows for queue-v99, each naming the batch and covering families.
+- `blocked.tsv` is unchanged at 82 rows. No ID was retried; **no new blocker appeared** and no engine
+  file was touched.
 
-Two refreshes were executed, one per family increment; the second reported only the 13 new
-fingerprint rows and the 13 `CARDS.md` flips, no unrelated drift.
+## Deviations
 
-## Deviations and judgement calls
-
-- **Crushing Vines was ejected** from family 03. Its mode 1 is `Destroy`, not `DamageTarget`, and
-  those differ on indestructible, regeneration, damage prevention and deathtouch, so a family whose
-  tests assert "mode 1 deals N damage" cannot honestly cover it. The coherent remainder is four
-  cards, inside the 3–5 band. It is **not** blocked — it is a candidate for a future
+- **Crushing Vines was ejected** from family 03: its mode 1 is `Destroy`, not `DamageTarget`, and
+  those differ on indestructible, regeneration, damage prevention and deathtouch, so the family's
+  damage assertions could not honestly cover it. It is not blocked — it is the seed of a future
   `Destroy`-modal cohort.
-- **A third review round was opened**, justified in `review-rounds.md`: round 2 proved a round-1
-  blocking defect was a genuine missing test expectation rather than an evidence-only problem. No
-  reviewer requested a fourth round.
-- **Family 03's `Destroy` mode is described as `subject`**, not `target`: the field is
-  `EffectSubject`.
+- **A third and a fourth review round were opened**, each justified in `review-rounds.md`: round 3 for
+  a defect that changed test expectations, round 4 for newly added test content.
+- **`queue-exclusions.txt` was deliberately not edited**, per the analysis above.
 
 ## Next
 
-Queue-v99 is exhausted and the session has reached its three-family cap. Validated leads, **none
-admitted to a family**:
+Queue-v99 is exhausted and the cap is reached. Validated leads, none admitted:
 
 - **`protection from <quality>`** (8 ready) — still only two name a colour/type `ProtectionQuality`
-  can express. Six name a **subtype** (`Spirits`, `Vampires`, `Elves`, `Kavu`, `Goblins`) or a colour
-  count (`multicolored`, `monocolored`). A subtype leaf and a colour-count leaf on
-  `ProtectionQuality` would unlock six cards and remains the single highest-value capability gap in
-  this pool.
-- **`Destroy`-modal** — Crushing Vines plus the other "choose one: destroy creature with flying /
-  destroy artifact" cards is a real cohort if one exists at 3+. Worth a scan; the family-03 ejection
-  is the seed.
+  can express. Six name a subtype or a colour count. A subtype leaf and a colour-count leaf would
+  unlock six cards and remain the highest-value capability gap in this pool.
+- **`Destroy`-modal** — Crushing Vines plus any other "choose one: destroy creature with flying /
+  destroy artifact" cards, if 3+ exist.
 - **`~ deals N damage to target creature` + surge** — `Boulder Salvo` still needs a cast-cost leaf.
-- **`~ deals N damage to any target` + split second / buyback** — `Sudden Shock` and `Searing Touch`
-  still need cast-time keyword destinations.
-- **`cascade + haste`** (Bloodbraid Elf, Boarding Party) and **`protection from artifacts`**
-  (Needlebug, Tel-Jilad Archers) remain clean two-card cohorts, below the three-card floor.
-- **`haste + myriad`** (Tiamat's Fanatics, Warchief Giant) — two cards, and `myriad`'s destination
-  still needs checking.
+- **`~ deals N damage to any target` + split second / buyback** — `Sudden Shock` and `Searing Touch`.
+- **`cascade + haste`** and **`protection from artifacts`** remain clean two-card cohorts.
 
-Blockers `#515`–`#540` stay excluded. No row was retried; **no new blocker appeared** — no engine
-file was touched, so there was nothing to file.
+Blockers `#515`–`#540` stay excluded.
 
 ## Environment
 
-Disk started the run at 17 GiB free; the gate ran at 15 GiB, above its 10 GiB requirement. No
-`cargo clean` was needed. Pre-Nov-28 verification logs remain pruned from the previous run, so
-nothing inside the retention window was lost.
+Disk ran 15–17 GiB free against the gate's 10 GiB requirement. No `cargo clean` was needed and no
+retention window was lost.
 
 **Hash discrepancy carried forward for the fifth time:** the campaign brief states the pinned rulings
-SHA-256 as `3ee07dbf…`. No file in the tree has that hash; `build/campaign/source/rulings.jsonl.gz`
-hashes to `84f4c793…`, which is what its own `.meta.json` and every queue script asserts. The brief
-forbids fetching or switching the pinned rulings, so the on-disk file was used and its hash asserted.
-Worth resolving in the brief.
+SHA-256 as `3ee07dbf…`. No file in the tree has that hash;
+`build/campaign/source/rulings.jsonl.gz` hashes to `84f4c793…`, which its own `.meta.json` and every
+queue script asserts. The brief forbids fetching or switching the pinned rulings, so the on-disk file
+was used and its hash asserted.
 
-## Reusable tooling from this run
+## Tooling and lessons
 
-- `build/campaign/queue-v99/analogue_cluster.py` — the scan to run first now that exact-shape
-  grouping is exhausted. It finds families by closest shipped analogue and prints each member's
-  Oracle text next to its score.
-- `build/campaign/queue-v99/profile.py` — the diagnostic that proves the exact-shape well is dry
-  (group-size histogram and all remaining singletons/pairs).
-- `build/campaign/queue-v99/freeze.py r1|r2|r3` — manifest plus snapshot. Each round gets its own
-  bytes, so a fix never destroys what a reviewer read.
-- **The lesson**: after any formatter run, re-read the file to confirm the edit landed. A silent
-  no-op replacement is invisible unless you grep for the new text.
+- `build/campaign/queue-v99/analogue_cluster.py` — the scan to run first now that exact-shape grouping
+  is exhausted.
+- `build/campaign/queue-v99/profile.py` — proves the exact-shape well is dry.
+- `build/campaign/queue-v99/freeze.py r1…r6` — manifest plus snapshot, one per round.
+- **Two freeze/delivery drifts happened this run.** r2 lost an edit to `cargo fmt` reflow; r4 lost
+  consistency because a record was edited after its bundle was frozen. The mitigations are now
+  explicit: grep the file for the new text after any formatter run, and re-freeze (or prove a
+  product-byte diff is empty) after any post-gate edit.
+- **A vacuous test is the recurring review finding** across runs 96–99: an assertion that would still
+  pass without the behaviour it claims to prove. The defence that worked is mutation — change the
+  RON, confirm the intended test fails, restore.
