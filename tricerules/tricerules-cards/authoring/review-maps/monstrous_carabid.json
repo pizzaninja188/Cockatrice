@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "2e29025e-6954-4fbd-933f-81c2309c704e",
+  "spans": [
+    {
+      "face_id": "monstrous_carabid",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/must_attack_if_able"
+      ]
+    },
+    {
+      "face_id": "monstrous_carabid",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "must_attack_if_able",
+      "typed_path": "/faces/0/must_attack_if_able"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q97_batch_c::q97_must_attack_canary_hardest_monstrous_carabid_keeps_its_hybrid_cycling",
+      "covers": "canary: actual monstrous_carabid pays the black half of its {B/R} cycling symbol from hand, discards itself, and draws exactly one"
+    },
+    {
+      "test": "scenario q97_batch_c::q97_must_attack_monstrous_carabid_cycling_accepts_either_hybrid_half",
+      "covers": "actual monstrous_carabid's hybrid cycling accepts black and red independently"
+    },
+    {
+      "test": "scenario q97_batch_c::q97_must_attack_every_member_applies_the_printed_requirement",
+      "covers": "actual monstrous_carabid must be declared as an attacker"
+    },
+    {
+      "test": "scenario q97_batch_c::q97_must_attack_is_skippable_while_summoning_sick",
+      "covers": "actual monstrous_carabid may be skipped while summoning sick"
+    },
+    {
+      "test": "mechanic_registry::q97_batch_b::q97_must_attack_maps_the_printed_requirement_and_each_rider",
+      "covers": "reviewed identity, the printed must-attack requirement and the hybrid cycling ability of monstrous_carabid"
+    },
+    {
+      "test": "mechanic_registry::q97_batch_b::q97_team_pump_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for monstrous_carabid"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

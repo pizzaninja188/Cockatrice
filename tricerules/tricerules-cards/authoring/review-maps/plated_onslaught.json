@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "1589d90d-411a-4e77-9771-51518b2b224b",
+  "spans": [
+    {
+      "face_id": "plated_onslaught",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cost_modifiers/0"
+      ]
+    },
+    {
+      "face_id": "plated_onslaught",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellCostModifier::BattlefieldCountGenericReduction",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpAll",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q97_batch_b::q97_team_pump_canary_simplest_plated_onslaught_pumps_only_its_controllers_creatures",
+      "covers": "canary: actual plated_onslaught costs {1}{W}{W} with two artifacts, pumps exactly +2/+1 on the caster's creature, and leaves the opponent's untouched"
+    },
+    {
+      "test": "scenario q97_batch_b::q97_team_pump_affinity_members_count_only_their_printed_class",
+      "covers": "actual plated_onslaught counts only artifacts, not the displaced Cat decoys"
+    },
+    {
+      "test": "scenario q97_batch_b::q97_team_pump_affinity_members_ignore_opponents_permanents",
+      "covers": "actual plated_onslaught never counts an opponent's artifacts"
+    },
+    {
+      "test": "scenario q97_batch_b::q97_team_pump_affinity_members_reduce_only_generic_mana_and_keep_their_mana_value",
+      "covers": "actual plated_onslaught removes only the generic mana and keeps printed mana value 5"
+    },
+    {
+      "test": "scenario q97_batch_b::q97_team_pump_every_member_pumps_by_its_printed_values",
+      "covers": "the cohort's printed pump values"
+    },
+    {
+      "test": "mechanic_registry::q97_batch_b::q97_team_pump_maps_the_shared_payload_and_each_printed_rider",
+      "covers": "reviewed identity, the shared PumpAll payload and the artifact affinity rider of plated_onslaught"
+    },
+    {
+      "test": "mechanic_registry::q97_batch_b::q97_team_pump_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for plated_onslaught"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

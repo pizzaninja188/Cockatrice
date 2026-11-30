@@ -283,6 +283,10 @@ mod issue_removal_batch;
 mod lifelink_pump_batch;
 #[path = "../mass_shrink_batch.rs"]
 mod mass_shrink_batch;
+#[path = "../q97_batch_a.rs"]
+mod q97_batch_a;
+#[path = "../q97_batch_b.rs"]
+mod q97_batch_b;
 
 #[path = "../damage_any_target_batch.rs"]
 mod damage_any_target_batch;

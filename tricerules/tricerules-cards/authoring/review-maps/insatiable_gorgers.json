@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "e4534f33-8784-40a5-af1a-0f9975741aa2",
+  "spans": [
+    {
+      "face_id": "insatiable_gorgers",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/must_attack_if_able"
+      ]
+    },
+    {
+      "face_id": "insatiable_gorgers",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "must_attack_if_able",
+      "typed_path": "/faces/0/must_attack_if_able"
+    },
+    {
+      "symbol": "StaticAbilityDef::Madness",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q97_batch_c::q97_must_attack_insatiable_gorgers_madness_exiles_the_discarded_card",
+      "covers": "actual insatiable_gorgers exiles itself on discard, is cast for the printed {3}{R} madness cost, and arrives as a 5/3"
+    },
+    {
+      "test": "scenario q97_batch_c::q97_must_attack_every_member_applies_the_printed_requirement",
+      "covers": "actual insatiable_gorgers must be declared as an attacker"
+    },
+    {
+      "test": "scenario q97_batch_c::q97_must_attack_is_skippable_while_summoning_sick",
+      "covers": "actual insatiable_gorgers may be skipped while summoning sick"
+    },
+    {
+      "test": "mechanic_registry::q97_batch_b::q97_must_attack_maps_the_printed_requirement_and_each_rider",
+      "covers": "reviewed identity, the printed must-attack requirement and the printed madness cost of insatiable_gorgers"
+    },
+    {
+      "test": "mechanic_registry::q97_batch_b::q97_team_pump_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for insatiable_gorgers"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

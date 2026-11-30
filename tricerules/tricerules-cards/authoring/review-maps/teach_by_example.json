@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "d85ba214-fa05-44ca-a7f9-ab2c5dc07962",
+  "spans": [
+    {
+      "face_id": "teach_by_example",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/mana_cost"
+      ]
+    },
+    {
+      "face_id": "teach_by_example",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::CopyNextSpellThisTurn",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q97_batch_a::q97_next_spell_copy_canary_hardest_teach_by_example_pays_either_hybrid_half",
+      "covers": "canary: actual teach_by_example pays both {U/R} symbols with red only, keeps printed mana value 2, and copies the next targetless instant exactly once"
+    },
+    {
+      "test": "scenario q97_batch_a::q97_next_spell_copy_expires_at_cleanup_and_does_not_copy_next_turn",
+      "covers": "the one-shot observer shared by this cohort expires at cleanup"
+    },
+    {
+      "test": "scenario q97_batch_a::q97_next_spell_copy_does_not_copy_an_opponents_spell",
+      "covers": "the observer shared by this cohort watches only its controller's casts"
+    },
+    {
+      "test": "scenario q97_batch_a::q97_next_spell_copy_leaves_opponent_zones_and_life_untouched",
+      "covers": "the cohort leaves the opponent's zones and life untouched"
+    },
+    {
+      "test": "mechanic_registry::q97_batch_a::q97_next_spell_copy_maps_definitions_and_their_one_payload",
+      "covers": "reviewed identity, printed hybrid cost and the single typed payload of teach_by_example"
+    },
+    {
+      "test": "mechanic_registry::q97_batch_a::q97_next_spell_copy_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for teach_by_example"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

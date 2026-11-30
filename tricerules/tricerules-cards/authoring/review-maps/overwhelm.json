@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "caeaad5e-2d68-481c-9a35-c2c3b345963d",
+  "spans": [
+    {
+      "face_id": "overwhelm",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "overwhelm",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Convoke",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpAll",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q97_batch_b::q97_team_pump_canary_hardest_overwhelm_convokes_and_pumps_for_three",
+      "covers": "canary: actual overwhelm taps three creatures for convoke, pays the remaining {2}{G}{G}, and pumps +3/+3 only on the caster's creatures"
+    },
+    {
+      "test": "scenario q97_batch_b::q97_team_pump_every_member_pumps_by_its_printed_values",
+      "covers": "the cohort's printed pump values"
+    },
+    {
+      "test": "mechanic_registry::q97_batch_b::q97_team_pump_maps_the_shared_payload_and_each_printed_rider",
+      "covers": "reviewed identity, the shared PumpAll payload and the printed convoke keyword of overwhelm"
+    },
+    {
+      "test": "mechanic_registry::q97_batch_b::q97_team_pump_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for overwhelm"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

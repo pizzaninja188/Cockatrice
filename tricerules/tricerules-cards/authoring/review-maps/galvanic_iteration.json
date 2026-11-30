@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "c51ed6e3-813b-49c4-b1de-7f92a77f8f6e",
+  "spans": [
+    {
+      "face_id": "galvanic_iteration",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "galvanic_iteration",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/flashback_cost"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::CopyNextSpellThisTurn",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "CardFace::flashback_cost",
+      "typed_path": "/faces/0/flashback_cost"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q97_batch_a::q97_next_spell_copy_galvanic_iteration_prints_flashback_and_pays_the_alternative_cost",
+      "covers": "actual galvanic_iteration pays the printed {1}{U}{R} flashback cost, keeps its printed mana value 2, exiles on the way out, and still arms the observer"
+    },
+    {
+      "test": "scenario q97_batch_a::q97_next_spell_copy_copies_keep_the_original_target_and_offer_retargeting",
+      "covers": "actual galvanic_iteration's copy keeps the original creature target and deals its 3 damage a second time"
+    },
+    {
+      "test": "scenario q97_batch_a::q97_next_spell_copy_expires_at_cleanup_and_does_not_copy_next_turn",
+      "covers": "the one-shot observer shared by this cohort expires at cleanup"
+    },
+    {
+      "test": "scenario q97_batch_a::q97_next_spell_copy_does_not_copy_an_opponents_spell",
+      "covers": "the observer shared by this cohort watches only its controller's casts"
+    },
+    {
+      "test": "mechanic_registry::q97_batch_a::q97_next_spell_copy_maps_definitions_and_their_one_payload",
+      "covers": "reviewed identity, the single typed payload and the printed flashback cost of galvanic_iteration"
+    },
+    {
+      "test": "mechanic_registry::q97_batch_a::q97_next_spell_copy_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for galvanic_iteration"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

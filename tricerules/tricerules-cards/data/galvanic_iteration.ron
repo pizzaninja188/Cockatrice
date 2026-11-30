@@ -1,0 +1,32 @@
+// Oracle c51ed6e3-813b-49c4-b1de-7f92a77f8f6e; source/rulings checked 2026-11-29 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 603.7a-b (delayed triggered ability), 707.10a-d (a copy is not cast) and 707.2 (a copy takes
+// the original's modes, X and targets). Two independent typed entries: the shipped one-shot copy
+// observer and the printed flashback alternative cost.
+// The card's fourteen pinned rulings split three ways.
+//   Copy rules (2021-09-24), same text as Doublecast and carried by `CopyCapturedSpell`:
+//   1. "will copy any instant or sorcery spell, not just one with targets" -> EXERCISED: the canary
+//      copies a targetless draw spell.
+//   2. "created on the stack, so it's not 'cast'" -> EXERCISED by the canary's cast-count assertion.
+//   3. "same targets ... unless you choose new ones" -> EXERCISED by the family's retarget scenario.
+//   4. "A copy is created even if the spell that caused ... has been countered by the time that
+//      ability resolves." -> N/A: this engine stacks the copy trigger directly above the copied
+//      spell.
+//   5. modal -> EXERCISED by the family's mode-preservation scenario on Doublecast.
+//   6. X -> EXERCISED by the family's X-preservation scenario on Doublecast.
+//   7. "you can't choose to pay any additional costs for the copy" -> N/A: no cohort member adds a
+//      cost to the copied spell.
+//   8. two-observers stacking -> EXERCISED by the shipped `issue_180_preparation` fixture.
+//   Flashback rules (2025-06-06) -> EXERCISED by the cast-from-graveyard scenario, which casts this
+//   card for its printed `{1}{U}{R}` flashback cost and asserts the exile-on-leave replacement.
+//   Cost rule (2025-06-06) -> EXERCISED by the same scenario: the printed mana value is 2 no matter
+//   what the total paid is.
+(
+  id: "galvanic_iteration",
+  name: "Galvanic Iteration",
+  face_id: "galvanic_iteration",
+  mana_cost: "{U}{R}",
+  flashback_cost: Some("{1}{U}{R}"),
+  types: ["Instant"],
+  spell_effect: [CopyNextSpellThisTurn],
+)

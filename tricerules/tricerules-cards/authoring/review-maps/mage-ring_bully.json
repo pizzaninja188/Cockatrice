@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "a0b4fa95-4c61-40ff-b645-a1dbe8825750",
+  "spans": [
+    {
+      "face_id": "mage_ring_bully",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "mage_ring_bully",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/must_attack_if_able"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverPlayerCastsSpell",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/PumpTarget/subject"
+    },
+    {
+      "symbol": "must_attack_if_able",
+      "typed_path": "/faces/0/must_attack_if_able"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q97_batch_c::q97_must_attack_canary_simplest_mage_ring_bully_must_attack_and_keeps_prowess",
+      "covers": "canary: actual mage-ring_bully must be declared as an attacker and omitting it is illegal"
+    },
+    {
+      "test": "scenario q97_batch_c::q97_must_attack_mage_ring_bully_prowess_pumps_only_on_a_noncreature_cast",
+      "covers": "actual mage-ring_bully's prowess triggers only on a noncreature cast and pumps +1/+1"
+    },
+    {
+      "test": "scenario q97_batch_c::q97_must_attack_every_member_applies_the_printed_requirement",
+      "covers": "actual mage-ring_bully must be declared as an attacker"
+    },
+    {
+      "test": "scenario q97_batch_c::q97_must_attack_is_skippable_while_summoning_sick",
+      "covers": "actual mage-ring_bully may be skipped while summoning sick"
+    },
+    {
+      "test": "mechanic_registry::q97_batch_b::q97_must_attack_maps_the_printed_requirement_and_each_rider",
+      "covers": "reviewed identity, the printed must-attack requirement and the prowess trigger of mage-ring_bully"
+    },
+    {
+      "test": "mechanic_registry::q97_batch_b::q97_team_pump_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for mage-ring_bully"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
