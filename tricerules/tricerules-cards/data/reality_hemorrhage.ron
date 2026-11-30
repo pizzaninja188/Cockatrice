@@ -1,0 +1,26 @@
+// Oracle 21465dcd-c93a-4a2c-ae10-e22ebd5cae2f; source/rulings checked 2026-11-30 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.114a (devoid is a characteristic-defining ability that makes the object colorless in
+// every zone; its coloured mana symbols still count toward colour identity under CR 903.4) and
+// 115.4 (a spell that says "any target" may target a creature, player or battle).
+// Two independent typed entries: the face-level `CharacteristicDefiningAbility::Devoid` and the
+// shipped any-target damage payload at the printed 2.
+// Devoid is a face CDA, not a `Keyword`. `CardFace::colors()` returns an empty list for it before
+// ever consulting the mana cost, so an instant face takes the same path the shipped From Beyond
+// enchantment and Emrakul's Messenger creature take. `CharacteristicDefiningAbility::Devoid` is
+// validated in `registry.rs` and exercised by deck_coverage_devoid.rs.
+// This card has no pinned ruling; its absence was read from the pinned rulings file rather than
+// assumed.
+(
+  id: "reality_hemorrhage",
+  name: "Reality Hemorrhage",
+  face_id: "reality_hemorrhage",
+  mana_cost: "{1}{R}",
+  types: ["Instant"],
+  characteristic_defining_abilities: [(
+    ability_id: "devoid",
+    presentation: OracleLines([1]),
+    definition: Devoid,
+  )],
+  spell_effect: [DamageTarget(amount: 2, target: (kind: AnyTarget))],
+)

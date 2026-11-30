@@ -2769,3 +2769,12 @@ mod q97_batch_b;
 
 #[path = "scenario/q97_batch_c.rs"]
 mod q97_batch_c;
+
+#[path = "scenario/q98_batch_a.rs"]
+mod q98_batch_a;
+
+#[path = "scenario/q98_batch_b.rs"]
+mod q98_batch_b;
+
+#[path = "scenario/q98_batch_c.rs"]
+mod q98_batch_c;

@@ -1,0 +1,61 @@
+{
+  "format_version": 1,
+  "oracle_id": "eaa2ad31-065d-4aa3-a39c-5e491dd59022",
+  "spans": [
+    {
+      "face_id": "kitchen_imp",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0",
+        "/faces/0/keywords/1"
+      ]
+    },
+    {
+      "face_id": "kitchen_imp",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/keywords/1"
+    },
+    {
+      "symbol": "StaticAbilityDef::Madness",
+      "typed_path": "/faces/0/static_abilities/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q98_batch_c::q98_flying_haste_canary_simplest_each_member_enters_with_exactly_flying_and_haste",
+      "covers": "canary: actual kitchen_imp enters with the printed flying and haste and its printed 2/2 body"
+    },
+    {
+      "test": "scenario q98_batch_c::q98_flying_haste_kitchen_imp_madness_discards_to_exile_and_declines_to_graveyard",
+      "covers": "actual kitchen_imp is exiled when discarded, offers its printed madness cost {B}, and goes to the graveyard when the offer is declined"
+    },
+    {
+      "test": "scenario q98_batch_c::q98_flying_haste_flying_restricts_blockers",
+      "covers": "actual kitchen_imp's flying makes a ground creature an illegal blocker"
+    },
+    {
+      "test": "mechanic_registry::q98_batch_c::q98_flying_haste_maps_definitions_and_their_two_shared_keywords",
+      "covers": "reviewed identity, the shared flying/haste pair and the madness static of kitchen_imp"
+    },
+    {
+      "test": "mechanic_registry::q98_batch_c::q98_flying_haste_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for kitchen_imp"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

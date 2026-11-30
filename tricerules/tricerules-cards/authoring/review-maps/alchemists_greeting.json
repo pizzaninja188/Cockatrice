@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "9aaf0df7-5e2d-4f49-a8cb-66523be15ad6",
+  "spans": [
+    {
+      "face_id": "alchemists_greeting",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "alchemists_greeting",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::Madness",
+      "typed_path": "/faces/0/static_abilities/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q98_batch_b::q98_creature_damage_canary_simplest_alchemists_greeting_deals_its_printed_four",
+      "covers": "canary: actual alchemists_greeting costs the printed {4}{R} and deals its printed 4 to a target creature"
+    },
+    {
+      "test": "scenario q98_batch_b::q98_creature_damage_alchemists_greeting_casts_for_its_printed_madness_cost",
+      "covers": "actual alchemists_greeting is exiled when discarded, is offered its printed madness cost {1}{R}, and still deals its printed 4"
+    },
+    {
+      "test": "scenario q98_batch_b::q98_creature_damage_targets_a_creature_of_either_player",
+      "covers": "actual alchemists_greeting may target a creature controlled by either player"
+    },
+    {
+      "test": "mechanic_registry::q98_batch_b::q98_creature_damage_maps_definitions_and_their_one_payload",
+      "covers": "reviewed identity, the single creature-target damage payload and the madness static of alchemists_greeting"
+    },
+    {
+      "test": "mechanic_registry::q98_batch_b::q98_creature_damage_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for alchemists_greeting"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

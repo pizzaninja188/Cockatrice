@@ -1,0 +1,28 @@
+// Oracle 32902854-2c64-431e-9d9c-9a23e52afb1b; source/rulings checked 2026-11-30 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.9a-b (flying), 702.10a-b (haste) and 702.108a-b (prowess triggers once per noncreature
+// spell its controller casts and pumps until cleanup, CR 514.2).
+// Three independent typed entries: the printed flying and haste keywords on the face, and the
+// prowess triggered ability. Prowess is not a `Keyword` variant in this model, so it is the shipped
+// `WheneverPlayerCastsSpell(Noncreature)` + `PumpTarget(Source)` shape that Nimble-Blade Khenra,
+// Lightning Visionary, Sky Theater Strix and the whole q05/q17 prowess cohort use. The exact
+// `Flying, Haste` + prowess composition ships on Sprite Dragon.
+// The card has no pinned ruling; that absence was read from the pinned rulings file rather than
+// assumed. The prowess ordering and counter-independence rules are asserted by the shipped
+// `q92_sky_theater_strix_triggers_through_a_countered_spell`.
+(
+  id: "stormchaser_mage",
+  name: "Stormchaser Mage",
+  face_id: "stormchaser_mage",
+  mana_cost: "{U}{R}",
+  types: ["Creature", "Human", "Wizard"],
+  power: 1,
+  toughness: 3,
+  keywords: [Flying, Haste],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverPlayerCastsSpell(caster: Controller, filter: (card_type: Some(Noncreature))),
+    effect: [PumpTarget(power: 1, toughness: 1, subject: Source)],
+  )],
+)

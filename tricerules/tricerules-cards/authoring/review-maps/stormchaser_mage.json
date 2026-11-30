@@ -1,0 +1,65 @@
+{
+  "format_version": 1,
+  "oracle_id": "32902854-2c64-431e-9d9c-9a23e52afb1b",
+  "spans": [
+    {
+      "face_id": "stormchaser_mage",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0",
+        "/faces/0/keywords/1"
+      ]
+    },
+    {
+      "face_id": "stormchaser_mage",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/keywords/1"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverPlayerCastsSpell",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q98_batch_c::q98_flying_haste_stormchaser_mage_prowess_pumps_only_for_noncreature_spells",
+      "covers": "actual stormchaser_mage's prowess ignores a creature spell and adds exactly +1/+1 for a noncreature spell"
+    },
+    {
+      "test": "scenario q98_batch_c::q98_flying_haste_haste_lets_a_fresh_creature_attack",
+      "covers": "actual stormchaser_mage is a legal attacker while still summoning sick because of haste"
+    },
+    {
+      "test": "scenario q98_batch_c::q98_flying_haste_canary_simplest_each_member_enters_with_exactly_flying_and_haste",
+      "covers": "actual stormchaser_mage enters with the printed flying and haste and its printed 1/3 body"
+    },
+    {
+      "test": "mechanic_registry::q98_batch_c::q98_flying_haste_maps_definitions_and_their_two_shared_keywords",
+      "covers": "reviewed identity, the shared flying/haste pair and the prowess trigger of stormchaser_mage"
+    },
+    {
+      "test": "mechanic_registry::q98_batch_c::q98_flying_haste_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for stormchaser_mage"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

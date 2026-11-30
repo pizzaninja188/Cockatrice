@@ -1,0 +1,41 @@
+// Oracle d291d8f7-bb67-470c-8794-cd553c91e5cc; source/rulings checked 2026-11-30 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.85a-c (cascade triggers on cast, exiles through the first cheaper nonland and the last
+// exiled card is the only optional cast) and 601.2c (the spell's single target is chosen as it is
+// cast).
+// Two independent typed entries: the printed cascade spell keyword and the shipped
+// `DamageTarget(target: Creature)` payload at the printed 4.
+// Cascade is a *spell* keyword, so it belongs in `spell_keywords` and not in `keywords`; a card that
+// put it in `keywords` fails to parse. It ships in `spell_keywords` on Enlisted Wurm, Shardless
+// Agent, Kathari Remnant and Maelstrom Colossus.
+// The nine pinned 2021-06-18 cascade rulings:
+//   1. "If you cast a card 'without paying its mana cost,' you can't choose to cast it for any
+//      alternative costs. You can, however, pay additional costs." -> N/A: no cohort scenario casts
+//      a cascaded card.
+//   2. "A spell's mana value is determined only by its mana cost." -> EXERCISED: the registry test
+//      asserts the printed mana value is 5, which is the number cascade compares against.
+//   3. "The mana value of a split card is determined by the combined mana cost of its two halves."
+//      -> N/A: no split card is in any scenario's library window.
+//   4. "When the cascade ability resolves, you must exile cards. The only optional part of the
+//      ability is whether or not you cast the last card exiled." -> EXERCISED: the scenario declines
+//      the cascade offer and still requires the exile to have happened.
+//   5. "Cascade triggers when you cast the spell, meaning that it resolves before that spell."
+//      -> EXERCISED: the scenario answers the cascade offer before the damage resolves, and the
+//      target is still marked afterwards.
+//   6. "If the card has {X} in its mana cost, you must choose 0 as the value of X when casting it
+//      without paying its mana cost." -> N/A: no cascaded card in the scenario has an {X} cost.
+//   7. "Due to a 2021 rules change to cascade ... the resulting spell you cast must also have lesser
+//      mana value." -> EXERCISED: the scenario's library window holds only cheaper nonland cards.
+//   8. "If a spell with cascade is countered, the cascade ability will still resolve normally."
+//      -> N/A: the scenario never counters this spell.
+//   9. "You exile the cards face up. All players will be able to see them." -> EXERCISED: the
+//      exiled cards are read from the public exile zone.
+(
+  id: "bituminous_blast",
+  name: "Bituminous Blast",
+  face_id: "bituminous_blast",
+  mana_cost: "{3}{B}{R}",
+  types: ["Instant"],
+  spell_keywords: [Cascade],
+  spell_effect: [DamageTarget(amount: 4, target: (kind: Creature))],
+)

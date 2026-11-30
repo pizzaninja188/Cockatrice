@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "bf7f5e9d-de3d-4a29-af25-f0b56336cecb",
+  "spans": [
+    {
+      "face_id": "shivan_branch_burner",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/2"
+      ]
+    },
+    {
+      "face_id": "shivan_branch_burner",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords/0",
+        "/faces/0/keywords/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Convoke",
+      "typed_path": "/faces/0/keywords/2"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/keywords/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q98_batch_c::q98_flying_haste_canary_hardest_shivan_branch_burner_convokes_and_keeps_mana_value",
+      "covers": "canary: actual shivan_branch-burner pays five generic with convoke and both red pips from the pool, keeps mana value 7, and keeps its printed 4/4 flying haste"
+    },
+    {
+      "test": "scenario q98_batch_c::q98_flying_haste_canary_hardest_shivan_branch_burner_cannot_convoke_its_red_pips",
+      "covers": "actual shivan_branch-burner rejects a payment that convokes the generic but cannot pay the two red pips"
+    },
+    {
+      "test": "mechanic_registry::q98_batch_c::q98_flying_haste_maps_definitions_and_their_two_shared_keywords",
+      "covers": "reviewed identity, the shared flying/haste pair and the convoke keyword of shivan_branch-burner"
+    },
+    {
+      "test": "mechanic_registry::q98_batch_c::q98_flying_haste_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for shivan_branch-burner"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

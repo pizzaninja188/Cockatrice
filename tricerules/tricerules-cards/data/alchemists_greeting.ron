@@ -1,0 +1,56 @@
+// Oracle 9aaf0df7-5e2d-4f49-a8cb-66523be15ad6; source/rulings checked 2026-11-30 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.35a-d (madness discards into exile and casts from there for the madness cost) and 601.2c
+// (the spell's single target is chosen as it is cast).
+// Two independent typed entries: the printed madness static and the shipped
+// `DamageTarget(target: Creature)` payload at the printed 4.
+// This is the instant/sorcery form of madness: Fiery Temper ships the same `StaticAbilityDef::Madness`
+// on an instant, so a sorcery face takes the same path.
+// The nine pinned 2022-12-08 madness rulings, all exercised by this family's own scenario:
+//   1. "Casting a spell with madness ignores the timing rules based on the card's card type. For
+//      example, you can cast a sorcery with madness if you discard it during an opponent's turn."
+//      -> EXERCISED: the scenario discards this sorcery during the *opponent's* main phase and casts
+//      it for its madness cost there, which would be illegal for a normal sorcery cast.
+//   2. "A card with madness that's discarded counts as having been discarded even though it's put
+//      into exile rather than a graveyard." -> EXERCISED: the discard happens as Mind Rot resolves
+//      and the card is observed in Exile, not the graveyard.
+//   3. "A spell cast for its madness cost is put onto the stack like any other spell. It can be
+//      countered, copied, and so on. As it resolves, it's put ... into its owner's graveyard if it's
+//      an instant or sorcery card." -> EXERCISED: the madness cast is a normal stack object and the
+//      sorcery ends in its owner's graveyard after resolving.
+//   4. "If you discard a card with madness while a spell or ability is resolving, it moves
+//      immediately to exile. Continue resolving that spell or ability ... Its madness triggered
+//      ability will be placed onto the stack once that spell or ability has completely resolved."
+//      -> EXERCISED: the scenario requires both players to pass (Mind Rot finishing) before the cast
+//      offer appears.
+//   5. "Cards are discarded in a Magic game only from a player's hand." -> N/A: the only discard in
+//      the scenario is from hand.
+//   6. "Madness works independently of why you're discarding the card." -> NOT EXERCISED: the
+//      scenario discards to a spell's instruction only, so cause-independence is not distinguished
+//      here. The shipped issue_197 tests cover the cost-payment cause.
+//   7. "To determine the total cost of a spell, start with the mana cost or alternative cost (such
+//      as a madness cost) you're paying ... The mana value of the spell is determined by only its
+//      mana cost, no matter what the total cost to cast that spell was." -> EXERCISED: the scenario
+//      pays exactly the printed madness cost {1}{R} (a 2-mana total against the printed 5) while the
+//      stack spell's mana value stays the printed 5.
+//   8. "If you discard a card with madness to pay the cost of a spell or activated ability, that
+//      card's madness triggered ability ... will resolve before the spell or ability the discard
+//      paid for." -> NOT EXERCISED: the discard here is to a resolving spell's effect, not a cost.
+//      The shipped issue_197 tests cover the cost case.
+//   9. "If you choose not to cast a card with madness when the madness triggered ability resolves,
+//      it's put into your graveyard. Madness doesn't give you another chance to cast it later."
+//      -> EXERCISED by the sibling card kitchen_imp.ron in this queue, whose scenario declines the
+//      offer; this card's scenario accepts it, which is the complementary branch.
+(
+  id: "alchemists_greeting",
+  name: "Alchemist's Greeting",
+  face_id: "alchemists_greeting",
+  mana_cost: "{4}{R}",
+  types: ["Sorcery"],
+  spell_effect: [DamageTarget(amount: 4, target: (kind: Creature))],
+  static_abilities: [(
+    ability_id: "madness",
+    presentation: OracleLines([2]),
+    definition: Madness(cost: "{1}{R}"),
+  )],
+)

@@ -1,0 +1,54 @@
+// Oracle eaa2ad31-065d-4aa3-a39c-5e491dd59022; source/rulings checked 2026-11-30 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.9a-b (flying: can be blocked only by flying or reach), 702.10a-b (haste: ignores summoning
+// sickness for {T} and attack) and 702.35a-d (madness).
+// Three independent typed entries: the printed flying and haste keywords on the face, and the
+// printed madness static. `Flying, Haste` is one of the best-established shapes in this registry
+// (Brimstone Dragon, Crazed Skirge, Rorix Bladewing, Skyknight Legionnaire and others), and
+// madness on a creature ships on Arrogant Wurm and Bloodmad Vampire.
+// The nine pinned 2022-12-08 madness rulings:
+//   1. "To determine the total cost of a spell, start with the mana cost or alternative cost (such
+//      as a madness cost) you're paying ... The mana value of the spell is determined by only its
+//      mana cost." -> NOT EXERCISED by this family: no scenario pays the {B} madness cost, so the
+//      total-cost-versus-mana-value distinction is never observed. The assertion lives on
+//      alchemists_greeting in this queue, whose scenario pays the madness cost and reads the printed
+//      mana value off the stack spell.
+//   2. "If you choose not to cast a card with madness when the madness triggered ability resolves,
+//      it's put into your graveyard." -> EXERCISED: the family scenario discards this card, then
+//      declines the offer, and requires the graveyard.
+//   3. "A spell cast for its madness cost is put onto the stack like any other spell. It can be
+//      countered, copied, and so on. As it resolves, it's put onto the battlefield if it's a
+//      permanent card." -> NOT EXERCISED: no scenario accepts the offer, so the permanent-resolution
+//      leg is not observed here. issue_197_discard.rs asserts the permanent leg on Arrogant Wurm.
+//   4. "If you discard a card with madness while a spell or ability is resolving, it moves
+//      immediately to exile." -> EXERCISED: the discard happens while Mind Rot resolves and the
+//      card is observed in Exile before the trigger is placed on the stack.
+//   5. "Cards are discarded in a Magic game only from a player's hand." -> N/A: the only discard in
+//      the scenario is from hand.
+//   6. "Madness works independently of why you're discarding the card." -> NOT EXERCISED: the
+//      scenario discards to a spell's instruction only, which is one cause, so cause-independence is
+//      not distinguished here. The shipped issue_197 tests cover the cost-payment cause.
+//   7. The total-cost / mana-value ruling is the same text as ruling 1 and is recorded there.
+//   8. "If you discard a card with madness to pay the cost of a spell or activated ability, that
+//      card's madness triggered ability ... will resolve before the spell or ability the discard
+//      paid for." -> NOT EXERCISED: the discard here is to a resolving spell's effect, not to a cost.
+//      The shipped issue_197 tests cover the cost case.
+//   9. "Casting a spell with madness ignores the timing rules based on the card's card type."
+//      -> NOT EXERCISED: no scenario accepts the offer, so no timing override is observed. The
+//      madness cast in alchemists_greeting.ron (a sorcery at instant speed during an opponent's turn)
+//      is the family that carries this leg.
+(
+  id: "kitchen_imp",
+  name: "Kitchen Imp",
+  face_id: "kitchen_imp",
+  mana_cost: "{3}{B}",
+  types: ["Creature", "Imp"],
+  power: 2,
+  toughness: 2,
+  keywords: [Flying, Haste],
+  static_abilities: [(
+    ability_id: "madness",
+    presentation: OracleLines([2]),
+    definition: Madness(cost: "{B}"),
+  )],
+)

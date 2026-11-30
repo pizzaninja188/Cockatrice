@@ -1,0 +1,46 @@
+// Oracle 2249001c-08d5-4c0a-86f8-d97519a39f37; source/rulings checked 2026-11-30 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.51a-c (convoke taps creatures to pay generic mana or one mana of a matching colour),
+// 601.2h (payment order) and 115.4 (a spell that says "any target" may target a creature,
+// player or battle).
+// Two independent typed entries: the printed convoke keyword and the shipped any-target damage
+// payload at the printed 4. Convoke ships in `keywords` on Overwhelm, Appeal to Eirdu, Gather
+// Courage and Arboretum Elemental, and the payment engine reads it from the face at casting.rs.
+// The six pinned 2024-01-12 convoke rulings:
+//   1. "If a creature you control has a mana ability with {T} in the cost, activating that ability
+//      while casting a spell with convoke will result in the creature being tapped before you pay
+//      the spell's costs. You won't be able to tap it again for convoke." -> NOT EXERCISED by this
+//      family. The behaviour is representable (`issue_494_damage_mana.rs` holds a cast open across a
+//      mana-ability activation), but this family's convoke scenario commits the payment without an
+//      intervening activation. The engine already enforces the rule: `payment/convoke.rs` requires
+//      an untapped creature at commit.
+//   2. "Because convoke isn't an alternative cost, it can be used in conjunction with alternative
+//      costs." -> N/A: this card prints no alternative cost.
+//   3. "You can tap any untapped creature you control to convoke a spell, even one you haven't
+//      controlled continuously since the beginning of your most recent turn." -> EXERCISED by the
+//      representable proxy: `q98_any_target_damage_stoke_the_flames_convokes_a_summoning_sick_creature`
+//      convokes a creature explicitly marked summoning sick, which is the strongest available
+//      observable that continuous control is not required. This registry has no control-since field,
+//      so the "haven't controlled continuously" wording itself is not directly assertable.
+//   4. "Tapping a multicolored creature using convoke will pay for {1} or one mana of your choice of
+//      any of that creature's colors." -> NOT EXERCISED by this family: the scenario's convoke
+//      creatures are monocoloured, so the colour choice is not observable here.
+//   5. "When calculating a spell's total cost ... Convoke applies after the total cost is
+//      calculated. Convoke doesn't change a spell's mana cost or its mana value." -> EXERCISED in
+//      part: the scenario asserts the stack spell's mana value stays the printed 4 after two
+//      creatures convoked it. The ordering half has nothing to observe on a card with no cost
+//      modifier, so only the mana-value half is claimed.
+//   6. "Tapping an untapped creature that's attacking or blocking to convoke a spell won't cause
+//      that creature to stop attacking or blocking." -> EXERCISED:
+//      `q98_any_target_damage_stoke_the_flames_convokes_a_blocker_in_combat` has the defender cast
+//      this instant in their declare-blockers step, convoke the blocking creature they control, and
+//      then asserts the block is still recorded.
+(
+  id: "stoke_the_flames",
+  name: "Stoke the Flames",
+  face_id: "stoke_the_flames",
+  mana_cost: "{2}{R}{R}",
+  types: ["Instant"],
+  keywords: [Convoke],
+  spell_effect: [DamageTarget(amount: 4, target: (kind: AnyTarget))],
+)

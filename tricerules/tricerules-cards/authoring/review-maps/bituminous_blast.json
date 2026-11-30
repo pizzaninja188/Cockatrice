@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "d291d8f7-bb67-470c-8794-cd553c91e5cc",
+  "spans": [
+    {
+      "face_id": "bituminous_blast",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_keywords/0"
+      ]
+    },
+    {
+      "face_id": "bituminous_blast",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellKeyword::Cascade",
+      "typed_path": "/faces/0/spell_keywords/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q98_batch_b::q98_creature_damage_canary_hardest_bituminous_blast_cascades_and_still_deals_four",
+      "covers": "canary: actual bituminous_blast triggers cascade on cast against its printed mana value 5 and still deals its printed 4 after the offer is declined"
+    },
+    {
+      "test": "scenario q98_batch_b::q98_creature_damage_each_member_deals_its_printed_amount",
+      "covers": "actual bituminous_blast marks exactly its printed 4 damage and places no counters"
+    },
+    {
+      "test": "mechanic_registry::q98_batch_b::q98_creature_damage_maps_definitions_and_their_one_payload",
+      "covers": "reviewed identity, the single creature-target damage payload and the cascade spell keyword of bituminous_blast"
+    },
+    {
+      "test": "mechanic_registry::q98_batch_b::q98_creature_damage_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for bituminous_blast"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

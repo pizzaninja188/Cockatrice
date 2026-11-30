@@ -1,0 +1,31 @@
+// Oracle e296581d-01ac-43bf-898c-2edb4c81bcbe; source/rulings checked 2026-11-30 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.80a (wither damage is dealt as -1/-1 counters rather than marked), 115.4 (a spell that
+// says "any target" may target a creature, player or battle) and 120.3a (damage to a player is
+// life loss).
+// Two independent typed entries: the printed Wither keyword and the shipped any-target damage
+// payload. The damage payload is Shock's and Lightning Blast's `DamageTarget(AnyTarget)` shape at
+// the printed 3.
+// Wither is a permanent keyword in this model (`Keyword::Wither`), and a *spell* reads it from the
+// resolving stack item's selected face: `tricerules-core/src/engine/resolution/mod.rs`
+// `resolving_source_has_keyword` falls through to `definition.face(top.face_index).keywords` when
+// `source_permanent_id` is None, and `damage.rs` sets `spec.event.source.wither` from that call
+// before `stage_wither_counter_batch` places the counters. So `keywords: [Wither]` on an instant is
+// the intended representation and produces -1/-1 counters on a creature target.
+// The one pinned 2008-08-01 ruling, which is the reason this card is the family canary:
+//   "This is the only instant or sorcery spell that has wither. It works like anything else with
+//   wither: If it deals damage to a creature, the damage results in -1/-1 counters; if it deals
+//   damage to a player or planeswalker, the damage behaves normally."
+//   -> EXERCISED: `q98_any_target_damage_canary_puncture_blast_wither_places_minus_counters`
+//   asserts the creature leg becomes three -1/-1 counters and no marked damage, and
+//   `q98_any_target_damage_each_member_deals_its_printed_amount_to_a_player` asserts the player leg
+//   loses exactly 3 life with no counter anywhere.
+(
+  id: "puncture_blast",
+  name: "Puncture Blast",
+  face_id: "puncture_blast",
+  mana_cost: "{2}{R}",
+  types: ["Instant"],
+  keywords: [Wither],
+  spell_effect: [DamageTarget(amount: 3, target: (kind: AnyTarget))],
+)
