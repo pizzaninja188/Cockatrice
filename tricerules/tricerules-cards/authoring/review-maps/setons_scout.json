@@ -1,0 +1,19 @@
+{
+  "format_version": 1,
+  "oracle_id": "7b2a32ca-ef5b-40a5-acf7-aefac1d09e5b",
+  "spans": [
+    {"face_id": "setons_scout", "start_line": 1, "end_line": 1, "typed_paths": ["/faces/0/keywords/0"]},
+    {"face_id": "setons_scout", "start_line": 2, "end_line": 2, "typed_paths": ["/faces/0/static_abilities/0"]}
+  ],
+  "primitive_references": [
+    {"symbol": "Keyword::Reach", "typed_path": "/faces/0/keywords/0"},
+    {"symbol": "StaticAbilityDef::ConditionalSelfModifier", "typed_path": "/faces/0/static_abilities/0"}
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {"test": "scenario q99_batch_a::q99_threshold_setons_scout_keeps_reach_and_applies_its_printed_bonus", "covers": "actual setons_scout is a 2/1 that becomes 4/3 at seven cards while keeping its printed reach"},
+    {"test": "mechanic_registry::q99_batch_a::q99_threshold_maps_definitions_and_their_shared_static", "covers": "reviewed identity, characteristics and typed definition of setons_scout"},
+    {"test": "mechanic_registry::q99_batch_a::q99_threshold_fingerprints_match_the_pinned_oracle_text", "covers": "pinned normalized Oracle text fingerprint for setons_scout"}
+  ],
+  "complete_definition_review_confirmed": true
+}

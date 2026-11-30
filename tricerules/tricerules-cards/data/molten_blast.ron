@@ -1,0 +1,55 @@
+// Oracle 5a680186-a84d-400f-9452-76f19bdfafa3; source/rulings checked 2026-11-30 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 700.2 (a modal spell's modes are chosen as it is cast and recorded), 601.2b/601.2c (mode and
+// target announcement), 115.4 (creature-or-planeswalker target), 120.1/120.3a (damage) and 701.8
+// (destroy).
+// Two independent typed entries, both shipped: the two-mode `modal_spell` shape Reckless Air Strike
+// uses (mode 1 a damage payload, mode 2 `Destroy` an artifact) and the creature-or-planeswalker
+// `any_of` damage target Impractical Joke and Obliterating Bolt use.
+// The family's stable shape is exactly this: `min_modes: 1, max_modes: 1` with mode 2 always
+// `Destroy(subject: artifact)`; only the mode-1 amount and its target filter are parameters.
+// The card has no pinned ruling; that absence was read from the pinned rulings file rather than
+// assumed. Its mode choice is exercised by this family's shared scenario.
+(
+  id: "molten_blast",
+  name: "Molten Blast",
+  face_id: "molten_blast",
+  mana_cost: "{2}{R}",
+  types: ["Instant"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 1,
+    modes: [
+      (
+        mode_id: "mode_01",
+        presentation: OracleLines([2]),
+        effects: [DamageTarget(
+          amount: 2,
+          target: (any_of: Some([
+            (kind: Creature),
+            (kind: AnyPermanent, permanent_types: [Planeswalker]),
+          ])),
+        )],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target creature or planeswalker",
+          effect_indices: [0],
+        )])),
+      ),
+      (
+        mode_id: "mode_02",
+        presentation: OracleLines([3]),
+        effects: [Destroy(
+          subject: Chosen((kind: AnyPermanent, permanent_types: [Artifact])),
+        )],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target artifact",
+          effect_indices: [0],
+        )])),
+      ),
+    ],
+  ),
+)

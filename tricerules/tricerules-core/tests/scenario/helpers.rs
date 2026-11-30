@@ -565,7 +565,7 @@ pub(crate) fn cast_spell_face(
 /// A bag of mana to drop straight into a player's pool for test setup. Mana production is now
 /// engine-owned (CR 605 mana abilities); there is no client command to mint mana, so tests fund
 /// the pool directly (mirroring `conformance.rs::grant_ample_mana`) rather than tapping lands.
-#[derive(Default)]
+#[derive(Clone, Copy, Default)]
 pub(crate) struct ManaGift {
     pub(crate) w: u32,
     pub(crate) u: u32,

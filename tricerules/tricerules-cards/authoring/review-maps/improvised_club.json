@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "20c705e3-4141-41f8-ad73-bf953f0e1ddd",
+  "spans": [
+    {
+      "face_id": "improvised_club",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/additional_costs/0"
+      ]
+    },
+    {
+      "face_id": "improvised_club",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AdditionalCost::SacrificePermanent",
+      "typed_path": "/faces/0/additional_costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q99_batch_b::q99_sacrifice_damage_improvised_club_accepts_either_an_artifact_or_a_creature",
+      "covers": "actual improvised_club accepts both the creature branch and the artifact branch of its printed disjunction, and deals its printed 4 each time"
+    },
+    {
+      "test": "scenario q99_batch_b::q99_sacrifice_damage_each_member_deals_its_printed_amount",
+      "covers": "actual improvised_club deals its printed 4 and reports mana value 2"
+    },
+    {
+      "test": "mechanic_registry::q99_batch_b::q99_sacrifice_damage_maps_definitions_and_their_shared_payload",
+      "covers": "reviewed identity, characteristics and typed definition of improvised_club"
+    },
+    {
+      "test": "mechanic_registry::q99_batch_b::q99_sacrifice_damage_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for improvised_club"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

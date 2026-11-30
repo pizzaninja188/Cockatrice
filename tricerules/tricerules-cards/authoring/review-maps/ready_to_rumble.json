@@ -1,0 +1,72 @@
+{
+  "format_version": 1,
+  "oracle_id": "04dd9395-847b-46f7-a669-9b0df89d01ff",
+  "spans": [
+    {
+      "face_id": "ready_to_rumble",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "ready_to_rumble",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "ready_to_rumble",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/modal_spell/modes/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/modal_spell/modes/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q99_batch_c::q99_modal_damage_canary_hardest_ready_to_rumble_sorcery_speed_and_printed_five",
+      "covers": "canary hardest: actual ready_to_rumble mode 1 deals its printed 5 at sorcery speed and mode 2 destroys an artifact on the same board"
+    },
+    {
+      "test": "scenario q99_batch_c::q99_modal_damage_ready_to_rumble_mode_one_admits_a_planeswalker",
+      "covers": "actual ready_to_rumble mode 1 union filter removes five loyalty counters from a planeswalker, per CR 120.3c"
+    },
+    {
+      "test": "scenario q99_batch_c::q99_modal_damage_each_member_mode_two_destroys_an_artifact",
+      "covers": "actual ready_to_rumble mode 2 is the shared artifact-destruction mode"
+    },
+    {
+      "test": "scenario q99_batch_c::q99_modal_damage_each_member_mode_one_deals_its_printed_amount",
+      "covers": "actual ready_to_rumble mode 1 deals its printed 5 to a creature"
+    },
+    {
+      "test": "mechanic_registry::q99_batch_c::q99_modal_damage_maps_definitions_and_their_two_modes",
+      "covers": "reviewed identity, characteristics and typed definition of ready_to_rumble"
+    },
+    {
+      "test": "mechanic_registry::q99_batch_c::q99_modal_damage_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for ready_to_rumble"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

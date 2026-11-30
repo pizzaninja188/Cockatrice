@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "oracle_id": "d4409b15-b9f8-4bdb-9857-5cd70a0d3193",
+  "spans": [
+    {"face_id": "nantuko_calmer", "start_line": 1, "end_line": 1, "typed_paths": ["/faces/0/activated_abilities/0"]},
+    {"face_id": "nantuko_calmer", "start_line": 2, "end_line": 2, "typed_paths": ["/faces/0/static_abilities/0"]}
+  ],
+  "primitive_references": [
+    {"symbol": "SpellEffectKind::Destroy", "typed_path": "/faces/0/activated_abilities/0"},
+    {"symbol": "StaticAbilityDef::ConditionalSelfModifier", "typed_path": "/faces/0/static_abilities/0"}
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {"test": "scenario q99_batch_a::q99_threshold_nantuko_calmer_sacrifices_then_destroys_an_enchantment", "covers": "actual nantuko_calmer sacrifices itself as a cost, destroys only the targeted enchantment, and is 3/4 at seven cards"},
+    {"test": "scenario q99_batch_a::q99_threshold_nantuko_calmer_cannot_target_a_nonenchantment", "covers": "actual nantuko_calmer rejects a non-enchantment target and leaves the source untapped"},
+    {"test": "mechanic_registry::q99_batch_a::q99_threshold_maps_definitions_and_their_shared_static", "covers": "reviewed identity, characteristics and typed definition of nantuko_calmer"},
+    {"test": "mechanic_registry::q99_batch_a::q99_threshold_fingerprints_match_the_pinned_oracle_text", "covers": "pinned normalized Oracle text fingerprint for nantuko_calmer"}
+  ],
+  "complete_definition_review_confirmed": true
+}

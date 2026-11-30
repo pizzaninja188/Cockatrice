@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "b89dd47e-0f65-41f0-ad23-cefc61e68978",
+  "spans": [
+    {
+      "face_id": "collateral_damage",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/additional_costs/0"
+      ]
+    },
+    {
+      "face_id": "collateral_damage",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AdditionalCost::SacrificePermanent",
+      "typed_path": "/faces/0/additional_costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q99_batch_b::q99_sacrifice_damage_canary_collateral_damage_sacrifices_then_damages",
+      "covers": "canary: actual collateral_damage sacrifices the creature as a cast cost, then deals its printed 3 to a player"
+    },
+    {
+      "test": "scenario q99_batch_b::q99_sacrifice_damage_each_member_deals_its_printed_amount",
+      "covers": "actual collateral_damage deals its printed 3 to a player and reports mana value 1"
+    },
+    {
+      "test": "scenario q99_batch_b::q99_sacrifice_damage_damages_a_creature_target_too",
+      "covers": "actual collateral_damage also accepts a creature target, which is the any-target leg"
+    },
+    {
+      "test": "scenario q99_batch_b::q99_sacrifice_damage_cards_require_exactly_one_sacrifice",
+      "covers": "actual collateral_damage rejects a cast with no sacrifice and rejects a second selection"
+    },
+    {
+      "test": "scenario q99_batch_b::q99_sacrifice_damage_stale_target_costs_stay_paid_and_no_damage_is_dealt",
+      "covers": "actual collateral_damage keeps its paid sacrifice when the only target is gone at resolution"
+    },
+    {
+      "test": "mechanic_registry::q99_batch_b::q99_sacrifice_damage_maps_definitions_and_their_shared_payload",
+      "covers": "reviewed identity, characteristics and typed definition of collateral_damage"
+    },
+    {
+      "test": "mechanic_registry::q99_batch_b::q99_sacrifice_damage_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for collateral_damage"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

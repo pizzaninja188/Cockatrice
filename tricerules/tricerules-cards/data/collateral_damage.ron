@@ -1,0 +1,37 @@
+// Oracle b89dd47e-0f65-41f0-ad23-cefc61e68978; source/rulings checked 2026-11-30 against the
+// pinned Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 118.8 and 601.2f-h (sacrificing a creature is an additional cost, paid as part of casting,
+// before the spell is on the stack), 701.21 (sacrifice), 115.4 ("any target" may be a creature, player or battle), 120.1/120.3a
+// (damage) and 608.2b (a stale sole target fizzles, so no damage is dealt).
+// Two independent typed entries: the shipped mandatory `additional_costs: [SacrificePermanent]`
+// (Village Rites, Altar's Reap, Bone Splinters, Skulltap) and the shipped any-target damage payload
+// (Shock, Agonizing Syphon, Puncture Blast) at the printed 3.
+// The sacrifice is `additional_costs` rather than a `cast_cost_groups` option because it is not
+// optional: `cast_cost_groups` records an announced cost choice (CR 601.2b), while `additional_costs`
+// needs no announcement. Some shipped cards do author the identical "artifact or creature" wording
+// through a mandatory single-option `cast_cost_groups` entry (Fanatical Offering, Costly Plunder), so
+// the distinction is whether the cost needs an announced receipt, not whether it is optional.
+// Three pinned 2014-11-24 rulings:
+//   "Players can respond to Collateral Damage only after it's been cast and all its costs have been
+//    paid. No one can try to destroy the creature you sacrificed to stop you from casting this spell."
+//   -> EXERCISED: `q99_sacrifice_damage_canary_collateral_damage_sacrifices_then_damages` asserts the
+//      creature is already in the graveyard when the damage resolves, and that destroying it first
+//      would have made the cast illegal.
+//   "If you sacrifice an attacking or blocking creature during the declare blockers step, it won't
+//    deal combat damage..."
+//   -> NOT EXERCISED: combat-damage timing is the engine's ordinary sacrifice path, not this card's.
+//   "You must sacrifice exactly one creature to cast this spell; you can't cast it without
+//    sacrificing a creature, and you can't sacrifice additional creatures."
+//   -> EXERCISED: `q99_sacrifice_damage_cards_require_exactly_one_sacrifice` rejects a cast with no
+//      sacrifice and rejects a second one.
+(
+  id: "collateral_damage",
+  name: "Collateral Damage",
+  face_id: "collateral_damage",
+  mana_cost: "{R}",
+  types: ["Instant"],
+  additional_costs: [
+    SacrificePermanent(filter: (kind: Creature, controller: You)),
+  ],
+  spell_effect: [DamageTarget(amount: 3, target: (kind: AnyTarget))],
+)

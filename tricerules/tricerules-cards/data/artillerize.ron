@@ -1,0 +1,24 @@
+// Oracle d14a8d90-13c0-4eb0-ab7b-86edb2c7fb96; source/rulings checked 2026-11-30 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 118.8 and 601.2f-h (additional sacrifice cost paid as part of casting), 701.21 (sacrifice), 115.4
+// ("any target") and 120.1/120.3a (damage).
+// Two independent typed entries: the shipped mandatory `additional_costs: [SacrificePermanent]` with
+// the artifact-or-creature `any_of` filter, and the shipped any-target damage payload at the printed
+// 5. This is the family's hardest member: the highest cost and the disjunctive cost filter.
+// One pinned 2011-06-01 ruling:
+//   "The artifact or creature is sacrificed as costs are paid. Players can't respond to the paying of
+//    costs by trying to destroy that artifact or creature."
+//   -> EXERCISED: `q99_sacrifice_damage_canary_hardest_artillerize_disjunction_and_printed_five`
+//      asserts both filter branches are accepted and the sacrificed permanent is gone before damage.
+(
+  id: "artillerize",
+  name: "Artillerize",
+  face_id: "artillerize",
+  mana_cost: "{3}{R}",
+  types: ["Instant"],
+  additional_costs: [SacrificePermanent(filter: (any_of: Some([
+    (kind: Creature, controller: You),
+    (kind: AnyPermanent, controller: You, permanent_types: [Artifact]),
+  ])))],
+  spell_effect: [DamageTarget(amount: 5, target: (kind: AnyTarget))],
+)

@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "oracle_id": "1059f089-2693-4c89-92c5-39fe49beebb3",
+  "spans": [
+    {"face_id": "nimble_mongoose", "start_line": 1, "end_line": 1, "typed_paths": ["/faces/0/keywords/0"]},
+    {"face_id": "nimble_mongoose", "start_line": 2, "end_line": 2, "typed_paths": ["/faces/0/static_abilities/0"]}
+  ],
+  "primitive_references": [
+    {"symbol": "Keyword::Shroud", "typed_path": "/faces/0/keywords/0"},
+    {"symbol": "StaticAbilityDef::ConditionalSelfModifier", "typed_path": "/faces/0/static_abilities/0"}
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {"test": "scenario q99_batch_a::q99_threshold_canary_nimble_mongoose_turns_on_at_seven_cards", "covers": "canary: actual nimble_mongoose is 1/1 below seven cards, 3/3 at seven, and 1/1 again when a card leaves"},
+    {"test": "scenario q99_batch_a::q99_threshold_nimble_mongoose_shroud_blocks_an_opponents_targeted_removal", "covers": "actual nimble_mongoose is an illegal Shock target because of its printed shroud"},
+    {"test": "mechanic_registry::q99_batch_a::q99_threshold_maps_definitions_and_their_shared_static", "covers": "reviewed identity, characteristics and typed definition of nimble_mongoose"},
+    {"test": "mechanic_registry::q99_batch_a::q99_threshold_fingerprints_match_the_pinned_oracle_text", "covers": "pinned normalized Oracle text fingerprint for nimble_mongoose"}
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "75effdde-0427-4e5a-bd6d-c3118f301520",
+  "spans": [
+    {
+      "face_id": "tangletrap",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "tangletrap",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "tangletrap",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/modal_spell/modes/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/modal_spell/modes/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q99_batch_c::q99_modal_damage_tangletrap_mode_one_rejects_a_nonflyer",
+      "covers": "actual tangletrap mode 1 requires a creature with flying and rejects a ground creature"
+    },
+    {
+      "test": "scenario q99_batch_c::q99_modal_damage_each_member_mode_one_deals_its_printed_amount",
+      "covers": "actual tangletrap mode 1 deals its printed 5 to a flyer"
+    },
+    {
+      "test": "scenario q99_batch_c::q99_modal_damage_each_member_mode_two_destroys_an_artifact",
+      "covers": "actual tangletrap mode 2 is the shared artifact-destruction mode"
+    },
+    {
+      "test": "mechanic_registry::q99_batch_c::q99_modal_damage_maps_definitions_and_their_two_modes",
+      "covers": "reviewed identity, characteristics and typed definition of tangletrap"
+    },
+    {
+      "test": "mechanic_registry::q99_batch_c::q99_modal_damage_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for tangletrap"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

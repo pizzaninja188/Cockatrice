@@ -1,0 +1,30 @@
+// Oracle d3c623f3-c7c9-47c0-8096-6dee3267baff; source/rulings checked 2026-11-30 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 118.8 and 601.2f-h (additional sacrifice cost paid as part of casting), 701.21 (sacrifice), 115.4
+// ("any target"), 120.1/120.3a (damage), 608.2b (stale sole target fizzles) and 205.2b (an object
+// with several card types satisfies any effect that applies to any of them, so an artifact filter
+// also admits an artifact creature).
+// Two independent typed entries: the shipped mandatory `additional_costs: [SacrificePermanent]`
+// restricted to an artifact, and the shipped any-target damage payload at the printed 5.
+// The artifact filter is Trash for Treasure's exact `(kind: AnyPermanent, controller: You,
+// permanent_types: [Artifact])` filter, and `registry.rs::all_terminal_filters_match` accepts it
+// because `AnyPermanent` is one of the two admitted kinds for a selected-permanent additional cost.
+// Two pinned 2014-07-18 rulings:
+//   "Players can only respond once this spell has been cast and all its costs have been paid. No one
+//    can try to destroy the artifact you sacrificed to prevent you from casting this spell."
+//   -> EXERCISED: `q99_sacrifice_damage_shrapnel_blast_sacrifices_an_artifact_not_a_creature`
+//      asserts the artifact leaves before the damage resolves.
+//   "You must sacrifice exactly one artifact to cast this spell; you can't cast it without
+//    sacrificing an artifact, and you can't sacrifice additional artifacts."
+//   -> EXERCISED: the same scenario rejects a creature-only board.
+(
+  id: "shrapnel_blast",
+  name: "Shrapnel Blast",
+  face_id: "shrapnel_blast",
+  mana_cost: "{1}{R}",
+  types: ["Instant"],
+  additional_costs: [SacrificePermanent(
+    filter: (kind: AnyPermanent, controller: You, permanent_types: [Artifact]),
+  )],
+  spell_effect: [DamageTarget(amount: 5, target: (kind: AnyTarget))],
+)

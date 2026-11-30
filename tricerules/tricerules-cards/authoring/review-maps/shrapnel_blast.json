@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "d3c623f3-c7c9-47c0-8096-6dee3267baff",
+  "spans": [
+    {
+      "face_id": "shrapnel_blast",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/additional_costs/0"
+      ]
+    },
+    {
+      "face_id": "shrapnel_blast",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AdditionalCost::SacrificePermanent",
+      "typed_path": "/faces/0/additional_costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q99_batch_b::q99_sacrifice_damage_shrapnel_blast_sacrifices_an_artifact_not_a_creature",
+      "covers": "actual shrapnel_blast rejects a creature as the sacrifice and then deals its printed 5 after sacrificing an artifact"
+    },
+    {
+      "test": "scenario q99_batch_b::q99_sacrifice_damage_each_member_deals_its_printed_amount",
+      "covers": "actual shrapnel_blast deals its printed 5 and reports mana value 2"
+    },
+    {
+      "test": "mechanic_registry::q99_batch_b::q99_sacrifice_damage_maps_definitions_and_their_shared_payload",
+      "covers": "reviewed identity, characteristics and typed definition of shrapnel_blast"
+    },
+    {
+      "test": "mechanic_registry::q99_batch_b::q99_sacrifice_damage_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for shrapnel_blast"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

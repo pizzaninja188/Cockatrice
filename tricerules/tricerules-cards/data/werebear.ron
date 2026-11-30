@@ -1,0 +1,44 @@
+// Oracle 96cf3320-c730-4618-8768-28a179f4d9c0; source/rulings checked 2026-11-30 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 207.2c (Threshold is an ability word with no rules meaning), 611.3a/613.4c (the bonus is a live
+// layer-7 self-modifier), 605.1a/605.3a-b (a targetless activated mana ability resolves
+// immediately), 118.3 (tap as a cost) and 302.6 (a summoning-sick creature cannot use a {T} cost).
+// Two independent typed entries: the shipped `{T}: Add {G}` mana ability (Llanowar Visionary,
+// Fanatic of Rhonas, Fyndhorn Elder) and the shipped threshold
+// `ConditionalSelfModifier(GraveyardAggregate(min 7))` at the printed +3/+3.
+// Pinned 2022-12-08 ruling: "Because damage remains marked on a creature until the damage is removed
+// as the turn ends, nonlethal damage dealt to Werebear may become lethal if the number of cards in
+// your graveyard falls below seven."
+//   -> NOT EXERCISED: the ruling is about marked damage persisting until cleanup (CR 120.3e marks
+//      it, 514.2 removes it, 704.5g is the lethal-damage state-based action), and this family has no
+//      scenario that marks damage and then drops the graveyard below seven. The threshold on/off
+//      transition itself IS asserted by eight scenario tests (three in the q41 cohort, five here),
+//      but damage persistence is a separate engine behaviour this card does not introduce.
+(
+  id: "werebear",
+  name: "Werebear",
+  face_id: "werebear",
+  mana_cost: "{1}{G}",
+  types: ["Creature", "Human", "Bear", "Druid"],
+  power: 1,
+  toughness: 1,
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([1]),
+      costs: [Tap],
+      effect: [ProduceMana(options: [(g: 1)])],
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: ConditionalSelfModifier(
+        condition: GraveyardAggregate(owners: Controller, aggregate: CardCount, min: Some(7)),
+        delta_power: 3,
+        delta_toughness: 3,
+      ),
+    ),
+  ],
+)

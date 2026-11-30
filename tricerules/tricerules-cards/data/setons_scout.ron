@@ -1,0 +1,31 @@
+// Oracle 7b2a32ca-ef5b-40a5-acf7-aefac1d09e5b; source/rulings checked 2026-11-30 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 207.2c (Threshold is an ability word with no rules meaning), 611.3a/613.4c (the bonus is a live
+// layer-7 self-modifier) and 702.17 (reach lets the creature block a creature with flying).
+// Two independent typed entries: the printed Reach keyword and the shipped threshold
+// `ConditionalSelfModifier(GraveyardAggregate(min 7))` at the printed +2/+2.
+// Reach is a `Keyword`; threshold is the static shape Anurid Barkripper, Krosan Beast, Springing
+// Tiger and Metamorphic Wurm use. Copy of Giant Spider's reach and Anurid Barkripper's threshold.
+// The card has no pinned ruling; that absence was read from the pinned rulings file rather than
+// assumed.
+(
+  id: "setons_scout",
+  name: "Seton's Scout",
+  face_id: "setons_scout",
+  mana_cost: "{1}{G}",
+  types: ["Creature", "Centaur", "Druid", "Scout", "Archer"],
+  power: 2,
+  toughness: 1,
+  keywords: [Reach],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: ConditionalSelfModifier(
+        condition: GraveyardAggregate(owners: Controller, aggregate: CardCount, min: Some(7)),
+        delta_power: 2,
+        delta_toughness: 2,
+      ),
+    ),
+  ],
+)

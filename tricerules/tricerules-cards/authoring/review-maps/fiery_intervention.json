@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "a8cd3a52-1056-4664-ae55-eb0ba3a43a15",
+  "spans": [
+    {
+      "face_id": "fiery_intervention",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "fiery_intervention",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "fiery_intervention",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/modal_spell/modes/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/modal_spell/modes/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q99_batch_c::q99_modal_damage_fiery_intervention_mode_one_rejects_a_planeswalker",
+      "covers": "actual fiery_intervention mode 1 is creature-only, so a planeswalker is an illegal target while Ready to Rumble's same mode accepts one"
+    },
+    {
+      "test": "scenario q99_batch_c::q99_modal_damage_each_member_mode_one_deals_its_printed_amount",
+      "covers": "actual fiery_intervention mode 1 deals its printed 5 to a creature"
+    },
+    {
+      "test": "scenario q99_batch_c::q99_modal_damage_each_member_mode_two_destroys_an_artifact",
+      "covers": "actual fiery_intervention mode 2 is the shared artifact-destruction mode"
+    },
+    {
+      "test": "mechanic_registry::q99_batch_c::q99_modal_damage_maps_definitions_and_their_two_modes",
+      "covers": "reviewed identity, characteristics and typed definition of fiery_intervention"
+    },
+    {
+      "test": "mechanic_registry::q99_batch_c::q99_modal_damage_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for fiery_intervention"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
