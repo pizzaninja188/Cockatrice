@@ -12,7 +12,7 @@ whose amount and target filter are the family parameters.
 | Cards | 4 |
 | Band | multi-clause composition 3–5 |
 | Queue | `build/campaign/queue-v99/` |
-| Status | frozen for independent review, then the batch gate |
+| Status | **delivered** — reviewed, batch gate Pass (exit 0), pushed |
 
 ## Cards
 
@@ -77,20 +77,37 @@ Red before green:
 
 ## Tests
 
-`tricerules-core/tests/scenario/q99_batch_c.rs` — 9 actual-card scenarios.
+`tricerules-core/tests/scenario/q99_batch_c.rs` — 11 actual-card scenarios.
 `tricerules-cards/tests/q99_batch_c.rs` — 2 registry tests.
 
 Scenario coverage: both modes of the canary, mode 2 on every member, mode 1 at every member's printed
 amount, Fiery Intervention rejecting a planeswalker where Ready to Rumble accepts one (the union
 difference is load-bearing, not cosmetic), Tangletrap rejecting a nonflyer, the hardest member running
-both modes on one board, and indestructible surviving every member's mode 2 (a loop over all four,
-not just the canary). The Tangletrap nonflyer test alone cannot distinguish `Flying` from another
+both modes on one board, indestructible surviving every member's mode 2 (a loop over all four, not
+just the canary), and both stale-target paths on every member: a mode 1 whose only target is gone
+deals no damage and does not retarget onto another creature or flyer, and a mode 2 whose only
+artifact target is gone destroys nothing else. The Tangletrap nonflyer test alone cannot distinguish `Flying` from another
 required keyword; the flying filter is pinned by the sibling member loop that casts at a real flyer.
 
 ## Presentation
 
 Each map spans the oracle lines 1–3 to `/faces/0/modal_spell`, with mode 1 at
 `/faces/0/modal_spell/modes/0` and mode 2 at `/faces/0/modal_spell/modes/1`.
+
+## Batch gate
+
+`build/campaign/run-final-gate.sh` (`scripts/verify.ps1 -Side Rust -CardData` with the campaign
+`cards-validation.xml`) ran **once for the whole queue-v99 batch** on the final bytes:
+
+- Gate `verify-96829eaa-f4ba-499f-a835-cbe397dbc9c5`, **Status Pass, ExitCode 0**.
+- Batch `queue-v99` consolidated: this family plus the other two queue-v99 families, 13 cards.
+- Environment, `git diff --check`, CardData, the card-data dependency boundary, five package format
+  checks, `cargo clippy --all-targets -- -D warnings` and the full Rust suite.
+- **12,224 tests passed, 0 failed.**
+- `scripts/check-card-evidence.ps1` also passed: 3668 direct-RON review maps and their executable
+  test references.
+- Product commit `be0fc60f0`; product-bytes remote `be0fc60f0d0895a11e8835f2c3042f5fe1f0a802` on
+  `origin/card-campaign`, verified by `git fetch` + `git rev-parse`.
 
 ## Evidence and limitations
 

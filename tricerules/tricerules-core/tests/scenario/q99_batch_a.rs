@@ -254,3 +254,57 @@ fn q99_threshold_nantuko_calmer_cannot_target_a_nonenchantment() {
         "a rejected activation leaves the source untapped and unsacrificed"
     );
 }
+
+#[test]
+fn q99_threshold_nantuko_calmer_cost_stays_paid_when_the_target_leaves() {
+    // CR 602.2b/608.2b: the sacrifice is a cost, paid at activation, so it is not refunded when the
+    // only target becomes illegal before the ability resolves.
+    let mut e = engine(99_010_008, "nantuko_calmer");
+    let calmer = move_ready_to_battlefield(&mut e, 0, "nantuko_calmer");
+    let enchantment = inject_permanent_on_battlefield(&mut e, 1, "abundance");
+    // A second permanent that the destroy must NOT touch, so the "no spillover" claim has a witness.
+    let bystander = inject_permanent_on_battlefield(&mut e, 1, "abundance");
+    give_mana(
+        &mut e,
+        0,
+        ManaGift {
+            g: 1,
+            ..Default::default()
+        },
+    );
+    apply_ability(&mut e, 0, calmer, 0, target_object(enchantment))
+        .expect("activate the sacrifice ability");
+    // The cost is already paid while the ability is on the stack.
+    assert!(
+        e.state.players[0].graveyard.contains(&calmer),
+        "the sacrifice is paid at activation, before resolution"
+    );
+    // The target leaves before the ability resolves.
+    move_permanent_to_graveyard(&mut e, 1, enchantment);
+    pass_both_players(&mut e);
+    assert!(
+        e.state.players[0].graveyard.contains(&calmer),
+        "the cost is not refunded when the target is gone"
+    );
+    assert_eq!(
+        e.state.objects.get(&enchantment).expect("object").zone,
+        Zone::Graveyard,
+        "the target stayed where it moved and took no second move"
+    );
+    // CR 608.2b makes the whole ability do nothing, not just skip the destroy. The bystander is
+    // the witness that no partial resolution ran: a mutant that still executed the destroy after
+    // losing its target would remove this second enchantment.
+    assert!(
+        e.state.players[1].battlefield.contains(&bystander),
+        "the fizzled ability does not partially resolve onto a second enchantment"
+    );
+    assert_eq!(
+        e.state.objects.get(&bystander).expect("bystander").zone,
+        Zone::Battlefield,
+        "the bystander never left the battlefield"
+    );
+    assert!(
+        e.state.stack.is_empty(),
+        "the fizzled ability left the stack"
+    );
+}

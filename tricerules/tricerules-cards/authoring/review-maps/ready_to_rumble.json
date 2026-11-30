@@ -60,6 +60,14 @@
       "covers": "actual ready_to_rumble mode 1 deals its printed 5 to a creature"
     },
     {
+      "test": "scenario q99_batch_c::q99_modal_damage_cards_fizzle_a_stale_target_without_damaging_anything_else",
+      "covers": "actual ready_to_rumble's mode 1 deals no damage and does not retarget onto another creature or flyer when its only target is gone at resolution"
+    },
+    {
+      "test": "scenario q99_batch_c::q99_modal_damage_mode_two_fizzles_when_the_artifact_is_gone",
+      "covers": "actual ready_to_rumble's mode 2 destroys nothing else when its only artifact target is gone at resolution"
+    },
+    {
       "test": "mechanic_registry::q99_batch_c::q99_modal_damage_maps_definitions_and_their_two_modes",
       "covers": "reviewed identity, characteristics and typed definition of ready_to_rumble"
     },

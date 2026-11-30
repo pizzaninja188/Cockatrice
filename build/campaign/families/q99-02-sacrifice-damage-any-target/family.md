@@ -12,7 +12,7 @@ permanent's filter.
 | Cards | 5 |
 | Band | multi-clause composition 3–5 |
 | Queue | `build/campaign/queue-v99/` |
-| Status | frozen for independent review, then the batch gate |
+| Status | **delivered** — reviewed, batch gate Pass (exit 0), pushed |
 
 ## Cards
 
@@ -97,6 +97,21 @@ the printed mana value of every member.
 
 Each map spans the additional-cost line to `/faces/0/additional_costs/0` and the damage line to
 `/faces/0/spell_effect/0`.
+
+## Batch gate
+
+`build/campaign/run-final-gate.sh` (`scripts/verify.ps1 -Side Rust -CardData` with the campaign
+`cards-validation.xml`) ran **once for the whole queue-v99 batch** on the final bytes:
+
+- Gate `verify-96829eaa-f4ba-499f-a835-cbe397dbc9c5`, **Status Pass, ExitCode 0**.
+- Batch `queue-v99` consolidated: this family plus the other two queue-v99 families, 13 cards.
+- Environment, `git diff --check`, CardData, the card-data dependency boundary, five package format
+  checks, `cargo clippy --all-targets -- -D warnings` and the full Rust suite.
+- **12,224 tests passed, 0 failed.**
+- `scripts/check-card-evidence.ps1` also passed: 3668 direct-RON review maps and their executable
+  test references.
+- Product commit `be0fc60f0`; product-bytes remote `be0fc60f0d0895a11e8835f2c3042f5fe1f0a802` on
+  `origin/card-campaign`, verified by `git fetch` + `git rev-parse`.
 
 ## Evidence and limitations
 

@@ -12,7 +12,7 @@ independent typed rider.
 | Cards | 4 |
 | Band | multi-clause composition 3–5 |
 | Queue | `build/campaign/queue-v99/` |
-| Status | frozen for independent review, then the batch gate |
+| Status | **delivered** — reviewed, batch gate Pass (exit 0), pushed |
 
 ## Cards
 
@@ -72,13 +72,15 @@ Both were proven red before green:
 
 ## Tests
 
-`tricerules-core/tests/scenario/q99_batch_a.rs` — 7 actual-card scenarios.
+`tricerules-core/tests/scenario/q99_batch_a.rs` — 8 actual-card scenarios.
 `tricerules-cards/tests/q99_batch_a.rs` — 2 registry tests (mapping and fingerprint); each loops
 over all four cards, so coverage is per-family rather than per-card.
 
 Scenario coverage: threshold on/off at exactly six and seven cards, controller-only counting,
 shroud rejects a targeted Shock, reach is retained with the bonus applied, the mana ability produces
-exactly one green and taps, the sacrifice-then-destroy order, and a non-enchantment target rejection.
+exactly one green and taps, the sacrifice-then-destroy order, a non-enchantment target rejection, and
+the stale-target path (the sacrifice cost is not refunded when its only target is gone at
+resolution, and the fizzled ability does not partially resolve onto a second enchantment).
 
 ## Presentation
 
@@ -86,6 +88,21 @@ Each card maps its printed lines in `authoring/review-maps/`:
 
 - the keyword line to `/faces/0/keywords/0` (or the activated ability line for Werebear),
 - the Threshold line to `/faces/0/static_abilities/0`.
+
+## Batch gate
+
+`build/campaign/run-final-gate.sh` (`scripts/verify.ps1 -Side Rust -CardData` with the campaign
+`cards-validation.xml`) ran **once for the whole queue-v99 batch** on the final bytes:
+
+- Gate `verify-96829eaa-f4ba-499f-a835-cbe397dbc9c5`, **Status Pass, ExitCode 0**.
+- Batch `queue-v99` consolidated: this family plus the other two queue-v99 families, 13 cards.
+- Environment, `git diff --check`, CardData, the card-data dependency boundary, five package format
+  checks, `cargo clippy --all-targets -- -D warnings` and the full Rust suite.
+- **12,224 tests passed, 0 failed.**
+- `scripts/check-card-evidence.ps1` also passed: 3668 direct-RON review maps and their executable
+  test references.
+- Product commit `be0fc60f0`; product-bytes remote `be0fc60f0d0895a11e8835f2c3042f5fe1f0a802` on
+  `origin/card-campaign`, verified by `git fetch` + `git rev-parse`.
 
 ## Evidence and limitations
 

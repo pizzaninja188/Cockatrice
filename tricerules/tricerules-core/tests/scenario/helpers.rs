@@ -776,6 +776,17 @@ pub(crate) fn hand_index_for_card(e: &GameEngine, player: usize, card_id: &str) 
         .unwrap_or_else(|| panic!("missing card {card_id} in hand"))
 }
 
+/// Remove a battlefield permanent the way the engine does, bumping its incarnation so a stale
+/// object reference is genuinely detectable rather than silently still-alive.
+pub(crate) fn move_permanent_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
+    e.state.players[player]
+        .battlefield
+        .retain(|candidate| *candidate != object);
+    e.state.players[player].graveyard.push(object);
+    e.state.objects.get_mut(&object).expect("object").zone = tricerules_core::Zone::Graveyard;
+    *e.state.zone_change_generation.entry(object).or_default() += 1;
+}
+
 pub(crate) fn count_card_id_in_graveyard(e: &GameEngine, player: usize, card_id: &str) -> usize {
     e.state.players[player]
         .graveyard
