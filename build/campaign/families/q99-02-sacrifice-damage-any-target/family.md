@@ -110,7 +110,7 @@ Each map spans the additional-cost line to `/faces/0/additional_costs/0` and the
 - **12,224 tests passed, 0 failed.**
 - `scripts/check-card-evidence.ps1` also passed: 3668 direct-RON review maps and their executable
   test references.
-- Product commit `be0fc60f0`; product-bytes remote `be0fc60f0d0895a11e8835f2c3042f5fe1f0a802` on
+- Product commit `257b5754d`; product-bytes remote `257b5754d5e69f50a6b36ecb4f6e08f6fc465a51` on
   `origin/card-campaign`, verified by `git fetch` + `git rev-parse`.
 
 ## Evidence and limitations
