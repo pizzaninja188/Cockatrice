@@ -60,9 +60,17 @@ Four full gates were run, each on the bytes that existed at the time:
 The r4 freeze was found to disagree with disk on four record entries because a gate identifier was
 updated after freezing. The remedy was a re-freeze from disk plus a re-gate, not a revert.
 
-**Final proof that the gate covers the delivered bytes:** the r5→r6 manifest diff shows **zero
-product-byte changes** — only `family.md`, `status.tsv` and the review record moved. The gate ran on
-the product bytes that are committed, and it exercised all three new tests by name.
+**Final proof that the gate covers the delivered bytes.** The r5→r6 manifest diff showed **zero
+product-byte changes** — only `family.md`, `status.tsv` and the review record moved — and the gate
+exercised all three new tests by name.
+
+The r6 check also exposed a structural flaw in the freeze itself: a record cannot cite the commit SHA
+that contains it without changing after that commit, so a whole-manifest hash will always disagree
+once the SHA is written down. `freeze.py` now records a separate **product digest** over the 36 files
+the gate and reviewers judge, plus the 38 record files outside it. Manifest `r7`:
+`4d63ac0c175cff09ce9334bf5bae93b86d5b0b6acdb419142229bcdaea208dc5`, product digest
+`b9967e0cef9de506e73e39c5a8463ee54e9771a8b5a08e370ffdf2889a1b5e62`, verified 36/36 with zero
+mismatches. That is the invariant a future run should check first.
 
 ## Delivery
 
