@@ -57,11 +57,13 @@ Every later fix in this run was confirmed by grepping the file for the new text.
 
 ## Delivery
 
-Product commit `be0fc60f0`; remote `be0fc60f0d0895a11e8835f2c3042f5fe1f0a802` on
-`origin/card-campaign`, verified by `git fetch` + `git rev-parse`. Two evidence-only commits follow:
-one records `status.tsv` and this handoff, and later commits touch this handoff alone. The
-authoritative check is that `git rev-parse HEAD` equals `git rev-parse origin/card-campaign` after a
-fetch. Staged paths were the 13 card RONs, 13 review maps, six test files, the two test-registration
+Product commit `be0fc60f0`; the product-bytes remote was
+`be0fc60f0d0895a11e8835f2c3042f5fe1f0a802` on `origin/card-campaign`, verified by `git fetch` +
+`git rev-parse`. One evidence-only commit follows it (`bccc11394`, recording `status.tsv` and this
+handoff); later commits touch this handoff alone. The authoritative check is that
+`git rev-parse HEAD` equals `git rev-parse origin/card-campaign` after a fetch — at the end of run 99
+both were `bccc113941b4a2e998f7855a93ff17d255988756`. A later commit to this file moves that SHA,
+which is expected. Staged paths were the 13 card RONs, 13 review maps, six test files, the two test-registration
 modules, the one test-helper `Copy` derive, `CARDS.md`, `oracle_fingerprints.tsv` and the three
 `build/campaign/families/q99-*/family.md` records (force-added, matching precedent since `build*` is
 ignored); the queue directory stays ignored.
