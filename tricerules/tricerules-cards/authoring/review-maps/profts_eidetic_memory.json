@@ -46,7 +46,7 @@
       "typed_path": "/faces/0/triggered_abilities/1/trigger"
     },
     {
-      "symbol": "GameCondition::CardsDrawnThisTurn",
+      "symbol": "GameCondition::Quantity",
       "typed_path": "/faces/0/triggered_abilities/1/intervening_if"
     },
     {

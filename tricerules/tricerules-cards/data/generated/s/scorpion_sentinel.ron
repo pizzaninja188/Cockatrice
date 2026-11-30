@@ -12,11 +12,7 @@
       ability_id: "static_01",
       presentation: OracleLines([1]),
       definition: ConditionalSelfModifier(
-        condition: BattlefieldAggregate(
-          filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Land])),
-          aggregate: Count,
-          min: Some(7),
-        ),
+        condition: Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Land]))), min: Some(7)),
         delta_power: 3,
       ),
     ),

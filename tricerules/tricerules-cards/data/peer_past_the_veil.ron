@@ -1,0 +1,21 @@
+// Oracle 8fb7ad08-9bb2-49f1-8ed0-8cc8abca4fe0 checked 2026-11-30 against the pinned Scryfall bulk
+// (oracle-cards.jsonl.gz). Scryfall rulings were unreachable (HTTP 403); behavior follows CR.
+// CR 701.9 (discard), 608.2c ("then": the discard completes before X is counted), 205.2a and
+// 608.2h (card types among graveyard cards counted as the draw resolves), 608.2n (this spell is
+// not yet in the graveyard) and 121.2 (draw). Reviewed direct-RON mapping:
+// authoring/review-maps/peer_past_the_veil.json.
+(
+  id: "peer_past_the_veil",
+  name: "Peer Past the Veil",
+  face_id: "peer_past_the_veil",
+  mana_cost: "{2}{R}{G}",
+  types: ["Instant"],
+  spell_program: Some((body: (
+    steps: [
+      (id: "discard_hand", kind: Perform(Discard(who: Controller, quantity: All))),
+      (id: "draw_card_types", kind: Perform(Draw(who: Controller, count: Count(
+        GraveyardCards(owners: Controller, aggregate: DistinctCardTypes),
+      )))),
+    ],
+  ))),
+)

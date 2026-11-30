@@ -31,12 +31,7 @@
         ),
       ),
       intervening_if: Some(
-        GraveyardAggregate(
-          owners: Controller,
-          aggregate: CardCount,
-          filter: Some((any_of: Some([(card_type: Some(Land)), (card_type: Some(NonlandPermanent))]))),
-          min: Some(4),
-        ),
+        Quantity(count: GraveyardCards(owners: Controller, filter: Some((any_of: Some([(card_type: Some(Land)), (card_type: Some(NonlandPermanent))])))), min: Some(4)),
       ),
     ),
   ],

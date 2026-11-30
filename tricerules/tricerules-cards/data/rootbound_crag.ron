@@ -16,8 +16,7 @@
     presentation: OracleLines([1]),
     definition: EntersTapped(
       affected: Self_,
-      condition: Some(BattlefieldAggregate(
-        filter: (
+      condition: Some(Quantity(count: BattlefieldPermanents(filter: (
           controllers: Controller,
           any_of: Some([
             (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Mountain"])),
@@ -25,10 +24,7 @@
           ]),
           exclude_source: true,
           matching: (kind: AnyPermanent, permanent_types: [Land]),
-        ),
-        aggregate: Count,
-        max: Some(0),
-      )),
+        )), max: Some(0))),
     ),
   )],
 )

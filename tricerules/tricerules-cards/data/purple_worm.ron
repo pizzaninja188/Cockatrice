@@ -13,7 +13,7 @@
   power: 8,
   toughness: 7,
   cost_modifiers: [
-    ConditionalGenericReduction(amount: 2, condition: CreatureDeathsThisTurn(min: Some(1))),
+    ConditionalGenericReduction(amount: 2, condition: Quantity(count: CreatureDeathsThisTurn, min: Some(1))),
   ],
   triggered_abilities: [
     (

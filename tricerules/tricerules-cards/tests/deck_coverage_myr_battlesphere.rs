@@ -139,7 +139,7 @@ fn myr_battlesphere_complete_definition_and_rules_named_token_are_exact() {
             if matches!(effect.as_ref(), SpellEffectKind::PumpTarget {
                 subject: EffectSubject::Source,
                 scale: Some(PtScale {
-                    basis: PtScaleBasis::Amount(Amount::Count(CountExpression::ProgramInputCount)),
+                    basis: PtScaleBasis::Amount(Amount::Count(tricerules_cards::primitives::CountExpression::ProgramInputCount)),
                     power_per_unit: 1,
                     toughness_per_unit: 0,
                 }),
@@ -150,7 +150,7 @@ fn myr_battlesphere_complete_definition_and_rules_named_token_are_exact() {
         &attack_program.body.steps[3].kind,
         InstructionKind::Perform(effect)
             if matches!(effect.as_ref(), SpellEffectKind::DamageAttackedPlayerOrPlaneswalker {
-                amount: Amount::Count(CountExpression::ProgramInputCount),
+                amount: Amount::Count(tricerules_cards::primitives::CountExpression::ProgramInputCount),
             })
     ));
     let token = registry.get("myr_token_c_1_1").unwrap();

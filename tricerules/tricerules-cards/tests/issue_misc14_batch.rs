@@ -9,8 +9,8 @@
 //! CR 702.3b (defender exception), CR 702.10 (haste), CR 702.17 (reach), and CR 702.19 (trample).
 
 use tricerules_cards::primitives::{
-    Amount, BattlefieldAggregate, GameCondition, PermanentTypeFilter, RelativePlayerSet,
-    SpellEffectKind, StaticAbilityDef, TargetController, TriggerCondition,
+    Amount, GameCondition, PermanentTypeFilter, RelativePlayerSet, SpellEffectKind,
+    StaticAbilityDef, TargetController, TriggerCondition,
 };
 use tricerules_cards::{CardRegistry, Keyword, Layout};
 
@@ -101,9 +101,9 @@ fn issue_misc14_batch_maps_definitions() {
     assert!(sentry.keywords.contains(&Keyword::Defender));
     let StaticAbilityDef::ConditionalSelfModifier {
         condition:
-            GameCondition::BattlefieldAggregate {
-                filter,
-                aggregate: BattlefieldAggregate::MaximumPower,
+            GameCondition::Quantity {
+                count:
+                    tricerules_cards::primitives::CountExpression::BattlefieldMaximum { filter, .. },
                 min: Some(4),
                 ..
             },

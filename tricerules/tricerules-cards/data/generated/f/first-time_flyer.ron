@@ -13,12 +13,7 @@
       ability_id: "static_01",
       presentation: OracleLines([2]),
       definition: ConditionalSelfModifier(
-        condition: GraveyardAggregate(
-          owners: Controller,
-          aggregate: CardCount,
-          filter: Some((required_subtypes: ["Lesson"])),
-          min: Some(1),
-        ),
+        condition: Quantity(count: GraveyardCards(owners: Controller, filter: Some((required_subtypes: ["Lesson"]))), min: Some(1)),
         delta_power: 1,
         delta_toughness: 1,
       ),

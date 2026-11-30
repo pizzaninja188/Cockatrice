@@ -22,7 +22,7 @@
       presentation: OracleLines([1]),
       definition: SelfCombatRestriction(
         restriction: (cant_attack: true, cant_block: true),
-        condition: Some(GraveyardAggregate(owners: Controller, aggregate: DistinctCardTypes, max: Some(3))),
+        condition: Some(Quantity(count: GraveyardCards(owners: Controller, aggregate: DistinctCardTypes), max: Some(3))),
       ),
     ),
   ],

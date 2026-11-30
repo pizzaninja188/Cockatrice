@@ -17,17 +17,13 @@
         ))),
       (id: "seven_land_or_treefolk",
         kind: If(
-          condition: BattlefieldAggregate(
-            filter: (
+          condition: Quantity(count: BattlefieldPermanents(filter: (
               controllers: Controller,
               any_of: Some([
                 (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Land])),
                 (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Treefolk"])),
               ]),
-            ),
-            aggregate: Count,
-            min: Some(7),
-          ),
+            )), min: Some(7)),
           yes: (steps: [
             (id: "create_treefolk",
               kind: Perform(CreateTokens(

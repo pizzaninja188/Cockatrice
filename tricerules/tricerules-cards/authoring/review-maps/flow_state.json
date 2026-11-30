@@ -25,12 +25,12 @@
       "typed_path": "/faces/0/spell_program/body/steps/0/kind/If/condition/AllOf"
     },
     {
-      "symbol": "GameCondition::GraveyardAggregate",
-      "typed_path": "/faces/0/spell_program/body/steps/0/kind/If/condition/AllOf/0/GraveyardAggregate"
+      "symbol": "GameCondition::Quantity",
+      "typed_path": "/faces/0/spell_program/body/steps/0/kind/If/condition/AllOf/0/Quantity"
     },
     {
-      "symbol": "GameCondition::GraveyardAggregate",
-      "typed_path": "/faces/0/spell_program/body/steps/0/kind/If/condition/AllOf/1/GraveyardAggregate"
+      "symbol": "GameCondition::Quantity",
+      "typed_path": "/faces/0/spell_program/body/steps/0/kind/If/condition/AllOf/1/Quantity"
     },
     {
       "symbol": "SpellEffectKind::LookChooseToHand",

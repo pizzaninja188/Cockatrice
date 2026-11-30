@@ -170,14 +170,11 @@ const CONDITIONAL_BATTLEFIELD_SEARCH_TAIL_FIXTURE: &str = r#"(
               who: Controller, optional: false, count: 1, count_by_cast_cost: None,
               filter: Some((card_type: Some(BasicLand))), selection_constraint: None, slots: [],
               zones: Fixed([Library]), destination: TopOfLibrary,
-              conditional_destination: Some((condition: BattlefieldAggregate(
-                filter: (
+              conditional_destination: Some((condition: Quantity(count: BattlefieldPermanents(filter: (
                   controllers: Controller,
                   exclude_source: false,
                   matching: (kind: AnyPermanent, required_subtypes: ["Dragon"]),
-                  ),
-                aggregate: Count, min: Some(1), max: None, exclude_observed_object: false,
-              ), destination: Battlefield(tapped: true))),
+                  )), min: Some(1), max: None), destination: Battlefield(tapped: true))),
               shuffle: true, reveal: true,
               selection_bounds: Some((min: 0, max: 1)),
             )))
@@ -218,13 +215,9 @@ const RECURSIVE_CONDITION_SEARCH_FIXTURE: &str = r#"(
               filter: Some((card_type: Some(BasicLand))), selection_constraint: None, slots: [],
               zones: Fixed([Library]), destination: TopOfLibrary,
               conditional_destination: Some((condition: AllOf([
-                CardsInHand(players: Relative(Controller), min: Some(1)),
+                Quantity(count: CardsInHand(players: Relative(Controller)), min: Some(1)),
                 AnyOf([
-                  BattlefieldAggregate(
-                    filter: (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Dragon"])),
-                    aggregate: Count, min: Some(1), max: None,
-                    exclude_observed_object: false,
-                  ),
+                  Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Dragon"]))), min: Some(1), max: None),
                   ControllerLibraryEmpty,
                 ]),
               ]), destination: Battlefield(tapped: true))),

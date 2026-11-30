@@ -1,6 +1,6 @@
 //! Registry conformance for the queue-v31 turbulent land cycle.
 use tricerules_cards::primitives::{
-    BattlefieldAggregate, GameCondition, RelativePlayerSet, SpellEffectKind, StaticAbilityDef,
+    GameCondition, RelativePlayerSet, SpellEffectKind, StaticAbilityDef,
 };
 use tricerules_cards::Layout;
 
@@ -80,9 +80,9 @@ fn q31_turbulent_lands_batch_maps_definitions() {
         let StaticAbilityDef::EntersTapped {
             affected: tricerules_cards::primitives::EntersTappedAffected::Self_,
             condition:
-                Some(GameCondition::BattlefieldAggregate {
-                    filter,
-                    aggregate,
+                Some(GameCondition::Quantity {
+                    count:
+                        tricerules_cards::primitives::CountExpression::BattlefieldPermanents { filter },
                     max,
                     ..
                 }),
@@ -91,7 +91,6 @@ fn q31_turbulent_lands_batch_maps_definitions() {
         else {
             panic!("{}: conditional enters tapped", card.id);
         };
-        assert_eq!(*aggregate, BattlefieldAggregate::Count, "{}", card.id);
         assert_eq!(*max, Some(7), "{}", card.id);
         assert_eq!(
             filter.controllers,

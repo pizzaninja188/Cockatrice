@@ -8910,27 +8910,31 @@ mod issue_158_predicate_tests {
         };
         assert!(union.validate().is_ok());
 
-        let graveyard = GameCondition::GraveyardAggregate {
-            owners: RelativePlayerSet::Controller,
-            aggregate: GraveyardAggregate::CardCount,
-            filter: Some(ZoneCardFilter {
-                required_subtypes: vec!["Lesson".into()],
-                ..Default::default()
-            }),
+        let graveyard = GameCondition::Quantity {
+            count: CountExpression::GraveyardCards {
+                owners: RelativePlayerSet::Controller,
+                filter: Some(ZoneCardFilter {
+                    required_subtypes: vec!["Lesson".into()],
+                    ..Default::default()
+                }),
+                aggregate: GraveyardAggregate::CardCount,
+            },
             min: Some(1),
             max: None,
         };
         assert!(graveyard.validate().is_ok());
 
-        let tapped = GameCondition::BattlefieldCreatureCount {
-            filter: BattlefieldCreatureCountFilter {
-                controllers: RelativePlayerSet::Controller,
-                matching: Box::new(crate::primitives::ObjectFilter {
-                    kind: crate::primitives::TargetKind::Creature,
-                    tapped: Some(true),
-                    ..crate::primitives::ObjectFilter::default()
-                }),
-                ..Default::default()
+        let tapped = GameCondition::Quantity {
+            count: CountExpression::BattlefieldCreatures {
+                filter: BattlefieldCreatureCountFilter {
+                    controllers: RelativePlayerSet::Controller,
+                    matching: Box::new(crate::primitives::ObjectFilter {
+                        kind: crate::primitives::TargetKind::Creature,
+                        tapped: Some(true),
+                        ..crate::primitives::ObjectFilter::default()
+                    }),
+                    ..Default::default()
+                },
             },
             min: Some(2),
             max: None,
@@ -8941,8 +8945,10 @@ mod issue_158_predicate_tests {
     #[test]
     fn committed_turn_predicates_validate_typed_bounds_and_identity() {
         let conditions = [
-            GameCondition::CardsDrawnThisTurn {
-                players: RelativePlayerSet::Controller,
+            GameCondition::Quantity {
+                count: CountExpression::CardsDrawnThisTurn {
+                    players: RelativePlayerSet::Controller,
+                },
                 min: Some(2),
                 max: None,
             },
@@ -8966,8 +8972,10 @@ mod issue_158_predicate_tests {
                 min: Some(1),
                 max: None,
             },
-            GameCondition::SourceCounterCount {
-                counter: CounterKind::MinusOneMinusOne,
+            GameCondition::Quantity {
+                count: CountExpression::SourceCounterCount {
+                    counter: CounterKind::MinusOneMinusOne,
+                },
                 min: Some(1),
                 max: None,
             },

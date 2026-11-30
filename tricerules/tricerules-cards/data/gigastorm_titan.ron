@@ -13,6 +13,6 @@
   toughness: 4,
   cost_modifiers: [ConditionalGenericReduction(
     amount: 3,
-    condition: SpellsCastThisTurn(players: Controller, min: Some(1)),
+    condition: Quantity(count: SpellsCastThisTurn(players: Relative(Controller)), min: Some(1)),
   )],
 )

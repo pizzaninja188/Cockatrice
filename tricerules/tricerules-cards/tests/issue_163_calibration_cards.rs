@@ -343,7 +343,11 @@ fn issue_163_uses_generic_typecycling_condition_and_ordinal_shapes() {
     assert!(matches!(
         &cloudsculpt_modifier.definition,
         tricerules_cards::primitives::StaticAbilityDef::ConditionalSelfModifier {
-            condition: GameCondition::BattlefieldAggregate { min: Some(1), .. },
+            condition: GameCondition::Quantity {
+                count: tricerules_cards::primitives::CountExpression::BattlefieldPermanents { .. },
+                min: Some(1),
+                ..
+            },
             delta_power: 1,
             ..
         }
@@ -354,7 +358,11 @@ fn issue_163_uses_generic_typecycling_condition_and_ordinal_shapes() {
         council.cost_modifiers.as_slice(),
         [SpellCostModifier::ConditionalGenericReduction {
             amount: 1,
-            condition: GameCondition::BattlefieldCreatureCount { min: Some(1), .. }
+            condition: GameCondition::Quantity {
+                count: tricerules_cards::primitives::CountExpression::BattlefieldCreatures { .. },
+                min: Some(1),
+                ..
+            }
         }]
     ));
 

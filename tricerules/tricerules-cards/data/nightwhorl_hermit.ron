@@ -5,12 +5,12 @@
   keywords: [Vigilance],
   static_abilities: [
     (ability_id: "static_01", presentation: OracleLines([2]), definition: ConditionalSelfModifier(
-      condition: GraveyardAggregate(owners: Controller, aggregate: CardCount, min: Some(7)),
+      condition: Quantity(count: GraveyardCards(owners: Controller), min: Some(7)),
       delta_power: 1,
     )),
     (ability_id: "static_02", presentation: OracleLines([2]), definition: SelfCombatRestriction(
       restriction: (cant_be_blocked: true),
-      condition: Some(GraveyardAggregate(owners: Controller, aggregate: CardCount, min: Some(7))),
+      condition: Some(Quantity(count: GraveyardCards(owners: Controller), min: Some(7))),
     )),
   ],
 )

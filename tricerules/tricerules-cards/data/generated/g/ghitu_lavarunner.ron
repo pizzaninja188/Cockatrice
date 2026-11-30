@@ -12,12 +12,7 @@
       ability_id: "static_01",
       presentation: OracleLines([1]),
       definition: ConditionalSelfModifier(
-        condition: GraveyardAggregate(
-          owners: Controller,
-          aggregate: CardCount,
-          filter: Some((any_of: Some([(card_type: Some(Instant)), (card_type: Some(Sorcery))]))),
-          min: Some(2),
-        ),
+        condition: Quantity(count: GraveyardCards(owners: Controller, filter: Some((any_of: Some([(card_type: Some(Instant)), (card_type: Some(Sorcery))])))), min: Some(2)),
         delta_power: 1,
         keywords: [Haste],
       ),

@@ -30,7 +30,7 @@
       trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
       effect: [CreateTokens(token: "scion_of_the_deep", count: 1)],
       may: true,
-      intervening_if: Some(GraveyardAggregate(owners: Controller, aggregate: CardCount, min: Some(7))),
+      intervening_if: Some(Quantity(count: GraveyardCards(owners: Controller), min: Some(7))),
     ),
   ],
 )

@@ -5,8 +5,8 @@
 //! ability. Each fingerprint is SHA-256 of the exact pinned Oracle lines.
 
 use tricerules_cards::primitives::{
-    AbilityCost, BattlefieldAggregate, EntersTappedAffected, GameCondition, RelativePlayerSet,
-    SpellEffectKind, StaticAbilityDef,
+    AbilityCost, EntersTappedAffected, GameCondition, RelativePlayerSet, SpellEffectKind,
+    StaticAbilityDef,
 };
 use tricerules_cards::{AbilityPresentation, Layout};
 
@@ -102,9 +102,9 @@ fn slow_lands_batch_maps_definitions() {
         let StaticAbilityDef::EntersTapped {
             affected: EntersTappedAffected::Self_,
             condition:
-                Some(GameCondition::BattlefieldAggregate {
-                    filter,
-                    aggregate: BattlefieldAggregate::Count,
+                Some(GameCondition::Quantity {
+                    count:
+                        tricerules_cards::primitives::CountExpression::BattlefieldPermanents { filter },
                     min,
                     max,
                     ..

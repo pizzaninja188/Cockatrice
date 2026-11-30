@@ -8,8 +8,8 @@
 //! resolves).
 
 use tricerules_cards::primitives::{
-    Amount, BattlefieldAggregate, GameCondition, PlayerRecipient, RelativePlayerSet,
-    SpellEffectKind, StaticAbilityDef, TriggerCondition,
+    Amount, GameCondition, PlayerRecipient, RelativePlayerSet, SpellEffectKind, StaticAbilityDef,
+    TriggerCondition,
 };
 use tricerules_cards::{Color, Layout};
 
@@ -173,13 +173,7 @@ fn issue_465_token_blockers_maps_definitions() {
     assert!(
         matches!(
             condition.as_ref(),
-            GameCondition::BattlefieldAggregate {
-                filter,
-                aggregate: BattlefieldAggregate::MaximumPower,
-                min: Some(4),
-                max: None,
-                exclude_observed_object: false,
-            } if filter.controllers == RelativePlayerSet::Controller
+            GameCondition::Quantity { count: tricerules_cards::primitives::CountExpression::BattlefieldMaximum { filter, .. }, min: Some(4), max: None } if filter.controllers == RelativePlayerSet::Controller
                 && filter.matching.kind == tricerules_cards::primitives::TargetKind::Creature
                 && filter.matching.required_supertypes.is_empty()
                 && filter.matching.token.is_none()

@@ -1075,6 +1075,8 @@ mod issue_359_direct_ron_batch3;
 mod issue_360_tiered_cards;
 #[path = "scenario/issue_363_generated_dragonstorm_cohort.rs"]
 mod issue_363_generated_dragonstorm_cohort;
+#[path = "scenario/issue_364_graveyard_distinct_types.rs"]
+mod issue_364_graveyard_distinct_types;
 #[path = "scenario/issue_370_graveyard_count_cost_reduction.rs"]
 mod issue_370_graveyard_count_cost_reduction;
 #[path = "scenario/issue_371_graveyard_count_tokens.rs"]

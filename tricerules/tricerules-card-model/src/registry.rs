@@ -1672,9 +1672,12 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                         node,
                         GameCondition::ControlsCreatureTiedForGreatestPower
                             | GameCondition::BattlefieldAggregate {
-                                aggregate: BattlefieldAggregate::DistinctNames
-                                    | BattlefieldAggregate::TotalPower
-                                    | BattlefieldAggregate::MaximumPower,
+                                aggregate: BattlefieldAggregate::DistinctNames,
+                                ..
+                            }
+                            | crate::primitives::GameCondition::Quantity {
+                                count: crate::primitives::CountExpression::BattlefieldPowerSum { .. }
+                                    | crate::primitives::CountExpression::BattlefieldMaximum { .. },
                                 ..
                             }
                     )
@@ -1687,11 +1690,13 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                 if condition.any_node_matches(|node| {
                     matches!(
                         node,
-                        GameCondition::BattlefieldCreatureCount { .. }
-                            | GameCondition::OpponentHasMoreThanYou {
-                                metric: crate::primitives::PlayerComparisonMetric::LandCount
-                                    | crate::primitives::PlayerComparisonMetric::CreatureCount,
-                            }
+                        GameCondition::Quantity {
+                            count: crate::primitives::CountExpression::BattlefieldCreatures { .. },
+                            ..
+                        } | GameCondition::OpponentHasMoreThanYou {
+                            metric: crate::primitives::PlayerComparisonMetric::LandCount
+                                | crate::primitives::PlayerComparisonMetric::CreatureCount,
+                        }
                     )
                 }) {
                     return Err(RegistryError::InvalidCard {
@@ -1872,9 +1877,12 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                         node,
                         crate::primitives::GameCondition::ControlsCreatureTiedForGreatestPower
                             | crate::primitives::GameCondition::BattlefieldAggregate {
-                                aggregate: BattlefieldAggregate::DistinctNames
-                                    | BattlefieldAggregate::TotalPower
-                                    | BattlefieldAggregate::MaximumPower,
+                                aggregate: BattlefieldAggregate::DistinctNames,
+                                ..
+                            }
+                            | crate::primitives::GameCondition::Quantity {
+                                count: crate::primitives::CountExpression::BattlefieldPowerSum { .. }
+                                    | crate::primitives::CountExpression::BattlefieldMaximum { .. },
                                 ..
                             }
                     )
@@ -1888,11 +1896,13 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
             if condition.any_node_matches(|node| {
                 matches!(
                     node,
-                    GameCondition::BattlefieldCreatureCount { .. }
-                        | GameCondition::OpponentHasMoreThanYou {
-                            metric: crate::primitives::PlayerComparisonMetric::LandCount
-                                | crate::primitives::PlayerComparisonMetric::CreatureCount,
-                        }
+                    GameCondition::Quantity {
+                        count: crate::primitives::CountExpression::BattlefieldCreatures { .. },
+                        ..
+                    } | GameCondition::OpponentHasMoreThanYou {
+                        metric: crate::primitives::PlayerComparisonMetric::LandCount
+                            | crate::primitives::PlayerComparisonMetric::CreatureCount,
+                    }
                 )
             }) {
                 return Err(RegistryError::InvalidCard {
@@ -2199,9 +2209,9 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                         matches!(
                             node,
                             crate::primitives::GameCondition::ControlsCreatureTiedForGreatestPower
-                                | crate::primitives::GameCondition::BattlefieldAggregate {
-                                    aggregate: BattlefieldAggregate::TotalPower
-                                        | BattlefieldAggregate::MaximumPower,
+                                | crate::primitives::GameCondition::Quantity {
+                                    count: crate::primitives::CountExpression::BattlefieldPowerSum { .. }
+                                        | crate::primitives::CountExpression::BattlefieldMaximum { .. },
                                     ..
                                 }
                         )

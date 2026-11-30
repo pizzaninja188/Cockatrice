@@ -5542,7 +5542,8 @@ fn amount_serde_preserves_literals_x_and_named_conditionals() {
     assert_eq!(ron::from_str::<Amount>(r#""X""#).unwrap(), Amount::X);
 
     let amount = Amount::Conditional {
-        condition: GameCondition::CreatureDeathsThisTurn {
+        condition: GameCondition::Quantity {
+            count: CountExpression::CreatureDeathsThisTurn,
             min: Some(1),
             max: None,
         },
@@ -5561,6 +5562,7 @@ fn amount_serde_preserves_literals_x_and_named_conditionals() {
             },
         }),
         Amount::Count(CountExpression::GraveyardCards {
+            aggregate: GraveyardAggregate::CardCount,
             owners: RelativePlayerSet::Controller,
             filter: Some(ZoneCardFilter {
                 exact_name: Some("Growth Cycle".into()),
@@ -5626,6 +5628,7 @@ fn counted_amounts_reject_empty_authored_filters() {
     .validate()
     .is_err());
     assert!(Amount::Count(CountExpression::GraveyardCards {
+        aggregate: GraveyardAggregate::CardCount,
         owners: RelativePlayerSet::Controller,
         filter: Some(ZoneCardFilter {
             exact_name: Some(String::new()),
@@ -5660,37 +5663,46 @@ fn lose_life_serde_supports_explicit_and_default_player_recipients() {
 
 #[test]
 fn turn_history_condition_requires_a_valid_bound() {
-    assert!(GameCondition::CreatureDeathsThisTurn {
+    assert!(GameCondition::Quantity {
+        count: CountExpression::CreatureDeathsThisTurn,
         min: None,
-        max: None,
+        max: None
     }
     .validate()
     .is_err());
-    assert!(GameCondition::CreatureDeathsThisTurn {
+    assert!(GameCondition::Quantity {
+        count: CountExpression::CreatureDeathsThisTurn,
         min: Some(2),
-        max: Some(1),
+        max: Some(1)
     }
     .validate()
     .is_err());
-    assert!(GameCondition::CreatureDeathsThisTurn {
+    assert!(GameCondition::Quantity {
+        count: CountExpression::CreatureDeathsThisTurn,
         min: Some(1),
-        max: None,
+        max: None
     }
     .validate()
     .is_ok());
-    assert!(GameCondition::SpellsCastThisTurn {
-        players: RelativePlayerSet::Controller,
-        filter: Default::default(),
+    assert!(GameCondition::Quantity {
+        count: CountExpression::SpellsCastThisTurn {
+            players: ConditionPlayerSet::Relative(RelativePlayerSet::Controller),
+            filter: Default::default(),
+            exclude_source: false
+        },
         min: None,
-        max: None,
+        max: None
     }
     .validate()
     .is_err());
-    assert!(GameCondition::SpellsCastThisTurn {
-        players: RelativePlayerSet::Controller,
-        filter: Default::default(),
+    assert!(GameCondition::Quantity {
+        count: CountExpression::SpellsCastThisTurn {
+            players: ConditionPlayerSet::Relative(RelativePlayerSet::Controller),
+            filter: Default::default(),
+            exclude_source: false
+        },
         min: Some(1),
-        max: None,
+        max: None
     }
     .validate()
     .is_ok());
@@ -5699,7 +5711,7 @@ fn turn_history_condition_requires_a_valid_bound() {
 #[test]
 fn game_condition_any_of_deserializes_and_round_trips() {
     let condition: GameCondition = ron::from_str(
-        "AnyOf([ActivePlayer(players: Controller), CreatureDeathsThisTurn(min: Some(1))])",
+        "AnyOf([ActivePlayer(players: Controller), Quantity(count: CreatureDeathsThisTurn, min: Some(1))])",
     )
     .expect("condition disjunction should deserialize");
     condition.validate().expect("valid condition disjunction");
@@ -5723,9 +5735,10 @@ fn game_condition_any_of_rejects_malformed_and_invalid_branches() {
         .is_err());
     assert!(GameCondition::AnyOf(vec![
         active.clone(),
-        GameCondition::CreatureDeathsThisTurn {
+        GameCondition::Quantity {
+            count: CountExpression::CreatureDeathsThisTurn,
             min: None,
-            max: None,
+            max: None
         },
     ])
     .validate()
@@ -6193,10 +6206,12 @@ fn turn_history_trigger_ordinals_must_be_positive() {
 
 #[test]
 fn graveyard_aggregate_condition_requires_valid_bounds_and_round_trips() {
-    let condition = |min, max| GameCondition::GraveyardAggregate {
-        owners: RelativePlayerSet::Controller,
-        aggregate: GraveyardAggregate::DistinctCardTypes,
-        filter: None,
+    let condition = |min, max| GameCondition::Quantity {
+        count: CountExpression::GraveyardCards {
+            owners: RelativePlayerSet::Controller,
+            aggregate: GraveyardAggregate::DistinctCardTypes,
+            filter: None,
+        },
         min,
         max,
     };
@@ -6213,13 +6228,15 @@ fn graveyard_aggregate_condition_requires_valid_bounds_and_round_trips() {
 
 #[test]
 fn graveyard_aggregate_condition_validates_its_optional_filter() {
-    let malformed = GameCondition::GraveyardAggregate {
-        owners: RelativePlayerSet::Controller,
-        aggregate: GraveyardAggregate::CardCount,
-        filter: Some(ZoneCardFilter {
-            any_of: Some(Vec::new()),
-            ..ZoneCardFilter::default()
-        }),
+    let malformed = GameCondition::Quantity {
+        count: CountExpression::GraveyardCards {
+            owners: RelativePlayerSet::Controller,
+            filter: Some(ZoneCardFilter {
+                any_of: Some(Vec::new()),
+                ..ZoneCardFilter::default()
+            }),
+            aggregate: GraveyardAggregate::CardCount,
+        },
         min: Some(1),
         max: None,
     };
@@ -6227,10 +6244,12 @@ fn graveyard_aggregate_condition_validates_its_optional_filter() {
         malformed.validate().is_err(),
         "a graveyard condition must validate its optional ZoneCardFilter"
     );
-    GameCondition::GraveyardAggregate {
-        owners: RelativePlayerSet::Controller,
-        aggregate: GraveyardAggregate::CardCount,
-        filter: None,
+    GameCondition::Quantity {
+        count: CountExpression::GraveyardCards {
+            owners: RelativePlayerSet::Controller,
+            filter: None,
+            aggregate: GraveyardAggregate::CardCount,
+        },
         min: Some(1),
         max: None,
     }
@@ -6240,15 +6259,17 @@ fn graveyard_aggregate_condition_validates_its_optional_filter() {
 
 #[test]
 fn activation_conditions_require_valid_count_bounds() {
-    let condition = |min, max| GameCondition::BattlefieldCreatureCount {
-        filter: BattlefieldCreatureCountFilter {
-            controllers: RelativePlayerSet::Controller,
-            exclude_source: false,
-            matching: Box::new(crate::primitives::ObjectFilter {
-                kind: crate::primitives::TargetKind::Creature,
-                required_keywords: vec![Keyword::Flying],
-                ..crate::primitives::ObjectFilter::default()
-            }),
+    let condition = |min, max| GameCondition::Quantity {
+        count: CountExpression::BattlefieldCreatures {
+            filter: BattlefieldCreatureCountFilter {
+                controllers: RelativePlayerSet::Controller,
+                exclude_source: false,
+                matching: Box::new(crate::primitives::ObjectFilter {
+                    kind: crate::primitives::TargetKind::Creature,
+                    required_keywords: vec![Keyword::Flying],
+                    ..crate::primitives::ObjectFilter::default()
+                }),
+            },
         },
         min,
         max,
@@ -6260,15 +6281,17 @@ fn activation_conditions_require_valid_count_bounds() {
 
 #[test]
 fn spell_cost_conditions_require_valid_counts_and_nonzero_reductions() {
-    let condition = |min, max| GameCondition::BattlefieldCreatureCount {
-        filter: BattlefieldCreatureCountFilter {
-            controllers: RelativePlayerSet::Controller,
-            exclude_source: false,
-            matching: Box::new(crate::primitives::ObjectFilter {
-                kind: crate::primitives::TargetKind::Creature,
-                required_keywords: vec![Keyword::Flying],
-                ..crate::primitives::ObjectFilter::default()
-            }),
+    let condition = |min, max| GameCondition::Quantity {
+        count: CountExpression::BattlefieldCreatures {
+            filter: BattlefieldCreatureCountFilter {
+                controllers: RelativePlayerSet::Controller,
+                exclude_source: false,
+                matching: Box::new(crate::primitives::ObjectFilter {
+                    kind: crate::primitives::TargetKind::Creature,
+                    required_keywords: vec![Keyword::Flying],
+                    ..crate::primitives::ObjectFilter::default()
+                }),
+            },
         },
         min,
         max,
@@ -6585,7 +6608,7 @@ fn depletion_mana_riders_stay_mana_abilities_in_printed_order() {
         ability
     };
     let group_a = with_effects(
-        "[ProduceMana(options: [(g: 2)]), Conditional(condition: SourceCounterCount(counter: Depletion, max: Some(0)), effect: Sacrifice(subject: Source))]",
+        "[ProduceMana(options: [(g: 2)]), Conditional(condition: Quantity(count: SourceCounterCount(counter: Depletion), max: Some(0)), effect: Sacrifice(subject: Source))]",
     );
     assert!(group_a.is_mana_ability());
     assert_eq!(
@@ -6620,7 +6643,7 @@ fn depletion_mana_riders_stay_mana_abilities_in_printed_order() {
             "a chosen counter recipient is not a source rider",
         ),
         (
-            "[ProduceMana(options: [(g: 1)]), Conditional(condition: SourceCounterCount(counter: Depletion, min: Some(1)), effect: Sacrifice(subject: Source))]",
+            "[ProduceMana(options: [(g: 1)]), Conditional(condition: Quantity(count: SourceCounterCount(counter: Depletion), min: Some(1)), effect: Sacrifice(subject: Source))]",
             "only the no-counters sacrifice condition is admitted",
         ),
         (
@@ -6828,7 +6851,8 @@ fn source_counter_scaled_mana_rejects_triggered_and_reflexive_appearances() {
 fn damage_targets_rejects_conditional_amounts() {
     let effect = SpellEffectKind::DamageTargets {
         amount: Amount::Conditional {
-            condition: GameCondition::CreatureDeathsThisTurn {
+            condition: GameCondition::Quantity {
+                count: CountExpression::CreatureDeathsThisTurn,
                 min: Some(1),
                 max: None,
             },
@@ -8928,12 +8952,8 @@ fn resultless_conditional_top_search_program() -> String {
                             filter: Some((card_type: Some(BasicLand))),
                             selection_constraint: None, slots: [],
                             zones: Fixed([Library]), destination: TopOfLibrary,
-                            conditional_destination: Some((condition: BattlefieldAggregate(
-                                filter: (controllers: Controller, exclude_source: false,
-                                    matching: (kind: AnyPermanent, required_subtypes: ["Dragon"])),
-                                aggregate: Count, min: Some(1), max: None,
-                                exclude_observed_object: false,
-                            ), destination: Battlefield(tapped: true))),
+                            conditional_destination: Some((condition: Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, exclude_source: false,
+                                    matching: (kind: AnyPermanent, required_subtypes: ["Dragon"]))), min: Some(1), max: None), destination: Battlefield(tapped: true))),
                             shuffle: true, reveal: true,
                             selection_bounds: Some((min: 0, max: 1)),
                         )))
@@ -9190,12 +9210,8 @@ fn program_reusable_operation_contract() {
             r#"Some((condition: AllOf([
                 ControllerLibraryEmpty,
                 AnyOf([
-                    CardsInHand(players: Relative(Controller), min: Some(1)),
-                    BattlefieldAggregate(
-                        filter: (controllers: Controller, matching: (kind: Creature)),
-                        aggregate: Count, min: Some(1), max: None,
-                        exclude_observed_object: false,
-                    ),
+                    Quantity(count: CardsInHand(players: Relative(Controller)), min: Some(1)),
+                    Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: Creature))), min: Some(1), max: None),
                 ]),
             ]), destination: Battlefield(tapped: true)))"#,
             true,
@@ -9250,7 +9266,7 @@ fn program_reusable_operation_contract() {
             "source-counter condition stays outside the live If domain",
             r#"Some((card_type: Some(BasicLand)))"#,
             "TopOfLibrary",
-            r#"Some((condition: SourceCounterCount(counter: Quest, min: Some(1)), destination: Battlefield(tapped: true)))"#,
+            r#"Some((condition: Quantity(count: SourceCounterCount(counter: Quest), min: Some(1)), destination: Battlefield(tapped: true)))"#,
             true,
             0,
             "If condition uses context",
@@ -9405,8 +9421,7 @@ fn authored_choose_accepts_the_closed_resultless_conditional_top_search() {
             && zones == &[crate::primitives::CardSearchZone::Library]
             && slots.is_empty()
             && filter.validate().is_ok()
-            && conditional.condition == crate::primitives::GameCondition::BattlefieldAggregate {
-                filter: crate::primitives::BattlefieldPermanentFilter {
+            && conditional.condition == crate::primitives::GameCondition::Quantity { count: crate::primitives::CountExpression::BattlefieldPermanents { filter: crate::primitives::BattlefieldPermanentFilter {
                     any_of: None,
                     controllers: crate::primitives::RelativePlayerSet::Controller,
                     exclude_source: false,
@@ -9415,12 +9430,7 @@ fn authored_choose_accepts_the_closed_resultless_conditional_top_search() {
                         required_subtypes: vec!["Dragon".into()],
                         ..crate::primitives::ObjectFilter::default()
                     }),
-                },
-                aggregate: crate::primitives::BattlefieldAggregate::Count,
-                min: Some(1),
-                max: None,
-                exclude_observed_object: false,
-            }
+                } }, min: Some(1), max: None }
             && conditional.destination == crate::primitives::SearchDestination::Battlefield { tapped: true }
     ));
     assert!(program.slots.is_empty());
@@ -9454,10 +9464,6 @@ fn authored_choose_accepts_the_closed_resultless_conditional_top_search() {
             ),
         ),
         (
-            "the predicate is a Count aggregate",
-            definition.replace("aggregate: Count", "aggregate: DistinctNames"),
-        ),
-        (
             "the search does not reveal",
             definition.replace("reveal: true", "reveal: false"),
         ),
@@ -9488,7 +9494,7 @@ fn authored_choose_accepts_the_closed_resultless_conditional_top_search() {
 fn conditional_top_search_rejects_void_as_its_predicate() {
     let definition = resultless_conditional_top_search_program();
     let void_condition = definition.replace(
-        "condition: BattlefieldAggregate(\n                                filter: (controllers: Controller, exclude_source: false,\n                                    matching: (kind: AnyPermanent, required_subtypes: [\"Dragon\"])),\n                                aggregate: Count, min: Some(1), max: None,\n                                exclude_observed_object: false,\n                            ), destination:",
+        "condition: Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, exclude_source: false,\n                                    matching: (kind: AnyPermanent, required_subtypes: [\"Dragon\"]))), min: Some(1), max: None), destination:",
         "condition: Void, destination:",
     );
     assert_ne!(
@@ -9506,8 +9512,8 @@ fn conditional_top_search_rejects_void_as_its_predicate() {
 fn conditional_top_search_accepts_shared_battlefield_creature_count_conditions() {
     let definition = resultless_conditional_top_search_program();
     let condition = definition.replace(
-        "condition: BattlefieldAggregate(\n                                filter: (controllers: Controller, exclude_source: false,\n                                    matching: (kind: AnyPermanent, required_subtypes: [\"Dragon\"])),\n                                aggregate: Count, min: Some(1), max: None,\n                                exclude_observed_object: false,\n                            ), destination:",
-        "condition: BattlefieldCreatureCount(filter: (controllers: Opponents, matching: (kind: Creature, requires_any_counter: true)), min: Some(1), max: None), destination:",
+        "condition: Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, exclude_source: false,\n                                    matching: (kind: AnyPermanent, required_subtypes: [\"Dragon\"]))), min: Some(1), max: None), destination:",
+        "condition: Quantity(count: BattlefieldCreatures(filter: (controllers: Opponents, matching: (kind: Creature, requires_any_counter: true))), min: Some(1), max: None), destination:",
     );
     assert_ne!(
         condition, definition,
@@ -9873,10 +9879,7 @@ fn direct_battlefield_basic_land_search_result_flows_through_dominating_nested_s
         ))),
         (id: "intervening", bind: [], input: None, kind: Perform(Scry(count: 1))),
         (id: "threshold", bind: [], input: None, kind: If(
-            condition: BattlefieldAggregate(
-                filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Land])),
-                aggregate: Count, min: Some(4),
-            ),
+            condition: Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Land]))), min: Some(4)),
             yes: (steps: [
                 (id: "untap", bind: [], input: Some("found"),
                     kind: Perform(Untap(subject: PreviousEffectObject))),
@@ -10133,7 +10136,7 @@ fn program_conditions_roundtrip_legacy_game_and_typed_discard_result_ron() {
     let game_ron = r#"(steps: [(id: "if", kind: If(
         condition: AllOf([
             ControllerLibraryEmpty,
-            CardsInHand(players: Relative(Controller), min: Some(1)),
+            Quantity(count: CardsInHand(players: Relative(Controller)), min: Some(1)),
         ]),
         yes: (steps: [], yields: []),
         no: (steps: [], yields: []),
@@ -10227,11 +10230,7 @@ fn program_if_accepts_controller_card_count_graveyard_condition() {
     let definition = program_fixture(
         r#"(steps: [
             (id: "mill_then_check", kind: If(
-                condition: GraveyardAggregate(
-                    owners: Controller, aggregate: CardCount,
-                    filter: Some((required_subtypes: ["Elf"])),
-                    min: Some(1), max: None,
-                ),
+                condition: Quantity(count: GraveyardCards(owners: Controller, filter: Some((required_subtypes: ["Elf"]))), min: Some(1), max: None),
                 yes: (steps: [(id: "gain", kind: Perform(GainLife(amount: 2)))], yields: []),
                 no: (steps: [], yields: []),
             )),
@@ -10253,10 +10252,13 @@ fn program_if_accepts_controller_card_count_graveyard_condition() {
     else {
         panic!("graveyard condition compiles to ProgramIf")
     };
-    let crate::primitives::CompiledProgramCondition::Game(GameCondition::GraveyardAggregate {
-        owners,
-        aggregate,
-        filter,
+    let crate::primitives::CompiledProgramCondition::Game(GameCondition::Quantity {
+        count:
+            CountExpression::GraveyardCards {
+                owners,
+                aggregate,
+                filter,
+            },
         min,
         max,
     }) = condition.as_ref()
@@ -10456,6 +10458,7 @@ fn spell_program_create_tokens_accepts_typed_graveyard_count() {
                 SpellEffectKind::CreateTokens {
                     token,
                     count: Amount::Count(CountExpression::GraveyardCards {
+                        aggregate: GraveyardAggregate::CardCount,
                         owners: RelativePlayerSet::Controller,
                         filter: Some(filter),
                     }),
@@ -10497,6 +10500,7 @@ fn spell_program_create_tokens_accepts_typed_graveyard_count() {
                 effect.as_ref(),
                 SpellEffectKind::CreateTokens {
                     count: Amount::Count(CountExpression::GraveyardCards {
+                        aggregate: GraveyardAggregate::CardCount,
                         owners: RelativePlayerSet::Controller,
                         filter: Some(filter),
                     }),
@@ -10505,7 +10509,7 @@ fn spell_program_create_tokens_accepts_typed_graveyard_count() {
             )
     ));
 
-    for (label, unsupported_count) in [
+    for (label, public_count) in [
         (
             "opponent_graveyard",
             "Count(GraveyardCards(owners: Opponents, filter: Some((card_type: Some(Creature)))))",
@@ -10513,6 +10517,27 @@ fn spell_program_create_tokens_accepts_typed_graveyard_count() {
         (
             "unfiltered_graveyard",
             "Count(GraveyardCards(owners: Controller, filter: None))",
+        ),
+        (
+            "distinct_card_types",
+            "Count(GraveyardCards(owners: Controller, aggregate: DistinctCardTypes))",
+        ),
+    ] {
+        compile(
+            &format!("public_{label}"),
+            public_count,
+            "generic_token",
+            "Controller",
+            false,
+            "None",
+        )
+        .unwrap_or_else(|error| panic!("public {label} token counts are admitted: {error}"));
+    }
+
+    for (label, unsupported_count) in [
+        (
+            "trigger_player_hand",
+            "Count(CardsInHand(players: AffectedPlayer))",
         ),
         (
             "implicit_card_result_count",
@@ -10528,7 +10553,7 @@ fn spell_program_create_tokens_accepts_typed_graveyard_count() {
             false,
             "None",
         )
-        .expect_err("only the explicit Controller graveyard-card profile is admitted");
+        .expect_err("a token count may not read unbound trigger or result context");
         if label == "implicit_card_result_count" {
             assert_eq!(
                 error,
@@ -10537,8 +10562,7 @@ fn spell_program_create_tokens_accepts_typed_graveyard_count() {
             );
         } else {
             assert!(
-                error.contains("CreateTokens count")
-                    || error.contains("program amounts cannot read an implicit card result"),
+                error.contains("CreateTokens count cannot read a trigger player"),
                 "unexpected {label} diagnostic: {error}"
             );
         }
@@ -10623,10 +10647,7 @@ fn program_if_accepts_controller_distinct_card_types_graveyard_condition() {
     let definition = program_fixture(
         r#"(steps: [
             (id: "delirium", kind: If(
-                condition: GraveyardAggregate(
-                    owners: Controller, aggregate: DistinctCardTypes,
-                    filter: None, min: Some(4), max: None,
-                ),
+                condition: Quantity(count: GraveyardCards(owners: Controller, filter: None, aggregate: DistinctCardTypes), min: Some(4), max: None),
                 yes: (steps: [], yields: []),
                 no: (steps: [], yields: []),
             )),
@@ -10641,32 +10662,20 @@ fn program_if_accepts_generalized_graveyard_aggregate_profiles() {
     let conditions = [
         (
             "opponents' filtered CardCount with both bounds",
-            r#"GraveyardAggregate(
-                owners: Opponents, aggregate: CardCount,
-                filter: Some((card_type: Some(Creature), min_mana_value: Some(1), max_mana_value: Some(8))),
-                min: Some(2), max: Some(5),
-            )"#,
+            r#"Quantity(count: GraveyardCards(owners: Opponents, filter: Some((card_type: Some(Creature), min_mana_value: Some(1), max_mana_value: Some(8)))), min: Some(2), max: Some(5))"#,
         ),
         (
             "all graveyards' filtered DistinctCardTypes",
-            r#"GraveyardAggregate(
-                owners: All, aggregate: DistinctCardTypes,
-                filter: Some((any_of: Some([
+            r#"Quantity(count: GraveyardCards(owners: All, filter: Some((any_of: Some([
                     (card_type: Some(Creature)),
                     (card_type: Some(Artifact)),
-                ]))),
-                min: Some(3), max: Some(6),
-            )"#,
+                ]))), aggregate: DistinctCardTypes), min: Some(3), max: Some(6))"#,
         ),
         (
             "nested CardCount condition",
             r#"AnyOf([
                 ControllerLibraryEmpty,
-                GraveyardAggregate(
-                    owners: Opponents, aggregate: CardCount,
-                    filter: Some((required_subtypes: ["Elf"])),
-                    min: None, max: Some(4),
-                ),
+                Quantity(count: GraveyardCards(owners: Opponents, filter: Some((required_subtypes: ["Elf"]))), min: None, max: Some(4)),
             ])"#,
         ),
     ];
@@ -10684,11 +10693,7 @@ fn program_if_accepts_generalized_graveyard_aggregate_profiles() {
         });
     }
 
-    let ability_condition = r#"GraveyardAggregate(
-        owners: All, aggregate: DistinctCardTypes,
-        filter: Some((card_type: Some(Creature))),
-        min: Some(2), max: Some(4),
-    )"#;
+    let ability_condition = r#"Quantity(count: GraveyardCards(owners: All, filter: Some((card_type: Some(Creature))), aggregate: DistinctCardTypes), min: Some(2), max: Some(4))"#;
     let ability_body = format!(
         r#"(steps: [(id: "graveyard_check", kind: If(
             condition: {ability_condition}, yes: (steps: [], yields: []),
@@ -10834,27 +10839,27 @@ fn program_if_rejects_targeted_or_malformed_graveyard_conditions() {
     for (label, condition, expected_error) in [
         (
             "TargetedPlayer owner",
-            "GraveyardAggregate(owners: TargetedPlayer(group_index: 0, kind: AnyPlayer), aggregate: CardCount, min: Some(1))",
+            "Quantity(count: GraveyardCards(owners: TargetedPlayer(group_index: 0, kind: AnyPlayer)), min: Some(1))",
             "TargetedPlayer",
         ),
         (
             "TargetedPlayer nested in AnyOf",
-            "AnyOf([ControllerLibraryEmpty, GraveyardAggregate(owners: TargetedPlayer(group_index: 0, kind: AnyPlayer), aggregate: DistinctCardTypes, min: Some(1))])",
+            "AnyOf([ControllerLibraryEmpty, Quantity(count: GraveyardCards(owners: TargetedPlayer(group_index: 0, kind: AnyPlayer), aggregate: DistinctCardTypes), min: Some(1))])",
             "TargetedPlayer",
         ),
         (
             "invalid bounds",
-            "GraveyardAggregate(owners: Controller, aggregate: CardCount, min: Some(3), max: Some(2))",
-            "GraveyardAggregate min cannot exceed max",
+            "Quantity(count: GraveyardCards(owners: Controller), min: Some(3), max: Some(2))",
+            "Quantity min cannot exceed max",
         ),
         (
             "missing bounds",
-            "GraveyardAggregate(owners: Controller, aggregate: CardCount, min: None, max: None)",
-            "GraveyardAggregate requires at least one of min or max",
+            "Quantity(count: GraveyardCards(owners: Controller), min: None, max: None)",
+            "Quantity requires at least one of min or max",
         ),
         (
             "malformed optional filter",
-            "GraveyardAggregate(owners: Controller, aggregate: CardCount, filter: Some((any_of: Some([]))), min: Some(1))",
+            "Quantity(count: GraveyardCards(owners: Controller, filter: Some((any_of: Some([])))), min: Some(1))",
             "zone card filter any_of requires at least two branches",
         ),
     ] {
@@ -10883,30 +10888,21 @@ fn program_if_accepts_supported_battlefield_aggregate_conditions() {
     let conditions = [
         (
             "Controller Count with a subtype filter",
-            r#"BattlefieldAggregate(
-                filter: (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Hero"])),
-                aggregate: Count, min: Some(1), max: None,
-                exclude_observed_object: false,
-            )"#,
+            r#"Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Hero"]))), min: Some(1), max: None)"#,
         ),
         (
             "All cohort and mixed-player recursive Count filters",
-            r#"BattlefieldAggregate(
-                filter: (
+            r#"Quantity(count: BattlefieldPermanents(filter: (
                     controllers: All,
                     any_of: Some([
                     (controllers: Opponents, matching: (kind: AnyPermanent, permanent_types: [Land])),
                     (controllers: All, matching: (kind: AnyPermanent, required_subtypes: ["Treefolk"])),
                 ]),
-                ),
-                aggregate: Count, min: None, max: Some(7),
-                exclude_observed_object: false,
-            )"#,
+                )), min: None, max: Some(7))"#,
         ),
         (
             "TotalPower with an Opponents cohort, source exclusion, recursive filter, and max only",
-            r#"BattlefieldAggregate(
-                filter: (
+            r#"Quantity(count: BattlefieldPowerSum(filter: (
                     controllers: Opponents,
                     any_of: Some([
                         (controllers: All, matching: (kind: AnyPermanent, required_subtypes: ["Elf"])),
@@ -10914,26 +10910,18 @@ fn program_if_accepts_supported_battlefield_aggregate_conditions() {
                     ]),
                     exclude_source: true,
                     matching: (kind: Creature),
-                    ),
-                aggregate: TotalPower, min: None, max: Some(0),
-                exclude_observed_object: false,
-            )"#,
+                    )), min: None, max: Some(0))"#,
         ),
         (
             "TotalPower with a zero minimum and an inclusive upper bound",
-            r#"BattlefieldAggregate(
-                filter: (
+            r#"Quantity(count: BattlefieldPowerSum(filter: (
                     controllers: Controller,
                     matching: (kind: Creature, required_subtypes: ["Elf"], token: Some(false)),
-                    ),
-                aggregate: TotalPower, min: Some(0), max: Some(10),
-                exclude_observed_object: false,
-            )"#,
+                    )), min: Some(0), max: Some(10))"#,
         ),
         (
             "MaximumPower with a positive minimum, optional maximum, and full filter",
-            r#"BattlefieldAggregate(
-                filter: (
+            r#"Quantity(count: BattlefieldMaximum(filter: (
                     controllers: All,
                     exclude_source: true,
                     any_of: Some([
@@ -10941,26 +10929,19 @@ fn program_if_accepts_supported_battlefield_aggregate_conditions() {
                         (controllers: All, matching: (kind: AnyPermanent, required_supertypes: ["Legendary"])),
                     ]),
                     matching: (kind: Creature, is_color: Some(Green), required_subtypes: ["Elf"], name: Some("test creature"), token: Some(true)),
-                    ),
-                aggregate: MaximumPower, min: Some(1), max: Some(5),
-                exclude_observed_object: false,
-            )"#,
+                    ), characteristic: Power), min: Some(1), max: Some(5))"#,
         ),
         (
             "recursive condition composition",
             r#"AllOf([
                 ControllerLibraryEmpty,
-                BattlefieldAggregate(
-                    filter: (
+                Quantity(count: BattlefieldPermanents(filter: (
                         controllers: Controller,
                         any_of: Some([
                         (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Land])),
                         (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Treefolk"])),
                     ]),
-                    ),
-                    aggregate: Count, min: Some(7), max: None,
-                    exclude_observed_object: false,
-                ),
+                    )), min: Some(7), max: None),
             ])"#,
         ),
     ];
@@ -10997,30 +10978,21 @@ fn program_if_accepts_battlefield_creature_count_for_spell_and_ability_programs(
     let conditions = [
         (
             "Controller creatures carrying any counter",
-            r#"BattlefieldCreatureCount(
-                filter: (controllers: Controller, matching: (kind: Creature, requires_any_counter: true)),
-                min: Some(1), max: None,
-            )"#,
+            r#"Quantity(count: BattlefieldCreatures(filter: (controllers: Controller, matching: (kind: Creature, requires_any_counter: true))), min: Some(1), max: None)"#,
         ),
         (
             "All players' filtered creatures with a maximum only",
-            r#"BattlefieldCreatureCount(
-                filter: (controllers: All, matching: (kind: Creature, required_subtypes: ["Elf"], tapped: Some(false))),
-                min: None, max: Some(8),
-            )"#,
+            r#"Quantity(count: BattlefieldCreatures(filter: (controllers: All, matching: (kind: Creature, required_subtypes: ["Elf"], tapped: Some(false)))), min: None, max: Some(8))"#,
         ),
         (
             "a count inside a composite",
             r#"AllOf([
                 ControllerLibraryEmpty,
-                BattlefieldCreatureCount(
-                    filter: (
+                Quantity(count: BattlefieldCreatures(filter: (
                         controllers: Opponents,
                         exclude_source: true,
                         matching: (kind: Creature, required_keywords: [Flying], required_counter: Some(PlusOnePlusOne)),
-                        ),
-                    min: Some(2), max: Some(4),
-                ),
+                        )), min: Some(2), max: Some(4)),
             ])"#,
         ),
     ];
@@ -11048,7 +11020,7 @@ fn program_if_accepts_turn_history_conditions_for_spell_and_ability_programs() {
     // history, so it needs no target, event, or prior-result context (Drag the Canal).
     let conditions = [
         ("Void", "Void"),
-        ("a creature died", "CreatureDeathsThisTurn(min: Some(1))"),
+        ("a creature died", "Quantity(count: CreatureDeathsThisTurn, min: Some(1))"),
         (
             "a permanent you controlled left",
             "PermanentLeftBattlefieldThisTurn(controllers: Controller)",
@@ -11063,7 +11035,7 @@ fn program_if_accepts_turn_history_conditions_for_spell_and_ability_programs() {
         ),
         (
             "two or more filtered spells cast",
-            "SpellsCastThisTurn(players: Controller, filter: (card_type: Some(Instant)), min: Some(2))",
+            "Quantity(count: SpellsCastThisTurn(players: Relative(Controller), filter: (card_type: Some(Instant))), min: Some(2))",
         ),
         (
             "a player cast two spells last turn",
@@ -11075,7 +11047,7 @@ fn program_if_accepts_turn_history_conditions_for_spell_and_ability_programs() {
         ),
         (
             "a second card drawn",
-            "CardsDrawnThisTurn(players: Controller, min: Some(2))",
+            "Quantity(count: CardsDrawnThisTurn(players: Controller), min: Some(2))",
         ),
         ("raid", "AttackedThisTurn(players: Controller)"),
         (
@@ -11088,7 +11060,7 @@ fn program_if_accepts_turn_history_conditions_for_spell_and_ability_programs() {
         ),
         (
             "composed with another supported condition",
-            "AllOf([AttackedThisTurn(players: Controller), CreatureDeathsThisTurn(min: Some(1))])",
+            "AllOf([AttackedThisTurn(players: Controller), Quantity(count: CreatureDeathsThisTurn, min: Some(1))])",
         ),
     ];
 
@@ -11198,7 +11170,7 @@ fn program_if_rejects_turn_history_conditions_that_need_bound_context() {
     let cases = [
         (
             "a targeted player's spells",
-            "SpellsCastThisTurn(players: TargetedPlayer(group_index: 0, kind: AnyPlayer), min: Some(1))",
+            "Quantity(count: SpellsCastThisTurn(players: Relative(TargetedPlayer(group_index: 0, kind: AnyPlayer))), min: Some(1))",
             "TargetedPlayer",
         ),
         (
@@ -11223,7 +11195,7 @@ fn program_if_rejects_turn_history_conditions_that_need_bound_context() {
         ),
         (
             "invalid bounds",
-            "CreatureDeathsThisTurn(min: Some(3), max: Some(2))",
+            "Quantity(count: CreatureDeathsThisTurn, min: Some(3), max: Some(2))",
             "min cannot exceed max",
         ),
     ];
@@ -11258,37 +11230,28 @@ fn program_if_rejects_unsupported_battlefield_condition_contexts() {
         ),
         (
             "SourceCounterCount",
-            r#"SourceCounterCount(counter: Quest, min: Some(1))"#,
+            r#"Quantity(count: SourceCounterCount(counter: Quest), min: Some(1))"#,
             unsupported,
         ),
         (
             "TargetedPlayer at the root",
-            r#"BattlefieldAggregate(
-                filter: (controllers: TargetedPlayer(group_index: 0, kind: AnyPlayer), matching: (kind: AnyPermanent, required_subtypes: ["Hero"])),
-                aggregate: Count, min: Some(1), exclude_observed_object: false,
-            )"#,
+            r#"Quantity(count: BattlefieldPermanents(filter: (controllers: TargetedPlayer(group_index: 0, kind: AnyPlayer), matching: (kind: AnyPermanent, required_subtypes: ["Hero"]))), min: Some(1))"#,
             "TargetedPlayer",
         ),
         (
             "TargetedPlayer inside any_of",
-            r#"BattlefieldAggregate(
-                filter: (
+            r#"Quantity(count: BattlefieldPermanents(filter: (
                     controllers: Controller,
                     any_of: Some([
                     (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Land])),
                     (controllers: TargetedPlayer(group_index: 0, kind: AnyPlayer), matching: (kind: AnyPermanent, required_subtypes: ["Treefolk"])),
                 ]),
-                ),
-                aggregate: Count, min: Some(1), exclude_observed_object: false,
-            )"#,
+                )), min: Some(1))"#,
             "TargetedPlayer",
         ),
         (
             "TargetedPlayer in a creature-count condition",
-            r#"BattlefieldCreatureCount(
-                filter: (controllers: TargetedPlayer(group_index: 0, kind: AnyPlayer)),
-                min: Some(1), max: None,
-            )"#,
+            r#"Quantity(count: BattlefieldCreatures(filter: (controllers: TargetedPlayer(group_index: 0, kind: AnyPlayer))), min: Some(1), max: None)"#,
             "TargetedPlayer",
         ),
         (
@@ -11323,31 +11286,23 @@ fn program_if_rejects_unsupported_battlefield_condition_contexts() {
         ),
         (
             "invalid bounds",
-            r#"BattlefieldAggregate(
-                filter: (controllers: Controller), aggregate: Count,
-                min: Some(3), max: Some(2), exclude_observed_object: false,
-            )"#,
-            "BattlefieldAggregate min cannot exceed max",
+            r#"Quantity(count: BattlefieldPermanents(filter: (controllers: Controller)), min: Some(3), max: Some(2))"#,
+            "Quantity min cannot exceed max",
         ),
         (
             "malformed filter union",
-            r#"BattlefieldAggregate(
-                filter: (
+            r#"Quantity(count: BattlefieldPermanents(filter: (
                     controllers: Controller,
                     any_of: Some([
                     (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Land])),
                 ]),
-                ),
-                aggregate: Count, min: Some(1), exclude_observed_object: false,
-            )"#,
+                )), min: Some(1))"#,
             "battlefield permanent filter any_of requires at least two branches",
         ),
         (
             "invalid creature-count bounds",
-            r#"BattlefieldCreatureCount(
-                filter: (controllers: Controller), min: Some(3), max: Some(2),
-            )"#,
-            "BattlefieldCreatureCount min cannot exceed max",
+            r#"Quantity(count: BattlefieldCreatures(filter: (controllers: Controller)), min: Some(3), max: Some(2))"#,
+            "Quantity min cannot exceed max",
         ),
     ];
 
@@ -11364,11 +11319,7 @@ fn program_if_rejects_unsupported_battlefield_condition_contexts() {
 #[test]
 fn program_if_accepts_controller_creature_maximum_power_conditions() {
     let body = r#"(steps: [(id: "qualifying_creature", kind: If(
-        condition: BattlefieldAggregate(
-            filter: (controllers: Controller, matching: (kind: Creature)),
-            aggregate: MaximumPower, min: Some(4), max: None,
-            exclude_observed_object: false,
-        ),
+        condition: Quantity(count: BattlefieldMaximum(filter: (controllers: Controller, matching: (kind: Creature)), characteristic: Power), min: Some(4), max: None),
         yes: (steps: [], yields: []),
         no: (steps: [], yields: []),
     ))], yields: [])"#;
@@ -11382,20 +11333,21 @@ fn program_if_accepts_controller_creature_maximum_power_conditions() {
     };
 
     let expected = crate::primitives::CompiledProgramCondition::Game(
-        crate::primitives::GameCondition::BattlefieldAggregate {
-            filter: crate::primitives::BattlefieldPermanentFilter {
-                any_of: None,
-                controllers: crate::primitives::RelativePlayerSet::Controller,
-                exclude_source: false,
-                matching: Box::new(crate::primitives::ObjectFilter {
-                    kind: crate::primitives::TargetKind::Creature,
-                    ..crate::primitives::ObjectFilter::default()
-                }),
+        crate::primitives::GameCondition::Quantity {
+            count: crate::primitives::CountExpression::BattlefieldMaximum {
+                filter: crate::primitives::BattlefieldPermanentFilter {
+                    any_of: None,
+                    controllers: crate::primitives::RelativePlayerSet::Controller,
+                    exclude_source: false,
+                    matching: Box::new(crate::primitives::ObjectFilter {
+                        kind: crate::primitives::TargetKind::Creature,
+                        ..crate::primitives::ObjectFilter::default()
+                    }),
+                },
+                characteristic: crate::primitives::BattlefieldQuantityCharacteristic::Power,
             },
-            aggregate: crate::primitives::BattlefieldAggregate::MaximumPower,
             min: Some(4),
             max: None,
-            exclude_observed_object: false,
         },
     );
     assert_eq!(condition.as_ref(), &expected);
@@ -11408,11 +11360,7 @@ fn program_choose_accepts_exact_controller_creature_total_power_ten_condition() 
         RelativePlayerSet,
     };
 
-    let condition = r#"BattlefieldAggregate(
-        filter: (controllers: Controller, matching: (kind: Creature)),
-        aggregate: TotalPower, min: Some(10), max: None,
-        exclude_observed_object: false,
-    )"#;
+    let condition = r#"Quantity(count: BattlefieldPowerSum(filter: (controllers: Controller, matching: (kind: Creature))), min: Some(10), max: None)"#;
     let body = mosswort_total_power_choose_body(condition);
     let program = ability_program_fixture("mosswort_condition_compiler_fixture", &body)
         .expect("the exact Mosswort TotalPower condition compiles");
@@ -11437,12 +11385,10 @@ fn program_choose_accepts_exact_controller_creature_total_power_ten_condition() 
     };
     assert!(matches!(
         &branch.requirement,
-        CompiledChooseRequirement::GameCondition(crate::primitives::GameCondition::BattlefieldAggregate {
-            filter,
-            aggregate: crate::primitives::BattlefieldAggregate::TotalPower,
+        CompiledChooseRequirement::GameCondition(crate::primitives::GameCondition::Quantity {
+            count: CountExpression::BattlefieldPowerSum { filter },
             min: Some(10),
             max: None,
-            exclude_observed_object: false,
         }) if filter.controllers == RelativePlayerSet::Controller
             && filter.matching.kind == crate::primitives::TargetKind::Creature
             && filter.matching.required_supertypes.is_empty()
@@ -11473,11 +11419,9 @@ fn program_choose_accepts_controller_creature_total_power_thresholds() {
 
     for minimum in [0, 9, u32::MAX] {
         let condition = format!(
-            "BattlefieldAggregate(\
+            "Quantity(count: BattlefieldPowerSum(\
                 filter: (controllers: Controller, matching: (kind: Creature)),\
-                aggregate: TotalPower, min: Some({minimum}), max: None,\
-                exclude_observed_object: false,\
-            )"
+            ), min: Some({minimum}), max: None)"
         );
         let body = mosswort_total_power_choose_body(&condition);
         let program = ability_program_fixture("mosswort_condition_compiler_fixture", &body)
@@ -11496,14 +11440,12 @@ fn program_choose_accepts_controller_creature_total_power_thresholds() {
         assert!(matches!(
             &branch.requirement,
             CompiledChooseRequirement::GameCondition(
-                crate::primitives::GameCondition::BattlefieldAggregate {
-                    aggregate: crate::primitives::BattlefieldAggregate::TotalPower,
+                crate::primitives::GameCondition::Quantity {
+                    count: CountExpression::BattlefieldPowerSum { .. },
                     min: Some(actual),
                     max: None,
-                    exclude_observed_object: false,
-                    ..
                 }
-            ) if *actual == minimum
+            ) if *actual == i64::from(minimum)
         ));
     }
 }
@@ -11515,10 +11457,7 @@ fn program_choose_accepts_trade_route_envoy_live_countered_creature_branch() {
         RelativePlayerSet,
     };
 
-    let condition = r#"BattlefieldCreatureCount(
-        filter: (controllers: Controller, exclude_source: false, matching: (kind: Creature, requires_any_counter: true)),
-        min: Some(1), max: None,
-    )"#;
+    let condition = r#"Quantity(count: BattlefieldCreatures(filter: (controllers: Controller, exclude_source: false, matching: (kind: Creature, requires_any_counter: true))), min: Some(1), max: None)"#;
     let body = trade_route_envoy_counter_choose_body(condition);
     let program = ability_program_fixture("trade_route_envoy_compiler_fixture", &body)
         .expect("the complete Trade Route Envoy Choose Program compiles");
@@ -11544,8 +11483,8 @@ fn program_choose_accepts_trade_route_envoy_live_countered_creature_branch() {
     assert!(matches!(
         &branch.requirement,
         CompiledChooseRequirement::GameCondition(
-            GameCondition::BattlefieldCreatureCount {
-                filter,
+            GameCondition::Quantity {
+                count: CountExpression::BattlefieldCreatures { filter },
                 min: Some(1),
                 max: None,
             }
@@ -11584,28 +11523,19 @@ fn program_choose_accepts_valid_battlefield_creature_count_profiles() {
     let cases = [
         (
             "all live filter dimensions and bounded Opponents cohort",
-            r#"BattlefieldCreatureCount(
-                filter: (
+            r#"Quantity(count: BattlefieldCreatures(filter: (
                     controllers: Opponents,
                     exclude_source: true,
                     matching: (kind: Creature, required_subtypes: ["Elf"], required_keywords: [Flying], tapped: Some(false), required_counter: Some(PlusOnePlusOne)),
-                ),
-                min: Some(2), max: Some(4),
-            )"#,
+                )), min: Some(2), max: Some(4))"#,
         ),
         (
             "All players and an any-counter cohort with a maximum only",
-            r#"BattlefieldCreatureCount(
-                filter: (controllers: All, matching: (kind: Creature, requires_any_counter: true)),
-                min: None, max: Some(3),
-            )"#,
+            r#"Quantity(count: BattlefieldCreatures(filter: (controllers: All, matching: (kind: Creature, requires_any_counter: true))), min: None, max: Some(3))"#,
         ),
         (
             "zero lower bound",
-            r#"BattlefieldCreatureCount(
-                filter: (controllers: Controller, matching: (kind: Creature, required_subtypes: ["Elf"])),
-                min: Some(0), max: None,
-            )"#,
+            r#"Quantity(count: BattlefieldCreatures(filter: (controllers: Controller, matching: (kind: Creature, required_subtypes: ["Elf"]))), min: Some(0), max: None)"#,
         ),
     ];
 
@@ -11622,38 +11552,23 @@ fn program_choose_rejects_targeted_or_malformed_battlefield_creature_count_condi
     let cases = [
         (
             "targeted player without count-path target-group resolution",
-            r#"BattlefieldCreatureCount(
-                filter: (controllers: TargetedPlayer(group_index: 0, kind: AnyPlayer)),
-                min: Some(1), max: None,
-            )"#,
+            r#"Quantity(count: BattlefieldCreatures(filter: (controllers: TargetedPlayer(group_index: 0, kind: AnyPlayer))), min: Some(1), max: None)"#,
         ),
         (
             "empty subtype",
-            r#"BattlefieldCreatureCount(
-                filter: (subtype: Some("  ")),
-                min: Some(1), max: None,
-            )"#,
+            r#"Quantity(count: BattlefieldCreatures(filter: (subtype: Some("  "))), min: Some(1), max: None)"#,
         ),
         (
             "conflicting counter predicates",
-            r#"BattlefieldCreatureCount(
-                filter: (requires_any_counter: true, required_counter: Some(PlusOnePlusOne)),
-                min: Some(1), max: None,
-            )"#,
+            r#"Quantity(count: BattlefieldCreatures(filter: (requires_any_counter: true, required_counter: Some(PlusOnePlusOne))), min: Some(1), max: None)"#,
         ),
         (
             "inverted count bounds",
-            r#"BattlefieldCreatureCount(
-                filter: (controllers: Controller),
-                min: Some(2), max: Some(1),
-            )"#,
+            r#"Quantity(count: BattlefieldCreatures(filter: (controllers: Controller)), min: Some(2), max: Some(1))"#,
         ),
         (
             "missing both count bounds",
-            r#"BattlefieldCreatureCount(
-                filter: (controllers: Controller),
-                min: None, max: None,
-            )"#,
+            r#"Quantity(count: BattlefieldCreatures(filter: (controllers: Controller)), min: None, max: None)"#,
         ),
     ];
 
@@ -11668,10 +11583,7 @@ fn program_choose_rejects_targeted_or_malformed_battlefield_creature_count_condi
 
 #[test]
 fn program_if_accepts_trade_route_envoy_counter_condition() {
-    let condition = r#"BattlefieldCreatureCount(
-        filter: (controllers: Controller, exclude_source: false, matching: (kind: Creature, requires_any_counter: true)),
-        min: Some(1), max: None,
-    )"#;
+    let condition = r#"Quantity(count: BattlefieldCreatures(filter: (controllers: Controller, exclude_source: false, matching: (kind: Creature, requires_any_counter: true))), min: Some(1), max: None)"#;
     let body = format!(
         r#"(steps: [(id: "counter_check", kind: If(
             condition: {condition},
@@ -11685,11 +11597,7 @@ fn program_if_accepts_trade_route_envoy_counter_condition() {
 
 #[test]
 fn program_choose_rejects_invalid_or_context_dependent_total_power_conditions() {
-    let base = r#"BattlefieldAggregate(
-        filter: (controllers: Controller, matching: (kind: Creature)),
-        aggregate: TotalPower, min: Some(10), max: None,
-        exclude_observed_object: false,
-    )"#;
+    let base = r#"Quantity(count: BattlefieldPowerSum(filter: (controllers: Controller, matching: (kind: Creature))), min: Some(10), max: None)"#;
     let cases = [
         (
             "missing both bounds",
@@ -11698,13 +11606,6 @@ fn program_choose_rejects_invalid_or_context_dependent_total_power_conditions() 
         (
             "inverted bounds",
             base.replace("min: Some(10), max: None", "min: Some(10), max: Some(9)"),
-        ),
-        (
-            "observed-object exclusion",
-            base.replace(
-                "exclude_observed_object: false",
-                "exclude_observed_object: true",
-            ),
         ),
         (
             "TargetedPlayer in the aggregate filter",
@@ -11737,11 +11638,7 @@ fn program_choose_rejects_invalid_or_context_dependent_total_power_conditions() 
 const MOSSWORT_LINKED_PLAY_BODY: &str = r#"(steps: [(id: "choose_linked_play", kind: Choose(
     choice: "choose_linked_play", chooser: Controller, optional: true,
     branches: [(branch_id: "play_linked_card", cost: None,
-        requirement: GameCondition(BattlefieldAggregate(
-            filter: (controllers: Controller, matching: (kind: Creature)),
-            aggregate: TotalPower, min: Some(10), max: None,
-            exclude_observed_object: false,
-        )),
+        requirement: GameCondition(Quantity(count: BattlefieldPowerSum(filter: (controllers: Controller, matching: (kind: Creature))), min: Some(10), max: None)),
         body: (steps: [(id: "play_selected_linked_card", kind: Perform(
             PlayLinkedExiledCard(
                 producer_ability_id: "hideaway",
@@ -11958,25 +11855,18 @@ fn program_if_rejects_unsupported_maximum_power_shapes() {
     let cases = [
         (
             "TargetedPlayer cohort",
-            r#"BattlefieldAggregate(
-                filter: (controllers: TargetedPlayer(group_index: 0, kind: AnyPlayer), matching: (kind: Creature)), aggregate: MaximumPower,
-                min: Some(4), max: None, exclude_observed_object: false,
-            )"#,
+            r#"Quantity(count: BattlefieldMaximum(filter: (controllers: TargetedPlayer(group_index: 0, kind: AnyPlayer), matching: (kind: Creature)), characteristic: Power), min: Some(4), max: None)"#,
         ),
         (
             "TargetedPlayer nested in any_of",
-            r#"BattlefieldAggregate(
-                filter: (
+            r#"Quantity(count: BattlefieldMaximum(filter: (
                     controllers: All,
                     any_of: Some([
                     (controllers: Opponents, matching: (kind: Creature)),
                     (controllers: TargetedPlayer(group_index: 0, kind: AnyPlayer), matching: (kind: AnyPermanent, required_subtypes: ["Dinosaur"])),
                 ]),
                     matching: (kind: Creature),
-                ),
-                aggregate: MaximumPower, min: Some(4), max: None,
-                exclude_observed_object: false,
-            )"#,
+                ), characteristic: Power), min: Some(4), max: None)"#,
         ),
         (
             "observed-object exclusion",
@@ -11988,41 +11878,25 @@ fn program_if_rejects_unsupported_maximum_power_shapes() {
         ),
         (
             "zero threshold",
-            r#"BattlefieldAggregate(
-                filter: (controllers: Controller, matching: (kind: Creature)),
-                aggregate: MaximumPower, min: Some(0), max: None,
-                exclude_observed_object: false,
-            )"#,
+            r#"Quantity(count: BattlefieldMaximum(filter: (controllers: Controller, matching: (kind: Creature)), characteristic: Power), min: Some(0), max: None)"#,
         ),
         (
             "maximum-only threshold",
-            r#"BattlefieldAggregate(
-                filter: (controllers: Controller, matching: (kind: Creature)),
-                aggregate: MaximumPower, min: None, max: Some(5),
-                exclude_observed_object: false,
-            )"#,
+            r#"Quantity(count: BattlefieldMaximum(filter: (controllers: Controller, matching: (kind: Creature)), characteristic: Power), min: None, max: Some(5))"#,
         ),
         (
             "inverted bounds",
-            r#"BattlefieldAggregate(
-                filter: (controllers: Controller, matching: (kind: Creature)),
-                aggregate: MaximumPower, min: Some(5), max: Some(4),
-                exclude_observed_object: false,
-            )"#,
+            r#"Quantity(count: BattlefieldMaximum(filter: (controllers: Controller, matching: (kind: Creature)), characteristic: Power), min: Some(5), max: Some(4))"#,
         ),
         (
             "malformed filter",
-            r#"BattlefieldAggregate(
-                filter: (
+            r#"Quantity(count: BattlefieldMaximum(filter: (
                     controllers: Controller,
                     any_of: Some([
                     (controllers: Controller, matching: (kind: Creature)),
                 ]),
                     matching: (kind: Creature),
-                ),
-                aggregate: MaximumPower, min: Some(4), max: None,
-                exclude_observed_object: false,
-            )"#,
+                ), characteristic: Power), min: Some(4), max: None)"#,
         ),
     ];
 
@@ -18032,7 +17906,8 @@ fn spell_program_rejects_dynamic_amount_selectors_and_if_contexts() {
             ));
             let reason = invalid_program_reason(&definition);
             assert!(
-                reason.contains("supports only a fixed literal"),
+                reason.contains("supports only a fixed literal")
+                    || reason.contains("cannot read a trigger player, chosen-target player"),
                 "{label}, {effect}: {reason}"
             );
         }
@@ -18041,11 +17916,11 @@ fn spell_program_rejects_dynamic_amount_selectors_and_if_contexts() {
     for (label, condition) in [
         (
             "target-selected player condition",
-            "CardsInHand(players: ChosenTarget(group_index: 0, target_index: 0), min: 1)",
+            "Quantity(count: CardsInHand(players: ChosenTarget(group_index: 0, target_index: 0)), min: 1)",
         ),
         (
             "event-selected player condition",
-            "CardsInHand(players: AffectedPlayer, min: 1)",
+            "Quantity(count: CardsInHand(players: AffectedPlayer), min: 1)",
         ),
         (
             "previous-object condition",
@@ -18066,7 +17941,7 @@ fn spell_program_rejects_dynamic_amount_selectors_and_if_contexts() {
         r#"(steps: [(id: "if", kind: If(
             condition: AllOf([
                 ControllerLibraryEmpty,
-                CardsInHand(players: Relative(Controller), min: 1),
+                Quantity(count: CardsInHand(players: Relative(Controller)), min: 1),
             ]),
             yes: (steps: [], yields: []),
             no: (steps: [], yields: [])))], yields: [])"#,
@@ -20371,7 +20246,7 @@ fn replicating_ring_program_admits_source_night_threshold_remove_and_tokens() {
             counter: Night, count: 1, subject: Source,
         ))),
         (id: "threshold", kind: If(
-            condition: SourceCounterCount(counter: Night, min: Some(8)),
+            condition: Quantity(count: SourceCounterCount(counter: Night), min: Some(8)),
             yes: (steps: [
                 (id: "remove_night", kind: Perform(RemoveAllCounters(
                     counter: Some(Night), subject: Source,
@@ -20406,10 +20281,12 @@ fn replicating_ring_program_admits_source_night_threshold_remove_and_tokens() {
     };
     assert!(matches!(
         condition.as_ref(),
-        CompiledProgramCondition::Game(crate::primitives::GameCondition::SourceCounterCount {
-            counter: crate::primitives::CounterKind::Night,
+        CompiledProgramCondition::Game(crate::primitives::GameCondition::Quantity {
+            count: crate::primitives::CountExpression::SourceCounterCount {
+                counter: crate::primitives::CounterKind::Night
+            },
             min: Some(8),
-            max: None,
+            max: None
         })
     ));
     assert!(no.steps.is_empty());
@@ -20473,7 +20350,7 @@ fn source_counter_program_support_is_typed_and_rejects_unsupported_contexts() {
             counter: Night, count: 1, subject: Source,
         ))),
         (id: "threshold", kind: If(
-            condition: SourceCounterCount(counter: Night, min: Some(8)),
+            condition: Quantity(count: SourceCounterCount(counter: Night), min: Some(8)),
             yes: (steps: [(id: "remove_night", kind: Perform(RemoveAllCounters(
                 counter: Some(Night), subject: Source,
             )))], yields: []),
@@ -20486,7 +20363,7 @@ fn source_counter_program_support_is_typed_and_rejects_unsupported_contexts() {
     );
 
     let spell_threshold = r#"(steps: [(id: "threshold", kind: If(
-        condition: SourceCounterCount(counter: Night, min: Some(8)),
+        condition: Quantity(count: SourceCounterCount(counter: Night), min: Some(8)),
         yes: (steps: [], yields: []), no: (steps: [], yields: []),
     ))], yields: [])"#;
     assert!(
@@ -20504,7 +20381,7 @@ fn source_counter_program_support_is_typed_and_rejects_unsupported_contexts() {
         branches: [(branch_id: "mode",
             cost: None, requirement: Always,
             body: (steps: [(id: "if", kind: If(
-                condition: SourceCounterCount(counter: Night, min: Some(8)),
+                condition: Quantity(count: SourceCounterCount(counter: Night), min: Some(8)),
                 yes: (steps: [], yields: []), no: (steps: [], yields: []),
             ))], yields: []))],
         otherwise: (steps: [], yields: []),
@@ -20520,9 +20397,7 @@ fn source_counter_program_support_is_typed_and_rejects_unsupported_contexts() {
         choice: "mode", chooser: Controller, optional: false,
         branches: [(branch_id: "mode",
             cost: None,
-            requirement: GameCondition(SourceCounterCount(
-                counter: Night, min: Some(8),
-            )),
+            requirement: GameCondition(Quantity(count: SourceCounterCount(counter: Night), min: Some(8))),
             body: (steps: [], yields: []))],
         otherwise: (steps: [], yields: []),
     ))], yields: [])"#;
@@ -20555,14 +20430,14 @@ fn source_counter_program_support_is_typed_and_rejects_unsupported_contexts() {
         (
             "missing source-counter bound",
             r#"(steps: [(id: "if", kind: If(
-                condition: SourceCounterCount(counter: Night),
+                condition: Quantity(count: SourceCounterCount(counter: Night)),
                 yes: (steps: [], yields: []), no: (steps: [], yields: []),
             ))], yields: [])"#,
         ),
         (
             "reversed source-counter bounds",
             r#"(steps: [(id: "if", kind: If(
-                condition: SourceCounterCount(counter: Night, min: Some(8), max: Some(7)),
+                condition: Quantity(count: SourceCounterCount(counter: Night), min: Some(8), max: Some(7)),
                 yes: (steps: [], yields: []), no: (steps: [], yields: []),
             ))], yields: [])"#,
         ),
@@ -21157,7 +21032,7 @@ fn lavabrink_program_admits_affected_choice_and_recursive_source_conditions() {
                 (branch_id: "remove_doom", cost: None,
                     requirement: GameCondition(AllOf([
                         ObjectMatches(object: Source, filter: (kind: AnyPermanent)),
-                        SourceCounterCount(counter: Doom, min: Some(1)),
+                        Quantity(count: SourceCounterCount(counter: Doom), min: Some(1)),
                     ])),
                     body: (steps: [(id: "remove_doom_counter", kind: Perform(RemoveCounters(
                         counter: Doom, count: 1, subject: Source,
@@ -21169,8 +21044,8 @@ fn lavabrink_program_admits_affected_choice_and_recursive_source_conditions() {
             condition: AllOf([
                 ObjectMatches(object: Source, filter: (kind: AnyPermanent)),
                 AnyOf([
-                    SourceCounterCount(counter: Doom, min: Some(3)),
-                    SourceCounterCount(counter: Doom, min: Some(4)),
+                    Quantity(count: SourceCounterCount(counter: Doom), min: Some(3)),
+                    Quantity(count: SourceCounterCount(counter: Doom), min: Some(4)),
                 ]),
             ]),
             yes: (steps: [
@@ -21258,11 +21133,7 @@ fn lavabrink_program_admits_affected_choice_and_recursive_source_conditions() {
             if conditions.len() == 2
                 && conditions.iter().any(|condition| matches!(
                     condition,
-                    GameCondition::SourceCounterCount {
-                        counter: crate::primitives::CounterKind::Doom,
-                        min: Some(1),
-                        max: None,
-                    }
+                    GameCondition::Quantity { count: CountExpression::SourceCounterCount { counter: crate::primitives::CounterKind::Doom }, min: Some(1), max: None }
                 ))
                 && conditions.iter().any(|condition| matches!(
                     condition,
@@ -21308,11 +21179,7 @@ fn lavabrink_program_admits_affected_choice_and_recursive_source_conditions() {
                         if branches.len() == 2
                             && branches.iter().all(|branch| matches!(
                                 branch,
-                                GameCondition::SourceCounterCount {
-                                    counter: crate::primitives::CounterKind::Doom,
-                                    min: Some(3 | 4),
-                                    max: None,
-                                }
+                                GameCondition::Quantity { count: CountExpression::SourceCounterCount { counter: crate::primitives::CounterKind::Doom }, min: Some(3 | 4), max: None }
                             ))
                 ))
     ));
@@ -21380,7 +21247,7 @@ fn lavabrink_program_admits_affected_choice_and_recursive_source_conditions() {
     );
 
     let unbounded_source_counter = BODY.replace(
-        "SourceCounterCount(counter: Doom, min: Some(1))",
+        "Quantity(count: SourceCounterCount(counter: Doom), min: Some(1))",
         "SourceCounterCount(counter: Doom)",
     );
     assert!(
@@ -21396,7 +21263,7 @@ fn lavabrink_program_admits_affected_choice_and_recursive_source_conditions() {
     );
 
     let empty_nested_condition = BODY.replace(
-        "AnyOf([\n                    SourceCounterCount(counter: Doom, min: Some(3)),\n                    SourceCounterCount(counter: Doom, min: Some(4)),\n                ])",
+        "AnyOf([\n                    Quantity(count: SourceCounterCount(counter: Doom), min: Some(3)),\n                    Quantity(count: SourceCounterCount(counter: Doom), min: Some(4)),\n                ])",
         "AnyOf([])",
     );
     assert!(
@@ -21502,9 +21369,7 @@ fn earthbender_counter_receipt_program_survives_an_intervening_instruction() {
                     when: Some(CountersPlaced(counter: Quest, object: Source)),
                     ability: (
                         ability_id: "reflexive_01", presentation: Fallback,
-                        intervening_if: Some(SourceCounterCount(
-                            counter: Quest, min: Some(4),
-                        )),
+                        intervening_if: Some(Quantity(count: SourceCounterCount(counter: Quest), min: Some(4))),
                         effect: [GainLife(amount: 1)],
                     ),
                 ),
@@ -24424,4 +24289,38 @@ fn creature_scope_matching_uses_the_shared_object_predicate() {
     let toughness = scope("(matching: (kind: Creature, toughness: Some(AtMost(2))))").unwrap();
     assert!(toughness.reads_power_or_toughness() && !toughness.reads_keywords());
     assert!(!seriema.reads_keywords() && !seriema.reads_power_or_toughness());
+}
+
+#[test]
+fn graveyard_cards_aggregate_defaults_to_card_count_and_round_trips_distinct_types() {
+    let legacy: CountExpression =
+        ron::from_str("GraveyardCards(owners: Controller, filter: None)").unwrap();
+    assert!(matches!(
+        legacy,
+        CountExpression::GraveyardCards {
+            aggregate: GraveyardAggregate::CardCount,
+            ..
+        }
+    ));
+    let encoded = ron::ser::to_string(&legacy).unwrap();
+    assert!(
+        !encoded.contains("aggregate"),
+        "the card-count default stays implicit so existing RON is unchanged: {encoded}"
+    );
+
+    let distinct: CountExpression =
+        ron::from_str("GraveyardCards(owners: Controller, aggregate: DistinctCardTypes)").unwrap();
+    assert_eq!(
+        distinct,
+        CountExpression::GraveyardCards {
+            owners: RelativePlayerSet::Controller,
+            filter: None,
+            aggregate: GraveyardAggregate::DistinctCardTypes,
+        }
+    );
+    let round_trip: CountExpression =
+        ron::from_str(&ron::ser::to_string(&distinct).unwrap()).unwrap();
+    assert_eq!(round_trip, distinct);
+    assert!(Amount::Count(distinct.clone()).validate_live().is_ok());
+    assert!(distinct.validate_static_count().is_ok());
 }

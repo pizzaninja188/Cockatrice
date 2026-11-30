@@ -17,11 +17,7 @@
       ability_id: "triggered_01",
       presentation: OracleLines([1]),
       trigger: WhenSelfEntersBattlefield,
-      intervening_if: Some(BattlefieldAggregate(
-        filter: (controllers: Controller, matching: (kind: Creature)),
-        aggregate: MaximumPower,
-        min: Some(4),
-      )),
+      intervening_if: Some(Quantity(count: BattlefieldMaximum(filter: (controllers: Controller, matching: (kind: Creature)), characteristic: Power), min: Some(4))),
       effect: [Draw( count: 1)],
     ),
     (

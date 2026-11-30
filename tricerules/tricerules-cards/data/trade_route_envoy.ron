@@ -22,13 +22,10 @@
           branch_id: "draw_a_card",
           presentation: OracleLines([1]),
           cost: None,
-          requirement: GameCondition(BattlefieldCreatureCount(
-            filter: (
+          requirement: GameCondition(Quantity(count: BattlefieldCreatures(filter: (
               controllers: Controller,
               matching: (kind: Creature, requires_any_counter: true),
-            ),
-            min: Some(1),
-          )),
+            )), min: Some(1))),
           body: (steps: [
             (id: "draw", kind: Perform(Draw( count: 1))),
           ]),

@@ -353,7 +353,11 @@ fn issue_130_target_choice_and_condition_shapes_use_generic_vocabulary() {
         assert!(
             matches!(
                 face(id).triggered_abilities[0].intervening_if,
-                Some(GameCondition::BattlefieldCreatureCount { min: Some(1), .. })
+                Some(GameCondition::Quantity {
+                    count: tricerules_cards::primitives::CountExpression::BattlefieldCreatures { .. },
+                    min: Some(1),
+                    ..
+                })
             ),
             "{id}"
         );

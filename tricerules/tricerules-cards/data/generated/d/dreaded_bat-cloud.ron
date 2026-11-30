@@ -8,5 +8,5 @@
   power: 4,
   toughness: 2,
   keywords: [Flying, Deathtouch],
-  cost_modifiers: [ConditionalGenericReduction(amount: 3, condition: CreatureDeathsThisTurn(min: Some(1)))],
+  cost_modifiers: [ConditionalGenericReduction(amount: 3, condition: Quantity(count: CreatureDeathsThisTurn, min: Some(1)))],
 )

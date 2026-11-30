@@ -17,8 +17,8 @@
       "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/Draw"
     },
     {
-      "symbol": "GameCondition::BattlefieldAggregate",
-      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/1/kind/If/condition/BattlefieldAggregate"
+      "symbol": "GameCondition::Quantity",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/1/kind/If/condition/Quantity"
     },
     {
       "symbol": "SpellEffectKind::GainLife",

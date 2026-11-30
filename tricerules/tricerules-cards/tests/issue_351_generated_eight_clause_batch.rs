@@ -8,10 +8,10 @@
 //! mass -2/-2; and CR 604.1/611.3 the live control-an-artifact self modifier.
 
 use tricerules_cards::primitives::{
-    BattlefieldAggregate, BattlefieldPermanentFilter, CardTypeFilter, CombatRestriction,
-    CombatRestrictionScope, CreatureScopeFilter, EffectSubject, GameCondition, LifeAmount,
-    ObjectFilter, PlayerRecipient, PowerComparison, RelativePlayerSet, SpellCastFilter,
-    StaticAbilityDef, TargetKind, TypeLineAddition,
+    BattlefieldPermanentFilter, CardTypeFilter, CombatRestriction, CombatRestrictionScope,
+    CreatureScopeFilter, EffectSubject, GameCondition, LifeAmount, ObjectFilter, PlayerRecipient,
+    PowerComparison, RelativePlayerSet, SpellCastFilter, StaticAbilityDef, TargetKind,
+    TypeLineAddition,
 };
 use tricerules_cards::{
     AbilityCost, AbilityPresentation, Amount, CastTriggerPlayer, Color, CounterKind, Keyword,
@@ -336,23 +336,23 @@ fn issue_351_gravblade_heavy_keeps_the_artifact_condition() {
     assert_eq!(
         modifier.definition,
         StaticAbilityDef::ConditionalSelfModifier {
-            condition: GameCondition::BattlefieldAggregate {
-                filter: BattlefieldPermanentFilter {
-                    any_of: None,
-                    controllers: RelativePlayerSet::Controller,
-                    exclude_source: false,
-                    matching: Box::new(tricerules_cards::primitives::ObjectFilter {
-                        kind: tricerules_cards::primitives::TargetKind::AnyPermanent,
-                        permanent_types: vec![
-                            tricerules_cards::primitives::PermanentTypeFilter::Artifact
-                        ],
-                        ..tricerules_cards::primitives::ObjectFilter::default()
-                    }),
+            condition: GameCondition::Quantity {
+                count: tricerules_cards::primitives::CountExpression::BattlefieldPermanents {
+                    filter: BattlefieldPermanentFilter {
+                        any_of: None,
+                        controllers: RelativePlayerSet::Controller,
+                        exclude_source: false,
+                        matching: Box::new(tricerules_cards::primitives::ObjectFilter {
+                            kind: tricerules_cards::primitives::TargetKind::AnyPermanent,
+                            permanent_types: vec![
+                                tricerules_cards::primitives::PermanentTypeFilter::Artifact
+                            ],
+                            ..tricerules_cards::primitives::ObjectFilter::default()
+                        }),
+                    }
                 },
-                aggregate: BattlefieldAggregate::Count,
                 min: Some(1),
-                max: None,
-                exclude_observed_object: false,
+                max: None
             },
             remove_creature: false,
             set_types: None,

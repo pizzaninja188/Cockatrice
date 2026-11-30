@@ -32,12 +32,7 @@
       definition: SelfCombatRestriction(
         restriction: (cant_attack: true, cant_block: true),
         condition: Some(
-          GraveyardAggregate(
-            owners: Controller,
-            aggregate: CardCount,
-            filter: Some((required_subtypes: ["Lesson"])),
-            max: Some(2),
-          ),
+          Quantity(count: GraveyardCards(owners: Controller, filter: Some((required_subtypes: ["Lesson"]))), max: Some(2)),
         ),
       ),
     ),

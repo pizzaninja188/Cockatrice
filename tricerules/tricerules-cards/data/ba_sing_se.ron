@@ -10,11 +10,7 @@
     presentation: OracleLines([1]),
     definition: EntersTapped(
       affected: Self_,
-      condition: Some(BattlefieldAggregate(
-        filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Land], required_supertypes: ["Basic"])),
-        aggregate: Count,
-        max: Some(0),
-      )),
+      condition: Some(Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Land], required_supertypes: ["Basic"]))), max: Some(0))),
     ),
   )],
   activated_abilities: [

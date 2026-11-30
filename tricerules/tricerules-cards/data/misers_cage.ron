@@ -9,7 +9,7 @@
     ability_id: "triggered_01",
     presentation: OracleLines([1]),
     trigger: AtBeginningOfUpkeep(player: Opponent),
-    intervening_if: Some(CardsInHand(players: AffectedPlayer, min: Some(5))),
+    intervening_if: Some(Quantity(count: CardsInHand(players: AffectedPlayer), min: Some(5))),
     effect: [DamagePlayer(amount: 2, who: AffectedPlayer)],
   )],
 )

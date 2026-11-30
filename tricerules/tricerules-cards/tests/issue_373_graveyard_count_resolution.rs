@@ -58,8 +58,8 @@ fn issue_373_registers_the_thirteen_retained_identities() {
         assert_eq!(definition.primary_face().face_id.as_str(), face_id);
     }
 
+    // Peer Past the Veil left this list when #364 added the distinct-card-types quantity.
     for blocked in [
-        "peer_past_the_veil",
         "wicks_patrol",
         "quag_feast",
         "accumulate_wisdom",
@@ -104,6 +104,7 @@ fn issue_373_cloud_of_darkness_scales_the_pump_from_the_graveyard() {
     assert_eq!(
         scale.basis,
         PtScaleBasis::Amount(Amount::Count(CountExpression::GraveyardCards {
+            aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
             owners: RelativePlayerSet::Controller,
             filter: Some(permanent_card_filter()),
         }))
@@ -137,6 +138,7 @@ fn issue_373_combustion_technique_affine_damage_and_exile_rider() {
                     terms: vec![tricerules_cards::primitives::QuantityTerm {
                         coefficient: 1,
                         quantity: CountExpression::GraveyardCards {
+                            aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
                             owners: RelativePlayerSet::Controller,
                             filter: Some(ZoneCardFilter {
                                 required_subtypes: vec!["Lesson".into()],
@@ -171,6 +173,7 @@ fn issue_373_frantic_firebolt_union_filter_includes_adventure() {
     };
     assert_eq!(*constant, 2);
     let CountExpression::GraveyardCards {
+        aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
         filter: Some(filter),
         ..
     } = &terms[0].quantity
@@ -240,6 +243,7 @@ fn issue_373_gloom_ripper_shares_one_affine_count_between_two_pumps() {
 
 fn second_elf_graveyard_term() -> CountExpression {
     CountExpression::GraveyardCards {
+        aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
         owners: RelativePlayerSet::Controller,
         filter: Some(ZoneCardFilter {
             required_subtypes: vec!["Elf".into()],
@@ -277,6 +281,7 @@ fn issue_373_gran_pulse_ochu_activation_scales_self_pump() {
     assert_eq!(
         scale.basis,
         PtScaleBasis::Amount(Amount::Count(CountExpression::GraveyardCards {
+            aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
             owners: RelativePlayerSet::Controller,
             filter: Some(permanent_card_filter()),
         }))
@@ -306,12 +311,14 @@ fn issue_373_malamet_veteran_intervening_if_gates_the_counter() {
     );
     assert_eq!(
         ability.intervening_if,
-        Some(GameCondition::GraveyardAggregate {
-            owners: RelativePlayerSet::Controller,
-            aggregate: GraveyardAggregate::CardCount,
-            filter: Some(permanent_card_filter()),
+        Some(GameCondition::Quantity {
+            count: CountExpression::GraveyardCards {
+                owners: RelativePlayerSet::Controller,
+                filter: Some(permanent_card_filter()),
+                aggregate: GraveyardAggregate::CardCount
+            },
             min: Some(4),
-            max: None,
+            max: None
         })
     );
     assert_eq!(
@@ -355,6 +362,7 @@ fn issue_373_ooze_patrol_mills_before_counting_the_graveyard() {
     assert_eq!(
         *count,
         Amount::Count(CountExpression::GraveyardCards {
+            aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
             owners: RelativePlayerSet::Controller,
             filter: Some(ZoneCardFilter {
                 any_of: Some(vec![
@@ -405,6 +413,7 @@ fn issue_373_swallowed_by_leviathan_surveils_before_the_soft_counter() {
     assert_eq!(
         *amount,
         Amount::Count(CountExpression::GraveyardCards {
+            aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
             owners: RelativePlayerSet::Controller,
             filter: None,
         })
@@ -429,12 +438,14 @@ fn issue_373_thought_shucker_condition_and_once_limit_are_typed() {
     );
     assert_eq!(
         ability.conditions,
-        [GameCondition::GraveyardAggregate {
-            owners: RelativePlayerSet::Controller,
-            aggregate: GraveyardAggregate::CardCount,
-            filter: None,
+        [GameCondition::Quantity {
+            count: CountExpression::GraveyardCards {
+                owners: RelativePlayerSet::Controller,
+                filter: None,
+                aggregate: GraveyardAggregate::CardCount
+            },
             min: Some(7),
-            max: None,
+            max: None
         }]
     );
     assert_eq!(
@@ -472,12 +483,14 @@ fn issue_373_join_the_dead_uses_one_exhaustive_conditional_scale() {
             toughness: 0,
             scale: Some(PtScale {
                 basis: PtScaleBasis::Amount(Amount::Conditional {
-                    condition: GameCondition::GraveyardAggregate {
-                        owners: RelativePlayerSet::Controller,
-                        aggregate: GraveyardAggregate::CardCount,
-                        filter: Some(permanent_card_filter()),
+                    condition: GameCondition::Quantity {
+                        count: CountExpression::GraveyardCards {
+                            owners: RelativePlayerSet::Controller,
+                            filter: Some(permanent_card_filter()),
+                            aggregate: GraveyardAggregate::CardCount
+                        },
                         min: Some(4),
-                        max: None,
+                        max: None
                     },
                     when_true: 10,
                     otherwise: 5,
@@ -566,13 +579,7 @@ fn issue_373_violent_urge_shares_one_group_across_the_pump_and_grants() {
         &face.spell_effect[2],
         SpellEffectKind::Conditional { condition, .. }
             if condition
-                == &GameCondition::GraveyardAggregate {
-                    owners: RelativePlayerSet::Controller,
-                    aggregate: GraveyardAggregate::DistinctCardTypes,
-                    filter: None,
-                    min: Some(4),
-                    max: None,
-                }
+                == &GameCondition::Quantity { count: CountExpression::GraveyardCards { owners: RelativePlayerSet::Controller, filter: None, aggregate: GraveyardAggregate::DistinctCardTypes }, min: Some(4), max: None }
     ));
     let targeting = face.targeting.as_ref().expect("one authored group");
     assert_eq!(targeting.groups[0].effect_indices, [0, 1, 2]);
@@ -602,12 +609,14 @@ fn issue_373_beastie_beatdown_authors_conditional_counters_and_power_damage() {
     assert_eq!(
         *count,
         Amount::Conditional {
-            condition: GameCondition::GraveyardAggregate {
-                owners: RelativePlayerSet::Controller,
-                aggregate: GraveyardAggregate::DistinctCardTypes,
-                filter: None,
+            condition: GameCondition::Quantity {
+                count: CountExpression::GraveyardCards {
+                    owners: RelativePlayerSet::Controller,
+                    filter: None,
+                    aggregate: GraveyardAggregate::DistinctCardTypes
+                },
                 min: Some(4),
-                max: None,
+                max: None
             },
             when_true: 2,
             otherwise: 0,

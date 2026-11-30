@@ -1,7 +1,5 @@
 //! Registry conformance for the queue-v31 metalcraft cohort.
-use tricerules_cards::primitives::{
-    BattlefieldAggregate, GameCondition, RelativePlayerSet, StaticAbilityDef,
-};
+use tricerules_cards::primitives::{GameCondition, RelativePlayerSet, StaticAbilityDef};
 use tricerules_cards::Layout;
 
 struct Card {
@@ -91,16 +89,14 @@ fn q31_metalcraft_batch_maps_definitions() {
             panic!("{}: conditional self modifier", card.id);
         };
         assert_eq!((*delta_power, *delta_toughness), (2, 2), "{}", card.id);
-        let GameCondition::BattlefieldAggregate {
-            filter,
-            aggregate,
+        let GameCondition::Quantity {
+            count: tricerules_cards::primitives::CountExpression::BattlefieldPermanents { filter },
             min,
             ..
         } = condition
         else {
             panic!("{}: battlefield aggregate", card.id);
         };
-        assert_eq!(*aggregate, BattlefieldAggregate::Count);
         assert_eq!(*min, Some(3));
         assert_eq!(filter.controllers, RelativePlayerSet::Controller);
         assert!(

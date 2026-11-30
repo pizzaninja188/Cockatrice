@@ -45,11 +45,7 @@
           branches: [(
             branch_id: "play_linked_card",
             cost: None,
-            requirement: GameCondition(BattlefieldAggregate(
-              filter: (controllers: Controller, matching: (kind: Creature)),
-              aggregate: TotalPower,
-              min: Some(10),
-            )),
+            requirement: GameCondition(Quantity(count: BattlefieldPowerSum(filter: (controllers: Controller, matching: (kind: Creature))), min: Some(10))),
             body: (steps: [
               (id: "play_selected_linked_card", kind: Perform(PlayLinkedExiledCard(
                 producer_ability_id: "hideaway",

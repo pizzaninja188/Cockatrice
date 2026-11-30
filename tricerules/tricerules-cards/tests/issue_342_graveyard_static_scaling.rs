@@ -55,6 +55,7 @@ fn issue_342_self_scaling_accepts_graveyard_card_counts() {
     assert_eq!(
         count,
         &CountExpression::GraveyardCards {
+            aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
             owners: RelativePlayerSet::Controller,
             filter: Some(creature_cards()),
         },
@@ -95,6 +96,7 @@ fn issue_342_attached_scaling_accepts_graveyard_card_counts() {
     assert_eq!(
         count.as_ref(),
         Some(&CountExpression::GraveyardCards {
+            aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
             owners: RelativePlayerSet::Controller,
             filter: Some(creature_cards()),
         })
@@ -147,6 +149,7 @@ fn issue_342_self_scaling_accepts_exact_name_graveyard_filter() {
     assert_eq!(
         count,
         &CountExpression::GraveyardCards {
+            aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
             owners: RelativePlayerSet::Controller,
             filter: Some(ZoneCardFilter {
                 exact_name: Some("Gy Creature".into()),
@@ -191,15 +194,17 @@ fn issue_342_cost_modifier_accepts_graveyard_counts() {
 
 #[test]
 fn issue_342_threshold_condition_matches_inclusive_bounds() {
-    let condition = GameCondition::GraveyardAggregate {
-        owners: RelativePlayerSet::Controller,
-        aggregate: GraveyardAggregate::CardCount,
-        filter: None,
+    let condition = GameCondition::Quantity {
+        count: CountExpression::GraveyardCards {
+            owners: RelativePlayerSet::Controller,
+            filter: None,
+            aggregate: GraveyardAggregate::CardCount,
+        },
         min: Some(4),
         max: None,
     };
     assert!(condition.validate().is_ok());
-    assert!(condition.matches_value(4));
-    assert!(condition.matches_value(9));
-    assert!(!condition.matches_value(3));
+    assert!(condition.matches_quantity(4));
+    assert!(condition.matches_quantity(9));
+    assert!(!condition.matches_quantity(3));
 }

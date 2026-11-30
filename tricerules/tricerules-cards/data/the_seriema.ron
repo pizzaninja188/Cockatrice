@@ -51,7 +51,7 @@
       ability_id: "static_01",
       presentation: OracleLines([3]),
       definition: ConditionalSelfModifier(
-        condition: SourceCounterCount(counter: Charge, min: Some(7)),
+        condition: Quantity(count: SourceCounterCount(counter: Charge), min: Some(7)),
         add_types: (card_types: [Creature]),
         base_power: Some(5),
         base_toughness: Some(5),
@@ -67,7 +67,7 @@
           exclude_self: true,
           matching: (kind: Creature, tapped: Some(true), required_supertypes: ["Legendary"]),
         ),
-        condition: Some(SourceCounterCount(counter: Charge, min: Some(7))),
+        condition: Some(Quantity(count: SourceCounterCount(counter: Charge), min: Some(7))),
         keyword: Indestructible,
       ),
     ),

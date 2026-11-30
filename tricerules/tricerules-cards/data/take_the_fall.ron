@@ -9,8 +9,7 @@
   spell_effect: [
     PumpTarget(power: -1, toughness: 0, subject: Chosen((kind: Creature)), scale: (
       basis: Amount(Conditional(
-        condition: BattlefieldAggregate(
-          filter: (
+        condition: Quantity(count: BattlefieldPermanents(filter: (
             controllers: Controller,
             any_of: Some([
             (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Assassin"])),
@@ -19,9 +18,7 @@
             (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Rogue"])),
             (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Warlock"])),
           ]),
-          ),
-          aggregate: Count, min: Some(1),
-        ),
+          )), min: Some(1)),
         when_true: 3, otherwise: 0,
       )),
       power_per_unit: -1, toughness_per_unit: 0,

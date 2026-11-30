@@ -79,7 +79,7 @@ const PROGRAM_NESTED_CHOOSE_IF_SCRY_TAIL_FIXTURE: &str = r#"(
       branches: [(branch_id: "scry", cost: None,
         requirement: Always, body: (steps: [
           (id: "if_cards_in_hand", bind: [], input: None, kind: If(
-            condition: CardsInHand(players: Relative(Controller), min: Some(1), max: None),
+            condition: Quantity(count: CardsInHand(players: Relative(Controller)), min: Some(1), max: None),
             yes: (steps: [
               (id: "scry", bind: [], input: None, kind: Perform(Scry(count: 1))),
             ], yields: []),

@@ -10,11 +10,7 @@
   spell_effect: [
     Exile(subject: Chosen((kind: Creature))),
     Conditional(
-      condition: BattlefieldAggregate(
-        filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Enchantment])),
-        aggregate: Count,
-        min: Some(1),
-      ),
+      condition: Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Enchantment]))), min: Some(1)),
       effect: Scry(count: 2),
     ),
   ],

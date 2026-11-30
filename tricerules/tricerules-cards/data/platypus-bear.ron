@@ -15,12 +15,7 @@
     effect: [Mill(count: 2, player: Controller)],
   )],
   static_abilities: [(ability_id: "static_01", presentation: OracleLines([3]), definition: ConditionalSelfModifier(
-    condition: GraveyardAggregate(
-      owners: Controller,
-      aggregate: CardCount,
-      filter: Some((required_subtypes: ["Lesson"])),
-      min: Some(1),
-    ),
+    condition: Quantity(count: GraveyardCards(owners: Controller, filter: Some((required_subtypes: ["Lesson"]))), min: Some(1)),
     can_attack_as_though_without_defender: true,
   ))],
 )

@@ -5,7 +5,7 @@
   spell_effect: [
     DamageTarget(amount: 2, target: (kind: AnyTarget)),
     Draw(count: Conditional(
-      condition: SpellsCastThisTurn(players: Controller, min: Some(2)),
+      condition: Quantity(count: SpellsCastThisTurn(players: Relative(Controller)), min: Some(2)),
       when_true: 1,
       otherwise: 0,
     )),

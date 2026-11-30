@@ -163,7 +163,7 @@ fn threefold_thunderhulk_registers_exact_identity_and_all_clauses() {
         );
         assert!(trigger.targeting.is_none());
         assert!(
-            matches!(trigger.effect.as_slice(), [SpellEffectKind::CreateTokens { token, count: Amount::Count(CountExpression::SourcePower), .. }] if token == "gnome_c_1_1")
+            matches!(trigger.effect.as_slice(), [SpellEffectKind::CreateTokens { token, count: Amount::Count(tricerules_card_model::primitives::CountExpression::SourcePower), .. }] if token == "gnome_c_1_1")
         );
     }
     let ability = &face.activated_abilities[0];

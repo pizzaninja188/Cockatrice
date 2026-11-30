@@ -45,7 +45,7 @@
       ability_id: "static_01",
       presentation: OracleLines([3]),
       definition: ConditionalSelfModifier(
-        condition: GraveyardAggregate(owners: Controller, aggregate: CardCount, min: Some(7)),
+        condition: Quantity(count: GraveyardCards(owners: Controller), min: Some(7)),
         delta_power: 1,
         delta_toughness: 1,
         keywords: [Deathtouch],

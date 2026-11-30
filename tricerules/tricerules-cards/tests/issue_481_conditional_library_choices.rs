@@ -2,8 +2,8 @@ use crate::common;
 
 use common::FaceExpectation;
 use tricerules_cards::primitives::{
-    Amount, BattlefieldAggregate, EffectSubject, GameCondition, LibraryPartitionKind,
-    PermanentTypeFilter, RelativePlayerSet, SpellEffectKind, TargetKind,
+    Amount, EffectSubject, GameCondition, LibraryPartitionKind, PermanentTypeFilter,
+    RelativePlayerSet, SpellEffectKind, TargetKind,
 };
 use tricerules_cards::{CardFace, Keyword};
 
@@ -16,11 +16,7 @@ const TAKEN_BY_NIGHTMARES_DRAFT: &str = r#"
   types: ["Instant"],
   spell_effect: [
     Conditional(
-      condition: BattlefieldAggregate(
-        filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Enchantment])),
-        aggregate: Count,
-        min: Some(1),
-      ),
+      condition: Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Enchantment]))), min: Some(1)),
       effect: Scry(count: 2),
     ),
   ],
@@ -36,14 +32,10 @@ const FAILED_FORDING_DRAFT: &str = r#"
   types: ["Instant"],
   spell_effect: [
     Conditional(
-      condition: BattlefieldAggregate(
-        filter: (
+      condition: Quantity(count: BattlefieldPermanents(filter: (
           controllers: Controller,
           matching: (kind: AnyPermanent, permanent_types: [Land], required_subtypes: ["Desert"]),
-        ),
-        aggregate: Count,
-        min: Some(1),
-      ),
+        )), min: Some(1)),
       effect: LibraryPartition(
         count: 1,
         top_min: 0,
@@ -111,9 +103,9 @@ fn issue_481_registers_both_complete_cards_and_exact_conditional_effects() {
         ..
     }, SpellEffectKind::Conditional {
         condition:
-            GameCondition::BattlefieldAggregate {
-                filter,
-                aggregate: BattlefieldAggregate::Count,
+            GameCondition::Quantity {
+                count:
+                    tricerules_cards::primitives::CountExpression::BattlefieldPermanents { filter },
                 min: Some(1),
                 max: None,
                 ..
@@ -144,9 +136,9 @@ fn issue_481_registers_both_complete_cards_and_exact_conditional_effects() {
         subject: EffectSubject::Chosen(target),
     }, SpellEffectKind::Conditional {
         condition:
-            GameCondition::BattlefieldAggregate {
-                filter,
-                aggregate: BattlefieldAggregate::Count,
+            GameCondition::Quantity {
+                count:
+                    tricerules_cards::primitives::CountExpression::BattlefieldPermanents { filter },
                 min: Some(1),
                 max: None,
                 ..

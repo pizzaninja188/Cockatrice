@@ -48,8 +48,10 @@ fn gemstone_caverns_exact_identity_opening_profile_and_conditional_mana() {
     );
     assert_eq!(
         conditional.condition,
-        GameCondition::SourceCounterCount {
-            counter: CounterKind::Luck,
+        GameCondition::Quantity {
+            count: tricerules_cards::primitives::CountExpression::SourceCounterCount {
+                counter: CounterKind::Luck
+            },
             min: Some(1),
             max: None
         }

@@ -671,6 +671,7 @@ fn q46_graveyard_name_draw_maps_definitions() {
             second,
             SpellEffectKind::Draw {
                 count: Amount::Count(tricerules_cards::primitives::CountExpression::GraveyardCards {
+                    aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
                     owners: actual,
                     filter: Some(ZoneCardFilter { exact_name: Some(actual_name), .. }),
                 }),

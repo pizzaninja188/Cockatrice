@@ -28,7 +28,7 @@
     effect: [
       ProduceMana(options: [(u: 2)]),
       Conditional(
-        condition: SourceCounterCount(counter: Depletion, max: Some(0)),
+        condition: Quantity(count: SourceCounterCount(counter: Depletion), max: Some(0)),
         effect: Sacrifice(subject: Source),
       ),
     ],

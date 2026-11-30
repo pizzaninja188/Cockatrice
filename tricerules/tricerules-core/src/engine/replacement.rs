@@ -641,16 +641,25 @@ impl GameEngine {
         event: &BattlefieldEntryEvent,
     ) -> bool {
         match condition {
-            GameCondition::PlayerLifeAggregate {
-                players, aggregate, ..
+            GameCondition::Quantity {
+                count: CountExpression::PlayerLifeAggregate { players, aggregate },
+                ..
             } => player_life_aggregate_value(
                 &self.state,
                 *players,
                 *aggregate,
                 event.destination_controller,
-                |player_id| event.player_life_snapshot.get(&player_id).copied(),
+                // CR 800.4a: a player who has left the game has no compared life total.
+                |player_id| {
+                    self.state
+                        .players
+                        .iter()
+                        .any(|player| player.id == player_id && !player.has_lost)
+                        .then(|| event.player_life_snapshot.get(&player_id).copied())
+                        .flatten()
+                },
             )
-            .is_some_and(|value| condition.matches_life_value(value)),
+            .is_some_and(|value| condition.matches_quantity(i64::from(value))),
             _ => self.condition_holds(
                 condition,
                 ConditionContext {
@@ -6336,9 +6345,11 @@ mod tests {
             accepted_aura_recipient: None,
             applied_effects: Vec::new(),
         };
-        let condition = GameCondition::PlayerLifeAggregate {
-            players: RelativePlayerSet::All,
-            aggregate: PlayerLifeAggregate::Minimum,
+        let condition = GameCondition::Quantity {
+            count: CountExpression::PlayerLifeAggregate {
+                players: RelativePlayerSet::All,
+                aggregate: PlayerLifeAggregate::Minimum,
+            },
             min: Some(14),
             max: None,
         };

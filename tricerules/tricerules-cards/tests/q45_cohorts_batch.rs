@@ -394,7 +394,11 @@ fn q45_upkeep_hand_damage_maps_definitions() {
         assert!(
             matches!(
                 ability.intervening_if,
-                Some(GameCondition::CardsInHand { max: Some(2), .. })
+                Some(GameCondition::Quantity {
+                    count: tricerules_cards::primitives::CountExpression::CardsInHand { .. },
+                    max: Some(2),
+                    ..
+                })
             ),
             "{id}: two-or-fewer intervening if"
         );

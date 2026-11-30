@@ -16,13 +16,8 @@
       intervening_if: Some(
         AllOf(
           [
-            GraveyardAggregate(
-              owners: Controller,
-              aggregate: CardCount,
-              filter: Some((required_subtypes: ["Elf"])),
-              min: Some(1),
-            ),
-            SourceCounterCount(counter: MinusOneMinusOne, min: Some(1)),
+            Quantity(count: GraveyardCards(owners: Controller, filter: Some((required_subtypes: ["Elf"]))), min: Some(1)),
+            Quantity(count: SourceCounterCount(counter: MinusOneMinusOne), min: Some(1)),
           ],
         ),
       ),

@@ -30,7 +30,11 @@ fn activated<'a>(
 fn two_tapped_creatures(condition: &Option<GameCondition>) -> bool {
     matches!(
         condition,
-        Some(GameCondition::BattlefieldCreatureCount { min: Some(2), .. })
+        Some(GameCondition::Quantity {
+            count: tricerules_cards::primitives::CountExpression::BattlefieldCreatures { .. },
+            min: Some(2),
+            ..
+        })
     )
 }
 

@@ -122,11 +122,16 @@ fn focus_the_mind_uses_per_player_cast_history_for_its_complete_effect() {
         focus.cost_modifiers,
         [SpellCostModifier::ConditionalGenericReduction {
             amount: 2,
-            condition: GameCondition::SpellsCastThisTurn {
-                players: RelativePlayerSet::Controller,
-                filter: Default::default(),
+            condition: GameCondition::Quantity {
+                count: tricerules_cards::primitives::CountExpression::SpellsCastThisTurn {
+                    players: tricerules_cards::primitives::ConditionPlayerSet::Relative(
+                        RelativePlayerSet::Controller
+                    ),
+                    filter: Default::default(),
+                    exclude_source: false
+                },
                 min: Some(1),
-                max: None,
+                max: None
             },
         }]
     );

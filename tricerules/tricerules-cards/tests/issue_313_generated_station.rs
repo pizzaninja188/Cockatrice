@@ -72,11 +72,7 @@ fn issue_313_registry_contains_exactly_the_reviewed_station_cohort() {
                         matches!(
                             &ability.definition,
                             StaticAbilityDef::ConditionalSelfModifier {
-                                condition: GameCondition::SourceCounterCount {
-                                    counter: CounterKind::Charge,
-                                    min: Some(5 | 8),
-                                    max: None,
-                                },
+                                condition: GameCondition::Quantity { count: CountExpression::SourceCounterCount { counter: CounterKind::Charge }, min: Some(5 | 8), max: None },
                                 add_types: TypeLineAddition { card_types, .. },
                                 base_power,
                                 base_toughness,
@@ -158,10 +154,12 @@ fn issue_313_cards_preserve_exact_faces_abilities_and_presentation_fingerprints(
         assert_eq!(
             static_ability.definition,
             StaticAbilityDef::ConditionalSelfModifier {
-                condition: GameCondition::SourceCounterCount {
-                    counter: CounterKind::Charge,
-                    min: Some(threshold),
-                    max: None,
+                condition: GameCondition::Quantity {
+                    count: CountExpression::SourceCounterCount {
+                        counter: CounterKind::Charge
+                    },
+                    min: Some(i64::from(threshold)),
+                    max: None
                 },
                 remove_creature: false,
                 set_types: None,

@@ -6394,8 +6394,10 @@ mod tests {
                 .triggered_abilities[0]
                 .clone();
             ability.trigger = condition.clone();
-            ability.intervening_if = Some(GameCondition::SourceCounterCount {
-                counter: CounterKind::PlusOnePlusOne,
+            ability.intervening_if = Some(GameCondition::Quantity {
+                count: CountExpression::SourceCounterCount {
+                    counter: CounterKind::PlusOnePlusOne,
+                },
                 min: Some(1),
                 max: None,
             });

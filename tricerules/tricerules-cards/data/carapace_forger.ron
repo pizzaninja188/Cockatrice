@@ -12,11 +12,7 @@
   toughness: 2,
   static_abilities: [
     (ability_id: "metalcraft", presentation: OracleLines([1]), definition: ConditionalSelfModifier(
-      condition: BattlefieldAggregate(
-        filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Artifact])),
-        aggregate: Count,
-        min: Some(3),
-      ),
+      condition: Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Artifact]))), min: Some(3)),
       delta_power: 2,
       delta_toughness: 2,
     )),

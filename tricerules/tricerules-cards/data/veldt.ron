@@ -13,7 +13,7 @@
     ability_id: "static_01",
     presentation: OracleLines([1]),
     definition: SelfDoesntUntapDuringUntapStepUnless(
-      condition: SourceCounterCount(counter: Depletion, max: Some(0)),
+      condition: Quantity(count: SourceCounterCount(counter: Depletion), max: Some(0)),
     ),
   )],
   triggered_abilities: [(

@@ -11,7 +11,7 @@
   spell_program: Some((body: (steps: [
     (id: "create_detective", kind: Perform(CreateTokens(token: "detective_wu_2_2", count: 1))),
     (id: "branch_on_death", kind: If(
-      condition: CreatureDeathsThisTurn(min: Some(1)),
+      condition: Quantity(count: CreatureDeathsThisTurn, min: Some(1)),
       yes: (steps: [
         (id: "gain_two_life", kind: Perform(GainLife(amount: 2))),
         (id: "surveil_two", kind: Perform(LibraryPartition(count: 2, top_min: 0, top_max: None, kind: Surveil))),

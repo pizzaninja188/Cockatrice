@@ -17,12 +17,12 @@
       "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier"
     },
     {
-      "symbol": "GameCondition::GraveyardAggregate",
-      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/condition/GraveyardAggregate"
+      "symbol": "GameCondition::Quantity",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/condition/Quantity"
     },
     {
-      "symbol": "GraveyardAggregate::CardCount",
-      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/condition/GraveyardAggregate/aggregate"
+      "symbol": "CountExpression::GraveyardCards",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/condition/Quantity/count/GraveyardCards"
     }
   ],
   "tokens": [],

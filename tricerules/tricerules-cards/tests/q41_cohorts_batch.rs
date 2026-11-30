@@ -211,11 +211,14 @@ fn q41_threshold_pump_maps_definitions() {
         match &ability.definition {
             StaticAbilityDef::ConditionalSelfModifier {
                 condition:
-                    GameCondition::GraveyardAggregate {
-                        aggregate: GraveyardAggregate::CardCount,
+                    GameCondition::Quantity {
+                        count:
+                            tricerules_cards::primitives::CountExpression::GraveyardCards {
+                                aggregate: GraveyardAggregate::CardCount,
+                                ..
+                            },
                         min: Some(7),
                         max: None,
-                        ..
                     },
                 delta_power,
                 delta_toughness,

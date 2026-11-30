@@ -13,7 +13,7 @@
       ability_id: "triggered_01",
       presentation: OracleLines([1]),
       trigger: AtBeginningOfEndStep(),
-      intervening_if: Some(CreatureDeathsThisTurn(min: Some(1))),
+      intervening_if: Some(Quantity(count: CreatureDeathsThisTurn, min: Some(1))),
       effect: [
         PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source),
         Untap(subject: Source),

@@ -6,11 +6,7 @@
   face_id: "faerie_fencing",
   mana_cost: "{X}{B}",
   types: ["Instant"],
-  cast_conditions: [BattlefieldAggregate(
-    filter: (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Faerie"])),
-    aggregate: Count,
-    min: Some(1),
-  )],
+  cast_conditions: [Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Faerie"]))), min: Some(1))],
   spell_effect: [
     PumpTarget(power: 0, toughness: 0, scale: (
       basis: Amount("X"), power_per_unit: -1, toughness_per_unit: -1,

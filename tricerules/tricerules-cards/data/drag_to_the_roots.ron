@@ -11,11 +11,7 @@
   types: ["Instant"],
   cost_modifiers: [ConditionalGenericReduction(
     amount: 2,
-    condition: GraveyardAggregate(
-      owners: Controller,
-      aggregate: DistinctCardTypes,
-      min: Some(4),
-    ),
+    condition: Quantity(count: GraveyardCards(owners: Controller, aggregate: DistinctCardTypes), min: Some(4)),
   )],
   spell_effect: [Destroy(subject: Chosen((kind: AnyPermanent, excluded_permanent_types: [Land])))],
   targeting: Some((

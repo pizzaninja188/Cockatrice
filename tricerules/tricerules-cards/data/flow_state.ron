@@ -10,14 +10,8 @@
     (id: "graveyard_gate",
      kind: If(
        condition: AllOf([
-         GraveyardAggregate(
-           owners: Controller, aggregate: CardCount,
-           filter: Some((card_type: Some(Instant))), min: Some(1),
-         ),
-         GraveyardAggregate(
-           owners: Controller, aggregate: CardCount,
-           filter: Some((card_type: Some(Sorcery))), min: Some(1),
-         ),
+         Quantity(count: GraveyardCards(owners: Controller, filter: Some((card_type: Some(Instant)))), min: Some(1)),
+         Quantity(count: GraveyardCards(owners: Controller, filter: Some((card_type: Some(Sorcery)))), min: Some(1)),
        ]),
        yes: (steps: [
          (id: "take_two",

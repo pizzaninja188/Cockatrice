@@ -39,11 +39,15 @@ pub enum CountExpression {
     CardsInHandForRecipient,
     /// Flow of Knowledge and Gold Rush count derived public permanent cohorts.
     BattlefieldPermanents { filter: BattlefieldPermanentFilter },
-    /// Chupacabra Echo and Calamitous Cave-In count printed public-zone characteristics.
+    /// Chupacabra Echo and Calamitous Cave-In count printed public-zone cards; Broodspinner and
+    /// Peer Past the Veil count the distinct card types among them. `GameCondition::Quantity`
+    /// bounds the same query for threshold and delirium predicates.
     GraveyardCards {
         owners: RelativePlayerSet,
         #[serde(default)]
         filter: Option<ZoneCardFilter>,
+        #[serde(default, skip_serializing_if = "GraveyardAggregate::is_card_count")]
+        aggregate: GraveyardAggregate,
     },
     /// Repulsive Mutation and Glint Weaver use the greatest power/toughness respectively;
     /// Sunderflock uses the greatest battlefield mana value.
@@ -89,7 +93,7 @@ pub enum CountExpression {
         filter: BattlefieldCreatureCountFilter,
     },
     /// The committed, identity-free number of creatures that died during the current turn.
-    /// Bloodcrazed Paladin shares this watcher with `GameCondition::CreatureDeathsThisTurn`.
+    /// Bloodcrazed Paladin bounds the same watcher with `GameCondition::Quantity`.
     CreatureDeathsThisTurn,
     /// Count committed card draws by selected players during the current turn. Proft's Eidetic
     /// Memory, Fractal Anomaly, and Elenda and Azor use this resolving amount for counters or
@@ -165,7 +169,7 @@ pub struct QuantityTerm {
 }
 
 impl CountExpression {
-    fn requires_source_context(&self) -> bool {
+    pub(crate) fn requires_source_context(&self) -> bool {
         match self {
             Self::SourcePower | Self::SourceCounterCount { .. } => true,
             Self::Affine { terms, .. } => terms
@@ -226,6 +230,132 @@ impl CountExpression {
     }
     pub(crate) fn validate(&self) -> Result<(), String> {
         self.validate_with_target_power(false, false)
+    }
+
+    /// A condition quantity is a public game-state reading available whenever the condition is
+    /// checked. Result cohorts, Program inputs, cast-payment and entry-only quantities exist only
+    /// inside one resolving instruction or entry, so they cannot back a predicate.
+    pub(crate) fn validate_condition_quantity(&self) -> Result<(), String> {
+        self.validate()?;
+        if let Self::PlayerLifeAggregate {
+            players: RelativePlayerSet::TargetedPlayer { .. },
+            ..
+        } = self
+        {
+            return Err("PlayerLifeAggregate does not support TargetedPlayer".into());
+        }
+        if self.reads_resolution_only_input() {
+            return Err(
+                "a condition Quantity requires a public game-state count, not a resolution input"
+                    .into(),
+            );
+        }
+        Ok(())
+    }
+
+    fn reads_resolution_only_input(&self) -> bool {
+        match self {
+            Self::CastCostPaymentCount { .. }
+            | Self::ManaColorsSpentToCast
+            | Self::CardsInHandForRecipient
+            | Self::ChosenTargetPower { .. }
+            | Self::AttachedObjectCounterCount
+            | Self::CardsMatchingResult { .. }
+            | Self::CardsMatchingResultForAffectedPlayer { .. }
+            | Self::MaximumCardsMatchingResult { .. }
+            | Self::CardResultCharacteristicSum { .. }
+            | Self::ProgramInputCount
+            | Self::BoundCardResultCount { .. } => true,
+            Self::Affine { terms, .. } => terms
+                .iter()
+                .any(|term| term.quantity.reads_resolution_only_input()),
+            _ => false,
+        }
+    }
+
+    /// Whether a battlefield filter in this quantity selects by keywords (layer 6) or power and
+    /// toughness (layer 7). The aggregated characteristic itself is checked by the consumer.
+    pub(crate) fn filter_reads_layered_characteristics(&self) -> bool {
+        match self {
+            Self::BattlefieldPermanents { filter }
+            | Self::BattlefieldMaximum { filter, .. }
+            | Self::BattlefieldPowerSum { filter } => {
+                filter.reads_keywords() || filter.reads_power_or_toughness()
+            }
+            Self::BattlefieldCreatures { filter } => {
+                filter.reads_keywords() || filter.reads_power_or_toughness()
+            }
+            Self::Affine { terms, .. } => terms
+                .iter()
+                .any(|term| term.quantity.filter_reads_layered_characteristics()),
+            _ => false,
+        }
+    }
+
+    /// Whether any player selector in this quantity names a chosen target (a Program binds
+    /// targets explicitly, so an implicit reference is unavailable there).
+    pub(crate) fn references_targeted_player(&self) -> bool {
+        fn battlefield(filter: &BattlefieldPermanentFilter) -> bool {
+            matches!(filter.controllers, RelativePlayerSet::TargetedPlayer { .. })
+                || filter
+                    .any_of
+                    .as_ref()
+                    .is_some_and(|branches| branches.iter().any(battlefield))
+        }
+        let relative = |players: &RelativePlayerSet| {
+            matches!(players, RelativePlayerSet::TargetedPlayer { .. })
+        };
+        let condition = |players: &ConditionPlayerSet| match players {
+            ConditionPlayerSet::Relative(players) => relative(players),
+            ConditionPlayerSet::ChosenTarget { .. } | ConditionPlayerSet::AffectedPlayer => false,
+        };
+        match self {
+            Self::PlayersWhoLostLifeThisTurn { players }
+            | Self::GraveyardCards {
+                owners: players, ..
+            }
+            | Self::DeclaredAttackers { players, .. }
+            | Self::CardsDrawnThisTurn { players }
+            | Self::PlayerLifeAggregate { players, .. } => relative(players),
+            Self::SpellsCastThisTurn { players, .. } | Self::CardsInHand { players } => {
+                condition(players)
+            }
+            Self::BattlefieldPermanents { filter }
+            | Self::BattlefieldMaximum { filter, .. }
+            | Self::BattlefieldPowerSum { filter } => battlefield(filter),
+            Self::BattlefieldCreatures { filter } => relative(&filter.controllers),
+            Self::Affine { terms, .. } => terms
+                .iter()
+                .any(|term| term.quantity.references_targeted_player()),
+            _ => false,
+        }
+    }
+
+    /// Whether this quantity reads a player bound to one stack object's chosen targets.
+    pub(crate) fn references_chosen_target_player(&self) -> bool {
+        match self {
+            Self::SpellsCastThisTurn { players, .. } | Self::CardsInHand { players } => {
+                matches!(players, ConditionPlayerSet::ChosenTarget { .. })
+            }
+            Self::Affine { terms, .. } => terms
+                .iter()
+                .any(|term| term.quantity.references_chosen_target_player()),
+            _ => false,
+        }
+    }
+
+    /// Whether this quantity reads the player bound by a trigger event.
+    pub(crate) fn references_affected_player(&self) -> bool {
+        match self {
+            Self::SpellsCastThisTurn { players, .. } | Self::CardsInHand { players } => {
+                matches!(players, ConditionPlayerSet::AffectedPlayer)
+            }
+            Self::CardsInHandForRecipient => true,
+            Self::Affine { terms, .. } => terms
+                .iter()
+                .any(|term| term.quantity.references_affected_player()),
+            _ => false,
+        }
     }
 
     fn chosen_target_power_references(&self, references: &mut Vec<(u32, u32)>) {

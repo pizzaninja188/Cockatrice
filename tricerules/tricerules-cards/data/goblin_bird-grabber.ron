@@ -12,10 +12,7 @@
       presentation: OracleLines([1]),
       costs: [Mana("{R}")],
       effect: [GrantKeywords(subject: Source, keywords: [Flying])],
-      conditions: [BattlefieldCreatureCount(
-        filter: (controllers: Controller, matching: (kind: Creature, required_keywords: [Flying])),
-        min: Some(1),
-      )],
+      conditions: [Quantity(count: BattlefieldCreatures(filter: (controllers: Controller, matching: (kind: Creature, required_keywords: [Flying]))), min: Some(1))],
     ),
   ],
 )

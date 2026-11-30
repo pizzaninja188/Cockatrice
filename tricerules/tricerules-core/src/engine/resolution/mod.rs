@@ -4689,12 +4689,14 @@ mod attached_subject_tests {
         let count = hand_before.len() as u32;
         let effects = vec![
             SpellEffectKind::WinGameIf {
-                condition: tricerules_card_model::GameCondition::CardsInHand {
-                    players: tricerules_card_model::primitives::ConditionPlayerSet::Relative(
-                        tricerules_card_model::primitives::RelativePlayerSet::Controller,
-                    ),
-                    min: Some(count),
-                    max: Some(count),
+                condition: tricerules_card_model::GameCondition::Quantity {
+                    count: tricerules_card_model::CountExpression::CardsInHand {
+                        players: tricerules_card_model::primitives::ConditionPlayerSet::Relative(
+                            tricerules_card_model::primitives::RelativePlayerSet::Controller,
+                        ),
+                    },
+                    min: Some(i64::from(count)),
+                    max: Some(i64::from(count)),
                 },
             },
             SpellEffectKind::Draw {
@@ -4761,10 +4763,12 @@ mod attached_subject_tests {
         let item = quantity_item(
             source,
             vec![SpellEffectKind::WinGameIf {
-                condition: tricerules_card_model::GameCondition::CardsInHand {
-                    players: tricerules_card_model::primitives::ConditionPlayerSet::Relative(
-                        tricerules_card_model::primitives::RelativePlayerSet::Controller,
-                    ),
+                condition: tricerules_card_model::GameCondition::Quantity {
+                    count: tricerules_card_model::CountExpression::CardsInHand {
+                        players: tricerules_card_model::primitives::ConditionPlayerSet::Relative(
+                            tricerules_card_model::primitives::RelativePlayerSet::Controller,
+                        ),
+                    },
                     min: None,
                     max: None,
                 },
@@ -8609,7 +8613,7 @@ mod attached_subject_tests {
         let registry = Box::leak(Box::new(CardRegistry::from_chunks_and_tokens(&[
             r#"(id: "forest", name: "Forest", face_id: "forest", types: ["Basic", "Land", "Forest"])"#,
             r#"(id: "lesson_fixture", name: "Lesson fixture", face_id: "lesson_fixture", mana_cost: "{U}", types: ["Sorcery", "Lesson"])"#,
-            r#"(id: "accumulate_fixture", name: "Accumulate fixture", face_id: "accumulate_fixture", mana_cost: "{U}", types: ["Sorcery", "Lesson"], spell_program: Some((body: (steps: [(id: "lesson_threshold", bind: [], input: None, kind: If(condition: GraveyardAggregate(owners: Controller, aggregate: CardCount, filter: Some((required_subtypes: ["Lesson"])), min: Some(3), max: None), yes: (steps: [(id: "take_three", bind: [], input: None, kind: Perform(LookChooseToHand(count: 3, min: 3, max: 3, reveal: false, bottom_order: Chosen)))], yields: []), no: (steps: [(id: "take_one", bind: [], input: None, kind: Perform(LookChooseToHand(count: 3, min: 1, max: 1, reveal: false, bottom_order: Chosen)))], yields: [])))], yields: []))))"#,
+            r#"(id: "accumulate_fixture", name: "Accumulate fixture", face_id: "accumulate_fixture", mana_cost: "{U}", types: ["Sorcery", "Lesson"], spell_program: Some((body: (steps: [(id: "lesson_threshold", bind: [], input: None, kind: If(condition: Quantity(count: GraveyardCards(owners: Controller, filter: Some((required_subtypes: ["Lesson"]))), min: Some(3), max: None), yes: (steps: [(id: "take_three", bind: [], input: None, kind: Perform(LookChooseToHand(count: 3, min: 3, max: 3, reveal: false, bottom_order: Chosen)))], yields: []), no: (steps: [(id: "take_one", bind: [], input: None, kind: Perform(LookChooseToHand(count: 3, min: 1, max: 1, reveal: false, bottom_order: Chosen)))], yields: [])))], yields: []))))"#,
         ], &[]).unwrap()));
         for (lessons, owner) in [(2, 0), (3, 0), (3, 1)] {
             for size in 0..=3 {
@@ -8765,10 +8769,12 @@ mod attached_subject_tests {
                     who: PlayerRecipient::Controller,
                 },
                 SpellEffectKind::Conditional {
-                    condition: GameCondition::GraveyardAggregate {
-                        owners: RelativePlayerSet::Controller,
-                        aggregate: GraveyardAggregate::CardCount,
-                        filter: None,
+                    condition: GameCondition::Quantity {
+                        count: CountExpression::GraveyardCards {
+                            owners: RelativePlayerSet::Controller,
+                            filter: None,
+                            aggregate: GraveyardAggregate::CardCount,
+                        },
                         min: None,
                         max: Some(6),
                     },
@@ -9535,14 +9541,8 @@ mod attached_subject_tests {
                                 (id: "graveyard_gate", bind: [], input: None,
                                  kind: If(
                                    condition: AllOf([
-                                     GraveyardAggregate(
-                                       owners: Controller, aggregate: CardCount,
-                                       filter: Some((card_type: Some(Instant))), min: Some(1), max: None,
-                                     ),
-                                     GraveyardAggregate(
-                                       owners: Controller, aggregate: CardCount,
-                                       filter: Some((card_type: Some(Sorcery))), min: Some(1), max: None,
-                                     ),
+                                     Quantity(count: GraveyardCards(owners: Controller, filter: Some((card_type: Some(Instant)))), min: Some(1), max: None),
+                                     Quantity(count: GraveyardCards(owners: Controller, filter: Some((card_type: Some(Sorcery)))), min: Some(1), max: None),
                                    ]),
                                    yes: (steps: [
                                      (id: "take_two", bind: [], input: None,

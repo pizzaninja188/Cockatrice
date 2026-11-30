@@ -20,12 +20,7 @@
       ability_id: "static_01",
       presentation: OracleLines([2]),
       definition: ConditionalSelfModifier(
-        condition: GraveyardAggregate(
-          owners: Controller,
-          aggregate: CardCount,
-          filter: Some((any_of: Some([(card_type: Some(Land)), (card_type: Some(NonlandPermanent))]))),
-          min: Some(4),
-        ),
+        condition: Quantity(count: GraveyardCards(owners: Controller, filter: Some((any_of: Some([(card_type: Some(Land)), (card_type: Some(NonlandPermanent))])))), min: Some(4)),
         keywords: [Flying],
       ),
     ),

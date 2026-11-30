@@ -31,11 +31,7 @@ fn issue_309_registry_contains_exactly_the_reviewed_station_cohort() {
                         ) && matches!(
                             &ability.definition,
                             StaticAbilityDef::ConditionalSelfModifier {
-                                condition: GameCondition::SourceCounterCount {
-                                    counter: CounterKind::Charge,
-                                    min: Some(8),
-                                    max: None,
-                                },
+                                condition: GameCondition::Quantity { count: CountExpression::SourceCounterCount { counter: CounterKind::Charge }, min: Some(8), max: None },
                                 keywords,
                                 ..
                             } if *keywords == vec![Keyword::Flying]

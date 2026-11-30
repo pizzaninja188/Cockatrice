@@ -15,12 +15,7 @@
       costs: [Mana("{3}"), Tap],
       effect: [CreateTokens(token: "villain_b_2_1_menace", count: 1, tapped: true)],
       conditions: [
-        GraveyardAggregate(
-          owners: Controller,
-          aggregate: CardCount,
-          filter: Some((card_type: Some(Creature))),
-          min: Some(2),
-        ),
+        Quantity(count: GraveyardCards(owners: Controller, filter: Some((card_type: Some(Creature)))), min: Some(2)),
       ],
     ),
   ],

@@ -16,10 +16,7 @@
       effect: [ProduceMana(
         options: [(g: 1)],
         conditional: Some((
-          condition: BattlefieldCreatureCount(
-            filter: (controllers: Controller),
-            min: Some(4),
-          ),
+          condition: Quantity(count: BattlefieldCreatures(filter: (controllers: Controller)), min: Some(4)),
           options: [(g: 2)],
         )),
       )],

@@ -13,7 +13,7 @@
       presentation: OracleLines([1]),
       costs: [Mana("{1}{U}")],
       effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source), Draw(count: 1)],
-      conditions: [GraveyardAggregate(owners: Controller, aggregate: CardCount, min: Some(7))],
+      conditions: [Quantity(count: GraveyardCards(owners: Controller), min: Some(7))],
       activation_limit: Some(PerObject(max_activations: 1)),
     ),
   ],

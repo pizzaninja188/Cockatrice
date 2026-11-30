@@ -29,12 +29,12 @@
       "typed_path": "/faces/0/activated_abilities/1/effect/0"
     },
     {
-      "symbol": "GameCondition::BattlefieldAggregate",
+      "symbol": "GameCondition::Quantity",
       "typed_path": "/faces/0/activated_abilities/1/conditions/0"
     },
     {
       "symbol": "ObjectFilter.required_subtypes",
-      "typed_path": "/faces/0/activated_abilities/1/conditions/0/BattlefieldAggregate/filter"
+      "typed_path": "/faces/0/activated_abilities/1/conditions/0/Quantity/count/BattlefieldPermanents/filter"
     }
   ],
   "tokens": [],

@@ -19,12 +19,7 @@
               (
                 id: "if_graveyard_has_two_creatures",
                 kind: If(
-                  condition: GraveyardAggregate(
-                    owners: Controller,
-                    aggregate: CardCount,
-                    filter: Some((card_type: Some(Creature))),
-                    min: Some(2),
-                  ),
+                  condition: Quantity(count: GraveyardCards(owners: Controller, filter: Some((card_type: Some(Creature)))), min: Some(2)),
                   yes: (
                     steps: [
                       (

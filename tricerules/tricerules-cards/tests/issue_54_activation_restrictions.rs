@@ -23,7 +23,7 @@ fn celestial_enforcer_requires_a_controlled_flying_creature() {
     assert_eq!(ability.timing, ActivationTiming::Normal);
     assert!(matches!(
         ability.conditions.as_slice(),
-        [GameCondition::BattlefieldCreatureCount { filter, min: Some(1), max: None }]
+        [GameCondition::Quantity { count: tricerules_cards::primitives::CountExpression::BattlefieldCreatures { filter }, min: Some(1), max: None }]
             if filter.controllers == RelativePlayerSet::Controller
                 && filter.matching.required_keywords == [Keyword::Flying]
     ));
@@ -45,7 +45,7 @@ fn goblin_bird_grabber_grants_flying_to_itself_without_a_target() {
     ));
     assert!(matches!(
         ability.conditions.as_slice(),
-        [GameCondition::BattlefieldCreatureCount { filter, min: Some(1), max: None }]
+        [GameCondition::Quantity { count: tricerules_cards::primitives::CountExpression::BattlefieldCreatures { filter }, min: Some(1), max: None }]
             if filter.controllers == RelativePlayerSet::Controller
                 && filter.matching.required_keywords == [Keyword::Flying]
     ));
@@ -64,9 +64,10 @@ fn caged_zombie_uses_the_committed_turn_death_fact() {
     let ability = &face.activated_abilities[0];
     assert!(matches!(
         ability.conditions.as_slice(),
-        [GameCondition::CreatureDeathsThisTurn {
+        [GameCondition::Quantity {
+            count: tricerules_cards::primitives::CountExpression::CreatureDeathsThisTurn,
             min: Some(1),
-            max: None,
+            max: None
         }]
     ));
     assert_eq!(

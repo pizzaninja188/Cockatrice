@@ -1,0 +1,27 @@
+{
+  "format_version": 1,
+  "oracle_id": "ad50214c-4d0e-4f95-9098-fd7d64dbf7f4",
+  "spans": [
+    { "face_id": "broodspinner", "start_line": 1, "end_line": 1, "typed_paths": ["/faces/0/keywords/0"] },
+    { "face_id": "broodspinner", "start_line": 2, "end_line": 2, "typed_paths": ["/faces/0/triggered_abilities/0"] },
+    { "face_id": "broodspinner", "start_line": 3, "end_line": 3, "typed_paths": ["/faces/0/activated_abilities/0"] }
+  ],
+  "primitive_references": [
+    { "symbol": "Keyword::Reach", "typed_path": "/faces/0/keywords/0" },
+    { "symbol": "TriggerCondition::WhenSelfEntersBattlefield", "typed_path": "/faces/0/triggered_abilities/0/trigger" },
+    { "symbol": "SpellEffectKind::LibraryPartition", "typed_path": "/faces/0/triggered_abilities/0/effect/0" },
+    { "symbol": "ActivatedCost::SacrificeSelf", "typed_path": "/faces/0/activated_abilities/0/costs/2" },
+    { "symbol": "SpellEffectKind::CreateTokens", "typed_path": "/faces/0/activated_abilities/0/effect/0" },
+    { "symbol": "CountExpression::GraveyardCards", "typed_path": "/faces/0/activated_abilities/0/effect/0/CreateTokens/count/Count/GraveyardCards" },
+    { "symbol": "GraveyardAggregate::DistinctCardTypes", "typed_path": "/faces/0/activated_abilities/0/effect/0/CreateTokens/count/Count/GraveyardCards/aggregate" }
+  ],
+  "tokens": ["insect_bg_1_1_flying"],
+  "semantic_fixtures": [
+    { "test": "scenario issue_364_graveyard_distinct_types::issue_364_broodspinner_counts_distinct_types_including_itself", "covers": "paid {4}{B}{G}, {T}, sacrifice; four distinct types across five own cards, duplicates and the opponent's sorcery ignored; 1/1 flying Insects for the controller only" },
+    { "test": "scenario issue_364_graveyard_distinct_types::issue_364_broodspinner_alone_in_the_graveyard_counts_its_creature_type", "covers": "the sacrificed source is counted at resolution" },
+    { "test": "scenario issue_364_graveyard_distinct_types::issue_364_broodspinner_rejects_activation_without_its_full_cost", "covers": "unpaid mana rejects the activation and keeps the source" },
+    { "test": "scenario issue_364_graveyard_distinct_types::issue_364_broodspinner_entry_surveils_two", "covers": "entry trigger surveils exactly two cards" },
+    { "test": "mechanic_registry::issue_371_graveyard_count_tokens::issue_364_broodspinner_counts_distinct_card_types_for_its_tokens", "covers": "printed identity, reach, cost and the exact typed token count" }
+  ],
+  "complete_definition_review_confirmed": true
+}

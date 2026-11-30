@@ -296,19 +296,21 @@ draw operation still applies normal draw limits when it resolves. Common targetl
 `UntapChosenPermanents`, `SelectHandCards`, `PutSelectedHandCardsOnLibraryTop`, `Mill`, `ChooseCard`,
 and `GainLife`,
 plus ordinary
-fixed-count controller `CreateTokens` without delayed sacrifice. Their bounds, along with other
+controller `CreateTokens` without delayed sacrifice. Their bounds, along with other
 accepted targetless forms, are described below.
 
 Program `GameCondition` checks used by `If`, `Choose`, and conditional library-search predicates
-share one finite live-state validator. It admits `BattlefieldCreatureCount` with
-`controllers: Controller`, `Opponents`, or `All`, plus every model-validated creature filter and
-valid inclusive bounds. It also admits `BattlefieldAggregate(Count)` and `TotalPower` with any
-model-validated battlefield filter and valid bounds, and `MaximumPower` with a positive minimum,
-an optional maximum, and any model-validated battlefield filter. All battlefield aggregates
-require `exclude_observed_object: false` and may use only Controller, Opponents, or All at the root
-and every nested `any_of` node. `TargetedPlayer` is unsupported because these conditions do not
-resolve target-group bindings. `validate_live()` performs structural validation for these
-profiles; the compiler adds no card-shaped filter restrictions. Trade Route Envoy is the reviewed
+share one finite live-state validator. A bounded count is `Quantity(count: <CountExpression>,
+min: Some(n), max: Some(m))` with signed inclusive bounds (at least one): the same quantity
+vocabulary amounts use, read by the same evaluator. Programs admit any public quantity whose
+player selectors are Controller, Opponents, or All at the root and every nested `any_of` node, for
+example `BattlefieldCreatures`, `BattlefieldPermanents`, `BattlefieldPowerSum`,
+`BattlefieldMaximum` (which needs a positive `min`; an empty cohort has no greatest value) and
+`GraveyardCards`. `TargetedPlayer`, `AffectedPlayer`, `ChosenTarget`, source-relative counts and
+earlier results are unsupported because these conditions do not resolve those bindings.
+`validate_live()` performs structural validation; the compiler adds no card-shaped filter
+restrictions. `BattlefieldAggregate` keeps only `DistinctNames` and the trigger-only
+`exclude_observed_object` count, which Programs reject. Trade Route Envoy is the reviewed
 creature-count use:
 its mandatory controller `Choose` has one free `Draw(1)` branch and a Source +1/+1-counter
 `Otherwise`. Its live condition determines whether a countered controller creature exists; branch
@@ -509,12 +511,12 @@ declared Commander is sacrificed into a graveyard, the search branch and parent 
 the CR 903.9a state-based action is checked (CR 704.4). If a hand-bound library search finds a
 Commander, its owner makes the CR 903.9b Command-zone-or-Hand choice before movement, then the same
 search continuation completes.
-Program `GameCondition` checks admit validated `GraveyardAggregate(CardCount)` and
-`DistinctCardTypes` conditions with `owners: Controller`, `Opponents`, or `All`, any valid inclusive
-bounds, and an optional validated `ZoneCardFilter`. `AllOf` and `AnyOf` remain recursive for these
-leaves. `TargetedPlayer` owners are unsupported because the graveyard aggregate does not resolve a
-target-group binding. Impossible Inferno continues to use its Controller `DistinctCardTypes`
-condition for Delirium; the compiler no longer specializes admission to that card's exact threshold
+Graveyard thresholds are `Quantity(count: GraveyardCards(owners, filter, aggregate))`. The
+`aggregate` is `CardCount` (the default, omitted in RON) or `DistinctCardTypes`, with
+`owners: Controller`, `Opponents`, or `All` and an optional validated `ZoneCardFilter`. `AllOf` and
+`AnyOf` remain recursive for these leaves. `TargetedPlayer` owners are unsupported because the
+graveyard quantity does not resolve a target-group binding. Impossible Inferno continues to use its
+Controller `DistinctCardTypes` quantity for Delirium; the compiler no longer specializes admission to that card's exact threshold
 or filter shape. A direct top-level Program `If` may also test `Void`, which is sampled when that
 instruction resolves before
 the selected branch begins; a later draw-replacement suspension does not reevaluate the condition
@@ -541,20 +543,17 @@ spell is cast and the Program reads that snapshot when its instruction resolves 
 it does not reevaluate the cast condition. This remains unavailable to ability- or mode-owned
 Programs and to `Choose` requirements. The Final Days uses the snapshot to select its graveyard
 token count or its fixed fallback.
-Spell Programs may create tokens with a fixed count, or with
-`Count(GraveyardCards(owners: Controller, filter: Some(valid_filter)))`, only when the token
-recipient is `Controller`. The explicit filter is validated by the normal graveyard-card filter
-contract. This count is read when the `CreateTokens` instruction resolves (CR 608.2h); The Final
-Days counts creature cards in its controller's graveyard after the cast snapshot selects the
-graveyard branch.
-`BattlefieldCreatureCount` and `BattlefieldAggregate(Count)` conditions use live battlefield state
-when their instruction runs, after preceding steps. `BattlefieldAggregate(Count)` and `TotalPower`
-accept a validated `BattlefieldPermanentFilter` and ordinary inclusive bounds;
-`MaximumPower` requires a positive minimum and accepts an optional maximum. Every battlefield
-aggregate requires `exclude_observed_object: false`. Their root and nested `any_of` filters may
-select Controller, Opponents, or All; `TargetedPlayer` is unsupported at every level. The
-creature-count condition supports all of its validated filter and bound fields except a
-`TargetedPlayer` cohort. `AllOf` and `AnyOf` may recursively compose these conditions with other
+Program `Draw`, `GainLife`, `Investigate`, `CreateTokens` and `CreateTokenCopies` amounts admit a
+fixed literal or any public quantity under the same Program quantity rule as conditions (also
+inside `Conditional` and `DivideRoundedDown`). A dynamic `CreateTokens` count requires the
+`Controller` recipient, because "your graveyard" is read relative to the resolving controller.
+Each amount is read when its instruction resolves (CR 608.2h): The Final Days counts creature cards
+in its controller's graveyard after the cast snapshot selects the graveyard branch; Peer Past the
+Veil discards its controller's hand and then draws one card per distinct card type
+(`GraveyardCards(aggregate: DistinctCardTypes)`) while it is still on the stack (CR 608.2n).
+`Scry`, `SelectHandCards`, the target-group `DamagePlayer` rider and counter payments keep fixed
+literals. Battlefield quantity conditions use live battlefield state when their instruction runs,
+after preceding steps, with the player-set restrictions above. `AllOf` and `AnyOf` may recursively compose these conditions with other
 admitted leaves. Hero in Training counts another controlled permanent with the Hero subtype,
 including noncreature Kindred Heroes and a returned new generation of the same physical card.
 Tend the Sprigs counts each controlled permanent once when it matches Land or Treefolk after its
@@ -671,7 +670,7 @@ existing private prompt, or admit additional card definitions.
 Surveil (`LibraryPartition(top_min: 0, top_max: None, kind: Surveil)`) is a resultless spell-Program
 leaf for any fixed positive count; Uncharted Voyage surveils 1 and Drag the Canal surveils 2. The
 controller's private top-N partition uses the same continuation for every count (CR 701.25a).
-`Investigate` is a `Perform` leaf with a fixed literal count for the controller. Each action
+`Investigate` is a `Perform` leaf for the controller with a fixed or public-quantity count. Each action
 creates one Clue (CR 701.16a); a parked Clue
 entry resumes through the same parked-stack completion as `CreateTokens`, and the instruction
 publishes the same `CreatedTokenBatch` result. Other investigating players stay outside Programs.
@@ -801,13 +800,13 @@ and the [participant redaction path](../../../libcockatrice_network/libcockatric
 Discard retains the existing validated `DiscardQuantity` choices. Permanent filters cannot use
 `DefendingPlayer` or `AttachedObject`, including inside `any_of`, and `ChoosePermanents` constraints
 must be empty.
-`If` accepts `ControllerLibraryEmpty`, controller `CardsInHand`, validated graveyard aggregates,
-`BattlefieldCreatureCount`, `BattlefieldAggregate(Count)`, `TotalPower`, and positive-minimum
-`MaximumPower`, with the player-set and filter restrictions described above. It also accepts the
-relative-player turn-history family: `CreatureDeathsThisTurn`, `PermanentLeftBattlefieldThisTurn`,
-`PermanentCardsEnteredGraveyardThisTurn`, `PermanentsSacrificedThisTurn`, `SpellsCastThisTurn`,
-`SpellsCastLastTurn`, `CrimesCommittedThisTurn`, `CardsDrawnThisTurn`, `AttackedThisTurn`,
-`AttackersDeclaredThisTurn`, and `LifeChangedThisTurn` with a `Relative` player set. These read
+`If` accepts `ControllerLibraryEmpty` and the public `Quantity` conditions described above,
+including controller `CardsInHand`, `CreatureDeathsThisTurn`, `SpellsCastThisTurn`,
+`CardsDrawnThisTurn` and graveyard and battlefield quantities. It also accepts the remaining
+relative-player turn-history family: `PermanentLeftBattlefieldThisTurn`,
+`PermanentCardsEnteredGraveyardThisTurn`, `PermanentsSacrificedThisTurn`, `SpellsCastLastTurn`,
+`CrimesCommittedThisTurn`, `AttackedThisTurn`, `AttackersDeclaredThisTurn`, and
+`LifeChangedThisTurn` with a `Relative` player set. These read
 only the condition controller and committed turn history, and are sampled when the instruction
 resolves (CR 608.2c), so Drag the Canal checks for a death after creating its Detective.
 `TargetedPlayer`, `AffectedPlayer` and `ChosenTarget` player sets, and the source-relative
@@ -1401,7 +1400,8 @@ emblem keyword grants cannot read keywords, and no continuous scope can read pow
 
 `BattlefieldPermanentFilter` (`BattlefieldAggregate`, `BattlefieldPermanents`, `BattlefieldMaximum`,
 `BattlefieldPowerSum`, `BattlefieldCountGenericReduction`) and `BattlefieldCreatureCountFilter`
-(`BattlefieldCreatures`, `BattlefieldCreatureCount`) follow the same split. The wrapper holds only the
+(`BattlefieldCreatures`) follow the same split. A bounded condition wraps any of these counts in
+`Quantity`. The wrapper holds only the
 relations: `controllers` (relative to the condition's controller), `exclude_source` ("another", the
 exact source generation) and, for permanents, an outer `any_of` whose branches are whole filters
 AND-ed with the outer node. Every descriptive predicate goes in `matching`, the shared `ObjectFilter`
@@ -1858,7 +1858,7 @@ program: Some((body: (steps: [
       ability: (
         ability_id: "reflexive_01",
         presentation: OracleLines([2]),
-        intervening_if: Some(SourceCounterCount(counter: Quest, min: Some(4))),
+        intervening_if: Some(Quantity(count: SourceCounterCount(counter: Quest), min: Some(4))),
         effect: [GainLife(amount: 1)],
       ),
     ),

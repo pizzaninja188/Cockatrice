@@ -97,7 +97,7 @@ fn sword_attached_protection_defaults_roundtrips_and_validates_conditions() {
         &[]
     )
     .is_ok());
-    let dependency = "AttachedModifier(protections: [Color(Red)], condition: Some(BattlefieldAggregate(filter: (controllers: Controller), aggregate: TotalPower, min: Some(1))))";
+    let dependency = "AttachedModifier(protections: [Color(Red)], condition: Some(Quantity(count: BattlefieldPowerSum(filter: (controllers: Controller)), min: Some(1))))";
     let error = CardRegistry::from_chunks_and_tokens(&[&definition(dependency)], &[])
         .unwrap_err()
         .to_string();

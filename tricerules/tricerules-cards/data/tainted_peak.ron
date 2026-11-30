@@ -25,11 +25,7 @@
         (b: 1),
         (r: 1),
       ])],
-      conditions: [BattlefieldAggregate(
-        filter: (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Swamp"])),
-        aggregate: Count,
-        min: Some(1),
-      )],
+      conditions: [Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Swamp"]))), min: Some(1))],
     ),
   ],
 )

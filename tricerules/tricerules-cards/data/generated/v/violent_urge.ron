@@ -9,7 +9,7 @@
     PumpTarget(power: 1, toughness: 0),
     GrantKeywords(keywords: [FirstStrike]),
     Conditional(
-      condition: GraveyardAggregate(owners: Controller, aggregate: DistinctCardTypes, min: Some(4)),
+      condition: Quantity(count: GraveyardCards(owners: Controller, aggregate: DistinctCardTypes), min: Some(4)),
       effect: GrantKeywords(keywords: [DoubleStrike]),
     ),
   ],

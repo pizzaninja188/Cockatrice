@@ -14,7 +14,7 @@
       definition: SpellGenericReduction(
         casters: Controller,
         amount: 2,
-        condition: Some(SpellsCastThisTurn(players: Controller, min: Some(1), max: Some(1))),
+        condition: Some(Quantity(count: SpellsCastThisTurn(players: Relative(Controller)), min: Some(1), max: Some(1))),
       ),
     ),
   ],

@@ -625,17 +625,17 @@ mod tests {
             ),
             (
                 "conditional self modifier counting flyers",
-                format!("static_abilities: [(ability_id: \"static_01\", presentation: Fallback, definition: ConditionalSelfModifier(condition: BattlefieldCreatureCount(filter: {flyers}, min: Some(1)), delta_power: 1, delta_toughness: 1))],"),
+                format!("static_abilities: [(ability_id: \"static_01\", presentation: Fallback, definition: ConditionalSelfModifier(condition: Quantity(count: BattlefieldCreatures(filter: {flyers}), min: Some(1)), delta_power: 1, delta_toughness: 1))],"),
                 "",
             ),
             (
                 "conditional self modifier counting big permanents",
-                format!("static_abilities: [(ability_id: \"static_01\", presentation: Fallback, definition: ConditionalSelfModifier(condition: BattlefieldAggregate(filter: {big}, aggregate: Count, min: Some(1)), delta_power: 1, delta_toughness: 1))],"),
+                format!("static_abilities: [(ability_id: \"static_01\", presentation: Fallback, definition: ConditionalSelfModifier(condition: Quantity(count: BattlefieldPermanents(filter: {big}), min: Some(1)), delta_power: 1, delta_toughness: 1))],"),
                 "CR 613.8",
             ),
             (
                 "conditional anthem counting flyers",
-                "static_abilities: [(ability_id: \"static_01\", presentation: Fallback, definition: AnthemPt(filter: (controller: Some(YouControl)), delta_power: 1, delta_toughness: 1, condition: Some(BattlefieldAggregate(filter: (controllers: Controller, matching: (kind: AnyPermanent, required_keywords: [Flying])), aggregate: Count, min: Some(2)))))],".to_string(),
+                "static_abilities: [(ability_id: \"static_01\", presentation: Fallback, definition: AnthemPt(filter: (controller: Some(YouControl)), delta_power: 1, delta_toughness: 1, condition: Some(Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, required_keywords: [Flying]))), min: Some(2)))))],".to_string(),
                 "CR 613.8",
             ),
         ] {
@@ -1149,10 +1149,11 @@ mod tests {
             card.primary_face().cost_modifiers.as_slice(),
             [SpellCostModifier::ConditionalGenericReduction {
                 amount: 1,
-                condition: GameCondition::BattlefieldCreatureCount {
+                condition: GameCondition::Quantity {
+                    count:
+                        tricerules_card_model::primitives::CountExpression::BattlefieldCreatures { .. },
                     min: Some(1),
                     max: None,
-                    ..
                 },
             }]
         ));
@@ -1188,10 +1189,7 @@ mod tests {
             mana_cost: "{X}{U}",
             cost_modifiers: [ConditionalGenericReduction(
                 amount: 1,
-                condition: BattlefieldCreatureCount(
-                    filter: (controllers: Controller, matching: (kind: Creature, required_keywords: [Flying])),
-                    min: Some(1),
-                ),
+                condition: Quantity(count: BattlefieldCreatures(filter: (controllers: Controller, matching: (kind: Creature, required_keywords: [Flying]))), min: Some(1)),
             )],
             types: ["Sorcery"],
             spell_effect: [Draw(count: 1)],
@@ -1205,10 +1203,7 @@ mod tests {
             mana_cost: "{U}",
             cost_modifiers: [ConditionalGenericReduction(
                 amount: 1,
-                condition: BattlefieldCreatureCount(
-                    filter: (controllers: Controller, matching: (kind: Creature, required_keywords: [Flying])),
-                    min: Some(1),
-                ),
+                condition: Quantity(count: BattlefieldCreatures(filter: (controllers: Controller, matching: (kind: Creature, required_keywords: [Flying]))), min: Some(1)),
             )],
             types: ["Sorcery"],
             spell_effect: [DamageTargets(
@@ -1393,7 +1388,7 @@ mod tests {
                         ability_id: "triggered_01", presentation: Fallback,
                         trigger: WhenSelfEntersBattlefield,
                         effect: [Conditional(
-                            condition: SourceCounterCount(counter: Storage, min: Some(1)),
+                            condition: Quantity(count: SourceCounterCount(counter: Storage), min: Some(1)),
                             effect: ProduceSplitManaFromRemovedStorageCounters(
                                 first_color: Blue, second_color: Black,
                             ),
@@ -1811,11 +1806,7 @@ mod tests {
             power: 1,
             toughness: 1,
             static_abilities: [(ability_id: "static_01", presentation: Fallback, definition: ConditionalSelfModifier(
-                condition: BattlefieldAggregate(
-                    filter: (controllers: Controller, matching: (kind: Creature)),
-                    aggregate: MaximumPower,
-                    min: Some(4),
-                ),
+                condition: Quantity(count: BattlefieldMaximum(filter: (controllers: Controller, matching: (kind: Creature)), characteristic: Power), min: Some(4)),
                 delta_power: 1,
             ))],
         )"#;
@@ -1857,11 +1848,7 @@ mod tests {
             static_abilities: [(ability_id: "static_01", presentation: Fallback, definition: ConditionalSelfModifier(
                 condition: AnyOf([
                     ActivePlayer(players: Controller),
-                    BattlefieldAggregate(
-                        filter: (controllers: Controller, matching: (kind: Creature)),
-                        aggregate: MaximumPower,
-                        min: Some(4),
-                    ),
+                    Quantity(count: BattlefieldMaximum(filter: (controllers: Controller, matching: (kind: Creature)), characteristic: Power), min: Some(4)),
                 ]),
                 delta_power: 1,
             ))],
@@ -1971,11 +1958,7 @@ mod tests {
             mana_cost: "{2}",
             types: ["Artifact", "Equipment"],
             static_abilities: [(ability_id: "static_01", presentation: Fallback, definition: AttachedModifier(
-                condition: Some(BattlefieldAggregate(
-                    filter: (controllers: Controller, matching: (kind: Creature)),
-                    aggregate: MaximumPower,
-                    min: Some(4),
-                )),
+                condition: Some(Quantity(count: BattlefieldMaximum(filter: (controllers: Controller, matching: (kind: Creature)), characteristic: Power), min: Some(4))),
                 keywords: [FirstStrike],
             ))],
         )"#;
@@ -2018,11 +2001,7 @@ mod tests {
             toughness: 2,
             static_abilities: [(ability_id: "static_01", presentation: Fallback, definition: AnthemKeyword(
                 filter: (controller: YouControl),
-                condition: BattlefieldAggregate(
-                    filter: (controllers: Controller, matching: (kind: Creature)),
-                    aggregate: MaximumPower,
-                    min: Some(4),
-                ),
+                condition: Quantity(count: BattlefieldMaximum(filter: (controllers: Controller, matching: (kind: Creature)), characteristic: Power), min: Some(4)),
                 keyword: FirstStrike,
             ))],
         )"#;
@@ -2236,7 +2215,7 @@ mod tests {
                 ability_id: "triggered_01",
                 presentation: Fallback,
                 trigger: AtBeginningOfEndStep(player: Controller),
-                intervening_if: Some(CreatureDeathsThisTurn(min: None, max: None)),
+                intervening_if: Some(Quantity(count: CreatureDeathsThisTurn, min: None, max: None)),
                 effect: [Draw(count: 1)],
             )],
         )"#;
@@ -2869,7 +2848,7 @@ mod tests {
                     cant_block_creatures_matching: [(kind: Creature, excluded_keywords: [Flying])],
                     minimum_blockers: Some(3), maximum_blockers: Some(4),
                 ),
-                condition: Some(GraveyardAggregate(owners: Controller, aggregate: CardCount, min: Some(7))),
+                condition: Some(Quantity(count: GraveyardCards(owners: Controller), min: Some(7))),
             ))],
         )"#;
         super::from_chunks(&[card]).expect("typed static and conditional combat restrictions");
@@ -3530,9 +3509,11 @@ mod tests {
     #[test]
     fn issue_97_entry_replacement_cards_have_exact_shared_data_shapes() {
         let registry = crate::registry::from_embedded().unwrap();
-        let expected_condition = GameCondition::PlayerLifeAggregate {
-            players: RelativePlayerSet::All,
-            aggregate: PlayerLifeAggregate::Minimum,
+        let expected_condition = GameCondition::Quantity {
+            count: CountExpression::PlayerLifeAggregate {
+                players: RelativePlayerSet::All,
+                aggregate: PlayerLifeAggregate::Minimum,
+            },
             min: Some(14),
             max: None,
         };
@@ -3695,7 +3676,8 @@ mod tests {
     #[test]
     fn issue_60_end_step_cards_share_the_trigger_and_condition_shape() {
         let registry = crate::registry::from_embedded().unwrap();
-        let death_condition = Some(GameCondition::CreatureDeathsThisTurn {
+        let death_condition = Some(GameCondition::Quantity {
+            count: CountExpression::CreatureDeathsThisTurn,
             min: Some(1),
             max: None,
         });
@@ -4348,7 +4330,7 @@ mod tests {
         for fields in [
             "cast_conditions: [ActivePlayer(players: Controller)], spell_effect: [GainLife(amount: Conditional(condition: CastSnapshot(index: 1), when_true: 4, otherwise: 2))]",
             "cast_conditions: [CastSnapshot(index: 0)], spell_effect: [GainLife(amount: 2)]",
-            "cast_conditions: [CreatureDeathsThisTurn(min: None, max: None)], spell_effect: [GainLife(amount: 2)]",
+            "cast_conditions: [Quantity(count: CreatureDeathsThisTurn, min: None, max: None)], spell_effect: [GainLife(amount: 2)]",
             "cast_conditions: [ActivePlayer(players: Controller)], modal_spell: (min_modes: 1, max_modes: 1, modes: [(mode_id: \"mode_01\", presentation: Fallback, effects: [GainLife(amount: Conditional(condition: CastSnapshot(index: 1), when_true: 4, otherwise: 2))])])",
         ] {
             let card = format!("(id: \"snapshot_test\", name: \"Snapshot Test\", types: [\"Instant\"], {fields})");
@@ -4564,7 +4546,7 @@ mod tests {
             id: "bad_station_pt", name: "Bad Station PT", face_id: "bad_station_pt",
             types: ["Artifact", "Spacecraft"],
             static_abilities: [(ability_id: "static_01", presentation: Fallback, definition: ConditionalSelfModifier(
-                condition: SourceCounterCount(counter: Charge, min: Some(4)),
+                condition: Quantity(count: SourceCounterCount(counter: Charge), min: Some(4)),
                 base_power: Some(2),
             ))],
         )"#;
@@ -4579,7 +4561,7 @@ mod tests {
             id: "bad_station_payment", name: "Bad Station Payment", face_id: "bad_station_payment",
             types: ["Artifact", "Spacecraft"],
             static_abilities: [(ability_id: "static_01", presentation: Fallback, definition: ConditionalSelfModifier(
-                condition: SourceCounterCount(counter: Charge, min: Some(4)),
+                condition: Quantity(count: SourceCounterCount(counter: Charge), min: Some(4)),
                 activated_abilities: [(
                     ability_id: "activated_01", presentation: Fallback, costs: [],
                     effect: [PutCounters(

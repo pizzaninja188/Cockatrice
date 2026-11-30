@@ -10,11 +10,7 @@
   keywords: [Defender],
   static_abilities: [
     (ability_id: "static_01", presentation: OracleLines([2]), definition: ConditionalSelfModifier(
-      condition: BattlefieldAggregate(
-        filter: (controllers: Controller, matching: (kind: Creature)),
-        aggregate: MaximumPower,
-        min: Some(4),
-      ),
+      condition: Quantity(count: BattlefieldMaximum(filter: (controllers: Controller, matching: (kind: Creature)), characteristic: Power), min: Some(4)),
       can_attack_as_though_without_defender: true,
     )),
   ],

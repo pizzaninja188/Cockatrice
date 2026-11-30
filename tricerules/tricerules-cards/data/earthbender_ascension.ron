@@ -35,7 +35,7 @@
             ability: (
               ability_id: "reflexive_01",
               presentation: OracleLines([2]),
-              intervening_if: Some(SourceCounterCount(counter: Quest, min: Some(4))),
+              intervening_if: Some(Quantity(count: SourceCounterCount(counter: Quest), min: Some(4))),
               effect: [
                 PutCounters(
                   counter: PlusOnePlusOne,

@@ -13,7 +13,7 @@
       ability_id: "static_01",
       presentation: OracleLines([1]),
       definition: ConditionalSelfModifier(
-        condition: GraveyardAggregate(owners: Controller, aggregate: CardCount, min: Some(8)),
+        condition: Quantity(count: GraveyardCards(owners: Controller), min: Some(8)),
         base_power: Some(8),
         base_toughness: Some(8),
       ),
@@ -22,15 +22,11 @@
       ability_id: "static_02",
       presentation: OracleLines([2]),
       definition: ConditionalSelfModifier(
-        condition: BattlefieldAggregate(
-          filter: (
+        condition: Quantity(count: BattlefieldPermanents(filter: (
             controllers: Controller,
             exclude_source: true,
             matching: (kind: AnyPermanent, required_subtypes: ["Villain"]),
-          ),
-          aggregate: Count,
-          min: Some(1),
-        ),
+          )), min: Some(1)),
         keywords: [Hexproof],
       ),
     ),

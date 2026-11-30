@@ -21,7 +21,7 @@
       "typed_paths": [
         "/faces/0/spell_program/body/steps/1",
         "/faces/0/spell_program/body/steps/1/kind/If",
-        "/faces/0/spell_program/body/steps/1/kind/If/condition/GraveyardAggregate",
+        "/faces/0/spell_program/body/steps/1/kind/If/condition/Quantity",
         "/faces/0/spell_program/body/steps/1/kind/If/yes/steps/0",
         "/faces/0/spell_program/body/steps/1/kind/If/yes/steps/0/kind/Perform/ExileTopWithPlayPermission"
       ]
@@ -46,8 +46,8 @@
       "typed_path": "/faces/0/spell_program/body/steps/1/kind/If"
     },
     {
-      "symbol": "GameCondition::GraveyardAggregate",
-      "typed_path": "/faces/0/spell_program/body/steps/1/kind/If/condition/GraveyardAggregate"
+      "symbol": "GameCondition::Quantity",
+      "typed_path": "/faces/0/spell_program/body/steps/1/kind/If/condition/Quantity"
     },
     {
       "symbol": "SpellEffectKind::ExileTopWithPlayPermission",

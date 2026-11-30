@@ -1,6 +1,6 @@
 //! Issue #374 focused scenarios for the five retained graveyard-condition trigger identities.
 //!
-//! Public graveyard state (CR 404.2) gates each trigger through the shipped `GraveyardAggregate`
+//! Public graveyard state (CR 404.2) gates each trigger through the shipped graveyard `Quantity`
 //! condition, and CR 603.4 rechecks the intervening-if both when the trigger is created and when
 //! it resolves. The scenarios drive the generated definitions through the authoritative command
 //! path and pin the `0↔1` Elf/Lesson boundaries, the four-distinct-card-type Delirium boundary,

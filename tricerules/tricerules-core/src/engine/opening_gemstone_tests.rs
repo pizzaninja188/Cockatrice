@@ -6,7 +6,7 @@ const SOURCE: &str = r#"(id:"synthetic_caverns",name:"Synthetic Caverns",face_id
     supertypes:["Legendary"],types:["Land"],static_abilities:[(
         ability_id:"opening",presentation:Fallback,definition:GemstoneCavernsOpening)],
     activated_abilities:[(ability_id:"mana",presentation:Fallback,costs:[Tap],effect:[ProduceMana(
-        options:[(c:1)],conditional:Some((condition:SourceCounterCount(counter:Luck,min:Some(1)),
+        options:[(c:1)],conditional:Some((condition:Quantity(count:SourceCounterCount(counter:Luck),min:Some(1)),
         options:[(w:1),(u:1),(b:1),(r:1),(g:1)])))])])"#;
 const DOUBLER: &str = r#"(id:"counter_doubler",name:"Counter Doubler",face_id:"counter_doubler",
     types:["Enchantment"],static_abilities:[(ability_id:"double",presentation:Fallback,definition:DoubleCountersYouWouldPut)])"#;

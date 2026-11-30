@@ -50,7 +50,7 @@
       ability_id: "static_01",
       presentation: OracleLines([3]),
       definition: ConditionalSelfModifier(
-        condition: SourceCounterCount(counter: Charge, min: Some(5)),
+        condition: Quantity(count: SourceCounterCount(counter: Charge), min: Some(5)),
         add_types: (card_types: [Creature]),
         base_power: Some(10),
         base_toughness: Some(10),

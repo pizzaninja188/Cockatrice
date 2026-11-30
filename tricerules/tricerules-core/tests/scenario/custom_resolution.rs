@@ -1213,8 +1213,7 @@ fn nested_authored_if_announces_each_owner_local_target_group() {
         spell_effect: [],
         spell_program: Some((body: (steps: [
             (id: "outer", kind: If(
-                condition: CardsInHand(players: Relative(Controller),
-                    min: Some(0), max: Some(50)),
+                condition: Quantity(count: CardsInHand(players: Relative(Controller)), min: Some(0), max: Some(50)),
                 yes: (steps: [
                     (id: "inner", kind: If(
                         condition: ControllerLibraryEmpty,
@@ -3537,12 +3536,10 @@ fn nested_program_keeps_entered_if_and_parent_tail_across_private_child_choices(
         spell_program: Some((body: (
             steps: [
                 (id: "outer_branch", bind: ["outer_receipt"], kind: If(
-                    condition: CardsInHand(
-                        players: Relative(Controller), min: Some(6), max: Some(6)),
+                    condition: Quantity(count: CardsInHand(players: Relative(Controller)), min: Some(6), max: Some(6)),
                     yes: (steps: [
                         (id: "inner_branch", bind: ["inner_receipt"], kind: If(
-                            condition: CardsInHand(
-                                players: Relative(Controller), min: Some(6), max: Some(6)),
+                            condition: Quantity(count: CardsInHand(players: Relative(Controller)), min: Some(6), max: Some(6)),
                             yes: (steps: [
                                 (id: "inner_discard_yes", bind: ["inner_yes_receipt"], kind: Perform(
                                     Discard(who: Controller, quantity: Exact(1))))

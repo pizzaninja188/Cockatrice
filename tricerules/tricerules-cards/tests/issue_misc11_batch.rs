@@ -9,10 +9,10 @@
 //! CR 614.1c/d (enters tapped), CR 702.12b (indestructible), and CR 700.4 ("dies").
 
 use tricerules_cards::primitives::{
-    AbilityCost, Amount, BattlefieldAggregate, CardTypeFilter, DiscardQuantity, EffectSubject,
-    EntersTappedAffected, GameCondition, InstructionKind, ObjectContributionKind,
-    ObjectPaymentConstraint, PermanentTypeFilter, PlayerRecipient, RelativePlayerSet,
-    SpellEffectKind, StaticAbilityDef, TargetController, TargetKind, TriggerCondition,
+    AbilityCost, Amount, CardTypeFilter, DiscardQuantity, EffectSubject, EntersTappedAffected,
+    GameCondition, InstructionKind, ObjectContributionKind, ObjectPaymentConstraint,
+    PermanentTypeFilter, PlayerRecipient, RelativePlayerSet, SpellEffectKind, StaticAbilityDef,
+    TargetController, TargetKind, TriggerCondition,
 };
 use tricerules_cards::{CardRegistry, Keyword, Layout};
 
@@ -247,9 +247,9 @@ fn issue_misc11_batch_maps_definitions() {
     let StaticAbilityDef::EntersTapped {
         affected: EntersTappedAffected::Self_,
         condition:
-            Some(GameCondition::BattlefieldAggregate {
-                filter,
-                aggregate: BattlefieldAggregate::Count,
+            Some(GameCondition::Quantity {
+                count:
+                    tricerules_cards::primitives::CountExpression::BattlefieldPermanents { filter },
                 min: None,
                 max: Some(0),
                 ..

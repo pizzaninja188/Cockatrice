@@ -16,7 +16,7 @@
         PumpTarget(power: 2, toughness: 0, subject: Source),
         GrantKeywords(subject: Source, keywords: [Menace]),
       ],
-      intervening_if: Some(GraveyardAggregate(owners: Controller, aggregate: DistinctCardTypes, min: Some(4))),
+      intervening_if: Some(Quantity(count: GraveyardCards(owners: Controller, aggregate: DistinctCardTypes), min: Some(4))),
     ),
   ],
 )

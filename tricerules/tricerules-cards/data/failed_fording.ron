@@ -10,11 +10,7 @@
   spell_effect: [
     ReturnToOwnersHand(subject: Chosen((kind: AnyPermanent, excluded_permanent_types: [Land]))),
     Conditional(
-      condition: BattlefieldAggregate(
-        filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Land], required_subtypes: ["Desert"])),
-        aggregate: Count,
-        min: Some(1),
-      ),
+      condition: Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Land], required_subtypes: ["Desert"]))), min: Some(1)),
       effect: LibraryPartition(count: 1, top_min: 0, top_max: None, kind: Surveil),
     ),
   ],

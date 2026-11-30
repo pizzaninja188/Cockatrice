@@ -10,11 +10,7 @@
     ability_id: "triggered_01",
     presentation: OracleLines([1]),
     trigger: AtBeginningOfUpkeep(),
-    intervening_if: Some(BattlefieldAggregate(
-      filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Artifact])),
-      aggregate: Count,
-      min: Some(3),
-    )),
+    intervening_if: Some(Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Artifact]))), min: Some(3))),
     effect: [GainLife(amount: 1)],
   )],
   activated_abilities: [
@@ -28,11 +24,7 @@
       ability_id: "activated_02",
       presentation: OracleLines([3]),
       costs: [Mana("{4}"), Tap, SacrificeSelf],
-      conditions: [BattlefieldAggregate(
-        filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Artifact])),
-        aggregate: Count,
-        min: Some(3),
-      )],
+      conditions: [Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Artifact]))), min: Some(3))],
       effect: [SearchLibrary(
         filter: Some((card_type: Some(Artifact))),
         reveal: true,

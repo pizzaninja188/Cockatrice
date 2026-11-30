@@ -12,7 +12,7 @@
         "/faces/0/triggered_abilities/0/program/body/steps/0",
         "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose",
         "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0",
-        "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/requirement/GameCondition/BattlefieldCreatureCount",
+        "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/requirement/GameCondition/Quantity",
         "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/body/steps/0/kind/Perform/Draw",
         "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/otherwise/steps/0/kind/Perform/PutCounters"
       ]
@@ -28,8 +28,8 @@
       "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose"
     },
     {
-      "symbol": "GameCondition::BattlefieldCreatureCount",
-      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/requirement/GameCondition/BattlefieldCreatureCount"
+      "symbol": "GameCondition::Quantity",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/requirement/GameCondition/Quantity"
     },
     {
       "symbol": "SpellEffectKind::Draw",

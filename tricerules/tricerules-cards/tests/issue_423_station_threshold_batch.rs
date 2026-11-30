@@ -152,13 +152,9 @@ fn threshold_static(face: &CardFace, threshold: u32) -> StaticAbilityDef {
             matches!(
                 ability.definition,
                 StaticAbilityDef::ConditionalSelfModifier {
-                    condition: GameCondition::SourceCounterCount {
-                        counter: CounterKind::Charge,
-                        min: Some(min),
-                        max: None,
-                    },
+                    condition: GameCondition::Quantity { count: CountExpression::SourceCounterCount { counter: CounterKind::Charge }, min: Some(min), max: None },
                     ..
-                } if min == threshold
+                } if min == i64::from(threshold)
             )
         })
         .unwrap_or_else(|| panic!("{} must have a {threshold}+ charge threshold", face.name))
@@ -225,10 +221,12 @@ fn issue_423_spacecraft_faces_have_exact_station_activation_and_thresholds() {
         };
         assert_eq!(
             condition,
-            GameCondition::SourceCounterCount {
-                counter: CounterKind::Charge,
-                min: Some(threshold),
-                max: None,
+            GameCondition::Quantity {
+                count: CountExpression::SourceCounterCount {
+                    counter: CounterKind::Charge
+                },
+                min: Some(i64::from(threshold)),
+                max: None
             },
             "{id}"
         );
@@ -264,10 +262,12 @@ fn issue_423_dawnsire_striation_grants_the_threshold_attack_trigger() {
     };
     assert_eq!(
         condition,
-        GameCondition::SourceCounterCount {
-            counter: CounterKind::Charge,
+        GameCondition::Quantity {
+            count: CountExpression::SourceCounterCount {
+                counter: CounterKind::Charge
+            },
             min: Some(10),
-            max: None,
+            max: None
         }
     );
     let [attack] = triggered_abilities.as_slice() else {
@@ -324,10 +324,12 @@ fn issue_423_lumen_and_synthesizer_striations_are_threshold_gated() {
         .expect("Lumen-Class Frigate prints the 2+ anthem");
     assert_eq!(
         anthem.0,
-        Some(GameCondition::SourceCounterCount {
-            counter: CounterKind::Charge,
+        Some(GameCondition::Quantity {
+            count: CountExpression::SourceCounterCount {
+                counter: CounterKind::Charge
+            },
             min: Some(2),
-            max: None,
+            max: None
         })
     );
     assert_eq!(
@@ -348,10 +350,12 @@ fn issue_423_lumen_and_synthesizer_striations_are_threshold_gated() {
     };
     assert_eq!(
         condition,
-        GameCondition::SourceCounterCount {
-            counter: CounterKind::Charge,
+        GameCondition::Quantity {
+            count: CountExpression::SourceCounterCount {
+                counter: CounterKind::Charge
+            },
             min: Some(2),
-            max: None,
+            max: None
         }
     );
     let [combat] = triggered_abilities.as_slice() else {
@@ -666,10 +670,12 @@ fn issue_423_planets_grant_their_twelve_plus_activated_abilities() {
         };
         assert_eq!(
             condition,
-            GameCondition::SourceCounterCount {
-                counter: CounterKind::Charge,
+            GameCondition::Quantity {
+                count: CountExpression::SourceCounterCount {
+                    counter: CounterKind::Charge
+                },
                 min: Some(12),
-                max: None,
+                max: None
             }
         );
         let [inner] = activated_abilities.as_slice() else {

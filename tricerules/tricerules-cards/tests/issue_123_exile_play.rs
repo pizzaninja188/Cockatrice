@@ -1,7 +1,7 @@
 use tricerules_cards::primitives::{
-    Amount, CompiledInstructionKind, CompiledProgramCondition, GameCondition, GraveyardAggregate,
-    ObjectFilter, PlayerRecipient, ProgramTargetProjection, RelativePlayerSet, SpellEffectKind,
-    TargetKind,
+    Amount, CompiledInstructionKind, CompiledProgramCondition, CountExpression, GameCondition,
+    GraveyardAggregate, ObjectFilter, PlayerRecipient, ProgramTargetProjection, RelativePlayerSet,
+    SpellEffectKind, TargetKind,
 };
 use tricerules_cards::{EffectContext, ProgramOwnerId, TriggerCondition};
 
@@ -73,12 +73,14 @@ fn impossible_inferno_uses_the_exact_targeted_delirium_program() {
     assert!(delirium.input.is_none() && delirium.outputs.is_empty());
     assert!(matches!(
         condition.as_ref(),
-        CompiledProgramCondition::Game(GameCondition::GraveyardAggregate {
-            owners: RelativePlayerSet::Controller,
-            aggregate: GraveyardAggregate::DistinctCardTypes,
-            filter: None,
+        CompiledProgramCondition::Game(GameCondition::Quantity {
+            count: CountExpression::GraveyardCards {
+                owners: RelativePlayerSet::Controller,
+                filter: None,
+                aggregate: GraveyardAggregate::DistinctCardTypes
+            },
             min: Some(4),
-            max: None,
+            max: None
         })
     ));
     let [exile_top] = yes.steps.as_slice() else {

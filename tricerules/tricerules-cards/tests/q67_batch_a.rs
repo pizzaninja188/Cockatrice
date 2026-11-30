@@ -307,7 +307,8 @@ fn q67_cohorts_maps_definitions() {
             worm.cost_modifiers.as_slice(),
             [SpellCostModifier::ConditionalGenericReduction {
                 amount: 2,
-                condition: tricerules_cards::primitives::GameCondition::CreatureDeathsThisTurn {
+                condition: tricerules_cards::primitives::GameCondition::Quantity {
+                    count: tricerules_cards::primitives::CountExpression::CreatureDeathsThisTurn,
                     min: Some(1),
                     ..
                 },

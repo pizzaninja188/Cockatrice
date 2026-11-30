@@ -13,10 +13,7 @@
     costs: [Mana("{3}{W}"), Tap],
     cost_modifiers: [ConditionalGenericReduction(
       amount: 2,
-      condition: BattlefieldCreatureCount(
-        filter: (controllers: Controller, matching: (kind: Creature, required_counter: Some(PlusOnePlusOne))),
-        min: Some(1),
-      ),
+      condition: Quantity(count: BattlefieldCreatures(filter: (controllers: Controller, matching: (kind: Creature, required_counter: Some(PlusOnePlusOne)))), min: Some(1)),
     )],
     effect: [Tap(subject: Chosen((kind: Creature, excluded_objects: [Source])))],
   )],

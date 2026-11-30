@@ -21,7 +21,7 @@
         counter: Night, count: 1, subject: Source,
       ))),
       (id: "threshold", kind: If(
-        condition: SourceCounterCount(counter: Night, min: Some(8)),
+        condition: Quantity(count: SourceCounterCount(counter: Night), min: Some(8)),
         yes: (steps: [
           (id: "remove_night", kind: Perform(RemoveAllCounters(
             counter: Night, subject: Source,

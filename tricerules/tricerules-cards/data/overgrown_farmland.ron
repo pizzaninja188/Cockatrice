@@ -25,11 +25,7 @@
       definition: EntersTapped(
         affected: Self_,
         condition: Some(
-          BattlefieldAggregate(
-            filter: (controllers: Controller, exclude_source: true, matching: (kind: AnyPermanent, permanent_types: [Land])),
-            aggregate: Count,
-            max: Some(1),
-          ),
+          Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, exclude_source: true, matching: (kind: AnyPermanent, permanent_types: [Land]))), max: Some(1)),
         ),
       ),
     ),

@@ -105,18 +105,20 @@ fn issue_336_arcane_epiphany_reduces_only_with_a_controlled_wizard() {
         face.cost_modifiers,
         [SpellCostModifier::ConditionalGenericReduction {
             amount: 1,
-            condition: GameCondition::BattlefieldCreatureCount {
-                filter: BattlefieldCreatureCountFilter {
-                    controllers: RelativePlayerSet::Controller,
-                    matching: Box::new(tricerules_cards::primitives::ObjectFilter {
-                        kind: tricerules_cards::primitives::TargetKind::Creature,
-                        required_subtypes: vec!["Wizard".into()],
-                        ..tricerules_cards::primitives::ObjectFilter::default()
-                    }),
-                    ..BattlefieldCreatureCountFilter::default()
+            condition: GameCondition::Quantity {
+                count: tricerules_cards::primitives::CountExpression::BattlefieldCreatures {
+                    filter: BattlefieldCreatureCountFilter {
+                        controllers: RelativePlayerSet::Controller,
+                        matching: Box::new(tricerules_cards::primitives::ObjectFilter {
+                            kind: tricerules_cards::primitives::TargetKind::Creature,
+                            required_subtypes: vec!["Wizard".into()],
+                            ..tricerules_cards::primitives::ObjectFilter::default()
+                        }),
+                        ..BattlefieldCreatureCountFilter::default()
+                    }
                 },
                 min: Some(1),
-                max: None,
+                max: None
             },
         }]
     );

@@ -39,6 +39,7 @@ fn noncreature_nonland_card_filter() -> ZoneCardFilter {
 fn graveyard_reduction(filter: ZoneCardFilter) -> SpellCostModifier {
     SpellCostModifier::GenericReduction {
         amount: Amount::Count(CountExpression::GraveyardCards {
+            aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
             owners: RelativePlayerSet::Controller,
             filter: Some(filter),
         }),
@@ -161,6 +162,7 @@ fn issue_370_gargantuan_leech_cost_modifier_payload_is_exact() {
                     QuantityTerm {
                         coefficient: 1,
                         quantity: CountExpression::GraveyardCards {
+                            aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
                             owners: RelativePlayerSet::Controller,
                             filter: Some(ZoneCardFilter {
                                 required_subtypes: vec!["Cave".to_string()],
@@ -318,6 +320,7 @@ fn issue_370_unretained_recipe_payloads_validate_in_the_registry() {
                     QuantityTerm {
                         coefficient: 1,
                         quantity: CountExpression::GraveyardCards {
+                            aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
                             owners: RelativePlayerSet::Controller,
                             filter: Some(ZoneCardFilter {
                                 required_subtypes: vec!["Cave".to_string()],

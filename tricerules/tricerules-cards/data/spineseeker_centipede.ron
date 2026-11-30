@@ -22,11 +22,7 @@
   ],
   static_abilities: [
     (ability_id: "static_01", presentation: OracleLines([2]), definition: ConditionalSelfModifier(
-      condition: GraveyardAggregate(
-        owners: Controller,
-        aggregate: DistinctCardTypes,
-        min: Some(4),
-      ),
+      condition: Quantity(count: GraveyardCards(owners: Controller, aggregate: DistinctCardTypes), min: Some(4)),
       delta_power: 1,
       delta_toughness: 2,
       keywords: [Vigilance],

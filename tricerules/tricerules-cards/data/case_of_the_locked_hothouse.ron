@@ -31,11 +31,7 @@
         trigger: AtBeginningOfEndStep(),
         intervening_if: Some(AllOf([
             CaseSolved(solved: false),
-            BattlefieldAggregate(
-                filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Land])),
-                aggregate: Count,
-                min: Some(7),
-            ),
+            Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Land]))), min: Some(7)),
         ])),
         effect: [SolveCase],
     )],

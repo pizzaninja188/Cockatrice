@@ -8,7 +8,7 @@
   cost_modifiers: [
     ConditionalGenericReduction(
       amount: 2,
-      condition: SpellsCastThisTurn(players: Controller, min: Some(1)),
+      condition: Quantity(count: SpellsCastThisTurn(players: Relative(Controller)), min: Some(1)),
     ),
   ],
   types: ["Instant"],

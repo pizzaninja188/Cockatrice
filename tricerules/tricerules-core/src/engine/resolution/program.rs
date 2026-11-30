@@ -5529,11 +5529,7 @@ mod invariant_rollback_tests {
                 (id: "choose", bind: [], input: None, kind: Choose(
                     choice: "choose", chooser: Controller, optional: true,
                     branches: [(branch_id: "eligible", cost: None,
-                        requirement: GameCondition(BattlefieldAggregate(
-                            filter: (controllers: Controller, matching: (kind: Creature)),
-                            aggregate: TotalPower, min: Some(10), max: None,
-                            exclude_observed_object: false,
-                        )), body: (steps: [], yields: []))],
+                        requirement: GameCondition(Quantity(count: BattlefieldPowerSum(filter: (controllers: Controller, matching: (kind: Creature))), min: Some(10), max: None)), body: (steps: [], yields: []))],
                     otherwise: (steps: [], yields: []),
                 )),
                 (id: "tail", kind: Perform(LoseLife(amount: Fixed(1), who: EachOpponent)))
@@ -9401,13 +9397,13 @@ mod invariant_rollback_tests {
   (id: "route", bind: [], input: None, kind: Choose(choice: "route", chooser: Controller,
    optional: true, branches: [(branch_id: "branch", cost: None,
     requirement: Always, body: (steps: [(id: "inside_branch", bind: [], input: None,
-     kind: If(condition: CardsInHand(players: Relative(Controller), min: Some(1), max: None),
+     kind: If(condition: Quantity(count: CardsInHand(players: Relative(Controller)), min: Some(1), max: None),
       yes: (steps: [(id: "branch_yes", bind: [], input: None,
        kind: Perform(Draw(who: Controller, count: 1)))], yields: []),
       no: (steps: [(id: "branch_no", bind: [], input: None,
        kind: Perform(Draw(who: Controller, count: 2)))], yields: [])))], yields: []))],
    otherwise: (steps: [(id: "inside_otherwise", bind: [], input: None,
-    kind: If(condition: CardsInHand(players: Relative(Controller), min: Some(99), max: None),
+    kind: If(condition: Quantity(count: CardsInHand(players: Relative(Controller)), min: Some(99), max: None),
      yes: (steps: [(id: "otherwise_yes", bind: [], input: None,
       kind: Perform(Draw(who: Controller, count: 2)))], yields: []),
      no: (steps: [(id: "otherwise_no", bind: [], input: None,

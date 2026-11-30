@@ -14,10 +14,10 @@
 
 use tricerules_cards::primitives::{
     AbilityCost, Amount, BeholdCriterion, CastCostGroupDef, CastCostOptionDef, CombatRestriction,
-    EffectSubject, GameCondition, GraveyardAggregate, ManaCostChoiceKind, ObjectCastCostKind,
-    ObjectFilter, PermanentTypeFilter, PlayerRecipient, RelativePlayerSet, ResolutionCost,
-    SpellEffectKind, StaticAbilityDef, TargetController, TargetGroupDef, TargetKind, TargetingDef,
-    TargetingSourceFilter, TriggerCondition, ZoneCardFilter,
+    CountExpression, EffectSubject, GameCondition, GraveyardAggregate, ManaCostChoiceKind,
+    ObjectCastCostKind, ObjectFilter, PermanentTypeFilter, PlayerRecipient, RelativePlayerSet,
+    ResolutionCost, SpellEffectKind, StaticAbilityDef, TargetController, TargetGroupDef,
+    TargetKind, TargetingDef, TargetingSourceFilter, TriggerCondition, ZoneCardFilter,
 };
 use tricerules_cards::{AbilityPresentation, CastTriggerPlayer, ChoiceId, Color, Layout, ManaCost};
 
@@ -393,15 +393,17 @@ fn issue_338_direct_ron_batch2_maps_definitions() {
     assert_eq!(mana.costs, [AbilityCost::Tap]);
     assert_eq!(
         mana.conditions,
-        [GameCondition::GraveyardAggregate {
-            owners: RelativePlayerSet::Controller,
-            aggregate: GraveyardAggregate::CardCount,
-            filter: Some(ZoneCardFilter {
-                required_subtypes: vec!["Elf".into()],
-                ..ZoneCardFilter::default()
-            }),
+        [GameCondition::Quantity {
+            count: CountExpression::GraveyardCards {
+                owners: RelativePlayerSet::Controller,
+                filter: Some(ZoneCardFilter {
+                    required_subtypes: vec!["Elf".into()],
+                    ..ZoneCardFilter::default()
+                }),
+                aggregate: GraveyardAggregate::CardCount
+            },
             min: Some(1),
-            max: None,
+            max: None
         }]
     );
     assert_eq!(mana.effect.len(), 1);

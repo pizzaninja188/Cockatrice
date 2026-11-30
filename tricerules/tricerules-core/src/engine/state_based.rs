@@ -2380,13 +2380,13 @@ mod sba_tests {
                 delta_power: 0,
                 delta_toughness: -2,
             },
-            condition: Some(
-                tricerules_card_model::primitives::GameCondition::SourceCounterCount {
+            condition: Some(tricerules_card_model::primitives::GameCondition::Quantity {
+                count: tricerules_card_model::primitives::CountExpression::SourceCounterCount {
                     counter: CounterKind::PlusOnePlusOne,
-                    min: Some(1),
-                    max: None,
                 },
-            ),
+                min: Some(1),
+                max: None,
+            }),
             duration: EffectDuration::WhileSourceOnBattlefield,
             timestamp: 0,
         });

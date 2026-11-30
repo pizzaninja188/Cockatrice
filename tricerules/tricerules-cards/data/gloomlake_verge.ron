@@ -18,17 +18,13 @@
       presentation: OracleLines([2]),
       costs: [Tap],
       effect: [ProduceMana(options: [(b: 1)])],
-      conditions: [BattlefieldAggregate(
-        filter: (
+      conditions: [Quantity(count: BattlefieldPermanents(filter: (
           controllers: Controller,
           any_of: Some([
             (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Island"])),
             (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Swamp"])),
           ]),
-        ),
-        aggregate: Count,
-        min: Some(1),
-      )],
+        )), min: Some(1))],
     ),
   ],
 )

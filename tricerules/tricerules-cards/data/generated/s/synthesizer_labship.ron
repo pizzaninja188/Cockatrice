@@ -34,7 +34,7 @@
       ability_id: "static_01",
       presentation: OracleLines([3]),
       definition: ConditionalSelfModifier(
-        condition: SourceCounterCount(counter: Charge, min: Some(9)),
+        condition: Quantity(count: SourceCounterCount(counter: Charge), min: Some(9)),
         add_types: (card_types: [Creature]),
         base_power: Some(4),
         base_toughness: Some(4),
@@ -45,7 +45,7 @@
       ability_id: "static_02",
       presentation: OracleLines([2]),
       definition: ConditionalSelfModifier(
-        condition: SourceCounterCount(counter: Charge, min: Some(2)),
+        condition: Quantity(count: SourceCounterCount(counter: Charge), min: Some(2)),
         triggered_abilities: [
           (
             ability_id: "triggered_01",

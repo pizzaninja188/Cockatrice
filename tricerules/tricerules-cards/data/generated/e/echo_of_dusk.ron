@@ -12,12 +12,7 @@
       ability_id: "static_01",
       presentation: OracleLines([1]),
       definition: ConditionalSelfModifier(
-        condition: GraveyardAggregate(
-          owners: Controller,
-          aggregate: CardCount,
-          filter: Some((any_of: Some([(card_type: Some(Land)), (card_type: Some(NonlandPermanent))]))),
-          min: Some(4),
-        ),
+        condition: Quantity(count: GraveyardCards(owners: Controller, filter: Some((any_of: Some([(card_type: Some(Land)), (card_type: Some(NonlandPermanent))])))), min: Some(4)),
         delta_power: 1,
         delta_toughness: 1,
         keywords: [Lifelink],

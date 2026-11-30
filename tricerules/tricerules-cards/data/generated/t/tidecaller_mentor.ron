@@ -26,7 +26,7 @@
           ],
         ),
       ),
-      intervening_if: Some(GraveyardAggregate(owners: Controller, aggregate: CardCount, min: Some(7))),
+      intervening_if: Some(Quantity(count: GraveyardCards(owners: Controller), min: Some(7))),
     ),
   ],
 )

@@ -30,8 +30,10 @@ fn other_tapped_creatures_you_control(supertypes: &[&str]) -> CreatureScopeFilte
 }
 
 fn seven_charge() -> GameCondition {
-    GameCondition::SourceCounterCount {
-        counter: CounterKind::Charge,
+    GameCondition::Quantity {
+        count: tricerules_cards::primitives::CountExpression::SourceCounterCount {
+            counter: CounterKind::Charge,
+        },
         min: Some(7),
         max: None,
     }

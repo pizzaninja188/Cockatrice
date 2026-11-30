@@ -17,8 +17,8 @@ use tricerules_cards::primitives::{
     CardTypeFilter, CombatRestriction, PlayerRecipient, StaticAbilityDef,
 };
 use tricerules_cards::{
-    AbilityCost, AbilityPresentation, AbilitySourceZone, Amount, BattlefieldAggregate,
-    CastTriggerPlayer, GameCondition, GraveyardAggregate, Keyword, LibraryPartitionKind, ManaCost,
+    AbilityCost, AbilityPresentation, AbilitySourceZone, Amount, CastTriggerPlayer,
+    CountExpression, GameCondition, GraveyardAggregate, Keyword, LibraryPartitionKind, ManaCost,
     RelativePlayerSet, SpellEffectKind, TriggerCondition, ZoneCardFilter,
 };
 
@@ -28,12 +28,14 @@ fn graveyard_condition(
     min: Option<u32>,
     max: Option<u32>,
 ) -> GameCondition {
-    GameCondition::GraveyardAggregate {
-        owners: RelativePlayerSet::Controller,
-        aggregate,
-        filter,
-        min,
-        max,
+    GameCondition::Quantity {
+        count: CountExpression::GraveyardCards {
+            owners: RelativePlayerSet::Controller,
+            aggregate,
+            filter,
+        },
+        min: min.map(i64::from),
+        max: max.map(i64::from),
     }
 }
 
@@ -351,9 +353,8 @@ fn issue_377_control_clause_payloads_are_exact() {
         panic!("Doc Ock's second static ability must be the conditional modifier");
     };
     assert_eq!(keywords, &[Keyword::Hexproof]);
-    let GameCondition::BattlefieldAggregate {
-        filter,
-        aggregate,
+    let GameCondition::Quantity {
+        count: CountExpression::BattlefieldPermanents { filter },
         min,
         max,
         ..
@@ -361,7 +362,6 @@ fn issue_377_control_clause_payloads_are_exact() {
     else {
         panic!("Doc Ock must gate on a battlefield aggregate: {condition:?}");
     };
-    assert_eq!(*aggregate, BattlefieldAggregate::Count);
     assert_eq!((*min, *max), (Some(1), None));
     assert_eq!(filter.matching.required_subtypes, ["Villain"]);
     assert!(
@@ -534,12 +534,15 @@ fn issue_377_nonpermanent_graveyard_predicates_keep_printed_filters() {
         self_modifier(&ghitu_lavarunner.primary_face().static_abilities[0].definition);
     assert_eq!((power, toughness), (1, 0));
     assert_eq!(keywords, [Keyword::Haste]);
-    let GameCondition::GraveyardAggregate {
-        filter: Some(filter),
-        aggregate: GraveyardAggregate::CardCount,
+    let GameCondition::Quantity {
+        count:
+            CountExpression::GraveyardCards {
+                filter: Some(filter),
+                aggregate: GraveyardAggregate::CardCount,
+                ..
+            },
         min: Some(2),
         max: None,
-        ..
     } = condition
     else {
         panic!("Ghitu Lavarunner must count graveyard cards: {condition:?}");

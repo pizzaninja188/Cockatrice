@@ -15,12 +15,7 @@
       trigger: WhenSelfDies,
       effect: [GainLife(amount: 2)],
       intervening_if: Some(
-        GraveyardAggregate(
-          owners: Controller,
-          aggregate: CardCount,
-          filter: Some((required_subtypes: ["Lesson"])),
-          min: Some(1),
-        ),
+        Quantity(count: GraveyardCards(owners: Controller, filter: Some((required_subtypes: ["Lesson"]))), min: Some(1)),
       ),
     ),
   ],

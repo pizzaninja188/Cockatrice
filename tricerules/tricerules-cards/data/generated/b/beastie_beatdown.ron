@@ -9,7 +9,7 @@
     PutCounters(
       counter: PlusOnePlusOne,
       count: Conditional(
-        condition: GraveyardAggregate(owners: Controller, aggregate: DistinctCardTypes, min: Some(4)),
+        condition: Quantity(count: GraveyardCards(owners: Controller, aggregate: DistinctCardTypes), min: Some(4)),
         when_true: 2,
         otherwise: 0,
       ),

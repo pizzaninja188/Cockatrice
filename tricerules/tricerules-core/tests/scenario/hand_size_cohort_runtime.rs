@@ -132,8 +132,10 @@ fn conditional_upkeep_win_uses_the_trigger_controller() {
         .expect("Ebony Owl Netsuke is registered")
         .primary_face()
         .clone();
-    let exactly_thirteen = GameCondition::CardsInHand {
-        players: ConditionPlayerSet::Relative(RelativePlayerSet::Controller),
+    let exactly_thirteen = GameCondition::Quantity {
+        count: CountExpression::CardsInHand {
+            players: ConditionPlayerSet::Relative(RelativePlayerSet::Controller),
+        },
         min: Some(13),
         max: Some(13),
     };

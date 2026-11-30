@@ -496,6 +496,22 @@ pub(super) fn live_player_count(
     u32::try_from(count).unwrap_or(u32::MAX)
 }
 
+/// CR 800.4a: a player who has left the game no longer has a life total that is compared.
+pub(super) fn live_player_life_aggregate(
+    state: &GameState,
+    players: RelativePlayerSet,
+    aggregate: PlayerLifeAggregate,
+    reference: PlayerId,
+) -> Option<i32> {
+    player_life_aggregate_value(state, players, aggregate, reference, |player_id| {
+        state
+            .players
+            .iter()
+            .find(|player| player.id == player_id && !player.has_lost)
+            .map(|player| player.life)
+    })
+}
+
 pub(super) fn player_life_aggregate_value(
     state: &GameState,
     players: RelativePlayerSet,
@@ -1292,40 +1308,11 @@ impl GameEngine {
                 context.controller,
                 self.state.active_player_id(),
             ),
-            GameCondition::CardsInHand { players, .. } => selected_hand_size(
-                &self.state,
-                *players,
-                context.controller,
-                context.stack_item.map(|item| item.targets.as_slice()),
-                trigger_context
-                    .or_else(|| context.stack_item.map(|item| &item.trigger_context))
-                    .and_then(|trigger| trigger.affected_player),
-            )
-            .is_some_and(|count| condition.matches_value(count)),
             GameCondition::OpponentHasMoreThanYou { metric } => {
                 self.opponent_has_more_than_you(context.controller, *metric)
             }
-            GameCondition::PlayerLifeAggregate {
-                players, aggregate, ..
-            } => player_life_aggregate_value(
-                &self.state,
-                *players,
-                *aggregate,
-                context.controller,
-                |player_id| {
-                    self.state
-                        .players
-                        .iter()
-                        .find(|player| player.id == player_id)
-                        .map(|player| player.life)
-                },
-            )
-            .is_some_and(|value| condition.matches_life_value(value)),
             GameCondition::PlayerCount { players, .. } => condition
                 .matches_value(live_player_count(&self.state, *players, context.controller)),
-            GameCondition::CreatureDeathsThisTurn { .. } => {
-                condition.matches_value(self.state.turn_history.current.creatures_died)
-            }
             GameCondition::PermanentCardsEnteredGraveyardThisTurn {
                 players,
                 permanent_type,
@@ -1351,16 +1338,6 @@ impl GameEngine {
                 *players,
                 *permanent_type,
                 context.controller,
-            )),
-            GameCondition::SpellsCastThisTurn {
-                players, filter, ..
-            } => condition.matches_value(super::history::spell_cast_count(
-                &self.state,
-                ConditionPlayerSet::Relative(*players),
-                filter,
-                context.controller,
-                None,
-                false,
             )),
             GameCondition::SpellsCastLastTurn {
                 players,
@@ -1399,10 +1376,6 @@ impl GameEngine {
                                 .crimes_committed,
                         )
                     });
-                condition.matches_value(count)
-            }
-            GameCondition::CardsDrawnThisTurn { players, .. } => {
-                let count = self.cards_drawn_this_turn_count(*players, context.controller);
                 condition.matches_value(count)
             }
             GameCondition::AttackedThisTurn { players } => self
@@ -1459,13 +1432,6 @@ impl GameEngine {
                     })
                     .count();
                 condition.matches_value(clamp_public_count(count))
-            }
-            GameCondition::SourceCounterCount { counter, .. } => {
-                condition.matches_value(self.source_counter_count(
-                    context.source_object_id,
-                    context.source_zone_change,
-                    *counter,
-                ))
             }
             GameCondition::SourceTotalCounterCount { .. } => {
                 let live = self
@@ -1580,9 +1546,6 @@ impl GameEngine {
                     }
                 })
                 .is_some_and(|mana_value| condition.matches_value(mana_value)),
-            GameCondition::BattlefieldCreatureCount { filter, .. } => {
-                condition.matches_value(self.battlefield_creature_count(filter, context))
-            }
             GameCondition::BattlefieldAggregate {
                 filter,
                 aggregate,
@@ -1716,20 +1679,38 @@ impl GameEngine {
             }
             GameCondition::UnlockedRoomDoorCount { controllers, .. } => condition
                 .matches_value(self.unlocked_room_door_count(*controllers, context.controller)),
-            GameCondition::GraveyardAggregate {
-                owners,
-                aggregate,
-                filter,
-                ..
-            } => condition.matches_value(graveyard_aggregate_value(
+            GameCondition::Quantity { count, .. } => self
+                .condition_quantity(count, context, trigger_context)
+                .is_some_and(|value| condition.matches_quantity(value)),
+        }
+    }
+
+    /// Evaluate a condition's quantity with the same evaluator as amounts. A predicate differs
+    /// only where the selected player can be missing: "that player has N or more cards" or a life
+    /// comparison is false, not zero, when no live player is selected. A trigger's event player is
+    /// available before its stack item exists (CR 603.4).
+    fn condition_quantity(
+        &self,
+        count: &CountExpression,
+        context: ConditionContext,
+        trigger_context: Option<&TriggerContext>,
+    ) -> Option<i64> {
+        match count {
+            CountExpression::CardsInHand { players } => selected_hand_size(
                 &self.state,
-                self.registry,
-                *owners,
-                *aggregate,
-                filter.as_ref(),
+                *players,
                 context.controller,
-                context.resolving_spell_id,
-            )),
+                context.stack_item.map(|item| item.targets.as_slice()),
+                trigger_context
+                    .or_else(|| context.stack_item.map(|item| &item.trigger_context))
+                    .and_then(|trigger| trigger.affected_player),
+            )
+            .map(i64::from),
+            CountExpression::PlayerLifeAggregate { players, aggregate } => {
+                live_player_life_aggregate(&self.state, *players, *aggregate, context.controller)
+                    .map(i64::from)
+            }
+            _ => Some(self.resolve_quantity(count, AmountContext::from_condition(context))),
         }
     }
 
@@ -1910,28 +1891,18 @@ impl GameEngine {
         }
     }
 
-    pub(super) fn battlefield_creature_count(
+    #[cfg(test)]
+    fn battlefield_creature_count(
         &self,
         filter: &tricerules_card_model::BattlefieldCreatureCountFilter,
         context: ConditionContext<'_>,
     ) -> u32 {
-        let count = self
-            .state
-            .players
-            .iter()
-            .flat_map(|player| player.battlefield.iter().copied())
-            .filter(|oid| {
-                !battlefield_source_is_excluded(&self.state, filter.exclude_source, *oid, context)
-            })
-            .filter_map(|oid| {
-                self.characteristics(oid)
-                    .map(|characteristics| (oid, characteristics))
-            })
-            .filter(|(oid, characteristics)| {
-                battlefield_creature_matches(&self.state, filter, *oid, characteristics, context)
-            })
-            .count();
-        clamp_public_count(count)
+        self.resolve_quantity(
+            &CountExpression::BattlefieldCreatures {
+                filter: filter.clone(),
+            },
+            AmountContext::from_condition(context),
+        ) as u32
     }
 
     pub(super) fn resolve_amount(&self, amount: &Amount, context: AmountContext<'_>) -> u32 {
@@ -2062,11 +2033,15 @@ impl GameEngine {
                 })
                 .unwrap_or(0)
             }
-            CountExpression::GraveyardCards { owners, filter } => graveyard_aggregate_value(
+            CountExpression::GraveyardCards {
+                owners,
+                filter,
+                aggregate,
+            } => graveyard_aggregate_value(
                 &self.state,
                 self.registry,
                 *owners,
-                GraveyardAggregate::CardCount,
+                *aggregate,
                 filter.as_ref(),
                 context.controller,
                 context.resolving_spell_id,
@@ -2154,20 +2129,8 @@ impl GameEngine {
                 self.cards_drawn_this_turn_count(*players, context.controller) as i64
             }
             CountExpression::PlayerLifeAggregate { players, aggregate } => {
-                player_life_aggregate_value(
-                    &self.state,
-                    *players,
-                    *aggregate,
-                    context.controller,
-                    |player_id| {
-                        self.state
-                            .players
-                            .iter()
-                            .find(|player| player.id == player_id && !player.has_lost)
-                            .map(|player| player.life)
-                    },
-                )
-                .map_or(0, i64::from)
+                live_player_life_aggregate(&self.state, *players, *aggregate, context.controller)
+                    .map_or(0, i64::from)
             }
             CountExpression::CardsMatchingResult { filter } => context
                 .previous_effect_result
@@ -3448,6 +3411,7 @@ mod tests {
         union.any_of = Some(vec![filter.clone(), filter]);
         let battlefield = CountExpression::BattlefieldPermanents { filter: union };
         let graveyard = CountExpression::GraveyardCards {
+            aggregate: tricerules_card_model::primitives::GraveyardAggregate::CardCount,
             owners: RelativePlayerSet::Controller,
             filter: None,
         };
@@ -4234,10 +4198,12 @@ mod tests {
             previous_effect_result: None,
         };
         assert!(engine.condition_holds(
-            &GameCondition::CardsDrawnThisTurn {
-                players: RelativePlayerSet::Controller,
+            &GameCondition::Quantity {
+                count: CountExpression::CardsDrawnThisTurn {
+                    players: RelativePlayerSet::Controller
+                },
                 min: Some(1),
-                max: None,
+                max: None
             },
             context,
         ));
@@ -4274,10 +4240,12 @@ mod tests {
             .expect("Ornithopter")
             .add_counters(CounterKind::PlusOnePlusOne, 2, 1);
         assert!(engine.condition_holds(
-            &GameCondition::SourceCounterCount {
-                counter: CounterKind::PlusOnePlusOne,
+            &GameCondition::Quantity {
+                count: CountExpression::SourceCounterCount {
+                    counter: CounterKind::PlusOnePlusOne
+                },
                 min: Some(2),
-                max: Some(2),
+                max: Some(2)
             },
             context,
         ));
@@ -4305,10 +4273,12 @@ mod tests {
 
         engine.state.turn_history.finish_turn();
         assert!(!engine.condition_holds(
-            &GameCondition::CardsDrawnThisTurn {
-                players: RelativePlayerSet::Controller,
+            &GameCondition::Quantity {
+                count: CountExpression::CardsDrawnThisTurn {
+                    players: RelativePlayerSet::Controller
+                },
                 min: Some(1),
-                max: None,
+                max: None
             },
             returned_context,
         ));
@@ -4681,8 +4651,10 @@ mod tests {
                 ..tricerules_card_model::primitives::ObjectFilter::default()
             }),
         };
-        let condition = GameCondition::BattlefieldCreatureCount {
-            filter: filter.clone(),
+        let condition = GameCondition::Quantity {
+            count: CountExpression::BattlefieldCreatures {
+                filter: filter.clone(),
+            },
             min: Some(1),
             max: None,
         };
@@ -4782,8 +4754,10 @@ mod tests {
                 ..tricerules_card_model::primitives::ObjectFilter::default()
             }),
         };
-        let condition = GameCondition::BattlefieldCreatureCount {
-            filter: filter.clone(),
+        let condition = GameCondition::Quantity {
+            count: CountExpression::BattlefieldCreatures {
+                filter: filter.clone(),
+            },
             min: Some(1),
             max: Some(1),
         };
@@ -4968,12 +4942,12 @@ mod tests {
                 ..tricerules_card_model::primitives::ObjectFilter::default()
             }),
         };
-        let condition = GameCondition::BattlefieldAggregate {
-            filter: filter.clone(),
-            aggregate: BattlefieldAggregate::TotalPower,
+        let condition = GameCondition::Quantity {
+            count: CountExpression::BattlefieldPowerSum {
+                filter: filter.clone(),
+            },
             min: Some(10),
             max: None,
-            exclude_observed_object: false,
         };
         let condition_context = ConditionContext {
             controller: 0,
@@ -4993,6 +4967,73 @@ mod tests {
             9
         );
         assert!(!engine.condition_holds(&condition, condition_context));
+
+        // The condition reads the same signed sum as the amount: a lone -1/2 is below zero.
+        let lone_negative = BattlefieldPermanentFilter {
+            matching: Box::new(tricerules_card_model::primitives::ObjectFilter {
+                kind: tricerules_card_model::primitives::TargetKind::Creature,
+                name: Some("Grizzly Bears".into()),
+                ..tricerules_card_model::primitives::ObjectFilter::default()
+            }),
+            ..filter
+        };
+        engine.state.players[0]
+            .battlefield
+            .retain(|oid| !bears[..5].contains(oid));
+        let below_zero = GameCondition::Quantity {
+            count: CountExpression::BattlefieldPowerSum {
+                filter: lone_negative,
+            },
+            min: None,
+            max: Some(-1),
+        };
+        assert!(
+            engine.condition_holds(&below_zero, condition_context),
+            "a negative total power is compared signed, not clamped to zero"
+        );
+    }
+
+    /// CR 800.4a: a player who has left the game has no life total to compare, so a life
+    /// condition over that player selects nobody and is false rather than reading a stale total.
+    #[test]
+    fn quantity_life_condition_ignores_players_who_left_the_game() {
+        use tricerules_card_model::primitives::PlayerLifeAggregate;
+
+        let mut engine = GameEngine::new(
+            tricerules_cards::registry::global(),
+            67_801,
+            &[0, 1],
+            20,
+            Some(vec![
+                deck_with_cards(&[], "forest"),
+                deck_with_cards(&[], "island"),
+            ]),
+            true,
+        )
+        .expect("engine");
+        let context = ConditionContext {
+            controller: 0,
+            source_object_id: 0,
+            source_zone_change: 0,
+            resolving_spell_id: None,
+            stack_item: None,
+            previous_effect_result: None,
+        };
+        let opponent_low = GameCondition::Quantity {
+            count: CountExpression::PlayerLifeAggregate {
+                players: RelativePlayerSet::Opponents,
+                aggregate: PlayerLifeAggregate::Minimum,
+            },
+            min: None,
+            max: Some(5),
+        };
+        engine.state.players[1].life = 3;
+        assert!(engine.condition_holds(&opponent_low, context));
+        engine.state.players[1].has_lost = true;
+        assert!(
+            !engine.condition_holds(&opponent_low, context),
+            "the departed opponent's last life total is not compared"
+        );
     }
 
     /// Issue #534: battlefield counts evaluate the shared object predicate against live derived

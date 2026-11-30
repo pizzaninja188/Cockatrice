@@ -328,13 +328,7 @@ fn mosswort_bridge_and_smugglers_buggy_register_their_exact_rules_shapes() {
     assert_eq!(branch.cost, ResolutionCost::None);
     assert!(matches!(
         &branch.requirement,
-        ResolutionBranchRequirement::GameCondition(GameCondition::BattlefieldAggregate {
-            filter,
-            aggregate: BattlefieldAggregate::TotalPower,
-            min: Some(10),
-            max: None,
-            exclude_observed_object: false,
-        }) if filter.controllers == RelativePlayerSet::Controller
+        ResolutionBranchRequirement::GameCondition(GameCondition::Quantity { count: tricerules_cards::primitives::CountExpression::BattlefieldPowerSum { filter }, min: Some(10), max: None }) if filter.controllers == RelativePlayerSet::Controller
             && filter.matching.kind == tricerules_card_model::primitives::TargetKind::Creature
             && filter.matching.required_supertypes.is_empty()
             && filter.matching.token.is_none()

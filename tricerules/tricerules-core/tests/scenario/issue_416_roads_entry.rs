@@ -10,8 +10,8 @@ use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::primitives::{
-    BattlefieldAggregate, BattlefieldPermanentFilter, ContinuousEffectKind, EffectDuration,
-    EntersTappedAffected, GameCondition, RelativePlayerSet, StaticAbilityDef, TypeLineAddition,
+    BattlefieldPermanentFilter, ContinuousEffectKind, EffectDuration, EntersTappedAffected,
+    GameCondition, RelativePlayerSet, StaticAbilityDef, TypeLineAddition,
 };
 use tricerules_cards::{AbilityPresentation, CardFace, CardRegistry, IdentifiedAbility};
 use tricerules_core::state::CopiableValues;
@@ -31,17 +31,13 @@ fn roads_fixture_face() -> CardFace {
             presentation: Fallback,
             definition: EntersTapped(
                 affected: Self_,
-                condition: Some(BattlefieldAggregate(
-                    filter: (
+                condition: Some(Quantity(count: BattlefieldPermanents(filter: (
                         controllers: Controller,
                         any_of: Some([
                             (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Mount"])),
                             (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Vehicle"])),
                         ]),
-                    ),
-                    aggregate: Count,
-                    max: Some(0),
-                )),
+                    )), max: Some(0))),
             ),
         )])"#;
     CardRegistry::from_chunks_and_tokens(&[fixture], &[])
@@ -219,8 +215,7 @@ fn issue_416_roads_fixture_matches_the_emitted_definition() {
             presentation: AbilityPresentation::Fallback,
             definition: StaticAbilityDef::EntersTapped {
                 affected: EntersTappedAffected::Self_,
-                condition: Some(GameCondition::BattlefieldAggregate {
-                    filter: BattlefieldPermanentFilter {
+                condition: Some(GameCondition::Quantity { count: tricerules_card_model::primitives::CountExpression::BattlefieldPermanents { filter: BattlefieldPermanentFilter {
                         any_of: Some(vec![
                             BattlefieldPermanentFilter {
                                 any_of: None,
@@ -249,12 +244,7 @@ fn issue_416_roads_fixture_matches_the_emitted_definition() {
                             kind: tricerules_card_model::primitives::TargetKind::AnyPermanent,
                             ..tricerules_card_model::primitives::ObjectFilter::default()
                         }),
-                    },
-                    aggregate: BattlefieldAggregate::Count,
-                    min: None,
-                    max: Some(0),
-                    exclude_observed_object: false,
-                }),
+                    } }, min: None, max: Some(0) }),
                 unless_cost: None,
             },
         }

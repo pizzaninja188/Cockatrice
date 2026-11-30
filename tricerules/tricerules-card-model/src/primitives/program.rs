@@ -4498,7 +4498,7 @@ fn compile_operation(
                     }
                 } else {
                     validate_program_amount(count)?;
-                    validate_fixed_program_amount("Draw count", count)?;
+                    validate_program_live_amount("Draw count", count)?;
                 }
                 // Replacement effects may expand the committed draw cohort, so the authored count
                 // does not bound the receipt.
@@ -4527,7 +4527,7 @@ fn compile_operation(
                     );
                 }
                 validate_program_amount(count)?;
-                validate_fixed_program_amount("Investigate count", count)?;
+                validate_program_live_amount("Investigate count", count)?;
                 Ok(vec![ResultType::CreatedTokenBatch {
                     cardinality: Cardinality { min: 0, max: None },
                 }])
@@ -4636,7 +4636,7 @@ fn compile_operation(
                 } else {
                     effect.validate(context)?;
                     validate_program_amount(amount)?;
-                    validate_fixed_program_amount("GainLife amount", amount)?;
+                    validate_program_live_amount("GainLife amount", amount)?;
                 }
                 Ok(Vec::new())
             }
@@ -5427,7 +5427,14 @@ fn compile_operation(
                             .into(),
                     );
                 }
-                validate_program_create_tokens_amount(count, who)?;
+                validate_program_live_amount("CreateTokens count", count)?;
+                // A dynamic count is read relative to the resolving controller ("your
+                // graveyard"), so it is paired only with that controller's own tokens.
+                if !matches!(count, Amount::Fixed(_)) && *who != PlayerRecipient::Controller {
+                    return Err(
+                        "a dynamic CreateTokens count requires Controller token creation".into(),
+                    );
+                }
                 Ok(vec![ResultType::CreatedTokenBatch {
                     cardinality: Cardinality { min: 0, max: None },
                 }])
@@ -5439,7 +5446,7 @@ fn compile_operation(
 
                 effect.validate(context)?;
                 validate_program_amount(count)?;
-                validate_fixed_program_amount("CreateTokenCopies count", count)?;
+                validate_program_live_amount("CreateTokenCopies count", count)?;
                 match source {
                     super::TokenCopySource::Chosen(filter) => {
                         validate_program_target_filter(filter, "CreateTokenCopies target")?;
@@ -6452,36 +6459,11 @@ fn is_linked_exile_receipt_body(body: &AuthoredBlock) -> bool {
 fn validate_program_condition(condition: &GameCondition) -> Result<(), String> {
     match condition {
         GameCondition::ControllerLibraryEmpty => {}
-        GameCondition::CardsInHand {
-            players: super::ConditionPlayerSet::Relative(super::RelativePlayerSet::Controller),
-            ..
-        } => {}
-        GameCondition::GraveyardAggregate { owners, .. } => {
-            validate_program_relative_player_set(*owners, "graveyard aggregate owners")?;
-        }
-        GameCondition::BattlefieldCreatureCount { filter, .. } => {
-            validate_program_relative_player_set(
-                filter.controllers,
-                "battlefield creature-count filter",
-            )?;
-        }
+        GameCondition::Quantity { count, .. } => validate_program_quantity(count, "condition")?,
         GameCondition::BattlefieldAggregate {
             exclude_observed_object: true,
             ..
         } => return Err("event-observed condition requires a supplying trigger".into()),
-        GameCondition::BattlefieldAggregate {
-            filter,
-            aggregate: super::BattlefieldAggregate::Count | super::BattlefieldAggregate::TotalPower,
-            exclude_observed_object: false,
-            ..
-        } => validate_program_battlefield_filter(filter)?,
-        GameCondition::BattlefieldAggregate {
-            filter,
-            aggregate: super::BattlefieldAggregate::MaximumPower,
-            min: Some(min),
-            exclude_observed_object: false,
-            ..
-        } if *min > 0 => validate_program_battlefield_filter(filter)?,
         GameCondition::ObjectMatches {
             object: super::ConditionObjectRef::ChosenTarget { .. },
             filter,
@@ -6490,16 +6472,13 @@ fn validate_program_condition(condition: &GameCondition) -> Result<(), String> {
         }
         // Committed turn history ("if a creature died this turn", raid, descend): these read
         // only the condition controller and the turn record, never a target, event or result.
-        GameCondition::CreatureDeathsThisTurn { .. } => {}
         GameCondition::PermanentLeftBattlefieldThisTurn {
             controllers: players,
         }
         | GameCondition::PermanentCardsEnteredGraveyardThisTurn { players, .. }
         | GameCondition::PermanentsSacrificedThisTurn { players, .. }
-        | GameCondition::SpellsCastThisTurn { players, .. }
         | GameCondition::SpellsCastLastTurn { players, .. }
         | GameCondition::CrimesCommittedThisTurn { players, .. }
-        | GameCondition::CardsDrawnThisTurn { players, .. }
         | GameCondition::AttackedThisTurn { players }
         | GameCondition::AttackersDeclaredThisTurn { players, .. }
         | GameCondition::LifeChangedThisTurn {
@@ -6521,7 +6500,10 @@ fn validate_program_condition(condition: &GameCondition) -> Result<(), String> {
 /// event, and prior-result context.
 fn is_ability_source_condition_family(condition: &GameCondition) -> bool {
     match condition {
-        GameCondition::SourceCounterCount { .. } => true,
+        GameCondition::Quantity {
+            count: CountExpression::SourceCounterCount { .. },
+            ..
+        } => true,
         GameCondition::ObjectMatches {
             object: super::ConditionObjectRef::Source,
             filter,
@@ -6559,16 +6541,28 @@ fn validate_program_relative_player_set(
     }
 }
 
-fn validate_program_battlefield_filter(
-    filter: &super::BattlefieldPermanentFilter,
-) -> Result<(), String> {
-    validate_program_relative_player_set(filter.controllers, "battlefield aggregate filter")?;
-    if let Some(branches) = &filter.any_of {
-        for branch in branches {
-            validate_program_battlefield_filter(branch)?;
-        }
+/// The single Program admission rule for a public quantity, shared by conditions and amounts.
+/// A Program has no implicit target, trigger-recipient or result context: those inputs need an
+/// explicit typed binding, so a quantity that reads one is rejected here.
+fn validate_program_quantity(count: &CountExpression, role: &str) -> Result<(), String> {
+    if count.references_targeted_player() {
+        return Err(format!(
+            "Program {role} quantity cannot use TargetedPlayer without a resolved target-group binding"
+        ));
     }
-    Ok(())
+    if count.references_affected_player()
+        || count.references_chosen_target_player()
+        || count.requires_source_context()
+    {
+        return Err(if role == "condition" {
+            PROGRAM_CONDITION_UNSUPPORTED.into()
+        } else {
+            format!(
+                "Program {role} cannot read a trigger player, chosen-target player or source; bind it explicitly"
+            )
+        });
+    }
+    count.validate_condition_quantity()
 }
 
 fn validate_program_choice_filter(filter: &ObjectFilter) -> Result<(), String> {
@@ -6638,6 +6632,9 @@ fn validate_program_target_filter(filter: &ObjectFilter, role: &str) -> Result<(
     filter.validate_target_constraints()
 }
 
+/// These instructions keep the literal: a hand selection publishes its upper bound in the compiled
+/// result type, a Program Scry admits a literal zero as a no-op, the target-group damage rider
+/// is a fixed contract, and no card yet exercises a dynamic counter payment.
 fn validate_fixed_program_amount(role: &str, amount: &Amount) -> Result<(), String> {
     if matches!(amount, Amount::Fixed(_)) {
         Ok(())
@@ -6648,21 +6645,21 @@ fn validate_fixed_program_amount(role: &str, amount: &Amount) -> Result<(), Stri
     }
 }
 
-fn validate_program_create_tokens_amount(
-    amount: &Amount,
-    recipient: &PlayerRecipient,
-) -> Result<(), String> {
+/// The Program admission rule for an instruction's amount. A literal, a public quantity
+/// (Peer Past the Veil's distinct card types, Sorin's life aggregate, The Final Days' graveyard
+/// count) or a bounded conditional or halved form of one is evaluated by the shared executor as
+/// the instruction resolves. Quantities that read a trigger player, chosen target, source or an
+/// earlier result need an explicit typed binding, which the caller's input branch owns.
+fn validate_program_live_amount(role: &str, amount: &Amount) -> Result<(), String> {
     validate_program_amount(amount)?;
     match amount {
         Amount::Fixed(_) => Ok(()),
-        Amount::Count(CountExpression::PlayerLifeAggregate { .. }) => Ok(()),
-        Amount::Count(super::CountExpression::GraveyardCards {
-            owners: RelativePlayerSet::Controller,
-            filter: Some(_),
-        }) if recipient == &PlayerRecipient::Controller => Ok(()),
-        _ => Err(
-            "CreateTokens count supports a fixed literal, PlayerLifeAggregate, or an explicitly filtered Controller GraveyardCards count for Controller token creation in spell_program".into(),
-        ),
+        Amount::Count(count) => validate_program_quantity(count, role),
+        Amount::Conditional { condition, .. } => validate_program_condition(condition),
+        Amount::DivideRoundedDown { amount, .. } => validate_program_live_amount(role, amount),
+        _ => Err(format!(
+            "{role} supports a fixed literal or a public quantity in a resolution program"
+        )),
     }
 }
 

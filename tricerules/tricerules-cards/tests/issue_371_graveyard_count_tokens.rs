@@ -1,17 +1,17 @@
 //! Issue #371 registry conformance for the eight retained graveyard-count token identities.
 //!
 //! Each card is generated from one exact typed recipe: public graveyard card counts (CR 404.2)
-//! feed `CountExpression::GraveyardCards`, inclusive thresholds feed
-//! `GameCondition::GraveyardAggregate`, the printed "instead" substitution uses the shipped
+//! feed `CountExpression::GraveyardCards`, inclusive thresholds bound the same quantity through
+//! `GameCondition::Quantity`, the printed "instead" substitution uses the shipped
 //! mandatory `FirstApplicable` branch over the face cast snapshot (CR 601.2/608.2), and the
-//! activated/triggered surfaces keep their printed timing and costs. Broodspinner stays excluded:
-//! its distinct-card-types quantity has no token-count consumer (blocker #364).
+//! activated/triggered surfaces keep their printed timing and costs. Broodspinner, the ninth
+//! identity, shipped with #364's distinct-card-types aggregate on the same quantity.
 
 use crate::common::draw_discard_program::{
     assert_ability_draw_discard_steps, AuthoredDrawDiscardExpectation, AuthoredDrawDiscardOrder,
 };
 use tricerules_cards::primitives::{
-    CardProgram, CardTypeFilter, InstructionKind, PlayerRecipient, ZoneCardFilter,
+    CardProgram, CardTypeFilter, CountExpression, InstructionKind, PlayerRecipient, ZoneCardFilter,
 };
 use tricerules_cards::{
     AbilityCost, AbilityPresentation, AbilitySourceZone, Amount, CastTriggerPlayer, Color,
@@ -42,6 +42,7 @@ fn artifact_or_creature_filter() -> ZoneCardFilter {
 fn graveyard_count(filter: ZoneCardFilter) -> Amount {
     Amount::Count(
         tricerules_cards::primitives::CountExpression::GraveyardCards {
+            aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
             owners: RelativePlayerSet::Controller,
             filter: Some(filter),
         },
@@ -53,11 +54,13 @@ fn graveyard_gate(
     filter: Option<ZoneCardFilter>,
     min: u32,
 ) -> GameCondition {
-    GameCondition::GraveyardAggregate {
-        owners: RelativePlayerSet::Controller,
-        aggregate,
-        filter,
-        min: Some(min),
+    GameCondition::Quantity {
+        count: CountExpression::GraveyardCards {
+            owners: RelativePlayerSet::Controller,
+            aggregate,
+            filter,
+        },
+        min: Some(i64::from(min)),
         max: None,
     }
 }
@@ -173,13 +176,36 @@ fn issue_371_registers_the_eight_completed_identities() {
 }
 
 #[test]
-fn issue_371_excludes_broodspinner() {
+fn issue_364_broodspinner_counts_distinct_card_types_for_its_tokens() {
     let registry = tricerules_cards::registry::global();
-    assert!(
-        registry.get("broodspinner").is_none(),
-        "Broodspinner's distinct-card-types quantity is blocker #364 and must stay unretained"
+    assert_eq!(registry.id_for_name("Broodspinner"), Some("broodspinner"));
+    let face = registry
+        .get("broodspinner")
+        .expect("Broodspinner")
+        .primary_face();
+    assert_eq!(face.mana_cost.to_string(), "{B}{G}");
+    assert_eq!(face.power.zip(face.toughness), Some((2, 3)));
+    assert_eq!(face.keywords, [tricerules_cards::Keyword::Reach]);
+    let [ability] = face.activated_abilities.as_slice() else {
+        panic!("one activated ability");
+    };
+    assert!(matches!(
+        ability.costs.as_slice(),
+        [AbilityCost::Mana(mana), AbilityCost::Tap, AbilityCost::SacrificeSelf]
+            if mana.to_string() == "{4}{B}{G}"
+    ));
+    assert_eq!(
+        ability.effect,
+        [create_tokens(
+            "insect_bg_1_1_flying",
+            Amount::Count(CountExpression::GraveyardCards {
+                owners: RelativePlayerSet::Controller,
+                filter: None,
+                aggregate: GraveyardAggregate::DistinctCardTypes,
+            }),
+            false,
+        )]
     );
-    assert_eq!(registry.id_for_name("Broodspinner"), None);
 }
 
 #[test]
@@ -296,12 +322,14 @@ fn issue_371_hydra_troopers_branches_villain_or_mill() {
     };
     assert_eq!(
         condition.as_ref(),
-        &GameCondition::GraveyardAggregate {
-            owners: RelativePlayerSet::Controller,
-            aggregate: GraveyardAggregate::CardCount,
-            filter: Some(creature_filter()),
+        &GameCondition::Quantity {
+            count: CountExpression::GraveyardCards {
+                owners: RelativePlayerSet::Controller,
+                filter: Some(creature_filter()),
+                aggregate: GraveyardAggregate::CardCount
+            },
             min: Some(2),
-            max: None,
+            max: None
         }
     );
     assert!(yes.yields.is_empty() && no.yields.is_empty());
@@ -374,12 +402,14 @@ fn issue_371_kiora_etb_and_threshold_attack_are_exact() {
     assert!(attack.may, "the printed Scion creation is optional");
     assert_eq!(
         attack.intervening_if,
-        Some(GameCondition::GraveyardAggregate {
-            owners: RelativePlayerSet::Controller,
-            aggregate: GraveyardAggregate::CardCount,
-            filter: None,
+        Some(GameCondition::Quantity {
+            count: CountExpression::GraveyardCards {
+                owners: RelativePlayerSet::Controller,
+                filter: None,
+                aggregate: GraveyardAggregate::CardCount
+            },
             min: Some(7),
-            max: None,
+            max: None
         })
     );
     assert_eq!(
@@ -662,7 +692,9 @@ fn issue_371_tokens_are_registered_with_exact_characteristics() {
     // Guard the shared graveyard filter shape used by the Aatchik recipe against drift.
     let counted = graveyard_count(artifact_or_creature_filter());
     let Amount::Count(tricerules_cards::primitives::CountExpression::GraveyardCards {
-        filter, ..
+        aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
+        filter,
+        ..
     }) = counted
     else {
         panic!("Aatchik must count graveyard cards");

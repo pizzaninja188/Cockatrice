@@ -93,6 +93,7 @@ fn issue_84_cards_have_complete_oracle_characteristics_and_shared_amounts() {
 
     let growth = registry.get("growth_cycle").unwrap().primary_face();
     let same_growths = CountExpression::GraveyardCards {
+        aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
         owners: RelativePlayerSet::Controller,
         filter: Some(ZoneCardFilter {
             exact_name: Some("Growth Cycle".into()),
@@ -156,6 +157,7 @@ fn issue_84_cards_have_complete_oracle_characteristics_and_shared_amounts() {
         [SpellEffectKind::CreateTokens {
             token: "zombie_b_2_2".into(),
             count: Amount::Count(CountExpression::GraveyardCards {
+                aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
                 owners: RelativePlayerSet::Controller,
                 filter: Some(ZoneCardFilter {
                     exact_name: Some("Undead Servant".into()),

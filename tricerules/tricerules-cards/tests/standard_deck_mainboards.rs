@@ -378,7 +378,11 @@ fn dimir_cohort_uses_authoritative_cost_target_and_trigger_shapes() {
     let verge = registry.get("gloomlake_verge").unwrap().primary_face();
     assert!(matches!(
         verge.activated_abilities[1].conditions.as_slice(),
-        [GameCondition::BattlefieldAggregate { min: Some(1), .. }]
+        [GameCondition::Quantity {
+            count: tricerules_cards::primitives::CountExpression::BattlefieldPermanents { .. },
+            min: Some(1),
+            ..
+        }]
     ));
 
     let lair = registry.get("hidden_lair").unwrap().primary_face();
@@ -394,12 +398,7 @@ fn dimir_cohort_uses_authoritative_cost_target_and_trigger_shapes() {
                 min: Some(1),
                 max: None,
             },
-            GameCondition::BattlefieldAggregate {
-                filter: basic_filter,
-                min: Some(1),
-                max: None,
-                ..
-            },
+            GameCondition::Quantity { count: tricerules_cards::primitives::CountExpression::BattlefieldPermanents { filter: basic_filter }, min: Some(1), max: None, .. },
         ] if filter.source_only
             && basic_filter.controllers == tricerules_cards::RelativePlayerSet::Controller
             && basic_filter.matching.permanent_types == [tricerules_cards::primitives::PermanentTypeFilter::Land] && basic_filter.matching.required_supertypes == ["Basic"]
@@ -468,7 +467,11 @@ fn landfall_cohort_uses_authoritative_entry_search_and_combat_shapes() {
     assert!(matches!(
         &ba_sing_se.static_abilities[0].definition,
         StaticAbilityDef::EntersTapped {
-            condition: Some(GameCondition::BattlefieldAggregate { max: Some(0), .. }),
+            condition: Some(GameCondition::Quantity {
+                count: tricerules_cards::primitives::CountExpression::BattlefieldPermanents { .. },
+                max: Some(0),
+                ..
+            }),
             ..
         }
     ));

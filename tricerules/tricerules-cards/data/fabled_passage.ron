@@ -20,11 +20,7 @@
         selection_bounds: Some((min: 0, max: 1)),
       ))),
       (id: "check_four_lands", kind: If(
-        condition: BattlefieldAggregate(
-          filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Land])),
-          aggregate: Count,
-          min: Some(4),
-        ),
+        condition: Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Land]))), min: Some(4)),
         yes: (steps: [
           (id: "untap_found_land", input: Some("found_land"), kind: Perform(
             Untap(subject: PreviousEffectObject),

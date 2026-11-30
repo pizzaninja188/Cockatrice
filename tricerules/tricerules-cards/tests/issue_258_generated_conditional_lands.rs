@@ -1,6 +1,4 @@
-use tricerules_cards::primitives::{
-    BattlefieldAggregate, GameCondition, PlayerLifeAggregate, StaticAbilityDef,
-};
+use tricerules_cards::primitives::{GameCondition, PlayerLifeAggregate, StaticAbilityDef};
 use tricerules_cards::{
     AbilityCost, AbilityPresentation, LibraryPartitionKind, ManaCost, RelativePlayerSet,
     SpellEffectKind,
@@ -127,9 +125,11 @@ fn issue_258_conditional_lands_preserve_exact_public_predicates() {
             );
             let StaticAbilityDef::EntersTapped {
                 condition:
-                    Some(GameCondition::BattlefieldAggregate {
-                        filter,
-                        aggregate,
+                    Some(GameCondition::Quantity {
+                        count:
+                            tricerules_cards::primitives::CountExpression::BattlefieldPermanents {
+                                filter,
+                            },
                         min: actual_min,
                         max: actual_max,
                         ..
@@ -140,7 +140,6 @@ fn issue_258_conditional_lands_preserve_exact_public_predicates() {
             else {
                 panic!("{id} must use a conditional intrinsic tapped-entry ability");
             };
-            assert_eq!(*aggregate, BattlefieldAggregate::Count, "{id}");
             assert_eq!(filter.controllers, RelativePlayerSet::Controller, "{id}");
             assert!(
                 filter.matching.permanent_types
@@ -170,11 +169,13 @@ fn issue_258_conditional_lands_preserve_exact_public_predicates() {
         assert!(matches!(
             ability.definition,
             StaticAbilityDef::EntersTapped {
-                condition: Some(GameCondition::PlayerLifeAggregate {
-                    players: RelativePlayerSet::All,
-                    aggregate: PlayerLifeAggregate::Minimum,
+                condition: Some(GameCondition::Quantity {
+                    count: tricerules_cards::primitives::CountExpression::PlayerLifeAggregate {
+                        players: RelativePlayerSet::All,
+                        aggregate: PlayerLifeAggregate::Minimum
+                    },
                     min: Some(14),
-                    max: None,
+                    max: None
                 }),
                 unless_cost: None,
                 ..

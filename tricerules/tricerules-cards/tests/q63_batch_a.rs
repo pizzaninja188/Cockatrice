@@ -7,9 +7,9 @@
 //! refreshed from the pinned Oracle text.
 
 use tricerules_cards::primitives::{
-    AbilityCost, Amount, BattlefieldAggregate, EffectSubject, GameCondition, Keyword, LifeAmount,
-    ObjectFilter, PermanentTypeFilter, PlayerRecipient, RelativePlayerSet, SpellEffectKind,
-    StaticAbilityDef, TargetKind,
+    AbilityCost, Amount, EffectSubject, GameCondition, Keyword, LifeAmount, ObjectFilter,
+    PermanentTypeFilter, PlayerRecipient, RelativePlayerSet, SpellEffectKind, StaticAbilityDef,
+    TargetKind,
 };
 use tricerules_cards::{registry, CardFace, Color, Layout};
 
@@ -189,9 +189,9 @@ fn q63_conditional_pump_map_definitions() {
         };
         let StaticAbilityDef::ConditionalSelfModifier {
             condition:
-                GameCondition::BattlefieldAggregate {
-                    filter,
-                    aggregate,
+                GameCondition::Quantity {
+                    count:
+                        tricerules_cards::primitives::CountExpression::BattlefieldPermanents { filter },
                     min,
                     ..
                 },
@@ -210,7 +210,6 @@ fn q63_conditional_pump_map_definitions() {
         assert_eq!(*actual_toughness, delta_toughness, "{id}");
         assert_eq!(*min, Some(1), "{id}");
         assert_eq!(filter.controllers, RelativePlayerSet::Controller, "{id}");
-        assert_eq!(*aggregate, BattlefieldAggregate::Count, "{id}");
         match id {
             "crimson_muckwader" | "sedge_troll" => {
                 assert_eq!(filter.matching.required_subtypes, ["Swamp"], "{id}")

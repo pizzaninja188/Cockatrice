@@ -14,7 +14,7 @@
       presentation: OracleLines([2]),
       definition: EntersWithCounters(
         counter: PlusOnePlusOne,
-        amount: Conditional(condition: CreatureDeathsThisTurn(min: Some(1)), when_true: 1, otherwise: 0),
+        amount: Conditional(condition: Quantity(count: CreatureDeathsThisTurn, min: Some(1)), when_true: 1, otherwise: 0),
       ),
     ),
   ],

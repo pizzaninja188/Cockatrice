@@ -15,15 +15,11 @@
       presentation: OracleLines([2]),
       trigger: WhenSelfEntersBattlefield,
       effect: [Draw(count: 1)],
-      intervening_if: Some(BattlefieldAggregate(
-        filter: (
+      intervening_if: Some(Quantity(count: BattlefieldPermanents(filter: (
           controllers: Controller,
           exclude_source: true,
           matching: (kind: Creature, name: Some("Faerie Miscreant")),
-        ),
-        aggregate: Count,
-        min: Some(1),
-      )),
+        )), min: Some(1))),
     ),
   ],
 )

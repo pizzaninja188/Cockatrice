@@ -1,8 +1,8 @@
 //! Exact authored-program and token conformance for Tend the Sprigs.
 use tricerules_cards::primitives::{
-    Amount, BattlefieldAggregate, CardSearchZone, CardTypeFilter, GameCondition, InstructionKind,
-    PlayerRecipient, RelativePlayerSet, SearchDestination, SearchSelectionBounds,
-    SearchZoneSelection, SpellEffectKind,
+    Amount, CardSearchZone, CardTypeFilter, GameCondition, InstructionKind, PlayerRecipient,
+    RelativePlayerSet, SearchDestination, SearchSelectionBounds, SearchZoneSelection,
+    SpellEffectKind,
 };
 
 #[test]
@@ -87,17 +87,14 @@ fn tend_the_sprigs_has_the_exact_post_search_land_or_treefolk_program() {
     let InstructionKind::If { condition, yes, no } = &threshold_instruction.kind else {
         panic!("Tend checks the post-search battlefield with an instruction-time If");
     };
-    let GameCondition::BattlefieldAggregate {
-        filter,
-        aggregate,
+    let GameCondition::Quantity {
+        count: tricerules_cards::primitives::CountExpression::BattlefieldPermanents { filter },
         min,
         max,
-        exclude_observed_object,
     } = condition.as_ref()
     else {
         panic!("Tend uses the general battlefield aggregate matcher");
     };
-    assert_eq!(*aggregate, BattlefieldAggregate::Count);
     assert_eq!(filter.controllers, RelativePlayerSet::Controller);
     assert!(filter.matching.required_supertypes.is_empty());
     assert!(filter.matching.token.is_none());
@@ -108,7 +105,6 @@ fn tend_the_sprigs_has_the_exact_post_search_land_or_treefolk_program() {
     assert!(!filter.exclude_source);
     assert_eq!(*min, Some(7));
     assert_eq!(*max, None);
-    assert!(!exclude_observed_object);
 
     let [land_filter, treefolk_filter] = filter
         .any_of

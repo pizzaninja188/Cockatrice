@@ -17,8 +17,8 @@ use crate::common;
 
 use common::FaceExpectation;
 use tricerules_cards::primitives::{
-    BattlefieldAggregate, BattlefieldPermanentFilter, EffectSubject, GameCondition, ObjectFilter,
-    RelativePlayerSet, SpellEffectKind, StaticAbilityDef, TargetKind, TypeLineAddition,
+    BattlefieldPermanentFilter, EffectSubject, GameCondition, ObjectFilter, RelativePlayerSet,
+    SpellEffectKind, StaticAbilityDef, TargetKind, TypeLineAddition,
 };
 use tricerules_cards::{AbilityPresentation, Amount, CardFace};
 
@@ -96,21 +96,21 @@ fn face(id: &str) -> &'static CardFace {
 
 /// The reviewed condition: the source's controller controls seven or more lands.
 fn seven_lands_condition() -> GameCondition {
-    GameCondition::BattlefieldAggregate {
-        filter: BattlefieldPermanentFilter {
-            any_of: None,
-            controllers: RelativePlayerSet::Controller,
-            exclude_source: false,
-            matching: Box::new(tricerules_cards::primitives::ObjectFilter {
-                kind: tricerules_cards::primitives::TargetKind::AnyPermanent,
-                permanent_types: vec![tricerules_cards::primitives::PermanentTypeFilter::Land],
-                ..tricerules_cards::primitives::ObjectFilter::default()
-            }),
+    GameCondition::Quantity {
+        count: tricerules_cards::primitives::CountExpression::BattlefieldPermanents {
+            filter: BattlefieldPermanentFilter {
+                any_of: None,
+                controllers: RelativePlayerSet::Controller,
+                exclude_source: false,
+                matching: Box::new(tricerules_cards::primitives::ObjectFilter {
+                    kind: tricerules_cards::primitives::TargetKind::AnyPermanent,
+                    permanent_types: vec![tricerules_cards::primitives::PermanentTypeFilter::Land],
+                    ..tricerules_cards::primitives::ObjectFilter::default()
+                }),
+            },
         },
-        aggregate: BattlefieldAggregate::Count,
         min: Some(7),
         max: None,
-        exclude_observed_object: false,
     }
 }
 

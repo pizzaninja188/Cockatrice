@@ -19,15 +19,11 @@
           kind: Perform(Draw( count: 1))),
         (id: "another_hero",
           kind: If(
-            condition: BattlefieldAggregate(
-              filter: (
+            condition: Quantity(count: BattlefieldPermanents(filter: (
                 controllers: Controller,
                 exclude_source: true,
                 matching: (kind: AnyPermanent, required_subtypes: ["Hero"]),
-              ),
-              aggregate: Count,
-              min: Some(1),
-            ),
+              )), min: Some(1)),
             yes: (steps: [
               (id: "gain_two_life",
                 kind: Perform(GainLife(amount: 2))),

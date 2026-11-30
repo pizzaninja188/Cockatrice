@@ -39,8 +39,8 @@
       "typed_path": "/faces/0/triggered_abilities/0/intervening_if/AllOf/0/CaseSolved"
     },
     {
-      "symbol": "GameCondition::BattlefieldAggregate",
-      "typed_path": "/faces/0/triggered_abilities/0/intervening_if/AllOf/1/BattlefieldAggregate"
+      "symbol": "GameCondition::Quantity",
+      "typed_path": "/faces/0/triggered_abilities/0/intervening_if/AllOf/1/Quantity"
     },
     {
       "symbol": "SpellEffectKind::SolveCase",

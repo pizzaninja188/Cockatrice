@@ -211,15 +211,18 @@ impl CharacteristicsEvaluator<'_> {
                         self.early_condition_holds(inputs, condition, source, oid, view)
                     })
                 }
-                GameCondition::SourceCounterCount { counter, .. } => {
-                    return condition.matches_value(
+                GameCondition::Quantity {
+                    count: CountExpression::SourceCounterCount { counter },
+                    ..
+                } => {
+                    return condition.matches_quantity(i64::from(
                         entry
                             .event
                             .entry_counters
                             .get(counter)
                             .copied()
                             .unwrap_or(0),
-                    )
+                    ))
                 }
                 GameCondition::SourceTotalCounterCount { .. } => {
                     return condition.matches_value(

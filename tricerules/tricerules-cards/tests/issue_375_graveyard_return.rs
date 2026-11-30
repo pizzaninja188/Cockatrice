@@ -1,7 +1,7 @@
 //! Issue #375 registry conformance for the four retained graveyard-return identities.
 //!
 //! Each card is generated from one exact typed recipe: `Descend 4`/`Threshold`/`Descend 8`
-//! public graveyard gates use `GameCondition::GraveyardAggregate` (CR 404.2, 603.4), graveyard
+//! public graveyard gates use `GameCondition::Quantity` over `GraveyardCards` (CR 404.2, 603.4), graveyard
 //! recursion uses `MoveGraveyardCards`/`ReturnToOwnersHand` (CR 400.7 new-object identity), and
 //! mobilize reuses `CreateAttackingTokens` scaled by `CountExpression::GraveyardCards`
 //! (CR 404.2, 508.4, 702.181). The eleven identities whose printed clauses need absent engine
@@ -20,11 +20,13 @@ fn graveyard_gate(
     filter: Option<ZoneCardFilter>,
     min: u32,
 ) -> GameCondition {
-    GameCondition::GraveyardAggregate {
-        owners: RelativePlayerSet::Controller,
-        aggregate,
-        filter,
-        min: Some(min),
+    GameCondition::Quantity {
+        count: CountExpression::GraveyardCards {
+            owners: RelativePlayerSet::Controller,
+            aggregate,
+            filter,
+        },
+        min: Some(i64::from(min)),
         max: None,
     }
 }
@@ -249,6 +251,7 @@ fn issue_375_avenger_mobilize_payload_and_token_are_exact() {
         [SpellEffectKind::CreateAttackingTokens {
             token: "warrior_r_1_1".into(),
             count: Amount::Count(CountExpression::GraveyardCards {
+                aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
                 owners: RelativePlayerSet::Controller,
                 filter: Some(ZoneCardFilter {
                     card_type: Some(CardTypeFilter::Creature),

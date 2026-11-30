@@ -7,7 +7,7 @@
   types: ["Instant"],
   spell_effect: [PumpTarget(power: 0, toughness: 0, subject: Chosen((kind: Creature)), scale: (
     basis: Amount(Conditional(
-      condition: BattlefieldCreatureCount(filter: (controllers: Controller), min: Some(3)),
+      condition: Quantity(count: BattlefieldCreatures(filter: (controllers: Controller)), min: Some(3)),
       when_true: 4, otherwise: 2,
     )),
     power_per_unit: 1, toughness_per_unit: 1,

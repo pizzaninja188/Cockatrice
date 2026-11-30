@@ -6,11 +6,7 @@
   face_id: "steer_clear",
   mana_cost: "{W}",
   types: ["Instant"],
-  cast_conditions: [BattlefieldAggregate(
-    filter: (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Mount"])),
-    aggregate: Count,
-    min: Some(1),
-  )],
+  cast_conditions: [Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Mount"]))), min: Some(1))],
   spell_effect: [DamageTarget(
     amount: Conditional(condition: CastSnapshot(index: 0), when_true: 4, otherwise: 2),
     target: (kind: Creature, combat_role: AttackingOrBlocking),

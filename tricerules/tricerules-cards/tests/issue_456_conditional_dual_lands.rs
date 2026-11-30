@@ -13,7 +13,7 @@ use crate::common;
 
 use common::FaceExpectation;
 use tricerules_cards::primitives::{
-    BattlefieldAggregate, BattlefieldPermanentFilter, GameCondition, PermanentEventFilter,
+    BattlefieldPermanentFilter, GameCondition, PermanentEventFilter,
 };
 use tricerules_cards::{
     AbilityCost, AbilityPresentation, AbilitySourceZone, ActivatedAbilityDef, ActivationTiming,
@@ -85,22 +85,24 @@ fn hidden_lair_condition() -> GameCondition {
             min: Some(1),
             max: None,
         },
-        GameCondition::BattlefieldAggregate {
-            filter: BattlefieldPermanentFilter {
-                any_of: None,
-                controllers: RelativePlayerSet::Controller,
-                exclude_source: false,
-                matching: Box::new(tricerules_cards::primitives::ObjectFilter {
-                    kind: tricerules_cards::primitives::TargetKind::AnyPermanent,
-                    permanent_types: vec![tricerules_cards::primitives::PermanentTypeFilter::Land],
-                    required_supertypes: vec!["Basic".into()],
-                    ..tricerules_cards::primitives::ObjectFilter::default()
-                }),
+        GameCondition::Quantity {
+            count: tricerules_cards::primitives::CountExpression::BattlefieldPermanents {
+                filter: BattlefieldPermanentFilter {
+                    any_of: None,
+                    controllers: RelativePlayerSet::Controller,
+                    exclude_source: false,
+                    matching: Box::new(tricerules_cards::primitives::ObjectFilter {
+                        kind: tricerules_cards::primitives::TargetKind::AnyPermanent,
+                        permanent_types: vec![
+                            tricerules_cards::primitives::PermanentTypeFilter::Land,
+                        ],
+                        required_supertypes: vec!["Basic".into()],
+                        ..tricerules_cards::primitives::ObjectFilter::default()
+                    }),
+                },
             },
-            aggregate: BattlefieldAggregate::Count,
             min: Some(1),
             max: None,
-            exclude_observed_object: false,
         },
     ])
 }

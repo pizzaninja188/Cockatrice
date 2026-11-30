@@ -15,12 +15,7 @@
       trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
       effect: [Draw(count: 1), LoseLife(amount: Fixed(1))],
       intervening_if: Some(
-        GraveyardAggregate(
-          owners: Controller,
-          aggregate: CardCount,
-          filter: Some((any_of: Some([(card_type: Some(Land)), (card_type: Some(NonlandPermanent))]))),
-          min: Some(4),
-        ),
+        Quantity(count: GraveyardCards(owners: Controller, filter: Some((any_of: Some([(card_type: Some(Land)), (card_type: Some(NonlandPermanent))])))), min: Some(4)),
       ),
     ),
   ],

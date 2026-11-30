@@ -124,6 +124,7 @@ fn issue_409_diamond_weapon_reduces_by_each_permanent_card_in_your_graveyard() {
         face.cost_modifiers.as_slice(),
         [SpellCostModifier::GenericReduction {
             amount: Amount::Count(CountExpression::GraveyardCards {
+                aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
                 owners: RelativePlayerSet::Controller,
                 filter: Some(ZoneCardFilter {
                     excluded_card_types: vec![CardTypeFilter::Instant, CardTypeFilter::Sorcery],

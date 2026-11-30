@@ -22,8 +22,7 @@
 //! read-only scope (`read_memo`) without changing callers.
 
 use super::history::{
-    battlefield_quantity_value, graveyard_aggregate_value, player_life_aggregate_value,
-    relative_player_set_contains,
+    battlefield_quantity_value, graveyard_aggregate_value, relative_player_set_contains,
 };
 use super::*;
 
@@ -497,11 +496,24 @@ pub(super) fn stack_spell_colors(
 
 fn characteristic_condition_requires_world_view(condition: &GameCondition) -> bool {
     match condition {
-        GameCondition::BattlefieldAggregate { .. }
-        | GameCondition::BattlefieldCreatureCount { .. } => true,
+        GameCondition::BattlefieldAggregate { .. } => true,
+        GameCondition::Quantity { count, .. } => quantity_reads_battlefield(count),
         GameCondition::AllOf(conditions) | GameCondition::AnyOf(conditions) => conditions
             .iter()
             .any(characteristic_condition_requires_world_view),
+        _ => false,
+    }
+}
+
+fn quantity_reads_battlefield(count: &CountExpression) -> bool {
+    match count {
+        CountExpression::BattlefieldPermanents { .. }
+        | CountExpression::BattlefieldCreatures { .. }
+        | CountExpression::BattlefieldMaximum { .. }
+        | CountExpression::BattlefieldPowerSum { .. } => true,
+        CountExpression::Affine { terms, .. } => terms
+            .iter()
+            .any(|term| quantity_reads_battlefield(&term.quantity)),
         _ => false,
     }
 }
@@ -650,17 +662,19 @@ impl CharacteristicsEvaluator<'_> {
                         .or_else(|| self.characteristics_through_layer_5(oid))
                 })
             }
-            CountExpression::GraveyardCards { owners, filter } => {
-                Some(i64::from(graveyard_aggregate_value(
-                    self.state,
-                    self.registry,
-                    *owners,
-                    GraveyardAggregate::CardCount,
-                    filter.as_ref(),
-                    context.controller,
-                    context.resolving_spell_id,
-                )))
-            }
+            CountExpression::GraveyardCards {
+                owners,
+                filter,
+                aggregate,
+            } => Some(i64::from(graveyard_aggregate_value(
+                self.state,
+                self.registry,
+                *owners,
+                *aggregate,
+                filter.as_ref(),
+                context.controller,
+                context.resolving_spell_id,
+            ))),
             CountExpression::Affine { constant, terms } => {
                 let mut total = i64::from(*constant);
                 for term in terms {
@@ -670,6 +684,102 @@ impl CharacteristicsEvaluator<'_> {
                 Some(total)
             }
             _ => None,
+        }
+    }
+
+    /// Evaluate a characteristic-defining condition's quantity inside the layer pipeline
+    /// (CR 613.8). Battlefield counts read the queried object's own pre-layer-6 characteristics
+    /// and the early-layer view for every other object, and never count a projected entrant, so
+    /// the condition cannot recurse into the characteristics being derived. Turn history, counters
+    /// and life totals are independent of layers.
+    fn static_condition_quantity(
+        &self,
+        count: &CountExpression,
+        context: ConditionContext<'_>,
+        view: Option<&EarlyLayerView>,
+        queried_oid: ObjectId,
+        queried_pre_layer_6: &Characteristics,
+    ) -> Option<i64> {
+        let controller = context.controller;
+        match count {
+            CountExpression::BattlefieldPermanents { .. }
+            | CountExpression::BattlefieldCreatures { .. }
+            | CountExpression::BattlefieldMaximum { .. } => {
+                battlefield_quantity_value(self.state, count, context, |oid| {
+                    if view.is_some_and(|view| view.projected_entrant == Some(oid)) {
+                        None
+                    } else if oid == queried_oid {
+                        Some(queried_pre_layer_6.clone())
+                    } else {
+                        Some(view?.objects.get(&oid)?.characteristics.clone())
+                    }
+                })
+            }
+            CountExpression::CardsInHand {
+                players: ConditionPlayerSet::Relative(RelativePlayerSet::Controller),
+            } => self
+                .state
+                .players
+                .iter()
+                .find(|player| player.id == controller && !player.has_lost)
+                .map(|player| i64::from(super::history::clamp_public_count(player.hand.len()))),
+            CountExpression::PlayerLifeAggregate { players, aggregate } => {
+                super::history::live_player_life_aggregate(
+                    self.state, *players, *aggregate, controller,
+                )
+                .map(i64::from)
+            }
+            CountExpression::CreatureDeathsThisTurn => {
+                Some(i64::from(self.state.turn_history.current.creatures_died))
+            }
+            CountExpression::SpellsCastThisTurn {
+                players: players @ ConditionPlayerSet::Relative(_),
+                filter,
+                exclude_source: false,
+            } => Some(i64::from(super::history::spell_cast_count(
+                self.state, *players, filter, controller, None, false,
+            ))),
+            CountExpression::CardsDrawnThisTurn { players } => Some(
+                self.state
+                    .players
+                    .iter()
+                    .filter(|player| {
+                        relative_player_set_contains(self.state, *players, controller, player.id)
+                    })
+                    .map(|player| {
+                        i64::from(
+                            self.state
+                                .turn_history
+                                .current
+                                .player(player.id)
+                                .cards_drawn,
+                        )
+                    })
+                    .sum(),
+            ),
+            CountExpression::SourceCounterCount { counter } => Some(i64::from(
+                self.state
+                    .objects
+                    .get(&context.source_object_id)
+                    .filter(|object| object.zone == Zone::Battlefield)
+                    .map(|object| object.counter_count(*counter))
+                    .unwrap_or(0),
+            )),
+            CountExpression::Affine { constant, terms } => {
+                let mut total = i64::from(*constant);
+                for term in terms {
+                    let value = self.static_condition_quantity(
+                        &term.quantity,
+                        context,
+                        view,
+                        queried_oid,
+                        queried_pre_layer_6,
+                    )?;
+                    total = total.saturating_add(i64::from(term.coefficient).saturating_mul(value));
+                }
+                Some(total)
+            }
+            _ => self.static_scaling_count(count, context, view),
         }
     }
 
@@ -1461,40 +1571,9 @@ impl CharacteristicsEvaluator<'_> {
                 controller,
                 self.state.active_player_id(),
             ),
-            GameCondition::CardsInHand { players, .. } => match players {
-                ConditionPlayerSet::Relative(RelativePlayerSet::Controller) => self
-                    .state
-                    .players
-                    .iter()
-                    .find(|player| player.id == controller && !player.has_lost)
-                    .is_some_and(|player| {
-                        condition
-                            .matches_value(super::history::clamp_public_count(player.hand.len()))
-                    }),
-                _ => false,
-            },
-            GameCondition::PlayerLifeAggregate {
-                players, aggregate, ..
-            } => player_life_aggregate_value(
-                self.state,
-                *players,
-                *aggregate,
-                controller,
-                |player_id| {
-                    self.state
-                        .players
-                        .iter()
-                        .find(|player| player.id == player_id)
-                        .map(|player| player.life)
-                },
-            )
-            .is_some_and(|value| condition.matches_life_value(value)),
             GameCondition::PlayerCount { players, .. } => condition.matches_value(
                 super::history::live_player_count(self.state, *players, controller),
             ),
-            GameCondition::CreatureDeathsThisTurn { .. } => {
-                condition.matches_value(self.state.turn_history.current.creatures_died)
-            }
             GameCondition::PermanentCardsEnteredGraveyardThisTurn {
                 players,
                 permanent_type,
@@ -1521,16 +1600,6 @@ impl CharacteristicsEvaluator<'_> {
                 *permanent_type,
                 controller,
             )),
-            GameCondition::SpellsCastThisTurn {
-                players, filter, ..
-            } => condition.matches_value(super::history::spell_cast_count(
-                self.state,
-                ConditionPlayerSet::Relative(*players),
-                filter,
-                controller,
-                None,
-                false,
-            )),
             GameCondition::SpellsCastLastTurn {
                 players,
                 aggregate,
@@ -1540,25 +1609,6 @@ impl CharacteristicsEvaluator<'_> {
                 let count = super::history::spells_cast_last_turn_count(
                     self.state, *players, filter, *aggregate, controller,
                 );
-                condition.matches_value(count)
-            }
-            GameCondition::CardsDrawnThisTurn { players, .. } => {
-                let count = self
-                    .state
-                    .players
-                    .iter()
-                    .filter(|player| {
-                        relative_player_set_contains(self.state, *players, controller, player.id)
-                    })
-                    .fold(0u32, |total, player| {
-                        total.saturating_add(
-                            self.state
-                                .turn_history
-                                .current
-                                .player(player.id)
-                                .cards_drawn,
-                        )
-                    });
                 condition.matches_value(count)
             }
             GameCondition::CrimesCommittedThisTurn { players, .. } => {
@@ -1646,16 +1696,6 @@ impl CharacteristicsEvaluator<'_> {
                     .count();
                 condition.matches_value(u32::try_from(count).unwrap_or(u32::MAX))
             }
-            GameCondition::SourceCounterCount { counter, .. } => {
-                let count = self
-                    .state
-                    .objects
-                    .get(&source_oid)
-                    .filter(|object| object.zone == Zone::Battlefield)
-                    .map(|object| object.counter_count(*counter))
-                    .unwrap_or(0);
-                condition.matches_value(count)
-            }
             GameCondition::SourceTotalCounterCount { .. } => {
                 let count = self
                     .state
@@ -1683,57 +1723,6 @@ impl CharacteristicsEvaluator<'_> {
                     .filter(|candidate| candidate.zone == Zone::Battlefield)
                     .map(|candidate| candidate.tapped)
                     == Some(*tapped)
-            }
-            // Registry validation rejects this dependency-sensitive condition for the only
-            // current producer of conditional characteristic effects. Normal condition users
-            // evaluate it through `GameEngine::condition_holds` instead.
-            GameCondition::BattlefieldCreatureCount { .. } => false,
-            GameCondition::BattlefieldAggregate {
-                filter,
-                aggregate: BattlefieldAggregate::Count,
-                ..
-            } => {
-                let source_generation = self
-                    .state
-                    .zone_change_generation
-                    .get(&source_oid)
-                    .copied()
-                    .unwrap_or(0);
-                let context = ConditionContext {
-                    controller,
-                    source_object_id: source_oid,
-                    source_zone_change: source_generation,
-                    resolving_spell_id: None,
-                    stack_item: None,
-                    previous_effect_result: None,
-                };
-                let count = self
-                    .state
-                    .players
-                    .iter()
-                    .flat_map(|player| player.battlefield.iter().copied())
-                    .filter(|candidate| {
-                        view.is_none_or(|view| view.projected_entrant != Some(*candidate))
-                    })
-                    .filter_map(|candidate_oid| {
-                        let characteristics = if candidate_oid == queried_oid {
-                            queried_pre_layer_6.clone()
-                        } else {
-                            view?.objects.get(&candidate_oid)?.characteristics.clone()
-                        };
-                        Some((candidate_oid, characteristics))
-                    })
-                    .filter(|(candidate_oid, characteristics)| {
-                        history::battlefield_permanent_matches(
-                            self.state,
-                            filter,
-                            *candidate_oid,
-                            characteristics,
-                            context,
-                        )
-                    })
-                    .count();
-                condition.matches_value(u32::try_from(count).unwrap_or(u32::MAX))
             }
             GameCondition::OpponentHasMoreThanYou { metric } => {
                 let Some(reference) = self
@@ -1800,20 +1789,31 @@ impl CharacteristicsEvaluator<'_> {
                     .sum::<usize>();
                 condition.matches_value(u32::try_from(count).unwrap_or(u32::MAX))
             }
-            GameCondition::GraveyardAggregate {
-                owners,
-                aggregate,
-                filter,
-                ..
-            } => condition.matches_value(graveyard_aggregate_value(
-                self.state,
-                self.registry,
-                *owners,
-                *aggregate,
-                filter.as_ref(),
-                controller,
-                None,
-            )),
+            GameCondition::Quantity { count, .. } => {
+                let context = ConditionContext {
+                    controller,
+                    source_object_id: source_oid,
+                    source_zone_change: self
+                        .state
+                        .zone_change_generation
+                        .get(&source_oid)
+                        .copied()
+                        .unwrap_or(0),
+                    resolving_spell_id: None,
+                    stack_item: None,
+                    previous_effect_result: None,
+                };
+                // Registry admission restricts characteristic conditions to counts this
+                // pre-layer-6 evaluator defines; an undefined count fails closed.
+                self.static_condition_quantity(
+                    count,
+                    context,
+                    view,
+                    queried_oid,
+                    queried_pre_layer_6,
+                )
+                .is_some_and(|value| condition.matches_quantity(value))
+            }
         }
     }
 }
@@ -4067,8 +4067,7 @@ mod tests {
             types: ["Creature"], power: 1, toughness: 1,
             static_abilities: [(ability_id: "static_01", presentation: Fallback,
                 definition: ConditionalSelfModifier(
-                    condition: BattlefieldAggregate(filter: (controllers: All, matching: (kind: AnyPermanent, permanent_types: [Land])),
-                        aggregate: Count, min: Some(1)), add_types: (card_types: [Artifact])))],
+                    condition: Quantity(count: BattlefieldPermanents(filter: (controllers: All, matching: (kind: AnyPermanent, permanent_types: [Land]))), min: Some(1)), add_types: (card_types: [Artifact])))],
         )"#;
         let second = first
             .replace("early_artifact", "early_enchantment")

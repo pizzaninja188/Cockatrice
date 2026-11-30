@@ -7,8 +7,7 @@
   triggered_abilities: [(
     ability_id: "triggered_01", presentation: OracleLines([2]),
     trigger: WhenSelfEntersBattlefield,
-    intervening_if: Some(BattlefieldAggregate(
-      filter: (
+    intervening_if: Some(Quantity(count: BattlefieldPermanents(filter: (
         controllers: Controller,
         exclude_source: true,
         any_of: Some([
@@ -18,8 +17,7 @@
         (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Rogue"])),
         (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Warlock"])),
       ]),
-      ), aggregate: Count, min: Some(1),
-    )),
+      )), min: Some(1))),
     effect: [CreateTokens(token: "treasure", count: 1)],
   )],
 )

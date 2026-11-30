@@ -10,11 +10,7 @@
       kind: Perform(DamageTarget(amount: 6, target: (kind: Creature)))),
     (id: "delirium",
       kind: If(
-        condition: GraveyardAggregate(
-          owners: Controller,
-          aggregate: DistinctCardTypes,
-          min: Some(4),
-        ),
+        condition: Quantity(count: GraveyardCards(owners: Controller, aggregate: DistinctCardTypes), min: Some(4)),
         yes: (steps: [
           (id: "exile_top",
             kind: Perform(ExileTopWithPlayPermission(

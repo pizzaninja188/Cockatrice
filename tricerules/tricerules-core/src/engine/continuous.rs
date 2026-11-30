@@ -2740,21 +2740,21 @@ mod static_permanent_keyword_grant_tests {
         else {
             panic!("Witness modifier");
         };
-        *condition = Some(GameCondition::BattlefieldAggregate {
-            filter: BattlefieldPermanentFilter {
-                any_of: None,
-                controllers: RelativePlayerSet::Controller,
-                exclude_source: false,
-                matching: Box::new(tricerules_card_model::primitives::ObjectFilter {
-                    kind: tricerules_card_model::primitives::TargetKind::AnyPermanent,
-                    name: Some("Grizzly Bears".into()),
-                    ..tricerules_card_model::primitives::ObjectFilter::default()
-                }),
+        *condition = Some(GameCondition::Quantity {
+            count: CountExpression::BattlefieldPermanents {
+                filter: BattlefieldPermanentFilter {
+                    any_of: None,
+                    controllers: RelativePlayerSet::Controller,
+                    exclude_source: false,
+                    matching: Box::new(tricerules_card_model::primitives::ObjectFilter {
+                        kind: tricerules_card_model::primitives::TargetKind::AnyPermanent,
+                        name: Some("Grizzly Bears".into()),
+                        ..tricerules_card_model::primitives::ObjectFilter::default()
+                    }),
+                },
             },
-            aggregate: BattlefieldAggregate::Count,
             min: Some(1),
             max: None,
-            exclude_observed_object: false,
         });
         engine.refresh_source_static_abilities(aura);
         remove(&mut engine, aura);

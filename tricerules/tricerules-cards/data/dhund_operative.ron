@@ -15,11 +15,7 @@
     ability_id: "static_01",
     presentation: OracleLines([1]),
     definition: ConditionalSelfModifier(
-      condition: BattlefieldAggregate(
-        filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Artifact])),
-        aggregate: Count,
-        min: Some(1),
-      ),
+      condition: Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Artifact]))), min: Some(1)),
       delta_power: 1,
       keywords: [Deathtouch],
     ),

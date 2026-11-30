@@ -21,12 +21,7 @@
               (
                 id: "if_elf_card_in_graveyard",
                 kind: If(
-                  condition: GraveyardAggregate(
-                    owners: Controller,
-                    aggregate: CardCount,
-                    filter: Some((required_subtypes: ["Elf"])),
-                    min: Some(1),
-                  ),
+                  condition: Quantity(count: GraveyardCards(owners: Controller, filter: Some((required_subtypes: ["Elf"]))), min: Some(1)),
                   yes: (
                     steps: [
                       (

@@ -14,7 +14,7 @@
     definition: ConditionalSelfModifier(
       condition: AllOf([
         ActivePlayer(players: Controller),
-        SourceCounterCount(counter: Loyalty, min: Some(1)),
+        Quantity(count: SourceCounterCount(counter: Loyalty), min: Some(1)),
       ]),
       set_types: Some((card_types: [Creature], creature_types: ["Ninja"])),
       base_power: Some(3),

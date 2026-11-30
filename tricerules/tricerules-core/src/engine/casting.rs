@@ -6007,7 +6007,7 @@ mod cast_snapshot_tests {
     fn issue_166_history_preserves_cast_faces_origins_and_subtypes() {
         let mut e = engine_with_extra(
             r#"flashback_cost: Some("{B}"),
-                cast_conditions: [SpellsCastThisTurn(players: Controller, filter: (origin: Some(Graveyard)), min: Some(1))],
+                cast_conditions: [Quantity(count: SpellsCastThisTurn(players: Relative(Controller), filter: (origin: Some(Graveyard))), min: Some(1))],
                 spell_effect: [GainLife(amount: 1)]"#,
             &[
                 include_str!(
@@ -6015,7 +6015,7 @@ mod cast_snapshot_tests {
                 ),
                 r#"(id: "history_shifter", name: "History Shifter", face_id: "history_shifter", mana_cost: "{0}", types: ["Creature", "Shapeshifter"], power: 1, toughness: 1, characteristic_defining_abilities: [(ability_id: "characteristic_01", presentation: Fallback, definition: Changeling)])"#,
                 r#"(id: "history_static", name: "History Static", face_id: "history_static", types: ["Creature"], power: 1, toughness: 1,
-                    static_abilities: [(ability_id: "static_01", presentation: Fallback, definition: ConditionalSelfModifier(condition: SpellsCastThisTurn(players: Controller, filter: (origin: Some(Graveyard)), min: Some(1)), delta_power: 2))])"#,
+                    static_abilities: [(ability_id: "static_01", presentation: Fallback, definition: ConditionalSelfModifier(condition: Quantity(count: SpellsCastThisTurn(players: Relative(Controller), filter: (origin: Some(Graveyard))), min: Some(1)), delta_power: 2))])"#,
             ],
         );
         let permanent = add(&mut e, 0, "history_static", Zone::Battlefield);
@@ -6274,7 +6274,7 @@ mod cast_snapshot_tests {
         }
     }
 
-    const FAERIE: &str = r#"BattlefieldAggregate(filter: (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Faerie"])), aggregate: Count, min: Some(1))"#;
+    const FAERIE: &str = r#"Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Faerie"]))), min: Some(1))"#;
 
     #[test]
     fn issue_173_payment_and_cast_history_are_committed_before_capture() {
@@ -6283,7 +6283,7 @@ mod cast_snapshot_tests {
             let mut e = engine(&format!(
                 r#"
                 additional_costs: [SacrificePermanent(filter: (kind: Creature, controller: You))],
-                cast_conditions: [{FAERIE}, CreatureDeathsThisTurn(min: Some(1)), SpellsCastThisTurn(players: Controller, min: Some(1)), PermanentCardsEnteredGraveyardThisTurn(players: Controller, min: Some(1)), PermanentsSacrificedThisTurn(players: Controller, permanent_type: Some(Creature), min: Some(1))],
+                cast_conditions: [{FAERIE}, Quantity(count: CreatureDeathsThisTurn, min: Some(1)), Quantity(count: SpellsCastThisTurn(players: Relative(Controller)), min: Some(1)), PermanentCardsEnteredGraveyardThisTurn(players: Controller, min: Some(1)), PermanentsSacrificedThisTurn(players: Controller, permanent_type: Some(Creature), min: Some(1))],
                 spell_effect: [GainLife(amount: Conditional(condition: CastSnapshot(index: 0), when_true: 4, otherwise: 2))],
             "#
             ));

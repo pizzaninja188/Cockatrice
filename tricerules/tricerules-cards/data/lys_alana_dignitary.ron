@@ -31,12 +31,7 @@
     ability_id: "activated_01",
     presentation: OracleLines([2]),
     costs: [Tap],
-    conditions: [GraveyardAggregate(
-      owners: Controller,
-      aggregate: CardCount,
-      filter: Some((required_subtypes: ["Elf"])),
-      min: Some(1),
-    )],
+    conditions: [Quantity(count: GraveyardCards(owners: Controller, filter: Some((required_subtypes: ["Elf"]))), min: Some(1))],
     effect: [ProduceMana(options: [(g: 2)])],
   )],
 )

@@ -17,11 +17,7 @@
       ability_id: "activated_02",
       presentation: OracleLines([2]),
       costs: [Tap],
-      conditions: [BattlefieldAggregate(
-        filter: (controllers: Controller, matching: (kind: Creature)),
-        aggregate: MaximumPower,
-        min: Some(4),
-      )],
+      conditions: [Quantity(count: BattlefieldMaximum(filter: (controllers: Controller, matching: (kind: Creature)), characteristic: Power), min: Some(4))],
       effect: [ProduceMana(options: [(g: 4)])],
     ),
     (

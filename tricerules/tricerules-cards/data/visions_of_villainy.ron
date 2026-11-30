@@ -4,11 +4,7 @@
   mana_cost: "{2}{B}", types: ["Instant"],
   cost_modifiers: [ConditionalGenericReduction(
     amount: 1,
-    condition: BattlefieldAggregate(
-      filter: (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Villain"])),
-      aggregate: Count,
-      min: Some(1),
-    ),
+    condition: Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Villain"]))), min: Some(1)),
   )],
   spell_program: Some((body: (steps: [
     (id: "draw_two", kind: Perform(Draw( count: 2))),

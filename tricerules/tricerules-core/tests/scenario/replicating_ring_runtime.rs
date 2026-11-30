@@ -90,8 +90,10 @@ fn source_counter_condition_uses_exact_departed_generation_lki() {
     };
     face.triggered_abilities[0].intervening_if = None;
     face.triggered_abilities[0].effect = vec![SpellEffectKind::WinGameIf {
-        condition: GameCondition::SourceCounterCount {
-            counter: CounterKind::Charge,
+        condition: GameCondition::Quantity {
+            count: tricerules_card_model::primitives::CountExpression::SourceCounterCount {
+                counter: CounterKind::Charge,
+            },
             min: Some(8),
             max: None,
         },

@@ -61,17 +61,13 @@ fn issue_416_generated_roads_payload_is_rejected_without_the_pilot_token() {
             presentation: Fallback,
             definition: EntersTapped(
                 affected: Self_,
-                condition: Some(BattlefieldAggregate(
-                    filter: (
+                condition: Some(Quantity(count: BattlefieldPermanents(filter: (
                         controllers: Controller,
                         any_of: Some([
                             (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Mount"])),
                             (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Vehicle"])),
                         ]),
-                    ),
-                    aggregate: Count,
-                    max: Some(0),
-                )),
+                    )), max: Some(0))),
             ),
         )],
         activated_abilities: [

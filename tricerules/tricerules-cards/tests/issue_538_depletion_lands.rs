@@ -35,8 +35,10 @@ const RECHARGING_LANDS: [(&str, &str, char, char); 5] = [
 ];
 
 fn uncharged() -> GameCondition {
-    GameCondition::SourceCounterCount {
-        counter: CounterKind::Depletion,
+    GameCondition::Quantity {
+        count: tricerules_cards::primitives::CountExpression::SourceCounterCount {
+            counter: CounterKind::Depletion,
+        },
         min: None,
         max: Some(0),
     }

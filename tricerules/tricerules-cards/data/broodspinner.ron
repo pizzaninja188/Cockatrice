@@ -1,0 +1,31 @@
+// Oracle ad50214c-4d0e-4f95-9098-fd7d64dbf7f4 checked 2026-11-30 against the pinned Scryfall bulk
+// (oracle-cards.jsonl.gz). Scryfall rulings were unreachable (HTTP 403); behavior follows CR.
+// CR 702.17 (reach), 603.6a and 701.25 (entry surveil), 602.2 and 118.3 (sacrifice is paid
+// before the ability resolves, so this card counts itself), 205.2a and 608.2h (card types
+// among graveyard cards counted at resolution) and 111.1 (tokens). Reviewed direct-RON mapping:
+// authoring/review-maps/broodspinner.json.
+(
+  id: "broodspinner",
+  name: "Broodspinner",
+  face_id: "broodspinner",
+  mana_cost: "{B}{G}",
+  types: ["Creature", "Spider"],
+  power: 2,
+  toughness: 3,
+  keywords: [Reach],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [LibraryPartition(count: 2, top_min: 0, top_max: None, kind: Surveil)],
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([3]),
+    costs: [Mana("{4}{B}{G}"), Tap, SacrificeSelf],
+    effect: [CreateTokens(
+      token: "insect_bg_1_1_flying",
+      count: Count(GraveyardCards(owners: Controller, aggregate: DistinctCardTypes)),
+    )],
+  )],
+)

@@ -37,7 +37,10 @@ fn boseiju_exact_identity_maps_printed_mana_and_complete_channel() {
     };
     assert_eq!(cost.to_string(), "{1}{G}");
     let [ActivatedCostModifier::GenericReduction {
-        amount: Amount::Count(CountExpression::BattlefieldPermanents { filter }),
+        amount:
+            Amount::Count(tricerules_cards::primitives::CountExpression::BattlefieldPermanents {
+                filter,
+            }),
     }] = channel.cost_modifiers.as_slice()
     else {
         panic!("counted reduction")

@@ -26,8 +26,8 @@
       "typed_path": "/faces/0/spell_effect/1"
     },
     {
-      "symbol": "GameCondition::BattlefieldAggregate",
-      "typed_path": "/faces/0/spell_effect/1/Conditional/condition/BattlefieldAggregate"
+      "symbol": "GameCondition::Quantity",
+      "typed_path": "/faces/0/spell_effect/1/Conditional/condition/Quantity"
     },
     {
       "symbol": "SpellEffectKind::Scry",

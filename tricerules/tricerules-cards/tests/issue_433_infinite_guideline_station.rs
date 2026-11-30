@@ -106,10 +106,12 @@ fn issue_433_infinite_guideline_station_maps_definition() {
     };
     assert_eq!(
         *condition,
-        GameCondition::SourceCounterCount {
-            counter: CounterKind::Charge,
+        GameCondition::Quantity {
+            count: CountExpression::SourceCounterCount {
+                counter: CounterKind::Charge
+            },
             min: Some(12),
-            max: None,
+            max: None
         }
     );
     assert_eq!(add_types.card_types, [PermanentTypeFilter::Creature]);

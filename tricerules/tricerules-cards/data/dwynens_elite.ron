@@ -11,9 +11,6 @@
     presentation: OracleLines([1]),
     trigger: WhenSelfEntersBattlefield,
     effect: [CreateTokens(token: "elf_warrior_g_1_1", count: 1, who: SourceController)],
-    intervening_if: Some(BattlefieldCreatureCount(
-      filter: (controllers: Controller, exclude_source: true, matching: (kind: Creature, required_subtypes: ["Elf"])),
-      min: Some(1),
-    )),
+    intervening_if: Some(Quantity(count: BattlefieldCreatures(filter: (controllers: Controller, exclude_source: true, matching: (kind: Creature, required_subtypes: ["Elf"]))), min: Some(1))),
   )],
 )

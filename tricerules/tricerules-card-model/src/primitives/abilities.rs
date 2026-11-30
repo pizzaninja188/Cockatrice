@@ -46,8 +46,8 @@ impl ManaAbilityRider {
             SpellEffectKind::Conditional { condition, effect } => {
                 match (condition, effect.as_ref()) {
                     (
-                        GameCondition::SourceCounterCount {
-                            counter,
+                        GameCondition::Quantity {
+                            count: super::CountExpression::SourceCounterCount { counter },
                             min: None,
                             max: Some(0),
                         },

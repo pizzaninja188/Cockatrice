@@ -1,7 +1,7 @@
 //! Issue #374 registry conformance for the five retained graveyard-condition trigger identities.
 //!
 //! Every retained card is keyed on public graveyard state (CR 404.2) through the shipped
-//! `GraveyardAggregate` condition, rechecked at trigger creation and resolution (CR 603.4). The
+//! graveyard `Quantity` condition, rechecked at trigger creation and resolution (CR 603.4). The
 //! Elf/Lesson predicates use `required_subtypes`, the Descend-4 permanent predicate uses the
 //! shipped instant/sorcery exclusion, and the Delirium gate counts distinct card types. Creakwood
 //! Safewright's unconditional entry replacement is the generic three -1/-1 counter template. The
@@ -14,8 +14,8 @@ use tricerules_cards::primitives::{
     StaticAbilityDef, ZoneCardFilter,
 };
 use tricerules_cards::{
-    AbilityPresentation, Amount, CastTriggerPlayer, CounterKind, GameCondition, GraveyardAggregate,
-    Keyword, Layout, RelativePlayerSet, SpellEffectKind, TriggerCondition,
+    AbilityPresentation, Amount, CastTriggerPlayer, CountExpression, CounterKind, GameCondition,
+    GraveyardAggregate, Keyword, Layout, RelativePlayerSet, SpellEffectKind, TriggerCondition,
 };
 
 fn graveyard_gate(
@@ -23,11 +23,13 @@ fn graveyard_gate(
     filter: Option<ZoneCardFilter>,
     min: u32,
 ) -> GameCondition {
-    GameCondition::GraveyardAggregate {
-        owners: RelativePlayerSet::Controller,
-        aggregate,
-        filter,
-        min: Some(min),
+    GameCondition::Quantity {
+        count: CountExpression::GraveyardCards {
+            owners: RelativePlayerSet::Controller,
+            aggregate,
+            filter,
+        },
+        min: Some(i64::from(min)),
         max: None,
     }
 }
@@ -154,10 +156,12 @@ fn issue_374_trigger_payloads_are_exact() {
         end_step.intervening_if,
         Some(GameCondition::AllOf(vec![
             graveyard_gate(GraveyardAggregate::CardCount, Some(elf_card_filter()), 1),
-            GameCondition::SourceCounterCount {
-                counter: CounterKind::MinusOneMinusOne,
+            GameCondition::Quantity {
+                count: CountExpression::SourceCounterCount {
+                    counter: CounterKind::MinusOneMinusOne
+                },
                 min: Some(1),
-                max: None,
+                max: None
             },
         ]))
     );

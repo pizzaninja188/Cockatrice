@@ -398,10 +398,13 @@ fn authored_flow_state_uses_resolution_time_graveyard_program_if() {
         .iter()
         .zip([CardTypeFilter::Instant, CardTypeFilter::Sorcery])
     {
-        let GameCondition::GraveyardAggregate {
-            owners,
-            aggregate,
-            filter,
+        let GameCondition::Quantity {
+            count:
+                tricerules_cards::primitives::CountExpression::GraveyardCards {
+                    owners,
+                    aggregate,
+                    filter,
+                },
             min,
             max,
         } = condition

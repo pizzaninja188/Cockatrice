@@ -72,19 +72,14 @@ const CARDS: &[Card] = &[
 ];
 
 fn condition_subtypes(condition: &GameCondition) -> Option<Vec<String>> {
-    let GameCondition::BattlefieldAggregate {
-        filter,
-        aggregate,
+    let GameCondition::Quantity {
+        count: tricerules_cards::primitives::CountExpression::BattlefieldPermanents { filter },
         max,
         ..
     } = condition
     else {
         return None;
     };
-    assert_eq!(
-        *aggregate,
-        tricerules_cards::primitives::BattlefieldAggregate::Count
-    );
     assert_eq!(*max, Some(0));
     assert_eq!(
         filter.matching.permanent_types,

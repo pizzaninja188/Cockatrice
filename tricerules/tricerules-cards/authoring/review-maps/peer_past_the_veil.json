@@ -1,0 +1,19 @@
+{
+  "format_version": 1,
+  "oracle_id": "8fb7ad08-9bb2-49f1-8ed0-8cc8abca4fe0",
+  "spans": [
+    { "face_id": "peer_past_the_veil", "start_line": 1, "end_line": 1, "typed_paths": ["/faces/0/spell_program/body/steps/0", "/faces/0/spell_program/body/steps/1"] }
+  ],
+  "primitive_references": [
+    { "symbol": "SpellEffectKind::Discard", "typed_path": "/faces/0/spell_program/body/steps/0/kind/Perform/Discard" },
+    { "symbol": "SpellEffectKind::Draw", "typed_path": "/faces/0/spell_program/body/steps/1/kind/Perform/Draw" },
+    { "symbol": "CountExpression::GraveyardCards", "typed_path": "/faces/0/spell_program/body/steps/1/kind/Perform/Draw/count/Count/GraveyardCards" },
+    { "symbol": "GraveyardAggregate::DistinctCardTypes", "typed_path": "/faces/0/spell_program/body/steps/1/kind/Perform/Draw/count/Count/GraveyardCards/aggregate" }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    { "test": "scenario issue_364_graveyard_distinct_types::issue_364_peer_past_the_veil_discards_then_draws_card_types", "covers": "paid {2}{R}{G}; discards the whole hand first, then draws one per distinct type in its controller's graveyard, excluding itself and the opponent's graveyard" },
+    { "test": "scenario issue_364_graveyard_distinct_types::issue_364_peer_past_the_veil_with_an_empty_hand_and_graveyard_draws_nothing", "covers": "zero card types draws nothing while the spell is still resolving" }
+  ],
+  "complete_definition_review_confirmed": true
+}

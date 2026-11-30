@@ -150,9 +150,10 @@ fn issue_358_dreaded_bat_cloud_reduces_its_cost_after_a_creature_death() {
         face.cost_modifiers,
         [SpellCostModifier::ConditionalGenericReduction {
             amount: 3,
-            condition: GameCondition::CreatureDeathsThisTurn {
+            condition: GameCondition::Quantity {
+                count: tricerules_cards::primitives::CountExpression::CreatureDeathsThisTurn,
                 min: Some(1),
-                max: None,
+                max: None
             },
         }]
     );

@@ -33,7 +33,7 @@
           (branch_id: "remove_doom_counter", cost: None,
             requirement: GameCondition(AllOf([
               ObjectMatches(object: Source, filter: (kind: AnyPermanent)),
-              SourceCounterCount(counter: Doom, min: Some(1)),
+              Quantity(count: SourceCounterCount(counter: Doom), min: Some(1)),
             ])),
             body: (steps: [(id: "remove_doom", kind: Perform(RemoveCounters(
               counter: Doom, count: 1, subject: Source,
@@ -42,7 +42,7 @@
         otherwise: (),
       )),
       (id: "check_doom_threshold", kind: If(
-        condition: SourceCounterCount(counter: Doom, min: Some(3)),
+        condition: Quantity(count: SourceCounterCount(counter: Doom), min: Some(3)),
         yes: (steps: [
           (id: "sacrifice_source", bind: ["sacrificed"], kind: Perform(
             Sacrifice(subject: Source),

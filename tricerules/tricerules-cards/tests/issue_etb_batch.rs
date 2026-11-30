@@ -271,17 +271,14 @@ fn issue_etb_batch_maps_definitions() {
     let InstructionKind::If { condition, yes, no } = &another_hero.kind else {
         panic!("Hero checks the battlefield after drawing");
     };
-    let GameCondition::BattlefieldAggregate {
-        filter,
-        aggregate,
+    let GameCondition::Quantity {
+        count: tricerules_cards::primitives::CountExpression::BattlefieldPermanents { filter },
         min,
         max,
-        exclude_observed_object,
     } = condition.as_ref()
     else {
         panic!("Hero uses the general battlefield matcher for another Hero");
     };
-    assert_eq!(*aggregate, tricerules_cards::BattlefieldAggregate::Count);
     assert_eq!(
         filter.controllers,
         tricerules_cards::RelativePlayerSet::Controller
@@ -301,7 +298,6 @@ fn issue_etb_batch_maps_definitions() {
     assert!(filter.exclude_source, "exclude only the source generation");
     assert_eq!(*min, Some(1));
     assert_eq!(*max, None);
-    assert!(!exclude_observed_object);
     assert_eq!(yes.steps.len(), 1);
     match &yes.steps[0].kind {
         InstructionKind::Perform(effect) => assert_eq!(

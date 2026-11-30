@@ -46,11 +46,7 @@
           mode_id: "qualified_draw",
           presentation: OracleLines([4]),
           effects: [Conditional(
-            condition: BattlefieldAggregate(
-              filter: (controllers: Controller, matching: (kind: Creature)),
-              aggregate: MaximumPower,
-              min: Some(3),
-            ),
+            condition: Quantity(count: BattlefieldMaximum(filter: (controllers: Controller, matching: (kind: Creature)), characteristic: Power), min: Some(3)),
             effect: Draw( count: 1),
           )],
         ),
