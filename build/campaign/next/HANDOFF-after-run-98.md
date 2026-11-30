@@ -76,9 +76,12 @@ instance had been *added* elsewhere.
 ## Delivery
 
 Product commit `150239f72`; remote `150239f72a7ae5ee9dfd95056d3d0f059ec3563e` on
-`origin/card-campaign`, verified by `git fetch` + `git rev-parse`. Delivery-evidence commit
-`206bd1a40` follows it with `status.tsv` and this handoff only, and the remote head is
-`206bd1a4076d69f424a3b8d3cbe2089c2cae3f7e`, verified the same way. Staged paths were the nine card
+`origin/card-campaign`, verified by `git fetch` + `git rev-parse`. Two evidence-only commits
+follow it: `206bd1a40` records `status.tsv` and this handoff, and later commits touch this handoff
+alone. The authoritative check is that `git rev-parse HEAD` equals
+`git rev-parse origin/card-campaign` after a fetch; at the end of run 98 both were
+`99cde735fd26c0856b201ca5febff84547a5d02d`. A later commit to this file moves that SHA, which is
+expected. Staged paths were the nine card
 RONs, nine review maps, six test files, the two test-registration modules, `CARDS.md`,
 `oracle_fingerprints.tsv` and the three tracked `build/campaign/families/q98-*/family.md` records
 (force-added, matching the v88–v97 precedent since `build*` is ignored); the queue directory stays
