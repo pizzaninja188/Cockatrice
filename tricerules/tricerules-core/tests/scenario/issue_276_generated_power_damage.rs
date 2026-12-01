@@ -170,7 +170,7 @@ fn generated_power_damage_rejects_forged_roles_and_fizzles_on_stale_target() {
     inject_card_into_hand(&mut forged, 0, "bite_down");
     let slot = hand_index_for_card(&forged, 0, "bite_down");
     let hand_before = forged.state.players[0].hand.clone();
-    let mana_before = forged.state.players[0].mana_pool;
+    let mana_before = forged.state.players[0].mana_pool.unrestricted();
     let command_index = forged.state.command_index;
     assert!(forged
         .apply_scenario_command(
@@ -183,7 +183,10 @@ fn generated_power_damage_rejects_forged_roles_and_fizzles_on_stale_target() {
         .is_err());
     assert_eq!(forged.state.command_index, command_index);
     assert_eq!(forged.state.players[0].hand, hand_before);
-    assert_eq!(forged.state.players[0].mana_pool, mana_before);
+    assert_eq!(
+        forged.state.players[0].mana_pool.unrestricted(),
+        mana_before
+    );
 
     forged
         .apply_scenario_command(

@@ -2744,6 +2744,8 @@ mod issue_536_heroes_for_hire;
 
 #[path = "scenario/issue_409_combat_damage_immunity.rs"]
 mod issue_409_combat_damage_immunity;
+#[path = "scenario/issue_516_snow_mana.rs"]
+mod issue_516_snow_mana;
 #[path = "scenario/issue_538_depletion_lands.rs"]
 mod issue_538_depletion_lands;
 #[path = "scenario/issue_539_mana_rider_replacement_order.rs"]

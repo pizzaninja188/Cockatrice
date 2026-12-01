@@ -23,15 +23,18 @@ fn setup() -> GameEngine {
 }
 
 fn cast(engine: &mut GameEngine) -> u32 {
-    engine.state.players[0].mana_pool.colorless = 3;
-    engine.state.players[0].mana_pool.red = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
+    engine.state.players[0].mana_pool.ordinary_mut().red = 2;
     let slot = hand_index_for_card(engine, 0, "scrap_mastery");
     let spell = engine.state.players[0].hand[slot];
     engine
         .apply_scenario_command(4, &cast_spell(slot, vec![]))
         .unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
-    assert_eq!(engine.state.players[0].mana_pool.red, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 0);
     for _ in 0..engine.state.players.len() {
         engine
             .apply_scenario_command(engine.state.priority_player_id(), &pass())
@@ -762,8 +765,8 @@ fn scrap_mastery_paid_cast_choices_and_concession_replay_encoded_commands() {
             inject_permanent_on_battlefield(&mut engine, seat, "short_sword");
             inject_permanent_on_battlefield(&mut engine, seat, "mind_stone");
         }
-        engine.state.players[0].mana_pool.colorless = 3;
-        engine.state.players[0].mana_pool.red = 2;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
+        engine.state.players[0].mana_pool.ordinary_mut().red = 2;
         engine
     }
     let mut engine = fresh();
@@ -807,8 +810,8 @@ fn scrap_mastery_actual_twincast_resolves_a_fresh_cohort_in_each_spell() {
     let original = inject_graveyard_card(&mut engine, 1, "sol_ring");
     let sacrificed = inject_permanent_on_battlefield(&mut engine, 1, "short_sword");
     let existing = exiled_fixture(&mut engine, 2, "mind_stone");
-    engine.state.players[0].mana_pool.colorless = 3;
-    engine.state.players[0].mana_pool.red = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
+    engine.state.players[0].mana_pool.ordinary_mut().red = 2;
     let slot = hand_index_for_card(&engine, 0, "scrap_mastery");
     let spell = engine.state.players[0].hand[slot];
     engine
@@ -816,7 +819,7 @@ fn scrap_mastery_actual_twincast_resolves_a_fresh_cohort_in_each_spell() {
         .unwrap();
     engine.apply_scenario_command(4, &pass()).unwrap();
     inject_card_into_hand(&mut engine, 1, "twincast");
-    engine.state.players[1].mana_pool.blue = 2;
+    engine.state.players[1].mana_pool.ordinary_mut().blue = 2;
     let twin_slot = hand_index_for_card(&engine, 1, "twincast");
     engine
         .apply_scenario_command(9, &cast_spell(twin_slot, target_object(spell)))

@@ -44,6 +44,8 @@ pub(super) struct AttackManaAbilityReceipt {
     /// Event-time trigger matches caused by the completed damage and lifelink events.
     pub mana_damage_triggers: Vec<super::triggers::CollectedTrigger>,
     pub mana_output: ManaAmount,
+    /// CR 107.4h snow provenance captured when the mana was produced; replay never recomputes it.
+    pub snow_source: bool,
     pub restriction_group_id: Option<u32>,
     pub mana_restriction: Option<tricerules_card_model::ManaSpendingRestriction>,
     pub restriction_presentation: Option<rv1::PresentationRef>,
@@ -66,6 +68,7 @@ pub(super) struct AttackManaAbilityReceiptInput {
     pub cost_plan: super::payment::transaction::CostTransactionPlan,
     pub payment: super::payment::transaction::CostPaymentReceipt,
     pub mana_output: ManaAmount,
+    pub snow_source: bool,
     pub restriction_group_id: Option<u32>,
     pub activation_uses: Vec<super::casting::LimitedActivationUse>,
     pub mana_damage: Option<super::damage::DamageSpec>,
@@ -208,14 +211,7 @@ fn mana_sources_consumed_by_cost(
             mana_amount_add(total, receipt_unspent_mana_output(receipts, *index))
         });
     let mut ordinary_pool = mana_amount_sub(
-        ManaAmount {
-            w: player_state.mana_pool.white,
-            u: player_state.mana_pool.blue,
-            b: player_state.mana_pool.black,
-            r: player_state.mana_pool.red,
-            g: player_state.mana_pool.green,
-            c: player_state.mana_pool.colorless,
-        },
+        player_state.mana_pool.unrestricted().to_amount(),
         unrestricted_output,
     );
     let mut unallocated = take_mana_amount(&mut ordinary_pool, unrestricted_spent);
@@ -251,12 +247,12 @@ fn mana_sources_consumed_by_cost(
                 mana_amount_add(total, receipt_unspent_mana_output(receipts, *index))
             });
         let group_available = player_state
-            .restricted_mana
-            .iter()
-            .filter(|contribution| contribution.restriction_group_id == group_id)
-            .fold(ManaAmount::default(), |total, contribution| {
-                mana_amount_add(total, contribution.amount)
-            });
+            .mana_pool
+            .restricted_by_group()
+            .get(&group_id)
+            .copied()
+            .unwrap_or_default()
+            .to_amount();
         let mut group_background = mana_amount_sub(group_available, group_output);
         let mut group_unallocated = take_mana_amount(&mut group_background, group_spent);
         for source_index in group_sources {
@@ -414,6 +410,7 @@ impl GameEngine {
             cost_plan,
             payment,
             mana_output,
+            snow_source,
             restriction_group_id,
             activation_uses,
             mana_damage,
@@ -492,6 +489,7 @@ impl GameEngine {
                 mana_damage_results,
                 mana_damage_triggers,
                 mana_output,
+                snow_source,
                 restriction_group_id,
                 mana_restriction,
                 restriction_presentation,
@@ -893,22 +891,15 @@ impl GameEngine {
             .state
             .player_idx(player)
             .ok_or(EngineError::UnknownPlayer(player))?;
-        if let Some(group_id) = restriction_group_id {
-            self.state.players[player_index].restricted_mana.push(
-                crate::state::RestrictedManaContribution {
-                    restriction_group_id: group_id,
-                    amount: receipt.mana_output,
-                },
-            );
-        } else {
-            let pool = &mut self.state.players[player_index].mana_pool;
-            pool.white = pool.white.saturating_add(receipt.mana_output.w);
-            pool.blue = pool.blue.saturating_add(receipt.mana_output.u);
-            pool.black = pool.black.saturating_add(receipt.mana_output.b);
-            pool.red = pool.red.saturating_add(receipt.mana_output.r);
-            pool.green = pool.green.saturating_add(receipt.mana_output.g);
-            pool.colorless = pool.colorless.saturating_add(receipt.mana_output.c);
-        }
+        let provenance = crate::state::ManaProvenance::new(
+            receipt.snow_source,
+            tricerules_card_model::primitives::ManaRetention::EndOfStep,
+            restriction_group_id,
+        );
+        self.state.players[player_index].mana_pool.add(
+            provenance,
+            crate::state::ManaCounts::from_amount(receipt.mana_output),
+        );
         self.record_committed_cost_events(
             payment.trigger_events.clone(),
             payment.sacrificed.clone(),
@@ -921,7 +912,7 @@ impl GameEngine {
                     player,
                     source: receipt.source.object_id,
                     produced: receipt.mana_output,
-                    restriction_group_id,
+                    provenance,
                 });
         }
         self.stage_triggers(cost_triggers);

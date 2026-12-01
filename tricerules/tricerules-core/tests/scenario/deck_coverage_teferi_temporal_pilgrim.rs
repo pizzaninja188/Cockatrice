@@ -546,8 +546,8 @@ fn teferis_minus_two_creates_a_vigilant_spirit_that_grows_on_each_draw() {
 
     inject_card_into_hand(&mut engine, 0, "divination");
     let divination_index = (engine.state.players[0].hand.len() - 1) as u32;
-    engine.state.players[0].mana_pool.colorless = 2;
-    engine.state.players[0].mana_pool.blue = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
     engine
         .apply_scenario_command(10, &cast_spell(divination_index as usize, Vec::new()))
         .expect("cast Divination to draw two cards");

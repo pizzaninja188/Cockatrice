@@ -58,8 +58,8 @@ fn cast(e: &mut GameEngine, card: &str, blue: u32, colorless: u32, targets: Vec<
 fn source(e: &mut GameEngine) -> u32 {
     let id = cast(e, CARD, 1, 2, vec![]);
     assert_eq!(e.state.objects[&id].zone, Zone::Stack);
-    assert_eq!(e.state.players[0].mana_pool.blue, 0);
-    assert_eq!(e.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().blue, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 0);
     finish(e);
     assert_eq!(e.state.objects[&id].zone, Zone::Battlefield);
     assert_eq!(e.characteristics(id).unwrap().power, Some(1));

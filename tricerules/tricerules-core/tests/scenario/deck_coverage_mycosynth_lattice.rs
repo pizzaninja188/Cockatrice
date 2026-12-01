@@ -102,7 +102,10 @@ fn lattice_paid_cast_adds_artifact_to_every_players_permanents_until_it_leaves()
     engine
         .apply_scenario_command(4, &cast_spell(slot, vec![]))
         .expect_err("the six-mana artifact cannot be cast with five mana");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 5);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        5
+    );
     give_mana(
         &mut engine,
         4,
@@ -114,7 +117,10 @@ fn lattice_paid_cast_adds_artifact_to_every_players_permanents_until_it_leaves()
     engine
         .apply_scenario_command(4, &cast_spell(slot, vec![]))
         .expect("cast Mycosynth Lattice for six mana");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     pass_priority_round(&mut engine);
     assert_eq!(engine.state.objects[&lattice].zone, Zone::Battlefield);
     for object in [

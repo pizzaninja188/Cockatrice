@@ -297,7 +297,7 @@ fn generated_paid_mana_ability_is_atomic_and_offers_exactly_five_outputs() {
         engine
             .apply_scenario_command(0, &command)
             .expect("activate paid mana option");
-        let pool = &engine.state.players[0].mana_pool;
+        let pool = &engine.state.players[0].mana_pool.unrestricted();
         assert_eq!(
             [pool.white, pool.blue, pool.black, pool.red, pool.green],
             expected

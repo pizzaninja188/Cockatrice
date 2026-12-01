@@ -244,7 +244,10 @@ fn rings_is_cast_for_three_and_enters_as_an_artifact() {
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("cast Rings");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     pass_both_players(&mut engine);
     assert_eq!(engine.state.objects[&rings].zone, Zone::Battlefield);
     assert!(engine.characteristics(rings).unwrap().is_artifact());
@@ -347,7 +350,10 @@ fn rings_copies_daretti_without_paying_loyalty_again_or_triggering_itself() {
     assert_eq!(engine.state.stack.len(), 2);
     let batch = pay_for_copy(&mut engine);
     assert!(batch.events.iter().any(|event| matches!(&event.ev, Some(Ev::StackPushed(push)) if push.is_copy && !push.is_triggered && push.card_id.is_empty())));
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(
         engine.state.stack.len(),
         2,
@@ -386,7 +392,10 @@ fn rings_copies_key_with_original_or_changed_target() {
         tap(&mut engine, other);
         give_colorless(&mut engine, 3);
         apply_ability(&mut engine, 0, key, 0, target_object(original)).expect("activate Key");
-        assert_eq!(engine.state.players[0].mana_pool.colorless, 2);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            2
+        );
         let batch = pay_for_copy(&mut engine);
         let choice = find_resolution_choice(&batch).expect("copy target choice");
         assert_eq!(choice.deciding_player_id, 0);
@@ -512,7 +521,10 @@ fn rings_copies_targeted_activated_modal_mode_and_allows_retargeting() {
         .expect("pay {4} and activate the targeted modal mode");
 
     assert!(engine.state.objects[&source].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        2
+    );
     let original_stack_id = engine.state.stack[0].id;
     let original_stack = &engine.state.stack[0];
     assert!(original_stack.targets.is_empty());
@@ -535,7 +547,10 @@ fn rings_copies_targeted_activated_modal_mode_and_allows_retargeting() {
     assert_eq!(choice.choice_kind(), ChoiceKind::TargetObjects);
     assert!(choice.candidate_object_ids.contains(&original_target));
     assert!(choice.candidate_object_ids.contains(&copy_target));
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
 
     // The copy prompt and owner come from the captured activation, even after the source leaves.
     engine.state.players[0]
@@ -567,7 +582,10 @@ fn rings_copies_targeted_activated_modal_mode_and_allows_retargeting() {
         1,
         "the original remains the only stack item"
     );
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert!(engine.state.objects[&source].tapped);
     assert!(!engine.state.players[0].battlefield.contains(&source));
     assert_eq!(
@@ -647,7 +665,10 @@ fn rings_copies_targeted_activated_modal_mode_and_allows_retargeting() {
         2,
         "resolving the copy does not alter the original target"
     );
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     pass_both_players(&mut engine);
     assert_eq!(
         engine.state.objects[&original_target].counter_count(CounterKind::Charge),
@@ -658,7 +679,10 @@ fn rings_copies_targeted_activated_modal_mode_and_allows_retargeting() {
         engine.state.objects[&copy_target].counter_count(CounterKind::Charge),
         6
     );
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert!(engine.state.objects[&source].tapped);
 }
 
@@ -709,7 +733,10 @@ fn rings_copies_targetless_activated_modal_mode_with_captured_presentation() {
         )
         .expect("pay {4} and activate draw_one");
 
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        2
+    );
     assert!(engine.state.stack[0].chosen_modes[0].targets.is_empty());
     let batch = pay_for_copy(&mut engine);
     assert!(find_resolution_choice(&batch).is_none());
@@ -731,7 +758,10 @@ fn rings_copies_targetless_activated_modal_mode_with_captured_presentation() {
     assert!(mode_presentation.path.last().is_some_and(|component| {
         component.kind == rv1::PresentationPathKind::Mode as i32 && component.id == "draw_one"
     }));
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
 
     pass_both_players(&mut engine);
     assert_eq!(engine.state.players[0].hand.len(), hand_before + 1);
@@ -739,7 +769,10 @@ fn rings_copies_targetless_activated_modal_mode_with_captured_presentation() {
     pass_both_players(&mut engine);
     assert_eq!(engine.state.players[0].hand.len(), hand_before + 2);
     assert_eq!(engine.state.players[0].library.len(), library_before - 2);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert!(engine.state.objects[&source].tapped);
 }
 
@@ -1655,7 +1688,10 @@ fn edge_two_rings_copy_folios_chosen_x_without_paying_the_activated_cost_again()
         .apply_scenario_command(0, &activate)
         .expect("pay X twice and tap Folio");
     assert!(engine.state.objects[&folio].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 4);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        4
+    );
     answer_trigger_order_in_engine_order(&mut engine);
     assert_eq!(engine.state.stack.len(), 3);
     for _ in 0..2 {
@@ -1664,7 +1700,10 @@ fn edge_two_rings_copy_folios_chosen_x_without_paying_the_activated_cost_again()
         assert_eq!(engine.state.stack.last().unwrap().chosen_x, 2);
         pass_both_players(&mut engine);
     }
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     pass_both_players(&mut engine);
     assert_eq!(engine.state.players[0].hand.len(), before[0] + 6);
     assert_eq!(engine.state.players[1].hand.len(), before[1] + 6);
@@ -1699,7 +1738,10 @@ fn edge_unaffordable_rings_payment_cannot_copy_and_can_be_declined() {
         engine.state.pending_resolution.is_some(),
         "failed payment leaves the choice available"
     );
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     submit_mana_resolution_decision(&mut engine, 0, ResolutionChoiceDecision::Decline)
         .expect("decline payment");
     assert_eq!(engine.state.stack.len(), 1, "no copy was created");

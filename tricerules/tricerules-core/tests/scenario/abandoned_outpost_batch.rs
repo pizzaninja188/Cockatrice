@@ -48,7 +48,7 @@ const ANY_COLOR: [ManaPool; 5] = [
 ];
 
 fn mana_pool(engine: &GameEngine) -> ManaPool {
-    let pool = &engine.state.players[0].mana_pool;
+    let pool = &engine.state.players[0].mana_pool.unrestricted();
     (
         pool.white,
         pool.blue,

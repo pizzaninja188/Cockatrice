@@ -8677,8 +8677,8 @@ mod invariant_rollback_tests {
 
         for (branch, waterbend, expected_life) in [(0, false, 21), (1, true, 22)] {
             let (mut engine, top, owners) = source_controller_paid_choose_fixture();
-            engine.state.players[0].mana_pool.colorless = 1;
-            engine.state.players[1].mana_pool.colorless = 1;
+            engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
+            engine.state.players[1].mana_pool.ordinary_mut().colorless = 1;
 
             nested_start(
                 &mut engine,
@@ -8720,8 +8720,14 @@ mod invariant_rollback_tests {
 
             let paid = nested_answer(&mut engine, Decision::PayMana, 0, Vec::new());
             assert_eq!(nested_log_count(&paid, "P1 pays {1} during resolution."), 1);
-            assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
-            assert_eq!(engine.state.players[1].mana_pool.colorless, 0);
+            assert_eq!(
+                engine.state.players[0].mana_pool.unrestricted().colorless,
+                1
+            );
+            assert_eq!(
+                engine.state.players[1].mana_pool.unrestricted().colorless,
+                0
+            );
             assert_eq!(engine.state.players[0].life, expected_life);
             assert!(engine.state.pending_resolution.is_none());
             assert!(engine.state.stack.is_empty());
@@ -8733,8 +8739,8 @@ mod invariant_rollback_tests {
         use tricerules_proto::ruled::v1::ResolutionChoiceDecision as Decision;
 
         let (mut engine, top, owners) = source_controller_paid_choose_fixture();
-        engine.state.players[0].mana_pool.colorless = 1;
-        engine.state.players[1].mana_pool.colorless = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
+        engine.state.players[1].mana_pool.ordinary_mut().colorless = 1;
         nested_start(
             &mut engine,
             &top,
@@ -8768,8 +8774,14 @@ mod invariant_rollback_tests {
             engine.state.players[0].life, 23,
             "only Otherwise resolves for the live stack controller"
         );
-        assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
-        assert_eq!(engine.state.players[1].mana_pool.colorless, 1);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            1
+        );
+        assert_eq!(
+            engine.state.players[1].mana_pool.unrestricted().colorless,
+            1
+        );
         assert!(engine.state.pending_resolution.is_none());
         assert!(engine.state.stack.is_empty());
     }
@@ -10299,7 +10311,7 @@ mod invariant_rollback_tests {
         previous
             .append(crate::state::ProgramValue::PermanentSelection(vec![seeded]))
             .expect("typed fixture output");
-        engine.state.players[0].mana_pool.colorless = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
         let before_draws = engine.state.turn_history.current.player(0).cards_drawn;
         nested_start(&mut engine, &top, owners.clone(), previous);
         let (pending, stack, run) = parked_program(&engine);

@@ -1129,7 +1129,7 @@ mod tests {
         let source = place_ready(&mut engine, 10, "Modal Copy Source");
         let original = place_ready(&mut engine, 10, "Grizzly Bears");
         let replacement = place_ready(&mut engine, 20, "Grizzly Bears");
-        engine.state.players[0].mana_pool.colorless = 4;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 4;
         let source_generation = engine
             .state
             .zone_change_generation

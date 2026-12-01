@@ -58,7 +58,7 @@ fn cast_at(e: &mut GameEngine, case: &Case, target: u32) {
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
-    let p = &e.state.players[0].mana_pool;
+    let p = &e.state.players[0].mana_pool.unrestricted();
     assert_eq!(
         (p.white, p.blue, p.black, p.red, p.green, p.colorless),
         (0, 0, 0, 0, 0, 0),
@@ -164,7 +164,7 @@ fn q35_reach_pump_cards_reject_noncreature_targets() {
             "{}: a land is not a legal creature target",
             case.id
         );
-        let p = &e.state.players[0].mana_pool;
+        let p = &e.state.players[0].mana_pool.unrestricted();
         assert_eq!(
             (p.white, p.blue, p.black, p.red, p.green, p.colorless),
             (0, 0, 0, 0, 1, 0),

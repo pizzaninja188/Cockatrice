@@ -180,7 +180,7 @@ fn magnifying_glass_taps_for_colorless_or_investigates_for_four() {
     e.state.players[0].mana_pool = Default::default();
     e.apply_scenario_command(0, &activate_ability_for(&e, glass, 0, vec![]))
         .expect("tap for mana");
-    assert_eq!(e.state.players[0].mana_pool.colorless, 1);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 1);
     assert!(
         e.state.stack.is_empty(),
         "mana abilities do not use the stack"

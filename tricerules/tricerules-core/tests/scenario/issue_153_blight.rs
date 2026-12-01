@@ -121,8 +121,8 @@ fn issue_153_blackthorn_etb_trigger_on_stack(seed: u64, player_ids: &[i32]) -> (
     .expect("Blackthorn fixture engine");
     advance_to_main1_from_game_start(&mut engine);
     ensure_card_in_hand(&mut engine, 0, "blighted_blackthorn");
-    engine.state.players[0].mana_pool.black = 1;
-    engine.state.players[0].mana_pool.colorless = 4;
+    engine.state.players[0].mana_pool.ordinary_mut().black = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 4;
     let slot = hand_index_for_card(&engine, 0, "blighted_blackthorn");
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -183,8 +183,8 @@ fn issue_153_chaos_spewer_declining_without_a_creature_completes_blight() {
     .unwrap();
     advance_to_main1_from_game_start(&mut engine);
     ensure_card_in_hand(&mut engine, 0, "chaos_spewer");
-    engine.state.players[0].mana_pool.red = 1;
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().red = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     let slot = hand_index_for_card(&engine, 0, "chaos_spewer");
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -211,7 +211,7 @@ fn issue_153_chaos_spewer_declining_without_a_creature_completes_blight() {
         .or_default() += 1;
     pass_both_players(&mut engine);
     // Already-floating mana must remain available for explicit pip selection in the client.
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     let payment_batch = engine.apply_scenario_command(0, &choose_branch(0)).unwrap();
     let payment = payment_batch
         .events
@@ -229,7 +229,10 @@ fn issue_153_chaos_spewer_declining_without_a_creature_completes_blight() {
         "generic costs use the existing pip picker"
     );
     assert!(payment.payment_currently_legal);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        2
+    );
     let declined = engine
         .apply_scenario_command(
             0,
@@ -242,7 +245,10 @@ fn issue_153_chaos_spewer_declining_without_a_creature_completes_blight() {
             },
         )
         .unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        2
+    );
     assert!(find_resolution_choice(&declined).is_none());
     assert!(engine.state.pending_resolution.is_none());
     assert!(engine.state.stack.is_empty());
@@ -270,8 +276,8 @@ fn issue_153_departed_optional_program_payer_takes_otherwise_without_delegation(
     .unwrap();
     advance_to_main1_from_game_start(&mut engine);
     ensure_card_in_hand(&mut engine, 0, "chaos_spewer");
-    engine.state.players[0].mana_pool.red = 1;
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().red = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     let slot = hand_index_for_card(&engine, 0, "chaos_spewer");
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -292,7 +298,7 @@ fn issue_153_departed_optional_program_payer_takes_otherwise_without_delegation(
     // Keep the source owned and controlled by P0 while P1 controls its captured trigger.
     // This isolates the optional payer departure from physical-source removal.
     trigger.controller = 1;
-    engine.state.players[1].mana_pool.colorless = 2;
+    engine.state.players[1].mana_pool.ordinary_mut().colorless = 2;
     pass_priority_round(&mut engine);
     let menu = engine
         .state
@@ -308,7 +314,10 @@ fn issue_153_departed_optional_program_payer_takes_otherwise_without_delegation(
     let payment_prompt = find_resolution_choice(&payment).expect("staged payment prompt");
     assert_eq!(payment_prompt.deciding_player_id, 1);
     assert_eq!(payment_prompt.choice_kind, ChoiceKind::ManaPayment as i32);
-    assert_eq!(engine.state.players[1].mana_pool.colorless, 2);
+    assert_eq!(
+        engine.state.players[1].mana_pool.unrestricted().colorless,
+        2
+    );
 
     let departure = engine
         .apply_scenario_command(1, &concede())
@@ -346,8 +355,8 @@ fn issue_153_parked_choose_survives_source_leave_and_same_oid_return() {
     .unwrap();
     advance_to_main1_from_game_start(&mut engine);
     ensure_card_in_hand(&mut engine, 0, "chaos_spewer");
-    engine.state.players[0].mana_pool.red = 1;
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().red = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     let slot = hand_index_for_card(&engine, 0, "chaos_spewer");
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -402,7 +411,7 @@ fn issue_153_parked_choose_survives_source_leave_and_same_oid_return() {
     let returned_generation = engine.state.zone_change_generation[&spewer];
     assert!(returned_generation >= source_generation + 2);
 
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     let payment = engine
         .apply_scenario_command(0, &choose_branch(0))
         .expect("the parked menu and controller survive source leave-return");
@@ -675,8 +684,8 @@ fn issue_153_chaos_spewer_requires_blight_after_declining_mana() {
     .unwrap();
     advance_to_main1_from_game_start(&mut engine);
     ensure_card_in_hand(&mut engine, 0, "chaos_spewer");
-    engine.state.players[0].mana_pool.red = 1;
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().red = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     let slot = hand_index_for_card(&engine, 0, "chaos_spewer");
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -726,7 +735,10 @@ fn issue_153_chaos_spewer_requires_blight_after_declining_mana() {
     assert_eq!(payment.generic_mana_cost, 2);
     assert!(payment.mana_cost.is_empty());
     assert!(!payment.payment_currently_legal);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     let prompt_id = payment.resolution_prompt_id;
     let pending_presentation = engine
         .state
@@ -739,7 +751,7 @@ fn issue_153_chaos_spewer_requires_blight_after_declining_mana() {
         .expect("float the first mana while the Choose payment is open");
     let newly_payable = apply_ability(&mut engine, 0, second_mountain, 0, vec![])
         .expect("float the second mana while the Choose payment is open");
-    assert_eq!(engine.state.players[0].mana_pool.red, 2);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 2);
     let newly_payable_offer = find_resolution_choice(&newly_payable)
         .expect("the second mana republishes the same payment with current readiness");
     assert_eq!(newly_payable_offer.resolution_prompt_id, prompt_id);
@@ -747,7 +759,7 @@ fn issue_153_chaos_spewer_requires_blight_after_declining_mana() {
     let rewound = engine
         .apply_scenario_command(0, &undo_mana_ability())
         .expect("Undo rewinds the last float without closing the payment offer");
-    assert_eq!(engine.state.players[0].mana_pool.red, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 1);
     assert!(engine.state.objects[&first_mountain].tapped);
     assert!(!engine.state.objects[&second_mountain].tapped);
     let pending = engine
@@ -783,7 +795,7 @@ fn issue_153_chaos_spewer_requires_blight_after_declining_mana() {
     engine
         .apply_scenario_command(0, &submit_resolution_choice(vec![spewer]))
         .expect("Blight completes the parked Choose program");
-    assert_eq!(engine.state.players[0].mana_pool.red, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 0);
     assert!(!engine.state.objects[&first_mountain].tapped);
     assert!(!engine.state.objects[&second_mountain].tapped);
 
@@ -811,8 +823,8 @@ fn issue_153_chaos_spewer_paying_choose_cost_skips_blight() {
     .unwrap();
     advance_to_main1_from_game_start(&mut engine);
     ensure_card_in_hand(&mut engine, 0, "chaos_spewer");
-    engine.state.players[0].mana_pool.red = 1;
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().red = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     let slot = hand_index_for_card(&engine, 0, "chaos_spewer");
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -826,7 +838,7 @@ fn issue_153_chaos_spewer_paying_choose_cost_skips_blight() {
         .find(|object| object.card_id == "chaos_spewer" && object.zone == Zone::Battlefield)
         .expect("Chaos Spewer is the battlefield source")
         .id;
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
 
     engine
         .apply_scenario_command(0, &choose_branch(0))
@@ -834,7 +846,10 @@ fn issue_153_chaos_spewer_paying_choose_cost_skips_blight() {
     let paid = submit_mana_resolution_decision(&mut engine, 0, ResolutionChoiceDecision::PayMana)
         .expect("pay the exact generic {2} cost");
     assert!(find_resolution_choice(&paid).is_none());
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(
         engine.state.objects[&spewer].counter_count(CounterKind::MinusOneMinusOne),
         0,
@@ -867,8 +882,8 @@ fn issue_153_resolution_blight_parks_before_discard_and_defers_lethal_sba() {
         .get_mut(&bear)
         .unwrap()
         .add_counters(CounterKind::MinusOneMinusOne, 1, 0);
-    engine.state.players[0].mana_pool.black = 1;
-    engine.state.players[0].mana_pool.colorless = 3;
+    engine.state.players[0].mana_pool.ordinary_mut().black = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
     let slot = hand_index_for_card(&engine, 0, "dream_seizer");
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -1013,8 +1028,8 @@ fn issue_153_blackthorn_etb_pays_before_drawing_and_losing_life() {
     .unwrap();
     advance_to_main1_from_game_start(&mut engine);
     ensure_card_in_hand(&mut engine, 0, "blighted_blackthorn");
-    engine.state.players[0].mana_pool.black = 1;
-    engine.state.players[0].mana_pool.colorless = 4;
+    engine.state.players[0].mana_pool.ordinary_mut().black = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 4;
     let slot = hand_index_for_card(&engine, 0, "blighted_blackthorn");
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -1554,8 +1569,8 @@ fn issue_153_dream_seizer_three_player_discard_collects_private_apnap_choices() 
     ensure_card_in_hand(&mut engine, 0, "dream_seizer");
     ensure_card_in_hand(&mut engine, 1, "grizzly_bears");
     ensure_card_in_hand(&mut engine, 2, "hill_giant");
-    engine.state.players[0].mana_pool.black = 1;
-    engine.state.players[0].mana_pool.colorless = 3;
+    engine.state.players[0].mana_pool.ordinary_mut().black = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
     let source_slot = hand_index_for_card(&engine, 0, "dream_seizer");
     engine
         .apply_scenario_command(0, &cast_spell(source_slot, vec![]))
@@ -1658,8 +1673,8 @@ fn issue_153_copied_cinder_inherits_payment_without_blighting_again() {
     ensure_card_in_hand(&mut engine, 1, "twincast");
     let bear = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     let target = relocate_to_battlefield(&mut engine, 1, "colossal_dreadmaw", false);
-    engine.state.players[0].mana_pool.red = 1;
-    engine.state.players[1].mana_pool.blue = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().red = 1;
+    engine.state.players[1].mana_pool.ordinary_mut().blue = 2;
     let generation = engine
         .state
         .zone_change_generation
@@ -1719,9 +1734,9 @@ fn issue_153_wild_unraveling_requires_exactly_one_additional_payment() {
         ensure_card_in_hand(&mut engine, 0, "lightning_bolt");
         ensure_card_in_hand(&mut engine, 1, "wild_unraveling");
         let bear = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
-        engine.state.players[0].mana_pool.red = 1;
-        engine.state.players[1].mana_pool.blue = 2;
-        engine.state.players[1].mana_pool.colorless = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().red = 1;
+        engine.state.players[1].mana_pool.ordinary_mut().blue = 2;
+        engine.state.players[1].mana_pool.ordinary_mut().colorless = 1;
         let slot = hand_index_for_card(&engine, 0, "lightning_bolt");
         engine
             .apply_scenario_command(0, &cast_spell(slot, target_player(1)))
@@ -1734,7 +1749,7 @@ fn issue_153_wild_unraveling_requires_exactly_one_additional_payment() {
         assert!(engine
             .apply_scenario_command(1, &cast_spell(slot, target_object(target)))
             .is_err());
-        assert_eq!(engine.state.players[1].mana_pool.blue, 2);
+        assert_eq!(engine.state.players[1].mana_pool.unrestricted().blue, 2);
         let generation = engine
             .state
             .zone_change_generation
@@ -1757,7 +1772,7 @@ fn issue_153_wild_unraveling_requires_exactly_one_additional_payment() {
             )
             .unwrap();
         assert_eq!(
-            engine.state.players[1].mana_pool.colorless,
+            engine.state.players[1].mana_pool.unrestricted().colorless,
             u32::from(blight)
         );
         assert_eq!(
@@ -1793,7 +1808,7 @@ fn issue_153_cinder_strike_uses_paid_receipt_for_one_damage_instruction() {
         ensure_card_in_hand(&mut engine, 0, "cinder_strike");
         let bear = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
         let target = relocate_to_battlefield(&mut engine, 1, "colossal_dreadmaw", false);
-        engine.state.players[0].mana_pool.red = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().red = 1;
         let generation = engine
             .state
             .zone_change_generation

@@ -194,7 +194,7 @@ fn suspended_conductive_machete_manifest_dread_for_players(
     let mut engine = engine_with_players(players);
     let equipment = engine.state.players[0].hand[0];
     engine.state.objects.get_mut(&equipment).unwrap().card_id = "conductive_machete".into();
-    engine.state.players[0].mana_pool.colorless = 10;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 10;
     engine
         .cast_spell(
             0,
@@ -505,7 +505,7 @@ fn manifest_dread_skipped_commander_resumes_none_tail_before_903_9a_choice() {
     let equipment = engine.state.players[0].hand[0];
     engine.state.objects.get_mut(&equipment).unwrap().card_id =
         "manifest_dread_tail_fixture".into();
-    engine.state.players[0].mana_pool.colorless = 10;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 10;
     engine
         .cast_spell(
             0,
@@ -1097,8 +1097,8 @@ fn metamorph_internal_entry_copy_rejects_actual_entrant_leave_return() {
         let source = object(&mut engine, "grizzly_bears", Zone::Battlefield, 1);
         let entrant = object(&mut engine, "phyrexian_metamorph", Zone::Hand, 0);
         engine.state.players[0].hand.push(entrant);
-        engine.state.players[0].mana_pool.blue = 1;
-        engine.state.players[0].mana_pool.colorless = 3;
+        engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
         let slot = engine.state.players[0].hand.len() - 1;
         engine
             .apply_scenario_command(
@@ -1403,8 +1403,8 @@ fn molten_echoes_and_matching_creature_entering_together_wait_for_choice_then_tr
 fn paid_divination_stack(engine: &mut GameEngine) -> ParkedStackResolution {
     let spell = object(engine, "divination", Zone::Hand, 0);
     engine.state.players[0].hand.push(spell);
-    engine.state.players[0].mana_pool.blue = 1;
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     let slot = engine.state.players[0].hand.len() - 1;
     engine
         .cast_spell(
@@ -1780,7 +1780,7 @@ fn black_vise_internal_entry_without_eligible_opponents_completes_undefined() {
     let mut engine = engine();
     let source = object(&mut engine, "black_vise", Zone::Hand, 0);
     engine.state.players[0].hand.push(source);
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let slot = engine.state.players[0].hand.len() - 1;
     engine
         .apply_scenario_command(
@@ -2814,7 +2814,11 @@ fn compleated_history_paid_cast_survives_entry_copy_pause_and_rejects_stale_answ
         compleated_history_metamorph_copy_pending(false);
     assert_eq!(mana_paid_engine.state.players[0].life, 20);
     assert_eq!(
-        mana_paid_engine.state.players[0].mana_pool.blue, 0,
+        mana_paid_engine.state.players[0]
+            .mana_pool
+            .unrestricted()
+            .blue,
+        0,
         "the U/P symbol used the one available blue mana"
     );
     let mana_copy_prompt_id = mana_paid_engine
@@ -3183,7 +3187,10 @@ fn compleated_history_noncast_exile_return_and_reanimate_start_zero() {
 
     let reanimate = object(&mut reanimate_engine, "reanimate", Zone::Hand, 0);
     reanimate_engine.state.players[0].hand.push(reanimate);
-    reanimate_engine.state.players[0].mana_pool.black = 1;
+    reanimate_engine.state.players[0]
+        .mana_pool
+        .ordinary_mut()
+        .black = 1;
     let reanimate_slot = reanimate_engine.state.players[0]
         .hand
         .iter()
@@ -3249,9 +3256,9 @@ fn compleated_history_metamorph_copy_pending(pay_life: bool) -> (GameEngine, Obj
     let black_vise = object(&mut engine, "black_vise", Zone::Battlefield, 0);
     let metamorph = object(&mut engine, "phyrexian_metamorph", Zone::Hand, 0);
     engine.state.players[0].hand.push(metamorph);
-    engine.state.players[0].mana_pool.colorless = 3;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
     if !pay_life {
-        engine.state.players[0].mana_pool.blue = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
     }
     let hand_slot = engine.state.players[0]
         .hand
@@ -3294,8 +3301,11 @@ fn compleated_history_metamorph_copy_pending(pay_life: bool) -> (GameEngine, Obj
         if pay_life { 0 } else { 1 }
     );
     assert!(paid_cast.cast_occurrence.is_some());
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
     assert_eq!(engine.state.players[0].life, if pay_life { 18 } else { 20 });
     assert_eq!(
         cast_batch

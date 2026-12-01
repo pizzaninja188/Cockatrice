@@ -88,7 +88,7 @@ fn cast_discard(e: &mut GameEngine, case: &Case) -> RuledEventBatch {
     e.apply_scenario_command(0, &cast_spell(slot, target_player(1)))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
     let batch = pass_both_players_with_batch(e);
-    let p = &e.state.players[0].mana_pool;
+    let p = &e.state.players[0].mana_pool.unrestricted();
     assert_eq!(
         (p.white, p.blue, p.black, p.red, p.green, p.colorless),
         (0, 0, 0, 0, 0, 0),

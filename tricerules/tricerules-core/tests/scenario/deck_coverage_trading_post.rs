@@ -158,7 +158,10 @@ fn trading_post_rejects_invalid_recovery_targets_and_sacrifice_costs_atomically(
         engine
             .apply_scenario_command(0, &command)
             .expect_err("the target must be an artifact card in the activator's graveyard");
-        assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            1
+        );
         assert!(!engine.state.objects[&post].tapped);
         assert_eq!(engine.state.objects[&creature].zone, Zone::Battlefield);
         assert_eq!(engine.state.objects[&invalid_target].zone, Zone::Graveyard);
@@ -175,7 +178,10 @@ fn trading_post_rejects_invalid_recovery_targets_and_sacrifice_costs_atomically(
     engine
         .apply_scenario_command(0, &nonartifact_cost)
         .expect_err("the draw ability requires sacrificing an artifact");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        1
+    );
     assert!(!engine.state.objects[&post].tapped);
     assert_eq!(engine.state.objects[&creature].zone, Zone::Battlefield);
     assert!(engine.state.stack.is_empty());

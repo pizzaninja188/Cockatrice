@@ -166,8 +166,17 @@ fn issue_misc47_suspicious_detonation_uses_only_controller_artifact_sacrifices_t
         0,
         &cast_spell(slot, target_object(giant)),
     );
-    assert_eq!(no_sacrifice.state.players[0].mana_pool.colorless, 5);
-    assert_eq!(no_sacrifice.state.players[0].mana_pool.red, 8);
+    assert_eq!(
+        no_sacrifice.state.players[0]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        5
+    );
+    assert_eq!(
+        no_sacrifice.state.players[0].mana_pool.unrestricted().red,
+        8
+    );
     resolve_entire_stack_two_player(&mut no_sacrifice);
     assert_eq!(no_sacrifice.state.objects[&giant].zone, Zone::Graveyard);
 
@@ -191,8 +200,17 @@ fn issue_misc47_suspicious_detonation_uses_only_controller_artifact_sacrifices_t
         0,
         &cast_spell(slot, target_object(giant)),
     );
-    assert_eq!(own_artifact.state.players[0].mana_pool.colorless, 6);
-    assert_eq!(own_artifact.state.players[0].mana_pool.red, 8);
+    assert_eq!(
+        own_artifact.state.players[0]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        6
+    );
+    assert_eq!(
+        own_artifact.state.players[0].mana_pool.unrestricted().red,
+        8
+    );
     resolve_entire_stack_two_player(&mut own_artifact);
     assert_eq!(own_artifact.state.objects[&giant].zone, Zone::Graveyard);
 
@@ -213,7 +231,13 @@ fn issue_misc47_suspicious_detonation_uses_only_controller_artifact_sacrifices_t
         0,
         &cast_spell(slot, target_object(giant)),
     );
-    assert_eq!(opponent_artifact.state.players[0].mana_pool.colorless, 5);
+    assert_eq!(
+        opponent_artifact.state.players[0]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        5
+    );
     resolve_entire_stack_two_player(&mut opponent_artifact);
     assert_eq!(
         opponent_artifact.state.objects[&giant].zone,

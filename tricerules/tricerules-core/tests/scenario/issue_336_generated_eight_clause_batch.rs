@@ -205,8 +205,11 @@ fn issue_336_arcane_epiphany_reduction_needs_a_controlled_wizard() {
     wizard
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("the reduced {2}{U}{U} is payable with four mana");
-    assert_eq!(wizard.state.players[0].mana_pool.colorless, 0);
-    assert_eq!(wizard.state.players[0].mana_pool.blue, 0);
+    assert_eq!(
+        wizard.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
+    assert_eq!(wizard.state.players[0].mana_pool.unrestricted().blue, 0);
     resolve_entire_stack_two_player(&mut wizard);
     assert_eq!(
         wizard.state.players[0].hand.len(),
@@ -228,14 +231,14 @@ fn issue_336_spectral_sailor_activation_draws_one_for_three_and_a_blue() {
             ..Default::default()
         },
     );
-    let pool_before = short.state.players[0].mana_pool;
+    let pool_before = short.state.players[0].mana_pool.unrestricted();
     assert!(
         short
             .apply_scenario_command(0, &activate_ability_for(&short, short_sailor, 0, vec![]),)
             .is_err(),
         "{{3}}{{U}} is not payable with three mana"
     );
-    assert_eq!(short.state.players[0].mana_pool, pool_before);
+    assert_eq!(short.state.players[0].mana_pool.unrestricted(), pool_before);
     assert!(short.state.stack.is_empty());
 
     let mut exact = deck_engine(336_006, &[], &[]);
@@ -254,8 +257,8 @@ fn issue_336_spectral_sailor_activation_draws_one_for_three_and_a_blue() {
     exact
         .apply_scenario_command(0, &activate_ability_for(&exact, sailor, 0, vec![]))
         .expect("activate {3}{U}: Draw a card.");
-    assert_eq!(exact.state.players[0].mana_pool.blue, 0);
-    assert_eq!(exact.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(exact.state.players[0].mana_pool.unrestricted().blue, 0);
+    assert_eq!(exact.state.players[0].mana_pool.unrestricted().colorless, 0);
     assert_eq!(exact.state.stack.len(), 1);
     resolve_entire_stack_two_player(&mut exact);
     assert_eq!(exact.state.players[0].hand.len(), hand_before + 1);
@@ -295,7 +298,10 @@ fn issue_336_magic_pot_exiles_a_target_graveyard_card_for_two_and_tap() {
         )
         .expect("exile an opponent's graveyard card");
     assert!(engine.state.objects[&pot].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(engine.state.stack.len(), 1);
     resolve_entire_stack_two_player(&mut engine);
     assert_eq!(

@@ -88,7 +88,7 @@ fn cast_bounce(e: &mut GameEngine, case: &Case, target: u32) {
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
-    let pool = &e.state.players[0].mana_pool;
+    let pool = &e.state.players[0].mana_pool.unrestricted();
     assert_eq!(
         (
             pool.white,
@@ -151,14 +151,19 @@ fn bounce_spells_batch_cards_apply_the_printed_land_restriction() {
         give_mana(&mut e, 0, gift(&case.mana));
         let slot = hand_index_for_card(&e, 0, case.id);
         if case.nonland {
-            let before = e.state.players[0].mana_pool.blue;
+            let before = e.state.players[0].mana_pool.unrestricted().blue;
             assert!(
                 e.apply_scenario_command(0, &cast_spell(slot, target_object(land)))
                     .is_err(),
                 "{}: a land is not a legal nonland-permanent target",
                 case.id
             );
-            assert_eq!(e.state.players[0].mana_pool.blue, before, "{}", case.id);
+            assert_eq!(
+                e.state.players[0].mana_pool.unrestricted().blue,
+                before,
+                "{}",
+                case.id
+            );
             assert_eq!(
                 e.state.objects[&land].zone,
                 Zone::Battlefield,

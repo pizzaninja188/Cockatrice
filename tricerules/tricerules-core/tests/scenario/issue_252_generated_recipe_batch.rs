@@ -213,7 +213,7 @@ fn generated_druid_publishes_and_produces_each_colored_mana_option() {
         engine
             .apply_scenario_command(0, &command)
             .expect("activate chosen mana option");
-        let pool = &engine.state.players[0].mana_pool;
+        let pool = &engine.state.players[0].mana_pool.unrestricted();
         assert_eq!(
             [pool.white, pool.blue, pool.black, pool.red, pool.green],
             expected

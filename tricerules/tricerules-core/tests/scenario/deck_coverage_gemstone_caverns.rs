@@ -49,7 +49,10 @@ fn gemstone_actual_ordinary_land_play_has_no_luck_and_only_colorless() {
     reject(&mut engine, 0, &invalid);
     let command = mana(&engine, id, 0);
     engine.apply_scenario_command(0, &command).unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        1
+    );
     assert!(engine.state.stack.is_empty());
 }
 
@@ -69,7 +72,7 @@ fn gemstone_actual_luck_threshold_produces_each_color_once_without_colorless_or_
             reject(&mut engine, 0, &invalid);
             let command = mana(&engine, source, option);
             engine.apply_scenario_command(0, &command).unwrap();
-            let pool = &engine.state.players[0].mana_pool;
+            let pool = &engine.state.players[0].mana_pool.unrestricted();
             let values = [
                 pool.white,
                 pool.blue,
@@ -108,8 +111,11 @@ fn gemstone_actual_removing_last_luck_restores_only_colorless() {
     reject(&mut engine, 0, &invalid);
     let command = mana(&engine, source, 0);
     engine.apply_scenario_command(0, &command).unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
-    assert_eq!(engine.state.players[0].mana_pool.red, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        1
+    );
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 0);
 }
 
 #[test]

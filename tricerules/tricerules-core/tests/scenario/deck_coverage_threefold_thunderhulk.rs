@@ -62,7 +62,10 @@ fn cast_until_etb(engine: &mut GameEngine) -> u32 {
     );
     let slot = hand_index_for_card(engine, 0, "threefold_thunderhulk");
     semantic::accepted(engine, 0, &cast_spell(slot, vec![]));
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(engine.state.objects[&source].zone, Zone::Stack);
     pass_both_players(engine);
     semantic::assert_object(
@@ -225,7 +228,10 @@ fn threefold_thunderhulk_sacrifices_another_artifact_before_counter_resolution()
         );
         let command = sacrifice(&engine, source, artifact);
         semantic::accepted(&mut engine, 0, &command);
-        assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            0
+        );
         assert!(engine
             .state
             .objects
@@ -279,7 +285,7 @@ fn threefold_thunderhulk_rejects_invalid_costs_wrong_actor_and_insufficient_mana
             .expect_err("invalid actor or sacrifice selection");
         assert_eq!(engine.diagnostic_snapshot().unwrap(), before);
     }
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let before = engine.diagnostic_snapshot().unwrap();
     let command = sacrifice(&engine, source, own_artifact);
     engine

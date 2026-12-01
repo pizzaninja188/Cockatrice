@@ -34,7 +34,7 @@ fn engine(seed: u64, cards: &[&str]) -> GameEngine {
 }
 
 fn mana_pool(engine: &GameEngine) -> ManaPool {
-    let pool = &engine.state.players[0].mana_pool;
+    let pool = &engine.state.players[0].mana_pool.unrestricted();
     (
         pool.white,
         pool.blue,

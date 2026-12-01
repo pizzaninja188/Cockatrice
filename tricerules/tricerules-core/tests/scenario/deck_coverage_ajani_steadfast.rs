@@ -43,8 +43,8 @@ fn cast_ajani(engine: &mut GameEngine) -> u32 {
         .expect("cast actual Ajani for {3}{W}");
     assert_eq!(
         (
-            engine.state.players[0].mana_pool.colorless,
-            engine.state.players[0].mana_pool.white
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            engine.state.players[0].mana_pool.unrestricted().white
         ),
         (0, 0)
     );

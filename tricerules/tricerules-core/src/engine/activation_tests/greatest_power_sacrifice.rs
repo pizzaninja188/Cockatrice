@@ -69,7 +69,7 @@ fn fixture() -> (GameEngine, ObjectId) {
 }
 
 fn begin(engine: &mut GameEngine, source: ObjectId) -> rv1::RuledEventBatch {
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let source_ref = engine.payment_object_ref(source);
     engine
         .apply_command(

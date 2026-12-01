@@ -79,7 +79,7 @@ fn generated_plundering_pirate_creates_a_functional_canonical_treasure() {
     engine
         .apply_scenario_command(0, &activate)
         .expect("canonical Treasure mana ability");
-    assert_eq!(engine.state.players[0].mana_pool.red, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 1);
     assert!(
         !engine.state.objects.contains_key(&treasure[0]),
         "sacrificed token ceases to exist after the mana ability resolves"

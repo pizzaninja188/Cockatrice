@@ -27,7 +27,7 @@ fn game(seed: u64, seats: usize) -> (GameEngine, u32) {
     }
     assert_eq!(e.state.turn_step, tricerules_core::TurnStep::Main1);
     let source = inject_card_into_hand(&mut e, 0, STAFF);
-    e.state.players[0].mana_pool.colorless = 3;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 3;
     let slot = hand_index_for_card(&e, 0, STAFF);
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("cast exact Staff");
@@ -133,7 +133,7 @@ fn paid_life_mana_is_immediate_and_has_exactly_five_color_options() {
         assert_eq!(e.state.players[0].life, 18);
         assert!(e.state.objects[&source].tapped);
         assert!(e.state.stack.is_empty());
-        let p = &e.state.players[0].mana_pool;
+        let p = &e.state.players[0].mana_pool.unrestricted();
         let actual = [p.white, p.blue, p.black, p.red, p.green];
         let mut expected = [0; 5];
         expected[index as usize] = 1;
@@ -185,20 +185,20 @@ fn draw_and_generic_untap_use_the_stack_and_untap_has_no_tap_cost() {
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.players[0].hand.len(), hand + 1);
     let untap = activate_ability_for(&e, source, 4, vec![]);
-    e.state.players[0].mana_pool.colorless = 4;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 4;
     reject(&mut e, 0, &untap);
-    e.state.players[0].mana_pool.colorless = 5;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 5;
     e.apply_scenario_command(0, &untap).unwrap();
-    assert_eq!(e.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 0);
     assert!(e.state.objects[&source].tapped);
     resolve_entire_stack_two_player(&mut e);
     assert!(!e.state.objects[&source].tapped);
-    e.state.players[0].mana_pool.red = 5;
+    e.state.players[0].mana_pool.ordinary_mut().red = 5;
     e.apply_scenario_command(0, &activate_ability_for(&e, source, 4, vec![]))
         .unwrap();
     assert!(!e.state.objects[&source].tapped);
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.players[0].mana_pool.red, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().red, 0);
 }
 
 #[test]

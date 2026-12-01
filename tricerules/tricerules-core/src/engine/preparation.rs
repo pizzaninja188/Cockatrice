@@ -487,7 +487,7 @@ mod tests {
             .find(|permission| permission.object_id == copy_id)
             .expect("prepared copy has its cast permission")
             .group_id;
-        engine.state.players[0].mana_pool.green = 3;
+        engine.state.players[0].mana_pool.ordinary_mut().green = 3;
 
         let cast = rv1::CastSpell {
             cast_method: rv1::CastMethod::Normal as i32,
@@ -880,7 +880,7 @@ mod tests {
             .position(|object_id| *object_id == base_id)
             .expect("manual base fixture object is in hand") as u32;
         if !pay_base_with_life {
-            engine.state.players[0].mana_pool.black = 1;
+            engine.state.players[0].mana_pool.ordinary_mut().black = 1;
         }
         engine
             .apply_scenario_command(
@@ -975,9 +975,9 @@ mod tests {
             assert_eq!(engine.exile_permission_controller(&permission), Some(0));
             let life_before_inset = engine.state.players[0].life;
             if !inset_life {
-                engine.state.players[0].mana_pool.green = 2;
+                engine.state.players[0].mana_pool.ordinary_mut().green = 2;
             }
-            let green_before_inset = engine.state.players[0].mana_pool.green;
+            let green_before_inset = engine.state.players[0].mana_pool.unrestricted().green;
             let cast = rv1::CastSpell {
                 cast_method: rv1::CastMethod::Normal as i32,
                 casting_permission_id: Some(permission_id),
@@ -1015,7 +1015,7 @@ mod tests {
                 "two paid Phyrexian symbols cost four life points"
             );
             assert_eq!(
-                green_before_inset - engine.state.players[0].mana_pool.green,
+                green_before_inset - engine.state.players[0].mana_pool.unrestricted().green,
                 if inset_life { 0 } else { 2 },
                 "the inset cast actually debits two green mana or two life-paid symbols"
             );

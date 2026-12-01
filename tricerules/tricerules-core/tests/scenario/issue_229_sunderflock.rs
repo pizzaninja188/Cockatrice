@@ -39,7 +39,7 @@ fn setup() -> GameEngine {
     .expect("Sunderflock is registered for scenario coverage");
     advance_to_main1_from_game_start(&mut engine);
     ensure_card_in_hand(&mut engine, 0, "sunderflock");
-    engine.state.players[0].mana_pool.blue = 9;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 9;
     engine
 }
 
@@ -201,7 +201,7 @@ fn issue_239_sunderflock_cost_stays_locked_while_activating_mana_abilities() {
     let mut engine = setup();
     let elemental = inject_creature_on_battlefield(&mut engine, 0, "air_elemental");
     grant_sacrifice_for_blue(&mut engine, elemental);
-    engine.state.players[0].mana_pool.blue = 4;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 4;
 
     let slot = hand_index_for_card(&engine, 0, "sunderflock");
     let cast = cast_spell(slot, vec![]);
@@ -240,7 +240,7 @@ fn issue_239_sunderflock_cost_stays_locked_while_activating_mana_abilities() {
         .apply_scenario_command(0, &activate_ability(elemental, 1, vec![]))
         .expect("the Elemental's mana ability resolves during payment");
     assert_eq!(engine.state.objects[&elemental].zone, Zone::Graveyard);
-    assert_eq!(engine.state.players[0].mana_pool.blue, 5);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 5);
 
     let proposed = CommitSpellCast {
         transaction_id,
@@ -276,7 +276,7 @@ fn issue_239_sunderflock_cost_stays_locked_while_activating_mana_abilities() {
             },
         )
         .expect("the four-mana total was locked before the Elemental was sacrificed");
-    assert_eq!(engine.state.players[0].mana_pool.blue, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 1);
 }
 
 #[test]
@@ -286,7 +286,7 @@ fn issue_239_cancel_restores_exact_source_but_keeps_mana_ability_changes() {
     let mut engine = setup();
     let elemental = inject_creature_on_battlefield(&mut engine, 0, "air_elemental");
     grant_sacrifice_for_blue(&mut engine, elemental);
-    engine.state.players[0].mana_pool.blue = 4;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 4;
     let hand_before = engine.state.players[0].hand.clone();
     let slot = hand_index_for_card(&engine, 0, "sunderflock");
     let source = hand_before[slot];
@@ -336,7 +336,7 @@ fn issue_239_cancel_restores_exact_source_but_keeps_mana_ability_changes() {
         generation_before
     );
     assert_eq!(engine.state.objects[&elemental].zone, Zone::Graveyard);
-    assert_eq!(engine.state.players[0].mana_pool.blue, 5);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 5);
     assert!(engine.state.pending_spell_cast.is_none());
 }
 
@@ -403,7 +403,7 @@ fn issue_239_incomplete_and_excess_payment_leave_transaction_open_and_unchanged(
     };
 
     let mut engine = setup();
-    engine.state.players[0].mana_pool.blue = 20;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 20;
     let slot = hand_index_for_card(&engine, 0, "sunderflock");
     let transaction_id = begin_cast_transaction(&mut engine, 0, cast_spell(slot, vec![]));
     let base = engine.preview_payment_scenario(
@@ -473,7 +473,7 @@ fn issue_239_serialized_begin_mana_cancel_retry_commit_replays_identically() {
         let mut engine = setup();
         let elemental = inject_creature_on_battlefield(&mut engine, 0, "air_elemental");
         grant_sacrifice_for_blue(&mut engine, elemental);
-        engine.state.players[0].mana_pool.blue = 20;
+        engine.state.players[0].mana_pool.ordinary_mut().blue = 20;
         (engine, elemental)
     }
 
@@ -550,8 +550,8 @@ fn issue_239_serialized_begin_mana_cancel_retry_commit_replays_identically() {
     assert_eq!(replay.state.command_index, original.state.command_index);
     assert_eq!(replay.state.players[0].hand, original.state.players[0].hand);
     assert_eq!(
-        replay.state.players[0].mana_pool.blue,
-        original.state.players[0].mana_pool.blue
+        replay.state.players[0].mana_pool.unrestricted().blue,
+        original.state.players[0].mana_pool.unrestricted().blue
     );
     assert_eq!(replay.state.stack.len(), 1);
     assert_eq!(replay.state.stack[0].id, original.state.stack[0].id);
@@ -664,21 +664,24 @@ fn issue_229_sunderflock_reduction_cannot_pay_colored_mana() {
     let mut engine = setup();
     inject_creature_on_battlefield(&mut engine, 0, "air_elemental");
     let slot = hand_index_for_card(&engine, 0, "sunderflock");
-    engine.state.players[0].mana_pool.blue = 1;
-    engine.state.players[0].mana_pool.colorless = 10;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 10;
     let hand = engine.state.players[0].hand.clone();
     assert!(engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
         .is_err());
     assert_eq!(engine.state.players[0].hand, hand);
     assert!(engine.state.stack.is_empty());
-    engine.state.players[0].mana_pool.blue = 2;
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("five mana reduction");
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
 }
 
 #[test]
@@ -689,7 +692,7 @@ fn issue_229_sunderflock_trigger_survives_source_removal() {
     resolve_top(&mut engine);
     let source_generation = engine.state.zone_change_generation[&source];
     inject_card_into_hand(&mut engine, 0, "unsummon");
-    engine.state.players[0].mana_pool.blue = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
     let slot = hand_index_for_card(&engine, 0, "unsummon");
     engine
         .apply_scenario_command(0, &cast_spell(slot, target_object(source)))
@@ -761,7 +764,7 @@ fn issue_229_reanimated_sunderflock_does_not_trigger() {
     let source = inject_graveyard_card(&mut engine, 0, "sunderflock");
     let bear = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     inject_card_into_hand(&mut engine, 0, "zombify");
-    engine.state.players[0].mana_pool.black = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().black = 1;
     let slot = hand_index_for_card(&engine, 0, "zombify");
     engine
         .apply_scenario_command(0, &cast_spell(slot, target_object(source)))
@@ -970,7 +973,7 @@ fn issue_229_created_token_copy_does_not_copy_cast_history() {
     resolve_entire_stack_two_player(&mut engine);
     let bear = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     inject_card_into_hand(&mut engine, 0, "cackling_counterpart");
-    engine.state.players[0].mana_pool.blue = 3;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 3;
     let slot = hand_index_for_card(&engine, 0, "cackling_counterpart");
     engine
         .apply_scenario_command(0, &cast_spell(slot, target_object(source)))
@@ -1049,7 +1052,7 @@ fn issue_229_exile_cast_uses_permission_caster_and_rejects_stale_generations() {
         });
     engine.state.active_player_idx = 1;
     engine.state.priority_idx = 1;
-    engine.state.players[1].mana_pool.blue = 1;
+    engine.state.players[1].mana_pool.ordinary_mut().blue = 1;
     let bear = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let mut cast = CastSpell {
         source: Some(CastSource {

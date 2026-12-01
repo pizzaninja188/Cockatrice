@@ -242,8 +242,11 @@ fn issue_453_vote_out_convoke_taps_a_creature_without_mana_for_the_generic() {
         engine.state.objects[&bear].tapped,
         "CR 702.51a: tapping is the cost"
     );
-    assert_eq!(engine.state.players[0].mana_pool.black, 0);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().black, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     resolve_entire_stack_two_player(&mut engine);
     assert_eq!(engine.state.objects[&target].zone, Zone::Graveyard);
     assert_eq!(engine.state.objects[&source].zone, Zone::Graveyard);
@@ -366,8 +369,11 @@ fn issue_453_magnificent_end_reduces_only_for_a_tapped_creature_target() {
     );
     assert_eq!(engine.state.objects[&tapped].zone, Zone::Graveyard);
     assert_eq!(engine.state.objects[&untapped].zone, Zone::Battlefield);
-    assert_eq!(engine.state.players[0].mana_pool.white, 0);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().white, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
 }
 
 #[test]
@@ -471,8 +477,8 @@ fn issue_453_bloodfell_caves_gains_life_then_taps_for_black_or_red() {
     engine
         .apply_scenario_command(0, &activate_ability_for(&engine, land, 0, vec![]))
         .expect("activate {B} or {R}");
-    assert_eq!(engine.state.players[0].mana_pool.black, 1);
-    assert_eq!(engine.state.players[0].mana_pool.red, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().black, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 0);
     assert!(engine.state.objects[&land].tapped);
     assert_eq!(engine.state.objects[&source].zone, Zone::Battlefield);
 }
@@ -875,7 +881,13 @@ fn issue_453_capital_city_cycles_to_draw() {
     land_engine
         .apply_scenario_command(0, &activate_ability_for(&land_engine, land, 0, vec![]))
         .expect("tap for {C}");
-    assert_eq!(land_engine.state.players[0].mana_pool.colorless, 1);
+    assert_eq!(
+        land_engine.state.players[0]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        1
+    );
     assert_eq!(land_engine.state.objects[&source].zone, Zone::Battlefield);
 }
 

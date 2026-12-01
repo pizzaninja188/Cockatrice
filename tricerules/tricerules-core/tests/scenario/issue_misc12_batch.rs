@@ -155,14 +155,14 @@ fn issue_misc12_veloheart_bike_gains_life_makes_mana_and_crews() {
     assert_eq!(e.state.players[0].life, life_before + 2, "ETB gain 2 life");
 
     let bike = battlefield_object(&e, 0, "veloheart_bike");
-    let before = e.state.players[0].mana_pool;
+    let before = e.state.players[0].mana_pool.unrestricted();
     let mana = activate_on(&e, bike, 0, vec![], vec![]);
     semantic::accepted(&mut e, 0, &mana);
     assert!(
         e.state.objects[&bike].tapped,
         "the mana ability taps the Bike"
     );
-    let after = e.state.players[0].mana_pool;
+    let after = e.state.players[0].mana_pool.unrestricted();
     let before_total = before.white + before.blue + before.black + before.red + before.green;
     let after_total = after.white + after.blue + after.black + after.red + after.green;
     assert_eq!(

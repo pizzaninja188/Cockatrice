@@ -45,7 +45,7 @@ fn depletion(engine: &GameEngine, land: u32) -> u32 {
 }
 
 fn pool_amount(engine: &GameEngine, symbol: char) -> u32 {
-    let pool = &engine.state.players[0].mana_pool;
+    let pool = &engine.state.players[0].mana_pool.unrestricted();
     match symbol {
         'W' => pool.white,
         'U' => pool.blue,
@@ -129,7 +129,7 @@ fn counter_order_choice_during_spell_payment_keeps_the_payment_open() {
     let transaction_id = begin_spell_payment(&mut engine, "elvish_mystic");
 
     tap_first_option(&mut engine, veldt);
-    assert_eq!(engine.state.players[0].mana_pool.green, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 1);
     assert!(engine.state.pending_spell_cast.is_some());
     let choice = replacement_order_choice(&engine);
 
@@ -152,7 +152,7 @@ fn counter_order_choice_during_spell_payment_keeps_the_payment_open() {
         .expect("order the replacements without closing spell payment");
     assert!(engine.state.pending_resolution.is_none());
     assert_eq!(depletion(&engine, veldt), 4);
-    assert_eq!(engine.state.players[0].mana_pool.green, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 1);
     assert_eq!(
         engine
             .state
@@ -167,7 +167,7 @@ fn counter_order_choice_during_spell_payment_keeps_the_payment_open() {
     assert!(engine.state.pending_spell_cast.is_none());
     assert_eq!(engine.state.stack.len(), 1);
     assert_eq!(engine.state.stack[0].card_id, "elvish_mystic");
-    assert_eq!(engine.state.players[0].mana_pool.green, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 0);
 }
 
 #[test]
@@ -192,13 +192,13 @@ fn counter_order_choice_during_attack_payment_resumes_the_declaration() {
     assert!(engine.state.pending_attack_declaration.is_some());
 
     tap_first_option(&mut engine, veldt);
-    assert_eq!(engine.state.players[0].mana_pool.green, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 1);
     let choice = replacement_order_choice(&engine);
     engine
         .apply_scenario_command(0, &submit_resolution_choice(vec![choice]))
         .expect("order the replacements during attack payment");
     assert_eq!(depletion(&engine, veldt), 4);
-    assert_eq!(engine.state.players[0].mana_pool.green, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 1);
 
     let pending = engine
         .state
@@ -206,7 +206,7 @@ fn counter_order_choice_during_attack_payment_resumes_the_declaration() {
         .as_ref()
         .expect("attack payment is still open")
         .clone();
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     engine
         .apply_scenario_command(
             0,

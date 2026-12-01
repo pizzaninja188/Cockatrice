@@ -210,9 +210,9 @@ fn graveyard_return_empty_cohort_finishes_and_extra_targets_reject_atomically() 
             .counters
             .insert(tricerules_cards::CounterKind::Loyalty, 3);
         let excluded = inject_graveyard_card(&mut engine, 0, "grizzly_bears");
-        engine.state.players[0].mana_pool.colorless = 6;
-        engine.state.players[0].mana_pool.white = 3;
-        engine.state.players[0].mana_pool.black = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 6;
+        engine.state.players[0].mana_pool.ordinary_mut().white = 3;
+        engine.state.players[0].mana_pool.ordinary_mut().black = 1;
         let slot = hand_index_for_card(&engine, 0, card);
         let before = engine.diagnostic_snapshot().unwrap();
         assert!(engine
@@ -358,9 +358,9 @@ fn primevals_glorious_rebirth_requires_a_controlled_legendary_creature_or_planes
         if let Some((seat, card)) = qualifier {
             inject_permanent_on_battlefield(&mut engine, seat, card);
         }
-        engine.state.players[0].mana_pool.colorless = 5;
-        engine.state.players[0].mana_pool.white = 1;
-        engine.state.players[0].mana_pool.black = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 5;
+        engine.state.players[0].mana_pool.ordinary_mut().white = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().black = 1;
         let slot = hand_index_for_card(&engine, 0, "primevals_glorious_rebirth");
         let before = format!("{:?}", engine.state);
         assert!(engine
@@ -674,8 +674,8 @@ fn triumphant_reckoning_logged_aura_choice_and_concession_replay_identically() {
         let aura = inject_graveyard_card(&mut engine, 0, "pacifism");
         let artifact = inject_graveyard_card(&mut engine, 0, "mind_stone");
         let host = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
-        engine.state.players[0].mana_pool.colorless = 6;
-        engine.state.players[0].mana_pool.white = 3;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 6;
+        engine.state.players[0].mana_pool.ordinary_mut().white = 3;
         (engine, aura, artifact, host)
     }
     let (mut original, aura, artifact, host) = fixture();
@@ -717,17 +717,20 @@ fn triumphant_reckoning_logged_aura_choice_and_concession_replay_identically() {
 }
 
 fn paid_cast(engine: &mut GameEngine, card: &str) -> u32 {
-    engine.state.players[0].mana_pool.colorless = if card == "primevals_glorious_rebirth" {
-        5
-    } else {
-        6
-    };
-    engine.state.players[0].mana_pool.white = if card == "primevals_glorious_rebirth" {
+    engine.state.players[0].mana_pool.ordinary_mut().colorless =
+        if card == "primevals_glorious_rebirth" {
+            5
+        } else {
+            6
+        };
+    engine.state.players[0].mana_pool.ordinary_mut().white = if card == "primevals_glorious_rebirth"
+    {
         1
     } else {
         3
     };
-    engine.state.players[0].mana_pool.black = if card == "primevals_glorious_rebirth" {
+    engine.state.players[0].mana_pool.ordinary_mut().black = if card == "primevals_glorious_rebirth"
+    {
         1
     } else {
         0
@@ -737,9 +740,12 @@ fn paid_cast(engine: &mut GameEngine, card: &str) -> u32 {
     engine
         .apply_scenario_command(4, &cast_spell(slot, vec![]))
         .expect("paid actual spell");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
-    assert_eq!(engine.state.players[0].mana_pool.white, 0);
-    assert_eq!(engine.state.players[0].mana_pool.black, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().white, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().black, 0);
     spell
 }
 
@@ -755,7 +761,7 @@ fn graveyard_return_twincast_uses_copy_controller_and_original_selects_fresh_coh
         let original = paid_cast(&mut engine, card);
         engine.apply_scenario_command(4, &pass()).unwrap();
         inject_card_into_hand(&mut engine, 1, "twincast");
-        engine.state.players[1].mana_pool.blue = 2;
+        engine.state.players[1].mana_pool.ordinary_mut().blue = 2;
         let slot = hand_index_for_card(&engine, 1, "twincast");
         engine
             .apply_scenario_command(9, &cast_spell(slot, target_object(original)))

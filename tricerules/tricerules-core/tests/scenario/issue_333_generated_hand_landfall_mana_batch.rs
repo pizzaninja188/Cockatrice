@@ -328,9 +328,9 @@ fn issue_333_two_and_three_mana_abilities_produce_one_chosen_color() {
     engine
         .apply_scenario_command(0, &blue_two)
         .expect("tap for {U}{U}");
-    assert_eq!(engine.state.players[0].mana_pool.blue, 2);
-    assert_eq!(engine.state.players[0].mana_pool.white, 0);
-    assert_eq!(engine.state.players[0].mana_pool.green, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 2);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().white, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 0);
     assert!(engine.state.objects[&bovine].tapped);
     let blue_again = activate_mana_option(&engine, bovine, 0, 1);
     assert!(
@@ -344,8 +344,8 @@ fn issue_333_two_and_three_mana_abilities_produce_one_chosen_color() {
     engine
         .apply_scenario_command(0, &red_three)
         .expect("tap for {R}{R}{R}");
-    assert_eq!(engine.state.players[0].mana_pool.red, 3);
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 3);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
     assert!(engine.state.objects[&lotus].tapped);
 
     let bad_option = activate_mana_option(&engine, lotus, 0, 5);

@@ -4017,9 +4017,17 @@ mod tests {
             }
             e.resolve_top_of_stack(&mut events).unwrap();
             let expected = u32::from(departure != "opponent");
-            assert_eq!(e.state.players[0].mana_pool.black, expected, "{departure}");
-            assert_eq!(e.state.players[0].mana_pool.red, expected, "{departure}");
-            assert_eq!(e.state.players[1].mana_pool.red, 0);
+            assert_eq!(
+                e.state.players[0].mana_pool.unrestricted().black,
+                expected,
+                "{departure}"
+            );
+            assert_eq!(
+                e.state.players[0].mana_pool.unrestricted().red,
+                expected,
+                "{departure}"
+            );
+            assert_eq!(e.state.players[1].mana_pool.unrestricted().red, 0);
             assert_eq!(e.state.turn_history.current.player(1).life_lost, 1);
         }
     }

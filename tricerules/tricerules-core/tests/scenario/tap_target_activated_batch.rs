@@ -80,7 +80,7 @@ fn engine(seed: u64, card: &str) -> GameEngine {
 }
 
 fn white_pool(e: &GameEngine) -> u32 {
-    e.state.players[0].mana_pool.white
+    e.state.players[0].mana_pool.unrestricted().white
 }
 
 fn give_white(e: &mut GameEngine) {

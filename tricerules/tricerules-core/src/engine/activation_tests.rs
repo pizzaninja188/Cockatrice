@@ -308,7 +308,7 @@ fn choice_engine_players(players: &[PlayerId]) -> (GameEngine, rv1::ActivateAbil
             .unwrap();
         placed.push(engine.state.next_object_id - 1);
     }
-    engine.state.players[0].mana_pool.colorless = 3;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
     engine.reconcile_activated_ability_slots();
     let command = rv1::ActivateAbility {
         source_object_id: placed[0],
@@ -563,7 +563,7 @@ fn activated_modal_fixture(seed: u64) -> (GameEngine, ObjectId, ObjectId) {
     engine.state.priority_idx = 0;
     let source = place_ready(&mut engine, 10, "Synthetic Modal Draw");
     let target = place_ready(&mut engine, 10, "Grizzly Bears");
-    engine.state.players[0].mana_pool.colorless = 4;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 4;
     (engine, source, target)
 }
 
@@ -618,7 +618,7 @@ fn aggregate_counter_cost_fixture(seed: u64) -> (GameEngine, ObjectId, ObjectId,
     .expect("aggregate counter-cost engine");
     engine.state.turn_step = TurnStep::Main1;
     engine.state.priority_idx = 0;
-    engine.state.players[0].mana_pool.colorless = 10;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 10;
     let source = place_ready(&mut engine, 10, "B2 Aggregate Counter Cost Fixture");
     let artifact = place_ready(&mut engine, 10, "Ornithopter");
     let creature = place_ready(&mut engine, 10, "Grizzly Bears");
@@ -1062,7 +1062,7 @@ fn self_counter_replacement_fixture_with_tail(
     engine.state.players[2]
         .counters
         .insert(CounterKind::Quest, 5);
-    engine.state.players[0].mana_pool.colorless = 4;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 4;
     (engine, source, own_vorinclex, opponent_vorinclex)
 }
 
@@ -1192,7 +1192,7 @@ fn modal_permanent_target(object_id: ObjectId, generation: Option<u64>) -> rv1::
 fn protected_modal_activation_fixture(seed: u64) -> (GameEngine, ObjectId, ObjectId, RuledCommand) {
     let (mut engine, source, _) = activated_modal_fixture(seed);
     let target = place_ready(&mut engine, 20, "Synthetic Protected Modal Target");
-    engine.state.players[0].mana_pool.colorless = 6;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 6;
     let generation = engine.payment_object_ref(target).zone_change_generation;
     let mut command = raw_modal_activation(
         &engine,
@@ -1265,7 +1265,7 @@ fn activated_modal_ability_captures_selected_mode_and_resolves_its_body() {
     engine.state.turn_step = TurnStep::Main1;
     engine.state.priority_idx = 0;
     let source = place_ready(&mut engine, 10, "Synthetic Modal Draw");
-    engine.state.players[0].mana_pool.colorless = 4;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 4;
     let hand_before = engine.state.players[0].hand.len();
     let library_before = engine.state.players[0].library.len();
     let source_ref = engine.payment_object_ref(source);
@@ -1326,7 +1326,10 @@ fn activated_modal_ability_captures_selected_mode_and_resolves_its_body() {
     }));
 
     assert!(engine.state.objects[&source].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(engine.state.stack.len(), 1);
     assert_eq!(
         engine.state.stack[0]
@@ -1398,7 +1401,7 @@ fn activated_modal_double_your_counters_doubles_only_the_ability_controller_with
     engine.state.players[0]
         .counters
         .insert(tricerules_card_model::primitives::CounterKind::Charge, 0);
-    engine.state.players[0].mana_pool.colorless = 4;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 4;
 
     let activation = raw_modal_activation(
         &engine,
@@ -1596,7 +1599,7 @@ fn activated_modal_double_your_counters_doubles_only_the_ability_controller_with
     engine.state.players[0]
         .counters
         .insert(tricerules_card_model::primitives::CounterKind::Charge, 0);
-    engine.state.players[0].mana_pool.colorless = 4;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 4;
     engine.state.priority_idx = 0;
     engine.state.passes_since_stack_change = 0;
     engine
@@ -2282,7 +2285,7 @@ fn aggregate_counter_public_competition_preserves_a_fixed_kind_for_a_second_grou
         ron::ser::to_string(&definition).expect("the typed two-group definition serializes");
     let (mut engine, source, artifact, creature) =
         aggregate_counter_payment_fixture_with_definition(602_516, &definition, false);
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let effective = engine
         .effective_activated_abilities(source)
         .into_iter()
@@ -2656,7 +2659,7 @@ fn aggregate_counter_accepted_fixed_and_phyrexian_life_preview_commit_retries_at
     let (mut engine, source, artifact, creature) =
         aggregate_counter_payment_fixture_with_definition(602_516, &definition, false);
     engine.state.players[0].life = 8;
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
 
     // This is a prepared-state boundary check: Begin is accepted at 8 life and
     // locks PayLife 3 plus two Phyrexian life choices without paying them.
@@ -2672,7 +2675,10 @@ fn aggregate_counter_accepted_fixed_and_phyrexian_life_preview_commit_retries_at
         aggregate_phyrexian_life_choices([true, true])
     );
     assert_eq!(engine.state.players[0].life, 8);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        1
+    );
     assert_eq!(
         engine.state.objects[&artifact].counter_count(CounterKind::Charge),
         2
@@ -2783,7 +2789,10 @@ fn aggregate_counter_accepted_fixed_and_phyrexian_life_preview_commit_retries_at
 
     assert_eq!(engine.state.players[0].life, 0);
     assert!(engine.state.players[0].has_lost);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(
         engine.state.objects[&artifact].counter_count(CounterKind::Charge),
         0
@@ -2903,8 +2912,8 @@ fn aggregate_counter_begin_locks_each_phyrexian_choice_and_rejects_malformed_lis
         ("four life", [true, true], 0, 16),
     ] {
         let mut engine = base.clone();
-        engine.state.players[0].mana_pool.colorless = 1;
-        engine.state.players[0].mana_pool.blue = blue;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().blue = blue;
         let source_ref = engine.payment_object_ref(source);
         let begin = aggregate_counter_begin_command(
             &engine,
@@ -2927,8 +2936,11 @@ fn aggregate_counter_begin_locks_each_phyrexian_choice_and_rejects_malformed_lis
             engine.state.players[0].life, 20,
             "Begin locks {label} without spending"
         );
-        assert_eq!(engine.state.players[0].mana_pool.blue, blue);
-        assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+        assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, blue);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            1
+        );
         engine
             .apply_command(
                 10,
@@ -2954,8 +2966,16 @@ fn aggregate_counter_begin_locks_each_phyrexian_choice_and_rejects_malformed_lis
             )
             .expect("the selected blue and life alternatives complete the fixed cost");
         assert_eq!(engine.state.players[0].life, expected_life, "{label}");
-        assert_eq!(engine.state.players[0].mana_pool.blue, 0, "{label}");
-        assert_eq!(engine.state.players[0].mana_pool.colorless, 0, "{label}");
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().blue,
+            0,
+            "{label}"
+        );
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            0,
+            "{label}"
+        );
         assert_eq!(
             engine.state.objects[&artifact].counter_count(CounterKind::Charge),
             0
@@ -2971,7 +2991,7 @@ fn aggregate_counter_begin_locks_each_phyrexian_choice_and_rejects_malformed_lis
 #[test]
 fn aggregate_counter_commit_rejects_changed_flex_stale_context_and_retries_once() {
     let (mut engine, source, artifact, creature) = aggregate_counter_payment_fixture(602_512);
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let (pending, source_ref) = begin_aggregate_counter_payment_window(
         &mut engine,
         source,
@@ -3113,7 +3133,10 @@ fn aggregate_counter_commit_rejects_changed_flex_stale_context_and_retries_once(
         .expect("the unchanged accepted choices remain available for retry");
     assert!(engine.state.pending_ability_activation.is_none());
     assert_eq!(engine.state.players[0].life, 16);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(
         engine.state.objects[&artifact].counter_count(CounterKind::Charge),
         0
@@ -3165,7 +3188,7 @@ fn aggregate_counter_incomplete_preview_rejects_invalid_live_contributors_first(
     {
         let (mut engine, source, artifact, creature) =
             aggregate_counter_payment_fixture(602_517 + offset as u64);
-        engine.state.players[0].mana_pool.colorless = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
         let (pending, source_ref) = begin_aggregate_counter_payment_window(
             &mut engine,
             source,
@@ -3356,7 +3379,8 @@ fn aggregate_counter_incomplete_preview_rejects_invalid_live_contributors_first(
         assert!(engine.pending_ability_activation_internal.is_some());
         assert_eq!(engine.state.players[0].life, 20, "{label}: no life debit");
         assert_eq!(
-            engine.state.players[0].mana_pool.colorless, 1,
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            1,
             "{label}: no mana debit"
         );
         assert_eq!(
@@ -3447,7 +3471,8 @@ fn aggregate_counter_incomplete_preview_rejects_invalid_live_contributors_first(
         );
         assert_eq!(engine.state.players[0].life, 16, "{label}: life debit once");
         assert_eq!(
-            engine.state.players[0].mana_pool.colorless, 0,
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            0,
             "{label}: mana debit once"
         );
         assert_eq!(
@@ -3472,7 +3497,7 @@ fn aggregate_counter_activation_does_not_require_an_untapped_or_sickness_free_so
     {
         let (mut engine, source, artifact, creature) =
             aggregate_counter_payment_fixture(602_590 + offset as u64);
-        engine.state.players[0].mana_pool.colorless = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
         let source_state = engine.state.objects.get_mut(&source).unwrap();
         source_state.tapped = tapped;
         source_state.summoning_sick = summoning_sick;
@@ -3528,7 +3553,10 @@ fn aggregate_counter_activation_does_not_require_an_untapped_or_sickness_free_so
         assert_eq!(engine.state.objects[&source].tapped, tapped);
         assert_eq!(engine.state.objects[&source].summoning_sick, summoning_sick);
         assert_eq!(engine.state.players[0].life, 16);
-        assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            0
+        );
         assert_eq!(
             engine.state.objects[&artifact].counter_count(CounterKind::Charge),
             0
@@ -3544,7 +3572,7 @@ fn aggregate_counter_activation_does_not_require_an_untapped_or_sickness_free_so
 #[test]
 fn aggregate_counter_begin_rejects_prohibited_activated_ability_without_removing_it() {
     let (mut engine, source, artifact, creature) = aggregate_counter_payment_fixture(602_593);
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     engine
         .state
         .continuous_effects
@@ -3594,7 +3622,7 @@ fn aggregate_counter_begin_enforces_sorcery_timing_during_upkeep() {
     let definition = aggregate_counter_shape_definition("sorcery_speed");
     let (mut engine, source, artifact, creature) =
         aggregate_counter_payment_fixture_with_definition(602_594, &definition, false);
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     engine.state.turn_step = TurnStep::Upkeep;
     let effective = engine
         .effective_activated_abilities(source)
@@ -3638,7 +3666,7 @@ fn aggregate_counter_begin_enforces_per_turn_limit_after_a_real_payment() {
     let definition = aggregate_counter_shape_definition("per_turn_limit");
     let (mut engine, source, artifact, creature) =
         aggregate_counter_payment_fixture_with_definition(602_595, &definition, false);
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     engine
         .state
         .objects
@@ -3694,7 +3722,10 @@ fn aggregate_counter_begin_enforces_per_turn_limit_after_a_real_payment() {
         )
         .expect("the first activation pays its complete mana and counter costs");
     assert_eq!(engine.state.players[0].life, 16);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        1
+    );
     assert_eq!(
         engine.state.objects[&artifact].counter_count(CounterKind::Charge),
         2
@@ -3741,7 +3772,7 @@ fn aggregate_counter_begin_enforces_per_turn_limit_after_a_real_payment() {
 #[test]
 fn aggregate_counter_begin_rejects_only_a_stale_source_generation_atomically() {
     let (mut engine, source, artifact, creature) = aggregate_counter_payment_fixture(602_596);
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let mut begin = aggregate_counter_begin_command(
         &engine,
         source,
@@ -3936,7 +3967,10 @@ fn aggregate_counter_accepted_begin_source_sacrifice_preview_commit_is_atomic() 
         engine.characteristics(source),
         engine.state.continuous_effects
     );
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
 
     let aggregate = engine
         .effective_activated_abilities(source)
@@ -4021,7 +4055,10 @@ fn aggregate_counter_accepted_begin_source_sacrifice_preview_commit_is_atomic() 
         .is_none());
     assert_eq!(cancelled_before_mana.state.players[0].life, 20);
     assert_eq!(
-        cancelled_before_mana.state.players[0].mana_pool.colorless,
+        cancelled_before_mana.state.players[0]
+            .mana_pool
+            .unrestricted()
+            .colorless,
         0
     );
     assert_eq!(
@@ -4150,7 +4187,10 @@ fn aggregate_counter_accepted_begin_source_sacrifice_preview_commit_is_atomic() 
         source_receipt.zone_change_generation,
         "the original source's departure advances its generation"
     );
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        2
+    );
     let pending = engine
         .state
         .pending_ability_activation
@@ -4189,7 +4229,13 @@ fn aggregate_counter_accepted_begin_source_sacrifice_preview_commit_is_atomic() 
     assert!(cancelled_after_kci.state.players[0]
         .graveyard
         .contains(&source));
-    assert_eq!(cancelled_after_kci.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(
+        cancelled_after_kci.state.players[0]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        2
+    );
     assert_eq!(
         format!("{:?}", cancelled_after_kci.state.undoable_mana_abilities),
         format!("{:?}", mana_actions_before_cancel),
@@ -4210,7 +4256,8 @@ fn aggregate_counter_accepted_begin_source_sacrifice_preview_commit_is_atomic() 
     let mut artifact_permission = engine.clone();
     let restricted_batch = activate_fixture_mana(&mut artifact_permission, captured_artifact_land);
     let artifact_restriction_group = artifact_permission.state.players[0]
-        .restricted_mana
+        .mana_pool
+        .restricted_contributions()
         .last()
         .expect("the actual restricted land created a current mana group")
         .restriction_group_id;
@@ -4235,7 +4282,13 @@ fn aggregate_counter_accepted_begin_source_sacrifice_preview_commit_is_atomic() 
         artifact_offer.locked_total_cost,
         pending_before_restricted_mana.locked_total_cost
     );
-    assert_eq!(artifact_permission.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(
+        artifact_permission.state.players[0]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        2
+    );
     let artifact_commit = rv1::CommitAbilityActivation {
         transaction_id,
         expected_revision: pending_revision,
@@ -4287,9 +4340,16 @@ fn aggregate_counter_accepted_begin_source_sacrifice_preview_commit_is_atomic() 
         .pending_ability_activation
         .is_none());
     assert!(artifact_permission.state.players[0]
-        .restricted_mana
+        .mana_pool
+        .restricted_contributions()
         .is_empty());
-    assert_eq!(artifact_permission.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(
+        artifact_permission.state.players[0]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        2
+    );
     assert_eq!(artifact_permission.state.players[0].life, 16);
     assert_eq!(
         artifact_permission.state.objects[&artifact].counter_count(CounterKind::Charge),
@@ -4304,7 +4364,8 @@ fn aggregate_counter_accepted_begin_source_sacrifice_preview_commit_is_atomic() 
     let mut spell_only = engine.clone();
     let spell_batch = activate_fixture_mana(&mut spell_only, captured_spell_land);
     let spell_restriction_group = spell_only.state.players[0]
-        .restricted_mana
+        .mana_pool
+        .restricted_contributions()
         .last()
         .expect("the spell-only land created a current mana group")
         .restriction_group_id;
@@ -4315,7 +4376,13 @@ fn aggregate_counter_accepted_begin_source_sacrifice_preview_commit_is_atomic() 
     assert!(!spell_offer
         .eligible_restricted_mana_group_ids
         .contains(&spell_restriction_group));
-    assert_eq!(spell_only.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(
+        spell_only.state.players[0]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        2
+    );
     let spell_only_commit = rv1::CommitAbilityActivation {
         transaction_id,
         expected_revision: pending_revision,
@@ -4348,7 +4415,13 @@ fn aggregate_counter_accepted_begin_source_sacrifice_preview_commit_is_atomic() 
         "spell-only mana cannot pay an activated ability even when ordinary mana is available"
     );
     assert_eq!(format!("{:?}", spell_only.state), before_spell_rejection);
-    assert_eq!(spell_only.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(
+        spell_only.state.players[0]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        2
+    );
     assert_eq!(spell_only.state.players[0].life, 20);
     assert_eq!(
         spell_only.state.objects[&artifact].counter_count(CounterKind::Charge),
@@ -4441,7 +4514,10 @@ fn aggregate_counter_accepted_begin_source_sacrifice_preview_commit_is_atomic() 
         .expect("explicit Commit uses the original source receipt and locked group and Phyrexian choices");
     assert!(engine.state.pending_ability_activation.is_none());
     assert_eq!(engine.state.players[0].life, 16);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        1
+    );
     assert_eq!(
         engine.state.objects[&artifact].counter_count(CounterKind::Charge),
         0
@@ -4500,7 +4576,7 @@ fn aggregate_counter_accepted_route_survives_prepared_source_changes() {
     {
         let (mut engine, source, artifact, creature) =
             aggregate_counter_payment_fixture(602_530 + offset as u64);
-        engine.state.players[0].mana_pool.colorless = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
         let (accepted, source_receipt) = begin_aggregate_counter_payment_window(
             &mut engine,
             source,
@@ -4685,7 +4761,11 @@ fn aggregate_counter_accepted_route_survives_prepared_source_changes() {
             "{label}"
         );
         assert_eq!(engine.state.players[0].life, 16, "{label}");
-        assert_eq!(engine.state.players[0].mana_pool.colorless, 0, "{label}");
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            0,
+            "{label}"
+        );
         assert_eq!(
             engine.state.objects[&artifact].counter_count(CounterKind::Charge),
             0,
@@ -4748,7 +4828,7 @@ fn aggregate_counter_accepted_route_survives_prepared_source_changes() {
 #[test]
 fn aggregate_counter_actor_concede_abandons_without_payment() {
     let (mut engine, source, artifact, creature) = aggregate_counter_payment_fixture(602_534);
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let (pending, source_receipt) = begin_aggregate_counter_payment_window(
         &mut engine,
         source,
@@ -4777,7 +4857,8 @@ fn aggregate_counter_actor_concede_abandons_without_payment() {
         "Concede spends neither locked Phyrexian pip"
     );
     assert_eq!(
-        engine.state.players[0].mana_pool.colorless, 1,
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        1,
         "the offered mana remains untouched"
     );
     assert_eq!(
@@ -4832,7 +4913,10 @@ fn aggregate_counter_nested_mana_choice_masks_and_restores_accepted_payment() {
     assert_eq!(canonical_pending.revision, accepted.revision);
     assert_eq!(canonical_pending.cost_selections, accepted_rows);
     assert_eq!(canonical_pending.flex_payments, accepted_flex);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 3);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        3
+    );
     let actor_nested_offer = mana_batch.legal_by_player[&10]
         .pending_ability_activation
         .as_ref()
@@ -5005,7 +5089,10 @@ fn aggregate_counter_nested_mana_choice_masks_and_restores_accepted_payment() {
         .expect("the original actor commits the same payment after nested choice resumes");
     assert!(engine.state.pending_ability_activation.is_none());
     assert_eq!(engine.state.players[0].life, 16);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        2
+    );
     assert_eq!(
         engine.state.objects[&artifact].counter_count(CounterKind::Charge),
         0
@@ -5022,7 +5109,7 @@ fn aggregate_counter_uses_live_lattice_permission_after_begin() {
     let (mut engine, source, artifact, creature) = aggregate_counter_payment_fixture(602_536);
     let lattice = place_ready(&mut engine, 10, "Mycosynth Lattice");
     engine.state.players[0].mana_pool = Default::default();
-    engine.state.players[0].mana_pool.red = 3;
+    engine.state.players[0].mana_pool.ordinary_mut().red = 3;
     assert!(engine.may_spend_mana_as_any_color(10));
     let (accepted, source_receipt) = begin_aggregate_counter_payment_window(
         &mut engine,
@@ -5116,7 +5203,7 @@ fn aggregate_counter_uses_live_lattice_permission_after_begin() {
         .expect("restoring the live Lattice ability permits retrying the unchanged payment");
     assert!(engine.state.pending_ability_activation.is_none());
     assert_eq!(engine.state.players[0].life, 20);
-    assert_eq!(engine.state.players[0].mana_pool.red, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 0);
     assert_eq!(
         engine.state.objects[&artifact].counter_count(CounterKind::Charge),
         0
@@ -5137,7 +5224,7 @@ fn aggregate_counter_accepted_route_survives_source_transform_face_change() {
             "C2 Aggregate Transform Payment Fixture",
             false,
         );
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     assert_eq!(engine.state.objects[&source].face_up_index, 0);
     let (accepted, source_receipt) = begin_aggregate_counter_payment_window(
         &mut engine,
@@ -5295,7 +5382,7 @@ fn aggregate_counter_unsupported_shapes_stay_unoffered_and_begin_atomic() {
                 source_in_hand,
             );
         {
-            let pool = &mut engine.state.players[0].mana_pool;
+            let pool = &mut engine.state.players[0].mana_pool.ordinary_mut();
             pool.white = 20;
             pool.blue = 20;
             pool.black = 20;
@@ -5485,7 +5572,7 @@ fn aggregate_counter_hybrid_mana_shape_is_unoffered_and_begin_atomic_illegal() {
                 false,
             );
         {
-            let pool = &mut engine.state.players[0].mana_pool;
+            let pool = &mut engine.state.players[0].mana_pool.ordinary_mut();
             pool.white = 20;
             pool.blue = 20;
             pool.black = 20;
@@ -6133,7 +6220,13 @@ fn activated_modal_payment_preview_counts_mode_targets_for_target_tax() {
     actual_engine
         .apply_command(10, &actual_command)
         .expect("the raw modal activation accepts the exact six-mana payment");
-    assert_eq!(actual_engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        actual_engine.state.players[0]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        0
+    );
     assert_eq!(
         actual_engine.state.stack[0].chosen_modes[0].targets[0].object_id,
         actual_target
@@ -6306,7 +6399,10 @@ fn activated_modal_payment_preview_matches_targeted_and_targetless_activations()
         engine
             .apply_command(10, &command)
             .expect("the same raw modal activation is accepted after preview");
-        assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            0
+        );
         assert_eq!(engine.state.stack.len(), 1);
         assert_eq!(
             engine.state.stack[0].chosen_modes[0].targets.len(),
@@ -6319,7 +6415,7 @@ fn activated_modal_payment_preview_matches_targeted_and_targetless_activations()
 fn nonmodal_payment_preview_rejects_selected_modes_before_payment() {
     let (mut engine, _) = choice_engine();
     let source = place_ready(&mut engine, 10, "Restricted Payment Land");
-    engine.state.players[0].mana_pool.colorless = 0;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 0;
     let source_ref = engine.payment_object_ref(source);
     let command = rv1::ActivateAbility {
         source_object_id: source,
@@ -6523,7 +6619,7 @@ fn authored_battlefield_chosen_opponent_uses_the_staged_target_and_exact_owner()
     let source = place_ready(&mut engine, 10, "Authored Opponent Choice Land");
     let own_creature = place_ready(&mut engine, 10, "Grizzly Bears");
     let opponent_creature = place_ready(&mut engine, 20, "Grizzly Bears");
-    engine.state.players[0].mana_pool.colorless = 3;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
 
     let source_generation = engine.payment_object_ref(source).zone_change_generation;
     let own_generation = engine
@@ -6632,7 +6728,10 @@ fn authored_battlefield_chosen_opponent_uses_the_staged_target_and_exact_owner()
         stack_item.activated_ability_occurrence.as_ref(),
         Some(&occurrence)
     );
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert!(engine.state.objects[&source].tapped);
 
     for _ in 0..2 {
@@ -7010,7 +7109,10 @@ fn arena_staged_actor_or_source_owner_departure_abandons_without_payment() {
         );
         assert!(engine.pending_ability_activation_internal.is_none());
         assert!(engine.state.stack.is_empty());
-        assert_eq!(engine.state.players[0].mana_pool.colorless, 3);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            3
+        );
     }
 }
 
@@ -7278,7 +7380,7 @@ fn arena_staged_locks_nonzero_tax_and_conditional_reduction() {
                 .unwrap()
                 .card_id = "reduced_choice_land".into();
         }
-        engine.state.players[0].mana_pool.colorless = if reduced { 0 } else { 2 };
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = if reduced { 0 } else { 2 };
         engine.reconcile_activated_ability_slots();
         legacy.ability_index = engine
             .effective_activated_abilities(legacy.source_object_id)
@@ -7360,7 +7462,7 @@ fn arena_staged_locks_nonzero_tax_and_conditional_reduction() {
             )
             .unwrap();
         assert_eq!(
-            engine.state.players[0].mana_pool.colorless,
+            engine.state.players[0].mana_pool.unrestricted().colorless,
             if reduced { 2 } else { 0 }
         );
         assert!(engine.state.objects[&legacy.source_object_id].tapped);
@@ -7418,7 +7520,7 @@ fn arena_staged_snapshots_target_observers_repoints_allocated_id_and_commits_cri
                 "snapshot_payment_creature".into();
         }
         let watcher = place_ready(&mut engine, 10, "Snapshot Payment Creature");
-        engine.state.players[0].mana_pool.colorless = 0;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 0;
         engine.reconcile_activated_ability_slots();
         let reserved = engine.state.next_object_id;
         let commit = announce_both(&mut engine, &legacy);
@@ -7550,14 +7652,20 @@ fn arena_staged_snapshots_target_observers_repoints_allocated_id_and_commits_cri
                     .count(),
                 1
             );
-            assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+            assert_eq!(
+                engine.state.players[0].mana_pool.unrestricted().colorless,
+                0
+            );
         } else {
             assert!(targets.is_empty());
             assert!(receipts.iter().all(|(_, condition, _)| !matches!(
                 condition,
                 tricerules_card_model::TriggerCondition::WheneverPlayerCommitsCrime { .. }
             )));
-            assert_eq!(engine.state.players[0].mana_pool.colorless, 3);
+            assert_eq!(
+                engine.state.players[0].mana_pool.unrestricted().colorless,
+                3
+            );
             assert!(engine.state.objects[&legacy.source_object_id].tapped);
         }
     }
@@ -7708,7 +7816,10 @@ fn arena_committed_ability_survives_foreign_source_owner_departure() {
             },
         )
         .unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     let ability = engine
         .state
         .stack
@@ -7731,7 +7842,10 @@ fn arena_committed_ability_survives_foreign_source_owner_departure() {
         .stack
         .iter()
         .any(|item| item.id == ability_id && item.controller == 10));
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     for player in [10, 20, 40] {
         engine
             .apply_scenario_command(
@@ -7785,7 +7899,7 @@ fn arena_staged_new_restricted_mana_group_is_refreshed_without_unlocking_costs()
     ] {
         let (mut engine, legacy) = choice_engine();
         let mana_source = place_ready(&mut engine, 10, name);
-        engine.state.players[0].mana_pool.colorless = 0;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 0;
         let mut commit = announce_both(&mut engine, &legacy);
         assert!(engine
             .state
@@ -7796,7 +7910,8 @@ fn arena_staged_new_restricted_mana_group_is_refreshed_without_unlocking_costs()
             .is_empty());
         let batch = activate_fixture_mana(&mut engine, mana_source);
         let group = engine.state.players[0]
-            .restricted_mana
+            .mana_pool
+            .restricted_contributions()
             .last()
             .unwrap()
             .restriction_group_id;
@@ -7823,7 +7938,10 @@ fn arena_staged_new_restricted_mana_group_is_refreshed_without_unlocking_costs()
         );
         if permitted {
             outcome.expect("newly floated permitted group is payable");
-            assert!(engine.state.players[0].restricted_mana.is_empty());
+            assert!(engine.state.players[0]
+                .mana_pool
+                .restricted_contributions()
+                .is_empty());
             assert!(engine.state.objects[&legacy.source_object_id].tapped);
         } else {
             outcome.expect_err("creature-spell mana cannot pay an ability");
@@ -7837,7 +7955,7 @@ fn arena_staged_new_restricted_mana_group_is_refreshed_without_unlocking_costs()
 fn arena_staged_nested_mana_damage_choice_resumes_same_transaction() {
     let (mut engine, legacy) = choice_engine();
     let source = place_ready(&mut engine, 10, "Pain Payment Land");
-    engine.state.players[0].mana_pool.colorless = 0;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 0;
     engine.state.add_damage_prevention_shield(10, 1);
     engine.state.add_damage_prevention_shield(10, 1);
     let commit = announce_both(&mut engine, &legacy);
@@ -7911,7 +8029,7 @@ fn arena_staged_nested_mana_damage_choice_resumes_same_transaction() {
 fn arena_staged_cancel_retains_completed_mana_and_failed_commit_preserves_undo() {
     let (mut engine, legacy) = choice_engine();
     let source = place_ready(&mut engine, 10, "Forest");
-    engine.state.players[0].mana_pool.colorless = 0;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 0;
     let commit = announce_both(&mut engine, &legacy);
     activate_fixture_mana(&mut engine, source);
     assert_eq!(engine.state.undoable_mana_abilities.len(), 1);
@@ -7942,7 +8060,7 @@ fn arena_staged_cancel_retains_completed_mana_and_failed_commit_preserves_undo()
         .unwrap();
     assert!(engine.state.pending_ability_activation.is_none());
     assert!(engine.state.objects[&source].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.green, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 1);
     assert_eq!(engine.state.undoable_mana_abilities.len(), 1);
     engine
         .apply_scenario_command(
@@ -7958,7 +8076,7 @@ fn arena_staged_cancel_retains_completed_mana_and_failed_commit_preserves_undo()
         )
         .unwrap();
     assert!(!engine.state.objects[&source].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.green, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 0);
 }
 
 #[test]
@@ -8073,7 +8191,10 @@ fn arena_staged_paid_commit_and_preview_preserve_rejected_state() {
     assert!(engine.state.pending_ability_activation.is_none());
     assert!(engine.pending_ability_activation_internal.is_none());
     assert!(engine.state.objects[&legacy.source_object_id].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(engine.state.stack.len(), 1);
     assert_eq!(engine.state.stack[0].targets.len(), 2);
     assert!(batch
@@ -8104,7 +8225,7 @@ fn arena_staged_mana_sacrifice_keeps_announced_incarnation_and_partial_resolutio
     let (mut engine, legacy) = choice_engine();
     let own = legacy.targets[0].object_id;
     engine.state.objects.get_mut(&own).unwrap().card_id = "payment_creature".into();
-    engine.state.players[0].mana_pool.colorless = 0;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 0;
     engine.reconcile_activated_ability_slots();
     let generation = engine.payment_object_ref(own).zone_change_generation;
     let mana_slot = engine
@@ -8163,7 +8284,10 @@ fn arena_staged_mana_sacrifice_keeps_announced_incarnation_and_partial_resolutio
         .apply_scenario_command(10, &mana)
         .expect("sacrifice chosen own creature for mana after cost lock");
     assert!(engine.state.players[0].graveyard.contains(&own));
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 3);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        3
+    );
     assert!(engine.state.stack.is_empty());
     let pending = engine.state.pending_ability_activation.as_ref().unwrap();
     let commit = rv1::CommitAbilityActivation {
@@ -8209,7 +8333,7 @@ fn pending_staged_loyalty_cost_replacement() -> (
     u64,
     u64,
     usize,
-    crate::state::ManaPool,
+    crate::state::ManaCounts,
 ) {
     let (mut engine, legacy) = choice_engine();
     let walker = place_ready(&mut engine, 10, "Loyalty Choice Walker");
@@ -8293,7 +8417,7 @@ fn pending_staged_loyalty_cost_replacement() -> (
     assert!(preview.complete);
     commit.payment = preview.selection;
     let stack_len = engine.state.stack.len();
-    let mana_before = engine.state.players[0].mana_pool;
+    let mana_before = engine.state.players[0].mana_pool.unrestricted();
     engine
         .apply_scenario_command(
             10,
@@ -8343,7 +8467,10 @@ fn staged_positive_loyalty_cost_waits_for_replacement_order_before_payment_commi
             engine.state.objects[&walker].counter_count(CounterKind::Loyalty),
             5
         );
-        assert_eq!(engine.state.players[0].mana_pool, mana_before);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted(),
+            mana_before
+        );
         assert_eq!(engine.state.stack.len(), stack_len);
         assert!(engine.state.pending_ability_activation.is_some());
         assert!(engine.pending_ability_activation_internal.is_some());
@@ -8409,7 +8536,10 @@ fn staged_positive_loyalty_cost_waits_for_replacement_order_before_payment_commi
     assert!(engine.pending_ability_activation_internal.is_none());
     assert!(engine.pending_counter_cost_internal.is_none());
     assert!(engine.state.objects[&walker].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(
         engine.state.objects[&walker].counter_count(CounterKind::Loyalty),
         21
@@ -8437,7 +8567,7 @@ fn failed_staged_loyalty_payment_does_not_commit_counter_tap_or_stack() {
             },
         )
         .expect("first replacement application remains staged");
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     let choice = engine.state.pending_resolution.as_ref().unwrap();
     let selected = choice.presentation.candidates[0];
     engine
@@ -8458,7 +8588,10 @@ fn failed_staged_loyalty_payment_does_not_commit_counter_tap_or_stack() {
         engine.state.objects[&walker].counter_count(CounterKind::Loyalty),
         5
     );
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        2
+    );
     assert_eq!(engine.state.stack.len(), stack_len);
     assert!(engine.state.pending_resolution.is_none());
     assert!(engine.state.pending_ability_activation.is_none());
@@ -8477,7 +8610,7 @@ fn arena_staged_locked_tap_cost_rejects_changed_source_and_failed_payment_atomic
             .get_mut(&legacy.source_object_id)
             .unwrap();
         match fault {
-            0 => engine.state.players[0].mana_pool.colorless = 2,
+            0 => engine.state.players[0].mana_pool.ordinary_mut().colorless = 2,
             1 => source.tapped = true,
             2 => source.controller = 20,
             3 => {
@@ -8548,7 +8681,10 @@ fn arena_staged_announcement_hands_target_choice_to_opponent_before_payment() {
     );
     assert!(opponent.target_group.as_ref().unwrap().chosen_by_opponent);
     assert!(!engine.state.objects[&legacy.source_object_id].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 3);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        3
+    );
     assert!(engine.state.stack.is_empty());
     assert!(!batch
         .events
@@ -8603,7 +8739,10 @@ fn arena_staged_announcement_hands_target_choice_to_opponent_before_payment() {
     assert!(opponent.locked_total_cost.is_empty());
     assert!(opponent.target_candidates.is_empty());
     assert!(!engine.state.objects[&legacy.source_object_id].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 3);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        3
+    );
     assert!(engine.state.stack.is_empty());
 }
 
@@ -8645,7 +8784,10 @@ fn arena_staged_terminal_game_abandons_announcement() {
     assert!(engine.pending_ability_activation_internal.is_none());
     assert!(batch.legal_by_player.is_empty());
     assert!(!engine.state.objects[&legacy.source_object_id].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 3);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        3
+    );
 }
 
 fn urban_retreat_hand_activation_engine(
@@ -8693,7 +8835,7 @@ fn urban_retreat_hand_activation_engine(
         .get_mut(&creature)
         .expect("the payment creature exists")
         .tapped = true;
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     engine.state.turn_step = TurnStep::Main1;
     engine.state.priority_idx = 0;
     engine.reconcile_activated_ability_slots();
@@ -8724,7 +8866,13 @@ fn aggregate_counter_begin_payloads_reject_without_state_or_resource_change() {
             .stage(),
         rv1::AbilityActivationStage::TargetSelection
     );
-    assert_eq!(battlefield_control.state.players[0].mana_pool.colorless, 3);
+    assert_eq!(
+        battlefield_control.state.players[0]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        3
+    );
 
     let (hand_engine, hand_begin, source, creature) = urban_retreat_hand_activation_engine();
     let hand_command = RuledCommand {
@@ -8743,7 +8891,13 @@ fn aggregate_counter_begin_payloads_reject_without_state_or_resource_change() {
             .stage(),
         rv1::AbilityActivationStage::Payment
     );
-    assert_eq!(hand_control.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(
+        hand_control.state.players[0]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        2
+    );
     assert_eq!(hand_control.state.objects[&source].zone, Zone::Hand);
     assert!(hand_control.state.objects[&creature].tapped);
     assert!(hand_batch.legal_by_player[&10]
@@ -8929,7 +9083,7 @@ fn aggregate_pending_projection_keeps_announcements_actor_private() {
 
     let (mut nested, legacy) = choice_engine();
     let mana_source = place_ready(&mut nested, 10, "Pain Payment Land");
-    nested.state.players[0].mana_pool.colorless = 0;
+    nested.state.players[0].mana_pool.ordinary_mut().colorless = 0;
     nested.state.add_damage_prevention_shield(10, 1);
     nested.state.add_damage_prevention_shield(10, 1);
     let commit = announce_both(&mut nested, &legacy);
@@ -9493,7 +9647,10 @@ fn arena_staged_invalid_target_answers_and_post_handoff_cancel_are_atomic() {
         .expect_err("seeing the opponent's answer must not reopen cancellation");
     assert_eq!(serde_json::to_value(&engine.state).unwrap(), before);
     assert!(!engine.state.objects[&legacy.source_object_id].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 3);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        3
+    );
 }
 
 #[test]
@@ -9528,11 +9685,14 @@ fn arena_cancel_before_handoff_and_impossible_payment_recovery() {
     };
     engine.apply_scenario_command(10, &cancel).unwrap();
     assert!(engine.state.pending_ability_activation.is_none());
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 3);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        3
+    );
 
     // A bad payment proposal does not authorize a takeback while sources can pay.
     let (mut engine, legacy) = choice_engine();
-    engine.state.players[0].mana_pool.colorless = 0;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 0;
     for _ in 0..3 {
         place_ready(&mut engine, 10, "Forest");
     }
@@ -9565,7 +9725,7 @@ fn arena_cancel_before_handoff_and_impossible_payment_recovery() {
 
     // If the resources really are insufficient, only the actor receives recovery permission.
     let (mut engine, legacy) = choice_engine();
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let commit = announce_both(&mut engine, &legacy);
     assert!(
         engine
@@ -9593,7 +9753,10 @@ fn arena_cancel_before_handoff_and_impossible_payment_recovery() {
         )
         .unwrap();
     assert!(engine.state.pending_ability_activation.is_none());
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        1
+    );
     assert!(!engine.state.objects[&legacy.source_object_id].tapped);
 }
 
@@ -9612,7 +9775,7 @@ fn arena_impossible_payment_recovery_ignores_unpayable_discard_mana() {
         )
         .unwrap();
     }
-    engine.state.players[0].mana_pool.colorless = 0;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 0;
     let commit = announce_both(&mut engine, &legacy);
     assert!(
         engine
@@ -9641,7 +9804,7 @@ fn arena_impossible_payment_recovery_ignores_unpayable_discard_mana() {
 fn arena_pool_witness_numeric_limit_is_not_impossible_payment() {
     let (mut engine, legacy) = choice_engine();
     let source = place_ready(&mut engine, 10, "Restricted Payment Land");
-    engine.state.players[0].mana_pool.colorless = u32::MAX;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = u32::MAX;
     let commit = announce_both(&mut engine, &legacy);
     activate_fixture_mana(&mut engine, source);
     assert!(

@@ -198,14 +198,14 @@ fn issue_227_hearth_cost_counts_the_graveyard_union_once_and_preserves_red() {
         let oid = inject_card_into_hand(&mut e, 0, HEARTH);
         let slot = hand_index_for_card(&e, 0, HEARTH);
         let generic = 5u32.saturating_sub(count);
-        e.state.players[0].mana_pool.colorless = generic + 1;
+        e.state.players[0].mana_pool.ordinary_mut().colorless = generic + 1;
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, vec![]))
                 .is_err(),
             "red is never reduced"
         );
-        e.state.players[0].mana_pool.red = 1;
-        e.state.players[0].mana_pool.colorless = generic.saturating_sub(1);
+        e.state.players[0].mana_pool.ordinary_mut().red = 1;
+        e.state.players[0].mana_pool.ordinary_mut().colorless = generic.saturating_sub(1);
         if generic > 0 {
             assert!(
                 e.apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -213,11 +213,11 @@ fn issue_227_hearth_cost_counts_the_graveyard_union_once_and_preserves_red() {
                 "one mana short at {count} qualifying cards"
             );
         }
-        e.state.players[0].mana_pool.colorless = generic;
+        e.state.players[0].mana_pool.ordinary_mut().colorless = generic;
         e.apply_scenario_command(0, &cast_spell(slot, vec![]))
             .unwrap();
-        assert_eq!(e.state.players[0].mana_pool.red, 0);
-        assert_eq!(e.state.players[0].mana_pool.colorless, 0);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().red, 0);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 0);
         pass_both_players(&mut e);
         assert_eq!(e.state.objects[&oid].zone, Zone::Battlefield);
     }

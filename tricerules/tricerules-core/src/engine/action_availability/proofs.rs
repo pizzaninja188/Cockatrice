@@ -179,27 +179,13 @@ pub(in crate::engine) fn payment_impossible(
     let Some(idx) = engine.state.player_idx(player) else {
         return false;
     };
-    let pool = &engine.state.players[idx].mana_pool;
-    let mut colors = [
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
-    ]
-    .map(u64::from);
+    // Restricted mana is included: this is an upper bound for a negative proof.
+    let mut colors = engine.state.players[idx]
+        .mana_pool
+        .total()
+        .as_array()
+        .map(u64::from);
     let mut total = colors.iter().sum::<u64>();
-    for group in &engine.state.players[idx].restricted_mana {
-        let amount = group.amount;
-        for (i, value) in [amount.w, amount.u, amount.b, amount.r, amount.g, amount.c]
-            .into_iter()
-            .enumerate()
-        {
-            colors[i] += u64::from(value);
-            total += u64::from(value);
-        }
-    }
     for (oid, abilities) in inventory {
         let mut source_colors = [0; 6];
         let mut source_total = 0;

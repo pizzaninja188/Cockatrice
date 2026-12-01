@@ -298,7 +298,7 @@ fn vraska_minus_two_keeps_the_exact_permanent_and_grants_all_five_treasure_mana_
         assert!(engine.state.players[owner_index]
             .graveyard
             .contains(&victim));
-        let pool = &engine.state.players[0].mana_pool;
+        let pool = &engine.state.players[0].mana_pool.unrestricted();
         let actual = [pool.white, pool.blue, pool.black, pool.red, pool.green];
         let mut expected = [0; 5];
         expected[color as usize] = 1;

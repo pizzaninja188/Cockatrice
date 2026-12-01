@@ -758,6 +758,7 @@ pub(crate) fn pay(e: &GameEngine, actor: i32, command: &mut RuledCommand) -> Res
                 return Err("unannounced hybrid Phyrexian payment".into())
             }
             ManaSymbol::X => return Err("unresolved X payment".into()),
+            ManaSymbol::S => generic += 1,
         }
     }
     // Generic mana comes from colorless first, then from whatever colored mana remains in the
@@ -765,7 +766,7 @@ pub(crate) fn pay(e: &GameEngine, actor: i32, command: &mut RuledCommand) -> Res
     let pool = e
         .state
         .player_idx(actor)
-        .map(|index| e.state.players[index].mana_pool)
+        .map(|index| e.state.players[index].mana_pool.unrestricted())
         .unwrap_or_default();
     for (spent, available) in [
         (&mut mana.c, pool.colorless),

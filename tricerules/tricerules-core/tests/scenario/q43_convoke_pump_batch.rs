@@ -153,7 +153,7 @@ fn cast_pump(e: &mut GameEngine, case: &Case, target: u32) {
             case.id
         );
     }
-    let pool = &e.state.players[0].mana_pool;
+    let pool = &e.state.players[0].mana_pool.unrestricted();
     assert_eq!(
         (
             pool.white,

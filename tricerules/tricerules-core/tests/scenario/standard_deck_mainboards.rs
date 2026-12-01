@@ -90,7 +90,7 @@ fn requiting_hex_rewards_the_optional_blight_payment() {
     ensure_card_in_hand(&mut engine, 0, "requiting_hex");
     let blighted = move_ready_to_battlefield(&mut engine, 0, "grizzly_bears");
     let target = move_ready_to_battlefield(&mut engine, 1, "grizzly_bears");
-    engine.state.players[0].mana_pool.black = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().black = 1;
     let generation = engine
         .state
         .zone_change_generation

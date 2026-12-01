@@ -2341,7 +2341,7 @@ fn doubled_proliferate_counter_batches_keep_affected_chooser_apnap_and_reject_st
         .state
         .player_idx(0)
         .expect("active proliferating player");
-    let mana_after_activation = engine.state.players[p0].mana_pool;
+    let mana_after_activation = engine.state.players[p0].mana_pool.unrestricted();
     assert!(engine.state.objects[&bastion].tapped);
 
     let live_players = engine
@@ -2521,7 +2521,10 @@ fn doubled_proliferate_counter_batches_keep_affected_chooser_apnap_and_reject_st
         0
     );
     assert!(engine.state.objects[&bastion].tapped);
-    assert_eq!(engine.state.players[p0].mana_pool, mana_after_activation);
+    assert_eq!(
+        engine.state.players[p0].mana_pool.unrestricted(),
+        mana_after_activation
+    );
 
     let second_leaf_batch = apply_recorded(
         &mut engine,
@@ -2583,7 +2586,10 @@ fn doubled_proliferate_counter_batches_keep_affected_chooser_apnap_and_reject_st
     assert!(engine.state.stack.is_empty());
     assert!(engine.diagnostic_snapshot().unwrap()["state"]["pending_replacement_event"].is_null());
     assert!(engine.state.objects[&bastion].tapped);
-    assert_eq!(engine.state.players[p0].mana_pool, mana_after_activation);
+    assert_eq!(
+        engine.state.players[p0].mana_pool.unrestricted(),
+        mana_after_activation
+    );
     assert_eq!(
         commands
             .iter()
@@ -3002,7 +3008,9 @@ fn ezuri_two_original_instructions_double_to_four_delayed_actions_without_interl
     assert_ne!(payment_offer.resolution_prompt_id, 0);
 
     let p0_mana_total = |engine: &GameEngine| {
-        let pool = &engine.state.players[engine.state.player_idx(0).unwrap()].mana_pool;
+        let pool = &engine.state.players[engine.state.player_idx(0).unwrap()]
+            .mana_pool
+            .unrestricted();
         pool.white + pool.blue + pool.black + pool.red + pool.green + pool.colorless
     };
     let mana_before_payment = p0_mana_total(&engine);
@@ -3335,7 +3343,9 @@ fn ezuri_two_original_instructions_double_to_four_delayed_actions_without_interl
     );
     assert_ne!(no_counters_payment.resolution_prompt_id, 0);
     let no_counters_p0_mana_total = |engine: &GameEngine| {
-        let pool = &engine.state.players[engine.state.player_idx(0).unwrap()].mana_pool;
+        let pool = &engine.state.players[engine.state.player_idx(0).unwrap()]
+            .mana_pool
+            .unrestricted();
         pool.white + pool.blue + pool.black + pool.red + pool.green + pool.colorless
     };
     let no_counters_hand_before_payment = no_counters.state.players
@@ -3779,7 +3789,13 @@ fn tekuthal_aggregate_payment_command_distribution_and_atomic_rejection() {
     let mana_batch = engine
         .apply_scenario_command(10, &mana_activation)
         .expect("the actual Everflowing Chalice mana ability resolves in the Payment window");
-    assert_eq!(engine.state.players[actor_seat].mana_pool.colorless, 2);
+    assert_eq!(
+        engine.state.players[actor_seat]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        2
+    );
     assert!(engine.state.objects[&chalice].tapped);
     assert_eq!(
         engine.state.objects[&chalice].counter_count(CounterKind::Charge),
@@ -3835,7 +3851,11 @@ fn tekuthal_aggregate_payment_command_distribution_and_atomic_rejection() {
         .is_none());
     assert_eq!(engine.state.players[actor_seat].life, 16);
     assert_eq!(
-        engine.state.players[actor_seat].mana_pool.colorless, 1,
+        engine.state.players[actor_seat]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        1,
         "Commit spends one generic mana and preserves the extra Chalice mana"
     );
     assert_eq!(
@@ -4015,7 +4035,13 @@ fn tekuthal_aggregate_accepted_source_sacrifice_and_cancel_commands() {
         .is_some_and(|characteristics| {
             characteristics.is_creature() && characteristics.has_type("Artifact")
         }));
-    assert_eq!(engine.state.players[actor_seat].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[actor_seat]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        0
+    );
 
     let before_begin = engine.initial_response_batch();
     let source_view = payment_public_permanent(&before_begin, 10, source);
@@ -4133,7 +4159,13 @@ fn tekuthal_aggregate_accepted_source_sacrifice_and_cancel_commands() {
     assert_eq!(pending_before_kci.cost_selections, cost_selections);
     assert_eq!(pending_before_kci.flex_payments, flex_payments);
     assert_eq!(engine.state.players[actor_seat].life, 20);
-    assert_eq!(engine.state.players[actor_seat].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[actor_seat]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        0
+    );
     assert_eq!(
         engine.state.objects[&ring].counter_count(CounterKind::Charge),
         2
@@ -4218,7 +4250,13 @@ fn tekuthal_aggregate_accepted_source_sacrifice_and_cancel_commands() {
     assert!(engine.state.players[actor_seat].graveyard.contains(&source));
     let sacrificed_generation = engine.state.zone_change_generation[&source];
     assert_ne!(sacrificed_generation, source_ref.zone_change_generation);
-    assert_eq!(engine.state.players[actor_seat].mana_pool.colorless, 2);
+    assert_eq!(
+        engine.state.players[actor_seat]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        2
+    );
     let pending = engine
         .state
         .pending_ability_activation
@@ -4275,7 +4313,13 @@ fn tekuthal_aggregate_accepted_source_sacrifice_and_cancel_commands() {
         cancelled.state.zone_change_generation[&source],
         sacrificed_generation
     );
-    assert_eq!(cancelled.state.players[actor_seat].mana_pool.colorless, 2);
+    assert_eq!(
+        cancelled.state.players[actor_seat]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        2
+    );
     assert_eq!(cancelled.state.players[actor_seat].life, 20);
     assert_eq!(
         cancelled.state.objects[&ring].counter_count(CounterKind::Charge),
@@ -4320,7 +4364,13 @@ fn tekuthal_aggregate_accepted_source_sacrifice_and_cancel_commands() {
     assert!(engine.state.pending_ability_activation.is_none());
     assert_eq!(engine.state.command_index, command_index_before_preview + 1);
     assert_eq!(engine.state.players[actor_seat].life, 16);
-    assert_eq!(engine.state.players[actor_seat].mana_pool.colorless, 1);
+    assert_eq!(
+        engine.state.players[actor_seat]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        1
+    );
     assert_eq!(engine.state.objects[&source].zone, Zone::Graveyard);
     assert_eq!(
         engine.state.zone_change_generation[&source],
@@ -4426,8 +4476,14 @@ fn tekuthal_aggregate_payment_serialized_commands_replay_identically() {
             replay.state.players[actor_seat].life
         );
         assert_eq!(
-            engine.state.players[actor_seat].mana_pool.colorless,
-            replay.state.players[actor_seat].mana_pool.colorless
+            engine.state.players[actor_seat]
+                .mana_pool
+                .unrestricted()
+                .colorless,
+            replay.state.players[actor_seat]
+                .mana_pool
+                .unrestricted()
+                .colorless
         );
         for object_id in object_ids {
             let left = &engine.state.objects[&object_id];
@@ -4610,7 +4666,13 @@ fn tekuthal_aggregate_payment_serialized_commands_replay_identically() {
     assert_eq!(pending.cost_selections, cost_selections);
     assert_eq!(pending.flex_payments, flex_payments);
     assert_eq!(engine.state.players[actor_seat].life, 20);
-    assert_eq!(engine.state.players[actor_seat].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[actor_seat]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        0
+    );
     let actor_pending = begin_batch.legal_by_player[&10]
         .pending_ability_activation
         .as_ref()
@@ -4713,7 +4775,13 @@ fn tekuthal_aggregate_payment_serialized_commands_replay_identically() {
         actor_seat,
         object_ids,
     );
-    assert_eq!(engine.state.players[actor_seat].mana_pool.colorless, 2);
+    assert_eq!(
+        engine.state.players[actor_seat]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        2
+    );
     assert!(engine.state.objects[&chalice].tapped);
     assert_eq!(
         engine.state.objects[&chalice].counter_count(CounterKind::Charge),
@@ -4789,7 +4857,13 @@ fn tekuthal_aggregate_payment_serialized_commands_replay_identically() {
     );
     assert!(engine.state.pending_ability_activation.is_none());
     assert_eq!(engine.state.players[actor_seat].life, 16);
-    assert_eq!(engine.state.players[actor_seat].mana_pool.colorless, 1);
+    assert_eq!(
+        engine.state.players[actor_seat]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        1
+    );
     assert_eq!(
         engine.state.objects[&ring].counter_count(CounterKind::Charge),
         0
@@ -5044,7 +5118,13 @@ fn tekuthal_aggregate_four_nonconsecutive_seats_keep_payer_and_private_group() {
         .pending_ability_activation
         .is_none());
     assert_eq!(engine.state.players[actor_seat].life, 20);
-    assert_eq!(engine.state.players[actor_seat].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[actor_seat]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        0
+    );
     assert_eq!(
         engine.state.objects[&ring].counter_count(CounterKind::Charge),
         1

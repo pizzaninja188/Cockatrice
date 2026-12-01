@@ -29,7 +29,10 @@ fn mind_stone_taps_for_colorless_without_using_the_stack() {
 
     apply_ability(&mut engine, 0, stone, 0, vec![]).expect("activate Mind Stone's mana ability");
 
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        1
+    );
     assert!(engine.state.objects[&stone].tapped);
     assert_eq!(engine.state.objects[&stone].zone, Zone::Battlefield);
     assert!(
@@ -67,7 +70,10 @@ fn mind_stone_pays_its_cost_before_drawing_one_card() {
     apply_ability(&mut engine, 0, stone, 1, vec![])
         .expect("pay {1}, tap, and sacrifice Mind Stone");
 
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(engine.state.objects[&stone].zone, Zone::Graveyard);
     assert_eq!(engine.state.players[0].hand.len(), hand_before);
     assert_eq!(engine.state.players[0].library.len(), library_before);

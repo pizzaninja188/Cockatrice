@@ -35,7 +35,10 @@ fn urzas_cave_taps_for_colorless_mana_without_using_the_stack() {
     apply_ability(&mut engine, 0, cave, 0, vec![])
         .expect("activate Urza's Cave's colorless mana ability");
 
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        1
+    );
     assert!(engine.state.objects[&cave].tapped);
     assert!(
         engine.state.stack.is_empty(),
@@ -51,17 +54,23 @@ fn urzas_cave_pays_three_sacrifices_and_searches_for_any_land_tapped() {
     let sol_ring = inject_library_card(&mut engine, 0, "sol_ring");
     let opponent_taiga = inject_library_card(&mut engine, 1, "taiga");
 
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     apply_ability(&mut engine, 0, cave, 1, vec![])
         .expect_err("the activated ability requires three generic mana");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        2
+    );
     assert_eq!(engine.state.objects[&cave].zone, Zone::Battlefield);
     assert!(!engine.state.objects[&cave].tapped);
 
-    engine.state.players[0].mana_pool.colorless = 3;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
     apply_ability(&mut engine, 0, cave, 1, vec![])
         .expect("pay {3}, tap, and sacrifice Urza's Cave");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(engine.state.objects[&cave].zone, Zone::Graveyard);
     assert_eq!(
         engine.state.stack.len(),

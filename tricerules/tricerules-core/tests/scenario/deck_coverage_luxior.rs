@@ -45,7 +45,10 @@ fn cast_luxior(engine: &mut GameEngine) -> u32 {
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("cast actual Luxior for {1}");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     pass_both_players(engine);
     assert_eq!(engine.state.objects[&object].zone, Zone::Battlefield);
     object
@@ -266,7 +269,10 @@ fn luxior_casts_and_resolves_both_printed_equips() {
     let creature_equip = ability_index(LUXIOR, "activated_02");
 
     assert!(apply_targeted_ability(&mut engine, 0, luxior, planeswalker_equip, ajani).is_err());
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert!(engine.state.stack.is_empty());
 
     give_mana(
@@ -277,18 +283,24 @@ fn luxior_casts_and_resolves_both_printed_equips() {
             ..Default::default()
         },
     );
-    let before = engine.state.players[0].mana_pool.colorless;
+    let before = engine.state.players[0].mana_pool.unrestricted().colorless;
     assert!(
         apply_targeted_ability(&mut engine, 0, luxior, planeswalker_equip, ornithopter).is_err()
     );
-    assert_eq!(engine.state.players[0].mana_pool.colorless, before);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        before
+    );
     assert!(engine.state.stack.is_empty());
 
-    let before = engine.state.players[0].mana_pool.colorless;
+    let before = engine.state.players[0].mana_pool.unrestricted().colorless;
     assert!(
         apply_targeted_ability(&mut engine, 0, luxior, planeswalker_equip, opponent_ajani).is_err()
     );
-    assert_eq!(engine.state.players[0].mana_pool.colorless, before);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        before
+    );
     assert!(engine.state.stack.is_empty());
 
     give_mana(
@@ -299,9 +311,12 @@ fn luxior_casts_and_resolves_both_printed_equips() {
             ..Default::default()
         },
     );
-    let before = engine.state.players[0].mana_pool.colorless;
+    let before = engine.state.players[0].mana_pool.unrestricted().colorless;
     assert!(apply_targeted_ability(&mut engine, 0, luxior, creature_equip, ajani).is_err());
-    assert_eq!(engine.state.players[0].mana_pool.colorless, before);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        before
+    );
     assert!(engine.state.stack.is_empty());
 
     give_mana(
@@ -312,11 +327,11 @@ fn luxior_casts_and_resolves_both_printed_equips() {
             ..Default::default()
         },
     );
-    let mana_before_planeswalker_equip = engine.state.players[0].mana_pool.colorless;
+    let mana_before_planeswalker_equip = engine.state.players[0].mana_pool.unrestricted().colorless;
     apply_targeted_ability(&mut engine, 0, luxior, planeswalker_equip, ajani)
         .expect("pay the actual {1} Equip planeswalker ability");
     assert_eq!(
-        engine.state.players[0].mana_pool.colorless,
+        engine.state.players[0].mana_pool.unrestricted().colorless,
         mana_before_planeswalker_equip - 1
     );
     assert_eq!(engine.state.stack.len(), 1);
@@ -329,10 +344,11 @@ fn luxior_casts_and_resolves_both_printed_equips() {
             ..Default::default()
         },
     );
-    let before_timing_rejection = engine.state.players[0].mana_pool.colorless;
+    let before_timing_rejection = engine.state.players[0].mana_pool.unrestricted().colorless;
     assert!(apply_targeted_ability(&mut engine, 0, luxior, creature_equip, ornithopter).is_err());
     assert_eq!(
-        engine.state.players[0].mana_pool.colorless, before_timing_rejection,
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        before_timing_rejection,
         "the second Equip is rejected at the stack window before paying {{3}}"
     );
     assert_eq!(engine.state.stack.len(), 1);
@@ -371,11 +387,11 @@ fn luxior_casts_and_resolves_both_printed_equips() {
             ..Default::default()
         },
     );
-    let mana_before_creature_equip = engine.state.players[0].mana_pool.colorless;
+    let mana_before_creature_equip = engine.state.players[0].mana_pool.unrestricted().colorless;
     apply_targeted_ability(&mut engine, 0, luxior, creature_equip, ornithopter)
         .expect("pay the actual {3} creature Equip ability");
     assert_eq!(
-        engine.state.players[0].mana_pool.colorless,
+        engine.state.players[0].mana_pool.unrestricted().colorless,
         mana_before_creature_equip - 3
     );
     resolve_entire_stack_two_player(&mut engine);

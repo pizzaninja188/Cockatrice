@@ -671,7 +671,8 @@ fn preparation_restricted_mana_and_bad_target_rejections_preserve_the_copy() {
     engine
         .apply_scenario_command(0, &activate_ability_for(&engine, peeper, 0, vec![]))
         .unwrap();
-    let group = engine.state.players[0].restricted_mana[0].restriction_group_id;
+    let group =
+        engine.state.players[0].mana_pool.restricted_contributions()[0].restriction_group_id;
     give_mana(
         &mut engine,
         0,

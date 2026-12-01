@@ -42,7 +42,7 @@ fn clock_actual_cast_untaps_only_its_controllers_artifacts_on_another_players_tu
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
         .is_err());
     assert_eq!(serde_json::to_value(&engine.state).unwrap(), before);
-    engine.state.players[0].mana_pool.colorless = 0;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 0;
     give_mana(
         &mut engine,
         0,
@@ -55,7 +55,10 @@ fn clock_actual_cast_untaps_only_its_controllers_artifacts_on_another_players_tu
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
         .unwrap();
     resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     let projected = engine.initial_response_batch();
     let clock_view = projected
         .events
@@ -375,7 +378,10 @@ fn clock_logged_real_mana_activation_and_turn_boundary_replay_identically() {
     let activation = activate_ability_for(&engine, ring, 0, vec![]);
     record(&mut engine, &mut log, 0, activation);
     assert!(engine.state.objects[&ring].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        2
+    );
     for _ in 0..12 {
         if engine.state.active_player_id() != 0 {
             break;

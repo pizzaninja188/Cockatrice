@@ -87,7 +87,7 @@ fn graveyard_target(object_id: u32) -> TargetRef {
 }
 
 fn pool_total(engine: &GameEngine, player: usize) -> u32 {
-    let pool = &engine.state.players[player].mana_pool;
+    let pool = &engine.state.players[player].mana_pool.unrestricted();
     pool.white + pool.blue + pool.black + pool.red + pool.green + pool.colorless
 }
 
@@ -255,7 +255,7 @@ fn issue_317_springleaf_drum_requires_an_untapped_creature_you_control() {
         .expect("tap the creature for one black mana");
     assert!(engine.state.objects[&drum].tapped);
     assert!(engine.state.objects[&own].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.black, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().black, 1);
     assert_eq!(pool_total(&engine, 0), 1, "exactly one mana is produced");
 
     assert!(

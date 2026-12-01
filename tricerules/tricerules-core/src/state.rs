@@ -3,6 +3,8 @@ mod operation_results;
 pub(crate) use operation_results::{OperationInput, OperationResults, ResolutionFacts};
 mod last_known_information;
 pub use last_known_information::LastKnownInformation;
+mod mana_pool;
+pub use mana_pool::{ManaBucket, ManaCounts, ManaPool, ManaProvenance, RestrictedManaContribution};
 mod mana_restrictions;
 pub use mana_restrictions::{ManaRestrictionGroup, ManaRestrictionGroups};
 
@@ -1047,15 +1049,10 @@ pub struct PlayerState {
     pub commander_cast_counts: BTreeMap<ObjectId, u32>,
     /// CR 903.10a: combat damage received, per physical commander regardless of controller.
     pub commander_damage: BTreeMap<ObjectId, u32>,
+    /// All of this player's mana with its provenance: CR 106.6 restrictions, CR 107.4h snow
+    /// sources and firebending's end-of-combat retention. Events publish its unrestricted
+    /// aggregate and per-group restricted columns; snow provenance stays engine-private.
     pub mana_pool: ManaPool,
-    /// Unrestricted mana included in `mana_pool` that survives ordinary combat-step boundaries.
-    /// This engine-private subset is never published separately; it exists only to implement
-    /// effects such as firebending without changing the authoritative aggregate pool contract.
-    pub retained_combat_mana: ManaPool,
-    /// CR 106.6 mana that cannot be merged into the unrestricted aggregate. Entries retain the
-    /// activation that produced them for exact undo; events aggregate equal `restriction_group_id`
-    /// values for the adjacent UI columns.
-    pub restricted_mana: Vec<RestrictedManaContribution>,
 }
 
 impl PlayerState {
@@ -1079,16 +1076,8 @@ impl PlayerState {
             commander_cast_counts: BTreeMap::new(),
             commander_damage: BTreeMap::new(),
             mana_pool: ManaPool::default(),
-            retained_combat_mana: ManaPool::default(),
-            restricted_mana: Vec::new(),
         }
     }
-}
-
-#[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
-pub struct RestrictedManaContribution {
-    pub restriction_group_id: u32,
-    pub amount: ManaAmount,
 }
 
 /// Source LKI retained for restricted mana whose spending effect creates a delayed trigger.
@@ -1104,22 +1093,6 @@ pub struct ManaSpendingOrigin {
     pub card_id: String,
     pub source_label: String,
     pub ability_presentation: Option<tricerules_proto::ruled::v1::PresentationRef>,
-}
-
-#[derive(serde::Serialize, Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct ManaPool {
-    pub white: u32,
-    pub blue: u32,
-    pub black: u32,
-    pub red: u32,
-    pub green: u32,
-    pub colorless: u32,
-}
-
-impl ManaPool {
-    pub fn clear(&mut self) {
-        *self = Self::default();
-    }
 }
 
 /// A triggered ability that has fired but has not been put on the stack yet — the unit staged
@@ -4531,9 +4504,9 @@ pub struct UndoableManaAbility {
     pub source: ObjectId,
     /// Mana added to `player`'s pool by this activation; removed verbatim on undo.
     pub produced: ManaAmount,
-    /// `None` means the contribution was added to the ordinary aggregate pool. Restricted
-    /// activations retain their group so undo cannot remove an unrestricted pip of the same color.
-    pub restriction_group_id: Option<u32>,
+    /// The produced mana's provenance, so undo removes exactly that mana and never an
+    /// equal-colored unit with a different restriction, snow source or retention.
+    pub provenance: ManaProvenance,
 }
 
 /// Public, identity-free facts accumulated during one turn. Counts are retained rather than

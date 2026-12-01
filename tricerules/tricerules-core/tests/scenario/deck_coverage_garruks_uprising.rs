@@ -279,7 +279,7 @@ fn triggered_draw_survives_uprising_leaving_the_battlefield() {
 fn casting_requires_green_and_rejection_preserves_the_card_and_resources() {
     let mut engine = game();
     let uprising = inject_card_into_hand(&mut engine, 0, "garruks_uprising");
-    engine.state.players[0].mana_pool.colorless = 3;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
     let hand = engine.state.players[0].hand.clone();
     let library = engine.state.players[0].library.clone();
     let command_index = engine.state.command_index;
@@ -289,7 +289,10 @@ fn casting_requires_green_and_rejection_preserves_the_card_and_resources() {
         .expect_err("three generic mana cannot pay the green pip");
     assert_eq!(engine.state.players[0].hand, hand);
     assert_eq!(engine.state.players[0].library, library);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 3);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        3
+    );
     assert_eq!(engine.state.command_index, command_index);
     assert_eq!(engine.state.objects[&uprising].zone, Zone::Hand);
     assert!(engine.state.stack.is_empty());

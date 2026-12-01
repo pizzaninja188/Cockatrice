@@ -245,12 +245,18 @@ fn both_mh3_land_faces_offer_three_life_and_produce_their_exact_color() {
         assert_eq!(paid.state.objects[&land].face_up_index, 1);
         assert!(!paid.state.objects[&land].tapped);
         apply_ability(&mut paid, 0, land, 0, vec![]).expect("tap for the printed color");
-        assert_eq!(paid.state.players[0].mana_pool.red, expected_red);
-        assert_eq!(paid.state.players[0].mana_pool.green, expected_green);
-        assert_eq!(paid.state.players[0].mana_pool.blue, 0);
-        assert_eq!(paid.state.players[0].mana_pool.white, 0);
-        assert_eq!(paid.state.players[0].mana_pool.black, 0);
-        assert_eq!(paid.state.players[0].mana_pool.colorless, 0);
+        assert_eq!(
+            paid.state.players[0].mana_pool.unrestricted().red,
+            expected_red
+        );
+        assert_eq!(
+            paid.state.players[0].mana_pool.unrestricted().green,
+            expected_green
+        );
+        assert_eq!(paid.state.players[0].mana_pool.unrestricted().blue, 0);
+        assert_eq!(paid.state.players[0].mana_pool.unrestricted().white, 0);
+        assert_eq!(paid.state.players[0].mana_pool.unrestricted().black, 0);
+        assert_eq!(paid.state.players[0].mana_pool.unrestricted().colorless, 0);
 
         let mut declined = land_engine(seed + 1, 20);
         let (land, offer) = play_mdfc_land(&mut declined, card_id);

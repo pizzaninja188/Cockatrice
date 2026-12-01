@@ -3,7 +3,8 @@
 //! Expectations are printed Oracle values. CR 701.19a/b define regeneration as a replacement
 //! effect created by the activated ability; CR 701.19c makes "can't be regenerated" bypass it.
 //! The scenario proves exact costs, shield placement, lethal-damage survival, and rejection when
-//! the cost cannot be paid. Rimebound Dead is excluded: its `{S}` cost is blocked by issue #516.
+//! the cost cannot be paid. Rimebound Dead's `{S}` cost is executed with snow mana in
+//! `issue_516_snow_mana.rs`.
 use super::helpers::*;
 use tricerules_core::Zone;
 
@@ -229,7 +230,7 @@ fn engine(seed: u64) -> GameEngine {
 }
 
 fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let pool = &e.state.players[0].mana_pool;
+    let pool = &e.state.players[0].mana_pool.unrestricted();
     (
         pool.white,
         pool.blue,

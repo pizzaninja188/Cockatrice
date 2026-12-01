@@ -168,7 +168,8 @@ fn issue_327_shivan_dragon_self_pump_applies_and_expires() {
         .apply_scenario_command(0, &activate_ability(dragon, 0, vec![]))
         .expect("activate the {R} self-pump");
     assert_eq!(
-        engine.state.players[0].mana_pool.red, 0,
+        engine.state.players[0].mana_pool.unrestricted().red,
+        0,
         "the {{R}} cost is paid on activation"
     );
     pass_both_players(&mut engine);

@@ -68,8 +68,8 @@ fn commander_cast_offers_tax_and_rejection_preserve_exact_source() {
         )
         .is_err());
     assert_eq!(engine.diagnostic_snapshot().unwrap(), before);
-    engine.state.players[0].mana_pool.colorless = 1;
-    engine.state.players[0].mana_pool.green = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().green = 1;
     engine
         .apply_command(
             0,

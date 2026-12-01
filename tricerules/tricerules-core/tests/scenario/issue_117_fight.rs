@@ -57,7 +57,7 @@ fn prey_upon_publishes_two_targets_and_fights_with_current_power_simultaneously(
     assert_eq!(targets.groups[1].distinct_from_group_indices, [0]);
 
     let hand_before = engine.state.players[0].hand.clone();
-    let mana_before = engine.state.players[0].mana_pool.green;
+    let mana_before = engine.state.players[0].mana_pool.unrestricted().green;
     for invalid in [
         fight_targets(second, first),
         vec![fight_targets(first, second)[0]],
@@ -66,7 +66,10 @@ fn prey_upon_publishes_two_targets_and_fights_with_current_power_simultaneously(
             .apply_scenario_command(0, &cast_spell(slot, invalid))
             .is_err());
         assert_eq!(engine.state.players[0].hand, hand_before);
-        assert_eq!(engine.state.players[0].mana_pool.green, mana_before);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().green,
+            mana_before
+        );
     }
 
     engine

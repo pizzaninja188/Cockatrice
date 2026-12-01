@@ -68,8 +68,8 @@ fn thrill_discards_the_selected_physical_card_then_draws_two() {
     let spell_slot = hand_index_for_card(&e, 0, "thrill_of_possibility");
     let discard_slot = hand_index_for_card(&e, 0, "grizzly_bears");
     let discarded = e.state.players[0].hand[discard_slot];
-    e.state.players[0].mana_pool.red = 1;
-    e.state.players[0].mana_pool.colorless = 1;
+    e.state.players[0].mana_pool.ordinary_mut().red = 1;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 1;
 
     let batch = e
         .apply_scenario_command(
@@ -118,7 +118,7 @@ fn bone_splinters_can_sacrifice_its_own_target_and_then_fizzle() {
     advance_to_main1_from_game_start(&mut e);
     ensure_card_in_hand(&mut e, 0, "bone_splinters");
     let victim = relocate_to_battlefield(&mut e, 0, "grizzly_bears", false);
-    e.state.players[0].mana_pool.black = 1;
+    e.state.players[0].mana_pool.ordinary_mut().black = 1;
     let spell_slot = hand_index_for_card(&e, 0, "bone_splinters");
 
     e.apply_scenario_command(
@@ -204,8 +204,8 @@ fn tormenting_voice_and_village_rites_pay_their_authored_costs() {
     let voice_slot = hand_index_for_card(&e, 0, "tormenting_voice");
     let discarded_slot = hand_index_for_card(&e, 0, "mountain");
     let discarded = e.state.players[0].hand[discarded_slot];
-    e.state.players[0].mana_pool.red = 1;
-    e.state.players[0].mana_pool.colorless = 1;
+    e.state.players[0].mana_pool.ordinary_mut().red = 1;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     e.apply_scenario_command(
         0,
         &cast_spell_with_costs(
@@ -221,7 +221,7 @@ fn tormenting_voice_and_village_rites_pay_their_authored_costs() {
     ensure_card_in_hand(&mut e, 0, "village_rites");
     let creature = relocate_to_battlefield(&mut e, 0, "grizzly_bears", false);
     let rites_slot = hand_index_for_card(&e, 0, "village_rites");
-    e.state.players[0].mana_pool.black = 1;
+    e.state.players[0].mana_pool.ordinary_mut().black = 1;
     e.apply_scenario_command(
         0,
         &cast_spell_with_costs(
@@ -255,7 +255,7 @@ fn missing_wrong_zone_opponent_and_stale_selections_are_rejected() {
         ensure_card_in_hand(&mut e, 0, "village_rites");
         let own = relocate_to_battlefield(&mut e, 0, "grizzly_bears", false);
         let opposing = relocate_to_battlefield(&mut e, 1, "hill_giant", false);
-        e.state.players[0].mana_pool.black = 1;
+        e.state.players[0].mana_pool.ordinary_mut().black = 1;
         let slot = hand_index_for_card(&e, 0, "village_rites");
         (e, slot, own, opposing)
     };
@@ -326,8 +326,8 @@ fn command_path_rejects_discarding_the_spell_itself() {
     advance_to_main1_from_game_start(&mut e);
     ensure_card_in_hand(&mut e, 0, "thrill_of_possibility");
     let slot = hand_index_for_card(&e, 0, "thrill_of_possibility");
-    e.state.players[0].mana_pool.red = 1;
-    e.state.players[0].mana_pool.colorless = 1;
+    e.state.players[0].mana_pool.ordinary_mut().red = 1;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     e.apply_scenario_command(
         0,
         &cast_spell_with_costs(slot, vec![], vec![hand_cost_selection(0, slot as u32)]),
@@ -383,7 +383,7 @@ fn sacrifice_dies_trigger_is_stacked_above_the_new_spell_with_lki() {
     ensure_card_in_hand(&mut e, 0, "village_rites");
     let elk = relocate_to_battlefield(&mut e, 0, "highland_game", false);
     let rites_slot = hand_index_for_card(&e, 0, "village_rites");
-    e.state.players[0].mana_pool.black = 1;
+    e.state.players[0].mana_pool.ordinary_mut().black = 1;
 
     let batch = e
         .apply_scenario_command(

@@ -212,8 +212,11 @@ fn burnwillow_clearing_enters_tapped_and_produces_either_color_after_untapping()
         );
         let command = mana_option(&engine, land, option);
         semantic::accepted(&mut engine, 0, &command);
-        assert_eq!(engine.state.players[0].mana_pool.red, red);
-        assert_eq!(engine.state.players[0].mana_pool.green, green);
+        assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, red);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().green,
+            green
+        );
         assert!(
             engine.state.stack.is_empty(),
             "the mana ability resolves immediately"

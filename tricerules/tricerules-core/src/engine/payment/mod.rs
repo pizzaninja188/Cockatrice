@@ -320,21 +320,18 @@ impl GameEngine {
         player_idx: usize,
         purpose: ManaSpendPurpose<'_>,
     ) -> Vec<u32> {
-        let mut ids: Vec<u32> = self.state.players[player_idx]
-            .restricted_mana
-            .iter()
-            .filter_map(|entry| {
-                let group = self
-                    .state
+        // `restricted_by_group` is keyed in ascending group order, so the ids are sorted.
+        self.state.players[player_idx]
+            .mana_pool
+            .restricted_by_group()
+            .into_keys()
+            .filter(|group_id| {
+                self.state
                     .mana_restriction_groups
-                    .get(entry.restriction_group_id)?;
-                restriction_allows_purpose(&group.restriction, purpose)
-                    .then_some(entry.restriction_group_id)
+                    .get(*group_id)
+                    .is_some_and(|group| restriction_allows_purpose(&group.restriction, purpose))
             })
-            .collect();
-        ids.sort_unstable();
-        ids.dedup();
-        ids
+            .collect()
     }
 
     pub(in crate::engine) fn activated_mana_reduction(
@@ -1043,15 +1040,9 @@ impl GameEngine {
             return false;
         };
         let payer = &self.state.players[idx];
-        let pool = &payer.mana_pool;
-        let available = [
-            pool.white,
-            pool.blue,
-            pool.black,
-            pool.red,
-            pool.green,
-            pool.colorless,
-        ];
+        let available = payer.mana_pool.unrestricted().as_array();
+        // CR 107.4h: only unrestricted snow mana can pay a resolution's `{S}` here.
+        let snow = mana::snow_caps(&payer.mana_pool, available, &[]);
         let any_color = self.may_spend_mana_as_any_color(player);
         demand::unannounced_demands(cost).is_ok_and(|demands| {
             demands.iter().any(|demand| {
@@ -1066,6 +1057,10 @@ impl GameEngine {
                         .zip(&available[..5])
                         .any(|(need, have)| need > have)
                 {
+                    return false;
+                }
+                let assigned = demand::snow_assignment(&demand.amounts, available, snow, any_color);
+                if assigned.iter().sum::<u32>() < demand.amounts[demand::SNOW] {
                     return false;
                 }
                 demand.amounts.iter().map(|n| u64::from(*n)).sum::<u64>()

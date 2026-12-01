@@ -108,8 +108,8 @@ fn anarchomancer_matches_each_color_once_only_for_its_controller_and_preserves_p
     engine
         .apply_scenario_command(0, &cast_spell(index, vec![]))
         .expect("both colored pips are still paid");
-    assert_eq!(engine.state.players[0].mana_pool.red, 0);
-    assert_eq!(engine.state.players[0].mana_pool.green, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 0);
     resolve_entire_stack_two_player(&mut engine);
     let index = hand_index_for_card(&engine, 0, "raging_goblin");
     assert!(
@@ -190,8 +190,11 @@ fn mastermind_enters_after_first_draw_and_tracks_each_opponents_second_not_third
         .collect();
     apply_ability(&mut engine, 0, source, 0, vec![]).unwrap();
     assert!(!engine.state.objects[&source].tapped, "no tap cost");
-    assert_eq!(engine.state.players[0].mana_pool.blue, 1);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 3);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        3
+    );
     assert_eq!(
         engine
             .state

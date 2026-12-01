@@ -201,7 +201,7 @@ fn engine(seed: u64) -> GameEngine {
 }
 
 fn assert_pool_empty(e: &GameEngine, id: &str) {
-    let pool = &e.state.players[0].mana_pool;
+    let pool = &e.state.players[0].mana_pool.unrestricted();
     assert_eq!(
         (
             pool.white,

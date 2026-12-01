@@ -89,7 +89,7 @@ fn engine(seed: u64) -> GameEngine {
 }
 
 fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool;
+    let p = &e.state.players[0].mana_pool.unrestricted();
     (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 

@@ -61,7 +61,7 @@ fn mana_option(engine: &GameEngine, source: u32, option: u32) -> RuledCommand {
 }
 
 fn mana_pool(engine: &GameEngine) -> ManaOption {
-    let pool = &engine.state.players[0].mana_pool;
+    let pool = &engine.state.players[0].mana_pool.unrestricted();
     (
         pool.white,
         pool.blue,

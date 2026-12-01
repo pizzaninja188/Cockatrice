@@ -160,7 +160,7 @@ fn q30_exile_creature_filtered_cards_cast_with_exact_cost_and_body() {
             e.state.objects.get_mut(&target).expect("creature").tapped = true;
         }
         cast_at(&mut e, &case, target).unwrap_or_else(|error| panic!("{}: {error}", case.id));
-        let pool = &e.state.players[0].mana_pool;
+        let pool = &e.state.players[0].mana_pool.unrestricted();
         assert_eq!(
             (
                 pool.white,
@@ -210,7 +210,7 @@ fn q30_exile_creature_filtered_cards_reject_illegal_targets_without_spending_man
         inject_card_into_hand(&mut e, 0, case.id);
         give_mana(&mut e, 0, gift(&case.mana));
         let before = {
-            let pool = &e.state.players[0].mana_pool;
+            let pool = &e.state.players[0].mana_pool.unrestricted();
             (
                 pool.white,
                 pool.blue,
@@ -227,7 +227,7 @@ fn q30_exile_creature_filtered_cards_reject_illegal_targets_without_spending_man
             "{}: illegal target rejected",
             case.id
         );
-        let pool = &e.state.players[0].mana_pool;
+        let pool = &e.state.players[0].mana_pool.unrestricted();
         assert_eq!(
             (
                 pool.white,

@@ -266,11 +266,11 @@ fn signet_and_tower_publish_and_apply_commander_identity_choices() {
     activate_for_mana(&mut engine, tower, 3);
     assert!(engine.state.objects[&signet].tapped);
     assert!(engine.state.objects[&tower].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.black, 1);
-    assert_eq!(engine.state.players[0].mana_pool.green, 1);
-    assert_eq!(engine.state.players[0].mana_pool.white, 0);
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
-    assert_eq!(engine.state.players[0].mana_pool.red, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().black, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().white, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 0);
 }
 
 #[test]
@@ -310,7 +310,7 @@ fn same_player_two_commander_declaration_unions_color_identity_for_mana_choices(
         .unwrap();
     assert_eq!(signet_info.mana_produced, "W/U/B/R/G");
     activate_for_mana(&mut engine, signet, 3);
-    assert_eq!(engine.state.players[0].mana_pool.red, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 1);
     let tower_info = zone_view.per_player[0]
         .battlefield_objects
         .iter()
@@ -323,8 +323,8 @@ fn same_player_two_commander_declaration_unions_color_identity_for_mana_choices(
     activate_for_mana(&mut engine, tower, 3);
     assert!(engine.state.objects[&signet].tapped);
     assert!(engine.state.objects[&tower].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.red, 2);
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 2);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
     assert!(engine.state.stack.is_empty());
 }
 
@@ -392,8 +392,10 @@ fn path_of_ancestry_triggers_once_for_each_mana_spent_to_cast_the_commander() {
 
     activate_for_mana(&mut engine, path, 3); // Atraxa's green identity option.
     let restricted = engine.state.players[0]
-        .restricted_mana
+        .mana_pool
+        .restricted_contributions()
         .last()
+        .copied()
         .expect("Path of Ancestry mana retains its per-activation rule");
     let group = restricted.restriction_group_id;
     assert_eq!(restricted.amount.g, 1);
@@ -427,7 +429,13 @@ fn path_of_ancestry_triggers_once_for_each_mana_spent_to_cast_the_commander() {
     });
     assert!(engine.apply_scenario_command(0, &forged).is_err());
     assert_eq!(engine.state.command_index, command_index);
-    assert_eq!(engine.state.players[0].restricted_mana.len(), 1);
+    assert_eq!(
+        engine.state.players[0]
+            .mana_pool
+            .restricted_contributions()
+            .len(),
+        1
+    );
     assert!(path_scry_triggers(&engine).is_empty());
 
     let mut cast = cast_spell(slot, vec![]);
@@ -474,8 +482,10 @@ fn path_of_ancestry_triggers_for_a_changeling_creature_spell() {
     let path = inject_permanent_on_battlefield(&mut engine, 0, "path_of_ancestry");
     activate_for_mana(&mut engine, path, 3);
     let group = engine.state.players[0]
-        .restricted_mana
+        .mana_pool
+        .restricted_contributions()
         .last()
+        .copied()
         .expect("Path mana group")
         .restriction_group_id;
     super::helpers::give_mana(
@@ -529,8 +539,10 @@ fn path_of_ancestry_does_not_scry_for_nonmatching_or_noncreature_spells() {
         let path = inject_permanent_on_battlefield(&mut engine, 0, "path_of_ancestry");
         activate_for_mana(&mut engine, path, 3);
         let group = engine.state.players[0]
-            .restricted_mana
+            .mana_pool
+            .restricted_contributions()
             .last()
+            .copied()
             .expect("Path mana group")
             .restriction_group_id;
         super::helpers::give_mana(&mut engine, 0, ordinary_mana);
@@ -565,8 +577,10 @@ fn path_of_ancestry_checks_current_commander_types_at_cast_time() {
 
     activate_for_mana(&mut engine, path, 3);
     let group = engine.state.players[0]
-        .restricted_mana
+        .mana_pool
+        .restricted_contributions()
         .last()
+        .copied()
         .expect("Path mana group")
         .restriction_group_id;
 
@@ -637,8 +651,10 @@ fn path_of_ancestry_uses_current_stack_spell_types_for_its_scry_trigger() {
         let path = inject_permanent_on_battlefield(&mut engine, 0, "path_of_ancestry");
         activate_for_mana(&mut engine, path, 3);
         let group = engine.state.players[0]
-            .restricted_mana
+            .mana_pool
+            .restricted_contributions()
             .last()
+            .copied()
             .expect("Path mana for this spell")
             .restriction_group_id;
         let (transaction_id, spell) =
@@ -726,8 +742,10 @@ fn path_of_ancestry_ignores_an_unselected_adventure_creature_face() {
 
     activate_for_mana(&mut engine, path, 3);
     let group = engine.state.players[0]
-        .restricted_mana
+        .mana_pool
+        .restricted_contributions()
         .last()
+        .copied()
         .expect("Path produces a restricted mana unit")
         .restriction_group_id;
     let (transaction_id, spell) = begin_spell_cast_for_path_type_test(
@@ -809,8 +827,10 @@ fn path_of_ancestry_checks_the_selected_adventure_face_of_a_commander_on_the_sta
 
     activate_for_mana(&mut engine, path, 0); // Smaug's red color identity option.
     let group = engine.state.players[0]
-        .restricted_mana
+        .mana_pool
+        .restricted_contributions()
         .last()
+        .copied()
         .expect("Path mana group")
         .restriction_group_id;
     let (transaction_id, spell) =
@@ -875,8 +895,10 @@ fn identical_path_groups_publish_distinct_source_labels() {
         .expect("initial response publishes the player's restricted mana");
     let groups = &pool.restricted_groups;
     assert_eq!(groups.len(), 2);
-    let first_group = engine.state.players[0].restricted_mana[0].restriction_group_id;
-    let second_group = engine.state.players[0].restricted_mana[1].restriction_group_id;
+    let first_group =
+        engine.state.players[0].mana_pool.restricted_contributions()[0].restriction_group_id;
+    let second_group =
+        engine.state.players[0].mana_pool.restricted_contributions()[1].restriction_group_id;
     assert_ne!(first_group, second_group);
     assert_eq!(groups[0].restriction_group_id, first_group);
     assert_eq!(groups[1].restriction_group_id, second_group);
@@ -937,8 +959,10 @@ fn attack_payment_undo_keeps_the_later_path_mana_group_bound_to_its_source() {
         .transaction_id;
     activate_for_mana(&mut engine, first, 3);
     let activation = activate_for_mana(&mut engine, second, 3);
-    let first_group = engine.state.players[0].restricted_mana[0].restriction_group_id;
-    let second_group = engine.state.players[0].restricted_mana[1].restriction_group_id;
+    let first_group =
+        engine.state.players[0].mana_pool.restricted_contributions()[0].restriction_group_id;
+    let second_group =
+        engine.state.players[0].mana_pool.restricted_contributions()[1].restriction_group_id;
     assert_ne!(first_group, second_group);
     let pending_payment = activation.legal_by_player[&0]
         .pending_attack_declaration
@@ -967,15 +991,22 @@ fn attack_payment_undo_keeps_the_later_path_mana_group_bound_to_its_source() {
         )
         .expect("undo the first Path while retaining the later activation");
 
-    assert_eq!(engine.state.players[0].restricted_mana.len(), 1);
     assert_eq!(
-        engine.state.players[0].restricted_mana[0].restriction_group_id, second_group,
+        engine.state.players[0]
+            .mana_pool
+            .restricted_contributions()
+            .len(),
+        1
+    );
+    assert_eq!(
+        engine.state.players[0].mana_pool.restricted_contributions()[0].restriction_group_id,
+        second_group,
         "undo must not recycle the first Path's published group id for the second source"
     );
     assert!(!engine.state.objects[&first].tapped);
     assert!(engine.state.objects[&second].tapped);
 
-    engine.state.players[0].mana_pool.colorless = 3;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
     let pending = engine
         .state
         .pending_attack_declaration
@@ -1071,8 +1102,10 @@ fn path_of_ancestry_ignores_a_face_down_commander_in_exile() {
 
     activate_for_mana(&mut engine, path, 3);
     let group = engine.state.players[0]
-        .restricted_mana
+        .mana_pool
+        .restricted_contributions()
         .last()
+        .copied()
         .expect("Path mana group")
         .restriction_group_id;
     super::helpers::give_mana(
@@ -1110,8 +1143,10 @@ fn path_of_ancestry_checks_each_declared_commander_for_a_matching_type() {
     // Bello's green identity contribution is the final option in W, U, B, R, G order.
     activate_for_mana(&mut engine, path, 4);
     let group = engine.state.players[0]
-        .restricted_mana
+        .mana_pool
+        .restricted_contributions()
         .last()
+        .copied()
         .expect("Path mana group")
         .restriction_group_id;
     super::helpers::give_mana(
@@ -1141,21 +1176,30 @@ fn transferred_path_mana_uses_the_path_activators_commander_and_controls_the_tri
     // Bello's color identity is red and green, so option 1 produces green.
     activate_for_mana(&mut engine, path, 1);
     let group = engine.state.players[0]
-        .restricted_mana
+        .mana_pool
+        .restricted_contributions()
         .last()
+        .copied()
         .expect("Path mana group")
         .restriction_group_id;
 
     // This models the CR 106.13 transfer of a mana unit and its rider (as with Drain Power).
     let source_contribution_index = engine.state.players[0]
-        .restricted_mana
+        .mana_pool
+        .restricted_contributions()
         .iter()
         .position(|contribution| contribution.restriction_group_id == group)
         .expect("restricted Path unit remains tied to its source");
-    let transferred = engine.state.players[0]
-        .restricted_mana
-        .remove(source_contribution_index);
-    engine.state.players[1].restricted_mana.push(transferred);
+    let transferred =
+        engine.state.players[0].mana_pool.restricted_contributions()[source_contribution_index];
+    assert!(engine.state.players[0].mana_pool.remove_exact(
+        transferred.provenance(),
+        tricerules_core::state::ManaCounts::from_amount(transferred.amount),
+    ));
+    engine.state.players[1].mana_pool.add(
+        transferred.provenance(),
+        tricerules_core::state::ManaCounts::from_amount(transferred.amount),
+    );
     super::helpers::give_mana(
         &mut engine,
         1,
@@ -1199,8 +1243,10 @@ fn identical_path_sources_keep_separate_mana_groups_and_source_lki() {
     activate_for_mana(&mut engine, first, 3);
     activate_for_mana(&mut engine, second, 3);
 
-    let first_group = engine.state.players[0].restricted_mana[0].restriction_group_id;
-    let second_group = engine.state.players[0].restricted_mana[1].restriction_group_id;
+    let first_group =
+        engine.state.players[0].mana_pool.restricted_contributions()[0].restriction_group_id;
+    let second_group =
+        engine.state.players[0].mana_pool.restricted_contributions()[1].restriction_group_id;
     assert_ne!(first_group, second_group);
     let first_generation = engine
         .state
@@ -1236,9 +1282,15 @@ fn identical_path_sources_keep_separate_mana_groups_and_source_lki() {
     assert_eq!(triggers[0].source_permanent_id, Some(first));
     assert_eq!(triggers[0].source_zone_change, first_generation);
     assert!(engine.state.zone_change_generation[&first] > first_generation);
-    assert_eq!(engine.state.players[0].restricted_mana.len(), 1);
     assert_eq!(
-        engine.state.players[0].restricted_mana[0].restriction_group_id,
+        engine.state.players[0]
+            .mana_pool
+            .restricted_contributions()
+            .len(),
+        1
+    );
+    assert_eq!(
+        engine.state.players[0].mana_pool.restricted_contributions()[0].restriction_group_id,
         second_group
     );
 }
@@ -1251,8 +1303,10 @@ fn doubled_path_mana_creates_one_scry_trigger_per_mana_unit() {
     // The commander color identity option order is W, U, B, R, G.
     activate_for_mana(&mut engine, path, 3);
     let contribution = engine.state.players[0]
-        .restricted_mana
+        .mana_pool
+        .restricted_contributions()
         .last()
+        .copied()
         .expect("doubled Path mana group");
     let group = contribution.restriction_group_id;
     assert_eq!(contribution.amount.g, 2);
@@ -1293,8 +1347,10 @@ fn path_mana_spent_on_an_activated_ability_does_not_scry() {
     let mind_stone = inject_permanent_on_battlefield(&mut engine, 0, "mind_stone");
     activate_for_mana(&mut engine, path, 3);
     let group = engine.state.players[0]
-        .restricted_mana
+        .mana_pool
+        .restricted_contributions()
         .last()
+        .copied()
         .expect("Path mana group")
         .restriction_group_id;
     let mut activation = activate_ability_for(&engine, mind_stone, 1, vec![]);
@@ -1309,7 +1365,10 @@ fn path_mana_spent_on_an_activated_ability_does_not_scry() {
     semantic::accepted(&mut engine, 0, &activation);
 
     assert!(path_scry_triggers(&engine).is_empty());
-    assert!(engine.state.players[0].restricted_mana.is_empty());
+    assert!(engine.state.players[0]
+        .mana_pool
+        .restricted_contributions()
+        .is_empty());
     assert_eq!(
         engine.state.objects[&mind_stone].zone,
         tricerules_core::Zone::Graveyard
@@ -1324,7 +1383,10 @@ fn undoing_a_path_mana_activation_removes_its_unspent_restricted_mana() {
 
     semantic::accepted(&mut engine, 0, &undo_mana_ability());
     assert!(!engine.state.objects[&path].tapped);
-    assert!(engine.state.players[0].restricted_mana.is_empty());
+    assert!(engine.state.players[0]
+        .mana_pool
+        .restricted_contributions()
+        .is_empty());
     assert!(path_scry_triggers(&engine).is_empty());
 }
 
@@ -1361,5 +1423,5 @@ fn forged_signet_color_choice_is_rejected_without_mutating_game_state() {
     // A rejected forged option leaves the legal choices available and the source usable.
     activate_for_mana(&mut engine, signet, 2);
     assert!(engine.state.objects[&signet].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.black, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().black, 1);
 }

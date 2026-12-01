@@ -147,16 +147,16 @@ fn tapped_target_reduction_applies_once_and_only_for_the_announced_tapped_creatu
         [tapped]
     );
 
-    engine.state.players[0].mana_pool.white = 1;
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().white = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     engine
         .apply_scenario_command(0, &cast_spell(grounded, target_object(tapped)))
         .expect("Grounded for Life costs {1}{W} against the tapped target");
     resolve_entire_stack_two_player(&mut engine);
     assert_eq!(engine.state.objects[&tapped].zone, Zone::Graveyard);
 
-    engine.state.players[0].mana_pool.white = 1;
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().white = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     let whirlpool = hand_index_for_card(&engine, 0, "quicksand_whirlpool");
     let command_before = engine.state.command_index;
     assert!(engine

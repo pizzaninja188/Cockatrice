@@ -273,7 +273,10 @@ fn issue_335_adventurers_inn_gains_two_life_only_for_its_own_entry() {
         .apply_scenario_command(0, &activate_ability_for(&engine, inn, 0, vec![]))
         .expect("tap Adventurer's Inn for colorless mana");
     assert!(engine.state.objects[&inn].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        1
+    );
 }
 
 #[test]

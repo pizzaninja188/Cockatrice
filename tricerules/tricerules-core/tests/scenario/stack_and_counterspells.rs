@@ -224,7 +224,7 @@ fn convolute_prefloated_payment_parks_resolution_and_preserves_target() {
     .expect("pay four");
     assert!(e.state.stack.iter().any(|item| item.id == bolt_oid));
     assert!(!e.state.stack.iter().any(|item| item.id == convolute_oid));
-    assert_eq!(e.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 0);
 }
 
 #[test]
@@ -271,8 +271,8 @@ fn convolute_commits_the_exact_clicked_mana_colors() {
 
     e.apply_scenario_command(0, &answer)
         .expect("the selected four red mana pays Convolute");
-    assert_eq!(e.state.players[0].mana_pool.red, 0);
-    assert_eq!(e.state.players[0].mana_pool.blue, 4);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().red, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().blue, 4);
     assert!(e.state.stack.iter().any(|item| item.id == bolt_oid));
 }
 
@@ -345,10 +345,15 @@ fn convolute_allows_mana_abilities_without_priority_and_refreshes_affordability(
     )
     .expect("pay after fourth Island");
     assert!(e.state.stack.iter().any(|item| item.id == bolt_oid));
-    assert_eq!(e.state.players[0].mana_pool.blue, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().blue, 0);
     // Even with three ordinary mana and one restricted mana, the fourth Island was required:
     // paying a soft counter is neither an enchantment spell nor an allowed special action.
-    assert_eq!(e.state.players[0].restricted_mana[0].amount.u, 1);
+    assert_eq!(
+        e.state.players[0].mana_pool.restricted_contributions()[0]
+            .amount
+            .u,
+        1
+    );
 }
 
 #[test]
@@ -363,13 +368,13 @@ fn convolute_payment_mana_can_be_undone_without_priority() {
         .apply_scenario_command(0, &activate_ability(island, 0, vec![]))
         .expect("tap Island during payment");
     assert_eq!(floated.legal_by_player[&0].undoable_mana_abilities, 1);
-    assert_eq!(e.state.players[0].mana_pool.blue, 1);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().blue, 1);
     assert!(e.state.objects[&island].tapped);
 
     let undone = e
         .apply_scenario_command(0, &undo_mana_ability())
         .expect("Undo is legal for the payment decider without priority");
-    assert_eq!(e.state.players[0].mana_pool.blue, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().blue, 0);
     assert!(!e.state.objects[&island].tapped);
     assert_eq!(undone.legal_by_player[&0].undoable_mana_abilities, 0);
     assert!(
@@ -388,7 +393,7 @@ fn convolute_decline_rewinds_only_mana_abilities_used_during_payment() {
         inject_permanent_on_battlefield(&mut e, 0, "island"),
     ];
     // This mana predates the prompt and was not produced by a reversible payment-time ability.
-    e.state.players[0].mana_pool.colorless = 1;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 1;
 
     e.apply_scenario_command(1, &pass())
         .expect("Convolute controller passes");
@@ -397,7 +402,7 @@ fn convolute_decline_rewinds_only_mana_abilities_used_during_payment() {
         e.apply_scenario_command(0, &activate_ability(island, 0, vec![]))
             .expect("tap Island during payment");
     }
-    assert_eq!(e.state.players[0].mana_pool.blue, 2);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().blue, 2);
 
     e.apply_scenario_command(
         0,
@@ -405,10 +410,11 @@ fn convolute_decline_rewinds_only_mana_abilities_used_during_payment() {
     )
     .expect("decline and rewind prompt mana");
     assert_eq!(
-        e.state.players[0].mana_pool.colorless, 1,
+        e.state.players[0].mana_pool.unrestricted().colorless,
+        1,
         "pre-prompt mana remains floated"
     );
-    assert_eq!(e.state.players[0].mana_pool.blue, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().blue, 0);
     assert!(islands.iter().all(|island| !e.state.objects[island].tapped));
 }
 

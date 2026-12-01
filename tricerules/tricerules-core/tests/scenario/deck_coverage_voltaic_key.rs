@@ -71,7 +71,10 @@ fn voltaic_key_pays_and_taps_as_cost_then_untaps_an_opponents_artifact() {
         is_tapped(&engine, target_key),
         "the target waits for resolution"
     );
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
 
     resolve_entire_stack_two_player(&mut engine);
 
@@ -160,5 +163,8 @@ fn voltaic_key_rejects_a_nonartifact_without_paying_any_cost() {
         !is_tapped(&engine, key),
         "rejected activation does not pay the tap cost"
     );
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        1
+    );
 }

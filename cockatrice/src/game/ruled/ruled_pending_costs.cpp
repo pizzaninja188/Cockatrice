@@ -412,6 +412,10 @@ QMap<QChar, int> RuledPendingCast::parseSimpleManaCost(const QString &manaCost)
         const QChar sym = c.toUpper();
         if (QStringLiteral("WUBRGCX").contains(sym)) {
             parsed[sym] += 1;
+        } else if (sym == 'S') {
+            // CR 107.4h: {S} needs mana from a snow source. The client cannot see snow
+            // provenance, so it counts the pip like generic mana and the engine decides.
+            parsed['X'] += 1;
         }
     };
 
@@ -468,7 +472,7 @@ std::optional<QMap<QChar, int>> RuledPendingCast::parseRepresentableManaCost(con
             total += static_cast<qint64>(value);
         } else {
             for (QChar c : token)
-                total += QStringLiteral("WUBRGCX").contains(c.toUpper());
+                total += QStringLiteral("WUBRGCXS").contains(c.toUpper());
         }
         if (total > std::numeric_limits<int>::max())
             return std::nullopt;

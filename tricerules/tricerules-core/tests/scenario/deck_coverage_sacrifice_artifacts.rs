@@ -79,18 +79,24 @@ fn deck_coverage_phyrexias_core_adds_colorless_mana_without_the_stack() {
     let activation = activate_ability_for(&engine, core, 0, vec![]);
     semantic::accepted(&mut engine, 0, &activation);
 
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        1
+    );
     assert!(engine.state.objects[&core].tapped);
     assert!(
         engine.state.stack.is_empty(),
         "the mana ability resolves immediately"
     );
 
-    let mana_before = engine.state.players[0].mana_pool.colorless;
+    let mana_before = engine.state.players[0].mana_pool.unrestricted().colorless;
     engine
         .apply_scenario_command(0, &activate_ability_for(&engine, core, 0, vec![]))
         .expect_err("a tapped Core cannot activate its mana ability again");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, mana_before);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        mana_before
+    );
     assert!(engine.state.stack.is_empty());
 }
 
@@ -114,7 +120,10 @@ fn deck_coverage_phyrexias_core_pays_its_artifact_cost_before_gaining_life() {
 
     assert!(engine.state.objects[&core].tapped);
     assert_eq!(engine.state.objects[&artifact].zone, Zone::Graveyard);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(
         engine.state.players[0].life, 12,
         "life gain waits for resolution"
@@ -150,7 +159,10 @@ fn deck_coverage_phyrexias_core_rejects_nonartifact_and_opponent_costs_atomicall
             .apply_scenario_command(0, &command)
             .expect_err("only an artifact controlled by the activator can be sacrificed");
         assert_eq!(engine.state.command_index, before_command);
-        assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            1
+        );
         assert!(!engine.state.objects[&core].tapped);
         assert_eq!(
             engine.state.objects[&invalid_cost_permanent].zone,

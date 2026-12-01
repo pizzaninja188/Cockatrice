@@ -58,7 +58,7 @@ const STORAGE_LANDS: [StorageLand; 3] = [
 ];
 
 fn mana_pool(engine: &GameEngine) -> ManaPool {
-    let pool = &engine.state.players[0].mana_pool;
+    let pool = &engine.state.players[0].mana_pool.unrestricted();
     (
         pool.white,
         pool.blue,
@@ -254,7 +254,7 @@ fn issue_499_all_storage_land_pairs_support_zero_midpoint_and_endpoint_splits() 
         {
             let seed = 499_010 + land_index as u64 * 10 + choice_index as u64;
             let (mut engine, source) = storage_engine(seed, card_data.id, 4);
-            engine.state.players[0].mana_pool.colorless = 1;
+            engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
             let info = ability_info(&mut engine, source, 2);
             let choice = info
                 .x_counter_mana_choice
@@ -293,7 +293,7 @@ fn issue_499_rejects_invalid_x_split_and_stale_generation_atomically() {
     for (x_value, first_count) in [(5, 0), (1, 2)] {
         let (mut engine, source) =
             storage_engine(499_050 + u64::from(x_value), "dreadship_reef", 4);
-        engine.state.players[0].mana_pool.colorless = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
         let before_pool = mana_pool(&engine);
         let before_counters = engine.state.objects[&source].counter_count(CounterKind::Storage);
         let before_revision = engine.state.command_index;
@@ -311,7 +311,7 @@ fn issue_499_rejects_invalid_x_split_and_stale_generation_atomically() {
     }
 
     let (mut engine, source) = storage_engine(499_053, "dreadship_reef", 4);
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let stale = activate_storage_mana(&engine, source, 4, 2);
     let generation = engine
         .state
@@ -377,7 +377,7 @@ fn issue_499_each_land_taps_for_colorless_and_line_two_pays_and_places_storage()
         );
 
         let (mut engine, source) = storage_engine(499_061 + index as u64 * 2, card_data.id, 0);
-        engine.state.players[0].mana_pool.colorless = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
         let command = activate_ability_for(&engine, source, 1, vec![]);
         semantic::accepted(&mut engine, 0, &command);
         assert!(
@@ -414,7 +414,7 @@ fn issue_499_counter_placement_replacement_doubles_effect_placement_only() {
         fixture,
         StaticAbilityDef::DoubleEffectCountersPlacedOnPermanentsYouControl,
     );
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
 
     let command = activate_ability_for(&engine, source, 1, vec![]);
     semantic::accepted(&mut engine, 0, &command);
@@ -483,7 +483,7 @@ fn issue_499_tap_for_mana_replacement_applies_to_line_one_not_line_three() {
         fixture,
         StaticAbilityDef::MultiplyManaFromTappedPermanents { multiplier: 2 },
     );
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let command = activate_storage_mana(&engine, source, 2, 2);
     semantic::accepted(&mut engine, 0, &command);
     assert_eq!(mana_pool(&engine), (0, 2, 0, 0, 0, 0));
@@ -498,7 +498,7 @@ fn issue_499_tap_for_mana_replacement_applies_to_line_one_not_line_three() {
 #[test]
 fn issue_499_storage_mana_preview_and_commit_share_x_split_validation() {
     let (mut engine, source) = storage_engine(499_067, "dreadship_reef", 3);
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let mut command = activate_storage_mana(&engine, source, 2, 1);
     let Some(Cmd::ActivateAbility(activation)) = command.cmd.as_mut() else {
         unreachable!()
@@ -544,7 +544,7 @@ fn issue_499_storage_mana_preview_and_commit_share_x_split_validation() {
     for (x_value, first_count) in [(4, 0), (2, 3)] {
         let (mut engine, source) =
             storage_engine(499_068 + u64::from(x_value), "dreadship_reef", 3);
-        engine.state.players[0].mana_pool.colorless = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
         let before_pool = mana_pool(&engine);
         let before_counters = engine.state.objects[&source].counter_count(CounterKind::Storage);
         let before_revision = engine.state.command_index;
@@ -634,7 +634,7 @@ fn begin_opt_cast(engine: &mut GameEngine) -> u64 {
 #[test]
 fn issue_499_mana_ability_is_usable_during_cast_payment_without_using_stack() {
     let (mut engine, source) = storage_engine(499_065, "dreadship_reef", 1);
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let transaction_id = begin_opt_cast(&mut engine);
     assert!(engine.state.pending_spell_cast.is_some());
 

@@ -119,8 +119,10 @@ fn prepared_game(seed: u64) -> (GameEngine, u32, u32, i32, i32) {
     assert_eq!(engine.state.turn_step, tricerules_core::TurnStep::Main1);
     assert!(engine.state.players[OPPONENT_INDEX].hand.contains(&opt));
     assert_eq!(
-        engine.state.players[OPPONENT_INDEX].mana_pool,
-        tricerules_core::state::ManaPool {
+        engine.state.players[OPPONENT_INDEX]
+            .mana_pool
+            .unrestricted(),
+        tricerules_core::state::ManaCounts {
             blue: 1,
             ..Default::default()
         }
@@ -206,7 +208,11 @@ fn narset_phase_d_emblem_blocks_opponent_noncreature_begin_atomically_after_sour
     );
     assert!(control.state.stack.is_empty());
     assert_eq!(
-        control.state.players[OPPONENT_INDEX].mana_pool.blue, 1,
+        control.state.players[OPPONENT_INDEX]
+            .mana_pool
+            .unrestricted()
+            .blue,
+        1,
         "Begin reserves the physical card without spending its mana"
     );
 
@@ -265,7 +271,9 @@ fn narset_phase_d_emblem_blocks_opponent_noncreature_begin_atomically_after_sour
         tricerules_core::Zone::Stack
     );
     assert_eq!(
-        control.state.players[OPPONENT_INDEX].mana_pool,
+        control.state.players[OPPONENT_INDEX]
+            .mana_pool
+            .unrestricted(),
         Default::default(),
         "the committed Opt spends exactly the opponent's one blue mana"
     );
@@ -317,8 +325,10 @@ fn narset_phase_d_emblem_blocks_opponent_noncreature_begin_atomically_after_sour
     assert_eq!(restricted.state.priority_player_id(), opponent);
     assert!(restricted.state.players[OPPONENT_INDEX].hand.contains(&opt));
     assert_eq!(
-        restricted.state.players[OPPONENT_INDEX].mana_pool,
-        tricerules_core::state::ManaPool {
+        restricted.state.players[OPPONENT_INDEX]
+            .mana_pool
+            .unrestricted(),
+        tricerules_core::state::ManaCounts {
             blue: 1,
             ..Default::default()
         }
@@ -341,7 +351,9 @@ fn narset_phase_d_emblem_blocks_opponent_noncreature_begin_atomically_after_sour
         .player_idx(opponent)
         .expect("the opponent's actual PlayerId maps to its state index");
     let hand_before = restricted.state.players[opponent_state_index].hand.clone();
-    let mana_before = restricted.state.players[opponent_state_index].mana_pool;
+    let mana_before = restricted.state.players[opponent_state_index]
+        .mana_pool
+        .unrestricted();
     let opt_zone_before = restricted.state.objects[&opt].zone;
     let opt_generation_before = generation(&restricted, opt);
     let stack_before = serde_json::to_value(&restricted.state.stack)
@@ -365,7 +377,9 @@ fn narset_phase_d_emblem_blocks_opponent_noncreature_begin_atomically_after_sour
         hand_before
     );
     assert_eq!(
-        restricted.state.players[opponent_state_index].mana_pool,
+        restricted.state.players[opponent_state_index]
+            .mana_pool
+            .unrestricted(),
         mana_before
     );
     assert_eq!(restricted.state.objects[&opt].zone, opt_zone_before);
@@ -647,7 +661,11 @@ fn narset_phase_d_emblem_blocks_both_opponents_across_turns_but_preserves_other_
             assert_eq!(control.state.priority_player_id(), control_caster);
             assert_eq!(control.state.turn_step, tricerules_core::TurnStep::Main1);
             assert_eq!(
-                control.state.players[caster_seat].mana_pool.blue, 1,
+                control.state.players[caster_seat]
+                    .mana_pool
+                    .unrestricted()
+                    .blue,
+                1,
                 "the control can pay Opt's real blue mana"
             );
             let (control_hand_index, control_begin) =
@@ -715,14 +733,22 @@ fn narset_phase_d_emblem_blocks_both_opponents_across_turns_but_preserves_other_
             assert_eq!(restricted.state.active_player_id(), player_ids[active_seat]);
             assert_eq!(restricted.state.priority_player_id(), caster);
             assert_eq!(restricted.state.turn_step, tricerules_core::TurnStep::Main1);
-            assert_eq!(restricted.state.players[caster_seat].mana_pool.blue, 1);
+            assert_eq!(
+                restricted.state.players[caster_seat]
+                    .mana_pool
+                    .unrestricted()
+                    .blue,
+                1
+            );
             assert!(restricted.state.pending_spell_cast.is_none());
             let (hand_index, forged_begin) =
                 narset_phase_d_begin_normal_spell(&restricted, caster_seat, "opt");
             let opt = restricted.state.players[caster_seat].hand[hand_index];
             let command_index_before = restricted.state.command_index;
             let hand_before = restricted.state.players[caster_seat].hand.clone();
-            let mana_before = restricted.state.players[caster_seat].mana_pool;
+            let mana_before = restricted.state.players[caster_seat]
+                .mana_pool
+                .unrestricted();
             let zone_before = restricted.state.objects[&opt].zone;
             let generation_before = generation(&restricted, opt);
             let diagnostic_before = restricted
@@ -742,7 +768,12 @@ fn narset_phase_d_emblem_blocks_both_opponents_across_turns_but_preserves_other_
             );
             assert_eq!(restricted.state.command_index, command_index_before);
             assert_eq!(restricted.state.players[caster_seat].hand, hand_before);
-            assert_eq!(restricted.state.players[caster_seat].mana_pool, mana_before);
+            assert_eq!(
+                restricted.state.players[caster_seat]
+                    .mana_pool
+                    .unrestricted(),
+                mana_before
+            );
             assert_eq!(restricted.state.objects[&opt].zone, zone_before);
             assert_eq!(generation(&restricted, opt), generation_before);
             assert!(restricted.state.pending_spell_cast.is_none());
@@ -774,7 +805,10 @@ fn narset_phase_d_emblem_blocks_both_opponents_across_turns_but_preserves_other_
         .apply_command(b_id, &forest_mana)
         .expect("the current Forest mana ability remains legal under the emblem");
     assert!(restricted.state.objects[&forest].tapped);
-    assert_eq!(restricted.state.players[1].mana_pool.green, 1);
+    assert_eq!(
+        restricted.state.players[1].mana_pool.unrestricted().green,
+        1
+    );
     give_mana(
         &mut restricted,
         b_id,
@@ -998,7 +1032,13 @@ fn narset_phase_d_emblem_revalidates_locked_payment_without_debit_and_preserves_
         engine.state.objects[&creature].zone,
         tricerules_core::Zone::Battlefield
     );
-    assert_eq!(engine.state.players[CASTER_SEAT].mana_pool.black, 1);
+    assert_eq!(
+        engine.state.players[CASTER_SEAT]
+            .mana_pool
+            .unrestricted()
+            .black,
+        1
+    );
     assert!(engine.state.stack.is_empty());
 
     let revision = engine.state.command_index;
@@ -1111,7 +1151,7 @@ fn narset_phase_d_emblem_revalidates_locked_payment_without_debit_and_preserves_
     )
     .expect("serialize the exact reserved source object");
     let hand_before_rejected_commit = engine.state.players[CASTER_SEAT].hand.clone();
-    let mana_before_rejected_commit = engine.state.players[CASTER_SEAT].mana_pool;
+    let mana_before_rejected_commit = engine.state.players[CASTER_SEAT].mana_pool.unrestricted();
     let life_before_rejected_commit = engine.state.players[CASTER_SEAT].life;
     let stack_before_rejected_commit = serde_json::to_value(&engine.state.stack)
         .expect("serialize the stack before rejected commit");
@@ -1162,7 +1202,7 @@ fn narset_phase_d_emblem_revalidates_locked_payment_without_debit_and_preserves_
         hand_before_rejected_commit
     );
     assert_eq!(
-        engine.state.players[CASTER_SEAT].mana_pool,
+        engine.state.players[CASTER_SEAT].mana_pool.unrestricted(),
         mana_before_rejected_commit
     );
     assert_eq!(
@@ -1226,7 +1266,7 @@ fn narset_phase_d_emblem_revalidates_locked_payment_without_debit_and_preserves_
         .battlefield
         .contains(&creature));
     assert_eq!(
-        engine.state.players[CASTER_SEAT].mana_pool,
+        engine.state.players[CASTER_SEAT].mana_pool.unrestricted(),
         mana_before_rejected_commit
     );
     assert_eq!(
@@ -1584,7 +1624,7 @@ fn narset_phase_d_regression_assert_atomic_begin_rejection(
         .player_idx(actor)
         .expect("the command actor is an actual PlayerId");
     let hand_before = engine.state.players[actor_index].hand.clone();
-    let mana_before = engine.state.players[actor_index].mana_pool;
+    let mana_before = engine.state.players[actor_index].mana_pool.unrestricted();
     let object_zone_before = engine.state.objects[&object_id].zone;
     let object_generation_before = generation(engine, object_id);
     let stack_before = serde_json::to_value(&engine.state.stack).expect("serialize stack");
@@ -1610,7 +1650,10 @@ fn narset_phase_d_regression_assert_atomic_begin_rejection(
     );
     assert_eq!(engine.state.command_index, command_index_before);
     assert_eq!(engine.state.players[actor_index].hand, hand_before);
-    assert_eq!(engine.state.players[actor_index].mana_pool, mana_before);
+    assert_eq!(
+        engine.state.players[actor_index].mana_pool.unrestricted(),
+        mana_before
+    );
     assert_eq!(engine.state.objects[&object_id].zone, object_zone_before);
     assert_eq!(object_zone_before, expected_zone);
     assert_eq!(generation(engine, object_id), object_generation_before);

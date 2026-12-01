@@ -29,7 +29,10 @@ fn liquimetal_torque_taps_for_colorless_without_using_the_stack() {
 
     apply_ability(&mut engine, 0, torque, 0, vec![]).expect("activate Torque's mana ability");
 
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        1
+    );
     assert!(engine.state.objects[&torque].tapped);
     assert_eq!(engine.state.objects[&torque].zone, Zone::Battlefield);
     assert!(

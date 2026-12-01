@@ -717,7 +717,7 @@ fn authored_soft_counter_resumes_at_its_following_discard_after_payment() {
     engine
         .apply_scenario_command(0, &pass())
         .expect("give the opponent priority to respond");
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     engine
         .apply_scenario_command(
             1,
@@ -867,7 +867,7 @@ fn authored_target_binding_publishes_casts_and_resumes_after_a_soft_counter_choi
             ),
         )
         .expect("submit the exact authored program target reference");
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let draws_before = engine.state.turn_history.current.player(1).cards_drawn;
     pass_priority_round(&mut engine);
 
@@ -2199,7 +2199,7 @@ fn authored_soft_counter_resumes_at_its_following_discard_after_declined_payment
     engine
         .apply_scenario_command(0, &pass())
         .expect("give the opponent priority to respond");
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     engine
         .apply_scenario_command(
             1,
@@ -3925,7 +3925,7 @@ fn program_choose_modal_mode_reads_its_exact_cast_cost_receipt() {
 
     inject_card_into_hand(&mut engine, 0, "choose_mode_cast_receipt_fixture");
     let selected_slot = hand_index_for_card(&engine, 0, "choose_mode_cast_receipt_fixture");
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let before_selected = engine.state.turn_history.current.player(0).cards_drawn;
     let mut selected_cast = cast_modal_spell(selected_slot, vec![(0, vec![])]);
     let Some(Cmd::CastSpell(cast)) = selected_cast.cmd.as_mut() else {
@@ -4045,7 +4045,7 @@ fn program_choose_suppresses_impossible_free_draw_but_keeps_paid_draw_offer() {
 
     inject_card_into_hand(&mut engine, 0, "choose_paid_draw_fixture");
     let paid_slot = hand_index_for_card(&engine, 0, "choose_paid_draw_fixture");
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     engine
         .apply_scenario_command(0, &cast_spell(paid_slot, vec![]))
         .expect("cast paid draw fixture");
@@ -4086,7 +4086,10 @@ fn program_choose_suppresses_impossible_free_draw_but_keeps_paid_draw_offer() {
         "paying resolves the draw leaf directly rather than reopening Choose"
     );
     assert!(engine.state.pending_resolution.is_none());
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(engine.state.turn_history.current.player(0).cards_drawn, 1);
 }
 
@@ -4133,7 +4136,7 @@ fn program_choose_cast_cost_receipt_routes_selected_and_unselected_casts() {
 
     inject_card_into_hand(&mut engine, 0, "choose_cast_receipt_fixture");
     let selected_slot = hand_index_for_card(&engine, 0, "choose_cast_receipt_fixture");
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let draws_before_selected = engine.state.turn_history.current.player(0).cards_drawn;
     engine
         .apply_scenario_command(
@@ -4196,7 +4199,7 @@ fn program_choose_cast_cost_receipt_survives_spell_copy() {
     advance_to_main1_from_game_start(&mut engine);
     inject_card_into_hand(&mut engine, 0, "choose_cast_receipt_fixture");
     let program_slot = hand_index_for_card(&engine, 0, "choose_cast_receipt_fixture");
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     engine
         .apply_scenario_command(
             0,
@@ -4219,7 +4222,7 @@ fn program_choose_cast_cost_receipt_survives_spell_copy() {
         .clone();
     assert_eq!(original.cast_cost_receipts.len(), 1);
 
-    engine.state.players[1].mana_pool.blue = 2;
+    engine.state.players[1].mana_pool.ordinary_mut().blue = 2;
     inject_card_into_hand(&mut engine, 1, "twincast");
     let twincast_slot = hand_index_for_card(&engine, 1, "twincast");
     engine

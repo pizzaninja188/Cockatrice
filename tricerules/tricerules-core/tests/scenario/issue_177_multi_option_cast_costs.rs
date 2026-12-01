@@ -38,7 +38,7 @@ fn phantom_interference_casts_both_spree_modes_with_one_atomic_total() {
     ensure_card_in_hand(&mut e, 1, "lightning_bolt");
 
     e.state.priority_idx = 1;
-    e.state.players[1].mana_pool.red = 1;
+    e.state.players[1].mana_pool.ordinary_mut().red = 1;
     let bolt_slot = hand_index_for_card(&e, 1, "lightning_bolt");
     e.apply_scenario_command(1, &cast_spell(bolt_slot, target_player(0)))
         .expect("opponent spell supplies the Spree target");
@@ -46,8 +46,8 @@ fn phantom_interference_casts_both_spree_modes_with_one_atomic_total() {
     e.apply_scenario_command(1, &pass())
         .expect("pass priority to the Phantom Interference player");
 
-    e.state.players[0].mana_pool.blue = 1;
-    e.state.players[0].mana_pool.colorless = 4;
+    e.state.players[0].mana_pool.ordinary_mut().blue = 1;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 4;
     let phantom_slot = hand_index_for_card(&e, 0, "phantom_interference");
     let command = RuledCommand {
         cmd: Some(Cmd::CastSpell(CastSpell {
@@ -73,8 +73,8 @@ fn phantom_interference_casts_both_spree_modes_with_one_atomic_total() {
     let phantom = e.state.stack.last().unwrap();
     assert_eq!(phantom.chosen_modes.len(), 2);
     assert_eq!(phantom.cast_cost_receipts.len(), 2);
-    assert_eq!(e.state.players[0].mana_pool.blue, 0);
-    assert_eq!(e.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().blue, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 0);
 }
 
 #[test]
@@ -94,9 +94,9 @@ fn phantom_interference_rejects_a_cost_linked_to_an_unchosen_mode_atomically() {
     .unwrap();
     advance_to_main1_from_game_start(&mut e);
     ensure_card_in_hand(&mut e, 0, "phantom_interference");
-    e.state.players[0].mana_pool.blue = 1;
-    e.state.players[0].mana_pool.colorless = 1;
-    let before_mana = e.state.players[0].mana_pool;
+    e.state.players[0].mana_pool.ordinary_mut().blue = 1;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 1;
+    let before_mana = e.state.players[0].mana_pool.unrestricted();
     let before_hand = e.state.players[0].hand.clone();
     let before_stack_len = e.state.stack.len();
     let before_command_index = e.state.command_index;
@@ -115,7 +115,7 @@ fn phantom_interference_rejects_a_cost_linked_to_an_unchosen_mode_atomically() {
         })),
     };
     assert!(e.apply_scenario_command(0, &command).is_err());
-    assert_eq!(e.state.players[0].mana_pool, before_mana);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted(), before_mana);
     assert_eq!(e.state.players[0].hand, before_hand);
     assert_eq!(e.state.stack.len(), before_stack_len);
     assert_eq!(e.state.command_index, before_command_index);
@@ -141,8 +141,8 @@ fn final_showdown_chooses_during_resolution_and_applies_modes_in_printed_order()
     let survivor = relocate_to_battlefield(&mut e, 0, "wind_drake", false);
     let own_other = relocate_to_battlefield(&mut e, 0, "grizzly_bears", false);
     let opposing = relocate_to_battlefield(&mut e, 1, "grizzly_bears", false);
-    e.state.players[0].mana_pool.white = 3;
-    e.state.players[0].mana_pool.colorless = 5;
+    e.state.players[0].mana_pool.ordinary_mut().white = 3;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 5;
 
     let slot = hand_index_for_card(&e, 0, "final_showdown");
     let command = RuledCommand {
@@ -204,8 +204,8 @@ fn final_showdown_empty_grant_selection_continues_to_later_mode() {
     advance_to_main1_from_game_start(&mut e);
     ensure_card_in_hand(&mut e, 0, "final_showdown");
     let opposing = relocate_to_battlefield(&mut e, 1, "grizzly_bears", false);
-    e.state.players[0].mana_pool.white = 3;
-    e.state.players[0].mana_pool.colorless = 5;
+    e.state.players[0].mana_pool.ordinary_mut().white = 3;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 5;
 
     let slot = hand_index_for_card(&e, 0, "final_showdown");
     let command = RuledCommand {

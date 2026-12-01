@@ -100,13 +100,13 @@ fn issue_misc33_narsets_rebuke_semantics() {
     let mut e = engine(833_030);
     let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 6, 6);
     e.state.players[0].mana_pool.clear();
-    e.state.players[0].mana_pool.red = 1;
-    e.state.players[0].mana_pool.colorless = 4;
+    e.state.players[0].mana_pool.ordinary_mut().red = 1;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 4;
     cast(&mut e, "narsets_rebuke", target);
-    assert_eq!(e.state.players[0].mana_pool.red, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().red, 0);
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&target].damage, 5);
-    let pool = &e.state.players[0].mana_pool;
+    let pool = &e.state.players[0].mana_pool.unrestricted();
     assert_eq!((pool.blue, pool.red, pool.white), (1, 1, 1));
     e.state.objects.get_mut(&target).unwrap().damage = 6;
     pass_both_players(&mut e);
@@ -115,8 +115,8 @@ fn issue_misc33_narsets_rebuke_semantics() {
     let mut fizzled = engine(833_031);
     let target = inject_creature_with_stats(&mut fizzled, 1, "grizzly_bears", 6, 6);
     fizzled.state.players[0].mana_pool.clear();
-    fizzled.state.players[0].mana_pool.red = 1;
-    fizzled.state.players[0].mana_pool.colorless = 4;
+    fizzled.state.players[0].mana_pool.ordinary_mut().red = 1;
+    fizzled.state.players[0].mana_pool.ordinary_mut().colorless = 4;
     cast(&mut fizzled, "narsets_rebuke", target);
     fizzled.state.players[1]
         .battlefield
@@ -129,7 +129,7 @@ fn issue_misc33_narsets_rebuke_semantics() {
         .entry(target)
         .or_default() += 1;
     resolve_entire_stack_two_player(&mut fizzled);
-    let pool = &fizzled.state.players[0].mana_pool;
+    let pool = &fizzled.state.players[0].mana_pool.unrestricted();
     assert_eq!(
         (pool.blue, pool.red, pool.white),
         (0, 0, 0),

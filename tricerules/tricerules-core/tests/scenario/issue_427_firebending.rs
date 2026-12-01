@@ -4,7 +4,10 @@ use tricerules_core::TurnStep;
 
 fn red_mana(engine: &GameEngine, player: usize) -> (u32, u32) {
     let state = &engine.state.players[player];
-    (state.mana_pool.red, state.retained_combat_mana.red)
+    (
+        state.mana_pool.unrestricted().red,
+        state.mana_pool.retained().red,
+    )
 }
 
 /// Issue #427: the generated Fire Sages firebending reminder resolves as a normal triggered

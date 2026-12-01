@@ -122,14 +122,14 @@ fn lattice_all_four_players_can_spend_actual_blue_for_red_spell_costs() {
                     engine.state.objects[&bolt].zone,
                     tricerules_core::Zone::Hand
                 );
-                assert_eq!(engine.state.players[seat].mana_pool.blue, 1);
+                assert_eq!(engine.state.players[seat].mana_pool.unrestricted().blue, 1);
             } else {
                 result.expect("every player can pay {R} with blue mana while Lattice is active");
                 assert_eq!(
                     engine.state.objects[&bolt].zone,
                     tricerules_core::Zone::Stack
                 );
-                assert_eq!(engine.state.players[seat].mana_pool.blue, 0);
+                assert_eq!(engine.state.players[seat].mana_pool.unrestricted().blue, 0);
                 assert_eq!(
                     serde_json::to_value(
                         engine.state.stack.last().unwrap().mana_colors_spent_to_cast
@@ -156,11 +156,11 @@ fn lattice_allows_actual_blue_mana_to_pay_an_activated_red_cost() {
         },
     );
     assert!(apply_ability(&mut engine, 0, hound, 0, vec![]).is_err());
-    assert_eq!(engine.state.players[0].mana_pool.blue, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 1);
     enter_lattice(&mut engine);
     apply_ability(&mut engine, 0, hound, 0, vec![])
         .expect("blue mana pays Fiery Hellhound's {R} activation");
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
     pass_both_players(&mut engine);
     assert_eq!(engine.characteristics(hound).unwrap().power, Some(3));
 }
@@ -237,8 +237,8 @@ fn lattice_convoke_uses_colorless_creatures_for_generic_and_actual_mana_for_resi
         }
         assert_eq!(
             (
-                engine.state.players[0].mana_pool.red,
-                engine.state.players[0].mana_pool.green
+                engine.state.players[0].mana_pool.unrestricted().red,
+                engine.state.players[0].mana_pool.unrestricted().green
             ),
             (0, 0)
         );
@@ -258,7 +258,8 @@ fn lattice_does_not_remove_hydraulic_helper_spending_restrictions() {
     let helper = inject_creature_on_battlefield(&mut engine, 0, "hydraulic_helper");
     apply_ability(&mut engine, 0, helper, 0, vec![]).expect("produce restricted blue mana");
     let group = engine.state.players[0]
-        .restricted_mana
+        .mana_pool
+        .restricted_contributions()
         .last()
         .unwrap()
         .restriction_group_id;
@@ -279,7 +280,13 @@ fn lattice_does_not_remove_hydraulic_helper_spending_restrictions() {
         engine.apply_scenario_command(0, &forbidden).is_err(),
         "nonartifact spell remains forbidden"
     );
-    assert_eq!(engine.state.players[0].restricted_mana.len(), 1);
+    assert_eq!(
+        engine.state.players[0]
+            .mana_pool
+            .restricted_contributions()
+            .len(),
+        1
+    );
 
     inject_card_into_hand(&mut engine, 0, "wretched_doll");
     give_mana(
@@ -302,8 +309,14 @@ fn lattice_does_not_remove_hydraulic_helper_spending_restrictions() {
     engine
         .apply_scenario_command(0, &artifact)
         .expect("restricted blue pays {B} on an artifact spell");
-    assert!(engine.state.players[0].restricted_mana.is_empty());
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert!(engine.state.players[0]
+        .mana_pool
+        .restricted_contributions()
+        .is_empty());
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(
         serde_json::to_value(engine.state.stack.last().unwrap().mana_colors_spent_to_cast).unwrap(),
         serde_json::json!([false, true, false, false, false])
@@ -399,8 +412,8 @@ fn lattice_staged_spell_payment_rechecks_after_ironworks_sacrifices_its_source()
         );
         assert_eq!(
             (
-                engine.state.players[0].mana_pool.blue,
-                engine.state.players[0].mana_pool.colorless
+                engine.state.players[0].mana_pool.unrestricted().blue,
+                engine.state.players[0].mana_pool.unrestricted().colorless
             ),
             (1, 2)
         );
@@ -415,8 +428,11 @@ fn lattice_staged_spell_payment_rechecks_after_ironworks_sacrifices_its_source()
         let result = engine.apply_scenario_command(0, &commit);
         if second_lattice {
             result.expect("another Lattice still permits the same blue payment");
-            assert_eq!(engine.state.players[0].mana_pool.blue, 0);
-            assert_eq!(engine.state.players[0].mana_pool.colorless, 2);
+            assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
+            assert_eq!(
+                engine.state.players[0].mana_pool.unrestricted().colorless,
+                2
+            );
         } else {
             assert!(
                 result.is_err(),
@@ -424,8 +440,8 @@ fn lattice_staged_spell_payment_rechecks_after_ironworks_sacrifices_its_source()
             );
             assert_eq!(
                 (
-                    engine.state.players[0].mana_pool.blue,
-                    engine.state.players[0].mana_pool.colorless
+                    engine.state.players[0].mana_pool.unrestricted().blue,
+                    engine.state.players[0].mana_pool.unrestricted().colorless
                 ),
                 (1, 2)
             );
@@ -465,7 +481,7 @@ fn parked_sting_slinger_case(allow_second_lattice: bool, off_color_plan: bool) {
             ..Default::default()
         },
     );
-    let original_blue = engine.state.players[0].mana_pool.blue;
+    let original_blue = engine.state.players[0].mana_pool.unrestricted().blue;
     let command = activate_ability_with_costs(
         source,
         0,
@@ -488,8 +504,8 @@ fn parked_sting_slinger_case(allow_second_lattice: bool, off_color_plan: bool) {
     );
     assert_eq!(
         (
-            engine.state.players[0].mana_pool.blue,
-            engine.state.players[0].mana_pool.red
+            engine.state.players[0].mana_pool.unrestricted().blue,
+            engine.state.players[0].mana_pool.unrestricted().red
         ),
         (original_blue, 1)
     );
@@ -538,9 +554,9 @@ fn parked_sting_slinger_case(allow_second_lattice: bool, off_color_plan: bool) {
             16
         );
         assert_eq!(engine.state.stack.len(), 1);
-        assert_eq!(engine.state.players[0].mana_pool.blue, 0);
+        assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
         assert_eq!(
-            engine.state.players[0].mana_pool.red,
+            engine.state.players[0].mana_pool.unrestricted().red,
             u32::from(off_color_plan),
             "the second-Lattice control proves which exact debit was parked"
         );
@@ -552,8 +568,8 @@ fn parked_sting_slinger_case(allow_second_lattice: bool, off_color_plan: bool) {
         );
         assert_eq!(
             (
-                engine.state.players[0].mana_pool.blue,
-                engine.state.players[0].mana_pool.red
+                engine.state.players[0].mana_pool.unrestricted().blue,
+                engine.state.players[0].mana_pool.unrestricted().red
             ),
             (original_blue, 1)
         );
@@ -636,7 +652,7 @@ fn lattice_flame_javelin_mono_hybrid_generic_alternatives_reduce_before_payment(
         .expect("automatic payment must agree with the explicit reduced mono-hybrid demand");
     // Automatic payment may choose two generic branches and one red branch: the four generic
     // mana is reduced away and the remaining red pip takes only one actual blue mana.
-    assert_eq!(engine.state.players[0].mana_pool.blue, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 1);
     assert_eq!(
         engine.state.objects[&javelin].zone,
         tricerules_core::Zone::Stack
@@ -765,8 +781,8 @@ fn lattice_parked_payment_cancellation_replays_only_accepted_wire_commands() {
     );
     assert_eq!(
         (
-            engine.state.players[0].mana_pool.blue,
-            engine.state.players[0].mana_pool.red
+            engine.state.players[0].mana_pool.unrestricted().blue,
+            engine.state.players[0].mana_pool.unrestricted().red
         ),
         (2, 1)
     );
@@ -832,7 +848,7 @@ fn lattice_parked_missing_permission_does_not_mask_a_stale_mana_snapshot() {
     engine.apply_scenario_command(2, &concede()).unwrap();
     // Synthetic stale-resource guard: independently invalidate the parked debit after the
     // actual Lattice owner departs. Missing permission must not mask this unrelated failure.
-    engine.state.players[0].mana_pool.blue = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
     let mut failure = None;
     for _ in 0..5 {
         let Some(pending) = engine.state.pending_resolution.as_ref() else {
@@ -857,8 +873,8 @@ fn lattice_parked_missing_permission_does_not_mask_a_stale_mana_snapshot() {
     );
     assert_eq!(
         (
-            engine.state.players[0].mana_pool.blue,
-            engine.state.players[0].mana_pool.red
+            engine.state.players[0].mana_pool.unrestricted().blue,
+            engine.state.players[0].mana_pool.unrestricted().red
         ),
         (1, 1)
     );
@@ -939,7 +955,7 @@ fn lattice_mixed_cost_reserves_actual_colorless_mana() {
         engine.apply_scenario_command(0, &command).is_err(),
         "colored mana cannot pay {{C}}"
     );
-    assert_eq!(engine.state.players[0].mana_pool.red, 3);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 3);
     give_mana(
         &mut engine,
         0,
@@ -953,8 +969,8 @@ fn lattice_mixed_cost_reserves_actual_colorless_mana() {
         .expect("actual C and two red pay {W}{U}{C}");
     assert_eq!(
         (
-            engine.state.players[0].mana_pool.red,
-            engine.state.players[0].mana_pool.colorless
+            engine.state.players[0].mana_pool.unrestricted().red,
+            engine.state.players[0].mana_pool.unrestricted().colorless
         ),
         (1, 0)
     );
@@ -1037,8 +1053,8 @@ fn lattice_blue_colorless_payment_stages_in_either_order_without_losing_true_c()
             .unwrap();
         assert_eq!(
             (
-                engine.state.players[0].mana_pool.red,
-                engine.state.players[0].mana_pool.colorless
+                engine.state.players[0].mana_pool.unrestricted().red,
+                engine.state.players[0].mana_pool.unrestricted().colorless
             ),
             (0, 0)
         );
@@ -1124,7 +1140,7 @@ fn lattice_waterbend_taps_artifacts_for_generic_then_spends_actual_mana_on_the_r
             )
             .expect("commit the previewed Waterbend and mana");
         assert!(islands.iter().all(|oid| engine.state.objects[oid].tapped));
-        assert_eq!(engine.state.players[0].mana_pool.red, 0);
+        assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 0);
         pass_both_players(&mut engine);
         if synthetic_mixed {
             assert_eq!(engine.state.players[0].life, 21);
@@ -1223,7 +1239,7 @@ fn lattice_applies_to_actual_flameshadow_resolution_payment_and_offer() {
                     },
                 )
                 .expect("blue pays the red cost during resolution");
-            assert_eq!(engine.state.players[0].mana_pool.blue, 0);
+            assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
             assert_eq!(
                 engine
                     .state
@@ -1243,7 +1259,7 @@ fn lattice_applies_to_actual_flameshadow_resolution_payment_and_offer() {
                     }
                 )
                 .is_err());
-            assert_eq!(engine.state.players[0].mana_pool.blue, 1);
+            assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 1);
             assert!(engine.state.pending_resolution.is_some());
         }
     }
@@ -1270,7 +1286,7 @@ fn lattice_spends_actual_off_color_mana_for_hybrid_and_phyrexian_alternatives() 
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("blue pays the hybrid pip");
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
     assert_eq!(
         serde_json::to_value(engine.state.stack.last().unwrap().mana_colors_spent_to_cast).unwrap(),
         serde_json::json!([false, true, false, false, false])
@@ -1307,7 +1323,10 @@ fn lattice_spends_actual_off_color_mana_for_hybrid_and_phyrexian_alternatives() 
             .apply_scenario_command(0, &cast_spell_flex(slot, target_object(creature), flex))
             .expect("Phyrexian pip retains either the mana or life alternative");
         assert_eq!(engine.state.players[0].life, if pay_life { 18 } else { 20 });
-        assert_eq!(engine.state.players[0].mana_pool.blue, u32::from(pay_life));
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().blue,
+            u32::from(pay_life)
+        );
     }
 }
 
@@ -1374,7 +1393,7 @@ fn lattice_convoke_staging_is_independent_of_mana_and_creature_selection_order()
             )
             .unwrap();
         assert!(creatures.iter().all(|oid| engine.state.objects[oid].tapped));
-        assert_eq!(engine.state.players[0].mana_pool.red, 0);
+        assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 0);
         assert_eq!(
             serde_json::to_value(engine.state.stack.last().unwrap().mana_colors_spent_to_cast)
                 .unwrap(),
@@ -1419,12 +1438,12 @@ fn lattice_spending_permission_stops_when_its_ability_is_removed_and_returns_whe
     assert!(engine
         .apply_scenario_command(0, &cast_spell(slot, target_player(1)))
         .is_err());
-    assert_eq!(engine.state.players[0].mana_pool.blue, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 1);
     engine.state.continuous_effects.pop();
     engine
         .apply_scenario_command(0, &cast_spell(slot, target_player(1)))
         .expect("restoring the ability restores the live permission");
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
 }
 
 #[test]
@@ -1501,7 +1520,7 @@ fn lattice_copied_by_sculpting_steel_retains_spending_after_the_original_leaves(
     engine
         .apply_scenario_command(0, &cast_spell(slot, target_player(1)))
         .expect("the independent copied Lattice grants the permission");
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
 }
 
 #[test]

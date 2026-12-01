@@ -236,8 +236,8 @@ mod tests {
     fn cast_warp(engine: &mut GameEngine) -> ObjectId {
         let oid = add(engine, 0, "warp_test");
         let slot = engine.state.players[0].hand.len() as u32 - 1;
-        engine.state.players[0].mana_pool.white = 1;
-        engine.state.players[0].mana_pool.colorless = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().white = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
         engine
             .apply_scenario_command(
                 0,
@@ -354,8 +354,8 @@ mod tests {
                 ),
             )
             .unwrap();
-        engine.state.players[0].mana_pool.white = 1;
-        engine.state.players[0].mana_pool.colorless = 3;
+        engine.state.players[0].mana_pool.ordinary_mut().white = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
         let before = engine.state.command_index;
         assert!(matches!(
             engine.apply_scenario_command(0, &command),
@@ -363,7 +363,7 @@ mod tests {
         ));
         assert_eq!(engine.state.command_index, before);
         assert_eq!(engine.state.objects[&oid].zone, Zone::Exile);
-        assert_eq!(engine.state.players[0].mana_pool.white, 1);
+        assert_eq!(engine.state.players[0].mana_pool.unrestricted().white, 1);
     }
 
     #[test]
@@ -371,7 +371,7 @@ mod tests {
         let mut engine = engine();
         let original = cast_warp(&mut engine);
         add(&mut engine, 0, "copy_test");
-        engine.state.players[0].mana_pool.blue = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
         let slot = engine.state.players[0].hand.len() as u32 - 1;
         engine
             .apply_scenario_command(
@@ -586,8 +586,8 @@ mod tests {
         let mut e = engine();
         let oid = add(&mut e, 0, "warp_test");
         let slot = e.state.players[0].hand.len() as u32 - 1;
-        e.state.players[0].mana_pool.white = 1;
-        e.state.players[0].mana_pool.colorless = 1;
+        e.state.players[0].mana_pool.ordinary_mut().white = 1;
+        e.state.players[0].mana_pool.ordinary_mut().colorless = 1;
         let batch = e
             .apply_scenario_command(
                 0,

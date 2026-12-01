@@ -71,7 +71,7 @@ fn cast_card(e: &mut GameEngine, case: &Case, mana: ManaGift) -> u32 {
         .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
     resolve_entire_stack_two_player(e);
     let creature = battlefield_object_for_card(e, 0, case.id);
-    let pool = &e.state.players[0].mana_pool;
+    let pool = &e.state.players[0].mana_pool.unrestricted();
     assert_eq!(
         (
             pool.white,

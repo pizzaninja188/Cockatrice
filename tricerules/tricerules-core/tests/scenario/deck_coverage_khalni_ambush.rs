@@ -80,7 +80,7 @@ fn khalni_ambush_fights_with_current_power_and_rejects_wrong_controller_targets(
     assert_eq!(legal.groups[1].valid_permanent_ids, [opposing]);
     assert_eq!(legal.groups[1].distinct_from_group_indices, [0]);
 
-    let mana_before = engine.state.players[0].mana_pool;
+    let mana_before = engine.state.players[0].mana_pool.unrestricted();
     let hand_before = engine.state.players[0].hand.clone();
     engine
         .apply_scenario_command(
@@ -88,7 +88,10 @@ fn khalni_ambush_fights_with_current_power_and_rejects_wrong_controller_targets(
             &cast_spell_face(slot, creature_targets(opposing, friendly), 0),
         )
         .expect_err("each target group enforces its controller restriction");
-    assert_eq!(engine.state.players[0].mana_pool, mana_before);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted(),
+        mana_before
+    );
     assert_eq!(engine.state.players[0].hand, hand_before);
 
     semantic::accepted(
@@ -184,8 +187,11 @@ fn khalni_territory_enters_tapped_then_produces_green_mana_immediately() {
     engine
         .apply_scenario_command(0, &activate_ability_for(&engine, land, 0, vec![]))
         .expect("activate Khalni Territory's green mana ability");
-    assert_eq!(engine.state.players[0].mana_pool.green, 1);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert!(engine.state.stack.is_empty(), "mana resolves immediately");
     assert!(engine.state.objects[&land].tapped);
 }

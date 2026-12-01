@@ -233,7 +233,7 @@ fn q41_tutor_cards_apply_their_printed_subtype_and_cap() {
             );
         }
         assert!(e.state.objects[&source].tapped, "{}: tap cost", case.id);
-        let mana = &e.state.players[0].mana_pool;
+        let mana = &e.state.players[0].mana_pool.unrestricted();
         assert_eq!(
             (
                 mana.white,

@@ -341,7 +341,7 @@ fn issue_409_diamond_weapon_costs_one_less_for_each_permanent_card_in_your_grave
     assert_eq!(e.state.objects[&weapon].zone, Zone::Battlefield);
     assert_eq!(
         {
-            let pool = &e.state.players[0].mana_pool;
+            let pool = &e.state.players[0].mana_pool.unrestricted();
             pool.green + pool.colorless
         },
         0,

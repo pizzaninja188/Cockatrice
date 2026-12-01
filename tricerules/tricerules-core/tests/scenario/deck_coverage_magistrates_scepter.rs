@@ -215,7 +215,10 @@ fn magistrates_scepter_first_ability_pays_four_taps_and_places_charge_after_reso
         .apply_scenario_command(0, &activate_ability_for(&engine, source, 0, vec![]))
         .expect_err("the first ability requires all four generic mana");
     assert_eq!(engine.state.command_index, revision_before_rejection);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 3);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        3
+    );
     assert!(!engine.state.objects[&source].tapped);
     assert_eq!(
         engine.state.objects[&source].counter_count(CounterKind::Charge),
@@ -234,7 +237,10 @@ fn magistrates_scepter_first_ability_pays_four_taps_and_places_charge_after_reso
     engine
         .apply_scenario_command(0, &activate_ability_for(&engine, source, 0, vec![]))
         .expect("pay four generic mana and tap Scepter");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert!(engine.state.objects[&source].tapped);
     assert_eq!(
         engine.state.objects[&source].counter_count(CounterKind::Charge),

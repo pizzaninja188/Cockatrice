@@ -53,7 +53,8 @@ fn colorless_two_mana_batch_cards_add_exactly_two_colorless_without_the_stack() 
         e.apply_scenario_command(0, &activate_ability_for(&e, source, 0, vec![]))
             .expect("activate the mana ability");
         assert_eq!(
-            e.state.players[0].mana_pool.colorless, 2,
+            e.state.players[0].mana_pool.unrestricted().colorless,
+            2,
             "{}: exactly two colorless",
             case.id
         );
@@ -72,7 +73,8 @@ fn colorless_two_mana_batch_cards_add_exactly_two_colorless_without_the_stack() 
             case.id
         );
         assert_eq!(
-            e.state.players[0].mana_pool.colorless, 2,
+            e.state.players[0].mana_pool.unrestricted().colorless,
+            2,
             "{}: the rejected activation adds nothing",
             case.id
         );
@@ -105,6 +107,11 @@ fn colorless_two_mana_batch_creatures_respect_summoning_sickness() {
         }
         e.apply_scenario_command(0, &activate_ability_for(&e, source, 0, vec![]))
             .expect("the source taps once legal");
-        assert_eq!(e.state.players[0].mana_pool.colorless, 2, "{}", case.id);
+        assert_eq!(
+            e.state.players[0].mana_pool.unrestricted().colorless,
+            2,
+            "{}",
+            case.id
+        );
     }
 }

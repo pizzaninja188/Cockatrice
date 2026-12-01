@@ -209,8 +209,11 @@ fn phyrexian_metamorph_blue_or_life_payment_and_unaffordable_rejection() {
                 .iter()
                 .any(|event| event.player_id == 0 && event.delta == -2 && event.new_total == 18));
         }
-        assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
-        assert_eq!(engine.state.players[0].mana_pool.blue, 0);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            0
+        );
+        assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
         pass_both_players(&mut engine);
         engine
             .apply_scenario_command(0, &submit_resolution_choice(vec![source]))
@@ -298,11 +301,11 @@ fn phyrexian_metamorph_noncreature_artifact_and_decline_preserve_exact_types() {
     );
     assert_eq!(copied.names, vec!["Sol Ring"]);
     assert!(!engine.state.objects[&metamorph].is_token());
-    let colorless_before = engine.state.players[0].mana_pool.colorless;
+    let colorless_before = engine.state.players[0].mana_pool.unrestricted().colorless;
     let ability = activate_ability_for(&engine, metamorph, 0, vec![]);
     engine.apply_scenario_command(0, &ability).unwrap();
     assert_eq!(
-        engine.state.players[0].mana_pool.colorless,
+        engine.state.players[0].mana_pool.unrestricted().colorless,
         colorless_before + 2
     );
     assert!(engine.state.objects[&metamorph].tapped);

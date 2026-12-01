@@ -24,7 +24,7 @@ fn thran_dynamo_casts_then_adds_three_colorless_mana_without_using_the_stack() {
     .expect("Thran Dynamo is registered");
     advance_to_main1_from_game_start(&mut engine);
     ensure_card_in_hand(&mut engine, 0, "thran_dynamo");
-    engine.state.players[0].mana_pool.colorless = 4;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 4;
 
     let dynamo_in_hand = hand_index_for_card(&engine, 0, "thran_dynamo");
     engine
@@ -32,21 +32,28 @@ fn thran_dynamo_casts_then_adds_three_colorless_mana_without_using_the_stack() {
         .expect("cast Thran Dynamo for {4}");
     resolve_entire_stack_two_player(&mut engine);
     let dynamo = battlefield_object_for_card(&engine, 0, "thran_dynamo");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
 
     apply_ability(&mut engine, 0, dynamo, 0, vec![])
         .expect("Thran Dynamo's mana ability is legal while untapped");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 3);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        3
+    );
     assert!(engine.state.objects[&dynamo].tapped);
     assert!(
         engine.state.stack.is_empty(),
         "mana ability does not use the stack"
     );
 
-    let mana_after_first_activation = engine.state.players[0].mana_pool.colorless;
+    let mana_after_first_activation = engine.state.players[0].mana_pool.unrestricted().colorless;
     assert!(apply_ability(&mut engine, 0, dynamo, 0, vec![]).is_err());
     assert_eq!(
-        engine.state.players[0].mana_pool.colorless, mana_after_first_activation,
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        mana_after_first_activation,
         "a rejected activation while tapped produces no mana"
     );
 }

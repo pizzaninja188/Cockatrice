@@ -159,7 +159,7 @@ fn coveted_jewel_enters_with_three_cards_and_makes_three_mana_of_one_color() {
     engine
         .apply_scenario_command(0, &activation)
         .expect("choose Coveted Jewel's red three-mana option");
-    assert_eq!(engine.state.players[0].mana_pool.red, 3);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 3);
     assert!(engine.state.objects[&jewel].tapped);
     assert!(
         engine.state.stack.is_empty(),

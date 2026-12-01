@@ -342,7 +342,8 @@ fn fiery_hellhound_self_firebreathing_pumps_and_expires() {
     e.apply_scenario_command(0, &activate_ability(hound, 0, vec![]))
         .expect("activate firebreathing #1");
     assert_eq!(
-        e.state.players[0].mana_pool.red, 1,
+        e.state.players[0].mana_pool.unrestricted().red,
+        1,
         "first {{R}} paid on activation"
     );
     pass_both_players(&mut e);
@@ -353,7 +354,8 @@ fn fiery_hellhound_self_firebreathing_pumps_and_expires() {
     e.apply_scenario_command(0, &activate_ability(hound, 0, vec![]))
         .expect("activate firebreathing #2");
     assert_eq!(
-        e.state.players[0].mana_pool.red, 0,
+        e.state.players[0].mana_pool.unrestricted().red,
+        0,
         "second {{R}} paid on activation"
     );
     pass_both_players(&mut e);
@@ -437,7 +439,8 @@ fn fiery_hellhound_source_pump_rejects_supplied_target() {
         "rejected activation stays off stack"
     );
     assert_eq!(
-        e.state.players[0].mana_pool.red, 1,
+        e.state.players[0].mana_pool.unrestricted().red,
+        1,
         "rejected activation pays no mana"
     );
 }

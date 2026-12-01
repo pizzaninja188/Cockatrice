@@ -376,7 +376,10 @@ fn vronos_per_opponent_rings_preserves_skipped_slots_and_rejects_cross_role_chan
         engine.state.objects[&source].counter_count(CounterKind::Loyalty),
         3
     );
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
 }
 
 #[test]
@@ -566,7 +569,10 @@ fn vronos_per_opponent_copy_cannot_duplicate_a_kept_illegal_target_in_another_sl
         engine.state.objects[&source].counter_count(CounterKind::Loyalty),
         3
     );
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     engine
         .apply_scenario_command(17, &submit_resolution_choice(vec![fresh_b]))
         .unwrap();

@@ -1302,7 +1302,7 @@ mod library_look_choose_battlefield_tests {
         }
         assert_eq!(engine.state.turn_step, TurnStep::Main1);
         assert_eq!(engine.state.active_player_id(), 0);
-        engine.state.players[0].mana_pool.blue = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
         let spell_index = engine.state.players[0]
             .hand
             .iter()

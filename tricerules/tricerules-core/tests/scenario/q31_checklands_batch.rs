@@ -87,7 +87,7 @@ fn engine(seed: u64) -> GameEngine {
 }
 
 fn mana_pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let pool = &e.state.players[0].mana_pool;
+    let pool = &e.state.players[0].mana_pool.unrestricted();
     (
         pool.white,
         pool.blue,
@@ -222,7 +222,7 @@ fn q31_checklands_mana_credits_the_activating_player() {
             e.apply_scenario_command(1, &command)
                 .unwrap_or_else(|error| panic!("{} option {option}: {error:?}", case.id));
             let player_one = {
-                let pool = &e.state.players[1].mana_pool;
+                let pool = &e.state.players[1].mana_pool.unrestricted();
                 (
                     pool.white,
                     pool.blue,

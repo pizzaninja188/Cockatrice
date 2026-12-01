@@ -255,7 +255,7 @@ fn issue_454_guild_lands_enter_tapped_and_produce_both_colors() {
             engine.state.objects.get_mut(&land).expect("land").tapped = false;
             let activation = activate_mana_option(&engine, land, 0, option_index as u32);
             semantic::accepted(&mut engine, 0, &activation);
-            let pool = &engine.state.players[0].mana_pool;
+            let pool = &engine.state.players[0].mana_pool.unrestricted();
             assert_eq!(
                 (
                     pool.white,
@@ -290,6 +290,9 @@ fn issue_454_tocasia_dig_site_produces_colorless_without_entering_tapped() {
     );
     let activation = activate_mana_option(&engine, land, 0, 0);
     semantic::accepted(&mut engine, 0, &activation);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        1
+    );
     assert!(engine.state.objects[&land].tapped);
 }

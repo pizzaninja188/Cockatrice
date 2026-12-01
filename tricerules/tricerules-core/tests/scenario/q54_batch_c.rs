@@ -14,7 +14,7 @@ use tricerules_proto::ruled::v1::{
 };
 
 fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool;
+    let p = &e.state.players[0].mana_pool.unrestricted();
     (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
@@ -214,7 +214,7 @@ fn q54_equipment_rejects_an_opponents_creature() {
         apply_ability(&mut e, 0, axe, 0, target_object(other)).is_err(),
         "equip targets only a creature you control"
     );
-    assert_eq!(e.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 2);
     assert!(e.state.objects[&axe].attached_to.is_none());
 }
 
@@ -386,7 +386,7 @@ fn q54_spatial_contortion_rejects_a_player_target() {
             .is_err(),
         "a player is not a legal creature target"
     );
-    assert_eq!(e.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 2);
     assert_eq!(e.state.players[1].life, 20);
 }
 

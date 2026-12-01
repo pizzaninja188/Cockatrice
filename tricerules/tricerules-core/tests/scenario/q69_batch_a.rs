@@ -45,7 +45,7 @@ fn seat_on_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32>
 }
 
 fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool;
+    let p = &e.state.players[player].mana_pool.unrestricted();
     (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 

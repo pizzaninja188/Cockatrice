@@ -147,7 +147,7 @@ fn flying_once_pump_batch_cards_cast_with_exact_characteristics_and_flying() {
             "{}: printed flying",
             case.id
         );
-        let pool = &e.state.players[0].mana_pool;
+        let pool = &e.state.players[0].mana_pool.unrestricted();
         assert_eq!(
             (
                 pool.white,
@@ -237,7 +237,7 @@ fn flying_once_pump_batch_cards_require_the_printed_activation_cost() {
             case.id
         );
         assert!(e.state.stack.is_empty(), "{}", case.id);
-        let pool = &e.state.players[0].mana_pool;
+        let pool = &e.state.players[0].mana_pool.unrestricted();
         assert_eq!(
             (
                 pool.white,

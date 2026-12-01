@@ -668,7 +668,7 @@ fn intrinsic_land_mana_catalog_preserves_authored_holes_and_independent_identica
             .apply_scenario_command(0, &activate(&engine, source, index, 0))
             .unwrap();
     }
-    assert_eq!(engine.state.players[0].mana_pool.green, 2);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 2);
     engine
         .state
         .continuous_effects
@@ -705,7 +705,7 @@ fn intrinsic_land_mana_face_down_offers_and_activation_logs_hide_underlying_iden
         let batch = engine
             .apply_scenario_command(0, &activate(&engine, source, 0, 0))
             .unwrap();
-        assert_eq!(engine.state.players[0].mana_pool.green, 1);
+        assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 1);
         let logs = batch
             .events
             .iter()
@@ -1164,7 +1164,7 @@ fn lantern_granted_slots_do_not_rebind_after_an_earlier_occurrence_expires() {
     assert_eq!(engine.diagnostic_snapshot().unwrap(), before);
     let live = activate(&engine, recipient, grants[1], 0);
     engine.apply_scenario_command(0, &live).unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.green, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 1);
     assert!(engine.state.objects[&recipient].tapped);
     assert!(engine.state.stack.is_empty());
 }
@@ -1328,7 +1328,10 @@ fn lantern_recipient_slots_retire_even_on_same_zone_generation_changes() {
     engine
         .apply_scenario_command(0, &activate(&engine, source, 0, 0))
         .unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        2
+    );
     assert!(engine.state.objects[&source].tapped);
 }
 
@@ -1367,7 +1370,7 @@ fn lantern_identical_resolving_grants_have_independent_activation_limits() {
             .expect(
                 "identical definition from a second resolving occurrence has its own allowance",
             );
-        assert_eq!(engine.state.players[0].mana_pool.green, 2);
+        assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 2);
         assert_eq!(engine.state.players[0].life, 18);
         for slot in [2, 3] {
             let before = engine.diagnostic_snapshot().unwrap();
@@ -1405,7 +1408,7 @@ fn lantern_identical_resolving_grants_have_independent_activation_limits() {
         engine
             .apply_scenario_command(0, &activate(&engine, source, 4, 0))
             .unwrap();
-        assert_eq!(engine.state.players[0].mana_pool.green, 3);
+        assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 3);
         assert_eq!(engine.state.players[0].life, 17);
     }
 }
@@ -1616,7 +1619,7 @@ fn lantern_rite_shaped_creature_grant_obeys_sickness_and_explicit_source_exclusi
         1,
     );
     engine.apply_scenario_command(0, &command).unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.green, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 1);
     assert!(engine.state.objects[&recipient].tapped);
     assert!(!engine.state.objects[&source].tapped);
 }
@@ -1648,7 +1651,7 @@ fn lantern_identical_static_grants_keep_limits_when_a_source_is_suppressed() {
         engine
             .apply_scenario_command(0, &activate(&engine, land, 2, 0))
             .unwrap();
-        assert_eq!(engine.state.players[0].mana_pool.green, 2);
+        assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 2);
         assert_eq!(engine.state.players[0].life, 18);
         effect(
             &mut engine,
@@ -1679,7 +1682,7 @@ fn lantern_identical_static_grants_keep_limits_when_a_source_is_suppressed() {
         engine
             .apply_scenario_command(0, &activate(&engine, land, 3, 0))
             .unwrap();
-        assert_eq!(engine.state.players[0].mana_pool.green, 3);
+        assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 3);
         assert_eq!(engine.state.players[0].life, 17);
     }
 }

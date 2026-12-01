@@ -163,7 +163,7 @@ fn cast_creature(e: &mut GameEngine, id: &str, mana: ManaGift) -> u32 {
         .expect("the injected card is in hand");
     e.apply_scenario_command(0, &cast_spell(hand_slot, vec![]))
         .unwrap_or_else(|error| panic!("cast {id}: {error}"));
-    let pool = &e.state.players[0].mana_pool;
+    let pool = &e.state.players[0].mana_pool.unrestricted();
     assert_eq!(
         (
             pool.white,

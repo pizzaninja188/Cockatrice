@@ -40,8 +40,8 @@ fn setup_ripchain(seed: u64) -> (GameEngine, u32, u32, u32) {
         .remove(position)
         .expect("fixture card position");
     engine.state.players[0].library.push_front(card);
-    engine.state.players[0].mana_pool.colorless = 2;
-    engine.state.players[0].mana_pool.red = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().red = 1;
     (engine, source, land, drawn)
 }
 
@@ -116,8 +116,11 @@ fn issue_300_ripchain_sacrifices_one_controlled_land_then_draws_one() {
         )
         .expect("pay mana then sacrifice the controlled land");
 
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
-    assert_eq!(engine.state.players[0].mana_pool.red, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 0);
     assert_eq!(engine.state.objects[&land].zone, Zone::Graveyard);
     assert_eq!(engine.state.stack.len(), 1, "ability waits on the stack");
     assert_eq!(
@@ -145,8 +148,8 @@ fn issue_300_no_controlled_land_publishes_no_payable_choice_and_fails_atomically
     .expect("new game");
     advance_to_main1_from_game_start(&mut engine);
     let source = inject_creature_on_battlefield(&mut engine, 0, "ripchain_razorkin");
-    engine.state.players[0].mana_pool.colorless = 2;
-    engine.state.players[0].mana_pool.red = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().red = 1;
 
     let key = u64::from(source) << 32;
     let choices =
@@ -159,11 +162,14 @@ fn issue_300_no_controlled_land_publishes_no_payable_choice_and_fails_atomically
     assert!(sacrifice.candidate_ids.is_empty());
     assert!(!choices.non_mana_costs_payable);
 
-    let mana_before = engine.state.players[0].mana_pool;
+    let mana_before = engine.state.players[0].mana_pool.unrestricted();
     engine
         .apply_scenario_command(0, &activate_ability_with_costs(source, 0, vec![], vec![]))
         .expect_err("the missing land makes activation illegal");
-    assert_eq!(engine.state.players[0].mana_pool, mana_before);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted(),
+        mana_before
+    );
     assert_eq!(engine.state.objects[&source].zone, Zone::Battlefield);
     assert!(engine.state.stack.is_empty());
 }
@@ -173,7 +179,7 @@ fn issue_300_nonland_and_opponent_land_are_rejected_without_partial_payment() {
     let (mut engine, source, own_land, _) = setup_ripchain(300_003);
     let nonland = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let opponent_land = inject_permanent_on_battlefield(&mut engine, 1, "forest");
-    let mana_before = engine.state.players[0].mana_pool;
+    let mana_before = engine.state.players[0].mana_pool.unrestricted();
 
     for invalid in [nonland, opponent_land] {
         engine
@@ -187,7 +193,10 @@ fn issue_300_nonland_and_opponent_land_are_rejected_without_partial_payment() {
                 ),
             )
             .expect_err("only one controlled land may pay this cost");
-        assert_eq!(engine.state.players[0].mana_pool, mana_before);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted(),
+            mana_before
+        );
         assert_eq!(engine.state.objects[&source].zone, Zone::Battlefield);
         assert_eq!(engine.state.objects[&own_land].zone, Zone::Battlefield);
         assert_eq!(engine.state.objects[&invalid].zone, Zone::Battlefield);
@@ -211,8 +220,11 @@ fn issue_300_cost_stays_paid_while_opponent_responds_before_draw_resolution() {
             ),
         )
         .expect("activate draw ability");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
-    assert_eq!(engine.state.players[0].mana_pool.red, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 0);
     assert_eq!(engine.state.objects[&land].zone, Zone::Graveyard);
     assert_eq!(engine.state.players[0].hand.len(), hand_before);
 
@@ -222,8 +234,11 @@ fn issue_300_cost_stays_paid_while_opponent_responds_before_draw_resolution() {
     assert_eq!(engine.state.stack.len(), 1);
     assert_eq!(engine.state.players[0].hand.len(), hand_before);
     assert_eq!(engine.state.objects[&land].zone, Zone::Graveyard);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
-    assert_eq!(engine.state.players[0].mana_pool.red, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 0);
 
     engine
         .apply_scenario_command(1, &pass())
@@ -266,9 +281,12 @@ fn issue_300_cost_stays_paid_when_source_leaves_before_resolution() {
 
     assert_eq!(engine.state.objects[&source].zone, Zone::Hand);
     assert_eq!(engine.state.objects[&land].zone, Zone::Graveyard);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
-    assert_eq!(engine.state.players[0].mana_pool.red, 0);
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
     assert_eq!(engine.state.players[0].hand.len(), hand_before + 2);
     assert_eq!(engine.state.objects[&drawn].zone, Zone::Hand);
 }
@@ -349,9 +367,12 @@ fn issue_300_countered_ability_keeps_paid_cost_and_does_not_draw() {
         Some(Ev::StackObjectCountered(countered)) if countered.object_id == ability_id
     )));
     assert_eq!(engine.state.objects[&land].zone, Zone::Graveyard);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
-    assert_eq!(engine.state.players[0].mana_pool.red, 0);
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
     assert_eq!(engine.state.objects[&drawn].zone, Zone::Library);
     assert!(engine.state.stack.is_empty());
 }
@@ -395,7 +416,10 @@ fn issue_300_seismic_mountaincycling_discards_from_hand_and_searches_revealed_mo
         .apply_scenario_command(0, &command)
         .expect("activate Mountaincycling from hand");
     assert_eq!(engine.state.objects[&source].zone, Zone::Graveyard);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(engine.state.players[0].hand.len(), hand_before - 1);
 
     engine
@@ -444,8 +468,8 @@ fn issue_300_three_player_controller_pays_and_draws_for_foreign_owned_source() {
         .remove(position)
         .expect("fixture card position");
     engine.state.players[2].library.push_front(card);
-    engine.state.players[2].mana_pool.colorless = 2;
-    engine.state.players[2].mana_pool.red = 1;
+    engine.state.players[2].mana_pool.ordinary_mut().colorless = 2;
+    engine.state.players[2].mana_pool.ordinary_mut().red = 1;
 
     engine
         .apply_scenario_command(0, &pass())
@@ -465,8 +489,11 @@ fn issue_300_three_player_controller_pays_and_draws_for_foreign_owned_source() {
         )
         .expect("P2 controls and activates the source");
     assert_eq!(engine.state.objects[&land].zone, Zone::Graveyard);
-    assert_eq!(engine.state.players[2].mana_pool.colorless, 0);
-    assert_eq!(engine.state.players[2].mana_pool.red, 0);
+    assert_eq!(
+        engine.state.players[2].mana_pool.unrestricted().colorless,
+        0
+    );
+    assert_eq!(engine.state.players[2].mana_pool.unrestricted().red, 0);
 
     while !engine.state.stack.is_empty() {
         let player = engine.state.priority_player_id();

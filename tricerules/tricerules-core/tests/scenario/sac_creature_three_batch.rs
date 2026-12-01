@@ -61,7 +61,7 @@ fn engine(seed: u64, card: &str) -> GameEngine {
 }
 
 fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool;
+    let p = &e.state.players[0].mana_pool.unrestricted();
     (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
@@ -202,7 +202,7 @@ fn sac_creature_three_batch_cards_cannot_reactivate_a_sacrificed_attendant() {
                 ..Default::default()
             },
         );
-        let p = &e.state.players[0].mana_pool;
+        let p = &e.state.players[0].mana_pool.unrestricted();
         let before = (p.white, p.blue, p.black, p.red, p.green, p.colorless);
         assert!(
             e.apply_scenario_command(0, &activate_ability_for(&e, source, 0, vec![]))

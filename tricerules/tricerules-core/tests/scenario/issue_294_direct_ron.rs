@@ -63,12 +63,12 @@ fn issue_294_base_and_kicked_casts_bounce_then_optionally_draw() {
                 "{card} receipt"
             );
             assert_eq!(
-                engine.state.players[0].mana_pool.blue,
+                engine.state.players[0].mana_pool.unrestricted().blue,
                 if kicked { 7 } else { 8 },
                 "{card} blue paid at cast time"
             );
             assert_eq!(
-                engine.state.players[0].mana_pool.colorless,
+                engine.state.players[0].mana_pool.unrestricted().colorless,
                 if kicked { 7 } else { 8 },
                 "{card} generic paid at cast time"
             );
@@ -138,7 +138,7 @@ fn issue_294_rejects_land_targets_and_unfunded_kicker_atomically() {
         // Fund only the printed base {1}{U}; the announced additional {1}{U} is unpayable.
         let creature = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
         {
-            let pool = &mut engine.state.players[0].mana_pool;
+            let pool = &mut engine.state.players[0].mana_pool.ordinary_mut();
             pool.white = 0;
             pool.blue = 1;
             pool.black = 0;
@@ -158,8 +158,11 @@ fn issue_294_rejects_land_targets_and_unfunded_kicker_atomically() {
             )
             .expect_err("the announced kicker requires its additional mana at cast time");
         assert_eq!(engine.state.command_index, commands_before);
-        assert_eq!(engine.state.players[0].mana_pool.blue, 1);
-        assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+        assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 1);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            1
+        );
         assert_eq!(engine.state.objects[&creature].zone, Zone::Battlefield);
         assert!(engine.state.stack.is_empty());
 
@@ -268,7 +271,8 @@ fn issue_294_a_countered_kicked_cast_never_bounces_or_draws() {
         );
         assert_eq!(engine.state.objects[&top].zone, Zone::Library);
         assert_eq!(
-            engine.state.players[0].mana_pool.blue, 7,
+            engine.state.players[0].mana_pool.unrestricted().blue,
+            7,
             "{card} kicker paid at cast time"
         );
         assert!(engine.state.stack.is_empty());
@@ -301,7 +305,7 @@ fn issue_294_a_copy_of_a_kicked_spell_is_kicked_without_repaying() {
         let slot = hand_index_for_card(&engine, 0, card);
         let p0_hand_before = engine.state.players[0].hand.len();
         let p1_hand_before = engine.state.players[1].hand.len();
-        let p1_blue_before = engine.state.players[1].mana_pool.blue;
+        let p1_blue_before = engine.state.players[1].mana_pool.unrestricted().blue;
 
         semantic::accepted(
             &mut engine,
@@ -353,10 +357,13 @@ fn issue_294_a_copy_of_a_kicked_spell_is_kicked_without_repaying() {
             "{card}: the copy is kicked and draws for its controller"
         );
         assert_eq!(
-            engine.state.players[1].mana_pool.blue,
+            engine.state.players[1].mana_pool.unrestricted().blue,
             p1_blue_before - 2,
             "{card}: the copy never repays the kicker"
         );
-        assert_eq!(engine.state.players[1].mana_pool.colorless, 9);
+        assert_eq!(
+            engine.state.players[1].mana_pool.unrestricted().colorless,
+            9
+        );
     }
 }

@@ -658,7 +658,7 @@ impl GameEngine {
             .state
             .player_idx(target)
             .ok_or(EngineError::UnknownPlayer(target))?;
-        let pool = &mut self.state.players[idx].mana_pool;
+        let pool = self.state.players[idx].mana_pool.ordinary_mut();
         pool.white = pool.white.saturating_add(add.w);
         pool.blue = pool.blue.saturating_add(add.u);
         pool.black = pool.black.saturating_add(add.b);
@@ -868,7 +868,7 @@ mod public_zone_search_fixture_tests {
         move_card(&mut engine, shock, Zone::Exile, None);
         let opt = card(&engine, "opt");
         move_card(&mut engine, opt, Zone::Hand, None);
-        engine.state.players[0].mana_pool.blue = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
         let hand_index = engine.state.players[0]
             .hand
             .iter()

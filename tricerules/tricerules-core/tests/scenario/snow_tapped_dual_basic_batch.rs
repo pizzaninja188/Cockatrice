@@ -4,7 +4,7 @@
 //! no rules meaning of its own; CR 305.6/305.8 make the basic land subtypes
 //! grant the intrinsic mana ability; CR 614.1d/614.12 apply the enter-tapped
 //! replacement; CR 605.1a/605.3b make the targetless mana ability resolve
-//! immediately. These cards print no {S} symbol and add no snow-mana contract.
+//! immediately. Their mana carries snow provenance for {S} costs (CR 107.4h, #516).
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -88,7 +88,7 @@ fn engine(seed: u64, card: &str) -> GameEngine {
 }
 
 fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool;
+    let p = &e.state.players[0].mana_pool.unrestricted();
     (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 

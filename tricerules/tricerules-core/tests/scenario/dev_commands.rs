@@ -301,13 +301,13 @@ fn issue_157_brute_counter_payment_is_typed_atomic_and_generation_bound() {
     };
     for invalid in [command(generation + 1, 3), command(generation, 999)] {
         assert!(e.apply_scenario_command(0, &invalid).is_err());
-        assert_eq!(e.state.players[0].mana_pool.red, 2);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().red, 2);
         assert_eq!(e.state.objects[&source].counter_count(CounterKind::Stun), 1);
         assert!(e.state.stack.is_empty());
     }
     e.apply_scenario_command(0, &command(generation, 3))
         .unwrap();
-    assert_eq!(e.state.players[0].mana_pool.red, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().red, 0);
     assert_eq!(e.state.objects[&source].counter_count(CounterKind::Stun), 0);
     assert_eq!(
         e.state.objects[&source].counter_count(CounterKind::MinusOneMinusOne),
@@ -395,7 +395,7 @@ fn issue_157_brute_can_pay_a_lethal_counter_cost() {
     e.apply_scenario_command(0, &command).unwrap();
     assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
     assert_eq!(e.state.stack.len(), 1);
-    assert_eq!(e.state.players[0].mana_pool.red, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().red, 0);
     resolve_entire_stack_two_player(&mut e);
 }
 
@@ -570,8 +570,11 @@ fn issue_176_graveyard_payment_and_stale_target_replay() {
                 Zone::Battlefield
             }
         );
-        assert_eq!(engine.state.players[0].mana_pool.black, 0);
-        assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+        assert_eq!(engine.state.players[0].mana_pool.unrestricted().black, 0);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            0
+        );
         let mut replay = basics_engine(176_200);
         for ((actor, command), expected) in commands.iter().zip(&batches) {
             assert_eq!(
@@ -1391,7 +1394,7 @@ fn dev_add_mana_lets_a_spell_be_cast_with_no_lands() {
 
     e.apply_scenario_command(0, &add_mana(0, 0, 0, 0, 1, 0, 0))
         .expect("add {R}");
-    assert_eq!(e.state.players[0].mana_pool.red, 1);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().red, 1);
 
     let idx = hand_index_for_card(&e, 0, "lightning_bolt");
     e.apply_scenario_command(0, &cast_spell(idx, target_player(1)))
@@ -1408,10 +1411,15 @@ fn dev_add_mana_is_additive_and_targets_the_named_seat() {
     e.apply_scenario_command(0, &add_mana(1, 1, 0, 0, 0, 0, 0))
         .expect("add more");
 
-    assert_eq!(e.state.players[1].mana_pool.white, 3, "2 + 1, additive");
-    assert_eq!(e.state.players[1].mana_pool.colorless, 3);
     assert_eq!(
-        e.state.players[0].mana_pool.white, 0,
+        e.state.players[1].mana_pool.unrestricted().white,
+        3,
+        "2 + 1, additive"
+    );
+    assert_eq!(e.state.players[1].mana_pool.unrestricted().colorless, 3);
+    assert_eq!(
+        e.state.players[0].mana_pool.unrestricted().white,
+        0,
         "the sender's own pool is untouched"
     );
 }
@@ -1422,12 +1430,13 @@ fn dev_add_mana_empties_at_the_next_step_change() {
     let mut e = basics_engine(918);
     e.apply_scenario_command(0, &add_mana(0, 0, 0, 0, 5, 0, 0))
         .expect("add {R}{R}{R}{R}{R}");
-    assert_eq!(e.state.players[0].mana_pool.red, 5);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().red, 5);
 
     e.apply_scenario_command(0, &primitive_yield())
         .expect("main1 to begin combat");
     assert_eq!(
-        e.state.players[0].mana_pool.red, 0,
+        e.state.players[0].mana_pool.unrestricted().red,
+        0,
         "pools empty on a step/phase change like any other mana"
     );
 }

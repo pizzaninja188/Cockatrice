@@ -160,6 +160,8 @@ pub(in crate::engine) struct CostPaymentReceipt {
     pub(in crate::engine) mana_colors_spent: crate::state::ManaColorsSpent,
     pub(in crate::engine) expend_triggers: Vec<crate::engine::triggers::CollectedTrigger>,
     pub(in crate::engine) restricted_mana_spent: Vec<(u32, ManaAmount)>,
+    /// CR 107.4h: mana from snow sources spent on this payment ("{S} spent to pay a cost").
+    pub(in crate::engine) snow_mana_spent: u64,
     pub(in crate::engine) cast_cost_receipts: Vec<CastCostReceipt>,
     pub(in crate::engine) returned_attacker_assignment: Option<CombatAttackAssignment>,
     pub(in crate::engine) sneak_returned_name: Option<String>,
@@ -392,10 +394,9 @@ impl CostTransactionPlan {
         self.debits
             .iter()
             .find_map(|debit| match debit {
-                CostDebit::Mana(payment) => Some((
-                    payment.unrestricted_spent(),
-                    payment.restricted_spent().to_vec(),
-                )),
+                CostDebit::Mana(payment) => {
+                    Some((payment.unrestricted_spent(), payment.restricted_spent()))
+                }
                 _ => None,
             })
             .unwrap_or_default()
@@ -459,6 +460,7 @@ impl PreparedPaymentCosts {
     ) -> Result<(), EngineError> {
         let actual = plan.unrestricted_spent();
         let mut mana = [actual.w, actual.u, actual.b, actual.r, actual.g, actual.c];
+        let snow = plan.snow_spent_by_type();
         for (_, amount) in plan.restricted_spent() {
             for (slot, count) in [amount.w, amount.u, amount.b, amount.r, amount.g, amount.c]
                 .into_iter()
@@ -492,7 +494,7 @@ impl PreparedPaymentCosts {
         .any(|demand| {
             demand.life == plan.life_cost
                 && demand
-                    .pay_with_any_color(&creatures, mana, false)
+                    .pay_with_any_color(&creatures, mana, snow, false)
                     .is_some_and(|remaining| remaining.complete())
         });
         plan.requires_any_color = !naturally_payable;
@@ -582,6 +584,12 @@ impl PreparedPaymentCosts {
             &self.restricted_mana,
             &self.eligible_restricted_mana,
             life,
+            super::convoke::explicit_snow_assignment(
+                &state.players[self.transaction.player_idx].mana_pool,
+                &self,
+                selection,
+                as_any_color,
+            )?,
         )?;
         mana.phyrexian_symbols_paid_with_life = phyrexian_symbols_paid_with_life;
         if as_any_color {
@@ -2480,6 +2488,7 @@ impl GameEngine {
             mana_colors_spent: Default::default(),
             expend_triggers: vec![],
             restricted_mana_spent: vec![],
+            snow_mana_spent: 0,
             cast_cost_receipts: plan.cast_cost_receipts,
             returned_attacker_assignment: None,
             sneak_returned_name: None,
@@ -2598,9 +2607,10 @@ impl GameEngine {
                     payment.life_paid += mana.life_cost;
                     payment.phyrexian_symbols_paid_with_life +=
                         mana.phyrexian_symbols_paid_with_life;
+                    payment.snow_mana_spent += mana.snow_spent();
                     payment
                         .restricted_mana_spent
-                        .extend(mana.restricted_spent.iter().copied());
+                        .extend(mana.restricted_spent());
                     commit_mana_payment(&mut self.state, plan.player_idx, mana);
                     if plan.purpose == CostPurpose::Spell {
                         let event = self.record_spell_mana_spent(plan.player, spent);
@@ -3690,8 +3700,8 @@ mod convoke_transaction_tests {
             true,
         )
         .unwrap();
-        engine.state.players[0].mana_pool.white = 1;
-        engine.state.players[0].mana_pool.blue = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().white = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
         let prepared = PreparedPaymentCosts {
             waterbend_limit: None,
             transaction: CostTransactionPlan {
@@ -3715,22 +3725,22 @@ mod convoke_transaction_tests {
             1,
             "base and additional mana use the one combined plan"
         );
-        engine.state.players[0].mana_pool.white = 0;
+        engine.state.players[0].mana_pool.ordinary_mut().white = 0;
         let before = format!("{:?}", engine.state);
         assert!(engine.commit_cost_transaction(plan.clone()).is_err());
         assert_eq!(format!("{:?}", engine.state), before);
-        engine.state.players[0].mana_pool.white = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().white = 1;
         let receipt = engine.commit_cost_transaction(plan).unwrap();
         assert_eq!(receipt.mana_spent, 2);
         assert_eq!(receipt.mana_colors_spent.count(), 2);
         assert_eq!(
             (
-                engine.state.players[0].mana_pool.white,
-                engine.state.players[0].mana_pool.blue
+                engine.state.players[0].mana_pool.unrestricted().white,
+                engine.state.players[0].mana_pool.unrestricted().blue
             ),
             (0, 0)
         );
-        engine.state.players[0].mana_pool.green = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().green = 1;
         let mana = super::super::mana::plan_mana_payment(
             &engine.state,
             0,
@@ -3756,7 +3766,8 @@ mod convoke_transaction_tests {
         assert_eq!(receipt.life_paid, 2);
         assert_eq!(receipt.mana_colors_spent.count(), 0);
         assert_eq!(
-            engine.state.players[0].mana_pool.green, 1,
+            engine.state.players[0].mana_pool.unrestricted().green,
+            1,
             "unspent colored mana is excluded"
         );
         let mut union = receipt.mana_colors_spent;
@@ -4412,8 +4423,8 @@ mod convoke_transaction_tests {
             Some(0),
         )
         .unwrap();
-        engine.state.players[0].mana_pool.colorless = 1;
-        engine.state.players[0].mana_pool.green = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().green = 1;
         (
             engine,
             source,
@@ -4438,8 +4449,11 @@ mod convoke_transaction_tests {
         assert!(!engine.state.players[0].battlefield.contains(&source));
         assert!(engine.state.players[0].exile.contains(&source));
         assert_eq!(engine.state.zone_change_generation[&source], generation + 1);
-        assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
-        assert_eq!(engine.state.players[0].mana_pool.green, 0);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            0
+        );
+        assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 0);
         assert!(receipt.paid_card_costs.iter().any(|cost| {
             matches!(cost, PaidCardCost::Exile { object_id, .. } if *object_id == source)
         }));
@@ -4823,7 +4837,7 @@ mod convoke_transaction_tests {
                 engine.state.objects.get_mut(&oid).unwrap().summoning_sick = true;
             }
             let source = objects[0];
-            engine.state.players[0].mana_pool.colorless = 4;
+            engine.state.players[0].mana_pool.ordinary_mut().colorless = 4;
             let costs = [AbilityCost::Waterbend(
                 ManaCost::parse(&format!("{{{cost}}}")).unwrap(),
             )];
@@ -4925,7 +4939,10 @@ mod convoke_transaction_tests {
                     .count(),
                 taps
             );
-            assert_eq!(engine.state.players[0].mana_pool.colorless, 4 - mana);
+            assert_eq!(
+                engine.state.players[0].mana_pool.unrestricted().colorless,
+                4 - mana
+            );
         }
     }
 
@@ -5147,7 +5164,7 @@ mod convoke_transaction_tests {
             true,
         )
         .expect("two-player planner fixture");
-        engine.state.players[0].mana_pool.colorless = 10;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 10;
         let source = engine.state.players[0].hand[0];
         engine.state.objects.get_mut(&source).unwrap().card_id = "brambleback_brute".into();
         move_object_to_zone(
@@ -5797,7 +5814,7 @@ mod convoke_transaction_tests {
     fn aggregate_counter_captured_source_return_differs_from_selected_live_source() {
         let (mut aggregate, source, artifact, creature) =
             aggregate_transaction_fixture(602_432, 20);
-        aggregate.state.players[0].mana_pool.green = 1;
+        aggregate.state.players[0].mana_pool.ordinary_mut().green = 1;
         let original_source = aggregate.payment_object_ref(source);
         let plan = prepared_aggregate_counter_transaction(&aggregate, source, artifact, creature);
         crate::engine::resolution::move_object_to_zone(
@@ -5826,7 +5843,7 @@ mod convoke_transaction_tests {
             .expect("captured aggregate authorization does not require the old source incarnation");
         assert_eq!(receipt.life_paid, 2);
         assert_eq!(aggregate.state.players[0].life, 18);
-        assert_eq!(aggregate.state.players[0].mana_pool.green, 0);
+        assert_eq!(aggregate.state.players[0].mana_pool.unrestricted().green, 0);
         assert_eq!(
             aggregate.state.objects[&artifact].counter_count(CounterKind::Charge),
             0
@@ -5838,7 +5855,7 @@ mod convoke_transaction_tests {
 
         let (mut selected, selected_source, _, selected_creature) =
             aggregate_transaction_fixture(602_433, 20);
-        selected.state.players[0].mana_pool.green = 1;
+        selected.state.players[0].mana_pool.ordinary_mut().green = 1;
         let selected_creature_ref = selected.payment_object_ref(selected_creature);
         let selected_filter = Box::new(ObjectFilter {
             kind: TargetKind::AnyPermanent,
@@ -5901,7 +5918,7 @@ mod convoke_transaction_tests {
         assert!(selected.commit_cost_transaction(selected_plan).is_err());
         assert_eq!(format!("{:?}", selected.state), before_rejected_commit);
         assert_eq!(selected.state.players[0].life, 20);
-        assert_eq!(selected.state.players[0].mana_pool.green, 1);
+        assert_eq!(selected.state.players[0].mana_pool.unrestricted().green, 1);
         assert_eq!(
             selected.state.objects[&selected_creature].counter_count(CounterKind::Night),
             1
@@ -5933,7 +5950,7 @@ mod convoke_transaction_tests {
         {
             let seed = 602_440 + offset as u64;
             let (mut engine, source, artifact, creature) = aggregate_transaction_fixture(seed, 20);
-            engine.state.players[0].mana_pool.green = 1;
+            engine.state.players[0].mana_pool.ordinary_mut().green = 1;
             let old_artifact_ref = engine.payment_object_ref(artifact);
             let plan = prepared_aggregate_counter_transaction(&engine, source, artifact, creature);
             match change {
@@ -6036,7 +6053,7 @@ mod convoke_transaction_tests {
                 "stale group must reject before fixed life, mana, or other counters are debited"
             );
             assert_eq!(engine.state.players[0].life, 20);
-            assert_eq!(engine.state.players[0].mana_pool.green, 1);
+            assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 1);
             assert_eq!(
                 engine.state.objects[&creature].counter_count(CounterKind::Night),
                 1
@@ -6285,7 +6302,7 @@ mod convoke_transaction_tests {
         );
 
         let (mut stale_mana, source, artifact, _) = aggregate_transaction_fixture(602_430, 20);
-        stale_mana.state.players[0].mana_pool.green = 1;
+        stale_mana.state.players[0].mana_pool.ordinary_mut().green = 1;
         let mana = super::super::mana::plan_mana_payment_with_reduction(
             &stale_mana.state,
             0,
@@ -6296,7 +6313,7 @@ mod convoke_transaction_tests {
             &[],
         )
         .unwrap();
-        stale_mana.state.players[0].mana_pool.green = 0;
+        stale_mana.state.players[0].mana_pool.ordinary_mut().green = 0;
         let source_ref = stale_mana.payment_object_ref(source);
         let artifact_ref = stale_mana.payment_object_ref(artifact);
         let stale_mana_plan = ability_transaction(vec![
@@ -6315,15 +6332,20 @@ mod convoke_transaction_tests {
 
         let (mut stale_restricted, source, artifact, _) =
             aggregate_transaction_fixture(602_431, 20);
-        stale_restricted.state.players[0].mana_pool.green = 1;
-        stale_restricted.state.players[0].restricted_mana.push(
-            crate::state::RestrictedManaContribution {
-                restriction_group_id: 17,
-                amount: ManaAmount {
-                    g: 1,
-                    ..Default::default()
-                },
-            },
+        stale_restricted.state.players[0]
+            .mana_pool
+            .ordinary_mut()
+            .green = 1;
+        stale_restricted.state.players[0].mana_pool.add(
+            crate::state::ManaProvenance::new(
+                false,
+                tricerules_card_model::primitives::ManaRetention::EndOfStep,
+                Some(17),
+            ),
+            crate::state::ManaCounts::from_amount(ManaAmount {
+                g: 1,
+                ..Default::default()
+            }),
         );
         let selections = [rv1::ManaSpendSelection {
             restriction_group_id: 17,
@@ -6342,7 +6364,11 @@ mod convoke_transaction_tests {
             &[17],
         )
         .unwrap();
-        stale_restricted.state.players[0].restricted_mana.clear();
+        stale_restricted.state.players[0].mana_pool.clear();
+        stale_restricted.state.players[0]
+            .mana_pool
+            .ordinary_mut()
+            .green = 1;
         let source_ref = stale_restricted.payment_object_ref(source);
         let artifact_ref = stale_restricted.payment_object_ref(artifact);
         let stale_restricted_plan = ability_transaction(vec![
@@ -6675,9 +6701,18 @@ mod convoke_transaction_tests {
                     true,
                 )
                 .unwrap();
-                engine.state.players[0].mana_pool.green = 1;
-                engine.state.players[0].mana_pool.colorless = 10;
-                engine.state.players[0].retained_combat_mana.colorless = 10;
+                engine.state.players[0].mana_pool.ordinary_mut().green = 1;
+                engine.state.players[0].mana_pool.add(
+                    crate::state::ManaProvenance::new(
+                        false,
+                        tricerules_card_model::primitives::ManaRetention::EndOfCombat,
+                        None,
+                    ),
+                    crate::state::ManaCounts {
+                        colorless: 10,
+                        ..Default::default()
+                    },
+                );
                 let flex = if phyrexian {
                     vec![rv1::FlexPipPayment {
                         pip_index: 0,
@@ -6850,17 +6885,28 @@ mod convoke_transaction_tests {
             true,
         )
         .unwrap();
-        engine.state.players[0].mana_pool.colorless = 2;
-        engine.state.players[0].retained_combat_mana.colorless = 2;
-        engine.state.players[0]
-            .restricted_mana
-            .push(crate::state::RestrictedManaContribution {
-                restriction_group_id: 7,
-                amount: ManaAmount {
-                    g: 1,
-                    ..Default::default()
-                },
-            });
+        engine.state.players[0].mana_pool.add(
+            crate::state::ManaProvenance::new(
+                false,
+                tricerules_card_model::primitives::ManaRetention::EndOfCombat,
+                None,
+            ),
+            crate::state::ManaCounts {
+                colorless: 2,
+                ..Default::default()
+            },
+        );
+        engine.state.players[0].mana_pool.add(
+            crate::state::ManaProvenance::new(
+                false,
+                tricerules_card_model::primitives::ManaRetention::EndOfStep,
+                Some(7),
+            ),
+            crate::state::ManaCounts::from_amount(ManaAmount {
+                g: 1,
+                ..Default::default()
+            }),
+        );
         let selections = [rv1::ManaSpendSelection {
             restriction_group_id: 7,
             g: 1,
@@ -6914,8 +6960,11 @@ mod convoke_transaction_tests {
                 .mana_spent_casting_spells,
             3
         );
-        assert!(engine.state.players[0].restricted_mana.is_empty());
-        assert_eq!(engine.state.players[0].retained_combat_mana.colorless, 0);
+        assert!(engine.state.players[0]
+            .mana_pool
+            .restricted_contributions()
+            .is_empty());
+        assert_eq!(engine.state.players[0].mana_pool.retained().colorless, 0);
     }
 
     #[test]
@@ -7059,8 +7108,8 @@ mod compleated_history_tests {
         )
         .expect("payment fixture engine");
         engine.state.players[0].life = life;
-        engine.state.players[0].mana_pool.black = 6;
-        engine.state.players[0].mana_pool.green = 7;
+        engine.state.players[0].mana_pool.ordinary_mut().black = 6;
+        engine.state.players[0].mana_pool.ordinary_mut().green = 7;
         engine
     }
 

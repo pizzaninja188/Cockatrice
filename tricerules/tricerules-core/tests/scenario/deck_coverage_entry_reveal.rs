@@ -360,7 +360,7 @@ fn entry_reveal_pair_bosk_and_trail_mana_options_are_immediate_and_damage_only_b
         activation.mana_option_index = 99;
         illegal(&mut engine, 0, &invalid);
         let batch = engine.apply_scenario_command(0, &command).unwrap();
-        let pool = &engine.state.players[0].mana_pool;
+        let pool = &engine.state.players[0].mana_pool.unrestricted();
         assert_eq!(
             [
                 pool.white,
@@ -396,7 +396,7 @@ fn entry_reveal_pair_bosk_colored_mana_damage_uses_prevention_pipeline() {
     engine
         .apply_scenario_command(0, &activate_ability_for(&engine, source, 1, vec![]))
         .unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.white, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().white, 1);
     assert_eq!(engine.state.players[0].life, 20);
     assert_eq!(engine.state.remaining_damage_prevention(0), 0);
     assert!(engine.state.stack.is_empty());
@@ -715,7 +715,7 @@ fn entry_reveal_pair_four_nonconsecutive_seats_use_chooser_hand_and_current_mana
     engine.apply_scenario_command(30, &activation).unwrap();
     assert_eq!(engine.state.objects[&source].owner, 40);
     assert_eq!(engine.characteristics(source).unwrap().controller, 30);
-    assert_eq!(engine.state.players[2].mana_pool.white, 1);
+    assert_eq!(engine.state.players[2].mana_pool.unrestricted().white, 1);
     assert_eq!(engine.state.players[2].life, 19);
     assert_eq!(engine.state.players[3].life, 20);
 }

@@ -79,7 +79,7 @@ fn cast_tokens(e: &mut GameEngine, case: &Case) -> RuledEventBatch {
     let batch = pass_both_players_with_batch(e);
     assert_eq!(
         {
-            let p = &e.state.players[0].mana_pool;
+            let p = &e.state.players[0].mana_pool.unrestricted();
             (p.white, p.blue, p.black, p.red, p.green, p.colorless)
         },
         (0, 0, 0, 0, 0, 0),

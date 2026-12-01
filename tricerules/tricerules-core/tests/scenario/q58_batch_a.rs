@@ -596,7 +596,7 @@ fn q58_counter_riders_flashback_casts_and_exiles() {
         Zone::Exile,
         "CR 702.34a exiles a spell cast with flashback"
     );
-    let pool = e.state.players[1].mana_pool;
+    let pool = e.state.players[1].mana_pool.unrestricted();
     assert_eq!(
         (
             pool.white,

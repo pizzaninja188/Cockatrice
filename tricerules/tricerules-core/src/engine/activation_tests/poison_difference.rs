@@ -44,7 +44,7 @@ fn poison_difference_fixture(count: u32, target: PlayerId) -> (GameEngine, Objec
     engine.state.players[index]
         .counters
         .insert(CounterKind::Poison, count);
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     (engine, source)
 }
 

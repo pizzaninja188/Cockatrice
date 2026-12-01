@@ -20,7 +20,7 @@ fn apparatus_pays_mana_tap_and_self_sacrifice_before_resolution() {
     .expect("new");
     advance_to_main1_from_game_start(&mut e);
     let apparatus = relocate_to_battlefield(&mut e, 0, "explosive_apparatus", false);
-    e.state.players[0].mana_pool.colorless = 3;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 3;
 
     let batch = e
         .apply_scenario_command(0, &activate_ability(apparatus, 0, target_player(1)))
@@ -32,7 +32,7 @@ fn apparatus_pays_mana_tap_and_self_sacrifice_before_resolution() {
                 if log.text == "P0 activates Explosive Apparatus sacrificing Explosive Apparatus: {3}, {T}, Sacrifice Explosive Apparatus: Deal 2 damage to any target. — P1"
         )
     }));
-    assert_eq!(e.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 0);
     assert_eq!(
         e.state.objects[&apparatus].zone,
         tricerules_core::Zone::Graveyard
@@ -60,7 +60,7 @@ fn portcullis_vine_can_tap_then_sacrifice_itself() {
     .expect("new");
     advance_to_main1_from_game_start(&mut e);
     let vine = relocate_to_battlefield(&mut e, 0, "portcullis_vine", false);
-    e.state.players[0].mana_pool.colorless = 2;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     let hand_before = e.state.players[0].hand.len();
 
     e.apply_scenario_command(
@@ -95,7 +95,7 @@ fn invalid_filtered_sacrifice_rolls_back_mana_and_tap() {
     advance_to_main1_from_game_start(&mut e);
     let vine = relocate_to_battlefield(&mut e, 0, "portcullis_vine", false);
     let forest = relocate_to_battlefield(&mut e, 0, "forest", false);
-    e.state.players[0].mana_pool.colorless = 2;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 2;
 
     e.apply_scenario_command(
         0,
@@ -103,7 +103,7 @@ fn invalid_filtered_sacrifice_rolls_back_mana_and_tap() {
     )
     .expect_err("a noncreature without defender cannot pay the sacrifice cost");
 
-    assert_eq!(e.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 2);
     assert!(!e.state.objects[&vine].tapped);
     assert_eq!(
         e.state.objects[&vine].zone,
@@ -203,14 +203,14 @@ fn hungry_ghoul_rejects_its_source_atomically_then_accepts_another_creature() {
     advance_to_main1_from_game_start(&mut e);
     let ghoul = relocate_to_battlefield(&mut e, 0, "hungry_ghoul", false);
     let other = relocate_to_battlefield(&mut e, 0, "grizzly_bears", false);
-    e.state.players[0].mana_pool.colorless = 2;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 2;
 
     e.apply_scenario_command(
         0,
         &activate_ability_with_costs(ghoul, 0, vec![], vec![permanent_cost_selection(1, ghoul)]),
     )
     .expect_err("another creature cannot be the source itself");
-    assert_eq!(e.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 2);
     assert_eq!(
         e.state.objects[&ghoul].zone,
         tricerules_core::Zone::Battlefield
@@ -227,7 +227,7 @@ fn hungry_ghoul_rejects_its_source_atomically_then_accepts_another_creature() {
         &activate_ability_with_costs(ghoul, 0, vec![], vec![permanent_cost_selection(1, other)]),
     )
     .expect("another controlled creature pays the sacrifice cost");
-    assert_eq!(e.state.players[0].mana_pool.colorless, 1);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 1);
     assert_eq!(
         e.state.objects[&ghoul].zone,
         tricerules_core::Zone::Battlefield

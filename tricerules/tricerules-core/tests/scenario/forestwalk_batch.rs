@@ -200,7 +200,7 @@ fn cast_creature(e: &mut GameEngine, id: &str, mana: ManaGift) -> u32 {
     let slot = inject_card_into_hand(e, 0, id);
     let hand_slot = hand_index_for_card(e, 0, id);
     semantic::accepted(e, 0, &cast_spell(hand_slot, vec![]));
-    let pool = &e.state.players[0].mana_pool;
+    let pool = &e.state.players[0].mana_pool.unrestricted();
     assert_eq!(
         (
             pool.white,

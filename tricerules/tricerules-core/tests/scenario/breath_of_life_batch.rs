@@ -123,7 +123,7 @@ fn breath_of_life_batch_cards_reject_noncreature_and_opponent_graveyard_targets(
         give_mana(&mut e, 0, gift(&case.mana));
         let slot = hand_index_for_card(&e, 0, case.id);
         let before = {
-            let p = &e.state.players[0].mana_pool;
+            let p = &e.state.players[0].mana_pool.unrestricted();
             (p.white, p.blue, p.black, p.red, p.green, p.colorless)
         };
         for target in [spell, theirs] {
@@ -133,7 +133,7 @@ fn breath_of_life_batch_cards_reject_noncreature_and_opponent_graveyard_targets(
                 "{}: only your creature cards are legal targets",
                 case.id
             );
-            let p = &e.state.players[0].mana_pool;
+            let p = &e.state.players[0].mana_pool.unrestricted();
             assert_eq!(
                 (p.white, p.blue, p.black, p.red, p.green, p.colorless),
                 before,

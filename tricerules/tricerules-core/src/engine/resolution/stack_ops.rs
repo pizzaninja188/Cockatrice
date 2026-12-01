@@ -183,7 +183,7 @@ mod tests {
         engine.state.opening = None;
         engine.state.turn_step = TurnStep::Main1;
         engine.state.priority_idx = 0;
-        engine.state.players[0].mana_pool.blue = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
         engine
             .apply_scenario_command(
                 0,
@@ -247,8 +247,8 @@ mod tests {
         engine.state.opening = None;
         engine.state.turn_step = TurnStep::Main1;
         engine.state.priority_idx = 0;
-        engine.state.players[0].mana_pool.blue = 1;
-        engine.state.players[1].mana_pool.blue = 2;
+        engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
+        engine.state.players[1].mana_pool.ordinary_mut().blue = 2;
         engine
             .apply_scenario_command(
                 0,
@@ -1056,8 +1056,8 @@ mod cast_color_tests {
         engine.state.opening = None;
         engine.state.turn_step = TurnStep::Main1;
         engine.state.priority_idx = 0;
-        engine.state.players[0].mana_pool.white = 1;
-        engine.state.players[0].mana_pool.blue = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().white = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
         engine
             .apply_scenario_command(
                 0,
@@ -1176,7 +1176,7 @@ mod cast_color_tests {
         engine.state.players[1].battlefield.push(candidate_id);
         engine.state.zone_change_generation.insert(candidate_id, 1);
 
-        engine.state.players[0].mana_pool.colorless = 3;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
         engine
             .apply_scenario_command(
                 0,

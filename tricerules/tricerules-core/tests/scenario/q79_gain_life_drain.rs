@@ -172,7 +172,7 @@ fn q79_gain_life_drain_dina_rejects_sacrificing_itself() {
         },
     );
     let pool_before = (
-        e.state.players[0].mana_pool.colorless,
+        e.state.players[0].mana_pool.unrestricted().colorless,
         e.state.players[0].life,
     );
     e.apply_scenario_command(
@@ -187,7 +187,7 @@ fn q79_gain_life_drain_dina_rejects_sacrificing_itself() {
     );
     assert_eq!(
         (
-            e.state.players[0].mana_pool.colorless,
+            e.state.players[0].mana_pool.unrestricted().colorless,
             e.state.players[0].life
         ),
         pool_before,

@@ -492,7 +492,7 @@ fn a_triggering_mana_ability_cannot_be_undone() {
         .apply_scenario_command(0, &activate_ability(elf, 0, vec![]))
         .expect("activate Llanowar Elves");
 
-    assert_eq!(engine.state.players[0].mana_pool.green, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 1);
     assert_eq!(
         engine.state.stack.len(),
         1,

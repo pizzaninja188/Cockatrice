@@ -123,7 +123,7 @@ fn q30_no_flying_block_cards_cast_with_exact_cost_and_body() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(30_061_000 + index as u64);
         cast(&mut e, &case);
-        let pool = &e.state.players[0].mana_pool;
+        let pool = &e.state.players[0].mana_pool.unrestricted();
         assert_eq!(
             (
                 pool.white,

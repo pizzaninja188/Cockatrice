@@ -45,7 +45,7 @@ fn creature_with_power(engine: &mut GameEngine, player: usize, power: u32) -> u3
 
 fn cast_network(engine: &mut GameEngine) -> u32 {
     let network = inject_card_into_hand(engine, 0, "aligned_hedron_network");
-    engine.state.players[0].mana_pool.colorless = 4;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 4;
     let hand_index = hand_index_for_card(engine, 0, "aligned_hedron_network");
     engine
         .apply_scenario_command(4, &cast_spell(hand_index, vec![]))

@@ -67,7 +67,7 @@ fn cast_named(e: &mut GameEngine, card_id: &str, mana: ManaGift, target: u32) {
     let slot = hand_index_for_card(e, 0, card_id);
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .unwrap_or_else(|error| panic!("cast {card_id}: {error}"));
-    let pool = &e.state.players[0].mana_pool;
+    let pool = &e.state.players[0].mana_pool.unrestricted();
     assert_eq!(
         (
             pool.white,

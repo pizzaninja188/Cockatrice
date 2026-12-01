@@ -49,7 +49,7 @@ fn scavenger_grounds_produces_one_colorless_mana_without_the_stack() {
     apply_ability(&mut engine, 0, source, 0, vec![])
         .expect("activate Scavenger Grounds' colorless mana ability");
 
-    let pool = &engine.state.players[0].mana_pool;
+    let pool = &engine.state.players[0].mana_pool.unrestricted();
     assert_eq!(pool.colorless, 1);
     assert_eq!(
         (pool.white, pool.blue, pool.black, pool.red, pool.green),
@@ -85,7 +85,11 @@ fn scavenger_grounds_rejects_non_deserts_and_opponent_deserts_without_partial_pa
         engine
             .apply_scenario_command(0, &sacrifice_activation(&engine, source, selected))
             .unwrap_err();
-        assert_eq!(engine.state.players[0].mana_pool.colorless, 2, "{reason}");
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            2,
+            "{reason}"
+        );
         assert_eq!(
             engine.state.objects[&source].zone,
             Zone::Battlefield,
@@ -120,7 +124,10 @@ fn scavenger_grounds_sacrifices_another_desert_then_exiles_all_graveyards_at_res
     engine
         .apply_scenario_command(0, &sacrifice_activation(&engine, source, sacrificed_desert))
         .expect("pay {2}, tap, and sacrifice a Desert");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert!(engine.state.objects[&source].tapped);
     assert_eq!(engine.state.objects[&source].zone, Zone::Battlefield);
     assert_eq!(
@@ -167,7 +174,10 @@ fn scavenger_grounds_can_sacrifice_itself_and_exile_its_graveyard_card_on_resolu
     engine
         .apply_scenario_command(0, &activation)
         .expect("Scavenger Grounds may sacrifice itself as its Desert cost");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(engine.state.objects[&source].zone, Zone::Graveyard);
     assert_eq!(engine.state.objects[&own_before].zone, Zone::Graveyard);
     assert_eq!(engine.state.objects[&opponent_before].zone, Zone::Graveyard);

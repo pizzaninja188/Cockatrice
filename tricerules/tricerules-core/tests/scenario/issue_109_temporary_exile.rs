@@ -2458,7 +2458,7 @@ fn observer_restore_finishes_blight_when_departure_removes_last_borrowed_candida
         .clone();
     assert_eq!(blight.choice_kind(), ChoiceKind::CostObjects);
     assert_eq!(blight.candidate_object_ids, vec![borrowed]);
-    let mana_before_departure = engine.state.players[0].mana_pool;
+    let mana_before_departure = engine.state.players[0].mana_pool.unrestricted();
     let draws_before = engine.state.turn_history.current.player(0).cards_drawn;
 
     let completion = engine
@@ -2472,7 +2472,10 @@ fn observer_restore_finishes_blight_when_departure_removes_last_borrowed_candida
         .is_some_and(|state| !state.active));
     assert!(engine.state.pending_resolution.is_none());
     assert!(engine.state.stack.is_empty());
-    assert_eq!(engine.state.players[0].mana_pool, mana_before_departure);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted(),
+        mana_before_departure
+    );
     assert_eq!(
         engine.state.turn_history.current.player(0).cards_drawn,
         draws_before,

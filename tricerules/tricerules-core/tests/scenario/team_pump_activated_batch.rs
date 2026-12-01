@@ -152,8 +152,8 @@ fn team_pump_activated_batch_cards_require_the_printed_mana_cost() {
         );
         assert_eq!(
             (
-                e.state.players[0].mana_pool.white,
-                e.state.players[0].mana_pool.colorless
+                e.state.players[0].mana_pool.unrestricted().white,
+                e.state.players[0].mana_pool.unrestricted().colorless
             ),
             (1, 3),
             "{}: a rejected activation spends nothing",
@@ -177,8 +177,8 @@ fn team_pump_activated_batch_cards_require_the_printed_mana_cost() {
         );
         assert_eq!(
             (
-                e.state.players[0].mana_pool.white,
-                e.state.players[0].mana_pool.colorless
+                e.state.players[0].mana_pool.unrestricted().white,
+                e.state.players[0].mana_pool.unrestricted().colorless
             ),
             (0, 0),
             "{}: the exact cost was consumed",

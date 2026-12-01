@@ -39,7 +39,10 @@ fn cast_creature(engine: &mut GameEngine, card: &str, cost: u32) -> u32 {
         .unwrap();
     pass_priority_round(engine);
     assert_eq!(engine.state.objects[&source].zone, Zone::Battlefield);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     source
 }
 

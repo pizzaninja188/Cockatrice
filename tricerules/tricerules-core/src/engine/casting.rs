@@ -4223,6 +4223,9 @@ impl GameEngine {
                 }
             });
 
+        // CR 107.4h: snow provenance is fixed by the source as the mana is produced, before a
+        // sacrifice or other cost can move the source (CR 605.3a mana abilities resolve at once).
+        let snow_source = self.mana_source_is_snow(permanent_id);
         let prepared = self.prepare_ability_costs(
             player,
             idx,
@@ -4262,22 +4265,14 @@ impl GameEngine {
         } else {
             None
         };
-        if let Some(group_id) = restriction_group_id {
-            self.state.players[idx].restricted_mana.push(
-                crate::state::RestrictedManaContribution {
-                    restriction_group_id: group_id,
-                    amount,
-                },
-            );
-        } else {
-            let pool = &mut self.state.players[idx].mana_pool;
-            pool.white += amount.w;
-            pool.blue += amount.u;
-            pool.black += amount.b;
-            pool.red += amount.r;
-            pool.green += amount.g;
-            pool.colorless += amount.c;
-        }
+        let provenance = crate::state::ManaProvenance::new(
+            snow_source,
+            tricerules_card_model::primitives::ManaRetention::EndOfStep,
+            restriction_group_id,
+        );
+        self.state.players[idx]
+            .mana_pool
+            .add(provenance, crate::state::ManaCounts::from_amount(amount));
 
         let cost_triggers =
             self.collect_committed_cost_triggers(payment.trigger_events, payment.sacrificed);
@@ -4293,7 +4288,7 @@ impl GameEngine {
                     player,
                     source: permanent_id,
                     produced: amount,
-                    restriction_group_id,
+                    provenance,
                 });
         }
 
@@ -4360,6 +4355,7 @@ impl GameEngine {
                 cost_plan: attack_cost_plan.expect("pending attack payment captured its cost plan"),
                 payment: payment_receipt,
                 mana_output: amount,
+                snow_source,
                 restriction_group_id,
                 activation_uses,
                 mana_damage: attack_mana_damage,
@@ -4430,39 +4426,15 @@ impl GameEngine {
             .ok_or(EngineError::Illegal("no mana ability to undo"))?;
         let entry = self.state.undoable_mana_abilities[pos].clone();
 
-        let p = &entry.produced;
-        if let Some(group_id) = entry.restriction_group_id {
-            let contribution_pos = self.state.players[idx]
-                .restricted_mana
-                .iter()
-                .rposition(|contribution| {
-                    contribution.restriction_group_id == group_id && contribution.amount == *p
-                })
-                .ok_or(EngineError::Illegal(
-                    "floated restricted mana already spent",
-                ))?;
-            self.state.players[idx]
-                .restricted_mana
-                .remove(contribution_pos);
-        } else {
-            let player_state = &mut self.state.players[idx];
-            let retained = player_state.retained_combat_mana;
-            let pool = &mut player_state.mana_pool;
-            if pool.white.saturating_sub(retained.white) < p.w
-                || pool.blue.saturating_sub(retained.blue) < p.u
-                || pool.black.saturating_sub(retained.black) < p.b
-                || pool.red.saturating_sub(retained.red) < p.r
-                || pool.green.saturating_sub(retained.green) < p.g
-                || pool.colorless.saturating_sub(retained.colorless) < p.c
-            {
-                return Err(EngineError::Illegal("floated mana already spent"));
-            }
-            pool.white -= p.w;
-            pool.blue -= p.u;
-            pool.black -= p.b;
-            pool.red -= p.r;
-            pool.green -= p.g;
-            pool.colorless -= p.c;
+        if !self.state.players[idx].mana_pool.remove_exact(
+            entry.provenance,
+            crate::state::ManaCounts::from_amount(entry.produced),
+        ) {
+            return Err(EngineError::Illegal(if entry.provenance.is_restricted() {
+                "floated restricted mana already spent"
+            } else {
+                "floated mana already spent"
+            }));
         }
 
         self.state.undoable_mana_abilities.remove(pos);
@@ -4821,8 +4793,8 @@ mod cast_snapshot_tests {
             ]
         );
 
-        e.state.players[0].mana_pool.red = 2;
-        e.state.players[0].mana_pool.colorless = 3;
+        e.state.players[0].mana_pool.ordinary_mut().red = 2;
+        e.state.players[0].mana_pool.ordinary_mut().colorless = 3;
         let mut cast = command(&e, oid);
         let Some(rv1::ruled_command::Cmd::CastSpell(cast_spell)) = cast.cmd.as_mut() else {
             unreachable!()
@@ -5038,7 +5010,7 @@ mod cast_snapshot_tests {
             .collect();
             let opponent = add(&mut e, 1, "return_overlap", Zone::Graveyard);
             let spell = add(&mut e, 0, "snapshot_spell", Zone::Hand);
-            e.state.players[0].mana_pool.black = 1;
+            e.state.players[0].mana_pool.ordinary_mut().black = 1;
             e.apply_scenario_command(0, &command(&e, spell)).unwrap();
             resolve(&mut e);
             for _ in 0..4 {
@@ -5118,7 +5090,7 @@ mod cast_snapshot_tests {
             let qualifier = add(&mut e, 1, card, Zone::Battlefield);
             e.state.objects.get_mut(&qualifier).unwrap().base_controller = 0;
             let spell = add(&mut e, 0, "legendary_spell", Zone::Hand);
-            e.state.players[0].mana_pool.black = 1;
+            e.state.players[0].mana_pool.ordinary_mut().black = 1;
             assert!(e.initial_response_batch().legal_by_player[&0]
                 .hand_actions
                 .iter()
@@ -5163,7 +5135,7 @@ mod cast_snapshot_tests {
             )
             .expect("commit does not recheck the announced casting restriction");
             assert_eq!(e.state.objects[&spell].zone, Zone::Stack);
-            assert_eq!(e.state.players[0].mana_pool.black, 0);
+            assert_eq!(e.state.players[0].mana_pool.unrestricted().black, 0);
             resolve(&mut e);
             assert_eq!(e.state.players[0].life, 21);
         }
@@ -5192,7 +5164,7 @@ mod cast_snapshot_tests {
                     add(&mut e, player, card, Zone::Battlefield);
                 }
                 let spell = add(&mut e, 0, "legendary_spell", Zone::Hand);
-                e.state.players[0].mana_pool.black = 1;
+                e.state.players[0].mana_pool.ordinary_mut().black = 1;
                 let before_index = e.state.command_index;
                 let before_hand = e.state.players[0].hand.clone();
                 let cast = command(&e, spell);
@@ -5206,7 +5178,7 @@ mod cast_snapshot_tests {
                 assert_eq!(e.state.command_index, before_index);
                 assert_eq!(e.state.players[0].hand, before_hand);
                 assert_eq!(e.state.objects[&spell].zone, Zone::Hand);
-                assert_eq!(e.state.players[0].mana_pool.black, 1);
+                assert_eq!(e.state.players[0].mana_pool.unrestricted().black, 1);
                 assert!(e.state.pending_spell_cast.is_none());
                 assert!(e.state.stack.is_empty());
                 assert!(
@@ -5226,7 +5198,7 @@ mod cast_snapshot_tests {
         let spell = add(&mut e, 0, "snapshot_spell", Zone::Hand);
         assert!(e.apply_scenario_command(0, &command(&e, spell)).is_err());
         assert!(e.state.turn_history.current.spell_casts.is_empty());
-        e.state.players[0].mana_pool.black = 1;
+        e.state.players[0].mana_pool.ordinary_mut().black = 1;
         e.apply_scenario_command(0, &command(&e, spell)).unwrap();
         assert_eq!(e.state.turn_history.current.spell_casts.len(), 1);
         let first = e.state.turn_history.current.spell_casts[0].clone();
@@ -5252,7 +5224,7 @@ mod cast_snapshot_tests {
             None,
         )
         .unwrap();
-        e.state.players[0].mana_pool.black = 1;
+        e.state.players[0].mana_pool.ordinary_mut().black = 1;
         e.apply_scenario_command(0, &command(&e, spell)).unwrap();
         let second = &e.state.turn_history.current.spell_casts[1];
         assert_eq!(second.ordinal, 2);
@@ -5279,13 +5251,13 @@ mod cast_snapshot_tests {
         );
 
         let first = add(&mut e, 0, "snapshot_spell", Zone::Hand);
-        e.state.players[0].mana_pool.black = 1;
+        e.state.players[0].mana_pool.ordinary_mut().black = 1;
         e.apply_scenario_command(0, &command(&e, first))
             .expect("first cast");
         resolve(&mut e);
 
         let storm = add(&mut e, 0, "storm_spell", Zone::Hand);
-        e.state.players[0].mana_pool.blue = 1;
+        e.state.players[0].mana_pool.ordinary_mut().blue = 1;
         e.state.priority_idx = 0;
         e.apply_scenario_command(0, &command(&e, storm))
             .expect("storm cast");
@@ -5323,14 +5295,14 @@ mod cast_snapshot_tests {
         );
         for _ in 0..2 {
             let prior = add(&mut e, 0, "snapshot_spell", Zone::Hand);
-            e.state.players[0].mana_pool.black = 1;
+            e.state.players[0].mana_pool.ordinary_mut().black = 1;
             e.apply_scenario_command(0, &command(&e, prior))
                 .expect("prior cast");
             resolve(&mut e);
         }
 
         let storm = add(&mut e, 0, "targeted_storm", Zone::Hand);
-        e.state.players[0].mana_pool.blue = 1;
+        e.state.players[0].mana_pool.ordinary_mut().blue = 1;
         let mut cast = command(&e, storm);
         let Some(rv1::ruled_command::Cmd::CastSpell(spell)) = cast.cmd.as_mut() else {
             unreachable!()
@@ -5442,7 +5414,7 @@ mod cast_snapshot_tests {
 
         for (player_index, player_id) in [(1, 1), (2, 7)] {
             let prior = add(&mut e, player_index, "snapshot_spell", Zone::Hand);
-            e.state.players[player_index].mana_pool.black = 1;
+            e.state.players[player_index].mana_pool.ordinary_mut().black = 1;
             e.state.priority_idx = player_index;
             e.apply_scenario_command(player_id, &command_for(&e, player_index, prior))
                 .expect("opponent cast");
@@ -5450,7 +5422,7 @@ mod cast_snapshot_tests {
         }
 
         let storm = add(&mut e, 0, "storm_spell", Zone::Hand);
-        e.state.players[0].mana_pool.blue = 1;
+        e.state.players[0].mana_pool.ordinary_mut().blue = 1;
         e.state.priority_idx = 0;
         e.apply_scenario_command(0, &command(&e, storm))
             .expect("storm cast");
@@ -5503,7 +5475,7 @@ mod cast_snapshot_tests {
             });
         }
         let storm = add(&mut e, 0, "storm_spell", Zone::Hand);
-        e.state.players[0].mana_pool.blue = 1;
+        e.state.players[0].mana_pool.ordinary_mut().blue = 1;
         e.apply_scenario_command(0, &command(&e, storm))
             .expect("storm cast");
 
@@ -5553,13 +5525,13 @@ mod cast_snapshot_tests {
         ));
         assert_eq!(e.state.command_index, before);
         assert_eq!(e.state.objects[&oid].zone, Zone::Hand);
-        e.state.players[0].mana_pool.white = 1;
-        e.state.players[0].mana_pool.colorless = 1;
+        e.state.players[0].mana_pool.ordinary_mut().white = 1;
+        e.state.players[0].mana_pool.ordinary_mut().colorless = 1;
         e.apply_scenario_command(0, &cast)
             .expect("pay the Warp cost rather than the printed cost");
         assert_eq!(e.state.objects[&oid].zone, Zone::Stack);
-        assert_eq!(e.state.players[0].mana_pool.white, 0);
-        assert_eq!(e.state.players[0].mana_pool.colorless, 0);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().white, 0);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 0);
     }
 
     fn engine_with_extra(spell_fields: &str, extra: &[&str]) -> GameEngine {
@@ -5613,7 +5585,7 @@ mod cast_snapshot_tests {
         // The watcher arrives after these casts; matching ordinals still include all prior casts.
         for card in ["snapshot_faerie", "snapshot_spell", "history_otter"] {
             let oid = add(&mut e, 0, card, Zone::Hand);
-            e.state.players[0].mana_pool.black = 1;
+            e.state.players[0].mana_pool.ordinary_mut().black = 1;
             e.apply_scenario_command(0, &command(&e, oid)).unwrap();
             resolve(&mut e);
         }
@@ -5691,7 +5663,7 @@ mod cast_snapshot_tests {
         add(&mut e, 0, "repartee_watcher", Zone::Battlefield);
         let target = add(&mut e, 1, "snapshot_faerie", Zone::Battlefield);
         let spell = add(&mut e, 0, "snapshot_spell", Zone::Hand);
-        e.state.players[0].mana_pool.black = 1;
+        e.state.players[0].mana_pool.ordinary_mut().black = 1;
         let mut cast = command(&e, spell);
         let Some(rv1::ruled_command::Cmd::CastSpell(ref mut command)) = cast.cmd else {
             unreachable!()
@@ -5735,7 +5707,7 @@ mod cast_snapshot_tests {
             add(&mut e, 0, "repartee_watcher", Zone::Battlefield);
             let target = add(&mut e, 1, "snapshot_faerie", Zone::Battlefield);
             let spell = add(&mut e, 0, "snapshot_spell", Zone::Hand);
-            e.state.players[0].mana_pool.black = 1;
+            e.state.players[0].mana_pool.ordinary_mut().black = 1;
             let mut cast = command(&e, spell);
             let Some(rv1::ruled_command::Cmd::CastSpell(ref mut cast_spell_command)) = cast.cmd
             else {
@@ -5818,7 +5790,10 @@ mod cast_snapshot_tests {
         );
         add(&mut player_target, 0, "repartee_watcher", Zone::Battlefield);
         let spell = add(&mut player_target, 0, "snapshot_spell", Zone::Hand);
-        player_target.state.players[0].mana_pool.black = 1;
+        player_target.state.players[0]
+            .mana_pool
+            .ordinary_mut()
+            .black = 1;
         let mut cast = command(&player_target, spell);
         let Some(rv1::ruled_command::Cmd::CastSpell(ref mut cast_spell_command)) = cast.cmd else {
             unreachable!()
@@ -5852,7 +5827,10 @@ mod cast_snapshot_tests {
             Zone::Battlefield,
         );
         let aura = add(&mut permanent_spell, 0, "snapshot_aura", Zone::Hand);
-        permanent_spell.state.players[0].mana_pool.black = 1;
+        permanent_spell.state.players[0]
+            .mana_pool
+            .ordinary_mut()
+            .black = 1;
         let mut cast = command(&permanent_spell, aura);
         let Some(rv1::ruled_command::Cmd::CastSpell(ref mut cast_spell_command)) = cast.cmd else {
             unreachable!()
@@ -5880,7 +5858,7 @@ mod cast_snapshot_tests {
         add(&mut e, 0, "repartee_watcher", Zone::Battlefield);
         let target = add(&mut e, 0, "snapshot_faerie", Zone::Battlefield);
         let spell = add(&mut e, 0, "snapshot_spell", Zone::Hand);
-        e.state.players[0].mana_pool.black = 1;
+        e.state.players[0].mana_pool.ordinary_mut().black = 1;
         let mut cast = command(&e, spell);
         let Some(rv1::ruled_command::Cmd::CastSpell(ref mut cast_spell_command)) = cast.cmd else {
             unreachable!()
@@ -5968,7 +5946,7 @@ mod cast_snapshot_tests {
             .current
             .dealt_damage_objects
             .contains(&(dealt_damage, generation)));
-        e.state.players[0].mana_pool.black = 1;
+        e.state.players[0].mana_pool.ordinary_mut().black = 1;
 
         for rejected_candidate in [no_damage, opponent_damage] {
             let mut rejected = command(&e, spell);
@@ -6028,7 +6006,7 @@ mod cast_snapshot_tests {
             &mut Vec::new(),
         );
         let spell = add(&mut e, 0, "snapshot_spell", Zone::Hand);
-        e.state.players[0].mana_pool.black = 2;
+        e.state.players[0].mana_pool.ordinary_mut().black = 2;
         e.apply_scenario_command(0, &command(&e, spell)).unwrap();
         assert_eq!(
             e.state.stack.last().unwrap().cast_condition_results,
@@ -6074,7 +6052,7 @@ mod cast_snapshot_tests {
             kind: rv1::TargetRefKind::Player as i32,
             ..Default::default()
         }];
-        e.state.players[0].mana_pool.red = 5;
+        e.state.players[0].mana_pool.ordinary_mut().red = 5;
         e.apply_scenario_command(0, &cast).unwrap();
         resolve(&mut e);
         let permission_id = e
@@ -6187,7 +6165,7 @@ mod cast_snapshot_tests {
         let mut e = engine("spell_effect: [GainLife(amount: 1)]");
         e.state.players.push(PlayerState::new(7, 20));
         let spell = add(&mut e, 0, "snapshot_spell", Zone::Hand);
-        e.state.players[0].mana_pool.black = 1;
+        e.state.players[0].mana_pool.ordinary_mut().black = 1;
         e.apply_scenario_command(0, &command(&e, spell)).unwrap();
         let mut copy = e.state.stack.last().unwrap().clone();
         copy.id = e.state.next_object_id;
@@ -6319,7 +6297,7 @@ mod cast_snapshot_tests {
                     .permanents_sacrificed
                     .is_empty());
             }
-            e.state.players[0].mana_pool.black = 1;
+            e.state.players[0].mana_pool.ordinary_mut().black = 1;
             let mut batches = vec![e.apply_scenario_command(0, &cast).unwrap()];
             let snapshots = e.state.stack.last().unwrap().cast_condition_results.clone();
             assert_eq!(snapshots, vec![false, true, true, true, true]);
@@ -6370,7 +6348,7 @@ mod cast_snapshot_tests {
         let faerie = add(&mut e, 0, "snapshot_faerie", Zone::Battlefield);
         let spell = add(&mut e, 0, "snapshot_spell", Zone::Hand);
         let cast = command(&e, spell);
-        e.state.players[0].mana_pool.black = 1;
+        e.state.players[0].mana_pool.ordinary_mut().black = 1;
         e.apply_scenario_command(0, &cast).unwrap();
         resolve(&mut e);
         assert!(e.state.pending_resolution.is_some());
@@ -6413,7 +6391,7 @@ mod cast_snapshot_tests {
             ])"#,
         );
         let spell = add(&mut e, 0, "snapshot_spell", Zone::Hand);
-        e.state.players[0].mana_pool.black = 1;
+        e.state.players[0].mana_pool.ordinary_mut().black = 1;
         let mut cast = command(&e, spell);
         let Some(rv1::ruled_command::Cmd::CastSpell(ref mut command)) = cast.cmd else {
             unreachable!()
@@ -6466,7 +6444,7 @@ mod cast_snapshot_tests {
         e.state.objects.get_mut(&kindred).unwrap().base_controller = 0;
         e.state.objects.get_mut(&kindred).unwrap().controller = 0;
         let spell = add(&mut e, 0, "snapshot_spell", Zone::Hand);
-        e.state.players[0].mana_pool.black = 1;
+        e.state.players[0].mana_pool.ordinary_mut().black = 1;
         e.apply_scenario_command(0, &command(&e, spell)).unwrap();
         assert_eq!(
             e.state.stack.last().unwrap().cast_condition_results,
@@ -6498,7 +6476,7 @@ mod cast_snapshot_tests {
             object_id: target,
             ..Default::default()
         }];
-        e.state.players[0].mana_pool.black = 1;
+        e.state.players[0].mana_pool.ordinary_mut().black = 1;
         e.apply_scenario_command(0, &cast).unwrap();
         assert_eq!(
             e.state.stack.last().unwrap().cast_condition_results,
@@ -6612,7 +6590,7 @@ mod cast_snapshot_tests {
             .set_counter(CounterKind::Loyalty, 3);
         e.reconcile_activated_ability_slots();
         e.state.turn_step = TurnStep::Upkeep;
-        e.state.players[0].mana_pool.black = 1;
+        e.state.players[0].mana_pool.ordinary_mut().black = 1;
         let stack_spell = add(&mut e, 0, "snapshot_spell", Zone::Hand);
         let active_player = e.state.players[0].id;
         e.apply_scenario_command(active_player, &command(&e, stack_spell))
@@ -7060,7 +7038,7 @@ mod mana_payment_tests {
                 room_faces: None,
                 display_name,
             });
-        e.state.players[0].mana_pool.colorless = 2;
+        e.state.players[0].mana_pool.ordinary_mut().colorless = 2;
         e.reconcile_activated_ability_slots();
         let generation = e
             .state
@@ -7094,7 +7072,7 @@ mod mana_payment_tests {
         assert!(error
             .to_string()
             .contains("unexpected mana X or color split"));
-        assert_eq!(e.state.players[0].mana_pool.colorless, 2);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 2);
         assert!(e.state.stack.is_empty());
     }
 
@@ -7313,16 +7291,26 @@ mod mana_payment_tests {
     #[test]
     fn combat_retained_mana_is_spent_after_ordinary_mana_of_the_same_type() {
         let mut engine = engine_with_priority();
-        engine.state.players[0].mana_pool.red = 3;
-        engine.state.players[0].retained_combat_mana.red = 2;
+        engine.state.players[0].mana_pool.ordinary_mut().red = 1;
+        engine.state.players[0].mana_pool.add(
+            crate::state::ManaProvenance::new(
+                false,
+                tricerules_card_model::primitives::ManaRetention::EndOfCombat,
+                None,
+            ),
+            crate::state::ManaCounts {
+                red: 2,
+                ..Default::default()
+            },
+        );
 
         engine.pay_generic_mana(0, 1).expect("spend ordinary red");
-        assert_eq!(engine.state.players[0].mana_pool.red, 2);
-        assert_eq!(engine.state.players[0].retained_combat_mana.red, 2);
+        assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 2);
+        assert_eq!(engine.state.players[0].mana_pool.retained().red, 2);
 
         engine.pay_generic_mana(0, 1).expect("spend retained red");
-        assert_eq!(engine.state.players[0].mana_pool.red, 1);
-        assert_eq!(engine.state.players[0].retained_combat_mana.red, 1);
+        assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 1);
+        assert_eq!(engine.state.players[0].mana_pool.retained().red, 1);
     }
 
     #[test]
@@ -7335,8 +7323,17 @@ mod mana_payment_tests {
             .get_mut(&source)
             .expect("source")
             .tapped = true;
-        engine.state.players[0].mana_pool.red = 1;
-        engine.state.players[0].retained_combat_mana.red = 1;
+        engine.state.players[0].mana_pool.add(
+            crate::state::ManaProvenance::new(
+                false,
+                tricerules_card_model::primitives::ManaRetention::EndOfCombat,
+                None,
+            ),
+            crate::state::ManaCounts {
+                red: 1,
+                ..Default::default()
+            },
+        );
         engine
             .state
             .undoable_mana_abilities
@@ -7347,14 +7344,14 @@ mod mana_payment_tests {
                     r: 1,
                     ..Default::default()
                 },
-                restriction_group_id: None,
+                provenance: crate::state::ManaProvenance::ORDINARY,
             });
 
         engine
             .rewind_last_undoable_mana_ability(0, 0)
             .expect_err("ordinary mana from the activation was already spent");
-        assert_eq!(engine.state.players[0].mana_pool.red, 1);
-        assert_eq!(engine.state.players[0].retained_combat_mana.red, 1);
+        assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 1);
+        assert_eq!(engine.state.players[0].mana_pool.retained().red, 1);
         assert_eq!(engine.state.undoable_mana_abilities.len(), 1);
         assert!(engine.state.objects[&source].tapped);
     }
@@ -7543,18 +7540,18 @@ mod mana_payment_tests {
     fn multi_digit_generic_paid_from_pool() {
         // Regression for the old per-char parser: "{15}" must consume 15, not 6.
         let mut e = engine_with_priority();
-        e.state.players[0].mana_pool.colorless = 15;
+        e.state.players[0].mana_pool.ordinary_mut().colorless = 15;
         let cost = ManaCost {
             pips: vec![ManaSymbol::Generic(15)],
         };
         assert!(pay_mana(&mut e.state, 0, &cost, 0, 0, &[]).is_ok());
-        assert_eq!(e.state.players[0].mana_pool.colorless, 0);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 0);
     }
 
     #[test]
     fn insufficient_generic_mana_rejected() {
         let mut e = engine_with_priority();
-        e.state.players[0].mana_pool.colorless = 14;
+        e.state.players[0].mana_pool.ordinary_mut().colorless = 14;
         let cost = ManaCost {
             pips: vec![ManaSymbol::Generic(15)],
         };
@@ -7567,24 +7564,24 @@ mod mana_payment_tests {
     #[test]
     fn generic_reduction_applies_after_increases_and_floors_without_touching_colored_pips() {
         let mut e = engine_with_priority();
-        e.state.players[0].mana_pool.blue = 1;
-        e.state.players[0].mana_pool.colorless = 4;
+        e.state.players[0].mana_pool.ordinary_mut().blue = 1;
+        e.state.players[0].mana_pool.ordinary_mut().colorless = 4;
         let cost = ManaCost::parse("{1}{U}").expect("cost");
 
         let plan = plan_mana_payment_with_reduction(&e.state, 0, &cost, 0, 2, 3, &[])
             .expect("the reduction applies after the increase");
         commit_mana_payment(&mut e.state, 0, plan);
-        assert_eq!(e.state.players[0].mana_pool.blue, 0);
-        assert_eq!(e.state.players[0].mana_pool.colorless, 4);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().blue, 0);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 4);
 
-        e.state.players[0].mana_pool.blue = 1;
+        e.state.players[0].mana_pool.ordinary_mut().blue = 1;
         let colored_only = ManaCost::parse("{U}").expect("cost");
         let plan =
             plan_mana_payment_with_reduction(&e.state, 0, &colored_only, 0, 0, u32::MAX, &[])
                 .expect("an oversized generic reduction floors at zero");
         commit_mana_payment(&mut e.state, 0, plan);
-        assert_eq!(e.state.players[0].mana_pool.blue, 0);
-        assert_eq!(e.state.players[0].mana_pool.colorless, 4);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().blue, 0);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 4);
     }
 
     #[test]
@@ -7594,7 +7591,7 @@ mod mana_payment_tests {
         let mut e = engine_with_priority();
         let source_oid = e.state.players[0].hand[0];
         let discarded_oid = e.state.players[0].hand[1];
-        e.state.players[0].mana_pool.blue = 1;
+        e.state.players[0].mana_pool.ordinary_mut().blue = 1;
         let costs = [AdditionalCost::DiscardCard];
         let selections = [rv1::CostSelection {
             cost_index: 0,
@@ -7624,7 +7621,7 @@ mod mana_payment_tests {
             .commit_cost_transaction(plan)
             .expect("validated costs should commit");
 
-        assert_eq!(e.state.players[0].mana_pool.blue, 0);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().blue, 0);
         assert_eq!(e.state.objects[&source_oid].zone, Zone::Hand);
         assert_eq!(e.state.objects[&discarded_oid].zone, Zone::Graveyard);
         assert_eq!(payment.paid_card_costs.len(), 1);
@@ -7637,8 +7634,8 @@ mod mana_payment_tests {
         let mut e = engine_with_priority();
         let source_oid = e.state.players[0].hand[0];
         let discarded_oid = e.state.players[0].hand[1];
-        e.state.players[0].mana_pool.blue = 1;
-        e.state.players[0].mana_pool.colorless = 1;
+        e.state.players[0].mana_pool.ordinary_mut().blue = 1;
+        e.state.players[0].mana_pool.ordinary_mut().colorless = 1;
         let costs = [AdditionalCost::DiscardCard];
         let selections = [rv1::CostSelection {
             cost_index: 0,
@@ -7674,8 +7671,8 @@ mod mana_payment_tests {
             .err()
             .expect("stale physical-card identity must reject the whole payment");
         assert!(format!("{err:?}").contains("cost transaction became stale"));
-        assert_eq!(e.state.players[0].mana_pool.blue, 1);
-        assert_eq!(e.state.players[0].mana_pool.colorless, 1);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().blue, 1);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 1);
         assert_eq!(e.state.players[0].life, 20);
         assert_eq!(e.state.objects[&discarded_oid].zone, Zone::Hand);
     }
@@ -7684,7 +7681,7 @@ mod mana_payment_tests {
     fn colorless_pip_requires_colorless_mana() {
         // {C} cannot be paid with colored mana (unlike generic).
         let mut e = engine_with_priority();
-        e.state.players[0].mana_pool.red = 5;
+        e.state.players[0].mana_pool.ordinary_mut().red = 5;
         let cost = ManaCost {
             pips: vec![ManaSymbol::C],
         };
@@ -7692,7 +7689,7 @@ mod mana_payment_tests {
             pay_mana(&mut e.state, 0, &cost, 0, 0, &[]),
             Err(EngineError::Illegal(_))
         ));
-        e.state.players[0].mana_pool.colorless = 1;
+        e.state.players[0].mana_pool.ordinary_mut().colorless = 1;
         assert!(pay_mana(&mut e.state, 0, &cost, 0, 0, &[]).is_ok());
     }
 
@@ -7700,21 +7697,21 @@ mod mana_payment_tests {
     fn x_cost_pays_chosen_value_as_generic() {
         // CR 107.3b: {X}{R} with X=4 needs 4 generic + 1 red.
         let mut e = engine_with_priority();
-        e.state.players[0].mana_pool.colorless = 4;
-        e.state.players[0].mana_pool.red = 1;
+        e.state.players[0].mana_pool.ordinary_mut().colorless = 4;
+        e.state.players[0].mana_pool.ordinary_mut().red = 1;
         let cost = ManaCost {
             pips: vec![ManaSymbol::X, ManaSymbol::R],
         };
         assert!(pay_mana(&mut e.state, 0, &cost, 4, 0, &[]).is_ok());
-        assert_eq!(e.state.players[0].mana_pool.colorless, 0);
-        assert_eq!(e.state.players[0].mana_pool.red, 0);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 0);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().red, 0);
     }
 
     #[test]
     fn x_zero_pays_only_fixed_pips() {
         // CR 107.3: X=0 is a legal choice; only the {R} must be paid.
         let mut e = engine_with_priority();
-        e.state.players[0].mana_pool.red = 1;
+        e.state.players[0].mana_pool.ordinary_mut().red = 1;
         let cost = ManaCost {
             pips: vec![ManaSymbol::X, ManaSymbol::R],
         };
@@ -7725,8 +7722,8 @@ mod mana_payment_tests {
     fn insufficient_mana_for_chosen_x_rejected() {
         // Choosing X larger than the pool can cover fails cleanly (no partial payment).
         let mut e = engine_with_priority();
-        e.state.players[0].mana_pool.colorless = 3;
-        e.state.players[0].mana_pool.red = 1;
+        e.state.players[0].mana_pool.ordinary_mut().colorless = 3;
+        e.state.players[0].mana_pool.ordinary_mut().red = 1;
         let cost = ManaCost {
             pips: vec![ManaSymbol::X, ManaSymbol::R],
         };
@@ -7743,14 +7740,14 @@ mod mana_payment_tests {
             pips: vec![ManaSymbol::Hybrid(ColorPip::G, ColorPip::U)],
         };
         let mut e = engine_with_priority();
-        e.state.players[0].mana_pool.green = 1;
+        e.state.players[0].mana_pool.ordinary_mut().green = 1;
         assert!(pay_mana(&mut e.state, 0, &cost, 0, 0, &[]).is_ok());
-        assert_eq!(e.state.players[0].mana_pool.green, 0);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().green, 0);
 
         let mut e = engine_with_priority();
-        e.state.players[0].mana_pool.blue = 1;
+        e.state.players[0].mana_pool.ordinary_mut().blue = 1;
         assert!(pay_mana(&mut e.state, 0, &cost, 0, 0, &[]).is_ok());
-        assert_eq!(e.state.players[0].mana_pool.blue, 0);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().blue, 0);
     }
 
     #[test]
@@ -7760,11 +7757,11 @@ mod mana_payment_tests {
             pips: vec![ManaSymbol::Hybrid(ColorPip::G, ColorPip::U), ManaSymbol::G],
         };
         let mut e = engine_with_priority();
-        e.state.players[0].mana_pool.green = 1;
-        e.state.players[0].mana_pool.blue = 1;
+        e.state.players[0].mana_pool.ordinary_mut().green = 1;
+        e.state.players[0].mana_pool.ordinary_mut().blue = 1;
         assert!(pay_mana(&mut e.state, 0, &cost, 0, 0, &[]).is_ok());
-        assert_eq!(e.state.players[0].mana_pool.green, 0);
-        assert_eq!(e.state.players[0].mana_pool.blue, 0);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().green, 0);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().blue, 0);
     }
 
     #[test]
@@ -7774,17 +7771,17 @@ mod mana_payment_tests {
             pips: vec![ManaSymbol::MonoHybrid(2, ColorPip::W)],
         };
         let mut e = engine_with_priority();
-        e.state.players[0].mana_pool.red = 2;
+        e.state.players[0].mana_pool.ordinary_mut().red = 2;
         assert!(pay_mana(&mut e.state, 0, &cost, 0, 0, &[]).is_ok());
-        assert_eq!(e.state.players[0].mana_pool.red, 0);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().red, 0);
 
         // ...or by one white (the cheaper alternative is preferred, leaving generic mana spare).
         let mut e = engine_with_priority();
-        e.state.players[0].mana_pool.white = 1;
-        e.state.players[0].mana_pool.red = 2;
+        e.state.players[0].mana_pool.ordinary_mut().white = 1;
+        e.state.players[0].mana_pool.ordinary_mut().red = 2;
         assert!(pay_mana(&mut e.state, 0, &cost, 0, 0, &[]).is_ok());
-        assert_eq!(e.state.players[0].mana_pool.white, 0);
-        assert_eq!(e.state.players[0].mana_pool.red, 2);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().white, 0);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().red, 2);
     }
 
     #[test]
@@ -7794,7 +7791,7 @@ mod mana_payment_tests {
             pips: vec![ManaSymbol::MonoHybrid(2, ColorPip::W)],
         };
         let mut e = engine_with_priority();
-        e.state.players[0].mana_pool.red = 1;
+        e.state.players[0].mana_pool.ordinary_mut().red = 1;
         assert!(matches!(
             pay_mana(&mut e.state, 0, &cost, 0, 0, &[]),
             Err(EngineError::Illegal(_))
@@ -7808,10 +7805,10 @@ mod mana_payment_tests {
             pips: vec![ManaSymbol::Phyrexian(ColorPip::B)],
         };
         let mut e = engine_with_priority();
-        e.state.players[0].mana_pool.black = 1;
+        e.state.players[0].mana_pool.ordinary_mut().black = 1;
         let life = e.state.players[0].life;
         assert!(pay_mana(&mut e.state, 0, &cost, 0, 0, &[]).is_ok());
-        assert_eq!(e.state.players[0].mana_pool.black, 0);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().black, 0);
         assert_eq!(e.state.players[0].life, life); // no life paid
     }
 

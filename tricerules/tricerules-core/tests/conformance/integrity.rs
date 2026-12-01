@@ -136,7 +136,7 @@ fn deploy(e: &mut GameEngine, player: usize, card_id: &str) -> u32 {
 
 /// Refill P0's pool so a failed cast attempt never starves the next attempt.
 fn grant_ample_mana(e: &mut GameEngine) {
-    let pool = &mut e.state.players[0].mana_pool;
+    let pool = &mut e.state.players[0].mana_pool.ordinary_mut();
     pool.white = 99;
     pool.blue = 99;
     pool.black = 99;
@@ -179,6 +179,7 @@ fn exact_resolution_payment(
                 panic!("hybrid Phyrexian payment needs an explicit announced branch and exact selection")
             }
             ManaSymbol::X => {}
+            ManaSymbol::S => mana.c += 1,
         }
     }
     PaymentSelection {

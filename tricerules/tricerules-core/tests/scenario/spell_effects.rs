@@ -91,7 +91,7 @@ fn issue_173_steer_clear_uses_cast_time_mount_and_live_combat_targets() {
             .apply_scenario_command(0, &cast_spell(slot, target_object(bystander)))
             .is_err());
         assert_eq!(e.state.command_index, command_index);
-        assert_eq!(e.state.players[0].mana_pool.white, 1);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().white, 1);
         assert!(e.state.stack.is_empty());
         e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
             .unwrap();

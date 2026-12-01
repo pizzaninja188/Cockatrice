@@ -73,7 +73,10 @@ fn resolve(engine: &mut GameEngine, oid: u32) -> Vec<rv1::RuledEvent> {
 fn archive_paid_entry_gain_history_single_trigger_and_divination_draws() {
     let mut engine = setup(104_810);
     let archive = paid(&mut engine, "alhammarrets_archive");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     resolve(&mut engine, archive);
     assert_eq!(engine.state.objects[&archive].zone, Zone::Battlefield);
     let pridemate = inject_creature_on_battlefield(&mut engine, 0, "ajanis_pridemate");

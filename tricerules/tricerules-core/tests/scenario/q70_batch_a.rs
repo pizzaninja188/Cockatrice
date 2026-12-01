@@ -74,7 +74,7 @@ fn resolve_top_two_player(e: &mut GameEngine) -> tricerules_proto::ruled::v1::Ru
 }
 
 fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool;
+    let p = &e.state.players[player].mana_pool.unrestricted();
     (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 

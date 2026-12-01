@@ -54,7 +54,7 @@ fn engine(seed: u64) -> GameEngine {
 }
 
 fn mana_pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let pool = &e.state.players[player].mana_pool;
+    let pool = &e.state.players[player].mana_pool.unrestricted();
     (
         pool.white,
         pool.blue,

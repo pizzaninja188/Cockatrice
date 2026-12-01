@@ -1009,7 +1009,7 @@ fn resolve_portal_to_first_choice(engine: &mut GameEngine) -> Vec<rv1::RuledEven
         .iter()
         .position(|id| *id == portal)
         .unwrap();
-    engine.state.players[0].mana_pool.colorless = 9;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 9;
     engine
         .apply_scenario_command(
             4,

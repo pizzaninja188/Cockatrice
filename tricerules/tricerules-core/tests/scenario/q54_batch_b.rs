@@ -25,7 +25,7 @@ fn gift(m: &ManaGift) -> ManaGift {
 }
 
 fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool;
+    let p = &e.state.players[0].mana_pool.unrestricted();
     (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
@@ -237,11 +237,13 @@ fn q54_white_exile_cards_require_the_full_cost_for_an_untapped_target() {
             "{card}: the discounted payment is illegal for an untapped target"
         );
         assert_eq!(
-            e.state.players[0].mana_pool.white, 1,
+            e.state.players[0].mana_pool.unrestricted().white,
+            1,
             "{card}: kept white mana"
         );
         assert_eq!(
-            e.state.players[0].mana_pool.colorless, 2,
+            e.state.players[0].mana_pool.unrestricted().colorless,
+            2,
             "{card}: kept colorless mana"
         );
         give_mana(
@@ -280,8 +282,12 @@ fn q54_blessed_light_rejects_an_artifact_target() {
         artifact,
         false,
     );
-    assert_eq!(e.state.players[0].mana_pool.white, 1, "kept mana");
-    assert_eq!(e.state.players[0].mana_pool.colorless, 4);
+    assert_eq!(
+        e.state.players[0].mana_pool.unrestricted().white,
+        1,
+        "kept mana"
+    );
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 4);
     assert_eq!(e.state.objects[&artifact].zone, Zone::Battlefield);
 }
 
@@ -419,7 +425,7 @@ fn q54_artifact_enchantment_effects_reject_a_creature_target() {
         apply_ability(&mut e, 0, replica, 0, target_object(creature)).is_err(),
         "Sylvok Replica targets only artifacts and enchantments"
     );
-    assert_eq!(e.state.players[0].mana_pool.green, 1);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().green, 1);
     assert_eq!(e.state.objects[&replica].zone, Zone::Battlefield);
 }
 

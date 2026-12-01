@@ -844,7 +844,7 @@ fn issue_338_lys_alana_dignitary_mana_requires_an_elf_in_graveyard() {
         .tapped = false;
 
     // Without an Elf card in the graveyard the activation condition is not satisfied.
-    engine.state.players[0].mana_pool.green = 0;
+    engine.state.players[0].mana_pool.ordinary_mut().green = 0;
     assert!(
         engine
             .apply_scenario_command(0, &activate_ability_for(&engine, dignitary, 0, vec![]))
@@ -857,7 +857,7 @@ fn issue_338_lys_alana_dignitary_mana_requires_an_elf_in_graveyard() {
     engine
         .apply_scenario_command(0, &activate_ability_for(&engine, dignitary, 0, vec![]))
         .expect("an Elf card in the graveyard enables the mana ability");
-    assert_eq!(engine.state.players[0].mana_pool.green, 2);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 2);
     assert!(engine.state.objects[&dignitary].tapped);
 
     // The {2} alternative is published for the same group.

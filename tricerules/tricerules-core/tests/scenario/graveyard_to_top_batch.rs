@@ -121,7 +121,7 @@ fn graveyard_to_top_batch_cards_reject_an_opponents_graveyard_and_a_missing_targ
             },
         );
         let hand_before = e.state.players[0].hand.len();
-        let pool_before = e.state.players[0].mana_pool.green;
+        let pool_before = e.state.players[0].mana_pool.unrestricted().green;
         let slot = hand_index_for_card(&e, 0, case.id);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, vec![graveyard_target(opponent)]))
@@ -137,7 +137,8 @@ fn graveyard_to_top_batch_cards_reject_an_opponents_graveyard_and_a_missing_targ
         );
         assert_eq!(e.state.players[0].hand.len(), hand_before, "{}", case.id);
         assert_eq!(
-            e.state.players[0].mana_pool.green, pool_before,
+            e.state.players[0].mana_pool.unrestricted().green,
+            pool_before,
             "{}",
             case.id
         );

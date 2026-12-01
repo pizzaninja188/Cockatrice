@@ -21,7 +21,8 @@ fn produce_restricted_mana(engine: &mut GameEngine, card_id: &str) -> (u32, u32)
         .apply_scenario_command(0, &activate_ability_for(engine, source, 0, vec![]))
         .unwrap_or_else(|error| panic!("activate {card_id}: {error}"));
     let group = engine.state.players[0]
-        .restricted_mana
+        .mana_pool
+        .restricted_contributions()
         .last()
         .expect("restricted contribution")
         .restriction_group_id;
@@ -71,8 +72,11 @@ fn purple_dragon_punks_mana_pays_any_mana_or_nonmana_activated_ability() {
 
     spend_restricted_on_ability(&mut engine, hellhound, group, 'R').expect("pay a nonmana ability");
     spend_restricted_on_ability(&mut engine, devotee, group, 'R').expect("pay a mana ability");
-    assert!(engine.state.players[0].restricted_mana.is_empty());
-    assert_eq!(engine.state.players[0].mana_pool.blue, 1);
+    assert!(engine.state.players[0]
+        .mana_pool
+        .restricted_contributions()
+        .is_empty());
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 1);
 }
 
 #[test]
@@ -135,7 +139,10 @@ fn all_nonspell_permission_includes_abilities_but_the_narrow_permission_excludes
             )
             .expect("all-nonspell mana pays a special action");
             assert!(!engine.state.objects[&angel].face_down);
-            assert!(engine.state.players[0].restricted_mana.is_empty());
+            assert!(engine.state.players[0]
+                .mana_pool
+                .restricted_contributions()
+                .is_empty());
         } else {
             spend_restricted_on_ability(&mut engine, devotee, group, 'R')
                 .expect("narrow permission pays an activated ability");
@@ -190,14 +197,22 @@ fn both_cards_allow_artifact_spells_and_reject_nonartifact_spells_atomically() {
             u: u32::from(color == 'U'),
             ..Default::default()
         });
-        let pool_before = creature_engine.state.players[0].mana_pool;
-        let restricted_before = creature_engine.state.players[0].restricted_mana.clone();
+        let pool_before = creature_engine.state.players[0].mana_pool.unrestricted();
+        let restricted_before = creature_engine.state.players[0]
+            .mana_pool
+            .restricted_contributions()
+            .clone();
         creature_engine
             .apply_scenario_command(0, &command)
             .expect_err("restricted mana cannot cast a nonartifact spell");
-        assert_eq!(creature_engine.state.players[0].mana_pool, pool_before);
         assert_eq!(
-            creature_engine.state.players[0].restricted_mana,
+            creature_engine.state.players[0].mana_pool.unrestricted(),
+            pool_before
+        );
+        assert_eq!(
+            creature_engine.state.players[0]
+                .mana_pool
+                .restricted_contributions(),
             restricted_before
         );
     }
@@ -231,7 +246,8 @@ fn ward_payment_fixture(seed: u64, mana_source_card_id: &str) -> (GameEngine, u3
         .apply_scenario_command(0, &activate_ability_for(&engine, mana_source, 0, vec![]))
         .expect("activate restricted mana ability during Ward payment");
     let group = engine.state.players[0]
-        .restricted_mana
+        .mana_pool
+        .restricted_contributions()
         .last()
         .expect("restricted contribution")
         .restriction_group_id;
@@ -269,7 +285,10 @@ fn hydraulic_helper_mana_pays_ward_but_punks_mana_does_not() {
         ward_payment_answer(helper_group, 'U'),
     )
     .expect("Hydraulic Helper mana pays Ward");
-    assert!(helper_engine.state.players[0].restricted_mana.is_empty());
+    assert!(helper_engine.state.players[0]
+        .mana_pool
+        .restricted_contributions()
+        .is_empty());
     assert!(helper_engine
         .state
         .stack
@@ -285,11 +304,16 @@ fn hydraulic_helper_mana_pays_ward_but_punks_mana_does_not() {
             ..Default::default()
         },
     );
-    let restricted_before = punks_engine.state.players[0].restricted_mana.clone();
+    let restricted_before = punks_engine.state.players[0]
+        .mana_pool
+        .restricted_contributions()
+        .clone();
     submit_mana_resolution(&mut punks_engine, 0, ward_payment_answer(punks_group, 'R'))
         .expect_err("Purple Dragon Punks mana cannot pay Ward");
     assert_eq!(
-        punks_engine.state.players[0].restricted_mana,
+        punks_engine.state.players[0]
+            .mana_pool
+            .restricted_contributions(),
         restricted_before
     );
     assert!(punks_engine.state.pending_resolution.is_some());
@@ -305,7 +329,13 @@ fn declining_a_resolution_payment_rewinds_restricted_mana_produced_during_the_pr
         .find(|oid| engine.state.objects[oid].card_id == "hydraulic_helper")
         .expect("Hydraulic Helper");
     assert!(engine.state.objects[&helper].tapped);
-    assert_eq!(engine.state.players[0].restricted_mana.len(), 1);
+    assert_eq!(
+        engine.state.players[0]
+            .mana_pool
+            .restricted_contributions()
+            .len(),
+        1
+    );
 
     engine
         .apply_scenario_command(
@@ -316,6 +346,9 @@ fn declining_a_resolution_payment_rewinds_restricted_mana_produced_during_the_pr
         )
         .expect("decline Ward payment");
     assert!(!engine.state.objects[&helper].tapped);
-    assert!(engine.state.players[0].restricted_mana.is_empty());
+    assert!(engine.state.players[0]
+        .mana_pool
+        .restricted_contributions()
+        .is_empty());
     assert!(engine.state.undoable_mana_abilities.is_empty());
 }

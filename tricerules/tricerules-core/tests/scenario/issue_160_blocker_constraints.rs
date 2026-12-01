@@ -107,7 +107,7 @@ fn dark_endurance_reduces_only_for_a_blocking_target() {
         .apply_scenario_command(1, &cast_spell(slot, target_object(attacker)))
         .is_err());
     assert_eq!(engine.state.command_index, command_before);
-    assert_eq!(engine.state.players[1].mana_pool.black, 1);
+    assert_eq!(engine.state.players[1].mana_pool.unrestricted().black, 1);
 
     engine
         .apply_scenario_command(1, &cast_spell(slot, target_object(blocker)))
@@ -442,7 +442,10 @@ fn safewright_cavalry_targets_only_an_elf_with_its_pump_ability() {
         )
         .is_err());
     assert_eq!(engine.state.command_index, command_before);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 5);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        5
+    );
     engine
         .apply_scenario_command(
             0,

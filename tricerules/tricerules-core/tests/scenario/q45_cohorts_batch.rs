@@ -18,7 +18,7 @@ use tricerules_proto::ruled::v1::{
 type ManaPool = (u32, u32, u32, u32, u32, u32);
 
 fn pool(e: &GameEngine) -> ManaPool {
-    let p = &e.state.players[0].mana_pool;
+    let p = &e.state.players[0].mana_pool.unrestricted();
     (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 

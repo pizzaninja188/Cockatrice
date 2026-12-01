@@ -676,7 +676,7 @@ mod tests {
             );
             let engine = session.engine.as_ref().unwrap();
             assert!(engine.state.objects[&signet].tapped);
-            assert_eq!(engine.state.players[0].mana_pool.black, 1);
+            assert_eq!(engine.state.players[0].mana_pool.unrestricted().black, 1);
             assert_eq!(engine.state.stack.len(), stack_len);
         }
 
@@ -809,7 +809,7 @@ mod tests {
         assert_eq!(replayed.accepted_commands, 9);
         assert_eq!(replayed.state, expected);
         assert_eq!(
-            replayed.state["state"]["players"][0]["mana_pool"]["black"],
+            replayed.state["state"]["players"][0]["mana_pool"]["ordinary"]["black"],
             1
         );
 
@@ -1147,7 +1147,7 @@ mod tests {
         assert!(live.state.stack.is_empty());
         assert!(live.state.objects[&target].counters.is_empty());
         assert!(live.state.players[0].counters.is_empty());
-        assert_eq!(live.state.players[0].mana_pool.colorless, 0);
+        assert_eq!(live.state.players[0].mana_pool.unrestricted().colorless, 0);
         let expected_state = live.diagnostic_snapshot().unwrap();
 
         fs::write(root.path().join("timeline.jsonl"), rows.join("\n") + "\n").unwrap();

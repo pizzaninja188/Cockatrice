@@ -131,12 +131,12 @@ fn unlocking_is_atomic_retains_priority_and_refreshes_public_room_state() {
     assert_eq!(engine.state.room_states[&room].unlocked, [false, false]);
     let generation = engine.state.zone_change_generation[&room];
 
-    let pool_before = engine.state.players[0].mana_pool;
+    let pool_before = engine.state.players[0].mana_pool.unrestricted();
     let error = engine
         .apply_scenario_command(0, &execute_unlock(room, generation + 1, 0))
         .expect_err("stale generation rejected");
     assert!(error.to_string().contains("stale"));
-    let pool_after = engine.state.players[0].mana_pool;
+    let pool_after = engine.state.players[0].mana_pool.unrestricted();
     assert_eq!(
         (
             pool_after.white,

@@ -170,7 +170,7 @@ fn luxior_equip_planeswalker_publishes_exact_target_and_attaches_through_command
             ..Default::default()
         },
     );
-    let mana_before_timing_rejection = engine.state.players[0].mana_pool.colorless;
+    let mana_before_timing_rejection = engine.state.players[0].mana_pool.unrestricted().colorless;
     assert_eq!(
         zone_view_ability_flags(&mut engine, 0, luxior),
         [false, false]
@@ -182,7 +182,8 @@ fn luxior_equip_planeswalker_publishes_exact_target_and_attaches_through_command
     );
     assert_eq!(engine.state.stack.len(), 1);
     assert_eq!(
-        engine.state.players[0].mana_pool.colorless, mana_before_timing_rejection,
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        mana_before_timing_rejection,
         "a rejected out-of-window Equip command does not pay its cost"
     );
 
@@ -717,14 +718,20 @@ fn luxior_runtime_protection_is_checked_when_targeting_and_again_at_resolution()
             ..Default::default()
         },
     );
-    let mana_before = protected_before.state.players[0].mana_pool.colorless;
+    let mana_before = protected_before.state.players[0]
+        .mana_pool
+        .unrestricted()
+        .colorless;
     let target = target_ref(&protected_before, planeswalker);
     let error = apply_ability(&mut protected_before, 0, luxior, 1, vec![target])
         .expect_err("protection from artifacts prevents targeting the planeswalker");
     assert!(matches!(error, tricerules_core::EngineError::Illegal(_)));
     assert_eq!(protected_before.state.stack.len(), 0);
     assert_eq!(
-        protected_before.state.players[0].mana_pool.colorless,
+        protected_before.state.players[0]
+            .mana_pool
+            .unrestricted()
+            .colorless,
         mana_before
     );
 

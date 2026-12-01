@@ -1098,26 +1098,26 @@ mod tests {
         let mut e = engine();
         e.state.players[0].hand.clear();
         let triumph = put(&mut e, "Bitter Triumph", rv1::DevZone::Hand);
-        e.state.players[0].mana_pool.black = 1;
-        e.state.players[0].mana_pool.colorless = 1;
+        e.state.players[0].mana_pool.ordinary_mut().black = 1;
+        e.state.players[0].mana_pool.ordinary_mut().colorless = 1;
         e.state.players[0].life = 2;
         put(&mut e, "Grizzly Bears", rv1::DevZone::Battlefield);
         assert!(!hints(&e, 0).contains(&triumph));
         e.state.players[0].life = 3;
         assert!(hints(&e, 0).contains(&triumph));
         let charm = put(&mut e, "Boros Charm", rv1::DevZone::Hand);
-        e.state.players[0].mana_pool.red = 1;
+        e.state.players[0].mana_pool.ordinary_mut().red = 1;
         assert!(!hints(&e, 0).contains(&charm));
-        e.state.players[0].mana_pool.white = 1;
+        e.state.players[0].mana_pool.ordinary_mut().white = 1;
         assert!(hints(&e, 0).contains(&charm));
         let looting = put(&mut e, "Faithless Looting", rv1::DevZone::Hand);
         e.state.players[0].hand.retain(|&oid| oid != looting);
         e.state.players[0].graveyard.push(looting);
         e.state.objects.get_mut(&looting).unwrap().zone = Zone::Graveyard;
         e.state.players[0].mana_pool = Default::default();
-        e.state.players[0].mana_pool.red = 1;
+        e.state.players[0].mana_pool.ordinary_mut().red = 1;
         assert!(!hints(&e, 0).contains(&looting));
-        e.state.players[0].mana_pool.colorless = 2;
+        e.state.players[0].mana_pool.ordinary_mut().colorless = 2;
         assert!(hints(&e, 0).contains(&looting));
     }
 
@@ -1135,7 +1135,7 @@ mod tests {
             .get_mut(&bear)
             .unwrap()
             .set_counter(CounterKind::PlusOnePlusOne, 3);
-        e.state.players[0].mana_pool.colorless = 1;
+        e.state.players[0].mana_pool.ordinary_mut().colorless = 1;
         e.state.players[0].life = 3;
         assert!(!hints(&e, 0).contains(&tekuthal));
         e.state.players[0].life = 4;

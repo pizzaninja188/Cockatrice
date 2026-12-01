@@ -110,8 +110,11 @@ fn wizard_class_level_two_draws_two_and_ignores_the_hand_size_limit() {
     assert_eq!(zone_view_ability_flags(&mut engine, 0, class), [false]);
     let level_two_index = active_class_ability_index(&mut engine, class);
     assert!(apply_ability(&mut engine, 0, class, level_two_index, vec![]).is_err());
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 2);
-    assert_eq!(engine.state.players[0].mana_pool.blue, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        2
+    );
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 1);
     assert!(engine.state.stack.is_empty());
 
     advance_to_main1_from_game_start(&mut engine);
@@ -131,12 +134,12 @@ fn wizard_class_level_two_draws_two_and_ignores_the_hand_size_limit() {
     assert_eq!(engine.state.class_level(class), 1);
     assert_eq!(engine.state.players[0].hand.len(), hand_before_level_two);
     assert_eq!(engine.state.stack.len(), 1, "leveling uses the stack");
-    let mana_after_first_activation = engine.state.players[0].mana_pool;
+    let mana_after_first_activation = engine.state.players[0].mana_pool.unrestricted();
     assert!(apply_ability(&mut engine, 0, class, level_two_index, vec![]).is_err());
     assert_eq!(engine.state.class_level(class), 1);
     assert_eq!(engine.state.stack.len(), 1);
     assert_eq!(
-        engine.state.players[0].mana_pool,
+        engine.state.players[0].mana_pool.unrestricted(),
         mana_after_first_activation
     );
     resolve_entire_stack_two_player(&mut engine);

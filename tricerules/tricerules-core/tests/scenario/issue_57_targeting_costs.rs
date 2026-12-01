@@ -40,7 +40,7 @@ fn boreal_elemental_increases_an_opponents_targeting_spell_cost_atomically() {
     );
     assert_eq!(engine.state.players[0].hand, original_hand);
     assert!(engine.state.stack.is_empty());
-    assert_eq!(engine.state.players[0].mana_pool.blue, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 1);
 
     give_mana(
         &mut engine,
@@ -54,8 +54,11 @@ fn boreal_elemental_increases_an_opponents_targeting_spell_cost_atomically() {
         .apply_scenario_command(0, &cast_spell(unsummon_index, target_object(boreal)))
         .expect("paying {2}{U} should cast Unsummon");
     assert_eq!(engine.state.stack.len(), 1);
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
 }
 
 #[test]
@@ -117,7 +120,10 @@ fn kopala_applies_once_when_a_spell_targets_multiple_merfolk() {
         )
         .expect("one Kopala applies one {2} increase, not once per target");
     assert_eq!(engine.state.stack.len(), 1);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
 }
 
 #[test]
@@ -180,7 +186,10 @@ fn kopala_adds_mana_to_an_opponents_manaless_activated_ability() {
         .expect("paying {2} should activate the ability");
     assert!(engine.state.objects[&prodigal].tapped);
     assert_eq!(engine.state.stack.len(), 1);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
 }
 
 #[test]

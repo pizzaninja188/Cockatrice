@@ -57,7 +57,7 @@ fn rabid_bite_publishes_independent_groups_and_rejects_forged_roles_atomically()
     assert_eq!(targets.groups[1].distinct_from_group_indices, [0]);
 
     let hand_before = engine.state.players[0].hand.clone();
-    let mana_before = engine.state.players[0].mana_pool.green;
+    let mana_before = engine.state.players[0].mana_pool.unrestricted().green;
     for invalid in [
         bite_targets(theirs, mine),
         vec![bite_targets(mine, theirs)[0]],
@@ -66,7 +66,10 @@ fn rabid_bite_publishes_independent_groups_and_rejects_forged_roles_atomically()
             .apply_scenario_command(0, &cast_spell(slot, invalid))
             .is_err());
         assert_eq!(engine.state.players[0].hand, hand_before);
-        assert_eq!(engine.state.players[0].mana_pool.green, mana_before);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().green,
+            mana_before
+        );
     }
 }
 

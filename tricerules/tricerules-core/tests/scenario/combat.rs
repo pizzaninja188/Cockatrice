@@ -1905,7 +1905,8 @@ fn cannot_add_mana_while_declaring_attackers() {
         "unexpected error: {err:?}"
     );
     assert_eq!(
-        e.state.players[0].mana_pool.red, 0,
+        e.state.players[0].mana_pool.unrestricted().red,
+        0,
         "no mana produced while locked"
     );
 }
@@ -1926,12 +1927,13 @@ fn declared_attackers_keep_mana_until_declare_attackers_step_ends() {
 
     // Model mana produced inside a legal declaration-payment window. Declare attackers does not
     // end the step; any unspent mana survives until the active player later passes the step.
-    e.state.players[0].mana_pool.colorless = 1;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
         .expect("declare attackers");
 
     assert_eq!(
-        e.state.players[0].mana_pool.colorless, 1,
+        e.state.players[0].mana_pool.unrestricted().colorless,
+        1,
         "unused mana must remain through post-declaration priority"
     );
 
@@ -1940,7 +1942,8 @@ fn declared_attackers_keep_mana_until_declare_attackers_step_ends() {
     e.apply_scenario_command(1, &pass())
         .expect("defender pass attackers step");
     assert_eq!(
-        e.state.players[0].mana_pool.colorless, 0,
+        e.state.players[0].mana_pool.unrestricted().colorless,
+        0,
         "unused mana clears when declare attackers actually ends"
     );
 }
@@ -2179,7 +2182,7 @@ fn propaganda_attack_declaration_waits_for_attack_tax_payment() {
         .as_ref()
         .expect("pending attack transaction")
         .clone();
-    e.state.players[0].mana_pool.colorless = 1;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let underpaid = e.apply_scenario_command(
         0,
         &RuledCommand {
@@ -2201,11 +2204,11 @@ fn propaganda_attack_declaration_waits_for_attack_tax_payment() {
         },
     );
     assert!(underpaid.is_err(), "partial attack-tax payment is rejected");
-    assert_eq!(e.state.players[0].mana_pool.colorless, 1);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 1);
     assert!(e.state.pending_attack_declaration.is_some());
     assert!(!e.state.combat.as_ref().expect("combat").attackers_declared);
 
-    e.state.players[0].mana_pool.colorless = 2;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     let committed = e
         .apply_scenario_command(
             0,
@@ -2234,7 +2237,7 @@ fn propaganda_attack_declaration_waits_for_attack_tax_payment() {
         event.ev,
         Some(tricerules_proto::ruled::v1::ruled_event::Ev::AttackersDeclared(_))
     )));
-    assert_eq!(e.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 0);
 }
 
 #[test]
@@ -2251,7 +2254,7 @@ fn propaganda_rejects_stale_or_wrong_payer_commits_without_spending_mana() {
     advance_to_declare_attackers(&mut e);
     let attacker = e.state.players[0].battlefield[0];
     inject_permanent_on_battlefield(&mut e, 1, "propaganda");
-    e.state.players[0].mana_pool.colorless = 2;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
         .expect("begin attack tax payment");
     let pending = e
@@ -2322,7 +2325,7 @@ fn propaganda_rejects_stale_or_wrong_payer_commits_without_spending_mana() {
         .is_err());
 
     assert_eq!(e.state.command_index, initial_command_index);
-    assert_eq!(e.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 2);
     assert_eq!(e.state.pending_attack_declaration.as_ref(), Some(&pending));
     assert!(!e.state.combat.as_ref().expect("combat").attackers_declared);
 
@@ -2390,7 +2393,7 @@ fn propaganda_commit_omits_an_attacker_that_left_and_returned_during_payment() {
         object.tapped = false;
         object.summoning_sick = true;
     }
-    e.state.players[0].mana_pool.colorless = 2;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 2;
 
     e.apply_scenario_command(
         0,
@@ -2988,7 +2991,7 @@ fn propaganda_mana_receipt_reports_later_spend_dependency() {
             },
         )
         .expect("undo Capital City first");
-    assert_eq!(e.state.players[0].mana_pool.green, 1);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().green, 1);
     let forest_receipt = after_city_undo.legal_by_player[&0]
         .pending_attack_declaration
         .as_ref()
@@ -3017,7 +3020,7 @@ fn propaganda_background_mana_is_attributed_before_receipt_mana() {
     let forest = inject_permanent_on_battlefield(&mut e, 0, "forest");
     let capital_city = inject_permanent_on_battlefield(&mut e, 0, "capital_city");
     inject_permanent_on_battlefield(&mut e, 1, "propaganda");
-    e.state.players[0].mana_pool.green = 1;
+    e.state.players[0].mana_pool.ordinary_mut().green = 1;
     e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
         .expect("begin declaration payment");
     let transaction_id = e
@@ -3062,8 +3065,8 @@ fn propaganda_background_mana_is_attributed_before_receipt_mana() {
         },
     )
     .expect("background green mana pays the retained Capital City receipt");
-    assert_eq!(e.state.players[0].mana_pool.green, 0);
-    assert_eq!(e.state.players[0].mana_pool.white, 1);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().green, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().white, 1);
     assert!(!e.state.objects.get(&forest).expect("Forest").tapped);
     assert!(
         e.state
@@ -3092,7 +3095,7 @@ fn propaganda_rebases_mana_lineage_after_undoing_an_intermediate_receipt() {
     let first_city = inject_permanent_on_battlefield(&mut e, 0, "capital_city");
     let second_city = inject_permanent_on_battlefield(&mut e, 0, "capital_city");
     inject_permanent_on_battlefield(&mut e, 1, "propaganda");
-    e.state.players[0].mana_pool.green = 1;
+    e.state.players[0].mana_pool.ordinary_mut().green = 1;
     e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
         .expect("begin declaration payment");
     let transaction_id = e
@@ -3128,8 +3131,8 @@ fn propaganda_rebases_mana_lineage_after_undoing_an_intermediate_receipt() {
     });
     e.apply_scenario_command(0, &first_city_activation)
         .expect("Capital City B spends the pre-window green mana");
-    assert_eq!(e.state.players[0].mana_pool.green, 1);
-    assert_eq!(e.state.players[0].mana_pool.white, 1);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().green, 1);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().white, 1);
     let mut second_city_activation = activate_ability_for(&e, second_city, 1, vec![]);
     let Some(Cmd::ActivateAbility(activation)) = second_city_activation.cmd.as_mut() else {
         unreachable!()
@@ -3155,8 +3158,8 @@ fn propaganda_rebases_mana_lineage_after_undoing_an_intermediate_receipt() {
     let third_activation = e
         .apply_scenario_command(0, &second_city_activation)
         .expect("Capital City C spends Forest A's green mana");
-    assert_eq!(e.state.players[0].mana_pool.green, 0);
-    assert_eq!(e.state.players[0].mana_pool.white, 2);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().green, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().white, 2);
     let pending = third_activation.legal_by_player[&0]
         .pending_attack_declaration
         .as_ref()
@@ -3221,8 +3224,8 @@ fn propaganda_rebases_mana_lineage_after_undoing_an_intermediate_receipt() {
     assert!(!e.state.objects.get(&forest).expect("Forest").tapped);
     assert!(!e.state.objects.get(&first_city).expect("City B").tapped);
     assert!(e.state.objects.get(&second_city).expect("City C").tapped);
-    assert_eq!(e.state.players[0].mana_pool.green, 0);
-    assert_eq!(e.state.players[0].mana_pool.white, 1);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().green, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().white, 1);
 }
 
 #[test]
@@ -3252,7 +3255,7 @@ fn propaganda_attack_payment_allows_and_undoes_mana_ability() {
     let activation_batch = e
         .apply_scenario_command(0, &activate_ability_for(&e, forest, 0, vec![]))
         .expect("mana ability is allowed for the locked attack tax");
-    assert_eq!(e.state.players[0].mana_pool.green, 1);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().green, 1);
     assert!(e.state.objects.get(&forest).expect("forest").tapped);
     let activation_command_index = e.state.command_index - 1;
     assert_eq!(
@@ -3283,7 +3286,7 @@ fn propaganda_attack_payment_allows_and_undoes_mana_ability() {
         },
     )
     .expect("undo the float while the declaration payment is pending");
-    assert_eq!(e.state.players[0].mana_pool.green, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().green, 0);
     assert!(!e.state.objects.get(&forest).expect("forest").tapped);
     assert!(e.state.pending_attack_declaration.is_some());
 }
@@ -3352,7 +3355,7 @@ fn propaganda_undoes_earlier_cost_triggering_mana_ability_and_keeps_later_float(
         )
         .expect("reverse Lotus Petal without replaying Forest");
 
-    assert_eq!(e.state.players[0].mana_pool.green, 1);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().green, 1);
     assert_eq!(e.state.players[0].hand.len(), initial_hand_size);
     assert!(!e.state.objects.get(&petal).expect("petal object").tapped);
     assert_eq!(
@@ -3440,7 +3443,7 @@ fn propaganda_undoes_earlier_sacrifice_mana_ability_and_keeps_later_sacrifice_ac
     )
     .expect("undo first Petal while retaining second Petal");
 
-    assert_eq!(e.state.players[0].mana_pool.green, 1);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().green, 1);
     assert_eq!(
         e.state.objects.get(&first_petal).expect("first Petal").zone,
         tricerules_core::Zone::Battlefield
@@ -3533,7 +3536,7 @@ fn propaganda_undo_preserves_later_mana_ability_damage_prevention_result() {
         "the retained ability keeps its original damage result instead of consuming a restored shield"
     );
     assert_eq!(e.state.remaining_damage_prevention(0), 1);
-    assert_eq!(e.state.players[0].mana_pool.green, 1);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().green, 1);
     assert!(
         !e.state
             .objects
@@ -3695,7 +3698,7 @@ fn propaganda_undo_reuses_later_prevention_choice_and_finite_shield_receipt() {
         .collect::<std::collections::BTreeSet<_>>();
     assert_eq!(actual_effect_ids, expected_effect_ids);
     assert_eq!(e.state.players[0].life, 20);
-    assert_eq!(e.state.players[0].mana_pool.green, 1);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().green, 1);
     assert!(e.state.pending_resolution.is_none());
     assert!(
         !e.state
@@ -3755,7 +3758,7 @@ fn propaganda_cancellation_reverses_attack_tap_but_keeps_mana_ability() {
             },
         )
         .expect("cancel attack declaration");
-    assert_eq!(e.state.players[0].mana_pool.green, 1);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().green, 1);
     assert!(
         e.state
             .objects
@@ -3828,7 +3831,8 @@ fn cannot_add_mana_while_declaring_blockers() {
         "unexpected error: {err:?}"
     );
     assert_eq!(
-        e.state.players[1].mana_pool.green, 0,
+        e.state.players[1].mana_pool.unrestricted().green,
+        0,
         "no mana produced while locked"
     );
 }

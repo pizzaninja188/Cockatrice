@@ -16677,6 +16677,19 @@ TEST(RuledPendingCastTest, MultikickerStagesOneCountThenDeclineRemovesItsWholeFe
     EXPECT_TRUE(spell.castCostSelections.isEmpty());
 }
 
+TEST(RuledPendingCastTest, SnowManaSymbolCountsAsEngineValidatedPip)
+{
+    // CR 107.4h: the client cannot see snow provenance, so {S} counts like generic mana and the
+    // engine decides whether snow mana pays it (issue #516).
+    const auto rimebound = RuledPendingCast::parseSimpleManaCost("{S}");
+    EXPECT_EQ(rimebound.value('X'), 1);
+    EXPECT_EQ(rimebound.size(), 1);
+    const auto mixed = RuledPendingCast::parseRepresentableManaCost("{1}{S}{B}");
+    ASSERT_TRUE(mixed);
+    EXPECT_EQ(mixed->value('X'), 2);
+    EXPECT_EQ(mixed->value('B'), 1);
+}
+
 TEST(RuledPendingCastTest, MultikickerRejectsOversizedNumbersAndCombinedTotals)
 {
     RuledCastCostOption option;

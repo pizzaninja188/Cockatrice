@@ -110,8 +110,11 @@ fn prosperity_pays_x_plus_blue_and_each_player_draws_x_in_apnap_order() {
         .expect("cast Prosperity with X=2");
     let stack_item = engine.state.stack.last().expect("Prosperity on stack");
     assert_eq!(stack_item.chosen_x, 2);
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     let stack_push = spell
         .events
         .iter()
@@ -193,8 +196,11 @@ fn prosperity_with_x_zero_draws_no_cards_but_still_pays_blue() {
     assert_eq!(engine.state.stack.last().unwrap().chosen_x, 0);
     resolve_entire_stack_two_player(&mut engine);
 
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     for (index, library_size) in libraries.into_iter().enumerate() {
         assert_eq!(engine.state.players[index].library.len(), library_size);
     }

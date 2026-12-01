@@ -143,12 +143,12 @@ pub(crate) fn game(seed: u64, players: &[i32], card: &str, ability: Option<usize
             // Generic payment uses colorless for generic costs. Nine is one short of this
             // fifteen-mana Convoke creature's ten generic symbols; the shared fixture does
             // not select Convoke contributions.
-            e.state.players[player].mana_pool.colorless = 10;
+            e.state.players[player].mana_pool.ordinary_mut().colorless = 10;
         }
         if card == "metalwork_colossus" && ability.is_none() && player == 0 {
             // Generic payment uses colorless for generic costs. Nine is insufficient for
             // this eleven-mana creature's ten-mana cost with the one-MV Apparatus fixture.
-            e.state.players[player].mana_pool.colorless = 11;
+            e.state.players[player].mana_pool.ordinary_mut().colorless = 11;
         }
     }
     if card == "fanatic_of_rhonas" && ability == Some(1) {

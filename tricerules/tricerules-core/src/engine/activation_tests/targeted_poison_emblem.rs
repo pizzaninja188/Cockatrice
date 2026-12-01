@@ -179,9 +179,12 @@ fn cast_prepared_targets(
     engine.state.priority_idx = index;
     engine.state.active_player_idx = index;
     engine.state.turn_step = TurnStep::Main1;
-    engine.state.players[index].mana_pool.green = 10;
-    engine.state.players[index].mana_pool.blue = 10;
-    engine.state.players[index].mana_pool.colorless = 10;
+    engine.state.players[index].mana_pool.ordinary_mut().green = 10;
+    engine.state.players[index].mana_pool.ordinary_mut().blue = 10;
+    engine.state.players[index]
+        .mana_pool
+        .ordinary_mut()
+        .colorless = 10;
     let batch = engine
         .apply_scenario_command(
             actor,

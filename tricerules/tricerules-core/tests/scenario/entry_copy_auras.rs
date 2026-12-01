@@ -437,8 +437,8 @@ fn resolve_aura_copy_token_spell(
         .get(&aura)
         .copied()
         .unwrap_or(0);
-    engine.state.players[0].mana_pool.blue = 1;
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     engine
         .apply_scenario_command(
             0,

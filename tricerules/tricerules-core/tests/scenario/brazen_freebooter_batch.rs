@@ -77,7 +77,7 @@ fn brazen_freebooter_batch_cards_create_one_treasure_on_entry() {
         ability.mana_option_index = 3;
         e.apply_scenario_command(0, &activate)
             .expect("Treasure mana ability");
-        assert_eq!(e.state.players[0].mana_pool.red, 1, "{id}");
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().red, 1, "{id}");
         assert!(
             !e.state.objects.contains_key(&treasures[0]),
             "{id}: the sacrificed Treasure ceases to exist"

@@ -129,7 +129,7 @@ fn cast_and_park_scry(
         .expect("the injected card is in hand");
     e.apply_scenario_command(player as i32, &cast_spell(hand_slot, vec![]))
         .expect("cast the creature");
-    let pool = &e.state.players[player].mana_pool;
+    let pool = &e.state.players[player].mana_pool.unrestricted();
     assert_eq!(
         (
             pool.white,

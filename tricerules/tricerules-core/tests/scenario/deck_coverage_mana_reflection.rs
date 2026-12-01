@@ -21,7 +21,7 @@ use tricerules_proto::ruled::v1::ruled_command::Cmd;
 type ManaPool = (u32, u32, u32, u32, u32, u32);
 
 fn mana_pool(engine: &GameEngine, player: usize) -> ManaPool {
-    let pool = &engine.state.players[player].mana_pool;
+    let pool = &engine.state.players[player].mana_pool.unrestricted();
     (
         pool.white,
         pool.blue,
@@ -193,7 +193,7 @@ fn mana_reflection_does_not_multiply_dreadship_reefs_non_tap_storage_mana() {
         .get_mut(&reef)
         .unwrap()
         .set_counter(tricerules_cards::CounterKind::Storage, 2);
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
 
     let mut command = activate_ability_for(&engine, reef, 2, vec![]);
     let Some(Cmd::ActivateAbility(activation)) = command.cmd.as_mut() else {
@@ -227,8 +227,14 @@ fn mana_reflection_preserves_the_restriction_on_both_chandras_embercat_mana_unit
     semantic::accepted(&mut engine, 0, &activation);
 
     assert_eq!(mana_pool(&engine, 0), (0, 0, 0, 0, 0, 0));
-    assert_eq!(engine.state.players[0].restricted_mana.len(), 1);
-    let contribution = &engine.state.players[0].restricted_mana[0];
+    assert_eq!(
+        engine.state.players[0]
+            .mana_pool
+            .restricted_contributions()
+            .len(),
+        1
+    );
+    let contribution = &engine.state.players[0].mana_pool.restricted_contributions()[0];
     assert_eq!(contribution.amount.r, 2);
     let restriction_group_id = contribution.restriction_group_id;
     assert!(engine.state.objects[&embercat].tapped);
@@ -248,7 +254,12 @@ fn mana_reflection_preserves_the_restriction_on_both_chandras_embercat_mana_unit
     let command_index = engine.state.command_index;
     assert!(engine.apply_scenario_command(0, &disallowed).is_err());
     assert_eq!(engine.state.command_index, command_index);
-    assert_eq!(engine.state.players[0].restricted_mana[0].amount.r, 2);
+    assert_eq!(
+        engine.state.players[0].mana_pool.restricted_contributions()[0]
+            .amount
+            .r,
+        2
+    );
     assert!(engine.state.stack.is_empty());
 
     inject_card_into_hand(&mut engine, 0, "generator_servant");
@@ -270,7 +281,10 @@ fn mana_reflection_preserves_the_restriction_on_both_chandras_embercat_mana_unit
         engine.state.stack.last().unwrap().card_id,
         "generator_servant"
     );
-    assert!(engine.state.players[0].restricted_mana.is_empty());
+    assert!(engine.state.players[0]
+        .mana_pool
+        .restricted_contributions()
+        .is_empty());
     assert_eq!(engine.state.stack.len(), 1);
     semantic::complete(&mut engine, 8, |_| None).require_exercised();
     assert_eq!(engine.state.objects[&elemental].zone, Zone::Battlefield);
@@ -289,10 +303,17 @@ fn mana_reflection_doubles_generator_servant_mana_and_preserves_its_rider() {
 
     assert_eq!(engine.state.objects[&servant].zone, Zone::Graveyard);
     assert_eq!(mana_pool(&engine, 0), (0, 0, 0, 0, 0, 0));
-    assert_eq!(engine.state.players[0].restricted_mana.len(), 1);
-    let group_id = engine.state.players[0].restricted_mana[0].restriction_group_id;
     assert_eq!(
-        engine.state.players[0].restricted_mana[0].amount,
+        engine.state.players[0]
+            .mana_pool
+            .restricted_contributions()
+            .len(),
+        1
+    );
+    let group_id =
+        engine.state.players[0].mana_pool.restricted_contributions()[0].restriction_group_id;
+    assert_eq!(
+        engine.state.players[0].mana_pool.restricted_contributions()[0].amount,
         tricerules_cards::ManaAmount {
             c: 4,
             ..Default::default()
@@ -334,7 +355,8 @@ fn mana_reflection_doubles_generator_servant_mana_and_preserves_its_rider() {
         assert_eq!(engine.state.stack.len(), 0);
         assert_eq!(
             engine.state.players[0]
-                .restricted_mana
+                .mana_pool
+                .restricted_contributions()
                 .first()
                 .map(|contribution| contribution.amount.c)
                 .unwrap_or(0),
@@ -343,7 +365,10 @@ fn mana_reflection_doubles_generator_servant_mana_and_preserves_its_rider() {
         );
     }
 
-    assert!(engine.state.players[0].restricted_mana.is_empty());
+    assert!(engine.state.players[0]
+        .mana_pool
+        .restricted_contributions()
+        .is_empty());
     assert_eq!(mana_pool(&engine, 0), (0, 0, 0, 0, 0, 0));
     assert!(engine.state.stack.is_empty());
 }

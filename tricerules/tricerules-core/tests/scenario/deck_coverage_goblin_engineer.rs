@@ -209,7 +209,7 @@ fn engineer_return_pays_costs_after_valid_target_and_enters_untapped() {
         engine.apply_scenario_command(0, &command).unwrap();
         assert!(engine.state.objects[&source].tapped);
         assert_eq!(engine.state.objects[&sacrifice].zone, Zone::Graveyard);
-        assert_eq!(engine.state.players[0].mana_pool.red, 0);
+        assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 0);
         assert_eq!(engine.state.objects[&target].zone, Zone::Graveyard);
         resolve_one(&mut engine);
         assert_eq!(engine.state.objects[&target].zone, Zone::Battlefield);
@@ -296,7 +296,7 @@ fn engineer_fresh_cast_cannot_tap_and_stale_return_target_keeps_paid_costs() {
     assert_eq!(engine.state.objects[&target].zone, Zone::Graveyard);
     assert_eq!(engine.state.objects[&sacrifice].zone, Zone::Graveyard);
     assert!(engine.state.objects[&established].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.red, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 0);
     assert!(engine.state.stack.is_empty());
 }
 
@@ -372,8 +372,11 @@ fn engineer_actual_paid_cast_has_exact_characteristics_and_optional_etb() {
         (Some(1), Some(2))
     );
     assert!(characteristics.is_creature() && !characteristics.is_artifact());
-    assert_eq!(engine.state.players[0].mana_pool.red, 0);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(
         engine.state.stack.len(),
         1,

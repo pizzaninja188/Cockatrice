@@ -366,9 +366,12 @@ fn actual_myriad_enters_tapped_makes_colorless_and_requires_each_source_cost() {
         assert_eq!(engine.diagnostic_snapshot().unwrap(), before);
     }
     engine.state.continuous_effects.clear();
-    let before = engine.state.players[0].mana_pool.colorless;
+    let before = engine.state.players[0].mana_pool.unrestricted().colorless;
     apply_ability(&mut engine, 0, source, 0, vec![]).unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.colorless, before + 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        before + 1
+    );
     assert!(engine.state.objects[&source].tapped);
     assert!(
         engine.state.stack.is_empty(),
@@ -427,7 +430,7 @@ fn actual_myriad_paid_search_choices_replay_deterministically_with_physical_gene
         assert_eq!(first.state.objects[id].controller, 0);
     }
     assert_eq!(first.state.objects[&source].zone, Zone::Graveyard);
-    assert_eq!(first.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(first.state.players[0].mana_pool.unrestricted().colorless, 0);
     assert!(first.state.pending_resolution.is_none());
 }
 

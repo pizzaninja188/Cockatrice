@@ -51,7 +51,7 @@ fn place_source(e: &mut GameEngine, case: &Case) -> u32 {
 }
 
 fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let pool = &e.state.players[0].mana_pool;
+    let pool = &e.state.players[0].mana_pool.unrestricted();
     (
         pool.white,
         pool.blue,

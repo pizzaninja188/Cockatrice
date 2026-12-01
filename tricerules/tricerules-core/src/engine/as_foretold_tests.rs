@@ -662,9 +662,12 @@ fn as_foretold_mandatory_discard_optional_cost_and_failed_payment_preserve_use()
         vec![rv1::CastCostGroupSelection::default()];
     reject(&mut engine, 17, &command);
     assert!(engine.state.as_foretold_uses.is_empty());
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     engine.apply_command(17, &command).unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
 }
 
 #[test]
@@ -697,7 +700,7 @@ fn as_foretold_preserves_target_tax_reduction_and_printed_mana_value_threshold()
         ),
         ..Default::default()
     }];
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     reject(&mut engine, 17, &command); // The source waives the base; the targeting tax still costs two.
     dev_card(&mut engine, 17, "Mocking Sprite", rv1::DevZone::Battlefield);
     engine
@@ -714,7 +717,10 @@ fn as_foretold_preserves_target_tax_reduction_and_printed_mana_value_threshold()
         .unwrap()
         .set_counter(CounterKind::Time, 1);
     engine.apply_command(17, &command).unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(
         engine
             .characteristics(engine.state.stack[0].id)
@@ -838,7 +844,7 @@ fn as_foretold_does_not_grant_graveyard_origin_or_combine_with_flashback_or_harm
         cast_mut(&mut command).cast_method = method as i32;
         reject(&mut engine, 17, &command);
         cast_mut(&mut command).as_foretold_source = None;
-        engine.state.players[0].mana_pool.blue = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
         engine.apply_command(17, &command).unwrap();
         assert!(engine.state.as_foretold_uses.is_empty());
     }

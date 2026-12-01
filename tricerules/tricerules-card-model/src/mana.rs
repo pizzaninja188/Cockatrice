@@ -53,8 +53,7 @@ impl ColorPip {
     }
 }
 
-/// A single mana symbol in a cost (CR 107.4). Snow (`{S}`) is expressible in the brace syntax
-/// but rejected at parse time until snow sources exist. Hybrid/mono-hybrid/Phyrexian pips
+/// A single mana symbol in a cost (CR 107.4). Hybrid/mono-hybrid/Phyrexian pips
 /// (CR 107.4d–f) are paid as a constrained choice — see `tricerules-core` `pay_mana`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub enum ManaSymbol {
@@ -77,6 +76,9 @@ pub enum ManaSymbol {
     Phyrexian(ColorPip),
     /// Hybrid Phyrexian (`{G/W/P}`, CR 107.4f): either component color OR 2 life.
     HybridPhyrexian(ColorPip, ColorPip),
+    /// Snow (`{S}`, CR 107.4h): one mana of any type produced by a snow source. Snow is neither
+    /// a color nor a type of mana, and generic-mana reductions do not affect it.
+    S,
 }
 
 /// An ordered list of mana symbols (CR 107.4). Serializes as the canonical brace string so
@@ -121,6 +123,7 @@ fn parse_symbol(token: &str) -> Result<ManaSymbol, String> {
         "G" => Ok(ManaSymbol::G),
         "C" => Ok(ManaSymbol::C),
         "X" => Ok(ManaSymbol::X),
+        "S" => Ok(ManaSymbol::S),
         _ => token
             .parse::<u32>()
             .map(ManaSymbol::Generic)
@@ -202,7 +205,7 @@ impl ManaCost {
                     push(b.color());
                 }
                 ManaSymbol::MonoHybrid(_, c) | ManaSymbol::Phyrexian(c) => push(c.color()),
-                ManaSymbol::C | ManaSymbol::Generic(_) | ManaSymbol::X => {}
+                ManaSymbol::C | ManaSymbol::Generic(_) | ManaSymbol::X | ManaSymbol::S => {}
             }
         }
         out
@@ -230,6 +233,7 @@ impl fmt::Display for ManaSymbol {
             ManaSymbol::C => f.write_str("{C}"),
             ManaSymbol::Generic(n) => write!(f, "{{{n}}}"),
             ManaSymbol::X => f.write_str("{X}"),
+            ManaSymbol::S => f.write_str("{S}"),
             ManaSymbol::Hybrid(a, b) => write!(f, "{{{}/{}}}", a.letter(), b.letter()),
             ManaSymbol::MonoHybrid(n, c) => write!(f, "{{{n}/{}}}", c.letter()),
             ManaSymbol::Phyrexian(c) => write!(f, "{{{}/P}}", c.letter()),
@@ -327,9 +331,23 @@ mod tests {
     }
 
     #[test]
+    fn snow_symbol_roundtrips_as_one_colorless_mana_value() {
+        // CR 107.4h: {S} is paid with mana from a snow source; snow is neither a color nor a
+        // type of mana. CR 202.3: it counts one toward mana value.
+        let parsed = cost("{S}");
+        assert_eq!(parsed.pips, vec![ManaSymbol::S]);
+        assert_eq!(parsed.to_string(), "{S}");
+        assert_eq!(parsed.mana_value(), 1);
+        assert!(parsed.colors().is_empty());
+        assert_eq!(cost("{1}{S}{S}{B}").mana_value(), 4);
+        let wire = ron::to_string(&parsed).unwrap();
+        assert_eq!(ron::from_str::<ManaCost>(&wire).unwrap(), parsed);
+    }
+
+    #[test]
     fn unsupported_symbol_errors_by_name() {
-        // Snow and malformed or noncolored hybrid Phyrexian forms remain unsupported.
-        let err = ManaCost::parse("{S}").unwrap_err();
+        // Malformed or noncolored hybrid Phyrexian forms remain unsupported.
+        let err = ManaCost::parse("{Q}").unwrap_err();
         assert!(err.contains("unsupported mana symbol"), "{err}");
         for invalid in ["{G/U/P/P}", "{G/G/P}", "{C/W/P}", "{2/W/P}", "{G/W/X}"] {
             assert!(ManaCost::parse(invalid).is_err(), "{invalid}");

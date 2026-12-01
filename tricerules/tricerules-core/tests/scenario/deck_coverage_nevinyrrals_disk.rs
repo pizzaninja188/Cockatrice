@@ -59,12 +59,13 @@ fn nevinyrrals_disk_enters_tapped_rejects_tapped_activation_then_sweeps_matching
             ..Default::default()
         },
     );
-    let mana_before_rejected_activation = engine.state.players[0].mana_pool;
+    let mana_before_rejected_activation = engine.state.players[0].mana_pool.unrestricted();
     engine
         .apply_scenario_command(0, &activate_ability_for(&engine, disk, 0, vec![]))
         .expect_err("a tapped Disk cannot pay its tap activation cost");
     assert_eq!(
-        engine.state.players[0].mana_pool, mana_before_rejected_activation,
+        engine.state.players[0].mana_pool.unrestricted(),
+        mana_before_rejected_activation,
         "an illegal activation pays no mana"
     );
     assert!(engine.state.stack.is_empty());

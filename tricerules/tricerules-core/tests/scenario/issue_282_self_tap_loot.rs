@@ -105,7 +105,7 @@ fn issue_282_mandatory_loot_draws_before_the_private_discard_choice() {
         .apply_scenario_command(0, &activate_ability(source, 1, vec![]))
         .expect("activate the granted tap ability");
     assert!(engine.state.objects[&source].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.green, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 1);
     assert_eq!(engine.state.stack.len(), 1, "loot trigger is on the stack");
     engine
         .apply_scenario_command(0, &pass())

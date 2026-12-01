@@ -218,7 +218,7 @@ fn cast_and_resolve(e: &mut GameEngine, card: &str, targets: Vec<TargetRef>) {
 }
 
 fn assert_pool_empty(e: &GameEngine, id: &str) {
-    let pool = &e.state.players[0].mana_pool;
+    let pool = &e.state.players[0].mana_pool.unrestricted();
     assert_eq!(
         (
             pool.white,
@@ -415,7 +415,8 @@ fn damage_any_target_cards_reject_non_damageable_targets_without_paying() {
             "{id}: rejected cast keeps the injected card"
         );
         assert_eq!(
-            e.state.players[0].mana_pool.red + e.state.players[0].mana_pool.green,
+            e.state.players[0].mana_pool.unrestricted().red
+                + e.state.players[0].mana_pool.unrestricted().green,
             1,
             "{id}: rejected cast does not spend the supplied colored mana"
         );

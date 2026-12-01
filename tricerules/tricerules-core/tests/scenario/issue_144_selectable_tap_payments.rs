@@ -22,11 +22,14 @@ fn waterbend_vinebender_all_mana_activation_adds_one_counter() {
     .unwrap();
     advance_to_main1_from_game_start(&mut engine);
     let source = relocate_to_battlefield(&mut engine, 0, "foggy_swamp_vinebender", false);
-    engine.state.players[0].mana_pool.colorless = 5;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 5;
     engine
         .apply_scenario_command(0, &activate_ability_with_costs(source, 0, vec![], vec![]))
         .expect("Waterbend can be paid entirely with mana");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert!(!engine.state.objects[&source].tapped);
     assert_eq!(engine.state.stack.len(), 1);
     engine.apply_scenario_command(0, &pass()).unwrap();
@@ -139,7 +142,7 @@ fn waterbend_own_turn_timing_and_serialized_replay_ignore_preview_queries() {
         .unwrap();
         advance_to_main1_from_game_start(&mut engine);
         let source = relocate_to_battlefield(&mut engine, 0, "foggy_swamp_vinebender", false);
-        engine.state.players[0].mana_pool.colorless = 4;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 4;
         let mut command = rv1::ActivateAbility {
             source_object_id: source,
             expected_zone_change_generation: waterbend_ref(&engine, source).zone_change_generation,
@@ -219,7 +222,7 @@ fn waterbend_lesson_draws_before_payment_and_resumes_once() {
             inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears"),
         ];
         ensure_in_hand(&mut engine, 0, "waterbending_lesson");
-        engine.state.players[0].mana_pool.blue = 4;
+        engine.state.players[0].mana_pool.ordinary_mut().blue = 4;
         let slot = hand_index_for_card(&engine, 0, "waterbending_lesson");
         engine
             .apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -259,7 +262,7 @@ fn waterbend_lesson_draws_before_payment_and_resumes_once() {
                 .unwrap()
                 .waterbend
         );
-        engine.state.players[0].mana_pool.blue = 2;
+        engine.state.players[0].mana_pool.ordinary_mut().blue = 2;
         let mut answer = rv1::SubmitResolutionChoice {
             resolution_prompt_id: 0,
             decision: rv1::ResolutionChoiceDecision::PayMana as i32,
@@ -330,7 +333,7 @@ fn waterbend_lesson_decline_takes_otherwise_without_drawing_again() {
     advance_to_main1_from_game_start(&mut engine);
     let island = relocate_to_battlefield(&mut engine, 0, "island", false);
     ensure_in_hand(&mut engine, 0, "waterbending_lesson");
-    engine.state.players[0].mana_pool.blue = 4;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 4;
     let slot = hand_index_for_card(&engine, 0, "waterbending_lesson");
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -358,7 +361,7 @@ fn waterbend_lesson_decline_takes_otherwise_without_drawing_again() {
         .apply_scenario_command(0, &activate_ability_with_costs(island, 0, vec![], vec![]))
         .unwrap();
     assert!(engine.state.objects[&island].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.blue, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 1);
     let undo = engine
         .apply_scenario_command(0, &undo_mana_ability())
         .expect("Undo reverses the last mana ability without closing Waterbend");
@@ -382,7 +385,7 @@ fn waterbend_lesson_decline_takes_otherwise_without_drawing_again() {
         !engine.state.objects[&island].tapped,
         "Undo restores the source permanent"
     );
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
     assert_eq!(engine.state.players[0].hand.len(), before_draw + 3);
     let republished =
         find_resolution_choice(&undo).expect("Undo republishes the same Waterbend payment stage");
@@ -406,7 +409,7 @@ fn waterbend_lesson_decline_takes_otherwise_without_drawing_again() {
     assert_eq!(choice.choice_kind(), rv1::ChoiceKind::HandCards);
     assert_eq!((choice.min, choice.max), (1, 1));
     assert!(!engine.state.objects[&island].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
     assert_eq!(engine.state.players[0].hand.len(), before_draw + 3);
     let chosen = choice.candidate_object_ids[0];
     engine
@@ -441,7 +444,7 @@ fn waterbend_preview_and_commit_share_exact_mixed_payment_and_reject_stale_input
             inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears"),
         ];
         let opponent = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
-        engine.state.players[0].mana_pool.colorless = 5;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 5;
         let mut activation = rv1::ActivateAbility {
             source_object_id: source,
             expected_zone_change_generation: waterbend_ref(&engine, source).zone_change_generation,
@@ -518,7 +521,7 @@ fn waterbend_preview_and_commit_share_exact_mixed_payment_and_reject_stale_input
             assert_eq!(engine.state.objects[&oid].tapped, index < tap_count);
         }
         assert_eq!(
-            engine.state.players[0].mana_pool.colorless,
+            engine.state.players[0].mana_pool.unrestricted().colorless,
             tap_count as u32
         );
         assert!(!engine.state.objects[&opponent].tapped);
@@ -583,7 +586,7 @@ fn gene_pollinator_publishes_and_atomically_pays_another_untapped_permanent() {
         .expect("tap Gene and a summoning-sick permanent as the separate payment");
     assert!(engine.state.objects[&gene].tapped);
     assert!(engine.state.objects[&bear].tapped);
-    let pool = engine.state.players[0].mana_pool;
+    let pool = engine.state.players[0].mana_pool.unrestricted();
     assert_eq!(
         pool.white + pool.blue + pool.black + pool.red + pool.green + pool.colorless,
         1

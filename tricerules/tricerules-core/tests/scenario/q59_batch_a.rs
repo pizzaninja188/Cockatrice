@@ -335,7 +335,7 @@ fn q59_threaten_canary_limits_of_solidarity() {
     assert_eq!(e.state.objects[&bear].controller, 0);
     assert!(!e.state.objects[&bear].tapped);
     assert!(e.effective_has_keyword(bear, tricerules_cards::Keyword::Haste));
-    let pool = e.state.players[0].mana_pool;
+    let pool = e.state.players[0].mana_pool.unrestricted();
     assert_eq!(
         (pool.red, pool.colorless, pool.green, pool.blue),
         (0, 0, 0, 0),

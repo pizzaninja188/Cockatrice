@@ -230,8 +230,11 @@ fn semantic_fixtures_modal_illegal_targets_preserve_state() {
             0,
         );
         assert!(engine.state.stack.is_empty());
-        assert_eq!(engine.state.players[0].mana_pool.green, 1);
-        assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+        assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 1);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            1
+        );
     }
     accepted(&mut engine, 0, &cast_modal_spell(slot, vec![(2, vec![])]));
     complete(&mut engine, 2, |_| None).require_exercised();

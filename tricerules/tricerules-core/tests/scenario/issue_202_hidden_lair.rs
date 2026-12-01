@@ -43,7 +43,7 @@ fn hidden_lair_colored_mana_is_legal_during_its_entry_turn() {
         .apply_scenario_command(0, &mana_option(&engine, source, 1, 0))
         .expect("entry-turn branch enables blue mana");
     assert!(engine.state.objects[&source].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.blue, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 1);
     assert!(
         engine.state.stack.is_empty(),
         "mana ability does not use the stack"
@@ -61,13 +61,16 @@ fn hidden_lair_requires_either_its_entry_generation_or_a_controlled_basic() {
         zone_view_ability_flags(&mut engine, 0, source),
         [true, false]
     );
-    let mana_before = engine.state.players[0].mana_pool;
+    let mana_before = engine.state.players[0].mana_pool.unrestricted();
     let command_before = engine.state.command_index;
     engine
         .apply_scenario_command(0, &mana_option(&engine, source, 1, 0))
         .expect_err("neither branch holds");
     assert!(!engine.state.objects[&source].tapped);
-    assert_eq!(engine.state.players[0].mana_pool, mana_before);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted(),
+        mana_before
+    );
     assert_eq!(engine.state.command_index, command_before);
 
     inject_permanent_on_battlefield(&mut engine, 1, "mountain");
@@ -85,7 +88,7 @@ fn hidden_lair_requires_either_its_entry_generation_or_a_controlled_basic() {
     engine
         .apply_scenario_command(0, &mana_option(&engine, source, 1, 1))
         .expect("controlled-basic branch enables black mana");
-    assert_eq!(engine.state.players[0].mana_pool.black, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().black, 1);
 }
 
 #[test]
@@ -120,5 +123,5 @@ fn hidden_lair_entry_branch_tracks_exact_generation_across_control_changes() {
         .apply_scenario_command(1, &stale)
         .expect_err("old generation cannot activate the new object");
     assert!(!engine.state.objects[&source].tapped);
-    assert_eq!(engine.state.players[1].mana_pool.blue, 0);
+    assert_eq!(engine.state.players[1].mana_pool.unrestricted().blue, 0);
 }

@@ -224,11 +224,14 @@ fn earthbend_preserves_mana_and_haste_but_cannot_return_a_token() {
     e.apply_scenario_command(0, &activate_ability(source, 1, target_object(land)))
         .unwrap();
     resolve_entire_stack_two_player(&mut e);
-    let mana_before = e.state.players[0].mana_pool.green;
+    let mana_before = e.state.players[0].mana_pool.unrestricted().green;
     e.apply_scenario_command(0, &activate_ability_for(&e, land, 0, vec![]))
         .unwrap();
     assert!(e.state.objects[&land].tapped);
-    assert_eq!(e.state.players[0].mana_pool.green, mana_before + 1);
+    assert_eq!(
+        e.state.players[0].mana_pool.unrestricted().green,
+        mana_before + 1
+    );
     e.state.objects.get_mut(&land).unwrap().damage = 2;
     e.apply_scenario_command(0, &pass()).unwrap();
     assert!(!e.state.objects.contains_key(&land));

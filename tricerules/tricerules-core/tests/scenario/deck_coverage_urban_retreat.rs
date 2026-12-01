@@ -177,7 +177,7 @@ fn urban_retreat_stages_from_hand_before_tapping_its_mana_creature_cost_candidat
     assert_eq!(selected.object_id, mana_creature);
     assert_eq!(selected.zone_change_generation, mana_generation);
     assert!(engine.state.objects[&mana_creature].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.green, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 1);
 
     let refreshed_views = engine.initial_response_batch();
     let actor_pending = refreshed_views.legal_by_player[&0]
@@ -305,9 +305,9 @@ fn urban_retreat_mana_ability_produces_each_printed_color_option() {
             "mana abilities resolve immediately"
         );
         match color {
-            "green" => assert_eq!(engine.state.players[0].mana_pool.green, 1),
-            "white" => assert_eq!(engine.state.players[0].mana_pool.white, 1),
-            "blue" => assert_eq!(engine.state.players[0].mana_pool.blue, 1),
+            "green" => assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 1),
+            "white" => assert_eq!(engine.state.players[0].mana_pool.unrestricted().white, 1),
+            "blue" => assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 1),
             _ => unreachable!(),
         }
     }
@@ -390,7 +390,10 @@ fn urban_retreat_requires_the_staged_hand_activation_transaction() {
         engine.state.objects[&creature].zone,
         tricerules_core::Zone::Battlefield
     );
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        2
+    );
 }
 
 #[test]
@@ -482,7 +485,7 @@ fn urban_retreat_accepts_a_creature_tapped_by_springleaf_drum_during_payment() {
     let selected = pending.return_tapped_creature_candidates[0];
     assert_eq!(selected.object_id, creature);
     assert!(engine.state.objects[&creature].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.green, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 1);
     let committed = engine
         .apply_scenario_command(
             0,

@@ -296,7 +296,7 @@ fn issue_148_temporal_cost_and_public_reveal_use_existing_choice_contract() {
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(cost(&mut e), ("{2}{B}".into(), 2));
     e.state.players[0].mana_pool = Default::default();
-    e.state.players[0].mana_pool.black = 1;
+    e.state.players[0].mana_pool.ordinary_mut().black = 1;
     let batch = e
         .apply_scenario_command(0, &cast_spell(slot, target_player(1)))
         .unwrap();

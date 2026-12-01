@@ -505,6 +505,7 @@ fn fixture(case: &Case) -> GameEngine {
 
 fn fixture_with(case: &Case, profile: Profile) -> GameEngine {
     let mut e = helpers::authoring_fixture::game(SEED, &[0, 1], &case.card, case.ability);
+    grant_snow_mana(&mut e);
     if case.card == "luxior,_giadas_gift" && case.face == 0 && case.ability == Some(0) {
         let planeswalker = helpers::inject_permanent_on_battlefield(&mut e, 0, "ajani_steadfast");
         e.state
@@ -650,9 +651,29 @@ fn combat_board(e: &mut GameEngine) {
     e.initial_response_batch();
 }
 
-fn top_up_pools(e: &mut GameEngine) {
+/// CR 107.4h: `{S}` costs need mana from a snow source; float some for every fixture player.
+fn grant_snow_mana(e: &mut GameEngine) {
+    let snow = tricerules_core::state::ManaProvenance::new(
+        true,
+        tricerules_cards::primitives::ManaRetention::EndOfStep,
+        None,
+    );
     for player in 0..e.state.players.len() {
         let pool = &mut e.state.players[player].mana_pool;
+        let missing = 2u32.saturating_sub(pool.available(snow).colorless);
+        pool.add(
+            snow,
+            tricerules_core::state::ManaCounts {
+                colorless: missing,
+                ..Default::default()
+            },
+        );
+    }
+}
+
+fn top_up_pools(e: &mut GameEngine) {
+    for player in 0..e.state.players.len() {
+        let pool = &mut e.state.players[player].mana_pool.ordinary_mut();
         for amount in [
             &mut pool.white,
             &mut pool.blue,
@@ -664,6 +685,7 @@ fn top_up_pools(e: &mut GameEngine) {
             *amount = (*amount).max(9);
         }
     }
+    grant_snow_mana(e);
 }
 
 /// A reviewed case that no fixture profile can prepare, with the scenario test that covers it.

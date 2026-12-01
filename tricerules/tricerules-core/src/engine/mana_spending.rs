@@ -7,6 +7,19 @@ use std::collections::BTreeMap;
 use tricerules_card_model::primitives::{ManaSpendingEffect, ManaSpendingRestriction};
 use tricerules_card_model::{AbilityId, AbilityPresentation};
 
+impl GameEngine {
+    /// CR 107.4h and 205.4g: mana produced now by `source` comes from a snow source when the
+    /// source currently has the snow supertype. Callers capture this as the mana is produced.
+    pub(super) fn mana_source_is_snow(&self, source: ObjectId) -> bool {
+        self.characteristics(source).is_some_and(|characteristics| {
+            characteristics
+                .supertypes
+                .iter()
+                .any(|supertype| supertype == "Snow")
+        })
+    }
+}
+
 pub(super) fn restriction_requires_source_tracking(restriction: &ManaSpendingRestriction) -> bool {
     restriction.spending_effects.iter().any(|effect| {
         matches!(

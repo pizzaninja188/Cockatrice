@@ -127,7 +127,10 @@ fn resolve_veil_permission(engine: &mut GameEngine, veil: u32) {
     apply_ability(engine, 0, veil, 0, vec![])
         .expect("pay {4} and tap Veil to activate its permission");
     assert!(engine.state.objects[&veil].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     pass_priority_round(engine);
 }
 
@@ -510,7 +513,10 @@ fn veil_rejects_unaffordable_and_tapped_activations_without_creating_grants() {
     );
     apply_ability(&mut engine, 0, veil, 0, vec![]).expect("pay and tap Veil");
     assert!(engine.state.objects[&veil].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     give_mana(
         &mut engine,
         0,
@@ -522,7 +528,10 @@ fn veil_rejects_unaffordable_and_tapped_activations_without_creating_grants() {
     apply_ability(&mut engine, 0, veil, 0, vec![])
         .expect_err("tapped Veil cannot be activated again");
     assert_eq!(engine.state.stack.len(), 1);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 4);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        4
+    );
     pass_priority_round(&mut engine);
     activate_and_resolve(&mut engine, jace);
     apply_ability(&mut engine, 0, jace, 0, vec![])
@@ -599,7 +608,10 @@ fn veil_countered_activated_ability_creates_no_permission() {
     pass_priority_round(&mut engine);
     assert!(!engine.state.stack.iter().any(|item| item.id == ability));
     assert!(engine.state.objects[&veil].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     apply_ability(&mut engine, 0, jace, 0, vec![])
         .expect_err("a countered Veil ability creates no grant");
 }
@@ -751,7 +763,10 @@ fn veil_permissions_expire_at_each_cleanup_including_a_repeated_cleanup() {
         ))
     ));
     assert!(!engine.state.objects[&veil].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 4);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        4
+    );
     assert!(engine.state.stack.is_empty());
     assert_eq!(grants(&engine), 1, "514.2 has not happened yet");
     resolve_cleanup_discards_if_any(&mut engine);
@@ -1033,8 +1048,8 @@ fn veil_parked_cost_cancellation_keeps_grant_and_replays_then_retry_consumes_it(
     );
     assert_eq!(
         (
-            engine.state.players[0].mana_pool.blue,
-            engine.state.players[0].mana_pool.red
+            engine.state.players[0].mana_pool.unrestricted().blue,
+            engine.state.players[0].mana_pool.unrestricted().red
         ),
         (2, 1)
     );

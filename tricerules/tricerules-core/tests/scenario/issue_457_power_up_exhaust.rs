@@ -16,7 +16,7 @@ use tricerules_cards::CounterKind;
 use tricerules_core::Zone;
 
 fn mana_pool(engine: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let pool = &engine.state.players[0].mana_pool;
+    let pool = &engine.state.players[0].mana_pool.unrestricted();
     (
         pool.white,
         pool.blue,

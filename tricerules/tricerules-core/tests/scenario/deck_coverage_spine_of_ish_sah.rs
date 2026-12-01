@@ -130,7 +130,7 @@ fn spine_actual_cast_can_destroy_itself_and_returns_the_same_card_to_owners_hand
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
         .is_err());
     assert_eq!(serde_json::to_value(&engine.state).unwrap(), before);
-    engine.state.players[0].mana_pool.colorless = 0;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 0;
     give_mana(
         &mut engine,
         0,
@@ -267,7 +267,10 @@ fn spine_return_uses_captured_controller_but_owner_hand_and_exact_identity() {
     assert_eq!(engine.state.objects[&source].zone, Zone::Graveyard);
     assert_eq!(engine.state.stack.len(), 1);
     assert_eq!(engine.state.stack.last().unwrap().controller, 1);
-    assert_eq!(engine.state.players[1].mana_pool.colorless, 2);
+    assert_eq!(
+        engine.state.players[1].mana_pool.unrestricted().colorless,
+        2
+    );
     engine
         .apply_scenario_command(engine.state.priority_player_id(), &pass())
         .unwrap();
@@ -394,7 +397,10 @@ fn spine_sacrifice_replaced_by_exile_does_not_capture_a_graveyard_return() {
     let sacrifice = sacrifice_to_ironworks(&engine, ironworks, source);
     engine.apply_scenario_command(0, &sacrifice).unwrap();
     assert_eq!(engine.state.objects[&source].zone, Zone::Exile);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        2
+    );
     assert!(engine.state.stack.is_empty());
 }
 

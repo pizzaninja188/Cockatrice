@@ -486,7 +486,7 @@ fn issue_197_madness_publishes_recipient_scoped_targets_and_allows_mana_and_retr
     assert_eq!(serde_json::to_value(&e.state).unwrap(), before);
     let mountain = relocate_to_battlefield(&mut e, 1, "mountain", false);
     let batch = apply_ability(&mut e, 1, mountain, 0, vec![]).unwrap();
-    assert_eq!(e.state.players[1].mana_pool.red, 1);
+    assert_eq!(e.state.players[1].mana_pool.unrestricted().red, 1);
     assert_eq!(batch.legal_by_player[&1].zone_cast_actions.len(), 1);
     let undo = rv1::RuledCommand {
         cmd: Some(rv1::ruled_command::Cmd::UndoManaAbility(
@@ -494,7 +494,7 @@ fn issue_197_madness_publishes_recipient_scoped_targets_and_allows_mana_and_retr
         )),
     };
     e.apply_scenario_command(1, &undo).unwrap();
-    assert_eq!(e.state.players[1].mana_pool.red, 0);
+    assert_eq!(e.state.players[1].mana_pool.unrestricted().red, 0);
     apply_ability(&mut e, 1, mountain, 0, vec![]).unwrap();
     let mut missing_target = cast.clone();
     missing_target.targets.clear();
@@ -804,11 +804,12 @@ fn issue_197_waste_not_uses_public_discard_types_and_land_mana_uses_the_stack() 
         e.apply_scenario_command(1, &submit_resolution_choice(vec![selected, land]))
             .unwrap();
         assert_eq!(
-            e.state.players[0].mana_pool.black, 0,
+            e.state.players[0].mana_pool.unrestricted().black,
+            0,
             "Waste Not is not a triggered mana ability"
         );
         resolve_entire_stack_two_player(&mut e);
-        assert_eq!(e.state.players[0].mana_pool.black, 2);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().black, 2);
         assert_eq!(
             e.state.players[0].hand.len(),
             hand_before + usize::from(!creature)

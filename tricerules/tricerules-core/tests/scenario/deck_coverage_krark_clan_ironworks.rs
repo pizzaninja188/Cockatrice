@@ -97,7 +97,10 @@ fn ironworks_can_sacrifice_itself_and_immediately_add_two_colorless() {
         .expect("sacrifice the source as the cost");
 
     assert_eq!(engine.state.objects[&ironworks].zone, Zone::Graveyard);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        2
+    );
     assert!(
         engine.state.stack.is_empty(),
         "the mana ability uses no stack"
@@ -123,16 +126,22 @@ fn ironworks_sacrifices_another_artifact_and_rejects_uncontrolled_or_nonartifact
         .expect("sacrifice a different controlled artifact");
     assert_eq!(engine.state.objects[&own_artifact].zone, Zone::Graveyard);
     assert_eq!(engine.state.objects[&ironworks].zone, Zone::Battlefield);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        2
+    );
     assert!(engine.state.stack.is_empty());
 
     for invalid in [opposing_artifact, own_land] {
-        let before_mana = engine.state.players[0].mana_pool;
+        let before_mana = engine.state.players[0].mana_pool.unrestricted();
         let before_index = engine.state.command_index;
         engine
             .apply_scenario_command(0, &sacrifice_for_mana(&engine, ironworks, invalid))
             .expect_err("only a controlled artifact can pay the cost");
-        assert_eq!(engine.state.players[0].mana_pool, before_mana);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted(),
+            before_mana
+        );
         assert_eq!(engine.state.command_index, before_index);
         assert_eq!(engine.state.objects[&invalid].zone, Zone::Battlefield);
     }
@@ -149,7 +158,10 @@ fn ironworks_mana_can_pay_for_a_spell_before_priority_returns() {
         .expect("mana ability is available during spell payment");
     assert!(engine.state.pending_spell_cast.is_some());
     assert_eq!(engine.state.objects[&ironworks].zone, Zone::Graveyard);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        2
+    );
     assert!(
         engine.state.stack.is_empty(),
         "the pending spell is not committed yet"
@@ -190,7 +202,10 @@ fn ironworks_mana_can_pay_for_a_spell_before_priority_returns() {
         .expect("use the produced mana to commit the spell");
 
     assert!(engine.state.pending_spell_cast.is_none());
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(engine.state.stack.len(), 1);
     assert!(engine.state.stack[0].card_id == "mind_stone");
 }

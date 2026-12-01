@@ -132,7 +132,8 @@ fn stuck_in_summoners_sanctum_taps_locks_activation_and_untap_until_detached() {
         Err(tricerules_core::EngineError::Illegal(_))
     ));
     assert_eq!(
-        engine.state.players[1].mana_pool.black, 1,
+        engine.state.players[1].mana_pool.unrestricted().black,
+        1,
         "a rejected activation pays no cost"
     );
 
@@ -564,7 +565,7 @@ fn new_horizons_counters_and_grants_two_mana_of_one_color() {
     engine
         .apply_scenario_command(0, &command)
         .expect("activate the granted two-mana ability");
-    assert_eq!(engine.state.players[0].mana_pool.white, 2);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().white, 2);
     assert!(engine.state.objects[&land].tapped);
     assert!(
         engine.state.stack.is_empty(),

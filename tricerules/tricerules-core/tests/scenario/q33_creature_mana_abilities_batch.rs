@@ -72,7 +72,7 @@ const CASES: [Case; 4] = [
 ];
 
 fn pool(e: &GameEngine, player: usize) -> Pool {
-    let p = &e.state.players[player].mana_pool;
+    let p = &e.state.players[player].mana_pool.unrestricted();
     (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 

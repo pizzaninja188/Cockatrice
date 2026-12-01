@@ -11,9 +11,9 @@ fn payment_engine() -> GameEngine {
         true,
     )
     .unwrap();
-    engine.state.players[0].mana_pool.green = 2;
-    engine.state.players[0].mana_pool.white = 2;
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().green = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().white = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     engine
 }
 fn choice(color: rv1::ManaColor, life: bool) -> rv1::FlexPipPayment {
@@ -34,7 +34,7 @@ fn ajani_hybrid_choice_locks_exact_green_white_or_life_demands_and_committed_deb
         let mut e = payment_engine();
         let demands = demand::normalize(&cost, 0, 0, 0, &[selection]).unwrap();
         assert_eq!(demands.len(), 1);
-        assert_eq!(demands[0].amounts, [w, 0, 0, 0, g, 0, 1]);
+        assert_eq!(demands[0].amounts, [w, 0, 0, 0, g, 0, 1, 0]);
         assert_eq!(demands[0].life, life);
         let plan = mana::plan_mana_payment_with_any_color(
             &e.state,
@@ -53,9 +53,9 @@ fn ajani_hybrid_choice_locks_exact_green_white_or_life_demands_and_committed_deb
         assert_eq!(e.state.players[0].life, 20);
         mana::commit_mana_payment(&mut e.state, 0, plan);
         assert_eq!(e.state.players[0].life, 20 - life as i32);
-        assert_eq!(e.state.players[0].mana_pool.white, 2 - w);
-        assert_eq!(e.state.players[0].mana_pool.green, 2 - g);
-        assert_eq!(e.state.players[0].mana_pool.colorless, 0);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().white, 2 - w);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().green, 2 - g);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 0);
     }
 }
 
@@ -115,7 +115,7 @@ fn hybrid_choices_reject_missing_duplicate_wrong_color_and_conflicting_fields_wi
         }],
     ] {
         let demands = demand::normalize(&mono, 0, 0, 0, &choices).unwrap();
-        assert_eq!(demands[0].amounts, [0, 0, 0, 0, 1, 0, 0]);
+        assert_eq!(demands[0].amounts, [0, 0, 0, 0, 1, 0, 0, 0]);
         assert_eq!(demands[0].life, 0);
     }
     assert!(demand::normalize(
@@ -137,7 +137,7 @@ fn hybrid_choice_keeps_pip_index_under_x_reduction_and_rejects_removed_alternati
     let cost = ManaCost::parse("{X}{G}{G/W/P}{W}").unwrap();
     let selected = choice(rv1::ManaColor::White, false);
     let demand = demand::normalize(&cost, 3, 2, 4, &[selected]).unwrap();
-    assert_eq!(demand[0].amounts, [2, 0, 0, 0, 1, 0, 1]);
+    assert_eq!(demand[0].amounts, [2, 0, 0, 0, 1, 0, 1, 0]);
     assert_eq!(demand[0].life, 0);
     for alternate in [ManaCost::default(), ManaCost::parse("{G}{W}").unwrap()] {
         assert!(demand::normalize(&alternate, 0, 0, 0, &[selected]).is_err());
@@ -166,9 +166,9 @@ fn hybrid_chosen_color_needs_as_any_color_permission_and_insufficient_life_stays
         pay_life: false,
         mana_color: rv1::ManaColor::White as i32,
     };
-    e.state.players[0].mana_pool.white = 0;
-    e.state.players[0].mana_pool.colorless = 0;
-    e.state.players[0].mana_pool.green = 1;
+    e.state.players[0].mana_pool.ordinary_mut().white = 0;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 0;
+    e.state.players[0].mana_pool.ordinary_mut().green = 1;
     assert!(mana::plan_mana_payment_with_any_color(
         &e.state,
         0,
@@ -256,9 +256,9 @@ fn cast_fixture(extra: &[&str]) -> GameEngine {
     .unwrap();
     e.state.turn_step = TurnStep::Main1;
     e.state.priority_idx = 0;
-    e.state.players[0].mana_pool.white = 2;
-    e.state.players[0].mana_pool.green = 2;
-    e.state.players[0].mana_pool.colorless = 1;
+    e.state.players[0].mana_pool.ordinary_mut().white = 2;
+    e.state.players[0].mana_pool.ordinary_mut().green = 2;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     e
 }
 fn begin_cast(e: &mut GameEngine, selection: rv1::FlexPipPayment) -> u64 {
@@ -302,7 +302,7 @@ fn ajani_shaped_staged_cast_preserves_branch_through_preview_cancel_retry_and_co
         let source = original_hand[0];
         let transaction = begin_cast(&mut e, selection);
         assert_eq!(e.state.players[0].life, 20);
-        assert_eq!(e.state.players[0].mana_pool.green, 2);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().green, 2);
         let commit = rv1::CommitSpellCast {
             transaction_id: transaction,
             ..Default::default()
@@ -331,7 +331,7 @@ fn ajani_shaped_staged_cast_preserves_branch_through_preview_cancel_retry_and_co
         .unwrap();
         assert_eq!(e.state.players[0].hand, original_hand);
         assert_eq!(e.state.players[0].life, 20);
-        assert_eq!(e.state.players[0].mana_pool.white, 2);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().white, 2);
         let retry = begin_cast(&mut e, selection);
         assert_ne!(retry, transaction);
         let before = e.diagnostic_snapshot().unwrap();
@@ -365,8 +365,8 @@ fn ajani_shaped_staged_cast_preserves_branch_through_preview_cancel_retry_and_co
             e.state.players[0].life,
             if selection.pay_life { 18 } else { 20 }
         );
-        assert_eq!(e.state.players[0].mana_pool.white, 2 - w);
-        assert_eq!(e.state.players[0].mana_pool.green, 2 - g);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().white, 2 - w);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().green, 2 - g);
         for _ in 0..2 {
             let actor = e.state.priority_player_id();
             e.apply_command(
@@ -396,9 +396,9 @@ fn hybrid_staged_cast_rechecks_live_any_color_permission_without_changing_the_an
     const LATTICE: &str = r#"(id:"hybrid_lattice_probe",name:"Hybrid Lattice Probe",face_id:"hybrid_lattice_probe",types:["Artifact"],
         static_abilities:[(ability_id:"spend",presentation:Fallback,definition:AllPlayersMaySpendManaAsThoughAnyColor)])"#;
     let mut e = cast_fixture(&[LATTICE]);
-    e.state.players[0].mana_pool.white = 0;
-    e.state.players[0].mana_pool.green = 4;
-    e.state.players[0].mana_pool.colorless = 0;
+    e.state.players[0].mana_pool.ordinary_mut().white = 0;
+    e.state.players[0].mana_pool.ordinary_mut().green = 4;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 0;
     let lattice = e.state.next_object_id;
     e.state.next_object_id += 1;
     let object = new_object_from_card(
@@ -459,7 +459,7 @@ fn hybrid_staged_cast_rechecks_live_any_color_permission_without_changing_the_an
     )
     .unwrap();
     e.apply_command(0, &commit).unwrap();
-    assert_eq!(e.state.players[0].mana_pool.green, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().green, 0);
     assert_eq!(e.state.stack[0].phyrexian_symbols_paid_with_life, 0);
 }
 
@@ -648,7 +648,7 @@ fn hybrid_deferred_activation_branches_are_announced_locked_and_paid_once() {
             let pending = e.state.pending_ability_activation.clone().unwrap();
             assert_eq!(pending.flex_payments, vec![flex]);
             assert_eq!(e.state.players[0].life, 20);
-            assert_eq!(e.state.players[0].mana_pool.white, 2);
+            assert_eq!(e.state.players[0].mana_pool.unrestricted().white, 2);
             // Only the single-actor hand route retains voluntary cancellation.
             if zone == Zone::Hand {
                 e.apply_command(
@@ -755,11 +755,11 @@ fn hybrid_deferred_activation_branches_are_announced_locked_and_paid_once() {
             .unwrap();
             assert_eq!(e.state.players[0].life, if life { 18 } else { 20 });
             assert_eq!(
-                e.state.players[0].mana_pool.white,
+                e.state.players[0].mana_pool.unrestricted().white,
                 if color == rv1::ManaColor::White { 1 } else { 2 }
             );
             assert_eq!(
-                e.state.players[0].mana_pool.green,
+                e.state.players[0].mana_pool.unrestricted().green,
                 if color == rv1::ManaColor::Green { 1 } else { 2 }
             );
             assert_eq!(e.state.stack.len(), 1);
@@ -816,14 +816,15 @@ fn hybrid_direct_activation_uses_the_reduced_indexed_cost_and_exact_color_branch
         )
         .unwrap();
         assert_eq!(
-            e.state.players[0].mana_pool.colorless, 1,
+            e.state.players[0].mana_pool.unrestricted().colorless,
+            1,
             "generic reduction removed the debit, not its pip index"
         );
         assert_eq!(
-            e.state.players[0].mana_pool.white,
+            e.state.players[0].mana_pool.unrestricted().white,
             if selected.pay_life { 1 } else { 0 }
         );
-        assert_eq!(e.state.players[0].mana_pool.green, 1);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().green, 1);
         assert_eq!(
             e.state.players[0].life,
             if selected.pay_life { 18 } else { 20 }
@@ -893,11 +894,11 @@ fn hybrid_turn_face_up_special_action_pays_each_branch_without_creating_cast_his
             if selected.pay_life { 18 } else { 20 }
         );
         assert_eq!(
-            e.state.players[0].mana_pool.white,
+            e.state.players[0].mana_pool.unrestricted().white,
             if color == rv1::ManaColor::White { 1 } else { 2 }
         );
         assert_eq!(
-            e.state.players[0].mana_pool.green,
+            e.state.players[0].mana_pool.unrestricted().green,
             if color == rv1::ManaColor::Green { 1 } else { 2 }
         );
     }
@@ -961,7 +962,7 @@ fn hybrid_aggregate_begin_locks_color_then_cancel_can_choose_life_without_early_
         e.state.objects[&source].counter_count(CounterKind::Charge),
         1
     );
-    assert_eq!(e.state.players[0].mana_pool.white, 2);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().white, 2);
     let before = e.diagnostic_snapshot().unwrap();
     assert!(e
         .apply_command(
@@ -1017,7 +1018,7 @@ fn hybrid_aggregate_begin_locks_color_then_cancel_can_choose_life_without_early_
     )
     .unwrap();
     assert_eq!(e.state.players[0].life, 18);
-    assert_eq!(e.state.players[0].mana_pool.white, 2);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().white, 2);
     assert_eq!(
         e.state.objects[&source].counter_count(CounterKind::Charge),
         0
@@ -1160,8 +1161,8 @@ fn hybrid_free_cast_omits_the_printed_pip_and_rejects_a_stale_printed_cost_choic
     )
     .unwrap();
     assert_eq!(e.state.players[0].life, 20);
-    assert_eq!(e.state.players[0].mana_pool.green, 2);
-    assert_eq!(e.state.players[0].mana_pool.white, 2);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().green, 2);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().white, 2);
     assert_eq!(e.state.stack[0].phyrexian_symbols_paid_with_life, 0);
     for _ in 0..2 {
         let actor = e.state.priority_player_id();
@@ -1182,18 +1183,20 @@ fn hybrid_free_cast_omits_the_printed_pip_and_rejects_a_stale_printed_cost_choic
 #[test]
 fn hybrid_chosen_color_constrains_explicit_restricted_mana_contributions() {
     let mut e = payment_engine();
-    e.state.players[0].mana_pool.white = 0;
-    e.state.players[0].mana_pool.green = 0;
-    e.state.players[0].mana_pool.colorless = 0;
-    e.state.players[0]
-        .restricted_mana
-        .push(crate::state::RestrictedManaContribution {
-            restriction_group_id: 71,
-            amount: ManaAmount {
-                g: 1,
-                ..Default::default()
-            },
-        });
+    e.state.players[0].mana_pool.ordinary_mut().white = 0;
+    e.state.players[0].mana_pool.ordinary_mut().green = 0;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 0;
+    e.state.players[0].mana_pool.add(
+        crate::state::ManaProvenance::new(
+            false,
+            tricerules_card_model::primitives::ManaRetention::EndOfStep,
+            Some(71),
+        ),
+        crate::state::ManaCounts::from_amount(ManaAmount {
+            g: 1,
+            ..Default::default()
+        }),
+    );
     let spend = rv1::ManaSpendSelection {
         restriction_group_id: 71,
         g: 1,
@@ -1528,7 +1531,7 @@ fn hybrid_resolution_preview_commit_decline_and_stale_receipts_preserve_exact_pa
         assert!(e.state.pending_resolution.is_none());
         assert_eq!(e.state.players[0].life, if life { 22 } else { 24 });
         assert_eq!(
-            e.state.players[0].mana_pool.white,
+            e.state.players[0].mana_pool.unrestricted().white,
             if life {
                 0
             } else if color == rv1::ManaColor::White {
@@ -1538,7 +1541,7 @@ fn hybrid_resolution_preview_commit_decline_and_stale_receipts_preserve_exact_pa
             }
         );
         assert_eq!(
-            e.state.players[0].mana_pool.green,
+            e.state.players[0].mana_pool.unrestricted().green,
             if life {
                 0
             } else if color == rv1::ManaColor::Green {
@@ -1581,7 +1584,7 @@ fn hybrid_resolution_preview_commit_decline_and_stale_receipts_preserve_exact_pa
     )
     .unwrap();
     assert_eq!(e.state.players[0].life, 20);
-    assert_eq!(e.state.players[0].mana_pool.white, 2);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().white, 2);
     assert!(e.state.pending_resolution.is_none());
 }
 
@@ -1659,5 +1662,5 @@ fn hybrid_resolution_nested_mana_reissues_the_prompt_and_rejects_old_receipts() 
     )
     .unwrap();
     assert_eq!(e.state.players[0].life, 22);
-    assert_eq!(e.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 2);
 }

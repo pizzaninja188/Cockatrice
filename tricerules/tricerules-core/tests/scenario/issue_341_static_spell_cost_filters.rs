@@ -85,12 +85,12 @@ fn issue_341_ballyrush_matches_subtype_or_once_per_source_and_casts_at_zero_gene
         0
     );
 
-    engine.state.players[0].mana_pool.green = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().green = 1;
     let watcher = hand_index_for_card(&engine, 0, "crossroads_watcher");
     engine
         .apply_scenario_command(0, &cast_spell(watcher, vec![]))
         .expect("three reductions floor the generic component of Crossroads Watcher to zero");
-    assert_eq!(engine.state.players[0].mana_pool.green, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 0);
 }
 
 #[test]
@@ -136,16 +136,19 @@ fn issue_341_dragonlords_servant_matches_dragon_types_and_changeling_in_hand() {
         0
     );
 
-    engine.state.players[0].mana_pool.red = 1;
-    engine.state.players[0].mana_pool.white = 1;
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().red = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().white = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     let dragon = hand_index_for_card(&engine, 0, "adult_gold_dragon");
     engine
         .apply_scenario_command(0, &cast_spell(dragon, vec![]))
         .expect("Dragonlord's Servant removes one generic mana and preserves {R}{W}");
-    assert_eq!(engine.state.players[0].mana_pool.red, 0);
-    assert_eq!(engine.state.players[0].mana_pool.white, 0);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().white, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
 }
 
 #[test]
@@ -214,7 +217,7 @@ fn issue_341_voyager_quickwelder_reduces_artifact_spells_only() {
         hand_action_reduction(&mut engine, 0, "crossroads_watcher", "nonartifact"),
         0
     );
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     let core = hand_index_for_card(&engine, 0, "firdoch_core");
     engine
         .apply_scenario_command(0, &cast_spell(core, vec![]))
@@ -254,8 +257,8 @@ fn issue_341_static_reduction_applies_to_a_flashback_alternative_cost() {
         .expect("Flashback action for Cackling Counterpart");
     assert_eq!(action.generic_cost_reduction, 1);
 
-    engine.state.players[0].mana_pool.blue = 2;
-    engine.state.players[0].mana_pool.colorless = 4;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 4;
     engine
         .apply_scenario_command(
             0,
@@ -269,8 +272,11 @@ fn issue_341_static_reduction_applies_to_a_flashback_alternative_cost() {
             },
         )
         .expect("one generic reduction applies to Flashback's alternative {5}{U}{U} cost");
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
 }
 
 #[test]
@@ -325,8 +331,8 @@ fn issue_341_uncle_iroh_reduces_lessons_and_firebending_adds_combat_mana() {
         "Firebending uses the trigger stack"
     );
     pass_both_players(&mut engine);
-    assert_eq!(engine.state.players[0].mana_pool.red, 1);
-    assert_eq!(engine.state.players[0].retained_combat_mana.red, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 1);
+    assert_eq!(engine.state.players[0].mana_pool.retained().red, 1);
 }
 
 #[test]

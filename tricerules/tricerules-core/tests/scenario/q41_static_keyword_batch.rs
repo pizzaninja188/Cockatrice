@@ -356,7 +356,7 @@ fn q41_cascade_canary_casts_the_found_card_without_paying() {
         library_before - 1,
         "the found card left the library for the battlefield"
     );
-    let mana = &e.state.players[0].mana_pool;
+    let mana = &e.state.players[0].mana_pool.unrestricted();
     assert_eq!(
         (
             mana.white,

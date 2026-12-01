@@ -569,7 +569,7 @@ mod library_replacement_tests {
 
         let spell = engine.state.players[0].hand[0];
         engine.state.objects.get_mut(&spell).unwrap().card_id = "brainstorm".into();
-        engine.state.players[0].mana_pool.blue = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
         let cast = rv1::CastSpell {
             cast_method: rv1::CastMethod::Normal as i32,
             source: Some(rv1::CastSource {
@@ -831,7 +831,7 @@ mod library_replacement_tests {
 
         let spell = engine.state.players[0].hand[0];
         engine.state.objects.get_mut(&spell).unwrap().card_id = "decode_transmissions".into();
-        engine.state.players[0].mana_pool.black = 3;
+        engine.state.players[0].mana_pool.ordinary_mut().black = 3;
         let cast = rv1::CastSpell {
             cast_method: rv1::CastMethod::Normal as i32,
             source: Some(rv1::CastSource {

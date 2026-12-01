@@ -346,11 +346,14 @@ fn tamiyo_hand_free_cast_preserves_targets_tax_mandatory_and_optional_costs() {
         ..Default::default()
     }];
     // The printed ten mana is waived; the targeting tax (2) and optional kicker (3) survive.
-    engine.state.players[0].mana_pool.colorless = 4;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 4;
     reject_unchanged(&mut engine, 0, &command);
-    engine.state.players[0].mana_pool.colorless = 5;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 5;
     engine.apply_command(0, &command).unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(engine.state.objects[&sacrifice].zone, Zone::Graveyard);
     assert_eq!(
         engine

@@ -30,8 +30,8 @@ fn prepare_grab_the_prize(discard_card: &str, seed: u64, player_ids: &[i32]) -> 
     advance_to_main1_from_game_start(&mut engine);
     ensure_card_in_hand(&mut engine, 0, "grab_the_prize");
     ensure_card_in_hand(&mut engine, 0, discard_card);
-    engine.state.players[0].mana_pool.red = 1;
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().red = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     engine
 }
 

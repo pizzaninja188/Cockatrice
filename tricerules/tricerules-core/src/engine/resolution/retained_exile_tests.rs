@@ -99,8 +99,8 @@ fn paid(engine: &mut GameEngine, card: &str) -> ObjectId {
         .iter()
         .position(|id| *id == oid)
         .unwrap();
-    engine.state.players[0].mana_pool.colorless = 3;
-    engine.state.players[0].mana_pool.red = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
+    engine.state.players[0].mana_pool.ordinary_mut().red = 2;
     engine
         .apply_scenario_command(
             4,

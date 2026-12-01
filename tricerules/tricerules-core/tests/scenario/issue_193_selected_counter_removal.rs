@@ -152,7 +152,7 @@ fn issue_193_illegal_or_stale_counter_sources_reject_without_partial_payment() {
     let choice = &legal.legal_by_player[&0].cost_choices_by_ability[&key].choices[0];
     assert_eq!(choice.candidate_ids, [funded]);
 
-    let mana_before = engine.state.players[0].mana_pool.colorless;
+    let mana_before = engine.state.players[0].mana_pool.unrestricted().colorless;
     let command_index_before = engine.state.command_index;
     for selected in [
         counter_selection(1, funded, generation(&engine, funded) + 1),
@@ -165,7 +165,10 @@ fn issue_193_illegal_or_stale_counter_sources_reject_without_partial_payment() {
                 &activate_ability_with_costs(ray, 0, vec![], vec![selected]),
             )
             .expect_err("illegal selected counter source must reject");
-        assert_eq!(engine.state.players[0].mana_pool.colorless, mana_before);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            mana_before
+        );
         assert_eq!(engine.state.command_index, command_index_before);
         assert_eq!(
             engine.state.objects[&funded].counter_count(CounterKind::PlusOnePlusOne),
@@ -194,7 +197,10 @@ fn issue_193_illegal_or_stale_counter_sources_reject_without_partial_payment() {
             ),
         )
         .expect_err("current derived control must be revalidated");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, mana_before);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        mana_before
+    );
     assert_eq!(
         engine.state.objects[&funded].counter_count(CounterKind::PlusOnePlusOne),
         1

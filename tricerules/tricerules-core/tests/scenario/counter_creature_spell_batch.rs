@@ -172,7 +172,7 @@ fn counter_creature_spell_batch_cards_reject_illegal_targets() {
                 ..Default::default()
             },
         );
-        let before = e.state.players[1].mana_pool.blue;
+        let before = e.state.players[1].mana_pool.unrestricted().blue;
         let slot = hand_index_for_card(&e, 1, case.id);
         assert!(
             e.apply_scenario_command(1, &cast_spell(slot, target_object(artifact_spell)))
@@ -181,7 +181,8 @@ fn counter_creature_spell_batch_cards_reject_illegal_targets() {
             case.id
         );
         assert_eq!(
-            e.state.players[1].mana_pool.blue, before,
+            e.state.players[1].mana_pool.unrestricted().blue,
+            before,
             "{}: rejected cast spends no mana",
             case.id
         );

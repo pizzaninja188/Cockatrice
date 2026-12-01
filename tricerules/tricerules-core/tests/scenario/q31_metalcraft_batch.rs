@@ -254,7 +254,7 @@ fn q31_metalcraft_cards_cast_with_exact_cost() {
         e.apply_scenario_command(0, &cast_spell(slot, vec![]))
             .unwrap_or_else(|error| panic!("{}: {error:?}", case.id));
         resolve_entire_stack_two_player(&mut e);
-        let pool = &e.state.players[0].mana_pool;
+        let pool = &e.state.players[0].mana_pool.unrestricted();
         assert_eq!(
             (
                 pool.white,

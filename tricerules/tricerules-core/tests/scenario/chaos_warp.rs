@@ -536,10 +536,10 @@ fn paid_chaos_warp_requires_red_mana_and_exactly_one_battlefield_target() {
     let target = inject_permanent_on_battlefield(&mut engine, 1, "grizzly_bears");
     let spell = inject_card_into_hand(&mut engine, 0, "chaos_warp");
     let slot = hand_index_for_card(&engine, 0, "chaos_warp");
-    engine.state.players[0].mana_pool.colorless = 3;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
     assert_atomic_rejection(&mut engine, 0, &cast_spell(slot, target_object(target)));
-    engine.state.players[0].mana_pool.colorless = 2;
-    engine.state.players[0].mana_pool.red = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().red = 1;
     assert_atomic_rejection(&mut engine, 0, &cast_spell(slot, vec![]));
     assert_atomic_rejection(&mut engine, 0, &cast_spell(slot, target_object(spell)));
     let mut duplicate = target_object(target);
@@ -549,23 +549,26 @@ fn paid_chaos_warp_requires_red_mana_and_exactly_one_battlefield_target() {
         .apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .unwrap();
     assert_eq!(engine.state.objects[&spell].zone, Zone::Stack);
-    assert_eq!(engine.state.players[0].mana_pool.red, 0);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
 }
 
 #[test]
 fn paid_chaos_warp_twincast_copy_can_complete_commander_choice_without_a_physical_spell_card() {
     let (mut engine, target) = declared_commander_engine(707_110);
     let original = inject_card_into_hand(&mut engine, 0, "chaos_warp");
-    engine.state.players[0].mana_pool.red = 1;
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().red = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     let slot = hand_index_for_card(&engine, 0, "chaos_warp");
     engine
         .apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .unwrap();
     engine.apply_scenario_command(0, &pass()).unwrap();
     let twin = inject_card_into_hand(&mut engine, 1, "twincast");
-    engine.state.players[1].mana_pool.blue = 2;
+    engine.state.players[1].mana_pool.ordinary_mut().blue = 2;
     let slot = hand_index_for_card(&engine, 1, "twincast");
     engine
         .apply_scenario_command(4, &cast_spell(slot, target_object(original)))
@@ -746,8 +749,8 @@ fn paid_chaos_warp_owner_choice_protobuf_commands_replay_identical_batches_and_i
     let create = || {
         let (mut engine, target) = declared_commander_engine(903_930);
         let spell = inject_card_into_hand(&mut engine, 0, "chaos_warp");
-        engine.state.players[0].mana_pool.red = 1;
-        engine.state.players[0].mana_pool.colorless = 2;
+        engine.state.players[0].mana_pool.ordinary_mut().red = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
         (engine, target, spell)
     };
     for destination in 0..=1 {
@@ -1245,14 +1248,17 @@ fn cast_named_and_resolve(
     target: u32,
 ) -> (u32, Vec<RuledEventBatch>) {
     let spell = inject_card_into_hand(engine, 0, card);
-    engine.state.players[0].mana_pool.red = 1;
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().red = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     let slot = hand_index_for_card(engine, 0, card);
     let mut batches = vec![engine
         .apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .unwrap()];
-    assert_eq!(engine.state.players[0].mana_pool.red, 0);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     for _ in 0..3 {
         let actor = engine.state.priority_player_id();
         batches.push(engine.apply_scenario_command(actor, &pass()).unwrap());
@@ -1267,8 +1273,8 @@ fn paid_chaos_warp_illegal_sole_target_fizzles_without_shuffle_or_reveal() {
     engine.enable_dev_commands();
     let target = inject_permanent_on_battlefield(&mut engine, 1, "grizzly_bears");
     let spell = inject_card_into_hand(&mut engine, 0, "chaos_warp");
-    engine.state.players[0].mana_pool.red = 1;
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().red = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     let slot = hand_index_for_card(&engine, 0, "chaos_warp");
     engine
         .apply_scenario_command(0, &cast_spell(slot, target_object(target)))
@@ -1310,8 +1316,11 @@ fn paid_chaos_warp_illegal_sole_target_fizzles_without_shuffle_or_reveal() {
         .flat_map(|batch| &batch.events)
         .any(|event| matches!(&event.ev,
         Some(Ev::Log(log)) if log.text.contains("shuffles their library"))));
-    assert_eq!(engine.state.players[0].mana_pool.red, 0);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
 }
 
 #[test]

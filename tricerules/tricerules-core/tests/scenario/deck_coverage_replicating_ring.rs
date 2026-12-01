@@ -37,7 +37,10 @@ fn setup() -> (GameEngine, u32) {
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
         .unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(engine.state.objects[&source].zone, Zone::Stack);
     resolve_entire_stack_two_player(&mut engine);
     assert_eq!(engine.state.objects[&source].zone, Zone::Battlefield);
@@ -588,7 +591,7 @@ fn ring_and_tokens_produce_all_five_colors_immediately_and_reject_invalid_activa
             engine.apply_scenario_command(0, &command).unwrap();
             assert!(engine.state.stack.is_empty());
             assert!(engine.state.objects[&id].tapped);
-            let pool = engine.state.players[0].mana_pool;
+            let pool = engine.state.players[0].mana_pool.unrestricted();
             let values = [pool.white, pool.blue, pool.black, pool.red, pool.green];
             assert_eq!(values[option as usize], 1);
             assert_eq!(values.into_iter().sum::<u32>(), 1);

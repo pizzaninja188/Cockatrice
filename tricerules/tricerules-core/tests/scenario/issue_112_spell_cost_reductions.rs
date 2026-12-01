@@ -45,7 +45,7 @@ fn issue_165_witchstalker_reduction_is_published_and_cannot_pay_colored_mana() {
         },
     );
     engine.apply_scenario_command(0, &command).unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.red, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 0);
     pass_both_players(&mut engine);
     assert_eq!(engine.state.objects[&target].damage, 5);
 }
@@ -120,16 +120,16 @@ fn tapped_target_reduction_is_authoritative_and_untapped_target_is_not_reduced()
         .iter()
         .any(|candidate| candidate.object_id == untapped_bear));
 
-    engine.state.players[0].mana_pool.white = 1;
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().white = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     engine
         .apply_scenario_command(0, &cast_spell(luminous, target_object(tapped_bear)))
         .expect("Luminous Rebuke costs {1}{W} against a tapped creature");
     resolve_entire_stack_two_player(&mut engine);
     assert!(engine.state.players[1].graveyard.contains(&tapped_bear));
 
-    engine.state.players[0].mana_pool.white = 1;
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().white = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let hand_before = engine.state.players[0].hand.clone();
     let command_before = engine.state.command_index;
     let seized = hand_index_for_card(&engine, 0, "seized_from_slumber");
@@ -138,8 +138,11 @@ fn tapped_target_reduction_is_authoritative_and_untapped_target_is_not_reduced()
         .is_err());
     assert_eq!(engine.state.players[0].hand, hand_before);
     assert_eq!(engine.state.command_index, command_before);
-    assert_eq!(engine.state.players[0].mana_pool.white, 1);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().white, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        1
+    );
 }
 
 #[test]
@@ -174,7 +177,7 @@ fn battlefield_sources_filter_and_stack_their_reductions() {
     relocate_to_battlefield(&mut engine, 0, "mocking_sprite", false);
     relocate_to_battlefield(&mut engine, 0, "highspire_bell-ringer", false);
 
-    engine.state.players[0].mana_pool.blue = 3;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 3;
     assert_eq!(
         hand_action_reduction(&mut engine, 0, "divination", "before first spell"),
         2
@@ -184,27 +187,27 @@ fn battlefield_sources_filter_and_stack_their_reductions() {
         2
     );
 
-    engine.state.players[0].mana_pool.blue = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
     let first_spell = hand_index_for_card(&engine, 0, "unending_whisper");
     engine
         .apply_scenario_command(0, &cast_spell(first_spell, vec![]))
         .expect("two Mocking Sprites reduce an instant or sorcery's generic component only");
     resolve_entire_stack_two_player(&mut engine);
 
-    engine.state.players[0].mana_pool.blue = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
     assert_eq!(
         hand_action_reduction(&mut engine, 0, "divination", "before second spell"),
         3,
         "the second spell receives both Sprite reductions and Bell-Ringer's reduction"
     );
-    engine.state.players[0].mana_pool.blue = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
     let divination = hand_index_for_card(&engine, 0, "divination");
     engine
         .apply_scenario_command(0, &cast_spell(divination, vec![]))
         .expect("second spell is reduced to {U}");
     resolve_entire_stack_two_player(&mut engine);
     ensure_in_hand(&mut engine, 0, "divination");
-    engine.state.players[0].mana_pool.blue = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
     assert_eq!(
         hand_action_reduction(&mut engine, 0, "divination", "before third spell"),
         2,
@@ -240,8 +243,8 @@ fn affinity_counts_controlled_creatures_and_packbeast_draws_on_entry() {
         hand_action_reduction(&mut engine, 0, "salt_road_packbeast", "affinity"),
         2
     );
-    engine.state.players[0].mana_pool.white = 1;
-    engine.state.players[0].mana_pool.colorless = 3;
+    engine.state.players[0].mana_pool.ordinary_mut().white = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
     let hand_before = engine.state.players[0].hand.len();
     let packbeast = hand_index_for_card(&engine, 0, "salt_road_packbeast");
     engine

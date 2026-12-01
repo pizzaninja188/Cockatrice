@@ -65,12 +65,15 @@ fn generated_naturalizer_rejects_wrong_targets_and_costs_atomically() {
     for target in [creature, land] {
         apply_ability(&mut engine, 0, source, 0, target_object(target))
             .expect_err("only artifacts and enchantments are legal targets");
-        assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            1
+        );
         assert_eq!(engine.state.objects[&source].zone, Zone::Battlefield);
         assert!(engine.state.stack.is_empty());
     }
 
-    engine.state.players[0].mana_pool.colorless = 0;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 0;
     apply_ability(&mut engine, 0, source, 0, target_object(artifact))
         .expect_err("insufficient mana cannot sacrifice the source");
     assert_eq!(engine.state.objects[&source].zone, Zone::Battlefield);
@@ -88,7 +91,10 @@ fn generated_naturalizer_rejects_wrong_targets_and_costs_atomically() {
     apply_ability(&mut engine, 1, source, 0, target_object(artifact))
         .expect_err("a player cannot sacrifice a permanent they do not control");
     assert_eq!(engine.state.objects[&source].zone, Zone::Battlefield);
-    assert_eq!(engine.state.players[1].mana_pool.colorless, 1);
+    assert_eq!(
+        engine.state.players[1].mana_pool.unrestricted().colorless,
+        1
+    );
     assert!(engine.state.stack.is_empty());
 }
 

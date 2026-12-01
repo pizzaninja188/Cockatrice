@@ -195,9 +195,14 @@ fn mdfc_pathway_enter_as_face_0_taps_for_red() {
     );
 
     apply_ability(&mut e, 0, land_oid, 0, vec![]).expect("tap for R");
-    assert_eq!(e.state.players[0].mana_pool.red, 1, "produced {{R}}");
     assert_eq!(
-        e.state.players[0].mana_pool.green, 0,
+        e.state.players[0].mana_pool.unrestricted().red,
+        1,
+        "produced {{R}}"
+    );
+    assert_eq!(
+        e.state.players[0].mana_pool.unrestricted().green,
+        0,
         "no {{G}} from face 0"
     );
     assert!(e.state.objects[&land_oid].tapped, "land tapped as cost");
@@ -242,8 +247,16 @@ fn mdfc_pathway_enter_as_face_1_taps_for_green() {
     );
 
     apply_ability(&mut e, 0, land_oid, 0, vec![]).expect("tap for G");
-    assert_eq!(e.state.players[0].mana_pool.green, 1, "produced {{G}}");
-    assert_eq!(e.state.players[0].mana_pool.red, 0, "no {{R}} from face 1");
+    assert_eq!(
+        e.state.players[0].mana_pool.unrestricted().green,
+        1,
+        "produced {{G}}"
+    );
+    assert_eq!(
+        e.state.players[0].mana_pool.unrestricted().red,
+        0,
+        "no {{R}} from face 1"
+    );
     assert!(e.state.objects[&land_oid].tapped, "land tapped as cost");
 }
 

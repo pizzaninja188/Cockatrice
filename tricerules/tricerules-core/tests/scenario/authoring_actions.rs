@@ -20,8 +20,8 @@ fn graveyard_activation_carries_source_zone_and_generation() {
     e.state.players[0].graveyard.push(source);
     e.state.objects.get_mut(&source).unwrap().zone = Zone::Graveyard;
     e.state.zone_change_generation.insert(source, 7);
-    e.state.players[0].mana_pool.green = 2;
-    e.state.players[0].mana_pool.colorless = 2;
+    e.state.players[0].mana_pool.ordinary_mut().green = 2;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     let command = authoring_actions::activation(&mut e, 0, source, 2).unwrap();
     let Some(Cmd::ActivateAbility(ability)) = &command.cmd else {
         panic!("activation")
@@ -92,7 +92,7 @@ fn offered_mana_activation_rejects_wrong_actor_and_tapped_source() {
     assert_eq!(format!("{:?}", e.state), before);
     let command = authoring_actions::activation(&mut e, 10, source, 0).unwrap();
     e.apply_scenario_command(10, &command).unwrap();
-    assert_eq!(e.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 2);
     assert!(e.state.objects[&source].tapped);
     assert!(e.state.stack.is_empty());
     let before = format!("{:?}", e.state);
@@ -113,7 +113,7 @@ fn shared_ferocious_resources_enable_exact_four_green() {
     e.state.players[0].mana_pool = Default::default();
     let command = authoring_actions::activation(&mut e, 0, source, 1).unwrap();
     e.apply_scenario_command(0, &command).unwrap();
-    assert_eq!(e.state.players[0].mana_pool.green, 4);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().green, 4);
     assert!(e.state.objects[&source].tapped);
     assert!(e.state.stack.is_empty());
 }
@@ -126,7 +126,7 @@ fn offered_draw_activation_pays_exact_mana_and_sacrifices_source() {
     let before = format!("{:?}", e.state);
     assert!(authoring_actions::activation(&mut e, 0, source, 1).is_err());
     assert_eq!(format!("{:?}", e.state), before);
-    e.state.players[0].mana_pool.colorless = 1;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let hand = e.state.players[0].hand.len();
     let generation = e
         .state

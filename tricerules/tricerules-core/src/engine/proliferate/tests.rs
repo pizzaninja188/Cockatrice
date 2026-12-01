@@ -326,8 +326,8 @@ fn cast_saved_ripples(engine: &mut GameEngine) -> (ObjectId, ruled_v1::RuledEven
         .iter()
         .position(|&object_id| object_id == spell)
         .expect("Ripples remains in P0's hand before casting");
-    engine.state.players[0].mana_pool.blue = 1;
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let cast = ruled_v1::RuledCommand {
         cmd: Some(ruled_v1::ruled_command::Cmd::CastSpell(
             ruled_v1::CastSpell {
@@ -393,8 +393,8 @@ fn cast_saved_ripples_until_outer_replacement_order(
         .iter()
         .position(|&object_id| object_id == spell)
         .expect("Ripples remains in P0's hand before casting");
-    engine.state.players[0].mana_pool.blue = 1;
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     engine
         .apply_scenario_command(
             player,
@@ -539,7 +539,7 @@ fn returned_source_incarnation_doubles_unstarted_sibling_without_replaying_first
         .expect("counter-bearing Forest recipient")
         .set_counter(CounterKind::Charge, 1);
     engine.reconcile_activated_ability_slots();
-    engine.state.players[0].mana_pool.colorless = 4;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 4;
 
     let activation = ruled_v1::ActivateAbility {
         source_object_id: bastion,
@@ -556,7 +556,10 @@ fn returned_source_incarnation_doubles_unstarted_sibling_without_replaying_first
             },
         )
         .expect("P0 activates shipped Karn's Bastion with the captured generation");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     let mut batch = pass_live_players_with_batch(&mut engine);
     let mut stack_resolutions = stack_resolved_count(&batch);
 
@@ -690,7 +693,10 @@ fn returned_source_incarnation_doubles_unstarted_sibling_without_replaying_first
     assert!(engine.state.pending_resolution.is_none());
     assert!(engine.state.stack.is_empty());
     assert!(engine.state.objects[&bastion].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
 }
 
 fn local_legacy_proliferate_item(source: ObjectId, generation: u64) -> crate::state::StackItem {
@@ -3390,8 +3396,8 @@ fn flat_gambit_saved_row(registry: &'static CardRegistry) {
         .get_mut(&spell)
         .expect("P0's physical Gambit card")
         .card_id = "tezzerets_gambit".into();
-    engine.state.players[0].mana_pool.blue = 1;
-    engine.state.players[0].mana_pool.colorless = 3;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
     let hand_index = engine.state.players[0]
         .hand
         .iter()
@@ -3971,8 +3977,8 @@ fn flat_second_counter_batch_survives_actor_departure_in_active_and_saved_routes
         .get_mut(&spell)
         .expect("P0's physical Gambit card")
         .card_id = "tezzerets_gambit".into();
-    engine.state.players[0].mana_pool.blue = 1;
-    engine.state.players[0].mana_pool.colorless = 3;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
     let hand_index = engine.state.players[0]
         .hand
         .iter()

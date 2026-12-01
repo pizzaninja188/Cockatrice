@@ -63,13 +63,19 @@ fn generated_land_draw_activation_is_generation_safe_atomic_and_resolves_from_th
     engine
         .apply_scenario_command(0, &stale)
         .expect_err("stale source generation must reject before payment");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 4);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        4
+    );
     assert_eq!(engine.state.objects[&source].zone, Zone::Battlefield);
     assert!(!engine.state.objects[&source].tapped);
     assert!(engine.state.stack.is_empty());
 
     apply_ability(&mut engine, 0, source, 1, vec![]).expect("activate generated draw ability");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(engine.state.objects[&source].zone, Zone::Graveyard);
     assert_eq!(
         engine.state.stack.len(),

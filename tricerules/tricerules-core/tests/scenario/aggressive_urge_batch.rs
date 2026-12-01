@@ -180,7 +180,7 @@ fn aggressive_urge_batch_cards_require_a_target() {
         let hand_before = e.state.players[0].hand.len();
         give_mana(&mut e, 0, gift(&case.mana));
         let pool_before = {
-            let p = &e.state.players[0].mana_pool;
+            let p = &e.state.players[0].mana_pool.unrestricted();
             (p.white, p.blue, p.black, p.red, p.green, p.colorless)
         };
         let slot = hand_index_for_card(&e, 0, case.id);
@@ -191,7 +191,7 @@ fn aggressive_urge_batch_cards_require_a_target() {
             case.id
         );
         assert_eq!(e.state.players[0].hand.len(), hand_before, "{}", case.id);
-        let p = &e.state.players[0].mana_pool;
+        let p = &e.state.players[0].mana_pool.unrestricted();
         assert_eq!(
             (p.white, p.blue, p.black, p.red, p.green, p.colorless),
             pool_before,

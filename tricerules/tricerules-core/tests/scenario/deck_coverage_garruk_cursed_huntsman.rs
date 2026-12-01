@@ -43,9 +43,9 @@ fn setup(seed: u64) -> (GameEngine, u32) {
         .expect("cast actual Garruk for {4}{B}{G}");
     assert_eq!(
         (
-            engine.state.players[0].mana_pool.colorless,
-            engine.state.players[0].mana_pool.black,
-            engine.state.players[0].mana_pool.green
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            engine.state.players[0].mana_pool.unrestricted().black,
+            engine.state.players[0].mana_pool.unrestricted().green
         ),
         (0, 0, 0)
     );

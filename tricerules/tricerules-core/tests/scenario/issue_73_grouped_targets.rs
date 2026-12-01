@@ -169,14 +169,17 @@ fn grouped_submission_rejects_duplicates_overfill_and_wrong_zone_before_costs() 
     );
     let spell = hand_index_for_card(&engine, 0, "frost_breath");
     let hand_before = engine.state.players[0].hand.clone();
-    let mana_before = engine.state.players[0].mana_pool.blue;
+    let mana_before = engine.state.players[0].mana_pool.unrestricted().blue;
 
     for invalid in [grouped(&[first, first]), grouped(&[first, second, third])] {
         assert!(engine
             .apply_scenario_command(0, &cast_spell(spell, invalid))
             .is_err());
         assert_eq!(engine.state.players[0].hand, hand_before);
-        assert_eq!(engine.state.players[0].mana_pool.blue, mana_before);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().blue,
+            mana_before
+        );
     }
 
     engine.state.players[1]
@@ -188,7 +191,10 @@ fn grouped_submission_rejects_duplicates_overfill_and_wrong_zone_before_costs() 
         .apply_scenario_command(0, &cast_spell(spell, grouped(&[first])))
         .is_err());
     assert_eq!(engine.state.players[0].hand, hand_before);
-    assert_eq!(engine.state.players[0].mana_pool.blue, mana_before);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().blue,
+        mana_before
+    );
 }
 
 #[test]

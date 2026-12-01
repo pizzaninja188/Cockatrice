@@ -730,13 +730,13 @@ fn forged_nonmatching_target_is_rejected_before_mana_or_card_movement() {
     );
     let slot = hand_index_for_card(&engine, 0, "make_your_move");
     let hand_before = engine.state.players[0].hand.clone();
-    let mana_before = engine.state.players[0].mana_pool;
+    let mana_before = engine.state.players[0].mana_pool.unrestricted();
 
     assert!(engine
         .apply_scenario_command(0, &cast_spell(slot, target_object(illegal)))
         .is_err());
     assert_eq!(engine.state.players[0].hand, hand_before);
-    let mana_after = engine.state.players[0].mana_pool;
+    let mana_after = engine.state.players[0].mana_pool.unrestricted();
     assert_eq!(
         (
             mana_after.white,

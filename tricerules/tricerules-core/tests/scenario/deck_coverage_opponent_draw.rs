@@ -56,7 +56,7 @@ fn assert_rejected_choice_preserves_state(
 }
 
 fn mana_pool(engine: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let pool = &engine.state.players[player].mana_pool;
+    let pool = &engine.state.players[player].mana_pool.unrestricted();
     (
         pool.white,
         pool.blue,
@@ -776,7 +776,7 @@ fn minds_eye_pays_once_for_two_opponent_draw_triggers() {
             ..Default::default()
         },
     );
-    let mana_before = engine.state.players[0].mana_pool.colorless;
+    let mana_before = engine.state.players[0].mana_pool.unrestricted().colorless;
 
     pass_both_players(&mut engine);
     assert_rejected_choice_preserves_state(
@@ -795,7 +795,10 @@ fn minds_eye_pays_once_for_two_opponent_draw_triggers() {
         .expect("pay {1}");
     assert_eq!(engine.state.players[0].hand.len(), hand_before + 1);
     assert_eq!(engine.state.players[0].library.len(), library_before - 1);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, mana_before - 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        mana_before - 1
+    );
     assert_eq!(
         engine.state.stack.len(),
         1,
@@ -835,7 +838,10 @@ fn minds_eye_pays_once_for_two_opponent_draw_triggers() {
 
     assert_eq!(engine.state.players[0].hand.len(), hand_before + 1);
     assert_eq!(engine.state.players[0].library.len(), library_before - 1);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, mana_before - 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        mana_before - 1
+    );
     assert!(engine.state.stack.is_empty());
     assert!(engine.state.pending_resolution.is_none());
 }

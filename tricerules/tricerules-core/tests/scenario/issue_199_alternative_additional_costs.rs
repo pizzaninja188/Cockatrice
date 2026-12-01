@@ -49,8 +49,8 @@ fn pay_life_option() -> CastCostGroupSelection {
 }
 
 fn give_cast_mana(engine: &mut GameEngine) {
-    engine.state.players[0].mana_pool.black = 1;
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().black = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
 }
 
 #[test]
@@ -246,7 +246,7 @@ fn rejects_invalid_cost_announcements_without_partial_payment() {
             .collect();
         let before_hand = engine.state.players[0].hand.clone();
         let before_graveyard = engine.state.players[0].graveyard.clone();
-        let before_mana = engine.state.players[0].mana_pool;
+        let before_mana = engine.state.players[0].mana_pool.unrestricted();
         let before_life = engine.state.players[0].life;
         let before_stack = engine.state.stack.len();
         let before_command_index = engine.state.command_index;
@@ -258,7 +258,10 @@ fn rejects_invalid_cost_announcements_without_partial_payment() {
             .expect_err("invalid cost announcement must fail");
         assert_eq!(engine.state.players[0].hand, before_hand);
         assert_eq!(engine.state.players[0].graveyard, before_graveyard);
-        assert_eq!(engine.state.players[0].mana_pool, before_mana);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted(),
+            before_mana
+        );
         assert_eq!(engine.state.players[0].life, before_life);
         assert_eq!(engine.state.stack.len(), before_stack);
         assert_eq!(engine.state.command_index, before_command_index);

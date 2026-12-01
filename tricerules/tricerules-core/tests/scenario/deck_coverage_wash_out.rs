@@ -54,8 +54,11 @@ fn cast(engine: &mut GameEngine) -> RuledEventBatch {
     assert_eq!(engine.state.stack.len(), 1);
     assert_eq!(engine.state.stack[0].card_id, "wash_out");
     assert!(engine.state.stack[0].targets.is_empty());
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     let mut batch = RuledEventBatch::default();
     for _ in 0..engine.state.players.len() {
         if engine.state.pending_resolution.is_some() {
@@ -1163,8 +1166,8 @@ fn wash_out_source_controller_departure_preserves_borrowed_commander_and_program
     let p20_life_before = engine.state.players[1].life;
 
     let source = inject_card_into_hand(&mut engine, 0, "wash_out_test_source_departure_tail");
-    engine.state.players[0].mana_pool.blue = 1;
-    engine.state.players[0].mana_pool.colorless = 3;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
     let source_slot = hand_index_for_card(&engine, 0, "wash_out_test_source_departure_tail");
     engine
         .apply_scenario_command(

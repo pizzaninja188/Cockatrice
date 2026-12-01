@@ -133,7 +133,7 @@ fn aetheric_amplifier_tap_mana_ability_produces_each_color_without_a_stack_item(
 
         assert!(engine.state.objects[&source].tapped);
         assert!(engine.state.stack.is_empty());
-        let pool = &engine.state.players[0].mana_pool;
+        let pool = &engine.state.players[0].mana_pool.unrestricted();
         assert_eq!(
             [pool.white, pool.blue, pool.black, pool.red, pool.green],
             std::array::from_fn::<_, 5, _>(|index| u32::from(index == option as usize))
@@ -170,7 +170,10 @@ fn aetheric_amplifier_permanent_mode_doubles_every_counter_and_accepts_counterle
         )
         .expect("pay {4}, tap, and choose exactly one permanent target");
     assert!(engine.state.objects[&source].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(engine.state.stack.len(), 1);
     let selected = &engine.state.stack[0].chosen_modes[0];
     assert_eq!(selected.mode_id.as_str(), "double_any_permanent");
@@ -572,7 +575,10 @@ fn aetheric_amplifier_actual_targeted_mode_is_copied_by_rings_with_a_new_target(
         2,
         "Rings triggers on the actual activation"
     );
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        2
+    );
 
     let copy_offer = pay_for_rings_copy(&mut engine);
     let target_offer = find_resolution_choice(&copy_offer).expect("choose the copy's target");

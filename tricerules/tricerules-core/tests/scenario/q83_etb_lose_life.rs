@@ -92,7 +92,7 @@ fn cast_card(e: &mut GameEngine, case: &Case) -> u32 {
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
     resolve_entire_stack_two_player(e);
-    let pool = &e.state.players[0].mana_pool;
+    let pool = &e.state.players[0].mana_pool.unrestricted();
     assert_eq!(
         (
             pool.white,

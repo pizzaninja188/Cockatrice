@@ -62,7 +62,8 @@ fn untap_self_batch_cards_spend_one_blue_mana_and_untap_the_source() {
         apply_ability(&mut e, 0, source, 0, vec![])
             .unwrap_or_else(|error| panic!("activate {}: {error:?}", case.id));
         assert_eq!(
-            e.state.players[0].mana_pool.blue, 0,
+            e.state.players[0].mana_pool.unrestricted().blue,
+            0,
             "{}: the {{U}} cost was paid",
             case.id
         );

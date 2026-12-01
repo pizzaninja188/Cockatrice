@@ -235,7 +235,7 @@ fn pentad_prism_counts_actual_distinct_colors_and_excludes_unused_pool() {
             engine.state.objects[&source].counter_count(CounterKind::Charge),
             expected
         );
-        let pool = &engine.state.players[0].mana_pool;
+        let pool = &engine.state.players[0].mana_pool.unrestricted();
         assert_eq!((pool.black, pool.red, pool.green), (2, 1, 3));
     }
 }
@@ -276,7 +276,7 @@ fn pentad_prism_each_color_is_immediate_and_zero_charge_is_unusable() {
         assert_eq!(engine.state.objects[&source].zone, Zone::Battlefield);
         assert!(!engine.state.objects[&source].tapped);
         assert!(engine.state.stack.is_empty());
-        let pool = &engine.state.players[0].mana_pool;
+        let pool = &engine.state.players[0].mana_pool.unrestricted();
         let actual = [
             pool.white,
             pool.blue,
@@ -380,11 +380,12 @@ fn pentad_prism_restricted_blue_and_ordinary_white_both_count() {
     let command = activate_ability_for(&engine, helper, 0, vec![]);
     semantic::accepted(&mut engine, 0, &command);
     let group = engine.state.players[0]
-        .restricted_mana
+        .mana_pool
+        .restricted_contributions()
         .last()
         .unwrap()
         .restriction_group_id;
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
     let prism = inject_card_into_hand(&mut engine, 0, "pentad_prism");
     give_mana(
         &mut engine,
@@ -414,8 +415,11 @@ fn pentad_prism_restricted_blue_and_ordinary_white_both_count() {
             .count(),
         2
     );
-    assert!(engine.state.players[0].restricted_mana.is_empty());
-    assert_eq!(engine.state.players[0].mana_pool.white, 0);
+    assert!(engine.state.players[0]
+        .mana_pool
+        .restricted_contributions()
+        .is_empty());
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().white, 0);
     finish(&mut engine);
     assert_eq!(
         engine.state.objects[&prism].counter_count(CounterKind::Charge),
@@ -672,8 +676,8 @@ fn pentad_prism_dev_entry_is_zero_and_convoke_taps_are_not_mana_colors() {
     );
     assert_eq!(
         (
-            engine.state.players[0].mana_pool.white,
-            engine.state.players[0].mana_pool.blue
+            engine.state.players[0].mana_pool.unrestricted().white,
+            engine.state.players[0].mana_pool.unrestricted().blue
         ),
         (1, 1)
     );

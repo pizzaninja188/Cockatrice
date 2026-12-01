@@ -107,7 +107,7 @@ fn gift(m: &ManaGift) -> ManaGift {
 }
 
 fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool;
+    let p = &e.state.players[0].mana_pool.unrestricted();
     (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
@@ -244,7 +244,8 @@ fn affinity_flying_batch_cards_do_not_count_opponents_artifacts_or_the_spell_its
             case.id
         );
         assert_eq!(
-            e.state.players[0].mana_pool.blue, case.colored_only.u,
+            e.state.players[0].mana_pool.unrestricted().blue,
+            case.colored_only.u,
             "{}: the rejected cast spends no mana",
             case.id
         );

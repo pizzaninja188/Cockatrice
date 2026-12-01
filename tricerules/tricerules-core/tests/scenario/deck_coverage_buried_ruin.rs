@@ -46,7 +46,10 @@ fn buried_ruin_taps_for_colorless_and_recovers_an_artifact_after_sacrificing() {
 
     apply_ability(&mut engine, 0, mana_source, 0, vec![])
         .expect("activate Buried Ruin's colorless mana ability");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        1
+    );
     assert!(engine.state.objects[&mana_source].tapped);
     assert!(
         engine.state.stack.is_empty(),
@@ -129,12 +132,18 @@ fn buried_ruin_uses_its_ability_controllers_graveyard_and_returns_the_source_to_
         .apply_scenario_command(1, &invalid)
         .expect_err("source owner is not the ability controller");
     assert_eq!(engine.state.command_index, command_index);
-    assert_eq!(engine.state.players[1].mana_pool.colorless, 2);
+    assert_eq!(
+        engine.state.players[1].mana_pool.unrestricted().colorless,
+        2
+    );
     assert!(!engine.state.objects[&ruin].tapped);
     assert_eq!(engine.state.objects[&ruin].zone, Zone::Battlefield);
     let activation = activate_ability_for(&engine, ruin, 1, graveyard_target(controllers_artifact));
     engine.apply_scenario_command(1, &activation).unwrap();
-    assert_eq!(engine.state.players[1].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[1].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(engine.state.objects[&ruin].zone, Zone::Graveyard);
     assert!(engine.state.players[0].graveyard.contains(&ruin));
     assert!(!engine.state.players[1].graveyard.contains(&ruin));

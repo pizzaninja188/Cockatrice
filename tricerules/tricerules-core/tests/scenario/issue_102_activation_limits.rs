@@ -4,7 +4,7 @@ use tricerules_core::TurnStep;
 use tricerules_proto::ruled::v1::{ruled_event::Ev, ChoiceKind, RuledEventBatch};
 
 fn mana_state(engine: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let pool = &engine.state.players[player].mana_pool;
+    let pool = &engine.state.players[player].mana_pool.unrestricted();
     (
         pool.white,
         pool.blue,
@@ -131,8 +131,8 @@ fn failed_payment_does_not_consume_the_activation() {
     engine
         .apply_scenario_command(0, &command)
         .expect("the unconsumed activation remains available");
-    assert_eq!(engine.state.players[0].mana_pool.blue, 1);
-    assert_eq!(engine.state.players[0].mana_pool.red, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 0);
     assert_eq!(zone_view_ability_flags(&mut engine, 0, devotee), [false]);
 }
 

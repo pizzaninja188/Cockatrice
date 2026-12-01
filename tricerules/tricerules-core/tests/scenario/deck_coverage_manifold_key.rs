@@ -63,7 +63,10 @@ fn manifold_key_untaps_another_artifact_and_rejects_illegal_targets() {
             )
             .expect_err("the target must be another artifact");
         assert!(!engine.state.objects[&key].tapped);
-        assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            1
+        );
     }
 
     apply_ability(&mut engine, 0, key, 0, target_object(opponent_key))

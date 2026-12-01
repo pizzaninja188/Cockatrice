@@ -515,8 +515,8 @@ fn library_hand_graveyard_partition_resolves_the_ransack_spell_sentence_without_
         .iter()
         .position(|&id| id == spell)
         .unwrap() as u32;
-    engine.state.players[0].mana_pool.black = 1;
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().black = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let draws_before = engine.state.turn_history.current.player(17).cards_drawn;
     engine
         .apply_scenario_command(

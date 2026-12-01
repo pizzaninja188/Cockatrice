@@ -753,7 +753,10 @@ fn black_vise_paid_cast_parks_before_entry_for_private_opponent_choice() {
     );
     let slot = hand_index_for_card(&engine, 0, "black_vise");
     semantic::accepted(&mut engine, 0, &cast_spell(slot, vec![]));
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     let mut batch = RuledEventBatch::default();
     for _ in 0..2 {
         let actor = engine.state.priority_player_id();
@@ -788,7 +791,7 @@ fn reanimated_copy_pending() -> (GameEngine, u32, u32) {
     engine
         .apply_scenario_command(0, &cast_spell(slot, target_object(entrant)))
         .unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.black, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().black, 0);
     pass_priority_round(&mut engine);
     assert_eq!(
         engine
@@ -899,7 +902,10 @@ fn black_vise_ghost_vacuum_other_entrant_departure_preserves_current_choice() {
     );
     let command = activate_ability_for(&engine, vacuum, 1, vec![]);
     engine.apply_scenario_command(0, &command).unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     let outer = engine.state.stack.last().unwrap().id;
     pass_priority_round(&mut engine);
     assert_eq!(

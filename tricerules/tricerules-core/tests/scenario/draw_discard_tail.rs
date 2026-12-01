@@ -218,8 +218,11 @@ fn stormshriek_feral_front_face_keeps_flying_haste_and_activates_its_self_pump()
     engine
         .apply_scenario_command(0, &activate_ability(feral, 0, vec![]))
         .expect("pay {1}{R} for Stormshriek Feral's source-bound pump");
-    assert_eq!(engine.state.players[0].mana_pool.red, 0);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     pass_both_players(&mut engine);
 
     assert_eq!(engine.effective_power(feral), Some(4));

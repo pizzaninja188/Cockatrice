@@ -103,7 +103,7 @@ fn issue_115_goldvein_pick_observes_equipped_creature_combat_damage() {
             },
         )
         .expect("tap and sacrifice Treasure for black mana");
-    assert_eq!(engine.state.players[0].mana_pool.black, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().black, 1);
     assert!(!engine.state.objects.contains_key(&treasures[0]));
 }
 

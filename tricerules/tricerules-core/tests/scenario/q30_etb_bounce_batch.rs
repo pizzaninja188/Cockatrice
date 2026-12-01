@@ -163,7 +163,7 @@ fn q30_etb_bounce_cards_cast_with_exact_cost_and_body() {
             "{}",
             case.id
         );
-        let pool = &e.state.players[0].mana_pool;
+        let pool = &e.state.players[0].mana_pool.unrestricted();
         assert_eq!(
             (
                 pool.white,

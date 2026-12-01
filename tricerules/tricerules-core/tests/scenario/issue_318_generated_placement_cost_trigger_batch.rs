@@ -52,7 +52,7 @@ fn has_log(batch: &RuledEventBatch, text: &str) -> bool {
 }
 
 fn pool_total(engine: &GameEngine, player: usize) -> u32 {
-    let pool = &engine.state.players[player].mana_pool;
+    let pool = &engine.state.players[player].mana_pool.unrestricted();
     pool.white + pool.blue + pool.black + pool.red + pool.green + pool.colorless
 }
 
@@ -202,11 +202,11 @@ fn issue_318_run_behind_reduces_only_for_an_attacking_target() {
     // The reduced cost is exactly {2}{U}: {1}{U} is not enough, and the two-colorless total is.
     let command = cast_spell(slot, target_object(attacker));
     let index = engine.state.command_index;
-    engine.state.players[0].mana_pool.blue = 1;
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     assert!(engine.apply_scenario_command(0, &command).is_err());
     assert_eq!(engine.state.command_index, index);
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     engine
         .apply_scenario_command(0, &command)
         .expect("the attacking target reduces the cost to {2}{U}");
@@ -230,8 +230,8 @@ fn issue_318_run_behind_reduces_only_for_an_attacking_target() {
     // The same spell at the tapped nonattacker is not reduced and needs the full {3}{U}.
     ensure_in_hand(&mut engine, 0, "run_behind");
     let slot = hand_index_for_card(&engine, 0, "run_behind");
-    engine.state.players[0].mana_pool.blue = 1;
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     let command = cast_spell(slot, target_object(tapped));
     let index = engine.state.command_index;
     assert!(
@@ -239,7 +239,7 @@ fn issue_318_run_behind_reduces_only_for_an_attacking_target() {
         "an unreduced Run Behind cannot be cast for {{2}}{{U}}"
     );
     assert_eq!(engine.state.command_index, index);
-    engine.state.players[0].mana_pool.colorless = 3;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
     engine
         .apply_scenario_command(0, &command)
         .expect("the full {3}{U} pays for a nonattacking target");

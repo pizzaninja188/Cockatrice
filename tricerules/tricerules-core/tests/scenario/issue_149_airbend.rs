@@ -159,13 +159,13 @@ fn airbending_lesson_four_players_only_owner_can_recast_with_normal_timing() {
             );
         }
         let command_index = engine.state.command_index;
-        let pool = engine.state.players[index].mana_pool;
+        let pool = engine.state.players[index].mana_pool.unrestricted();
         assert!(
             engine.apply_scenario_command(player, &command).is_err(),
             "nonowners lack permission; owner must wait for their turn"
         );
         assert_eq!(engine.state.command_index, command_index);
-        assert_eq!(engine.state.players[index].mana_pool, pool);
+        assert_eq!(engine.state.players[index].mana_pool.unrestricted(), pool);
         assert_eq!(engine.state.objects[&target].zone, Zone::Exile);
         assert!(engine.state.stack.is_empty());
     }
@@ -281,7 +281,7 @@ fn issue_149_permission_cost_and_identity_are_engine_authoritative() {
         },
     );
     let before_command_index = engine.state.command_index;
-    let before_pool = engine.state.players[0].mana_pool;
+    let before_pool = engine.state.players[0].mana_pool.unrestricted();
     let before_stack_len = engine.state.stack.len();
     let cast = |permission_id| RuledCommand {
         cmd: Some(Cmd::CastSpell(CastSpell {
@@ -293,7 +293,10 @@ fn issue_149_permission_cost_and_identity_are_engine_authoritative() {
     };
     assert!(engine.apply_scenario_command(0, &cast(Some(151))).is_err());
     assert_eq!(engine.state.command_index, before_command_index);
-    assert_eq!(engine.state.players[0].mana_pool, before_pool);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted(),
+        before_pool
+    );
     assert_eq!(engine.state.stack.len(), before_stack_len);
     assert_eq!(engine.state.objects[&object_id].zone, Zone::Exile);
 

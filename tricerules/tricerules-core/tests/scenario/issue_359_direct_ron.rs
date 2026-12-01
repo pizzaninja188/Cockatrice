@@ -96,8 +96,11 @@ fn issue_359_explosive_derailment_single_modes_charge_only_the_selected_addition
     assert_eq!(stack.chosen_modes[0].mode_id.as_str(), "damage_creature");
     assert_eq!(stack.cast_cost_receipts.len(), 1);
     // Base {R} plus only the selected additional {2}: red 9 -> 8, colorless 9 -> 7.
-    assert_eq!(damage.state.players[0].mana_pool.red, 8);
-    assert_eq!(damage.state.players[0].mana_pool.colorless, 7);
+    assert_eq!(damage.state.players[0].mana_pool.unrestricted().red, 8);
+    assert_eq!(
+        damage.state.players[0].mana_pool.unrestricted().colorless,
+        7
+    );
     semantic::complete(&mut damage, 8, |_| None).require_exercised();
     assert_eq!(
         damage.state.objects[&creature].damage, 4,
@@ -120,8 +123,11 @@ fn issue_359_explosive_derailment_single_modes_charge_only_the_selected_addition
     let stack = destroy.state.stack.last().expect("spell on the stack");
     assert_eq!(stack.chosen_modes[0].mode_id.as_str(), "destroy_artifact");
     assert_eq!(stack.cast_cost_receipts.len(), 1);
-    assert_eq!(destroy.state.players[0].mana_pool.red, 8);
-    assert_eq!(destroy.state.players[0].mana_pool.colorless, 7);
+    assert_eq!(destroy.state.players[0].mana_pool.unrestricted().red, 8);
+    assert_eq!(
+        destroy.state.players[0].mana_pool.unrestricted().colorless,
+        7
+    );
     semantic::complete(&mut destroy, 8, |_| None).require_exercised();
     assert_eq!(destroy.state.objects[&artifact].zone, Zone::Graveyard);
     assert_eq!(destroy.state.objects[&creature].zone, Zone::Battlefield);
@@ -153,8 +159,11 @@ fn issue_359_explosive_derailment_both_modes_resolve_in_printed_order_and_charge
     assert_eq!(stack.chosen_modes[1].mode_id.as_str(), "destroy_artifact");
     assert_eq!(stack.cast_cost_receipts.len(), 2);
     // Base {R} plus both additional {2} costs: red 9 -> 8, colorless 9 -> 5.
-    assert_eq!(engine.state.players[0].mana_pool.red, 8);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 5);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 8);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        5
+    );
 
     semantic::complete(&mut engine, 8, |_| None).require_exercised();
     assert_eq!(engine.state.objects[&creature].damage, 4);
@@ -201,7 +210,7 @@ fn issue_359_spree_rejects_no_mode_unfunded_and_mismatched_cost_atomically() {
     let creature = inject_creature_with_stats(&mut poor, 1, "grizzly_bears", 2, 5);
     let (slot, _) = prepare(&mut poor, card);
     {
-        let pool = &mut poor.state.players[0].mana_pool;
+        let pool = &mut poor.state.players[0].mana_pool.ordinary_mut();
         pool.white = 0;
         pool.blue = 0;
         pool.black = 0;
@@ -216,8 +225,8 @@ fn issue_359_spree_rejects_no_mode_unfunded_and_mismatched_cost_atomically() {
     )
     .expect_err("the announced additional cost must be payable at cast time");
     assert_eq!(poor.state.command_index, before);
-    assert_eq!(poor.state.players[0].mana_pool.red, 1);
-    assert_eq!(poor.state.players[0].mana_pool.colorless, 1);
+    assert_eq!(poor.state.players[0].mana_pool.unrestricted().red, 1);
+    assert_eq!(poor.state.players[0].mana_pool.unrestricted().colorless, 1);
     assert_eq!(poor.state.objects[&creature].damage, 0);
     assert!(poor.state.stack.is_empty());
 
@@ -340,8 +349,11 @@ fn issue_359_complete_target_invalidation_fizzles_the_whole_spree_spell() {
     );
     assert_eq!(engine.state.objects[&source].zone, Zone::Graveyard);
     // The selected additional costs were still paid at cast time (CR 601.2h).
-    assert_eq!(engine.state.players[0].mana_pool.black, 7);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 6);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().black, 7);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        6
+    );
 }
 
 #[test]
@@ -355,8 +367,11 @@ fn issue_359_unfortunate_accident_modes_destroy_and_create_the_registered_mercen
         0,
         &cast_spree(slot, vec![(0, target_object(creature))], vec![0]),
     );
-    assert_eq!(destroy.state.players[0].mana_pool.black, 7);
-    assert_eq!(destroy.state.players[0].mana_pool.colorless, 7);
+    assert_eq!(destroy.state.players[0].mana_pool.unrestricted().black, 7);
+    assert_eq!(
+        destroy.state.players[0].mana_pool.unrestricted().colorless,
+        7
+    );
     semantic::complete(&mut destroy, 8, |_| None).require_exercised();
     assert_eq!(destroy.state.objects[&creature].zone, Zone::Graveyard);
     assert!(battlefield_token_oids(&destroy, 0, "mercenary_r_1_1").is_empty());
@@ -367,8 +382,8 @@ fn issue_359_unfortunate_accident_modes_destroy_and_create_the_registered_mercen
     let creature = inject_creature_with_stats(&mut token, 1, "grizzly_bears", 2, 5);
     let (slot, source) = prepare(&mut token, "unfortunate_accident");
     semantic::accepted(&mut token, 0, &cast_spree(slot, vec![(1, vec![])], vec![1]));
-    assert_eq!(token.state.players[0].mana_pool.black, 8);
-    assert_eq!(token.state.players[0].mana_pool.colorless, 8);
+    assert_eq!(token.state.players[0].mana_pool.unrestricted().black, 8);
+    assert_eq!(token.state.players[0].mana_pool.unrestricted().colorless, 8);
     semantic::complete(&mut token, 8, |_| None).require_exercised();
     let mercenaries = battlefield_token_oids(&token, 0, "mercenary_r_1_1");
     let [mercenary] = mercenaries.as_slice() else {
@@ -396,8 +411,8 @@ fn issue_359_unfortunate_accident_modes_destroy_and_create_the_registered_mercen
             vec![0, 1],
         ),
     );
-    assert_eq!(both.state.players[0].mana_pool.black, 7);
-    assert_eq!(both.state.players[0].mana_pool.colorless, 6);
+    assert_eq!(both.state.players[0].mana_pool.unrestricted().black, 7);
+    assert_eq!(both.state.players[0].mana_pool.unrestricted().colorless, 6);
     semantic::complete(&mut both, 8, |_| None).require_exercised();
     assert_eq!(both.state.objects[&creature].zone, Zone::Graveyard);
     assert_eq!(battlefield_token_oids(&both, 0, "mercenary_r_1_1").len(), 1);

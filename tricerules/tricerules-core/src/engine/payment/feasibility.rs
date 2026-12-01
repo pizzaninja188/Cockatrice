@@ -47,31 +47,12 @@ impl GameEngine {
         let Some(idx) = self.state.player_idx(player) else {
             return false;
         };
-        let pool = &self.state.players[idx].mana_pool;
-        let mut available = [
-            pool.white,
-            pool.blue,
-            pool.black,
-            pool.red,
-            pool.green,
-            pool.colorless,
-        ]
-        .map(u64::from);
-        for group in &self.state.players[idx].restricted_mana {
-            for (slot, amount) in [
-                group.amount.w,
-                group.amount.u,
-                group.amount.b,
-                group.amount.r,
-                group.amount.g,
-                group.amount.c,
-            ]
-            .into_iter()
-            .enumerate()
-            {
-                available[slot] += u64::from(amount);
-            }
-        }
+        // Restricted mana is included: this is an optimistic lower bound.
+        let mut available = self.state.players[idx]
+            .mana_pool
+            .total()
+            .as_array()
+            .map(u64::from);
         let mana_abilities: Vec<_> = inventory
             .iter()
             .flat_map(|(_, abilities)| abilities)
@@ -429,38 +410,27 @@ impl GameEngine {
             return PoolPaymentFeasibility::Unknown;
         };
         let pool = &self.state.players[idx].mana_pool;
-        let mut available = [
-            pool.white,
-            pool.blue,
-            pool.black,
-            pool.red,
-            pool.green,
-            pool.colorless,
-        ];
+        let mut available = pool.unrestricted().as_array();
         let mut restricted = BTreeMap::<u32, [u32; 6]>::new();
-        for group in &self.state.players[idx].restricted_mana {
-            if !cost
-                .eligible_restricted_mana
-                .contains(&group.restriction_group_id)
-            {
+        for (group_id, amount) in pool.restricted_by_group() {
+            if !cost.eligible_restricted_mana.contains(&group_id) {
                 continue;
             }
-            let amount = &group.amount;
-            let entry = restricted.entry(group.restriction_group_id).or_default();
-            for (slot, n) in [amount.w, amount.u, amount.b, amount.r, amount.g, amount.c]
-                .into_iter()
-                .enumerate()
-            {
-                let Some(total) = available[slot].checked_add(n) else {
-                    return PoolPaymentFeasibility::Unknown;
-                };
-                let Some(group_total) = entry[slot].checked_add(n) else {
+            let amount = amount.as_array();
+            for slot in 0..6 {
+                let Some(total) = available[slot].checked_add(amount[slot]) else {
                     return PoolPaymentFeasibility::Unknown;
                 };
                 available[slot] = total;
-                entry[slot] = group_total;
             }
+            restricted.insert(group_id, amount);
         }
+        // CR 107.4h: snow-source units per type, unrestricted and eligible restricted.
+        let eligible = restricted
+            .iter()
+            .map(|(&group_id, &amount)| (group_id, amount))
+            .collect::<Vec<_>>();
+        let snow = super::mana::snow_caps(pool, pool.unrestricted().as_array(), &eligible);
         let Ok(demands) = super::demand::normalize(
             &cost.mana,
             cost.x_value,
@@ -523,6 +493,7 @@ impl GameEngine {
             convoke,
             available,
             restricted,
+            snow,
             as_any_color,
             candidates,
         };
@@ -548,6 +519,8 @@ struct PoolPaymentSearch<'a> {
     convoke: bool,
     available: [u32; 6],
     restricted: BTreeMap<u32, [u32; 6]>,
+    /// CR 107.4h: snow-source units per type within `available`.
+    snow: [u32; 6],
     as_any_color: bool,
     candidates: Vec<(rv1::CostObjectRef, Vec<usize>)>,
 }
@@ -559,10 +532,23 @@ impl PoolPaymentSearch<'_> {
         objects: &rv1::PaymentSelection,
     ) -> Option<PaymentWitness> {
         let mut available = self.available;
-        let mut spent = [0; 6];
+        // CR 107.4h: give each `{S}` pip a snow unit outside the fixed per-type demand.
+        let snow = super::demand::snow_assignment(
+            &demand.amounts,
+            available,
+            self.snow,
+            self.as_any_color,
+        );
+        if snow.iter().sum::<u32>() < demand.amounts[super::demand::SNOW] {
+            return None;
+        }
+        let mut spent = snow;
+        for (have, used) in available.iter_mut().zip(snow) {
+            *have -= used;
+        }
         if self.as_any_color {
-            spent[5] = demand.amounts[5];
-            available[5] = available[5].checked_sub(spent[5])?;
+            spent[5] += demand.amounts[5];
+            available[5] = available[5].checked_sub(demand.amounts[5])?;
             let mut remaining = demand.amounts[..5]
                 .iter()
                 .map(|&n| u64::from(n))
@@ -578,8 +564,8 @@ impl PoolPaymentSearch<'_> {
             }
         } else {
             for slot in 0..6 {
-                spent[slot] = demand.amounts[slot];
-                available[slot] = available[slot].checked_sub(spent[slot])?;
+                spent[slot] += demand.amounts[slot];
+                available[slot] = available[slot].checked_sub(demand.amounts[slot])?;
             }
             let mut generic = demand.amounts[6];
             for slot in [5, 0, 1, 2, 3, 4] {
@@ -646,7 +632,7 @@ impl PoolPaymentSearch<'_> {
         start: usize,
         demand: &super::demand::Demand,
         selection: &mut rv1::PaymentSelection,
-        failed: &mut HashSet<(usize, [u32; 7])>,
+        failed: &mut HashSet<(usize, [u32; 8])>,
     ) -> Option<PaymentWitness> {
         if let Some(witness) = self.witness(demand, selection) {
             return Some(witness);
@@ -759,9 +745,9 @@ mod tests {
     #[test]
     fn pool_witness_is_read_only_and_preserves_colored_and_true_colorless_requirements() {
         let mut e = engine();
-        e.state.players[0].mana_pool.white = 1;
-        e.state.players[0].mana_pool.blue = 1;
-        e.state.players[0].mana_pool.colorless = 2;
+        e.state.players[0].mana_pool.ordinary_mut().white = 1;
+        e.state.players[0].mana_pool.ordinary_mut().blue = 1;
+        e.state.players[0].mana_pool.ordinary_mut().colorless = 2;
         let before = serde_json::to_vec(&e.state).unwrap();
         assert!(e
             .payment_from_current_pool(&cost(&e, "{2}{W}{U}"), Default::default(), false)
@@ -781,19 +767,28 @@ mod tests {
     #[test]
     fn pool_witness_can_use_only_eligible_restricted_mana_without_double_counting_it() {
         let mut e = engine();
-        e.state.players[0]
-            .restricted_mana
-            .push(crate::state::RestrictedManaContribution {
-                restriction_group_id: 7,
-                amount: ManaAmount::default(),
-            });
+        e.state.players[0].mana_pool.add(
+            crate::state::ManaProvenance::new(
+                false,
+                tricerules_card_model::primitives::ManaRetention::EndOfStep,
+                Some(7),
+            ),
+            crate::state::ManaCounts::from_amount(ManaAmount::default()),
+        );
         let mut prepared = cost(&e, "{G}{1}");
         prepared.eligible_restricted_mana = vec![7];
-        e.state.players[0].restricted_mana[0].amount = ManaAmount {
-            g: 1,
-            c: 1,
-            ..Default::default()
-        };
+        e.state.players[0].mana_pool.add(
+            crate::state::ManaProvenance::new(
+                false,
+                tricerules_card_model::primitives::ManaRetention::EndOfStep,
+                Some(7),
+            ),
+            crate::state::ManaCounts::from_amount(ManaAmount {
+                g: 1,
+                c: 1,
+                ..Default::default()
+            }),
+        );
         let witness = e
             .payment_from_current_pool(&prepared, Default::default(), false)
             .unwrap();

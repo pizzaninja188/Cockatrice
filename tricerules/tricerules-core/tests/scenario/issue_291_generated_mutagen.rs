@@ -120,11 +120,11 @@ fn issue_291_mutagen_activation_pays_cost_targets_creature_and_places_one_counte
         0
     );
     grant_pool(&mut engine, 0);
-    let before_mana = engine.state.players[0].mana_pool;
+    let before_mana = engine.state.players[0].mana_pool.unrestricted();
     apply_ability(&mut engine, 0, mutagen, 0, target_object(target))
         .expect("activate Mutagen at sorcery speed");
-    let after_mana = engine.state.players[0].mana_pool;
-    let total = |pool: tricerules_core::state::ManaPool| {
+    let after_mana = engine.state.players[0].mana_pool.unrestricted();
+    let total = |pool: tricerules_core::state::ManaCounts| {
         pool.white + pool.blue + pool.black + pool.red + pool.green + pool.colorless
     };
     assert_eq!(total(after_mana), total(before_mana) - 1, "pay {{1}}");
@@ -176,11 +176,14 @@ fn issue_291_mutagen_rejects_noncreature_targets_and_stale_source_generation() {
         cast_and_resolve_mutagen_source(291_005, 0, "crustacean_commando");
     let noncreature = inject_permanent_on_battlefield(&mut engine, 1, "forest");
     grant_pool(&mut engine, 0);
-    let before_pool = engine.state.players[0].mana_pool;
+    let before_pool = engine.state.players[0].mana_pool.unrestricted();
     let err = apply_ability(&mut engine, 0, mutagen, 0, target_object(noncreature))
         .expect_err("Mutagen requires a creature target");
     assert!(matches!(err, tricerules_core::EngineError::Illegal(_)));
-    assert_eq!(engine.state.players[0].mana_pool, before_pool);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted(),
+        before_pool
+    );
     assert!(engine.state.objects.contains_key(&mutagen));
 
     let target = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
@@ -197,7 +200,10 @@ fn issue_291_mutagen_rejects_noncreature_targets_and_stale_source_generation() {
         format!("{err:?}").contains("stale"),
         "unexpected error: {err}"
     );
-    assert_eq!(engine.state.players[0].mana_pool, before_pool);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted(),
+        before_pool
+    );
     assert!(engine.state.objects.contains_key(&mutagen));
     assert_eq!(
         engine.state.objects[&target].counter_count(CounterKind::PlusOnePlusOne),
@@ -225,11 +231,11 @@ fn issue_291_mutagen_fizzles_against_a_stale_target_generation() {
     );
 
     grant_pool(&mut engine, 0);
-    let before_pool = engine.state.players[0].mana_pool;
+    let before_pool = engine.state.players[0].mana_pool.unrestricted();
     apply_ability(&mut engine, 0, mutagen, 0, target_object(target))
         .expect("activate Mutagen while the published target is legal");
-    let after_pool = engine.state.players[0].mana_pool;
-    let total = |pool: tricerules_core::state::ManaPool| {
+    let after_pool = engine.state.players[0].mana_pool.unrestricted();
+    let total = |pool: tricerules_core::state::ManaCounts| {
         pool.white + pool.blue + pool.black + pool.red + pool.green + pool.colorless
     };
     assert_eq!(total(after_pool), total(before_pool) - 1, "pay {{1}}");

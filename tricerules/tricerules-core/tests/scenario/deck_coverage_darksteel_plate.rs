@@ -72,7 +72,10 @@ fn deck_coverage_darksteel_plate_and_equipped_creature_survive_destroy_effects()
         "Equip can target only your creature"
     );
     assert_eq!(engine.state.objects[&plate].attached_to, None);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        2
+    );
 
     let equip = activate_ability_for(&engine, plate, 0, target_object(equipped));
     semantic::accepted(&mut engine, 0, &equip);

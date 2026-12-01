@@ -930,7 +930,7 @@ fn issue_241_declining_from_payment_rewinds_only_payment_time_mana() {
     resolve_etb(&mut engine, target_object(target));
     park_delayed_choice(&mut engine);
     let swamp = inject_permanent_on_battlefield(&mut engine, 0, "swamp");
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     engine
         .apply_scenario_command(0, &select_payment_branch())
         .expect("enter payment");
@@ -938,7 +938,7 @@ fn issue_241_declining_from_payment_rewinds_only_payment_time_mana() {
         .apply_scenario_command(0, &activate_ability(swamp, 0, Vec::new()))
         .expect("tap Swamp during payment");
     assert!(engine.state.objects[&swamp].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.black, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().black, 1);
 
     engine
         .apply_scenario_command(
@@ -948,8 +948,11 @@ fn issue_241_declining_from_payment_rewinds_only_payment_time_mana() {
         .expect("decline after entering payment");
     assert_eq!(engine.state.objects[&target].zone, Zone::Battlefield);
     assert!(!engine.state.objects[&swamp].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.black, 0);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().black, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        1
+    );
 }
 
 #[test]

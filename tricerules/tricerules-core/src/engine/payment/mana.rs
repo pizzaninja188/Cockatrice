@@ -1,5 +1,5 @@
 use super::super::*;
-use crate::state::RestrictedManaContribution;
+use crate::state::{ManaCounts, ManaPool, ManaProvenance};
 
 /// Pool counts indexed `[W, U, B, R, G, C]`. `C` is the colorless slot.
 pub(in crate::engine) type PoolVec = [u32; 6];
@@ -152,83 +152,82 @@ pub(in crate::engine) fn solve_flex_with_required_spend(
     }
 }
 
+/// One provenance's exact debit within a [`ManaPaymentPlan`].
+pub(in crate::engine) type ManaDebit = (ManaProvenance, ManaCounts);
+
 #[derive(Debug, Clone)]
 pub(in crate::engine) struct ManaPaymentPlan {
-    pub(in crate::engine) remaining: PoolVec,
     pub(in crate::engine) life_cost: u32,
     /// Count of symbols paid with life, not life points.
     pub(in crate::engine) phyrexian_symbols_paid_with_life: u32,
-    pub(in crate::engine) restricted_spent: Vec<(u32, ManaAmount)>,
     /// The exact debit needs a currently live as-though permission, even if another allocation
     /// from the same pool would pay the cost without it.
     pub(in crate::engine) requires_any_color: bool,
-    expected_pool: PoolVec,
-    remaining_retained_combat: PoolVec,
-    expected_retained_combat: PoolVec,
+    /// Exact mana removed from each provenance of the pool, merged per provenance.
+    debits: Vec<ManaDebit>,
+    expected_pool: ManaPool,
     expected_life: i32,
-    expected_restricted: Vec<RestrictedManaContribution>,
+}
+
+fn sum_debits<'a>(debits: impl Iterator<Item = &'a ManaDebit>) -> ManaCounts {
+    debits.fold(ManaCounts::default(), |total, (_, amount)| {
+        total.saturating_add(*amount)
+    })
 }
 
 impl ManaPaymentPlan {
-    /// Unrestricted mana by type that this exact plan removes from the ordinary pool.
-    pub(in crate::engine) fn unrestricted_spent(&self) -> tricerules_card_model::ManaAmount {
-        tricerules_card_model::ManaAmount {
-            w: self.expected_pool[0] - self.remaining[0],
-            u: self.expected_pool[1] - self.remaining[1],
-            b: self.expected_pool[2] - self.remaining[2],
-            r: self.expected_pool[3] - self.remaining[3],
-            g: self.expected_pool[4] - self.remaining[4],
-            c: self.expected_pool[POOL_C] - self.remaining[POOL_C],
-        }
+    /// Unrestricted mana by type that this exact plan removes from the pool.
+    pub(in crate::engine) fn unrestricted_spent(&self) -> ManaAmount {
+        sum_debits(
+            self.debits
+                .iter()
+                .filter(|(provenance, _)| !provenance.is_restricted()),
+        )
+        .to_amount()
     }
 
-    pub(in crate::engine) fn restricted_spent(
-        &self,
-    ) -> &[(u32, tricerules_card_model::ManaAmount)] {
-        &self.restricted_spent
+    /// Restricted mana spent per group, in order of first debit.
+    pub(in crate::engine) fn restricted_spent(&self) -> Vec<(u32, ManaAmount)> {
+        let mut groups: Vec<(u32, ManaCounts)> = Vec::new();
+        for (provenance, amount) in &self.debits {
+            let Some(group_id) = provenance.restriction_group_id else {
+                continue;
+            };
+            match groups.iter_mut().find(|(id, _)| *id == group_id) {
+                Some((_, total)) => *total = total.saturating_add(*amount),
+                None => groups.push((group_id, *amount)),
+            }
+        }
+        groups
+            .into_iter()
+            .map(|(group_id, amount)| (group_id, amount.to_amount()))
+            .collect()
     }
 
     pub(in crate::engine) fn colors_spent(&self) -> crate::state::ManaColorsSpent {
-        let mut colors = [false; 5];
-        for (i, present) in colors.iter_mut().enumerate() {
-            *present = self.expected_pool[i] > self.remaining[i];
-        }
-        for (_, amount) in &self.restricted_spent {
-            for (present, spent) in colors
-                .iter_mut()
-                .zip([amount.w, amount.u, amount.b, amount.r, amount.g])
-            {
-                *present |= spent > 0;
-            }
-        }
-        crate::state::ManaColorsSpent::from_presence(colors)
+        let spent = sum_debits(self.debits.iter()).as_array();
+        crate::state::ManaColorsSpent::from_presence(std::array::from_fn(|i| spent[i] > 0))
     }
 
     /// Actual debits for Expend (Bark-Knuckle Boxer, Teapot Slinger), not the printed cost.
-    /// Retained combat mana is a subset of the ordinary pool; life is not mana.
+    /// Life is not mana.
     pub(in crate::engine) fn mana_spent(&self) -> u64 {
-        let ordinary: u64 = self
-            .expected_pool
-            .iter()
-            .zip(self.remaining)
-            .map(|(before, after)| u64::from(before - after))
-            .sum();
-        let restricted: u64 = self
-            .restricted_spent
-            .iter()
-            .map(|(_, amount)| {
-                [amount.w, amount.u, amount.b, amount.r, amount.g, amount.c]
-                    .into_iter()
-                    .map(u64::from)
-                    .sum::<u64>()
-            })
-            .sum();
-        ordinary + restricted
+        sum_debits(self.debits.iter()).total()
+    }
+
+    /// CR 107.4h: mana from snow sources spent by this payment, by type.
+    pub(in crate::engine) fn snow_spent_by_type(&self) -> [u32; 6] {
+        sum_debits(self.debits.iter().filter(|(provenance, _)| provenance.snow)).as_array()
+    }
+
+    /// CR 107.4h: the amount of snow mana "spent to pay a cost" that `{S}`-counting cards read.
+    pub(in crate::engine) fn snow_spent(&self) -> u64 {
+        self.snow_spent_by_type().into_iter().map(u64::from).sum()
     }
 
     /// Rebind an already accepted payment debit to the restored state when an earlier mana
-    /// activation is reversed. The receipt keeps the exact color/restriction allocation; only
-    /// its expected pool snapshot changes. A replay fails closed if any exact debit is no longer
+    /// activation is reversed. The receipt keeps the exact provenance allocation; only its
+    /// expected pool snapshot changes. A replay fails closed if any exact debit is no longer
     /// available, which identifies a later mana activation that depended on the reversed one.
     pub(in crate::engine) fn rebase_for_attack_receipt(
         &self,
@@ -239,89 +238,228 @@ impl ManaPaymentPlan {
             .players
             .get(player_idx)
             .ok_or(EngineError::Illegal("attack mana receipt payer changed"))?;
-        let available = [
-            player.mana_pool.white,
-            player.mana_pool.blue,
-            player.mana_pool.black,
-            player.mana_pool.red,
-            player.mana_pool.green,
-            player.mana_pool.colorless,
-        ];
-        let retained = [
-            player.retained_combat_mana.white,
-            player.retained_combat_mana.blue,
-            player.retained_combat_mana.black,
-            player.retained_combat_mana.red,
-            player.retained_combat_mana.green,
-            player.retained_combat_mana.colorless,
-        ];
-        let spent: PoolVec = std::array::from_fn(|slot| {
-            self.expected_pool[slot].saturating_sub(self.remaining[slot])
-        });
-        let retained_spent: PoolVec = std::array::from_fn(|slot| {
-            self.expected_retained_combat[slot].saturating_sub(self.remaining_retained_combat[slot])
-        });
-        if (0..6).any(|slot| spent[slot] > available[slot] || retained_spent[slot] > retained[slot])
-        {
-            return Err(EngineError::Illegal(
-                "later mana activation depends on the reversed mana receipt",
-            ));
-        }
-
-        let mut restricted_remaining: HashMap<u32, ManaAmount> = HashMap::new();
-        for contribution in &player.restricted_mana {
-            let amount = restricted_remaining
-                .entry(contribution.restriction_group_id)
-                .or_default();
-            amount.w = amount.w.saturating_add(contribution.amount.w);
-            amount.u = amount.u.saturating_add(contribution.amount.u);
-            amount.b = amount.b.saturating_add(contribution.amount.b);
-            amount.r = amount.r.saturating_add(contribution.amount.r);
-            amount.g = amount.g.saturating_add(contribution.amount.g);
-            amount.c = amount.c.saturating_add(contribution.amount.c);
-        }
-        for (group_id, amount) in &self.restricted_spent {
-            let Some(available) = restricted_remaining.get_mut(group_id) else {
-                return Err(EngineError::Illegal(
-                    "later mana activation depends on the reversed restricted-mana receipt",
-                ));
-            };
-            if amount.w > available.w
-                || amount.u > available.u
-                || amount.b > available.b
-                || amount.r > available.r
-                || amount.g > available.g
-                || amount.c > available.c
-            {
-                return Err(EngineError::Illegal(
-                    "later mana activation depends on the reversed restricted-mana receipt",
-                ));
+        let mut check = player.mana_pool.clone();
+        for (provenance, amount) in &self.debits {
+            if !check.debit(*provenance, *amount) {
+                return Err(EngineError::Illegal(if provenance.is_restricted() {
+                    "later mana activation depends on the reversed restricted-mana receipt"
+                } else {
+                    "later mana activation depends on the reversed mana receipt"
+                }));
             }
-            available.w -= amount.w;
-            available.u -= amount.u;
-            available.b -= amount.b;
-            available.r -= amount.r;
-            available.g -= amount.g;
-            available.c -= amount.c;
         }
         let mut rebased = self.clone();
-        rebased.remaining = std::array::from_fn(|slot| available[slot] - spent[slot]);
-        rebased.remaining_retained_combat =
-            std::array::from_fn(|slot| retained[slot] - retained_spent[slot]);
-        rebased.expected_pool = available;
-        rebased.expected_retained_combat = retained;
+        rebased.expected_pool = player.mana_pool.clone();
         rebased.expected_life = player.life;
-        rebased.expected_restricted = player.restricted_mana.clone();
         Ok(rebased)
     }
 
     pub(in crate::engine) fn remap_restricted_groups(&mut self, remap: &HashMap<u32, u32>) {
-        for (group_id, _) in &mut self.restricted_spent {
-            if let Some(mapped) = remap.get(group_id) {
-                *group_id = *mapped;
+        for (provenance, _) in &mut self.debits {
+            if let Some(mapped) = provenance
+                .restriction_group_id
+                .and_then(|group_id| remap.get(&group_id))
+            {
+                provenance.restriction_group_id = Some(*mapped);
             }
         }
     }
+}
+
+/// A validated restricted selection: group id and exact amount by type.
+pub(in crate::engine) type RestrictedSelection = (u32, [u32; 6]);
+
+pub(in crate::engine) fn validated_restricted_selections(
+    pool: &ManaPool,
+    restricted_selections: &[rv1::ManaSpendSelection],
+    eligible_group_ids: &[u32],
+) -> Result<Vec<RestrictedSelection>, EngineError> {
+    let available_groups = pool.restricted_by_group();
+    let mut out = Vec::with_capacity(restricted_selections.len());
+    let mut seen_groups = HashSet::new();
+    for selection in restricted_selections {
+        let group_id = selection.restriction_group_id;
+        if group_id == 0 || !seen_groups.insert(group_id) || !eligible_group_ids.contains(&group_id)
+        {
+            return Err(EngineError::Illegal(
+                "invalid or ineligible restricted mana selection",
+            ));
+        }
+        let amount = [
+            selection.w,
+            selection.u,
+            selection.b,
+            selection.r,
+            selection.g,
+            selection.c,
+        ];
+        if amount.iter().all(|count| *count == 0) {
+            return Err(EngineError::Illegal("restricted mana selection is empty"));
+        }
+        let available = available_groups.get(&group_id).copied().unwrap_or_default();
+        if !available.contains(ManaCounts::from_array(amount)) {
+            return Err(EngineError::Illegal(
+                "restricted mana selection exceeds pool",
+            ));
+        }
+        out.push((group_id, amount));
+    }
+    Ok(out)
+}
+
+/// CR 107.4h: snow-source units per type that a payment may spend — unrestricted snow mana up
+/// to `unrestricted_limit`, plus the snow part of each selected restricted amount.
+pub(in crate::engine) fn snow_caps(
+    pool: &ManaPool,
+    unrestricted_limit: [u32; 6],
+    restricted: &[RestrictedSelection],
+) -> [u32; 6] {
+    let by_provenance = pool.by_provenance();
+    let snow_where = |matches: &dyn Fn(ManaProvenance) -> bool| -> [u32; 6] {
+        by_provenance
+            .iter()
+            .filter(|(provenance, _)| provenance.snow && matches(*provenance))
+            .fold(ManaCounts::default(), |total, (_, amount)| {
+                total.saturating_add(*amount)
+            })
+            .as_array()
+    };
+    let unrestricted = snow_where(&|provenance| !provenance.is_restricted());
+    let mut caps: [u32; 6] =
+        std::array::from_fn(|slot| unrestricted[slot].min(unrestricted_limit[slot]));
+    for (group_id, amount) in restricted {
+        let group = snow_where(&|provenance| provenance.restriction_group_id == Some(*group_id));
+        for slot in 0..6 {
+            caps[slot] = caps[slot].saturating_add(group[slot].min(amount[slot]));
+        }
+    }
+    caps
+}
+
+/// CR 107.4h: every way to give `count` `{S}` pips a mana type, each type within `caps`, in a
+/// deterministic order. Costs carry few `{S}` pips, so the enumeration stays small.
+fn snow_type_choices(count: u32, caps: [u32; 6]) -> Vec<[u32; 6]> {
+    fn walk(
+        slot: usize,
+        left: u32,
+        caps: &[u32; 6],
+        current: &mut [u32; 6],
+        out: &mut Vec<[u32; 6]>,
+    ) {
+        if slot == 6 {
+            if left == 0 {
+                out.push(*current);
+            }
+            return;
+        }
+        let rest_cap = caps[slot + 1..]
+            .iter()
+            .fold(0u32, |sum, cap| sum.saturating_add(*cap));
+        let low = left.saturating_sub(rest_cap);
+        let high = left.min(caps[slot]);
+        if low > high {
+            return;
+        }
+        for take in (low..=high).rev() {
+            current[slot] = take;
+            walk(slot + 1, left - take, caps, current, out);
+        }
+        current[slot] = 0;
+    }
+    let mut out = Vec::new();
+    walk(0, count, &caps, &mut [0; 6], &mut out);
+    out
+}
+
+/// Turn per-type spend totals into exact provenance debits.
+///
+/// Within each mana type, selected restricted amounts are spent in full and `snow_need[c]` units
+/// of type `c` must come from snow sources (CR 107.4h). Other unrestricted mana is spent in
+/// [`ManaProvenance::spend_rank`] order, keeping snow mana for `{S}` and retained mana for later
+/// steps. Mana types are independent, so this greedy allocation is exact. `None` when the snow
+/// need or an amount cannot be met.
+pub(in crate::engine) fn allocate_debits(
+    pool: &ManaPool,
+    unrestricted_spend: [u32; 6],
+    restricted: &[RestrictedSelection],
+    snow_need: [u32; 6],
+) -> Option<Vec<ManaDebit>> {
+    struct Allocation {
+        available: Vec<(ManaProvenance, [u32; 6])>,
+        debits: Vec<ManaDebit>,
+    }
+    impl Allocation {
+        fn take(&mut self, matches: impl Fn(ManaProvenance) -> bool, slot: usize, max: u32) -> u32 {
+            let mut taken = 0;
+            for (provenance, have) in &mut self.available {
+                if taken == max {
+                    break;
+                }
+                if !matches(*provenance) {
+                    continue;
+                }
+                let amount = have[slot].min(max - taken);
+                if amount == 0 {
+                    continue;
+                }
+                have[slot] -= amount;
+                taken += amount;
+                let mut counts = [0; 6];
+                counts[slot] = amount;
+                let counts = ManaCounts::from_array(counts);
+                match self
+                    .debits
+                    .iter_mut()
+                    .find(|(debited, _)| debited == provenance)
+                {
+                    Some((_, total)) => *total = total.saturating_add(counts),
+                    None => self.debits.push((*provenance, counts)),
+                }
+            }
+            taken
+        }
+    }
+    let mut allocation = Allocation {
+        available: pool
+            .by_provenance()
+            .into_iter()
+            .map(|(provenance, amount)| (provenance, amount.as_array()))
+            .collect(),
+        debits: Vec::new(),
+    };
+    let mut need = snow_need;
+    for &(group_id, amount) in restricted {
+        let group = Some(group_id);
+        for slot in 0..6 {
+            let snow = allocation.take(
+                |p| p.restriction_group_id == group && p.snow,
+                slot,
+                amount[slot].min(need[slot]),
+            );
+            need[slot] -= snow;
+            let mut left = amount[slot] - snow;
+            left -= allocation.take(|p| p.restriction_group_id == group && !p.snow, slot, left);
+            left -= allocation.take(|p| p.restriction_group_id == group, slot, left);
+            if left != 0 {
+                return None;
+            }
+        }
+    }
+    for slot in 0..6 {
+        let snow = allocation.take(
+            |p| !p.is_restricted() && p.snow,
+            slot,
+            unrestricted_spend[slot].min(need[slot]),
+        );
+        if snow < need[slot] {
+            return None;
+        }
+        let left = unrestricted_spend[slot] - snow;
+        if allocation.take(|p| !p.is_restricted(), slot, left) != left {
+            return None;
+        }
+    }
+    Some(allocation.debits)
 }
 
 /// Validate a mana payment without mutating the pool or life total. Activated costs use this
@@ -415,6 +553,7 @@ pub(in crate::engine) fn plan_mana_payment_with_any_color(
 
     let mut need_color: PoolVec = [0; 6];
     let mut need_generic = extra_generic;
+    let mut snow_pips = 0u32;
     let mut life_cost = 0u32;
     let mut phyrexian_symbols_paid_with_life = 0u32;
     let mut flex: Vec<FlexPip> = Vec::new();
@@ -428,6 +567,8 @@ pub(in crate::engine) fn plan_mana_payment_with_any_color(
             ManaSymbol::C => need_color[POOL_C] += 1,
             ManaSymbol::Generic(n) => need_generic = need_generic.saturating_add(*n),
             ManaSymbol::X => need_generic = need_generic.saturating_add(x_value),
+            // CR 107.4h: neither generic nor colored; reductions of generic mana never apply.
+            ManaSymbol::S => snow_pips += 1,
             ManaSymbol::Hybrid(a, b) => flex.push(FlexPip::Hybrid(*a, *b)),
             ManaSymbol::MonoHybrid(n, c) => flex.push(FlexPip::Mono(*n, *c)),
             ManaSymbol::Phyrexian(_) | ManaSymbol::HybridPhyrexian(_, _) => {
@@ -454,72 +595,23 @@ pub(in crate::engine) fn plan_mana_payment_with_any_color(
 
     let player = &state.players[player_idx];
     let pool = &player.mana_pool;
-    let unrestricted: PoolVec = [
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
-    ];
+    let unrestricted: PoolVec = pool.unrestricted().as_array();
+    let restricted =
+        validated_restricted_selections(pool, restricted_selections, eligible_group_ids)?;
     let mut working = unrestricted;
-    let mut restricted_spent = Vec::with_capacity(restricted_selections.len());
-    let mut seen_groups = HashSet::new();
-    for selection in restricted_selections {
-        let group_id = selection.restriction_group_id;
-        if group_id == 0 || !seen_groups.insert(group_id) || !eligible_group_ids.contains(&group_id)
-        {
-            return Err(EngineError::Illegal(
-                "invalid or ineligible restricted mana selection",
-            ));
+    for (_, amount) in &restricted {
+        for slot in 0..6 {
+            working[slot] = working[slot].saturating_add(amount[slot]);
         }
-        let amount = ManaAmount {
-            w: selection.w,
-            u: selection.u,
-            b: selection.b,
-            r: selection.r,
-            g: selection.g,
-            c: selection.c,
-        };
-        if [amount.w, amount.u, amount.b, amount.r, amount.g, amount.c]
-            .iter()
-            .all(|count| *count == 0)
-        {
-            return Err(EngineError::Illegal("restricted mana selection is empty"));
-        }
-        let available = player
-            .restricted_mana
-            .iter()
-            .filter(|entry| entry.restriction_group_id == group_id)
-            .fold(ManaAmount::default(), |mut total, entry| {
-                total.w += entry.amount.w;
-                total.u += entry.amount.u;
-                total.b += entry.amount.b;
-                total.r += entry.amount.r;
-                total.g += entry.amount.g;
-                total.c += entry.amount.c;
-                total
-            });
-        if amount.w > available.w
-            || amount.u > available.u
-            || amount.b > available.b
-            || amount.r > available.r
-            || amount.g > available.g
-            || amount.c > available.c
-        {
-            return Err(EngineError::Illegal(
-                "restricted mana selection exceeds pool",
-            ));
-        }
-        for (slot, count) in [amount.w, amount.u, amount.b, amount.r, amount.g, amount.c]
-            .into_iter()
-            .enumerate()
-        {
-            working[slot] = working[slot].saturating_add(count);
-        }
-        restricted_spent.push((group_id, amount));
     }
-    let remaining = if as_any_color {
+    let solve = |available: PoolVec, flex: &[FlexPip], generic: u32| {
+        if restricted.is_empty() {
+            solve_flex(available, flex, 0, generic)
+        } else {
+            solve_flex_with_required_spend(available, flex, 0, generic, unrestricted)
+        }
+    };
+    let any_color_demands = if as_any_color {
         // Expand hybrid alternatives before applying generic reductions. The printed colored
         // alternatives remain colored until after reduction, even though actual mana can pay them
         // as any color. Prefer the least-mana valid alternative when several are available.
@@ -531,70 +623,70 @@ pub(in crate::engine) fn plan_mana_payment_with_any_color(
             flex_payments,
         )?;
         demands.sort_by_key(|demand| demand.amounts.iter().map(|&n| u64::from(n)).sum::<u64>());
-        demands.into_iter().find_map(|demand| {
-            let mut available = working;
-            available[POOL_C] = available[POOL_C].checked_sub(demand.amounts[POOL_C])?;
-            let generic = demand
-                .amounts
-                .iter()
-                .enumerate()
-                .filter(|(slot, _)| *slot != POOL_C)
-                .try_fold(0u32, |sum, (_, amount)| sum.checked_add(*amount))?;
-            if restricted_spent.is_empty() {
-                solve_flex(available, &[], 0, generic)
-            } else {
-                solve_flex_with_required_spend(available, &[], 0, generic, unrestricted)
-            }
-        })
+        demands
     } else {
-        for i in 0..6 {
-            if working[i] < need_color[i] {
-                return Err(EngineError::Illegal(
-                    "not enough mana in pool; tap your lands first",
-                ));
-            }
-            working[i] -= need_color[i];
+        Vec::new()
+    };
+    // CR 107.4h: try each assignment of `{S}` pips to snow mana types; the rest of the cost is
+    // then paid from whatever remains. Without `{S}` this is the single empty assignment.
+    let caps = snow_caps(pool, unrestricted, &restricted);
+    let caps: PoolVec = std::array::from_fn(|slot| caps[slot].min(working[slot]));
+    for snow in snow_type_choices(snow_pips, caps) {
+        let mut available = working;
+        for slot in 0..6 {
+            available[slot] -= snow[slot];
         }
-        if restricted_spent.is_empty() {
-            solve_flex(working, &flex, 0, need_generic)
+        let remaining = if as_any_color {
+            any_color_demands.iter().find_map(|demand| {
+                let mut available = available;
+                available[POOL_C] = available[POOL_C].checked_sub(demand.amounts[POOL_C])?;
+                let generic = demand
+                    .amounts
+                    .iter()
+                    .enumerate()
+                    .filter(|(slot, _)| *slot != POOL_C && *slot != super::demand::SNOW)
+                    .try_fold(0u32, |sum, (_, amount)| sum.checked_add(*amount))?;
+                solve(available, &[], generic)
+            })
         } else {
-            solve_flex_with_required_spend(working, &flex, 0, need_generic, unrestricted)
+            (0..6)
+                .try_for_each(|slot| {
+                    available[slot] = available[slot].checked_sub(need_color[slot])?;
+                    Some(())
+                })
+                .and_then(|()| solve(available, &flex, need_generic))
+        };
+        let Some(remaining) = remaining else {
+            continue;
+        };
+        let restricted_total: PoolVec = std::array::from_fn(|slot| {
+            restricted
+                .iter()
+                .fold(0u32, |sum, (_, amount)| sum.saturating_add(amount[slot]))
+        });
+        let unrestricted_spend: PoolVec = std::array::from_fn(|slot| {
+            (working[slot] - remaining[slot]).saturating_sub(restricted_total[slot])
+        });
+        if let Some(debits) = allocate_debits(pool, unrestricted_spend, &restricted, snow) {
+            return Ok(ManaPaymentPlan {
+                life_cost,
+                phyrexian_symbols_paid_with_life,
+                requires_any_color: false,
+                debits,
+                expected_pool: pool.clone(),
+                expected_life: player.life,
+            });
         }
-    };
-    let Some(remaining) = remaining else {
-        return Err(EngineError::Illegal(
-            "not enough mana in pool; tap your lands first",
-        ));
-    };
-    let retained = &player.retained_combat_mana;
-    let expected_retained_combat = [
-        retained.white,
-        retained.blue,
-        retained.black,
-        retained.red,
-        retained.green,
-        retained.colorless,
-    ];
-    debug_assert!((0..6).all(|i| expected_retained_combat[i] <= unrestricted[i]));
-    let remaining_retained_combat =
-        std::array::from_fn(|i| expected_retained_combat[i].min(remaining[i]));
-
-    Ok(ManaPaymentPlan {
-        remaining,
-        life_cost,
-        phyrexian_symbols_paid_with_life,
-        restricted_spent,
-        requires_any_color: false,
-        expected_pool: unrestricted,
-        remaining_retained_combat,
-        expected_retained_combat,
-        expected_life: player.life,
-        expected_restricted: player.restricted_mana.clone(),
-    })
+    }
+    Err(EngineError::Illegal(
+        "not enough mana in pool; tap your lands first",
+    ))
 }
 
-/// Exact ordinary mana selections are used by the Convoke preview and commit path. Creatures
+/// Exact mana selections are used by explicit previews, Convoke and witnesses. Creatures
 /// never enter this pool; the caller has already matched them against the normalized demand.
+/// `snow` names how many units of each type must come from snow sources to pay `{S}`.
+#[allow(clippy::too_many_arguments)]
 pub(in crate::engine) fn plan_exact_mana_payment(
     state: &GameState,
     player_idx: usize,
@@ -602,52 +694,29 @@ pub(in crate::engine) fn plan_exact_mana_payment(
     restricted: &[rv1::ManaSpendSelection],
     eligible: &[u32],
     life: u32,
+    snow: [u32; 6],
 ) -> Result<ManaPaymentPlan, EngineError> {
     let player = &state.players[player_idx];
     let pool = &player.mana_pool;
-    let available = [
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
-    ];
-    if ordinary
-        .iter()
-        .zip(available)
-        .any(|(used, have)| *used > have)
+    if !pool
+        .unrestricted()
+        .contains(ManaCounts::from_array(ordinary))
         || i64::from(life) > i64::from(player.life)
     {
         return Err(EngineError::Illegal("selected mana or life is unavailable"));
     }
-    let total = ordinary
-        .into_iter()
-        .chain(
-            restricted
-                .iter()
-                .flat_map(|m| [m.w, m.u, m.b, m.r, m.g, m.c]),
-        )
-        .try_fold(0u32, |sum, n| sum.checked_add(n))
-        .ok_or(EngineError::Illegal("payment overflow"))?;
-    // A generic demand validates the selected restricted groups using the common rules. Replace
-    // the automatic ordinary-pool allocation with the exact already-validated selection.
-    let mut plan = plan_mana_payment_with_restricted_reduction(
-        state,
-        player_idx,
-        &ManaCost::default(),
-        0,
-        total,
-        0,
-        &[],
-        restricted,
-        eligible,
-    )?;
-    plan.remaining = std::array::from_fn(|i| available[i] - ordinary[i]);
-    plan.remaining_retained_combat =
-        std::array::from_fn(|i| plan.expected_retained_combat[i].min(plan.remaining[i]));
-    plan.life_cost = life;
-    Ok(plan)
+    let restricted = validated_restricted_selections(pool, restricted, eligible)?;
+    let debits = allocate_debits(pool, ordinary, &restricted, snow).ok_or(EngineError::Illegal(
+        "selected mana cannot pay {S}: it needs mana from a snow source",
+    ))?;
+    Ok(ManaPaymentPlan {
+        life_cost: life,
+        phyrexian_symbols_paid_with_life: 0,
+        requires_any_color: false,
+        debits,
+        expected_pool: pool.clone(),
+        expected_life: player.life,
+    })
 }
 
 pub(super) fn mana_payment_still_valid(
@@ -655,30 +724,9 @@ pub(super) fn mana_payment_still_valid(
     player_idx: usize,
     plan: &ManaPaymentPlan,
 ) -> bool {
-    let Some(player) = state.players.get(player_idx) else {
-        return false;
-    };
-    let pool = &player.mana_pool;
-    plan.expected_pool
-        == [
-            pool.white,
-            pool.blue,
-            pool.black,
-            pool.red,
-            pool.green,
-            pool.colorless,
-        ]
-        && plan.expected_life == player.life
-        && plan.expected_retained_combat
-            == [
-                player.retained_combat_mana.white,
-                player.retained_combat_mana.blue,
-                player.retained_combat_mana.black,
-                player.retained_combat_mana.red,
-                player.retained_combat_mana.green,
-                player.retained_combat_mana.colorless,
-            ]
-        && plan.expected_restricted == player.restricted_mana
+    state.players.get(player_idx).is_some_and(|player| {
+        plan.expected_pool == player.mana_pool && plan.expected_life == player.life
+    })
 }
 
 pub(in crate::engine) fn commit_mana_payment(
@@ -687,50 +735,9 @@ pub(in crate::engine) fn commit_mana_payment(
     plan: ManaPaymentPlan,
 ) {
     let pool = &mut state.players[player_idx].mana_pool;
-    pool.white = plan.remaining[0];
-    pool.blue = plan.remaining[1];
-    pool.black = plan.remaining[2];
-    pool.red = plan.remaining[3];
-    pool.green = plan.remaining[4];
-    pool.colorless = plan.remaining[POOL_C];
-    let retained = &mut state.players[player_idx].retained_combat_mana;
-    retained.white = plan.remaining_retained_combat[0];
-    retained.blue = plan.remaining_retained_combat[1];
-    retained.black = plan.remaining_retained_combat[2];
-    retained.red = plan.remaining_retained_combat[3];
-    retained.green = plan.remaining_retained_combat[4];
-    retained.colorless = plan.remaining_retained_combat[POOL_C];
-    for (group_id, spent) in plan.restricted_spent {
-        let entries = &mut state.players[player_idx].restricted_mana;
-        for (slot, mut remaining) in [spent.w, spent.u, spent.b, spent.r, spent.g, spent.c]
-            .into_iter()
-            .enumerate()
-        {
-            for entry in entries
-                .iter_mut()
-                .filter(|entry| entry.restriction_group_id == group_id)
-            {
-                if remaining == 0 {
-                    break;
-                }
-                let field = match slot {
-                    0 => &mut entry.amount.w,
-                    1 => &mut entry.amount.u,
-                    2 => &mut entry.amount.b,
-                    3 => &mut entry.amount.r,
-                    4 => &mut entry.amount.g,
-                    _ => &mut entry.amount.c,
-                };
-                let take = remaining.min(*field);
-                *field -= take;
-                remaining -= take;
-            }
-            debug_assert_eq!(remaining, 0);
-        }
-        entries.retain(|entry| {
-            let amount = entry.amount;
-            amount.w + amount.u + amount.b + amount.r + amount.g + amount.c > 0
-        });
+    for (provenance, amount) in &plan.debits {
+        let debited = pool.debit(*provenance, *amount);
+        debug_assert!(debited, "validated mana debit must be available");
     }
     crate::engine::history::commit_life_change(state, player_idx, -(plan.life_cost as i32));
 }

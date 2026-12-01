@@ -68,8 +68,8 @@ fn beacon(e: &mut GameEngine) -> u32 {
 
 fn chandra(e: &mut GameEngine) -> u32 {
     let source = inject_card_into_hand(e, 0, CHANDRA);
-    e.state.players[0].mana_pool.colorless = 3;
-    e.state.players[0].mana_pool.red = 1;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 3;
+    e.state.players[0].mana_pool.ordinary_mut().red = 1;
     let slot = hand_index_for_card(e, 0, CHANDRA);
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("cast actual Chandra");
@@ -126,8 +126,11 @@ fn beacon_colorless_and_all_ten_restricted_pairs_pay_only_planeswalker_spells() 
     let source = beacon(&mut e);
     let cmd = activate_ability_for(&e, source, 0, vec![]);
     e.apply_scenario_command(0, &cmd).unwrap();
-    assert_eq!(e.state.players[0].mana_pool.colorless, 1);
-    assert!(e.state.players[0].restricted_mana.is_empty());
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 1);
+    assert!(e.state.players[0]
+        .mana_pool
+        .restricted_contributions()
+        .is_empty());
     assert!(e.state.objects[&source].tapped);
     assert!(e.state.stack.is_empty());
     reject_unchanged(&mut e, 0, &cmd);
@@ -137,7 +140,7 @@ fn beacon_colorless_and_all_ten_restricted_pairs_pay_only_planeswalker_spells() 
         let source = beacon(&mut e);
         let cmd = option(&e, source, index as u32);
         reject_unchanged(&mut e, 0, &cmd);
-        e.state.players[0].mana_pool.colorless = 1;
+        e.state.players[0].mana_pool.ordinary_mut().colorless = 1;
         reject_unchanged(&mut e, 1, &cmd);
         let invalid = option(&e, source, 10);
         reject_unchanged(&mut e, 0, &invalid);
@@ -145,10 +148,19 @@ fn beacon_colorless_and_all_ten_restricted_pairs_pay_only_planeswalker_spells() 
             .apply_scenario_command(0, &cmd)
             .expect("pay one and tap for two colors");
         assert!(e.state.objects[&source].tapped);
-        assert_eq!(e.state.players[0].mana_pool, Default::default());
+        assert_eq!(
+            e.state.players[0].mana_pool.unrestricted(),
+            Default::default()
+        );
         assert!(e.state.stack.is_empty());
-        assert_eq!(e.state.players[0].restricted_mana.len(), 1);
-        let contribution = &e.state.players[0].restricted_mana[0];
+        assert_eq!(
+            e.state.players[0]
+                .mana_pool
+                .restricted_contributions()
+                .len(),
+            1
+        );
+        let contribution = &e.state.players[0].mana_pool.restricted_contributions()[0];
         let a = &contribution.amount;
         assert_eq!((a.w, a.u, a.b, a.r, a.g, a.c), *expected);
         let group = contribution.restriction_group_id;
@@ -186,12 +198,15 @@ fn beacon_colorless_and_all_ten_restricted_pairs_pay_only_planeswalker_spells() 
         a.restricted_mana.push(spend(group, one));
         reject_unchanged(&mut e, 0, &activation);
         let walker = inject_card_into_hand(&mut e, 0, CHANDRA);
-        e.state.players[0].mana_pool.red = u32::from(expected.3 == 0);
-        e.state.players[0].mana_pool.colorless = if expected.3 == 0 { 1 } else { 2 };
+        e.state.players[0].mana_pool.ordinary_mut().red = u32::from(expected.3 == 0);
+        e.state.players[0].mana_pool.ordinary_mut().colorless = if expected.3 == 0 { 1 } else { 2 };
         let cast = cast_with(&e, CHANDRA, spend(group, *expected));
         e.apply_scenario_command(0, &cast)
             .expect("both colors pay one planeswalker spell");
-        assert!(e.state.players[0].restricted_mana.is_empty());
+        assert!(e.state.players[0]
+            .mana_pool
+            .restricted_contributions()
+            .is_empty());
         assert_eq!(e.state.players[0].mana_pool, Default::default());
         assert_eq!(e.state.players[0].life, 20);
         assert_eq!(
@@ -214,34 +229,50 @@ fn beacon_colorless_and_all_ten_restricted_pairs_pay_only_planeswalker_spells() 
 fn beacon_two_mana_can_pay_different_planeswalkers_and_unspent_mana_expires() {
     let mut e = engine(26_110_100);
     let source = beacon(&mut e);
-    e.state.players[0].mana_pool.colorless = 1;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let cmd = option(&e, source, 0);
     e.apply_scenario_command(0, &cmd).unwrap();
-    let group = e.state.players[0].restricted_mana[0].restriction_group_id;
+    let group = e.state.players[0].mana_pool.restricted_contributions()[0].restriction_group_id;
     inject_card_into_hand(&mut e, 0, "jace_beleren");
-    e.state.players[0].mana_pool.blue = 1;
-    e.state.players[0].mana_pool.colorless = 1;
+    e.state.players[0].mana_pool.ordinary_mut().blue = 1;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let cast = cast_with(&e, "jace_beleren", spend(group, (0, 1, 0, 0, 0, 0)));
     e.apply_scenario_command(0, &cast).unwrap();
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.players[0].restricted_mana[0].amount.w, 1);
-    assert_eq!(e.state.players[0].restricted_mana[0].amount.u, 0);
+    assert_eq!(
+        e.state.players[0].mana_pool.restricted_contributions()[0]
+            .amount
+            .w,
+        1
+    );
+    assert_eq!(
+        e.state.players[0].mana_pool.restricted_contributions()[0]
+            .amount
+            .u,
+        0
+    );
     inject_card_into_hand(&mut e, 0, CHANDRA);
-    e.state.players[0].mana_pool.red = 1;
-    e.state.players[0].mana_pool.colorless = 2;
+    e.state.players[0].mana_pool.ordinary_mut().red = 1;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     let cast = cast_with(&e, CHANDRA, spend(group, (1, 0, 0, 0, 0, 0)));
     e.apply_scenario_command(0, &cast).unwrap();
     resolve_entire_stack_two_player(&mut e);
-    assert!(e.state.players[0].restricted_mana.is_empty());
+    assert!(e.state.players[0]
+        .mana_pool
+        .restricted_contributions()
+        .is_empty());
     assert_eq!(e.state.players[0].life, 22);
 
     let mut e = engine(26_110_101);
     let source = beacon(&mut e);
-    e.state.players[0].mana_pool.colorless = 1;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let cmd = option(&e, source, 0);
     e.apply_scenario_command(0, &cmd).unwrap();
     pass_both_players(&mut e);
-    assert!(e.state.players[0].restricted_mana.is_empty());
+    assert!(e.state.players[0]
+        .mana_pool
+        .restricted_contributions()
+        .is_empty());
 }
 
 #[test]
@@ -249,15 +280,15 @@ fn beacon_cast_trigger_survives_counter_and_ignores_other_spells_and_players() {
     let mut e = engine(26_110_200);
     beacon(&mut e);
     let walker = inject_card_into_hand(&mut e, 0, CHANDRA);
-    e.state.players[0].mana_pool.colorless = 3;
-    e.state.players[0].mana_pool.red = 1;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 3;
+    e.state.players[0].mana_pool.ordinary_mut().red = 1;
     let slot = hand_index_for_card(&e, 0, CHANDRA);
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .unwrap();
     assert_eq!(e.state.players[0].life, 20);
     e.apply_scenario_command(0, &pass()).unwrap();
     inject_card_into_hand(&mut e, 1, "counterspell");
-    e.state.players[1].mana_pool.blue = 2;
+    e.state.players[1].mana_pool.ordinary_mut().blue = 2;
     let slot = hand_index_for_card(&e, 1, "counterspell");
     e.apply_scenario_command(1, &cast_spell(slot, targets_with_damage(vec![(walker, 0)])))
         .unwrap();
@@ -265,7 +296,7 @@ fn beacon_cast_trigger_survives_counter_and_ignores_other_spells_and_players() {
     assert_eq!(e.state.objects[&walker].zone, Zone::Graveyard);
     assert_eq!(e.state.players[0].life, 21);
     inject_card_into_hand(&mut e, 0, "sol_ring");
-    e.state.players[0].mana_pool.colorless = 1;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let slot = hand_index_for_card(&e, 0, "sol_ring");
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .unwrap();
@@ -275,8 +306,8 @@ fn beacon_cast_trigger_survives_counter_and_ignores_other_spells_and_players() {
     end_active_turn(&mut e, 0);
     advance_to_main1_from_game_start(&mut e);
     inject_card_into_hand(&mut e, 1, "jace_beleren");
-    e.state.players[1].mana_pool.blue = 2;
-    e.state.players[1].mana_pool.colorless = 1;
+    e.state.players[1].mana_pool.ordinary_mut().blue = 2;
+    e.state.players[1].mana_pool.ordinary_mut().colorless = 1;
     let slot = hand_index_for_card(&e, 1, "jace_beleren");
     e.apply_scenario_command(1, &cast_spell(slot, vec![]))
         .unwrap();
@@ -322,14 +353,14 @@ fn chandra_red_mana_uses_the_stack_and_expires_at_the_step_boundary() {
         e.state.objects[&source].counter_count(CounterKind::Loyalty),
         4
     );
-    assert_eq!(e.state.players[0].mana_pool.red, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().red, 0);
     assert_eq!(
         e.state.stack.len(),
         1,
         "loyalty ability is not an immediate mana ability"
     );
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.players[0].mana_pool.red, 2);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().red, 2);
     reject_unchanged(&mut e, 0, &cmd);
     inject_card_into_hand(&mut e, 0, "lightning_bolt");
     let slot = hand_index_for_card(&e, 0, "lightning_bolt");
@@ -337,9 +368,9 @@ fn chandra_red_mana_uses_the_stack_and_expires_at_the_step_boundary() {
         .unwrap();
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.players[1].life, 17);
-    assert_eq!(e.state.players[0].mana_pool.red, 1);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().red, 1);
     pass_both_players(&mut e);
-    assert_eq!(e.state.players[0].mana_pool.red, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().red, 0);
     for _ in 0..8 {
         if e.state.active_player_id() != 0 {
             break;

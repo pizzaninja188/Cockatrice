@@ -163,7 +163,7 @@ fn controller_gets_generation_bound_turn_face_up_action_and_keeps_priority() {
             ..Default::default()
         },
     );
-    let pool_before = engine.state.players[0].mana_pool;
+    let pool_before = engine.state.players[0].mana_pool.unrestricted();
     let tampered = engine
         .apply_scenario_command(
             0,
@@ -197,7 +197,7 @@ fn controller_gets_generation_bound_turn_face_up_action_and_keeps_priority() {
         )
         .expect_err("restricted mana is not eligible for this special action");
     assert!(tampered.to_string().contains("payment"));
-    let pool_after = &engine.state.players[0].mana_pool;
+    let pool_after = &engine.state.players[0].mana_pool.unrestricted();
     assert_eq!(
         (
             pool_after.white,

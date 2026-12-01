@@ -105,7 +105,7 @@ fn issue_299_sacrifice_death_creates_exactly_one_mercenary() {
     ensure_in_hand(&mut engine, 0, "village_rites");
     let source = relocate_to_battlefield(&mut engine, 0, "nezumi_linkbreaker", false);
     let rites = hand_index_for_card(&engine, 0, "village_rites");
-    engine.state.players[0].mana_pool.black = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().black = 1;
     engine
         .apply_scenario_command(
             0,
@@ -220,8 +220,8 @@ fn issue_299_hand_to_graveyard_discard_is_not_dies() {
     let spell_slot = hand_index_for_card(&engine, 0, "thrill_of_possibility");
     let discard_slot = hand_index_for_card(&engine, 0, "nezumi_linkbreaker");
     let discarded = engine.state.players[0].hand[discard_slot];
-    engine.state.players[0].mana_pool.red = 1;
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().red = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     engine
         .apply_scenario_command(
             0,
@@ -338,9 +338,9 @@ fn issue_299_mercenary_activation_is_controller_only_sorcery_speed_and_eot_limit
     assert_eq!(engine.state.active_player_id(), 0);
     assert!(!engine.state.objects[mercenary].summoning_sick);
 
-    let before = engine.state.players[0].mana_pool;
+    let before = engine.state.players[0].mana_pool.unrestricted();
     assert!(apply_ability(&mut engine, 0, *mercenary, 0, target_object(opposing)).is_err());
-    assert_eq!(engine.state.players[0].mana_pool, before);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted(), before);
     assert!(!engine.state.objects[mercenary].tapped);
 
     assert!(apply_ability(&mut engine, 1, *mercenary, 0, target_object(friendly)).is_err());

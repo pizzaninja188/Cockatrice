@@ -82,7 +82,7 @@ fn activate_mana_option(engine: &GameEngine, source: u32, option: u32) -> RuledC
 type ManaPool = (u32, u32, u32, u32, u32, u32);
 
 fn mana_pool(engine: &GameEngine, player: usize) -> ManaPool {
-    let pool = &engine.state.players[player].mana_pool;
+    let pool = &engine.state.players[player].mana_pool.unrestricted();
     (
         pool.white,
         pool.blue,

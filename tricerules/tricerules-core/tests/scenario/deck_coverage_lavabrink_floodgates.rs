@@ -815,7 +815,7 @@ fn lavabrink_floodgates_mana_ability_adds_two_red_without_using_the_stack() {
     let (mut engine, source) = setup(&[0, 1]);
     let activation = activate_ability_for(&engine, source, 0, vec![]);
     engine.apply_scenario_command(0, &activation).unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.red, 2);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 2);
     assert!(engine.state.objects[&source].tapped);
     assert!(engine.state.stack.is_empty());
 }

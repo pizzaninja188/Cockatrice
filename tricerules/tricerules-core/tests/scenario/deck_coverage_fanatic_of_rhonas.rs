@@ -49,8 +49,8 @@ fn reject(e: &mut GameEngine, actor: i32, cmd: &RuledCommand) {
 }
 
 fn pay_eternalize(e: &mut GameEngine) {
-    e.state.players[0].mana_pool.green = 2;
-    e.state.players[0].mana_pool.colorless = 2;
+    e.state.players[0].mana_pool.ordinary_mut().green = 2;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 2;
 }
 
 fn dead(e: &mut GameEngine) -> (u32, RuledCommand) {
@@ -144,7 +144,7 @@ fn both_mana_abilities_respect_summoning_sickness_and_tap_costs() {
         e.state.players[0].mana_pool = Default::default();
         let cmd = activate_ability_for(&e, source, ability, vec![]);
         e.apply_scenario_command(0, &cmd).unwrap();
-        assert_eq!(e.state.players[0].mana_pool.green, amount);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().green, amount);
         assert!(e.state.objects[&source].tapped);
         assert!(e.state.stack.is_empty());
         reject(&mut e, 0, &cmd);
@@ -167,7 +167,7 @@ fn ferocious_requires_current_derived_power_of_a_controlled_creature() {
         .set_counter(CounterKind::PlusOnePlusOne, 1);
     assert_eq!(e.effective_power(own), Some(4));
     e.apply_scenario_command(0, &cmd).unwrap();
-    assert_eq!(e.state.players[0].mana_pool.green, 4);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().green, 4);
     e.state.objects.get_mut(&source).unwrap().tapped = false;
     e.state
         .objects
@@ -193,7 +193,8 @@ fn eternalize_exiles_immediately_and_creates_exact_printed_value_token_on_resolu
     advance_to_main1_from_game_start(&mut e);
     e.apply_scenario_command(0, &cmd).unwrap();
     assert_eq!(
-        e.state.players[0].mana_pool.green, 4,
+        e.state.players[0].mana_pool.unrestricted().green,
+        4,
         "token alone qualifies itself for ferocious"
     );
     assert!(e.state.stack.is_empty());
@@ -205,7 +206,7 @@ fn eternalize_rejects_wrong_actor_stale_generation_and_insufficient_colored_paym
     let (source, stale) = dead(&mut e);
     let cmd = eternalize_command(&e, source);
     reject(&mut e, 0, &cmd);
-    e.state.players[0].mana_pool.red = 4;
+    e.state.players[0].mana_pool.ordinary_mut().red = 4;
     reject(&mut e, 0, &cmd);
     e.state.players[0].mana_pool = Default::default();
     pay_eternalize(&mut e);
@@ -223,7 +224,7 @@ fn eternalize_requires_own_main_priority_and_empty_stack() {
     let mut e = game(26_130_500);
     let (source, _) = dead(&mut e);
     inject_card_into_hand(&mut e, 0, "sol_ring");
-    e.state.players[0].mana_pool.colorless = 1;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let slot = hand_index_for_card(&e, 0, "sol_ring");
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .unwrap();

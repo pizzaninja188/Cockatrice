@@ -207,7 +207,7 @@ fn hot_dog_cart_and_omni_cheese_use_tokens_and_selectable_mana_paths() {
     engine
         .apply_scenario_command(0, &activate_with_mana_option(&engine, cart, 0, 1))
         .expect("Hot Dog Cart produces the selected blue mana");
-    assert_eq!(engine.state.players[0].mana_pool.blue, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 1);
 
     let pizza = relocate_to_battlefield(&mut engine, 0, "omni-cheese_pizza", false);
     give_mana(
@@ -222,5 +222,5 @@ fn hot_dog_cart_and_omni_cheese_use_tokens_and_selectable_mana_paths() {
         .apply_scenario_command(0, &activate_with_mana_option(&engine, pizza, 0, 3))
         .expect("Omni-Cheese Pizza pays and sacrifices before making red mana");
     assert_eq!(engine.state.objects[&pizza].zone, Zone::Graveyard);
-    assert_eq!(engine.state.players[0].mana_pool.red, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 1);
 }

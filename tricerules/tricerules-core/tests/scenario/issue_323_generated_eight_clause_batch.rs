@@ -365,11 +365,14 @@ fn issue_323_ancestors_aid_pumps_and_creates_a_usable_treasure() {
         unreachable!()
     };
     ability.mana_option_index = 3;
-    let red_before = engine.state.players[0].mana_pool.red;
+    let red_before = engine.state.players[0].mana_pool.unrestricted().red;
     engine
         .apply_scenario_command(0, &activate)
         .expect("canonical Treasure mana ability");
-    assert_eq!(engine.state.players[0].mana_pool.red, red_before + 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().red,
+        red_before + 1
+    );
     assert!(
         !engine.state.objects.contains_key(&treasure[0]),
         "the sacrificed Treasure ceases to exist"

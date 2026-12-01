@@ -118,8 +118,11 @@ fn issue_314_mystic_pays_exact_cost_and_draws_two_in_order() {
     engine
         .apply_scenario_command(0, &activate_ability_for(&engine, source, 0, Vec::new()))
         .expect("Mystic Archaeologist pays {3}{U}{U}");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
     assert_eq!(engine.state.players[0].hand.len(), hand_before);
     assert_eq!(engine.state.stack.len(), 1);
     assert_eq!(engine.state.objects[&source].zone, Zone::Battlefield);
@@ -142,14 +145,17 @@ fn issue_314_oscorp_requires_exact_blue_payment_and_rejects_atomic_misses() {
             ..Default::default()
         },
     );
-    let before = wrong_color.state.players[0].mana_pool;
+    let before = wrong_color.state.players[0].mana_pool.unrestricted();
     wrong_color
         .apply_scenario_command(
             0,
             &activate_ability_for(&wrong_color, source, 0, Vec::new()),
         )
         .expect_err("colorless mana cannot pay Oscorp's blue pip");
-    assert_eq!(wrong_color.state.players[0].mana_pool, before);
+    assert_eq!(
+        wrong_color.state.players[0].mana_pool.unrestricted(),
+        before
+    );
     assert!(wrong_color.state.stack.is_empty());
 
     let (mut short, source, _) = creature_engine(314_003, "oscorp_research_team", &[]);
@@ -162,11 +168,11 @@ fn issue_314_oscorp_requires_exact_blue_payment_and_rejects_atomic_misses() {
             ..Default::default()
         },
     );
-    let before = short.state.players[0].mana_pool;
+    let before = short.state.players[0].mana_pool.unrestricted();
     short
         .apply_scenario_command(0, &activate_ability_for(&short, source, 0, Vec::new()))
         .expect_err("five generic mana is insufficient for Oscorp");
-    assert_eq!(short.state.players[0].mana_pool, before);
+    assert_eq!(short.state.players[0].mana_pool.unrestricted(), before);
     assert!(short.state.stack.is_empty());
 
     let (mut exact, source, _) = creature_engine(314_004, "oscorp_research_team", &[]);
@@ -182,8 +188,8 @@ fn issue_314_oscorp_requires_exact_blue_payment_and_rejects_atomic_misses() {
     exact
         .apply_scenario_command(0, &activate_ability_for(&exact, source, 0, Vec::new()))
         .expect("Oscorp pays six generic and one blue");
-    assert_eq!(exact.state.players[0].mana_pool.colorless, 1);
-    assert_eq!(exact.state.players[0].mana_pool.blue, 0);
+    assert_eq!(exact.state.players[0].mana_pool.unrestricted().colorless, 1);
+    assert_eq!(exact.state.players[0].mana_pool.unrestricted().blue, 0);
     assert_eq!(exact.state.stack.len(), 1);
 }
 
@@ -203,12 +209,12 @@ fn issue_314_activation_is_controller_only_and_controlled_player_draws() {
             ..Default::default()
         },
     );
-    let before = engine.state.players[1].mana_pool;
+    let before = engine.state.players[1].mana_pool.unrestricted();
     let command_index_before = engine.state.command_index;
     engine
         .apply_scenario_command(1, &activate_ability_for(&engine, source, 0, Vec::new()))
         .expect_err("an opponent holding priority cannot activate a creature it does not control");
-    assert_eq!(engine.state.players[1].mana_pool, before);
+    assert_eq!(engine.state.players[1].mana_pool.unrestricted(), before);
     assert_eq!(engine.state.command_index, command_index_before);
     assert_eq!(engine.state.priority_player_id(), 1);
     assert!(engine.state.stack.is_empty());
@@ -240,8 +246,11 @@ fn issue_314_activation_is_controller_only_and_controlled_player_draws() {
         .expect("P2 controls and activates the source");
     assert_eq!(engine.state.objects[&source].owner, 0);
     assert_eq!(engine.state.objects[&source].controller, 2);
-    assert_eq!(engine.state.players[2].mana_pool.colorless, 0);
-    assert_eq!(engine.state.players[2].mana_pool.blue, 0);
+    assert_eq!(
+        engine.state.players[2].mana_pool.unrestricted().colorless,
+        0
+    );
+    assert_eq!(engine.state.players[2].mana_pool.unrestricted().blue, 0);
     resolve_stack_three_player(&mut engine);
 
     assert_eq!(engine.state.players[0].hand.len(), owner_hand_before);
@@ -282,13 +291,16 @@ fn issue_314_cannot_activate_from_real_non_battlefield_zone_without_mutation() {
             ..Default::default()
         },
     );
-    let mana_before = engine.state.players[0].mana_pool;
+    let mana_before = engine.state.players[0].mana_pool.unrestricted();
     let command_index_before = engine.state.command_index;
     let generation = engine.state.zone_change_generation[&source];
     engine
         .apply_scenario_command(0, &activate_ability_for(&engine, source, 0, Vec::new()))
         .expect_err("a creature activated ability is unavailable from its hand");
-    assert_eq!(engine.state.players[0].mana_pool, mana_before);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted(),
+        mana_before
+    );
     assert_eq!(engine.state.command_index, command_index_before);
     assert!(engine.state.stack.is_empty());
     assert_eq!(engine.state.priority_player_id(), 0);
@@ -404,7 +416,7 @@ fn issue_314_stale_generation_rejects_before_payment_and_commands_replay_identic
     let fresh_generation = stale.state.zone_change_generation[&source];
     assert_ne!(fresh_generation, hand_generation);
 
-    let pool_before_activation = stale.state.players[0].mana_pool;
+    let pool_before_activation = stale.state.players[0].mana_pool.unrestricted();
     give_mana(
         &mut stale,
         0,
@@ -414,12 +426,12 @@ fn issue_314_stale_generation_rejects_before_payment_and_commands_replay_identic
             ..Default::default()
         },
     );
-    let mana_before = stale.state.players[0].mana_pool;
+    let mana_before = stale.state.players[0].mana_pool.unrestricted();
     let command_index_before = stale.state.command_index;
     stale
         .apply_scenario_command(0, &stale_command)
         .expect_err("a command from the old battlefield generation cannot be replayed");
-    assert_eq!(stale.state.players[0].mana_pool, mana_before);
+    assert_eq!(stale.state.players[0].mana_pool.unrestricted(), mana_before);
     assert_eq!(stale.state.command_index, command_index_before);
     assert!(stale.state.stack.is_empty());
     assert_eq!(stale.state.objects[&source].zone, Zone::Battlefield);
@@ -432,7 +444,8 @@ fn issue_314_stale_generation_rejects_before_payment_and_commands_replay_identic
         .apply_scenario_command(0, &activate_ability_for(&stale, source, 0, Vec::new()))
         .expect("a command captured from the fresh battlefield generation is accepted");
     assert_eq!(
-        stale.state.players[0].mana_pool, pool_before_activation,
+        stale.state.players[0].mana_pool.unrestricted(),
+        pool_before_activation,
         "fresh activation spends exactly the newly added mana"
     );
     assert_eq!(stale.state.stack.len(), 1);

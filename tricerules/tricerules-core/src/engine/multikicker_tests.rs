@@ -182,14 +182,14 @@ fn multikicker_cast_entry_and_counter_mana_use_the_announced_count() {
     for count in [0, 1, 3] {
         let mut e = engine();
         let oid = e.state.players[0].hand[0];
-        e.state.players[0].mana_pool.colorless = 2 * count;
+        e.state.players[0].mana_pool.ordinary_mut().colorless = 2 * count;
         let selections = if count == 0 {
             vec![]
         } else {
             vec![selection(Some(count))]
         };
         e.apply_scenario_command(0, &cast(&e, selections)).unwrap();
-        assert_eq!(e.state.players[0].mana_pool.colorless, 0);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 0);
         let item = e.state.stack.last().unwrap();
         assert_eq!(
             e.registry
@@ -233,7 +233,7 @@ fn multikicker_cast_entry_and_counter_mana_use_the_announced_count() {
             e.state.stack.is_empty(),
             "counter-based production is a mana ability"
         );
-        assert_eq!(e.state.players[0].mana_pool.colorless, count);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, count);
     }
 }
 
@@ -330,7 +330,7 @@ fn multikicker_arithmetic_bound_includes_base_x_tax_before_reduction() {
 #[test]
 fn multikicker_permanent_spell_copy_retains_payment_count_at_a_new_object_id() {
     let mut e = engine();
-    e.state.players[0].mana_pool.colorless = 6;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 6;
     let original = e.state.players[0].hand[0];
     e.apply_scenario_command(0, &cast(&e, vec![selection(Some(3))]))
         .unwrap();
@@ -381,13 +381,13 @@ fn multikicker_entry_copy_acquires_a_new_link_even_with_the_same_local_ids() {
         } else {
             "repeated_entry"
         });
-        e.state.players[0].mana_pool.colorless = 2;
+        e.state.players[0].mana_pool.ordinary_mut().colorless = 2;
         let model = e.state.players[0].hand[0];
         e.apply_scenario_command(0, &cast(&e, vec![selection(Some(1))]))
             .unwrap();
         resolve(&mut e);
         let entrant = put_hand(&mut e, "Repeated Copy Entry");
-        e.state.players[0].mana_pool.colorless = 6;
+        e.state.players[0].mana_pool.ordinary_mut().colorless = 6;
         e.apply_scenario_command(
             0,
             &cast_object(&e, entrant, vec![selection(Some(3))], vec![]),
@@ -547,7 +547,7 @@ fn multikicker_locked_count_survives_failed_payment_and_cancellation_retries() {
     );
     e.apply_scenario_command(0, &begin).unwrap();
     let retry_id = e.state.pending_spell_cast.as_ref().unwrap().transaction_id;
-    e.state.players[0].mana_pool.colorless = 6;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 6;
     e.apply_scenario_command(
         0,
         &RuledCommand {
@@ -585,7 +585,7 @@ fn multikicker_stack_presentation_keeps_the_dynamic_count_visible() {
     e.registry = Box::leak(Box::new(
         CardRegistry::from_chunks_and_tokens(&[&ron], &[]).unwrap(),
     ));
-    e.state.players[0].mana_pool.colorless = 6;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 6;
     let batch = e
         .apply_scenario_command(0, &cast(&e, vec![selection(Some(3))]))
         .unwrap();
@@ -608,7 +608,7 @@ fn multikicker_stack_presentation_keeps_the_dynamic_count_visible() {
 #[test]
 fn multikicker_entry_counter_prohibition_keeps_the_paid_count_separate() {
     let mut e = engine_for("prohibited_entry");
-    e.state.players[0].mana_pool.colorless = 6;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 6;
     let oid = e.state.players[0].hand[0];
     e.apply_scenario_command(0, &cast(&e, vec![selection(Some(3))]))
         .unwrap();
@@ -627,7 +627,7 @@ fn multikicker_entry_counter_prohibition_keeps_the_paid_count_separate() {
 #[test]
 fn multikicker_absent_count_is_one_and_ordinary_kicker_rejects_repeat_counts() {
     let mut e = engine();
-    e.state.players[0].mana_pool.colorless = 2;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     let source = e.state.players[0].hand[0];
     e.apply_scenario_command(0, &cast(&e, vec![selection(None)]))
         .unwrap();

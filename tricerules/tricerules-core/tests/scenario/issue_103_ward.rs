@@ -1259,7 +1259,7 @@ fn declining_ward_rewinds_mana_abilities_activated_during_payment() {
     engine
         .apply_scenario_command(0, &activate_ability(second_island, 0, Vec::new()))
         .expect("second mana ability during Ward");
-    assert_eq!(engine.state.players[0].mana_pool.blue, 2);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 2);
     assert!(engine.state.objects[&first_island].tapped);
     assert!(engine.state.objects[&second_island].tapped);
 
@@ -1269,7 +1269,7 @@ fn declining_ward_rewinds_mana_abilities_activated_during_payment() {
             &submit_resolution_decision(ResolutionChoiceDecision::Decline),
         )
         .expect("decline after partially staging Ward mana");
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
     assert!(!engine.state.objects[&first_island].tapped);
     assert!(!engine.state.objects[&second_island].tapped);
     assert!(engine.state.undoable_mana_abilities.is_empty());

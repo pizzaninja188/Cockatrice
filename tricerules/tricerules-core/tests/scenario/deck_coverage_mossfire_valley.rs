@@ -34,10 +34,10 @@ fn mossfire_valley_pays_one_generic_and_produces_red_and_green_together() {
     assert_eq!(engine.state.command_index, before_unpaid_activation);
     assert!(!engine.state.objects[&valley].tapped);
 
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     apply_ability(&mut engine, 0, valley, 0, vec![])
         .expect("pay {1} and tap to activate Mossfire Valley");
-    let pool = &engine.state.players[0].mana_pool;
+    let pool = &engine.state.players[0].mana_pool.unrestricted();
     assert_eq!(
         (
             pool.white,
@@ -64,7 +64,7 @@ fn mossfire_valley_pays_one_generic_and_produces_red_and_green_together() {
         pool.colorless,
     );
     assert!(apply_ability(&mut engine, 0, valley, 0, vec![]).is_err());
-    let pool = &engine.state.players[0].mana_pool;
+    let pool = &engine.state.players[0].mana_pool.unrestricted();
     assert_eq!(
         (
             pool.white,

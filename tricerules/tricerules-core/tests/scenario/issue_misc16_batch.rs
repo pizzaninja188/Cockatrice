@@ -269,13 +269,13 @@ fn issue_misc16_barrels_of_blasting_jelly_limits_mana_and_deals_damage() {
     let barrels = battlefield_object(&e, 0, "barrels_of_blasting_jelly");
 
     let (before_colorless, before_colors) = {
-        let p = &e.state.players[0].mana_pool;
+        let p = &e.state.players[0].mana_pool.unrestricted();
         (p.colorless, p.white + p.blue + p.black + p.red + p.green)
     };
     let mana_cmd = activate_on(&e, barrels, 0, vec![]);
     semantic::accepted(&mut e, 0, &mana_cmd);
     let (after_colorless, after_colors) = {
-        let p = &e.state.players[0].mana_pool;
+        let p = &e.state.players[0].mana_pool.unrestricted();
         (p.colorless, p.white + p.blue + p.black + p.red + p.green)
     };
     assert_eq!(

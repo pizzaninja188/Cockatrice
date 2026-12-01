@@ -170,10 +170,13 @@ fn valakut_enters_tapped_and_can_tap_for_red() {
         .activated_abilities[0]
         .is_mana_ability());
     mana.state.objects.get_mut(&valakut).unwrap().tapped = false;
-    let before = mana.state.players[0].mana_pool.red;
+    let before = mana.state.players[0].mana_pool.unrestricted().red;
     let ability = activate_ability_for(&mana, valakut, 0, vec![]);
     semantic::accepted(&mut mana, 0, &ability);
-    assert_eq!(mana.state.players[0].mana_pool.red, before + 1);
+    assert_eq!(
+        mana.state.players[0].mana_pool.unrestricted().red,
+        before + 1
+    );
     assert!(mana.state.objects[&valakut].tapped);
     assert!(mana.state.stack.is_empty(), "a mana ability uses no stack");
 }

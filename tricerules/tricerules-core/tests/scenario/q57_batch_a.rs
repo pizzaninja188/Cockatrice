@@ -343,7 +343,7 @@ fn q57_flash_equipment_cards_reject_an_opponents_creature_as_an_equip_target() {
         let equipment = cast_and_attach(&mut e, &case, own);
         let opponent = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         give_mana(&mut e, 0, gift(&case.equip));
-        let before = &e.state.players[0].mana_pool;
+        let before = &e.state.players[0].mana_pool.unrestricted();
         let before_pool = (
             before.white,
             before.blue,
@@ -363,7 +363,7 @@ fn q57_flash_equipment_cards_reject_an_opponents_creature_as_an_equip_target() {
             "{}",
             case.id
         );
-        let after = &e.state.players[0].mana_pool;
+        let after = &e.state.players[0].mana_pool.unrestricted();
         assert_eq!(
             (
                 after.white,

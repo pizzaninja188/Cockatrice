@@ -58,7 +58,7 @@ fn abzan_engine(seed: u64) -> GameEngine {
 }
 
 fn pool(engine: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let pool = &engine.state.players[0].mana_pool;
+    let pool = &engine.state.players[0].mana_pool.unrestricted();
     (
         pool.white,
         pool.blue,

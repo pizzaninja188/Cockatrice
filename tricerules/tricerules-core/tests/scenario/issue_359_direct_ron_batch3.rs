@@ -104,11 +104,13 @@ fn issue_359_caught_in_the_crossfire_modes_partition_all_creatures_and_charge_se
     assert_eq!(stack.chosen_modes[0].mode_id.as_str(), "outlaws");
     assert_eq!(stack.cast_cost_receipts.len(), 1);
     assert_eq!(
-        outlaws.state.players[0].mana_pool.red, 7,
+        outlaws.state.players[0].mana_pool.unrestricted().red,
+        7,
         "base double-red cost"
     );
     assert_eq!(
-        outlaws.state.players[0].mana_pool.colorless, 8,
+        outlaws.state.players[0].mana_pool.unrestricted().colorless,
+        8,
         "one generic mode cost"
     );
     semantic::complete(&mut outlaws, 8, |_| None).require_exercised();
@@ -133,8 +135,14 @@ fn issue_359_caught_in_the_crossfire_modes_partition_all_creatures_and_charge_se
     let stack = non_outlaws.state.stack.last().expect("Spree spell");
     assert_eq!(stack.chosen_modes[0].mode_id.as_str(), "non_outlaws");
     assert_eq!(stack.cast_cost_receipts.len(), 1);
-    assert_eq!(non_outlaws.state.players[0].mana_pool.red, 7);
-    assert_eq!(non_outlaws.state.players[0].mana_pool.colorless, 8);
+    assert_eq!(non_outlaws.state.players[0].mana_pool.unrestricted().red, 7);
+    assert_eq!(
+        non_outlaws.state.players[0]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        8
+    );
     semantic::complete(&mut non_outlaws, 8, |_| None).require_exercised();
     for object in outlaw_objects {
         assert_eq!(non_outlaws.state.objects[&object].damage, 0);
@@ -163,8 +171,8 @@ fn issue_359_caught_in_the_crossfire_modes_partition_all_creatures_and_charge_se
         ["outlaws", "non_outlaws"]
     );
     assert_eq!(stack.cast_cost_receipts.len(), 2);
-    assert_eq!(both.state.players[0].mana_pool.red, 7);
-    assert_eq!(both.state.players[0].mana_pool.colorless, 7);
+    assert_eq!(both.state.players[0].mana_pool.unrestricted().red, 7);
+    assert_eq!(both.state.players[0].mana_pool.unrestricted().colorless, 7);
     semantic::complete(&mut both, 8, |_| None).require_exercised();
     assert_eq!(both.state.objects[&changeling].damage, 2);
     assert_eq!(both.state.objects[&ordinary].damage, 2);

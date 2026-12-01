@@ -530,7 +530,8 @@ fn q46_archway_canary_simplest_pays_and_keeps_the_land() {
     );
     submit_mana_resolution_decision(&mut e, 0, ResolutionChoiceDecision::PayMana).expect("pay {1}");
     assert_eq!(
-        e.state.players[0].mana_pool.colorless, 0,
+        e.state.players[0].mana_pool.unrestricted().colorless,
+        0,
         "the printed {{1}} is paid"
     );
     assert_eq!(
@@ -573,7 +574,7 @@ fn q46_archway_cards_enter_tapped_and_add_any_color() {
         e.apply_scenario_command(0, &activate_ability_for(&e, land, 0, vec![]))
             .expect("mana ability");
         resolve_entire_stack_two_player(&mut e);
-        let pool = &e.state.players[0].mana_pool;
+        let pool = &e.state.players[0].mana_pool.unrestricted();
         assert_eq!(
             pool.white + pool.blue + pool.black + pool.red + pool.green,
             1,
@@ -592,7 +593,7 @@ fn q46_hidden_caves_canary_simplest_mana_ability() {
     e.apply_scenario_command(0, &activate_ability_for(&e, land, 0, vec![]))
         .expect("add {G}");
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.players[0].mana_pool.green, 1);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().green, 1);
 }
 
 #[test]
@@ -652,7 +653,7 @@ fn q46_hidden_caves_cards_add_their_printed_color() {
         e.apply_scenario_command(0, &activate_ability_for(&e, land, 0, vec![]))
             .expect("mana ability");
         resolve_entire_stack_two_player(&mut e);
-        let pool = &e.state.players[0].mana_pool;
+        let pool = &e.state.players[0].mana_pool.unrestricted();
         let value = match field {
             "white" => pool.white,
             "blue" => pool.blue,

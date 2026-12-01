@@ -87,7 +87,7 @@ fn welder_actual_paid_cast_and_tap_cost_preserve_both_targets_until_resolution()
     let values = engine.characteristics(source).unwrap();
     assert_eq!((values.power, values.toughness), (Some(1), Some(1)));
     assert!(values.is_creature() && !values.is_artifact());
-    assert_eq!(engine.state.players[0].mana_pool.red, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 0);
     let departure = inject_permanent_on_battlefield(&mut engine, 0, "sol_ring");
     let incoming = inject_graveyard_card(&mut engine, 0, "chromatic_lantern");
     let command = exchange(&engine, source, departure, incoming);

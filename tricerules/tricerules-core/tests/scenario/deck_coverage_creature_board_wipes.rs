@@ -51,8 +51,8 @@ fn both_wipes_count_creatures_on_every_players_battlefield_and_keep_colored_cost
         &cast_spell(hand_index_for_card(&act, 0, "blasphemous_act"), vec![]),
     )
     .expect("nine creatures reduce the generic component to zero; {R} remains");
-    assert_eq!(act.state.players[0].mana_pool.red, 0);
-    assert_eq!(act.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(act.state.players[0].mana_pool.unrestricted().red, 0);
+    assert_eq!(act.state.players[0].mana_pool.unrestricted().colorless, 0);
 
     let mut horde = two_player_engine(20_260_952);
     inject_card_into_hand(&mut horde, 0, "vanquish_the_horde");
@@ -77,8 +77,8 @@ fn both_wipes_count_creatures_on_every_players_battlefield_and_keep_colored_cost
             &cast_spell(hand_index_for_card(&horde, 0, "vanquish_the_horde"), vec![]),
         )
         .expect("seven creatures reduce the generic component to zero; {W}{W} remains");
-    assert_eq!(horde.state.players[0].mana_pool.white, 0);
-    assert_eq!(horde.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(horde.state.players[0].mana_pool.unrestricted().white, 0);
+    assert_eq!(horde.state.players[0].mana_pool.unrestricted().colorless, 0);
 }
 
 #[test]

@@ -353,7 +353,9 @@ pub(super) fn devotion_value(
                         ManaSymbol::MonoHybrid(_, pip) | ManaSymbol::Phyrexian(pip) => {
                             pip.color() == color
                         }
-                        ManaSymbol::C | ManaSymbol::Generic(_) | ManaSymbol::X => false,
+                        ManaSymbol::C | ManaSymbol::Generic(_) | ManaSymbol::X | ManaSymbol::S => {
+                            false
+                        }
                     })
                     .count() as u32,
             )

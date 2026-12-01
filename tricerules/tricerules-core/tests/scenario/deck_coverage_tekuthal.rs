@@ -562,8 +562,14 @@ fn accepted_payment_case(seed: u64, layout: CounterLayout, payment: PhiPayment) 
     let tekuthal = inject_actual_tekuthal(&mut engine, 0);
     let sources = counter_sources(&mut engine, 0, layout);
     let actor_index = engine.state.player_idx(0).unwrap();
-    engine.state.players[actor_index].mana_pool.colorless = payment.generic_mana;
-    engine.state.players[actor_index].mana_pool.blue = payment.blue_mana;
+    engine.state.players[actor_index]
+        .mana_pool
+        .ordinary_mut()
+        .colorless = payment.generic_mana;
+    engine.state.players[actor_index]
+        .mana_pool
+        .ordinary_mut()
+        .blue = payment.blue_mana;
 
     let offer = current_tek_activation_offer(&mut engine, 0, tekuthal);
     let contributions = sources
@@ -608,8 +614,20 @@ fn accepted_payment_case(seed: u64, layout: CounterLayout, payment: PhiPayment) 
         engine.state.players[actor_index].life,
         20 - payment.life_paid as i32
     );
-    assert_eq!(engine.state.players[actor_index].mana_pool.colorless, 0);
-    assert_eq!(engine.state.players[actor_index].mana_pool.blue, 0);
+    assert_eq!(
+        engine.state.players[actor_index]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        0
+    );
+    assert_eq!(
+        engine.state.players[actor_index]
+            .mana_pool
+            .unrestricted()
+            .blue,
+        0
+    );
     for source in sources {
         assert_eq!(
             counter_count(&engine, source.object_id, source.kind),
@@ -963,22 +981,22 @@ fn actual_tekuthal_ezuri_pays_once_and_delays_four_draws_until_parent_finishes()
     let payment = find_resolution_choice(&branch_batch).expect("Ezuri offers one mana payment");
     assert_eq!(payment.choice_kind, rv1::ChoiceKind::ManaPayment as i32);
     assert_ne!(payment.resolution_prompt_id, 0);
-    let mana_before = engine.state.players[0].mana_pool.colorless
-        + engine.state.players[0].mana_pool.white
-        + engine.state.players[0].mana_pool.blue
-        + engine.state.players[0].mana_pool.black
-        + engine.state.players[0].mana_pool.red
-        + engine.state.players[0].mana_pool.green;
+    let mana_before = engine.state.players[0].mana_pool.unrestricted().colorless
+        + engine.state.players[0].mana_pool.unrestricted().white
+        + engine.state.players[0].mana_pool.unrestricted().blue
+        + engine.state.players[0].mana_pool.unrestricted().black
+        + engine.state.players[0].mana_pool.unrestricted().red
+        + engine.state.players[0].mana_pool.unrestricted().green;
     let payment_batch =
         submit_mana_resolution_decision(&mut engine, 0, ResolutionChoiceDecision::PayMana)
             .expect("pay the actual optional {3} cost once");
     parent_resolutions += stack_resolved_count(&payment_batch, etb_item_id);
-    let mana_after = engine.state.players[0].mana_pool.colorless
-        + engine.state.players[0].mana_pool.white
-        + engine.state.players[0].mana_pool.blue
-        + engine.state.players[0].mana_pool.black
-        + engine.state.players[0].mana_pool.red
-        + engine.state.players[0].mana_pool.green;
+    let mana_after = engine.state.players[0].mana_pool.unrestricted().colorless
+        + engine.state.players[0].mana_pool.unrestricted().white
+        + engine.state.players[0].mana_pool.unrestricted().blue
+        + engine.state.players[0].mana_pool.unrestricted().black
+        + engine.state.players[0].mana_pool.unrestricted().red
+        + engine.state.players[0].mana_pool.unrestricted().green;
     assert_eq!(mana_before - mana_after, 3);
     let hand_before_draw_triggers = engine.state.players[0].hand.len();
     let mut batch = payment_batch;
@@ -1420,7 +1438,10 @@ fn actual_tekuthal_accepted_source_sacrifice_commit_and_cancel() {
 
     let actor_index = engine.state.player_idx(0).expect("actor seat");
     let payment = PHI_PAYMENTS[1];
-    engine.state.players[actor_index].mana_pool.blue = payment.blue_mana;
+    engine.state.players[actor_index]
+        .mana_pool
+        .ordinary_mut()
+        .blue = payment.blue_mana;
     let sources = counter_sources(&mut engine, 0, CounterLayout::OneEachAcrossThreePermanents);
     let offer = current_tek_activation_offer(&mut engine, 0, tekuthal);
     let contributions = sources
@@ -1520,8 +1541,20 @@ fn actual_tekuthal_accepted_source_sacrifice_commit_and_cancel() {
     assert_eq!(engine.state.objects[&tekuthal].zone, Zone::Graveyard);
     let sacrificed_generation = engine.state.zone_change_generation[&tekuthal];
     assert_ne!(sacrificed_generation, offer.source.zone_change_generation);
-    assert_eq!(engine.state.players[actor_index].mana_pool.colorless, 2);
-    assert_eq!(engine.state.players[actor_index].mana_pool.blue, 1);
+    assert_eq!(
+        engine.state.players[actor_index]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        2
+    );
+    assert_eq!(
+        engine.state.players[actor_index]
+            .mana_pool
+            .unrestricted()
+            .blue,
+        1
+    );
 
     let pending = engine
         .state
@@ -1630,8 +1663,20 @@ fn actual_tekuthal_accepted_source_sacrifice_commit_and_cancel() {
         cancelled.state.zone_change_generation[&tekuthal],
         sacrificed_generation
     );
-    assert_eq!(cancelled.state.players[actor_index].mana_pool.colorless, 2);
-    assert_eq!(cancelled.state.players[actor_index].mana_pool.blue, 1);
+    assert_eq!(
+        cancelled.state.players[actor_index]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        2
+    );
+    assert_eq!(
+        cancelled.state.players[actor_index]
+            .mana_pool
+            .unrestricted()
+            .blue,
+        1
+    );
     assert_eq!(cancelled.state.players[actor_index].life, 20);
     for source in &sources {
         assert_eq!(
@@ -1647,8 +1692,20 @@ fn actual_tekuthal_accepted_source_sacrifice_commit_and_cancel() {
     assert!(engine.state.pending_ability_activation.is_none());
     assert_eq!(engine.state.command_index, command_index_before_preview + 1);
     assert_eq!(engine.state.players[actor_index].life, 18);
-    assert_eq!(engine.state.players[actor_index].mana_pool.colorless, 1);
-    assert_eq!(engine.state.players[actor_index].mana_pool.blue, 0);
+    assert_eq!(
+        engine.state.players[actor_index]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        1
+    );
+    assert_eq!(
+        engine.state.players[actor_index]
+            .mana_pool
+            .unrestricted()
+            .blue,
+        0
+    );
     assert_eq!(engine.state.objects[&tekuthal].zone, Zone::Graveyard);
     assert_eq!(
         engine.state.zone_change_generation[&tekuthal],
@@ -1700,8 +1757,14 @@ fn actual_tekuthal_indestructible_placement_case(
 
     let actor_index = engine.state.player_idx(0).expect("actor seat");
     let payment = PHI_PAYMENTS[1];
-    engine.state.players[actor_index].mana_pool.colorless = payment.generic_mana;
-    engine.state.players[actor_index].mana_pool.blue = payment.blue_mana;
+    engine.state.players[actor_index]
+        .mana_pool
+        .ordinary_mut()
+        .colorless = payment.generic_mana;
+    engine.state.players[actor_index]
+        .mana_pool
+        .ordinary_mut()
+        .blue = payment.blue_mana;
     let sources = counter_sources(&mut engine, 0, CounterLayout::ThreeChargeOnOnePermanent);
     let offer = current_tek_activation_offer(&mut engine, 0, tekuthal);
     let contributions = sources
@@ -1735,8 +1798,20 @@ fn actual_tekuthal_indestructible_placement_case(
         .expect("commit the same paid Tekuthal activation");
     assert!(engine.state.pending_ability_activation.is_none());
     assert_eq!(engine.state.players[actor_index].life, 18);
-    assert_eq!(engine.state.players[actor_index].mana_pool.colorless, 0);
-    assert_eq!(engine.state.players[actor_index].mana_pool.blue, 0);
+    assert_eq!(
+        engine.state.players[actor_index]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        0
+    );
+    assert_eq!(
+        engine.state.players[actor_index]
+            .mana_pool
+            .unrestricted()
+            .blue,
+        0
+    );
     for source in &sources {
         assert_eq!(counter_count(&engine, source.object_id, source.kind), 0);
     }
@@ -1802,8 +1877,14 @@ fn actual_tekuthal_counter_prohibition_preserves_paid_costs() {
 
     let actor_index = engine.state.player_idx(0).expect("actor seat");
     let payment = PHI_PAYMENTS[1];
-    engine.state.players[actor_index].mana_pool.colorless = payment.generic_mana;
-    engine.state.players[actor_index].mana_pool.blue = payment.blue_mana;
+    engine.state.players[actor_index]
+        .mana_pool
+        .ordinary_mut()
+        .colorless = payment.generic_mana;
+    engine.state.players[actor_index]
+        .mana_pool
+        .ordinary_mut()
+        .blue = payment.blue_mana;
     let sources = counter_sources(&mut engine, 0, CounterLayout::OneEachAcrossThreePermanents);
     let offer = current_tek_activation_offer(&mut engine, 0, tekuthal);
     assert!(engine.state.objects[&tekuthal].tapped);
@@ -1838,8 +1919,20 @@ fn actual_tekuthal_counter_prohibition_preserves_paid_costs() {
         .expect("commit the paid activation while Blossombind prohibits Tekuthal counters");
     assert!(engine.state.pending_ability_activation.is_none());
     assert_eq!(engine.state.players[actor_index].life, 18);
-    assert_eq!(engine.state.players[actor_index].mana_pool.colorless, 0);
-    assert_eq!(engine.state.players[actor_index].mana_pool.blue, 0);
+    assert_eq!(
+        engine.state.players[actor_index]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        0
+    );
+    assert_eq!(
+        engine.state.players[actor_index]
+            .mana_pool
+            .unrestricted()
+            .blue,
+        0
+    );
     for source in &sources {
         assert_eq!(counter_count(&engine, source.object_id, source.kind), 0);
     }
@@ -1864,8 +1957,14 @@ fn commit_actual_tekuthal_for_followup(
 ) -> (Vec<CounterSource>, rv1::CostObjectRef, u32) {
     let actor_index = engine.state.player_idx(0).expect("actor seat");
     let payment = PHI_PAYMENTS[1];
-    engine.state.players[actor_index].mana_pool.colorless = payment.generic_mana;
-    engine.state.players[actor_index].mana_pool.blue = payment.blue_mana;
+    engine.state.players[actor_index]
+        .mana_pool
+        .ordinary_mut()
+        .colorless = payment.generic_mana;
+    engine.state.players[actor_index]
+        .mana_pool
+        .ordinary_mut()
+        .blue = payment.blue_mana;
     let sources = counter_sources(engine, 0, layout);
     let offer = current_tek_activation_offer(engine, 0, tekuthal);
     let contributions = sources
@@ -1902,8 +2001,20 @@ fn commit_actual_tekuthal_for_followup(
         engine.state.players[actor_index].life,
         20 - payment.life_paid as i32
     );
-    assert_eq!(engine.state.players[actor_index].mana_pool.colorless, 0);
-    assert_eq!(engine.state.players[actor_index].mana_pool.blue, 0);
+    assert_eq!(
+        engine.state.players[actor_index]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        0
+    );
+    assert_eq!(
+        engine.state.players[actor_index]
+            .mana_pool
+            .unrestricted()
+            .blue,
+        0
+    );
     for source in &sources {
         assert_eq!(counter_count(engine, source.object_id, source.kind), 0);
     }
@@ -2041,7 +2152,10 @@ fn actual_tekuthal_counter_removal_loses_protection() {
         .expect("Nesting Grounds activation is on the stack")
         .id;
     assert!(engine.state.objects[&grounds].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
 
     let mut counter_choice = None;
     for _ in 0..2 {
@@ -2205,8 +2319,11 @@ fn actual_tekuthal_tidebinder_counters_activation_after_costs_are_paid() {
         "countering the actual activation leaves no Indestructible counter"
     );
     assert_eq!(engine.state.players[0].life, 18);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
     for source in &sources {
         assert_eq!(counter_count(&engine, source.object_id, source.kind), 0);
     }
@@ -2326,8 +2443,20 @@ fn actual_tekuthal_prepared_return_generation_rejects_old_source_effect() {
     );
     assert!(!engine.effective_has_keyword(tekuthal, Keyword::Indestructible));
     assert_eq!(engine.state.players[actor_index].life, 18);
-    assert_eq!(engine.state.players[actor_index].mana_pool.colorless, 0);
-    assert_eq!(engine.state.players[actor_index].mana_pool.blue, 0);
+    assert_eq!(
+        engine.state.players[actor_index]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        0
+    );
+    assert_eq!(
+        engine.state.players[actor_index]
+            .mana_pool
+            .unrestricted()
+            .blue,
+        0
+    );
     for source in &sources {
         assert_eq!(counter_count(&engine, source.object_id, source.kind), 0);
     }

@@ -164,7 +164,7 @@ fn song_suppresses_printed_targeting_tax_in_offers_and_paid_execution_then_resto
         pass_priority_round(&mut engine);
     }
     assert_eq!(engine.state.objects[&merfolk].zone, Zone::Hand);
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
     let restored_merfolk = relocate_to_battlefield(&mut engine, 1, "coral_merfolk", false);
     assert_eq!(restored_merfolk, merfolk);
     disenchant(&mut engine, aura);
@@ -226,7 +226,7 @@ fn yavimaya_paid_land_play_adds_forest_to_every_players_lands_and_preserves_othe
         .expect_err("wrong controller cannot use derived mana");
     assert_eq!(engine.state.command_index, before);
     engine.apply_scenario_command(0, &activation).unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.green, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 1);
     assert!(engine.state.stack.is_empty());
     let mut island_activation = activate_ability_for(&engine, islands[0], 0, vec![]);
     let Some(Cmd::ActivateAbility(ability)) = island_activation.cmd.as_mut() else {
@@ -236,8 +236,8 @@ fn yavimaya_paid_land_play_adds_forest_to_every_players_lands_and_preserves_othe
     engine
         .apply_scenario_command(0, &island_activation)
         .unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.green, 2);
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 2);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
     engine.apply_scenario_command(0, &pass()).unwrap();
     let mut opponent_activation = activate_ability_for(&engine, islands[1], 0, vec![]);
     let Some(Cmd::ActivateAbility(ability)) = opponent_activation.cmd.as_mut() else {
@@ -247,7 +247,7 @@ fn yavimaya_paid_land_play_adds_forest_to_every_players_lands_and_preserves_othe
     engine
         .apply_scenario_command(1, &opponent_activation)
         .unwrap();
-    assert_eq!(engine.state.players[1].mana_pool.green, 1);
+    assert_eq!(engine.state.players[1].mana_pool.unrestricted().green, 1);
 }
 
 #[test]
@@ -285,8 +285,11 @@ fn song_paid_cast_sets_colorless_forest_preserves_identity_and_restores_when_des
         let derived_index = if card == "island" { 0 } else { authored_span };
         let command = activate_ability_for(&engine, target, derived_index, vec![]);
         engine.apply_scenario_command(0, &command).unwrap();
-        assert_eq!(engine.state.players[0].mana_pool.green, 1);
-        assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+        assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 1);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            0
+        );
         assert!(engine.state.stack.is_empty());
         disenchant(&mut engine, aura);
         let restored = engine.characteristics(target).unwrap();
@@ -374,8 +377,11 @@ fn song_rejects_unaffordable_and_player_targets_without_mutating_state() {
         .apply_scenario_command(0, &cast_spell(slot, target_player(1)))
         .expect_err("Enchant permanent excludes players");
     assert_eq!(engine.state.command_index, before);
-    assert_eq!(engine.state.players[0].mana_pool.green, 1);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        2
+    );
     assert!(engine.state.stack.is_empty());
 }
 
@@ -519,25 +525,25 @@ fn song_retains_independent_mana_grants_in_either_order_and_restores_original_ma
         };
         ability.mana_option_index = 1;
         engine.apply_scenario_command(0, &grant).unwrap();
-        assert_eq!(engine.state.players[0].mana_pool.blue, 2);
+        assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 2);
         engine
             .apply_scenario_command(0, &undo_mana_ability())
             .unwrap();
         let intrinsic = activate_ability_for(&engine, island, 0, vec![]);
         engine.apply_scenario_command(0, &intrinsic).unwrap();
-        assert_eq!(engine.state.players[0].mana_pool.green, 1);
+        assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 1);
         engine
             .apply_scenario_command(0, &undo_mana_ability())
             .unwrap();
         disenchant(&mut engine, aura);
         let intrinsic = activate_ability_for(&engine, island, 0, vec![]);
         engine.apply_scenario_command(0, &intrinsic).unwrap();
-        assert_eq!(engine.state.players[0].mana_pool.blue, 1);
+        assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 1);
         engine
             .apply_scenario_command(0, &undo_mana_ability())
             .unwrap();
         engine.apply_scenario_command(0, &grant).unwrap();
-        assert_eq!(engine.state.players[0].mana_pool.blue, 2);
+        assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 2);
     }
 }
 
@@ -756,7 +762,7 @@ fn yavimaya_preserves_printed_utility_abilities_and_song_keeps_an_independent_gr
     };
     ability.mana_option_index = 1;
     engine.apply_scenario_command(0, &granted).unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.blue, 2);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 2);
 }
 
 #[test]

@@ -169,7 +169,7 @@ fn q29_sac_artifact_ping_cards_cast_with_exact_cost_and_body() {
         let hand = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(hand, vec![]))
             .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
-        let pool = &e.state.players[0].mana_pool;
+        let pool = &e.state.players[0].mana_pool.unrestricted();
         assert_eq!(
             (
                 pool.white,

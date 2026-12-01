@@ -428,7 +428,7 @@ fn mosswort_bridge_checks_power_when_its_ability_resolves_then_plays_the_linked_
             .sum::<i64>(),
         8
     );
-    engine.state.players[0].mana_pool.green = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().green = 1;
     engine
         .apply_scenario_command(0, &activate_ability_for(&engine, bridge, 1, Vec::new()))
         .expect("activate Mosswort Bridge with one green and tap it");
@@ -640,7 +640,7 @@ fn mosswort_controller_departure_keeps_applied_branch_without_offering_linked_la
     for _ in 0..5 {
         inject_permanent_on_battlefield(&mut engine, 0, "grizzly_bears");
     }
-    engine.state.players[0].mana_pool.green = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().green = 1;
     engine
         .apply_scenario_command(0, &activate_ability_for(&engine, bridge, 1, Vec::new()))
         .expect("activate Mosswort Bridge with ten power on the battlefield");
@@ -796,7 +796,7 @@ fn mosswort_linked_play_choice_departure_preserves_owned_hidden_card_without_del
     for _ in 0..5 {
         inject_permanent_on_battlefield(&mut engine, 0, "grizzly_bears");
     }
-    engine.state.players[0].mana_pool.green = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().green = 1;
     engine
         .apply_scenario_command(0, &activate_ability_for(&engine, bridge, 1, Vec::new()))
         .expect("P0 activates P1's Mosswort Bridge");
@@ -921,7 +921,7 @@ fn mosswort_departure_during_uncommitted_linked_cast_retires_program_once() {
     for _ in 1..5 {
         inject_permanent_on_battlefield(&mut engine, 0, "grizzly_bears");
     }
-    engine.state.players[0].mana_pool.green = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().green = 1;
     engine
         .apply_scenario_command(0, &activate_ability_for(&engine, bridge, 1, Vec::new()))
         .expect("activate Mosswort Bridge");
@@ -1036,9 +1036,9 @@ fn mosswort_linked_cast_survives_source_bounce_and_cancelled_proposal() {
     for _ in 1..5 {
         inject_permanent_on_battlefield(&mut engine, 0, "grizzly_bears");
     }
-    engine.state.players[0].mana_pool.green = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().green = 1;
     inject_card_into_hand(&mut engine, 1, "boomerang");
-    engine.state.players[1].mana_pool.blue = 2;
+    engine.state.players[1].mana_pool.ordinary_mut().blue = 2;
 
     engine
         .apply_scenario_command(0, &activate_ability_for(&engine, bridge, 1, Vec::new()))
@@ -1305,7 +1305,7 @@ fn mosswort_linked_cast_survives_source_bounce_and_cancelled_proposal() {
     assert_eq!(spell.targets.len(), 1);
     assert_eq!(spell.targets[0].object_id, target_bear);
     assert_eq!(spell.mana_colors_spent_to_cast.count(), 0);
-    assert_eq!(engine.state.players[0].mana_pool.red, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 0);
     assert!(
         !committed.events.iter().any(|event| matches!(
             &event.ev,
@@ -1352,7 +1352,7 @@ fn mosswort_bridge_does_not_offer_the_linked_card_below_ten_power() {
     for _ in 0..4 {
         inject_permanent_on_battlefield(&mut engine, 0, "grizzly_bears");
     }
-    engine.state.players[0].mana_pool.green = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().green = 1;
     engine
         .apply_scenario_command(0, &activate_ability_for(&engine, bridge, 1, Vec::new()))
         .expect("activate Mosswort Bridge below the power threshold");
@@ -1376,7 +1376,7 @@ fn mosswort_bridge_optional_branch_decline_keeps_the_linked_card_hidden() {
     for _ in 0..5 {
         inject_permanent_on_battlefield(&mut engine, 0, "grizzly_bears");
     }
-    engine.state.players[0].mana_pool.green = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().green = 1;
     engine
         .apply_scenario_command(0, &activate_ability_for(&engine, bridge, 1, Vec::new()))
         .expect("activate Mosswort Bridge with one green");
@@ -1429,7 +1429,7 @@ fn mosswort_linked_choice_decline_clears_occurrence_before_second_bridge_play() 
     }
     engine.state.objects.get_mut(&first_bridge).unwrap().tapped = false;
     engine.state.objects.get_mut(&second_bridge).unwrap().tapped = false;
-    engine.state.players[0].mana_pool.green = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().green = 2;
 
     let linked_records_before_decline =
         engine.diagnostic_snapshot().unwrap()["state"]["linked_exile_records"].clone();
@@ -1923,7 +1923,7 @@ fn cancelled_face_down_exile_spell_proposal_restores_its_hidden_exiled_card() {
             if reveal.cards.iter().any(|card| card.object_id == linked_card)
     )));
 
-    engine.state.players[0].mana_pool.blue = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
     let retry_begin = engine
         .apply_scenario_command(
             0,
@@ -1988,7 +1988,7 @@ fn cancelled_face_down_exile_spell_proposal_restores_its_hidden_exiled_card() {
         Some(tricerules_proto::ruled::v1::ruled_event::Ev::CardsRevealed(reveal))
             if reveal.cards.iter().any(|card| card.object_id == linked_card)
     )));
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
 }
 
 fn submit_resolution_choice_with_cast(

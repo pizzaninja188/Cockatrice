@@ -35,7 +35,7 @@ fn deck_engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
 }
 
 fn pool_total(engine: &GameEngine, player: usize) -> u32 {
-    let pool = &engine.state.players[player].mana_pool;
+    let pool = &engine.state.players[player].mana_pool.unrestricted();
     pool.white + pool.blue + pool.black + pool.red + pool.green + pool.colorless
 }
 
@@ -169,7 +169,7 @@ fn issue_337_depower_reduces_only_for_an_attacking_target() {
 
     // The reduced cost is exactly {U}: one blue is enough for the attacking target.
     let command = cast_spell(slot, target_object(attacker));
-    engine.state.players[0].mana_pool.blue = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
     engine
         .apply_scenario_command(0, &command)
         .expect("the attacking target reduces the cost to {U}");
@@ -184,7 +184,7 @@ fn issue_337_depower_reduces_only_for_an_attacking_target() {
     // The same spell at the nonattacker needs the full {2}{U}.
     ensure_in_hand(&mut engine, 0, "depower");
     let slot = hand_index_for_card(&engine, 0, "depower");
-    engine.state.players[0].mana_pool.blue = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
     let command = cast_spell(slot, target_object(idle));
     let index = engine.state.command_index;
     assert!(
@@ -192,8 +192,8 @@ fn issue_337_depower_reduces_only_for_an_attacking_target() {
         "an unreduced Depower cannot be cast for {{U}}"
     );
     assert_eq!(engine.state.command_index, index);
-    engine.state.players[0].mana_pool.blue = 1;
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     engine
         .apply_scenario_command(0, &command)
         .expect("the full {2}{U} pays for a nonattacking target");

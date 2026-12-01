@@ -7,7 +7,7 @@ use tricerules_core::Zone;
 type ManaPool = (u32, u32, u32, u32, u32, u32);
 
 fn mana_pool(engine: &GameEngine) -> ManaPool {
-    let pool = &engine.state.players[0].mana_pool;
+    let pool = &engine.state.players[0].mana_pool.unrestricted();
     (
         pool.white,
         pool.blue,

@@ -308,10 +308,13 @@ fn sunrise_land_grant_follows_current_control_and_has_source_independent_lifetim
         let published = grant_index(&mut e, seat, land);
         assert_eq!(published, index);
         priority(&mut e, actor);
-        let before = e.state.players[seat].mana_pool.green;
+        let before = e.state.players[seat].mana_pool.unrestricted().green;
         e.apply_scenario_command(actor, &activate_ability_for(&e, land, published, vec![]))
             .unwrap();
-        assert_eq!(e.state.players[seat].mana_pool.green, before + 3);
+        assert_eq!(
+            e.state.players[seat].mana_pool.unrestricted().green,
+            before + 3
+        );
         assert!(e.state.objects[&land].tapped);
         assert!(
             e.state.stack.is_empty(),

@@ -382,8 +382,11 @@ fn actual_into_the_wilds_real_cast_pays_exact_green_cost() {
         .apply_scenario_command(0, &cast_spell(index, vec![]))
         .unwrap();
     resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(engine.state.players[0].mana_pool.green, 0);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        1
+    );
     assert_eq!(
         engine.state.players[0]
             .battlefield

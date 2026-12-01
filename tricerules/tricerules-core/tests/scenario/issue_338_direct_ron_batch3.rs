@@ -90,9 +90,12 @@ fn issue_338_drag_to_the_roots_delirium_reduction_and_nonland_target() {
     let slot = hand_index_for_card(&delirium, 0, "drag_to_the_roots");
     semantic::accepted(&mut delirium, 0, &cast_spell(slot, target_object(target)));
     // {2}{B}{G} reduced by {2}: only one black and one green are spent.
-    assert_eq!(delirium.state.players[0].mana_pool.black, 8);
-    assert_eq!(delirium.state.players[0].mana_pool.green, 8);
-    assert_eq!(delirium.state.players[0].mana_pool.colorless, 9);
+    assert_eq!(delirium.state.players[0].mana_pool.unrestricted().black, 8);
+    assert_eq!(delirium.state.players[0].mana_pool.unrestricted().green, 8);
+    assert_eq!(
+        delirium.state.players[0].mana_pool.unrestricted().colorless,
+        9
+    );
     semantic::complete(&mut delirium, 12, |_| None).require_exercised();
     assert_eq!(delirium.state.objects[&target].zone, Zone::Graveyard);
 
@@ -105,7 +108,7 @@ fn issue_338_drag_to_the_roots_delirium_reduction_and_nonland_target() {
     }
     let slot = hand_index_for_card(&plain, 0, "drag_to_the_roots");
     semantic::accepted(&mut plain, 0, &cast_spell(slot, target_object(target)));
-    assert_eq!(plain.state.players[0].mana_pool.colorless, 7);
+    assert_eq!(plain.state.players[0].mana_pool.unrestricted().colorless, 7);
     semantic::complete(&mut plain, 12, |_| None).require_exercised();
     assert_eq!(plain.state.objects[&target].zone, Zone::Graveyard);
 

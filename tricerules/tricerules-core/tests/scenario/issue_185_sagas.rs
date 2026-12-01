@@ -150,7 +150,7 @@ fn precombat_lore_waits_for_the_final_chapter_then_sacrifices_the_saga() {
     );
 
     resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(engine.state.players[0].mana_pool.red, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 1);
     assert_eq!(engine.state.objects[&saga].zone, Zone::Graveyard);
 }
 

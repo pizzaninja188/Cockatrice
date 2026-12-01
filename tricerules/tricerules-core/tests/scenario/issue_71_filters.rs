@@ -45,7 +45,7 @@ fn legions_judgment_publishes_derived_power_targets_and_rejects_a_forged_cast() 
     assert_eq!(targets.groups[0].valid_permanent_ids, vec![boosted_bear]);
 
     let hand_before = engine.state.players[0].hand.clone();
-    let mana_before = engine.state.players[0].mana_pool;
+    let mana_before = engine.state.players[0].mana_pool.unrestricted();
     assert!(engine
         .apply_scenario_command(
             0,
@@ -63,7 +63,7 @@ fn legions_judgment_publishes_derived_power_targets_and_rejects_a_forged_cast() 
         )
         .is_err());
     assert_eq!(engine.state.players[0].hand, hand_before);
-    let mana_after = engine.state.players[0].mana_pool;
+    let mana_after = engine.state.players[0].mana_pool.unrestricted();
     assert_eq!(
         (
             mana_after.white,

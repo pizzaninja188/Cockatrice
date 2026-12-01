@@ -426,20 +426,10 @@ impl GameEngine {
     /// Build a `ManaPoolUpdated` event (CR 106) carrying player `idx`'s current absolute pool.
     pub(super) fn ev_mana_pool_updated(&self, idx: usize) -> RuledEvent {
         let p = &self.state.players[idx];
-        let pool = &p.mana_pool;
-        let mut grouped: BTreeMap<u32, ManaAmount> = BTreeMap::new();
-        for contribution in &p.restricted_mana {
-            let total = grouped
-                .entry(contribution.restriction_group_id)
-                .or_default();
-            total.w += contribution.amount.w;
-            total.u += contribution.amount.u;
-            total.b += contribution.amount.b;
-            total.r += contribution.amount.r;
-            total.g += contribution.amount.g;
-            total.c += contribution.amount.c;
-        }
-        let restricted_groups = grouped
+        let pool = p.mana_pool.unrestricted();
+        let restricted_groups = p
+            .mana_pool
+            .restricted_by_group()
             .into_iter()
             .filter_map(|(restriction_group_id, amount)| {
                 let group = self
@@ -470,12 +460,12 @@ impl GameEngine {
                 }
                 Some(rv1::RestrictedManaGroup {
                     restriction_group_id,
-                    w: amount.w,
-                    u: amount.u,
-                    b: amount.b,
-                    r: amount.r,
-                    g: amount.g,
-                    c: amount.c,
+                    w: amount.white,
+                    u: amount.blue,
+                    b: amount.black,
+                    r: amount.red,
+                    g: amount.green,
+                    c: amount.colorless,
                     display_label,
                     presentation,
                 })

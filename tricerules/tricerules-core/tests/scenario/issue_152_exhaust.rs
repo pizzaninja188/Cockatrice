@@ -6,7 +6,7 @@ use tricerules_core::{AffectedScope, ContinuousEffect};
 use tricerules_proto::ruled::v1::ResolutionChoiceDecision;
 
 fn mana_state(engine: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let pool = &engine.state.players[player].mana_pool;
+    let pool = &engine.state.players[player].mana_pool.unrestricted();
     (
         pool.white,
         pool.blue,

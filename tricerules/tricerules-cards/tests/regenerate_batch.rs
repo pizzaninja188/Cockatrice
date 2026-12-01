@@ -2,7 +2,8 @@
 //!
 //! Every included card is a normal-layout creature with one `{cost}: Regenerate this creature.`
 //! activated ability. Card names, costs, types and stats are printed data; the shared scenario
-//! executes every card. Rimebound Dead is excluded by the snow-mana blocker (issue #516). Drowned
+//! executes every card except Rimebound Dead, whose `{S}` cost needs snow-source mana and is executed
+//! by `tricerules-core/tests/scenario/issue_516_snow_mana.rs`. Drowned
 //! was admitted once its same-name front_card stopped shadowing its presentation source (#517). Each
 //! fingerprint is SHA-256 of the exact pinned normalized Oracle text.
 
@@ -111,6 +112,15 @@ const CARDS: &[Card] = &[
         "{W}",
     ),
     (
+        "rimebound_dead",
+        "Rimebound Dead",
+        "{B}",
+        &["Creature", "Skeleton"],
+        1,
+        1,
+        "{S}",
+    ),
+    (
         "skeletal_wurm",
         "Skeletal Wurm",
         "{7}{B}",
@@ -200,6 +210,11 @@ const FINGERPRINTS: &[Fingerprint] = &[
         "revered_dead",
         "Revered Dead",
         "c8a7586721573532937b563297b482800c11ea58384bd9469d07f9d14222f7fc",
+    ),
+    (
+        "rimebound_dead",
+        "Rimebound Dead",
+        "885a89832d4f3b2b962bceaf86875f162dfd4747231c77d723d68a163e73ad39",
     ),
     (
         "skeletal_wurm",

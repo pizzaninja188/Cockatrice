@@ -390,7 +390,7 @@ fn issue_213_chapter_two_uses_the_stack_and_adds_green_mana() {
     assert_eq!(engine.state.stack.len(), 1, "chapter II must use the stack");
     resolve_entire_stack_two_player(&mut engine);
 
-    assert_eq!(engine.state.players[0].mana_pool.green, 2);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 2);
     assert_eq!(engine.state.objects[&saga].zone, Zone::Battlefield);
 }
 

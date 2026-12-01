@@ -66,7 +66,7 @@ fn grow_from_the_ashes_publishes_and_records_kicker_as_part_of_total_cost() {
     assert_eq!(option_presentation.whole_oracle_lines(), [1]);
     assert_eq!(option_presentation.path.last().unwrap().id, "option_01");
 
-    e.state.players[0].mana_pool.colorless = 4;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 4;
     let slot = hand_index_for_card(&e, 0, "grow_from_the_ashes");
     let batch = e
         .apply_scenario_command(
@@ -76,12 +76,12 @@ fn grow_from_the_ashes_publishes_and_records_kicker_as_part_of_total_cost() {
         .expect("kicked cast pays the combined {4}{G} total");
     assert_eq!(
         (
-            e.state.players[0].mana_pool.white,
-            e.state.players[0].mana_pool.blue,
-            e.state.players[0].mana_pool.black,
-            e.state.players[0].mana_pool.red,
-            e.state.players[0].mana_pool.green,
-            e.state.players[0].mana_pool.colorless,
+            e.state.players[0].mana_pool.unrestricted().white,
+            e.state.players[0].mana_pool.unrestricted().blue,
+            e.state.players[0].mana_pool.unrestricted().black,
+            e.state.players[0].mana_pool.unrestricted().red,
+            e.state.players[0].mana_pool.unrestricted().green,
+            e.state.players[0].mana_pool.unrestricted().colorless,
         ),
         (0, 0, 0, 0, 0, 0)
     );
@@ -168,7 +168,7 @@ fn behold_reveals_only_the_selected_dragon_until_the_spell_leaves_the_stack() {
     ensure_card_in_hand(&mut e, 0, "adult_gold_dragon");
     ensure_card_in_hand(&mut e, 0, "grizzly_bears");
     let target = relocate_to_battlefield(&mut e, 1, "grizzly_bears", false);
-    e.state.players[0].mana_pool.black = 1;
+    e.state.players[0].mana_pool.ordinary_mut().black = 1;
     let spell_slot = hand_index_for_card(&e, 0, "caustic_exhale");
     let dragon_slot = hand_index_for_card(&e, 0, "adult_gold_dragon");
 
@@ -239,7 +239,7 @@ fn stale_behold_permanent_rejects_the_atomic_cast_without_spending_mana() {
     ensure_card_in_hand(&mut e, 0, "caustic_exhale");
     let dragon = relocate_to_battlefield(&mut e, 0, "adult_gold_dragon", false);
     let target = relocate_to_battlefield(&mut e, 1, "grizzly_bears", false);
-    e.state.players[0].mana_pool.black = 1;
+    e.state.players[0].mana_pool.ordinary_mut().black = 1;
     let slot = hand_index_for_card(&e, 0, "caustic_exhale");
     let published_generation = e
         .state
@@ -271,7 +271,7 @@ fn stale_behold_permanent_rejects_the_atomic_cast_without_spending_mana() {
         )
         .expect_err("stale behold identity must reject");
     assert!(format!("{err:?}").contains("stale"));
-    assert_eq!(e.state.players[0].mana_pool.black, 1);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().black, 1);
     assert_eq!(e.state.players[0].hand, before_hand);
     assert_eq!(e.state.stack.len(), before_stack);
 }
@@ -293,8 +293,8 @@ fn kicked_gnarlid_colony_enters_with_counters_and_grants_trample() {
     .unwrap();
     advance_to_main1_from_game_start(&mut e);
     ensure_card_in_hand(&mut e, 0, "gnarlid_colony");
-    e.state.players[0].mana_pool.green = 2;
-    e.state.players[0].mana_pool.colorless = 3;
+    e.state.players[0].mana_pool.ordinary_mut().green = 2;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 3;
     let slot = hand_index_for_card(&e, 0, "gnarlid_colony");
     let oid = e.state.players[0].hand[slot];
     e.apply_scenario_command(
@@ -335,8 +335,8 @@ fn osseous_exhale_uses_the_behold_receipt_after_the_revealed_dragon_leaves_hand(
         .expect("declare attacker");
     e.apply_scenario_command(0, &pass())
         .expect("pass to defender");
-    e.state.players[1].mana_pool.white = 1;
-    e.state.players[1].mana_pool.colorless = 1;
+    e.state.players[1].mana_pool.ordinary_mut().white = 1;
+    e.state.players[1].mana_pool.ordinary_mut().colorless = 1;
     let spell = hand_index_for_card(&e, 1, "osseous_exhale");
     let dragon = hand_index_for_card(&e, 1, "adult_gold_dragon");
     let dragon_object = e.state.players[1].hand[dragon];
@@ -421,8 +421,8 @@ fn osseous_exhale_without_behold_does_not_gain_life_even_when_a_dragon_is_in_han
         .expect("declare attacker");
     e.apply_scenario_command(0, &pass())
         .expect("pass to defender");
-    e.state.players[1].mana_pool.white = 1;
-    e.state.players[1].mana_pool.colorless = 1;
+    e.state.players[1].mana_pool.ordinary_mut().white = 1;
+    e.state.players[1].mana_pool.ordinary_mut().colorless = 1;
     let spell = hand_index_for_card(&e, 1, "osseous_exhale");
     e.apply_scenario_command(
         1,
@@ -467,8 +467,8 @@ fn osseous_exhale_all_illegal_targets_do_not_resolve_the_behold_branch() {
         .expect("declare attacker");
     e.apply_scenario_command(0, &pass())
         .expect("pass to defender");
-    e.state.players[1].mana_pool.white = 1;
-    e.state.players[1].mana_pool.colorless = 1;
+    e.state.players[1].mana_pool.ordinary_mut().white = 1;
+    e.state.players[1].mana_pool.ordinary_mut().colorless = 1;
     let spell = hand_index_for_card(&e, 1, "osseous_exhale");
     let dragon = hand_index_for_card(&e, 1, "adult_gold_dragon");
     e.apply_scenario_command(
@@ -498,7 +498,7 @@ fn osseous_exhale_all_illegal_targets_do_not_resolve_the_behold_branch() {
     assert_eq!(receipt_before.len(), 1);
     e.apply_scenario_command(1, &pass())
         .expect("Osseous caster yields priority to attacker for response");
-    e.state.players[0].mana_pool.red = 1;
+    e.state.players[0].mana_pool.ordinary_mut().red = 1;
     let shock = hand_index_for_card(&e, 0, "shock");
     e.apply_scenario_command(0, &cast_spell(shock, target_object(attacker)))
         .expect("cast Shock in response to remove the spell's only target");
@@ -545,8 +545,8 @@ fn osseous_exhale_rejects_a_noncombat_target_before_paying_behold() {
         .expect("attack with only the Grizzly Bears");
     e.apply_scenario_command(0, &pass())
         .expect("pass to defender");
-    e.state.players[1].mana_pool.white = 1;
-    e.state.players[1].mana_pool.colorless = 1;
+    e.state.players[1].mana_pool.ordinary_mut().white = 1;
+    e.state.players[1].mana_pool.ordinary_mut().colorless = 1;
     let spell = hand_index_for_card(&e, 1, "osseous_exhale");
     let dragon = hand_index_for_card(&e, 1, "adult_gold_dragon");
     let before = format!("{:?}", e.state);
@@ -571,8 +571,8 @@ fn osseous_exhale_rejects_a_noncombat_target_before_paying_behold() {
         "the nonattacking creature is not a legal target"
     );
     assert_eq!(format!("{:?}", e.state), before);
-    assert_eq!(e.state.players[1].mana_pool.white, 1);
-    assert_eq!(e.state.players[1].mana_pool.colorless, 1);
+    assert_eq!(e.state.players[1].mana_pool.unrestricted().white, 1);
+    assert_eq!(e.state.players[1].mana_pool.unrestricted().colorless, 1);
     assert!(e.state.pending_resolution.is_none());
     assert!(e.state.stack.is_empty());
     assert_eq!(e.state.objects[&noncombat].zone, Zone::Battlefield);
@@ -596,16 +596,16 @@ fn dispelling_exhale_payment_cost(behold: bool, seed: u64) -> u32 {
     ensure_card_in_hand(&mut e, 0, "grizzly_bears");
     ensure_card_in_hand(&mut e, 1, "dispelling_exhale");
     ensure_card_in_hand(&mut e, 1, "adult_gold_dragon");
-    e.state.players[0].mana_pool.green = 1;
-    e.state.players[0].mana_pool.colorless = 1;
+    e.state.players[0].mana_pool.ordinary_mut().green = 1;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let creature = hand_index_for_card(&e, 0, "grizzly_bears");
     e.apply_scenario_command(0, &cast_spell(creature, vec![]))
         .expect("cast creature spell");
     let target_spell = e.state.stack.last().unwrap().id;
     e.apply_scenario_command(0, &pass())
         .expect("pass to counterspell caster");
-    e.state.players[1].mana_pool.blue = 1;
-    e.state.players[1].mana_pool.colorless = 1;
+    e.state.players[1].mana_pool.ordinary_mut().blue = 1;
+    e.state.players[1].mana_pool.ordinary_mut().colorless = 1;
     let exhale = hand_index_for_card(&e, 1, "dispelling_exhale");
     let selections = if behold {
         let dragon = hand_index_for_card(&e, 1, "adult_gold_dragon");

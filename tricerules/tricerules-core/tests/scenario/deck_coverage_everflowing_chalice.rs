@@ -48,7 +48,7 @@ fn cast_chalice(e: &mut GameEngine, n: u32) -> u32 {
         selections,
     );
     let batch = semantic::accepted(e, 0, &command);
-    assert_eq!(e.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 0);
     let item = e.state.stack.last().unwrap();
     assert_eq!(item.card_id, "everflowing_chalice");
     assert_eq!(item.chosen_x, 0);
@@ -69,7 +69,7 @@ fn everflowing_chalice_casts_zero_one_three_and_produces_live_colorless_mana() {
         let oid = cast_chalice(&mut e, n);
         let command = activate_ability_for(&e, oid, 0, vec![]);
         semantic::accepted(&mut e, 0, &command);
-        let pool = &e.state.players[0].mana_pool;
+        let pool = &e.state.players[0].mana_pool.unrestricted();
         assert_eq!(
             (
                 pool.white,
@@ -106,7 +106,7 @@ fn everflowing_chalice_reads_live_counters_and_rejects_invalid_mana_choice() {
     assert_eq!(format!("{:?}", e.state), before);
     let command = activate_ability_for(&e, oid, 0, vec![]);
     semantic::accepted(&mut e, 0, &command);
-    assert_eq!(e.state.players[0].mana_pool.colorless, 4);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 4);
 }
 
 #[test]
@@ -209,7 +209,10 @@ fn everflowing_chalice_replays_serialized_count_payment_entry_and_mana_identical
             expected
         );
     }
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 3);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        3
+    );
     assert_eq!(
         serde_json::to_value(&engine.state).unwrap(),
         serde_json::to_value(&replay.state).unwrap()

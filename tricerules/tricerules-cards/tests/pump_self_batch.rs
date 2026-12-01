@@ -2,8 +2,9 @@
 //!
 //! Every included card is a normal-layout creature with flying and one
 //! `{cost}: This creature gets +N/+M until end of turn.` activated ability. Card names, costs,
-//! types and stats are printed data; the shared scenario executes every card. Chilling Shade is
-//! excluded by the snow-mana blocker (issue #516). Each fingerprint is SHA-256 of the exact
+//! types and stats are printed data; the shared scenario executes every card except Chilling Shade,
+//! whose `{S}` cost needs snow-source mana and is executed by
+//! `tricerules-core/tests/scenario/issue_516_snow_mana.rs`. Each fingerprint is SHA-256 of the exact
 //! pinned normalized Oracle text.
 
 use tricerules_cards::primitives::{AbilityCost, EffectSubject, SpellEffectKind};
@@ -180,6 +181,18 @@ const CARDS: &[Card] = &[
         2,
     ),
     (
+        "chilling_shade",
+        "Chilling Shade",
+        "{2}{B}",
+        &["Creature", "Shade"],
+        1,
+        1,
+        "{S}",
+        1,
+        1,
+        2,
+    ),
+    (
         "tower_drake",
         "Tower Drake",
         "{2}{U}",
@@ -342,6 +355,11 @@ const FINGERPRINTS: &[Fingerprint] = &[
         "moonwing_moth",
         "Moonwing Moth",
         "776b07ba668ed6bd74af70eaca23fddd12bccaa34662116a1108b837c53f190a",
+    ),
+    (
+        "chilling_shade",
+        "Chilling Shade",
+        "09c9d09335dfcdc06840ae91075799f1ccdc81d584388acbf8697a2d07896669",
     ),
     (
         "tower_drake",

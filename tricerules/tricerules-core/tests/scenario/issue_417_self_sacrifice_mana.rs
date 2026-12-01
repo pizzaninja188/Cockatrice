@@ -71,7 +71,8 @@ fn issue_417_colorless_two_mana_abilities_produce_two_colorless_without_the_stac
         apply_ability(&mut engine, 0, source, 0, vec![])
             .unwrap_or_else(|error| panic!("{card_id} mana ability: {error}"));
         assert_eq!(
-            engine.state.players[0].mana_pool.colorless, 2,
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            2,
             "{card_id} produces two colorless mana"
         );
         assert!(
@@ -109,7 +110,8 @@ fn issue_417_creature_sacrifice_pays_mana_tap_and_self_before_gaining_life() {
         apply_ability(&mut engine, 0, source, 1, vec![])
             .unwrap_or_else(|error| panic!("{card_id} sacrifice activation: {error}"));
         assert_eq!(
-            engine.state.players[0].mana_pool.colorless, 0,
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            0,
             "{card_id} pays {{2}} as the activation cost"
         );
         assert_eq!(
@@ -180,7 +182,10 @@ fn issue_417_ring_pay_life_tap_nonland_respects_life_and_target_legality() {
 
     apply_ability(&mut engine, 0, ring, 1, target_object(bear)).expect("one life is payable");
     assert_eq!(engine.state.players[0].life, 0, "exactly one life was paid");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert!(engine.state.objects[&ring].tapped);
     assert!(
         !engine.state.objects[&bear].tapped,
@@ -220,7 +225,10 @@ fn issue_417_ring_pay_life_tap_nonland_respects_life_and_target_legality() {
     let error = apply_ability(&mut engine, 0, ring, 1, target_object(bear))
         .expect_err("zero life cannot pay the life cost");
     assert!(matches!(error, EngineError::Illegal(_)), "{error:?}");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        2
+    );
     assert!(!engine.state.objects[&ring].tapped);
     assert!(engine.state.stack.is_empty());
 
@@ -239,7 +247,10 @@ fn issue_417_ring_pay_life_tap_nonland_respects_life_and_target_legality() {
     apply_ability(&mut engine, 0, ring, 1, target_object(island))
         .expect_err("a land is not a nonland permanent");
     assert_eq!(engine.state.players[0].life, 20);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        2
+    );
 }
 
 #[test]
@@ -258,7 +269,10 @@ fn issue_417_gingerbrute_haste_evasion_filters_blockers() {
     );
 
     apply_ability(&mut engine, 0, brute, 0, vec![]).expect("activate the evasion ability");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     resolve_entire_stack_two_player(&mut engine);
 
     engine
@@ -393,7 +407,10 @@ fn issue_417_ice_cream_kitty_sacrifices_the_chosen_permanent_and_is_sorcery_spee
             &issue_417_activate_with_selection(&engine, kitty, 0, 1, food),
         )
         .expect("sacrifice the Food token");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert!(
         !engine.state.objects.contains_key(&food),
         "the sacrificed token ceases to exist (CR 111.7)"
@@ -461,7 +478,10 @@ fn issue_417_ice_cream_kitty_sacrifices_the_chosen_permanent_and_is_sorcery_spee
         error.to_string().contains("sorcery speed"),
         "unexpected error: {error}"
     );
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        2
+    );
     assert_eq!(engine.state.objects[&food].zone, Zone::Battlefield);
 }
 
@@ -491,7 +511,10 @@ fn issue_417_tough_cookie_animates_a_noncreature_artifact_until_end_of_turn() {
         None,
         "the animation waits for resolution"
     );
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
 
     resolve_entire_stack_two_player(&mut engine);
     assert_eq!(engine.effective_power(archive), Some(4));
@@ -520,8 +543,11 @@ fn issue_417_tough_cookie_animates_a_noncreature_artifact_until_end_of_turn() {
     );
     apply_ability(&mut engine, 0, cookie, 0, target_object(cookie))
         .expect_err("a creature artifact is not a noncreature artifact");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 2);
-    assert_eq!(engine.state.players[0].mana_pool.green, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        2
+    );
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 1);
     assert!(!engine.state.objects[&cookie].tapped);
 }
 

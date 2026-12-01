@@ -39,7 +39,10 @@ fn setup() -> (GameEngine, u32) {
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
         .unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(engine.state.objects[&source].zone, Zone::Stack);
     resolve_entire_stack_two_player(&mut engine);
     assert_eq!(engine.state.objects[&source].zone, Zone::Battlefield);
@@ -172,7 +175,7 @@ fn lantern_own_and_granted_basic_nonbasic_mana_have_five_immediate_single_output
                 .unwrap();
             assert!(engine.state.stack.is_empty());
             assert!(engine.state.objects[&source].tapped);
-            let pool = &engine.state.players[0].mana_pool;
+            let pool = &engine.state.players[0].mana_pool.unrestricted();
             assert_eq!(
                 [pool.white, pool.blue, pool.black, pool.red, pool.green],
                 std::array::from_fn::<_, 5, _>(|index| u32::from(index == option as usize))
@@ -184,7 +187,7 @@ fn lantern_own_and_granted_basic_nonbasic_mana_have_five_immediate_single_output
                 .apply_scenario_command(0, &undo_mana_ability())
                 .unwrap();
             assert!(!engine.state.objects[&source].tapped);
-            let pool = &engine.state.players[0].mana_pool;
+            let pool = &engine.state.players[0].mana_pool.unrestricted();
             assert_eq!(
                 [pool.white, pool.blue, pool.black, pool.red, pool.green],
                 [0; 5]
@@ -214,8 +217,11 @@ fn lantern_dynamic_scope_preserves_native_types_and_abilities_and_excludes_oppon
     engine
         .apply_scenario_command(0, &mana(&engine, land, 0, 0))
         .unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
-    assert_eq!(engine.state.players[0].mana_pool.green, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        1
+    );
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 0);
 }
 
 #[test]
@@ -256,7 +262,7 @@ fn lantern_second_grant_survives_first_departure_without_rebinding_and_new_incar
     reject(&mut engine, 0, &stale);
     reject(&mut engine, 1, &survivor);
     engine.apply_scenario_command(0, &survivor).unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.green, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 1);
     engine
         .apply_scenario_command(0, &undo_mana_ability())
         .unwrap();
@@ -319,7 +325,7 @@ fn lantern_source_suppression_works_before_or_after_grant_and_restores_the_same_
         engine
             .apply_scenario_command(0, &mana(&engine, land, slot, 0))
             .unwrap();
-        assert_eq!(engine.state.players[0].mana_pool.white, 1);
+        assert_eq!(engine.state.players[0].mana_pool.unrestricted().white, 1);
     }
 }
 
@@ -337,7 +343,7 @@ fn lantern_new_noncreature_land_can_tap_but_sick_creature_land_requires_haste() 
     engine
         .apply_scenario_command(0, &mana(&engine, forest, forest_slot, 1))
         .unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.blue, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 1);
     let arbor = inject_permanent_on_battlefield(&mut engine, 0, "dryad_arbor");
     engine.state.objects.get_mut(&arbor).unwrap().summoning_sick = true;
     let slot = granted_slot(&mut engine, arbor);
@@ -364,7 +370,7 @@ fn lantern_new_noncreature_land_can_tap_but_sick_creature_land_requires_haste() 
             .activatable
     );
     engine.apply_scenario_command(0, &command).unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.green, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 1);
 }
 
 #[test]
@@ -397,7 +403,7 @@ fn lantern_invalid_option_targets_slot_generation_and_actor_are_atomic() {
     ability.expected_zone_change_generation += 1;
     reject(&mut engine, 0, &stale_generation);
     engine.apply_scenario_command(0, &valid).unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.white, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().white, 1);
 }
 
 #[test]
@@ -462,7 +468,7 @@ fn lantern_granted_mana_can_pay_casts_and_parked_resolution_payments_with_undo()
     engine.apply_scenario_command(0, &cast).unwrap();
     resolve_entire_stack_two_player(&mut engine);
     assert_eq!(engine.state.objects[&target].zone, Zone::Hand);
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
 
     for (pay, active_player) in [(false, 0), (true, 0), (false, 1), (true, 1)] {
         let (mut engine, _) = setup();
@@ -651,7 +657,7 @@ fn lantern_replays_paid_cast_grants_undo_and_new_source_incarnation() {
     );
     let command = mana(&engine, land, 2, 3);
     apply(&mut engine, &mut log, 0, command);
-    assert_eq!(engine.state.players[0].mana_pool.red, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 1);
     let mut replay = game();
     for (actor, command, batch, snapshot) in log {
         assert_eq!(
@@ -766,7 +772,7 @@ fn lantern_granted_mana_pays_an_open_spell_transaction_with_preview_and_undo() {
             .transaction_id,
         transaction_id
     );
-    assert_eq!(engine.state.players[0].mana_pool.blue, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 1);
     assert!(engine.state.objects[&land].tapped);
     assert!(engine.state.stack.is_empty());
     let before = engine.diagnostic_snapshot().unwrap();
@@ -785,7 +791,7 @@ fn lantern_granted_mana_pays_an_open_spell_transaction_with_preview_and_undo() {
         .apply_scenario_command(0, &undo_mana_ability())
         .unwrap();
     assert!(!engine.state.objects[&land].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
     assert_eq!(
         engine
             .state
@@ -826,7 +832,7 @@ fn lantern_granted_mana_pays_an_open_spell_transaction_with_preview_and_undo() {
         )
         .unwrap();
     assert!(engine.state.pending_spell_cast.is_none());
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
     assert!(engine.state.objects[&land].tapped);
     assert_eq!(engine.state.objects[&spell].zone, Zone::Stack);
     resolve_entire_stack_two_player(&mut engine);
@@ -862,7 +868,7 @@ fn lantern_recipient_scope_loss_rejects_the_old_slot_and_restoration_reuses_it()
             .retain(|effect| effect.kind != kind);
         assert_eq!(granted_slot(&mut engine, land), slot);
         engine.apply_scenario_command(0, &stale).unwrap();
-        assert_eq!(engine.state.players[0].mana_pool.blue, 1);
+        assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 1);
         assert!(engine.state.objects[&land].tapped);
     }
 }
@@ -917,7 +923,7 @@ fn lantern_recipient_removal_respects_timestamp_and_equal_timestamp_insertion() 
         let command = mana(&engine, land, slot, 0);
         if expected_grant {
             engine.apply_scenario_command(0, &command).unwrap();
-            assert_eq!(engine.state.players[0].mana_pool.white, 1);
+            assert_eq!(engine.state.players[0].mana_pool.unrestricted().white, 1);
             engine
                 .apply_scenario_command(0, &undo_mana_ability())
                 .unwrap();

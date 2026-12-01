@@ -175,7 +175,7 @@ fn renew_exiles_atomically_and_applies_all_counters_to_one_target() {
         .apply_scenario_command(0, &invalid)
         .expect_err("invalid target rejects before costs");
     assert_eq!(engine.state.objects[&pummeler].zone, Zone::Graveyard);
-    assert_eq!(engine.state.players[0].mana_pool.green, 5);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 5);
 
     let activate = zone_ability(
         &engine,

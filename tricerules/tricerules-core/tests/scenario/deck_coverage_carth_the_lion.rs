@@ -65,7 +65,7 @@ fn cast_and_resolve_entry(engine: &mut GameEngine) -> (u32, u32, RuledEventBatch
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("cast Carth for {2}{B}{G}");
-    let pool = &engine.state.players[0].mana_pool;
+    let pool = &engine.state.players[0].mana_pool.unrestricted();
     assert_eq!((pool.colorless, pool.black, pool.green), (0, 0, 0));
     pass_both_players(engine);
     assert_eq!(engine.state.objects[&carth].zone, Zone::Battlefield);
@@ -1254,7 +1254,10 @@ fn carth_adjusts_each_oath_and_veil_authorized_loyalty_activation() {
     );
     apply_ability(&mut engine, 0, veil, 0, vec![]).expect("pay and tap Veil for its permission");
     assert!(engine.state.objects[&veil].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     pass_both_players(&mut engine);
     let offer = loyalty_ability_info(&mut engine, walker, 0);
     assert!(offer.activatable);
@@ -1334,7 +1337,10 @@ fn carth_rings_copy_neither_repays_loyalty_nor_uses_oaths_second_activation() {
         .expect("choose the Rings payment");
     submit_mana_resolution_decision(&mut engine, 0, ResolutionChoiceDecision::PayMana)
         .expect("pay {2} to copy Jace's ability");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert!(engine.state.stack.last().unwrap().is_copy);
     assert_eq!(
         engine

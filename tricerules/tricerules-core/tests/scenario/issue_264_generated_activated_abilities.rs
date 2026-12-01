@@ -135,7 +135,7 @@ fn generated_scarecrow_guide_offers_five_colors_and_resets_its_turn_limit() {
             )
             .expect("pay one and produce the selected color");
     }
-    let pool = &engine.state.players[0].mana_pool;
+    let pool = &engine.state.players[0].mana_pool.unrestricted();
     assert_eq!(
         (pool.white, pool.blue, pool.black, pool.red, pool.green),
         (1, 1, 1, 1, 1)
@@ -148,11 +148,14 @@ fn generated_scarecrow_guide_offers_five_colors_and_resets_its_turn_limit() {
             ..Default::default()
         },
     );
-    let pool_before = engine.state.players[0].mana_pool;
+    let pool_before = engine.state.players[0].mana_pool.unrestricted();
     engine
         .apply_scenario_command(0, &activate_with_mana_option(&engine, guide, 0, 4))
         .expect_err("one source cannot activate twice in the same turn");
-    assert_eq!(engine.state.players[0].mana_pool, pool_before);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted(),
+        pool_before
+    );
 
     end_active_turn(&mut engine, 0);
     assert!(engine.state.activation_uses_this_turn.is_empty());
@@ -168,7 +171,7 @@ fn generated_scarecrow_guide_offers_five_colors_and_resets_its_turn_limit() {
     engine
         .apply_scenario_command(0, &activate_with_mana_option(&engine, guide, 0, 4))
         .expect("per-turn activation resets on the next turn");
-    assert_eq!(engine.state.players[0].mana_pool.green, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 1);
 }
 
 #[test]
@@ -191,11 +194,14 @@ fn generated_self_pumps_pay_exact_costs_obey_limits_and_expire_at_cleanup() {
             ..Default::default()
         },
     );
-    let pool_before = engine.state.players[0].mana_pool;
+    let pool_before = engine.state.players[0].mana_pool.unrestricted();
     engine
         .apply_scenario_command(0, &stale)
         .expect_err("stale source generation is illegal");
-    assert_eq!(engine.state.players[0].mana_pool, pool_before);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted(),
+        pool_before
+    );
 
     apply_ability(&mut engine, 0, cats, 0, Vec::new()).expect("activate Cats");
     resolve_entire_stack_two_player(&mut engine);

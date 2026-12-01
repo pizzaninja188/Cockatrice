@@ -121,7 +121,10 @@ fn forge_does_not_prevent_sacrifice_or_zero_toughness() {
     }
     engine.apply_scenario_command(0, &command).unwrap();
     assert_eq!(engine.state.objects[&source].zone, Zone::Graveyard);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        2
+    );
     move_ready_to_battlefield(&mut engine, 0, FORGE);
     let creature = move_ready_to_battlefield(&mut engine, 0, "ornithopter");
     assert!(indestructible(&engine, creature));
@@ -227,7 +230,10 @@ fn forge_actual_cast_pays_nine_projects_the_keyword_and_rejects_invented_activat
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
         .unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     resolve_entire_stack_two_player(&mut engine);
     assert_eq!(engine.state.objects[&source].zone, Zone::Battlefield);
     let batch = engine.initial_response_batch();

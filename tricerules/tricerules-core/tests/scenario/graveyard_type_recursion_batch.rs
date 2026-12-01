@@ -200,7 +200,7 @@ fn graveyard_type_recursion_batch_cards_reject_the_wrong_type_opponents_graveyar
         give_mana(&mut e, 0, gift(&case.mana));
         let hand_before = e.state.players[0].hand.len();
         let pool_before = {
-            let p = &e.state.players[0].mana_pool;
+            let p = &e.state.players[0].mana_pool.unrestricted();
             (p.white, p.blue, p.black, p.red, p.green, p.colorless)
         };
         let slot = hand_index_for_card(&e, 0, case.id);
@@ -230,7 +230,7 @@ fn graveyard_type_recursion_batch_cards_reject_the_wrong_type_opponents_graveyar
             "{}",
             case.id
         );
-        let p = &e.state.players[0].mana_pool;
+        let p = &e.state.players[0].mana_pool.unrestricted();
         assert_eq!(
             (p.white, p.blue, p.black, p.red, p.green, p.colorless),
             pool_before,

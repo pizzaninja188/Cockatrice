@@ -27,7 +27,7 @@ fn folio_pays_double_x_draws_every_player_and_mills_each_opponents_own_hand() {
     engine.state.turn_step = TurnStep::Main1;
     let folio = inject_permanent_on_battlefield(&mut engine, 0, "folio_of_fancies");
     let before = [0, 1, 2].map(|player| engine.state.players[player].hand.len());
-    engine.state.players[0].mana_pool.colorless = 4;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 4;
     let mut draw = activate_ability_for(&engine, folio, 0, vec![]);
     let Some(Cmd::ActivateAbility(ability)) = draw.cmd.as_mut() else {
         unreachable!()
@@ -36,7 +36,10 @@ fn folio_pays_double_x_draws_every_player_and_mills_each_opponents_own_hand() {
     engine
         .apply_scenario_command(0, &draw)
         .expect("pay X twice and tap Folio");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     for _ in 0..3 {
         let player = engine.state.priority_player_id();
         engine
@@ -57,8 +60,8 @@ fn folio_pays_double_x_draws_every_player_and_mills_each_opponents_own_hand() {
     inject_card_into_hand(&mut engine, 2, "plains");
     let hand_sizes = [1, 2].map(|player| engine.state.players[player].hand.len());
     let libraries = [0, 1, 2].map(|player| engine.state.players[player].library.len());
-    engine.state.players[0].mana_pool.blue = 1;
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     apply_ability(&mut engine, 0, folio, 1, vec![]).expect("activate Folio mill");
     for _ in 0..3 {
         let player = engine.state.priority_player_id();
@@ -97,7 +100,7 @@ fn folio_draws_full_x_then_an_opponent_with_too_few_library_cards_loses() {
     let folio = inject_permanent_on_battlefield(&mut engine, 0, "folio_of_fancies");
     engine.state.players[1].library.clear();
     inject_library_card(&mut engine, 1, "forest");
-    engine.state.players[0].mana_pool.colorless = 4;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 4;
     let mut draw = activate_ability_for(&engine, folio, 0, vec![]);
     let Some(Cmd::ActivateAbility(ability)) = draw.cmd.as_mut() else {
         unreachable!()
@@ -188,8 +191,8 @@ fn turning_toad_face_up_gives_its_hand_limit_a_new_timestamp() {
     while engine.state.players[0].hand.len() < 21 {
         inject_card_into_hand(&mut engine, 0, "island");
     }
-    engine.state.players[0].mana_pool.colorless = 3;
-    engine.state.players[0].mana_pool.blue = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
     let generation = engine
         .state
         .zone_change_generation
@@ -272,8 +275,8 @@ fn triskaidekaphile_checks_thirteen_at_upkeep_start_and_again_on_resolution() {
     .expect("new game");
     advance_to_main1_from_game_start(&mut engine);
     let triska = inject_permanent_on_battlefield(&mut engine, 0, "triskaidekaphile");
-    engine.state.players[0].mana_pool.colorless = 3;
-    engine.state.players[0].mana_pool.blue = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
     let before = engine.state.players[0].hand.len();
     apply_ability(&mut engine, 0, triska, 0, vec![]).expect("activate draw ability");
     resolve_entire_stack_two_player(&mut engine);

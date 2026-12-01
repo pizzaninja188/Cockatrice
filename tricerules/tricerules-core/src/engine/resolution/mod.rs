@@ -14,8 +14,8 @@ use super::targeting::{
 };
 use super::*;
 use tricerules_card_model::primitives::{
-    ManaRetention, ResolutionBranchDef, ResolutionBranchRequirement, ResolutionCost, ResultType,
-    TargetRole, TargetingDef, TriggeredAbilityDef,
+    ResolutionBranchDef, ResolutionBranchRequirement, ResolutionCost, ResultType, TargetRole,
+    TargetingDef, TriggeredAbilityDef,
 };
 use tricerules_card_model::{ChoiceId, ChoicePresentation};
 
@@ -8351,7 +8351,7 @@ mod attached_subject_tests {
         let initial_hand_size = engine.state.players[0].hand.len();
         let spell = engine.state.players[0].hand[0];
         engine.state.objects.get_mut(&spell).unwrap().card_id = "faithless_looting".into();
-        engine.state.players[0].mana_pool.red = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().red = 1;
         add_battlefield_object(&mut engine, 0, "library_of_leng");
 
         let cast = rv1::CastSpell {
@@ -10468,7 +10468,7 @@ mod attached_subject_tests {
                     }
                 }
             } else {
-                engine.state.players[1].mana_pool.colorless = power;
+                engine.state.players[1].mana_pool.ordinary_mut().colorless = power;
             }
             answer.resolution_prompt_id = engine
                 .state
@@ -10489,7 +10489,7 @@ mod attached_subject_tests {
                 );
                 assert!(preview.valid, "{}", preview.error);
                 answer.payment = preview.selection;
-                let pool = engine.state.players[1].mana_pool;
+                let pool = engine.state.players[1].mana_pool.unrestricted();
                 answer.payment.as_mut().unwrap().mana = Some(rv1::PaymentMana {
                     w: pool.white,
                     u: pool.blue,
@@ -10500,8 +10500,11 @@ mod attached_subject_tests {
                 });
             }
             engine.submit_resolution_choice(1, &answer).unwrap();
-            assert_eq!(engine.state.players[1].mana_pool.colorless, 0);
-            assert_eq!(engine.state.players[1].mana_pool.white, 0);
+            assert_eq!(
+                engine.state.players[1].mana_pool.unrestricted().colorless,
+                0
+            );
+            assert_eq!(engine.state.players[1].mana_pool.unrestricted().white, 0);
             assert_eq!(
                 engine
                     .state

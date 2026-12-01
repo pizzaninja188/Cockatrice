@@ -4,27 +4,73 @@ use super::super::*;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub(in crate::engine) struct Demand {
-    /// W, U, B, R, G, C, generic. Generic is never a mana-pool slot.
-    pub amounts: [u32; 7],
+    /// W, U, B, R, G, C, generic, snow. Generic and snow are never mana-pool slots.
+    pub amounts: [u32; 8],
     pub life: u32,
+}
+
+/// Index of the generic amount in [`Demand::amounts`].
+pub(in crate::engine) const GENERIC: usize = 6;
+/// Index of the `{S}` amount in [`Demand::amounts`] (CR 107.4h).
+pub(in crate::engine) const SNOW: usize = 7;
+/// Normalization sentinel for a Phyrexian branch paid with life.
+const LIFE: usize = 8;
+
+/// CR 107.4h: assign `amounts[SNOW]` `{S}` pips to colors of `mana`, using at most `snow[c]`
+/// snow-source units of color `c` and leaving each color's fixed demand payable. A colored demand
+/// can use either snow or nonsnow mana, so taking snow only from each color's slack is exact.
+/// With an as-though permission only `{C}` keeps a per-type requirement.
+pub(in crate::engine) fn snow_assignment(
+    amounts: &[u32; 8],
+    mana: [u32; 6],
+    snow: [u32; 6],
+    as_any_color: bool,
+) -> [u32; 6] {
+    let mut left = amounts[SNOW];
+    let mut out = [0; 6];
+    for slot in [5, 0, 1, 2, 3, 4] {
+        let reserved = if as_any_color && slot < 5 {
+            0
+        } else {
+            amounts[slot]
+        };
+        let take = left
+            .min(snow[slot])
+            .min(mana[slot].saturating_sub(reserved));
+        out[slot] = take;
+        left -= take;
+    }
+    out
 }
 
 impl Demand {
     #[cfg(test)]
     pub fn pay(&self, creatures: &[usize], mana: [u32; 6]) -> Option<Self> {
-        self.pay_with_any_color(creatures, mana, false)
+        self.pay_with_any_color(creatures, mana, [0; 6], false)
     }
 
+    /// Pay this demand with `creatures` (Convoke/Waterbend slots) and exactly `mana`, of which
+    /// at most `snow[c]` units of color `c` come from snow sources. Creatures never pay `{S}`.
     pub fn pay_with_any_color(
         &self,
         creatures: &[usize],
         mana: [u32; 6],
+        snow: [u32; 6],
         as_any_color: bool,
     ) -> Option<Self> {
         let mut result = self.clone();
         for &slot in creatures {
+            if slot == SNOW {
+                return None;
+            }
             let amount = result.amounts.get_mut(slot)?;
             *amount = amount.checked_sub(1)?;
+        }
+        let assigned = snow_assignment(&result.amounts, mana, snow, as_any_color);
+        let mut mana = mana;
+        for slot in 0..6 {
+            mana[slot] -= assigned[slot];
+            result.amounts[SNOW] -= assigned[slot];
         }
         if as_any_color {
             // Actual colorless mana is the only resource that can satisfy {C}. Reserve it first;
@@ -56,10 +102,11 @@ impl Demand {
 
     pub fn label(&self) -> String {
         let mut text = String::new();
-        if self.amounts[6] > 0 {
-            text.push_str(&format!("{{{}}}", self.amounts[6]));
+        if self.amounts[GENERIC] > 0 {
+            text.push_str(&format!("{{{}}}", self.amounts[GENERIC]));
         }
-        for (symbol, amount) in ["W", "U", "B", "R", "G", "C"].into_iter().zip(self.amounts) {
+        let typed = [SNOW, 0, 1, 2, 3, 4, 5].map(|slot| self.amounts[slot]);
+        for (symbol, amount) in ["S", "W", "U", "B", "R", "G", "C"].into_iter().zip(typed) {
             // Display huge costs compactly; never allocate proportional to a client-supplied X.
             if amount > 20 {
                 text.push_str(&format!("{amount} x {{{symbol}}}"));
@@ -174,7 +221,7 @@ fn normalize_branches(
         .transpose()?;
 
     let mut demands = vec![Demand {
-        amounts: [0, 0, 0, 0, 0, 0, increase],
+        amounts: [0, 0, 0, 0, 0, 0, increase, 0],
         life: 0,
     }];
     for (index, pip) in cost.pips.iter().enumerate() {
@@ -187,6 +234,7 @@ fn normalize_branches(
             ManaSymbol::C => vec![(5, 1)],
             ManaSymbol::Generic(n) => vec![(6, *n)],
             ManaSymbol::X => vec![(6, x)],
+            ManaSymbol::S => vec![(SNOW, 1)],
             ManaSymbol::Hybrid(a, b) => vec![
                 (super::mana::color_index(*a), 1),
                 (super::mana::color_index(*b), 1),
@@ -195,18 +243,18 @@ fn normalize_branches(
             ManaSymbol::Phyrexian(_) | ManaSymbol::HybridPhyrexian(_, _) => {
                 if let Some(phyrexian) = &phyrexian {
                     match phyrexian[index].expect("validated Phyrexian choice") {
-                        PhyrexianPayment::Life => vec![(7, 2)],
+                        PhyrexianPayment::Life => vec![(LIFE, 2)],
                         PhyrexianPayment::Mana(color) => vec![(super::mana::color_index(color), 1)],
                     }
                 } else {
                     match pip {
                         ManaSymbol::Phyrexian(color) => {
-                            vec![(super::mana::color_index(*color), 1), (7, 2)]
+                            vec![(super::mana::color_index(*color), 1), (LIFE, 2)]
                         }
                         ManaSymbol::HybridPhyrexian(a, b) => vec![
                             (super::mana::color_index(*a), 1),
                             (super::mana::color_index(*b), 1),
-                            (7, 2),
+                            (LIFE, 2),
                         ],
                         _ => unreachable!(),
                     }
@@ -217,7 +265,7 @@ fn normalize_branches(
         for demand in demands {
             for &(slot, amount) in &options {
                 let mut d = demand.clone();
-                let target = if slot == 7 {
+                let target = if slot == LIFE {
                     &mut d.life
                 } else {
                     &mut d.amounts[slot]
@@ -231,7 +279,8 @@ fn normalize_branches(
         demands = next.into_iter().collect();
     }
     for demand in &mut demands {
-        demand.amounts[6] = demand.amounts[6].saturating_sub(reduction);
+        // CR 107.4h: generic reductions never reduce `{S}`.
+        demand.amounts[GENERIC] = demand.amounts[GENERIC].saturating_sub(reduction);
     }
     demands.sort();
     demands.dedup();
@@ -243,11 +292,40 @@ mod tests {
     use super::*;
 
     #[test]
+    fn snow_pips_survive_generic_reduction_and_need_snow_mana_with_slack() {
+        // CR 107.4h: {S} is not generic, so a generic reduction leaves it in place.
+        let demands = normalize(&ManaCost::parse("{1}{S}{B}").unwrap(), 0, 0, 5, &[]).unwrap();
+        assert_eq!(demands.len(), 1);
+        let demand = &demands[0];
+        assert_eq!(demand.amounts, [0, 0, 1, 0, 0, 0, 0, 1]);
+        assert_eq!(demand.label(), "{S}{B}");
+        // One snow B and one nonsnow B pay {S}{B} whichever B is snow.
+        let paid = demand.pay_with_any_color(&[], [0, 0, 2, 0, 0, 0], [0, 0, 1, 0, 0, 0], false);
+        assert!(paid.is_some_and(|rest| rest.complete()));
+        // A single snow B cannot pay both {S} and {B}.
+        assert!(demand
+            .pay_with_any_color(&[], [0, 0, 1, 0, 0, 0], [0, 0, 1, 0, 0, 0], false)
+            .is_none_or(|rest| !rest.complete()));
+        // Nonsnow mana never pays {S}.
+        assert!(demand
+            .pay_with_any_color(&[], [0, 0, 2, 0, 0, 0], [0; 6], false)
+            .is_none_or(|rest| !rest.complete()));
+        // Snow mana of another color pays {S} while nonsnow B pays {B}.
+        assert!(demand
+            .pay_with_any_color(&[], [0, 0, 1, 0, 1, 0], [0, 0, 0, 0, 1, 0], false)
+            .is_some_and(|rest| rest.complete()));
+    }
+
+    #[test]
     fn convoke_normalizes_hybrid_before_reductions_and_keeps_colorless_distinct() {
         let variants = normalize(&ManaCost::parse("{X}{2/W}{C}").unwrap(), 2, 1, 4, &[])
             .expect("engine-calculated demands");
-        assert!(variants.iter().any(|d| d.amounts == [1, 0, 0, 0, 0, 1, 0]));
-        assert!(variants.iter().any(|d| d.amounts == [0, 0, 0, 0, 0, 1, 1]));
+        assert!(variants
+            .iter()
+            .any(|d| d.amounts == [1, 0, 0, 0, 0, 1, 0, 0]));
+        assert!(variants
+            .iter()
+            .any(|d| d.amounts == [0, 0, 0, 0, 0, 1, 1, 0]));
         assert_eq!(variants.len(), 2);
     }
 
@@ -267,7 +345,7 @@ mod tests {
         )
         .expect("life selection");
         assert_eq!(demand[0].life, 2);
-        assert_eq!(demand[0].amounts, [0, 0, 0, 0, 0, 0, 1]);
+        assert_eq!(demand[0].amounts, [0, 0, 0, 0, 0, 0, 1, 0]);
         assert!(normalize(
             &cost,
             0,

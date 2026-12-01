@@ -887,9 +887,9 @@ fn assert_narset_cast_and_first_plus_one() {
     );
     assert_eq!(
         (
-            engine.state.players[0].mana_pool.white,
-            engine.state.players[0].mana_pool.blue,
-            engine.state.players[0].mana_pool.colorless,
+            engine.state.players[0].mana_pool.unrestricted().white,
+            engine.state.players[0].mana_pool.unrestricted().blue,
+            engine.state.players[0].mana_pool.unrestricted().colorless,
         ),
         (0, 0, 0)
     );
@@ -1175,13 +1175,13 @@ fn narset_cast_actual_hand_spell(
     let mut command = cast_spell(hand_index, Vec::new());
     authoring_actions::pay(engine, player_id, &mut command)
         .expect("pay the actual hand spell from its current offer");
-    let mana_pool_before_commit = engine.state.players[player_seat].mana_pool;
+    let mana_pool_before_commit = engine.state.players[player_seat].mana_pool.unrestricted();
     let batch = engine
         .apply_scenario_command(player_id, &command)
         .expect("commit the actual hand spell");
     assert_eq!(
-        engine.state.players[player_seat].mana_pool,
-        tricerules_core::state::ManaPool::default(),
+        engine.state.players[player_seat].mana_pool.unrestricted(),
+        tricerules_core::state::ManaCounts::default(),
         "the exact prepared mana pays the actual spell"
     );
     let spell = engine
@@ -1219,7 +1219,7 @@ fn narset_cast_actual_hand_spell(
     );
     assert_ne!(
         mana_pool_before_commit,
-        tricerules_core::state::ManaPool::default(),
+        tricerules_core::state::ManaCounts::default(),
         "the actual spell was paid from the prepared mana pool"
     );
     (object_id, occurrence, batch)
@@ -1586,7 +1586,8 @@ fn narset_accept_current_rebound_offer(
         .state
         .player_idx(controller)
         .expect("the Rebound controller remains in the game")]
-    .mana_pool;
+    .mana_pool
+    .unrestricted();
     let transaction_id = pending_cast.transaction_id;
     let revision = engine.state.command_index;
     let preview = engine.preview_payment_scenario(
@@ -1634,7 +1635,10 @@ fn narset_accept_current_rebound_offer(
         .player_idx(controller)
         .expect("the controller remains in the game");
     assert_eq!(
-        engine.state.players[controller_index].mana_pool, mana_before_preview,
+        engine.state.players[controller_index]
+            .mana_pool
+            .unrestricted(),
+        mana_before_preview,
         "Rebound waives the mana cost"
     );
     assert!(engine.state.pending_spell_cast.is_none());
@@ -2127,7 +2131,7 @@ fn narset_preview_current_hand_payment(
         .state
         .player_idx(caster)
         .expect("the actual spell caster remains in the game");
-    let mana_before_preview = engine.state.players[caster_index].mana_pool;
+    let mana_before_preview = engine.state.players[caster_index].mana_pool.unrestricted();
     let preview = engine.preview_payment_scenario(
         caster,
         &rv1::PreviewPayment {
@@ -2156,7 +2160,8 @@ fn narset_preview_current_hand_payment(
     assert_eq!(preview.total_cost, expected_cost);
     assert_eq!(engine.state.command_index, revision, "preview is read-only");
     assert_eq!(
-        engine.state.players[caster_index].mana_pool, mana_before_preview,
+        engine.state.players[caster_index].mana_pool.unrestricted(),
+        mana_before_preview,
         "preview does not debit mana"
     );
     let selection = preview
@@ -2222,7 +2227,7 @@ fn narset_assert_noncreature_unrestricted_control(
         "the no-emblem control offers the otherwise-legal {card_id} cast"
     );
     let hand_before = engine.state.players[player_seat].hand.clone();
-    let mana_before = engine.state.players[player_seat].mana_pool;
+    let mana_before = engine.state.players[player_seat].mana_pool.unrestricted();
     engine
         .apply_scenario_command(player, &begin)
         .expect("the independent no-emblem control begins the real spell");
@@ -2246,7 +2251,10 @@ fn narset_assert_noncreature_unrestricted_control(
         .expect("cancel the independent legality control after a complete preview");
     assert!(engine.state.pending_spell_cast.is_none());
     assert_eq!(engine.state.players[player_seat].hand, hand_before);
-    assert_eq!(engine.state.players[player_seat].mana_pool, mana_before);
+    assert_eq!(
+        engine.state.players[player_seat].mana_pool.unrestricted(),
+        mana_before
+    );
     assert_eq!(engine.state.objects[&object_id].zone, Zone::Hand);
 }
 
@@ -2268,7 +2276,7 @@ fn narset_reject_opponent_noncreature_atomically(
         "the actual emblem removes the current {card_id} cast offer"
     );
     let hand_before = engine.state.players[player_seat].hand.clone();
-    let mana_before = engine.state.players[player_seat].mana_pool;
+    let mana_before = engine.state.players[player_seat].mana_pool.unrestricted();
     let zone_before = engine.state.objects[&object_id].zone;
     let generation_before = engine
         .state
@@ -2292,7 +2300,10 @@ fn narset_reject_opponent_noncreature_atomically(
     );
     assert_eq!(engine.state.command_index, command_index_before);
     assert_eq!(engine.state.players[player_seat].hand, hand_before);
-    assert_eq!(engine.state.players[player_seat].mana_pool, mana_before);
+    assert_eq!(
+        engine.state.players[player_seat].mana_pool.unrestricted(),
+        mana_before
+    );
     assert_eq!(engine.state.objects[&object_id].zone, zone_before);
     assert_eq!(
         engine

@@ -268,7 +268,7 @@ fn nesting_grounds_moves_one_selected_counter_between_distinct_player_targets() 
         },
     );
 
-    let mana_before = engine.state.players[0].mana_pool.colorless;
+    let mana_before = engine.state.players[0].mana_pool.unrestricted().colorless;
     engine
         .apply_scenario_command(
             0,
@@ -279,7 +279,10 @@ fn nesting_grounds_moves_one_selected_counter_between_distinct_player_targets() 
         engine.state.objects[&grounds].tapped,
         "the ability pays its tap cost"
     );
-    assert_eq!(engine.state.players[0].mana_pool.colorless, mana_before - 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        mana_before - 1
+    );
     let choice = pass_until_choice(&mut engine);
 
     assert_eq!(
@@ -509,7 +512,10 @@ fn nesting_grounds_keeps_its_mana_ability_and_sorcery_speed_costs() {
         "Activate only as a sorcery is unavailable outside a main phase"
     );
     assert!(!engine.state.objects[&grounds].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        1
+    );
     assert!(engine.state.stack.is_empty());
 
     engine.state.turn_step = TurnStep::Main1;
@@ -517,7 +523,10 @@ fn nesting_grounds_keeps_its_mana_ability_and_sorcery_speed_costs() {
         .apply_scenario_command(0, &activation)
         .expect("the card's second ability is usable in its controller's main phase");
     assert!(engine.state.objects[&grounds].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     resolve_without_counter_choice(&mut engine);
     assert_eq!(
         engine.state.objects[&source].counter_count(CounterKind::Quest),
@@ -529,7 +538,10 @@ fn nesting_grounds_keeps_its_mana_ability_and_sorcery_speed_costs() {
         .apply_scenario_command(0, &activate_ability_for(&engine, grounds, 0, vec![]))
         .expect("the first ability is a usable mana ability");
     assert!(engine.state.objects[&grounds].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        1
+    );
     assert!(
         engine.state.stack.is_empty(),
         "the mana ability resolves immediately"
@@ -589,7 +601,10 @@ fn nesting_grounds_rejects_same_or_uncontrolled_source_targets_before_payment() 
         let command = activate_ability_for(&engine, grounds, 1, targets);
         assert!(engine.apply_scenario_command(0, &command).is_err());
         assert!(!engine.state.objects[&grounds].tapped);
-        assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            1
+        );
         assert_eq!(
             engine.state.objects[&controlled].counter_count(CounterKind::Quest),
             1

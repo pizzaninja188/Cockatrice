@@ -75,7 +75,7 @@ fn ability_texts(engine: &mut GameEngine, oid: u32) -> Vec<String> {
 }
 
 fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let pool = &e.state.players[0].mana_pool;
+    let pool = &e.state.players[0].mana_pool.unrestricted();
     (
         pool.white,
         pool.blue,

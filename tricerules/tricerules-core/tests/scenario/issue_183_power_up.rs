@@ -232,11 +232,14 @@ fn issue_183_cards_publish_reduced_costs_and_resolve_their_power_ups() {
         engine.state.objects[&ninja].counter_count(CounterKind::PlusOnePlusOne),
         1
     );
-    let mana_before = engine.state.players[0].mana_pool;
+    let mana_before = engine.state.players[0].mana_pool.unrestricted();
     let uses_before = engine.state.activation_uses_this_turn.clone();
     apply_ability(&mut engine, 0, ninja, 0, vec![])
         .expect_err("each power-up ability is limited to one activation");
-    assert_eq!(engine.state.players[0].mana_pool, mana_before);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted(),
+        mana_before
+    );
     assert_eq!(engine.state.activation_uses_this_turn, uses_before);
 
     let ultron = sources[1];
@@ -308,11 +311,14 @@ fn failed_power_up_payment_is_atomic() {
             ..Default::default()
         },
     );
-    let mana_before = engine.state.players[0].mana_pool;
+    let mana_before = engine.state.players[0].mana_pool.unrestricted();
     let command_before = engine.state.command_index;
     apply_ability(&mut engine, 0, ninja, 0, vec![])
         .expect_err("the reduced two-mana cost is still unaffordable");
-    assert_eq!(engine.state.players[0].mana_pool, mana_before);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted(),
+        mana_before
+    );
     assert_eq!(engine.state.command_index, command_before);
     assert!(engine.state.activation_uses_this_turn.is_empty());
 }

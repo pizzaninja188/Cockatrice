@@ -166,8 +166,14 @@ fn cast(engine: &mut GameEngine) -> u32 {
     let slot = hand_index_for_card(engine, seat, "windfall");
     semantic::accepted(engine, active, &cast_spell(slot, vec![]));
     assert_eq!(engine.state.objects[&spell].zone, Zone::Stack);
-    assert_eq!(engine.state.players[seat].mana_pool.blue, 0);
-    assert_eq!(engine.state.players[seat].mana_pool.colorless, 0);
+    assert_eq!(engine.state.players[seat].mana_pool.unrestricted().blue, 0);
+    assert_eq!(
+        engine.state.players[seat]
+            .mana_pool
+            .unrestricted()
+            .colorless,
+        0
+    );
     spell
 }
 

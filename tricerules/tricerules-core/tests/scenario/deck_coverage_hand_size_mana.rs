@@ -31,7 +31,7 @@ fn verify_no_maximum_hand_size(card_id: &str, seed: u64, is_land: bool, mana_cos
             .apply_scenario_command(0, &play_land(slot))
             .expect("play Reliquary Tower as a land");
     } else {
-        engine.state.players[0].mana_pool.colorless = mana_cost;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = mana_cost;
         engine
             .apply_scenario_command(0, &cast_spell(slot, vec![]))
             .expect("cast the hand-size artifact");
@@ -116,7 +116,7 @@ fn hand_limit_mana_sources_produce_every_printed_option_immediately() {
                     .apply_scenario_command(0, &play_land(slot))
                     .expect("play land");
             } else {
-                engine.state.players[0].mana_pool.colorless = *cost;
+                engine.state.players[0].mana_pool.ordinary_mut().colorless = *cost;
                 engine
                     .apply_scenario_command(0, &cast_spell(slot, vec![]))
                     .expect("cast artifact");
@@ -138,7 +138,7 @@ fn hand_limit_mana_sources_produce_every_printed_option_immediately() {
             engine
                 .apply_scenario_command(0, &command)
                 .expect("produce printed mana");
-            let pool = &engine.state.players[0].mana_pool;
+            let pool = &engine.state.players[0].mana_pool.unrestricted();
             assert_eq!(
                 (
                     pool.white,

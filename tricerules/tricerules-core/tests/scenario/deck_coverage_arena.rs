@@ -90,17 +90,26 @@ fn pay(engine: &mut GameEngine, source: u32, own: u32, opponent: u32) {
         .unwrap();
     assert!(engine.state.stack.is_empty());
     assert!(!engine.state.objects[&source].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 3);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        3
+    );
     engine
         .apply_scenario_command(1, &answer(engine, opponent))
         .unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 3);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        3
+    );
     let mut command = commit(engine);
     authoring_actions::pay(engine, 0, &mut command).unwrap();
     engine.apply_scenario_command(0, &command).unwrap();
     assert!(engine.state.pending_ability_activation.is_none());
     assert!(engine.state.objects[&source].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(engine.state.stack.len(), 1);
     assert_eq!(engine.state.stack[0].targets.len(), 2);
 }
@@ -188,7 +197,7 @@ fn arena_rejected_payment_and_cancel_do_not_pay_costs_or_lose_the_target_receipt
     engine
         .apply_scenario_command(1, &answer(&engine, opponent))
         .unwrap();
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     let snapshot = format!("{:?}", engine.state);
     engine
         .apply_scenario_command(0, &commit(&engine))
@@ -205,7 +214,10 @@ fn arena_rejected_payment_and_cancel_do_not_pay_costs_or_lose_the_target_receipt
     assert!(engine.state.pending_ability_activation.is_none());
     assert!(engine.state.stack.is_empty());
     assert!(!engine.state.objects[&source].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        2
+    );
 }
 
 #[test]

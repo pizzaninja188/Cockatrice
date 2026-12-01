@@ -796,7 +796,7 @@ mod tests {
         engine.state.opening = None;
         engine.state.turn_step = TurnStep::Main1;
         engine.state.priority_idx = 0;
-        engine.state.players[0].mana_pool.blue = count as u32;
+        engine.state.players[0].mana_pool.ordinary_mut().blue = count as u32;
 
         for _ in 0..count {
             engine.state.priority_idx = 0;
@@ -862,8 +862,8 @@ mod tests {
         engine.state.priority_idx = 0;
         // Prime the normal startup view; the separately prepared terminal offer is published below.
         let _initial_batch = engine.initial_response_batch();
-        engine.state.players[0].mana_pool.blue = 2;
-        engine.state.players[0].mana_pool.colorless = 2;
+        engine.state.players[0].mana_pool.ordinary_mut().blue = 2;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
 
         for _ in 0..2 {
             engine.state.priority_idx = 0;

@@ -62,8 +62,11 @@ fn issue_176_no_one_left_behind_publishes_graveyard_reduction_and_pays_it() {
     resolve_entire_stack_two_player(&mut engine);
     assert_eq!(engine.state.objects[&small].zone, Zone::Battlefield);
     assert_eq!(engine.state.objects[&large].zone, Zone::Graveyard);
-    assert_eq!(engine.state.players[0].mana_pool.black, 0);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().black, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
 }
 
 fn winged_words_action_cost(engine: &mut GameEngine) -> (String, u32) {
@@ -98,15 +101,18 @@ fn winged_words_uses_the_flying_reduction_for_preview_and_payment() {
 
     assert_eq!(winged_words_action_cost(&mut engine), ("{2}{U}".into(), 1));
 
-    engine.state.players[0].mana_pool.blue = 1;
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let hand_index = hand_index_for_card(&engine, 0, "winged_words");
     engine
         .apply_scenario_command(0, &cast_spell(hand_index, vec![]))
         .expect("reduced Winged Words cast");
 
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     let hand_size_after_cast = engine.state.players[0].hand.len();
     resolve_entire_stack_two_player(&mut engine);
     assert_eq!(engine.state.players[0].hand.len(), hand_size_after_cast + 2);
@@ -187,8 +193,8 @@ fn winged_words_tracks_gained_and_lost_flying_and_revalidates_payment_atomically
         .zone = Zone::Graveyard;
     assert_eq!(winged_words_action_cost(&mut engine), ("{2}{U}".into(), 0));
 
-    engine.state.players[0].mana_pool.blue = 1;
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let hand_before = engine.state.players[0].hand.clone();
     let command_index_before = engine.state.command_index;
     let hand_index = hand_index_for_card(&engine, 0, "winged_words");
@@ -197,6 +203,9 @@ fn winged_words_tracks_gained_and_lost_flying_and_revalidates_payment_atomically
         .is_err());
     assert_eq!(engine.state.players[0].hand, hand_before);
     assert_eq!(engine.state.command_index, command_index_before);
-    assert_eq!(engine.state.players[0].mana_pool.blue, 1);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        1
+    );
 }

@@ -107,10 +107,13 @@ fn cast(
         .position(|&id| id == object)
         .unwrap() as u32;
     engine.state.priority_idx = index;
-    engine.state.players[index].mana_pool.blue = 10;
-    engine.state.players[index].mana_pool.green = 10;
-    engine.state.players[index].mana_pool.red = 10;
-    engine.state.players[index].mana_pool.colorless = 10;
+    engine.state.players[index].mana_pool.ordinary_mut().blue = 10;
+    engine.state.players[index].mana_pool.ordinary_mut().green = 10;
+    engine.state.players[index].mana_pool.ordinary_mut().red = 10;
+    engine.state.players[index]
+        .mana_pool
+        .ordinary_mut()
+        .colorless = 10;
     engine
         .apply_scenario_command(
             actor,
@@ -731,7 +734,7 @@ fn magecraft_actual_rings_ability_copies_are_not_spell_copy_occurrences() {
         );
         let artifact = place_ready(&mut engine, 17, "Sol Ring");
         engine.state.objects.get_mut(&artifact).unwrap().tapped = true;
-        engine.state.players[0].mana_pool.colorless = 3;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
         let source_ref = engine.payment_object_ref(source);
         engine
             .apply_command(

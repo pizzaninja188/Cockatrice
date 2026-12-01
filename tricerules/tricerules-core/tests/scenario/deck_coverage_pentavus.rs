@@ -143,7 +143,10 @@ fn pentavus_actual_cast_enters_as_five_five_with_five_counters() {
     );
     let stats = engine.characteristics(source).unwrap();
     assert_eq!((stats.power, stats.toughness), (Some(5), Some(5)));
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
 }
 
 #[test]
@@ -192,7 +195,10 @@ fn pentavus_removes_any_plus_counter_as_cost_then_creates_exact_token() {
         engine.state.objects[&source].counter_count(CounterKind::Stun),
         2
     );
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert!(
         pentavites(&engine).is_empty(),
         "token creation waits for resolution"
@@ -259,7 +265,7 @@ fn pentavus_sacrifices_current_controlled_nontoken_pentavite_and_rejects_other_c
     assert!(!engine.state.objects[&own].is_token());
     let command = sacrifice_command(&engine, source, own);
     rejected_unchanged(&mut engine, 1, &command);
-    engine.state.players[0].mana_pool.colorless = 0;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 0;
     rejected_unchanged(&mut engine, 0, &command);
     give_mana(
         &mut engine,
@@ -271,7 +277,10 @@ fn pentavus_sacrifices_current_controlled_nontoken_pentavite_and_rejects_other_c
     );
     engine.apply_scenario_command(0, &command).unwrap();
     assert_eq!(engine.state.objects[&own].zone, Zone::Graveyard);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(
         engine.state.objects[&source].counter_count(CounterKind::PlusOnePlusOne),
         5

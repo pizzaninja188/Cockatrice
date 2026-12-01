@@ -166,8 +166,11 @@ fn anger_actual_cast_printed_haste_cost_and_graveyard_only_public_grant() {
     assert!(haste(&engine, source));
     assert!(projected_haste(&mut engine, source));
     assert!(!projected_haste(&mut engine, bear));
-    assert_eq!(engine.state.players[0].mana_pool.red, 0);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     let before = serde_json::to_value(&engine.state).unwrap();
     engine
         .apply_scenario_command(0, &activate_ability_for(&engine, source, 0, vec![]))
@@ -563,7 +566,7 @@ fn anger_haste_controls_summoning_sick_tap_legality_and_projects_loss() {
     assert_eq!(serde_json::to_value(&engine.state).unwrap(), before);
     apply_ability(&mut engine, 0, elf, 0, vec![]).unwrap();
     assert!(engine.state.objects[&elf].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.green, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 1);
     engine.state.objects.get_mut(&elf).unwrap().tapped = false;
     move_card(&mut engine, 0, "Anger", DevZone::Exile);
     assert!(!projected_haste(&mut engine, elf));

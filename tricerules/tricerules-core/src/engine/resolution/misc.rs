@@ -1416,21 +1416,14 @@ pub(super) fn add_mana(
     let Some(player_idx) = cx.engine.state.player_idx(cx.top.controller) else {
         return Err(EngineError::UnknownPlayer(cx.top.controller));
     };
-    let player = &mut cx.engine.state.players[player_idx];
-    player.mana_pool.white += amount.w;
-    player.mana_pool.blue += amount.u;
-    player.mana_pool.black += amount.b;
-    player.mana_pool.red += amount.r;
-    player.mana_pool.green += amount.g;
-    player.mana_pool.colorless += amount.c;
-    if retention == ManaRetention::EndOfCombat {
-        player.retained_combat_mana.white += amount.w;
-        player.retained_combat_mana.blue += amount.u;
-        player.retained_combat_mana.black += amount.b;
-        player.retained_combat_mana.red += amount.r;
-        player.retained_combat_mana.green += amount.g;
-        player.retained_combat_mana.colorless += amount.c;
-    }
+    // CR 107.4h: the resolving spell, or an ability's source, is the mana's source.
+    let snow = cx
+        .engine
+        .mana_source_is_snow(cx.top.source_permanent_id.unwrap_or(cx.top.id));
+    cx.engine.state.players[player_idx].mana_pool.add(
+        crate::state::ManaProvenance::new(snow, retention, None),
+        crate::state::ManaCounts::from_amount(amount),
+    );
     Ok(EffectOutcome::Continue)
 }
 

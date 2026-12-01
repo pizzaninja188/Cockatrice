@@ -165,7 +165,7 @@ fn q30_counter_draw_cards_cast_with_exact_cost_and_body() {
         let target = cast_target(&mut e, &case);
         e.apply_scenario_command(0, &pass()).expect("pass priority");
         cast_counter(&mut e, &case, target).unwrap_or_else(|error| panic!("{}: {error}", case.id));
-        let pool = &e.state.players[1].mana_pool;
+        let pool = &e.state.players[1].mana_pool.unrestricted();
         assert_eq!(
             (
                 pool.white,

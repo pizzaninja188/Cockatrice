@@ -174,7 +174,11 @@ fn blaze_deals_chosen_x_damage_to_target() {
         .expect("cast blaze with X=3");
     let blaze_oid = e.state.stack.last().expect("spell on stack").id;
     assert_eq!(e.state.stack.last().unwrap().chosen_x, 3);
-    assert_eq!(e.state.players[0].mana_pool.red, 0, "X mana fully paid");
+    assert_eq!(
+        e.state.players[0].mana_pool.unrestricted().red,
+        0,
+        "X mana fully paid"
+    );
     // CR 107.3: the chosen X is surfaced on the stack card as an annotation for the client.
     let blaze_push = cast
         .events

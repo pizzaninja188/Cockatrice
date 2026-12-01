@@ -257,7 +257,7 @@ fn curse_of_opulence_triggers_once_for_multiple_attackers_and_gives_both_rewards
     engine
         .apply_scenario_command(0, &make_black)
         .expect("sacrifice Gold for black mana");
-    assert_eq!(engine.state.players[0].mana_pool.black, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().black, 1);
     assert!(
         !engine.state.objects.contains_key(&gold[0]),
         "the token ceases to exist"

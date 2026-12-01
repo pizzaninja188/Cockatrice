@@ -449,11 +449,11 @@ fn karns_bastion_keeps_its_colorless_mana_and_proliferate_abilities_distinct() {
     let proliferate_bastion = inject_permanent_on_battlefield(&mut engine, 0, "karns_bastion");
     set_counter_on_player(&mut engine, 1, CounterKind::Poison, 1);
     grant_pool(&mut engine, 0);
-    let colorless_before = engine.state.players[0].mana_pool.colorless;
+    let colorless_before = engine.state.players[0].mana_pool.unrestricted().colorless;
 
     apply_ability(&mut engine, 0, mana_bastion, 0, vec![]).expect("tap for colorless mana");
     assert_eq!(
-        engine.state.players[0].mana_pool.colorless,
+        engine.state.players[0].mana_pool.unrestricted().colorless,
         colorless_before + 1
     );
     assert!(engine.state.objects[&mana_bastion].tapped);
@@ -1104,12 +1104,12 @@ fn ezuri_program_choose_payment_readiness_refresh_keeps_prompt_and_pays_once() {
     pass_priority_round(&mut engine);
     pass_priority_round(&mut engine);
     assert_eq!(
-        engine.state.players[0].mana_pool.white
-            + engine.state.players[0].mana_pool.blue
-            + engine.state.players[0].mana_pool.black
-            + engine.state.players[0].mana_pool.red
-            + engine.state.players[0].mana_pool.green
-            + engine.state.players[0].mana_pool.colorless,
+        engine.state.players[0].mana_pool.unrestricted().white
+            + engine.state.players[0].mana_pool.unrestricted().blue
+            + engine.state.players[0].mana_pool.unrestricted().black
+            + engine.state.players[0].mana_pool.unrestricted().red
+            + engine.state.players[0].mana_pool.unrestricted().green
+            + engine.state.players[0].mana_pool.unrestricted().colorless,
         0,
         "the mana pool is empty before the original payment offer"
     );
@@ -1178,7 +1178,7 @@ fn ezuri_program_choose_payment_readiness_refresh_keeps_prompt_and_pays_once() {
         vec![prompt_id; 3],
         "mana availability changes only payment readiness, not answer identity"
     );
-    assert_eq!(engine.state.players[0].mana_pool.red, 3);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 3);
 
     let mut answer = SubmitResolutionChoice {
         resolution_prompt_id: prompt_id,

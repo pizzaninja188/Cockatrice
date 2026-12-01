@@ -693,8 +693,8 @@ fn stale_non_top_library_identity_cannot_be_cast() {
 #[test]
 fn library_top_stays_private_during_begin_and_cancel_restores_the_exact_top() {
     let (mut engine, _, top) = solved_case_with_library_top("grizzly_bears");
-    engine.state.players[0].mana_pool.green = 1;
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().green = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let original_generation_entry = engine.state.zone_change_generation.get(&top).copied();
     let generation = original_generation_entry.unwrap_or(0);
 
@@ -838,8 +838,8 @@ fn solved_case_keeps_an_unchanged_library_top_visible_during_a_hand_cast() {
 #[test]
 fn library_cast_commit_does_not_recheck_a_permission_source_removed_after_begin() {
     let (mut engine, case, top) = solved_case_with_library_top("grizzly_bears");
-    engine.state.players[0].mana_pool.green = 1;
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().green = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let generation = engine
         .state
         .zone_change_generation

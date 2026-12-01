@@ -6128,8 +6128,8 @@ mod tests {
             object.zone = Zone::Battlefield;
             engine.state.players[0].battlefield.push(oid);
         }
-        engine.state.players[0].mana_pool.white = 2;
-        engine.state.players[0].mana_pool.colorless = 4;
+        engine.state.players[0].mana_pool.ordinary_mut().white = 2;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 4;
         engine
             .cast_spell(
                 0,

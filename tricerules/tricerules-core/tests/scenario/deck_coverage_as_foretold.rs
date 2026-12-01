@@ -54,7 +54,7 @@ fn as_foretold_paid_cast_and_exact_own_upkeep_counters() {
         .iter()
         .find(|id| engine.state.objects[id].card_id == "as_foretold")
         .unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
     assert_eq!(
         engine.state.objects[&source].counter_count(CounterKind::Time),
         0

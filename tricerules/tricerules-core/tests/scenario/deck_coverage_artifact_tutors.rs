@@ -70,7 +70,10 @@ fn terrain_puts_only_own_basic_hand_land_tapped_or_declines_without_land_play_or
         );
         apply_ability(&mut engine, 0, terrain, 1, vec![]).unwrap();
         assert!(engine.state.objects[&terrain].tapped);
-        assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            0
+        );
         pass_both_players(&mut engine);
         let pending = engine.state.pending_resolution.as_ref().unwrap();
         assert_eq!(pending.deciding_player, 0);
@@ -118,7 +121,10 @@ fn terrain_puts_only_own_basic_hand_land_tapped_or_declines_without_land_play_or
     let mut engine = game(202609331);
     let terrain = inject_permanent_on_battlefield(&mut engine, 0, "terrain_generator");
     apply_ability(&mut engine, 0, terrain, 0, vec![]).unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        1
+    );
     assert!(engine.state.objects[&terrain].tapped);
     assert!(engine.state.stack.is_empty());
 }
@@ -159,8 +165,11 @@ fn trash_targets_before_sacrifice_pays_red_and_returns_exact_artifact_with_etb()
         engine
             .apply_scenario_command(0, &command)
             .expect_err("target must already be own graveyard artifact");
-        assert_eq!(engine.state.players[0].mana_pool.red, 1);
-        assert_eq!(engine.state.players[0].mana_pool.colorless, 2);
+        assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 1);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            2
+        );
         assert_eq!(engine.state.objects[&source].zone, Zone::Hand);
         assert_eq!(engine.state.objects[&fodder].zone, Zone::Battlefield);
         assert!(engine.state.stack.is_empty());
@@ -171,8 +180,11 @@ fn trash_targets_before_sacrifice_pays_red_and_returns_exact_artifact_with_etb()
         vec![permanent_cost_selection(0, fodder)],
     );
     engine.apply_scenario_command(0, &command).unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.red, 0);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(engine.state.objects[&fodder].zone, Zone::Graveyard);
     assert_eq!(engine.state.objects[&target].zone, Zone::Graveyard);
     let before = engine.state.players[0].hand.len();
@@ -208,8 +220,11 @@ fn trash_rejects_missing_red_and_revalidates_target_incarnation() {
         .apply_scenario_command(0, &command)
         .expect_err("generic cannot pay red pip");
     assert_eq!(engine.state.objects[&fodder].zone, Zone::Battlefield);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 3);
-    engine.state.players[0].mana_pool.colorless = 2;
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        3
+    );
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     give_mana(
         &mut engine,
         0,

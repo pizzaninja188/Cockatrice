@@ -25,7 +25,7 @@ fn two_player_engine(seed: u64) -> GameEngine {
 fn cast_anvil(engine: &mut GameEngine) -> u32 {
     let source = inject_card_into_hand(engine, 0, "anvil_of_bogardan");
     let slot = hand_index_for_card(engine, 0, "anvil_of_bogardan");
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("cast Anvil of Bogardan");

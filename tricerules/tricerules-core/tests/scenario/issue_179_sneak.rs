@@ -553,7 +553,7 @@ fn issue_179_stale_attacker_generation_rejects_the_whole_payment() {
     let (mut engine, attacker, slot) = setup_unblocked_attacker(179_006);
     grant_pool(&mut engine, 0);
     let command = sneak_cast(&engine, slot, attacker);
-    let mana_before = engine.state.players[0].mana_pool;
+    let mana_before = engine.state.players[0].mana_pool.unrestricted();
     let hand_before = engine.state.players[0].hand.clone();
     *engine
         .state
@@ -562,7 +562,10 @@ fn issue_179_stale_attacker_generation_rejects_the_whole_payment() {
         .or_insert(0) += 1;
 
     assert!(engine.apply_scenario_command(0, &command).is_err());
-    assert_eq!(engine.state.players[0].mana_pool, mana_before);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted(),
+        mana_before
+    );
     assert_eq!(engine.state.players[0].hand, hand_before);
     assert_eq!(engine.state.objects[&attacker].zone, Zone::Battlefield);
     assert!(engine.state.stack.is_empty());

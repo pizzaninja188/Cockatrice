@@ -617,14 +617,14 @@ fn per_target_cardinality_and_types_reject_invalid_casts() {
             } else {
                 cast_spell(slot, targets)
             };
-            let mana = e.state.players[0].mana_pool;
+            let mana = e.state.players[0].mana_pool.unrestricted();
             let hand = e.state.players[0].hand.clone();
             let command_index = e.state.command_index;
             assert!(e.apply_scenario_command(0, &cmd).is_err());
             assert!(e.state.stack.is_empty());
             assert_eq!(e.state.command_index, command_index);
             assert_eq!(e.state.players[0].hand, hand);
-            assert_eq!(e.state.players[0].mana_pool, mana);
+            assert_eq!(e.state.players[0].mana_pool.unrestricted(), mana);
         }
     }
 }

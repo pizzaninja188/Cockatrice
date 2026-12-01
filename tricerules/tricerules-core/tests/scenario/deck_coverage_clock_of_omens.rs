@@ -58,7 +58,7 @@ fn clock_taps_two_artifacts_as_cost_then_untaps_a_tapped_opponents_artifact() {
     let ring = relocate_to_battlefield(&mut engine, 0, "sol_ring", false);
     let stone = relocate_to_battlefield(&mut engine, 0, "mind_stone", false);
     let opposing_artifact = relocate_to_battlefield(&mut engine, 1, "voltaic_key", true);
-    engine.state.players[0].mana_pool.colorless = 3;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
 
     let costs = tap_selection(&engine, &[ring, stone]);
     let command =
@@ -77,7 +77,10 @@ fn clock_taps_two_artifacts_as_cost_then_untaps_a_tapped_opponents_artifact() {
         engine.state.objects[&opposing_artifact].tapped,
         "the target remains tapped while the ability is pending"
     );
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 3);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        3
+    );
     assert_eq!(engine.state.stack.len(), 1);
 
     resolve_entire_stack_two_player(&mut engine);

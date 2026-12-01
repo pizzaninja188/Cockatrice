@@ -22,7 +22,7 @@ fn gift(m: &ManaGift) -> ManaGift {
 }
 
 fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool;
+    let p = &e.state.players[0].mana_pool.unrestricted();
     (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
@@ -374,7 +374,8 @@ fn q54_mental_misstep_rejects_a_two_mana_spell() {
         "rejected cast keeps the card"
     );
     assert_eq!(
-        e.state.players[1].mana_pool.blue, 1,
+        e.state.players[1].mana_pool.unrestricted().blue,
+        1,
         "rejected cast keeps mana"
     );
 }

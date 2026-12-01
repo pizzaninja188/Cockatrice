@@ -58,9 +58,9 @@ fn cast_ashiok(engine: &mut GameEngine, blue: u32, black: u32) -> u32 {
         .expect("cast Ashiok with the actual hybrid cost");
     assert_eq!(
         (
-            engine.state.players[0].mana_pool.colorless,
-            engine.state.players[0].mana_pool.blue,
-            engine.state.players[0].mana_pool.black
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            engine.state.players[0].mana_pool.unrestricted().blue,
+            engine.state.players[0].mana_pool.unrestricted().black
         ),
         (0, 0, 0)
     );

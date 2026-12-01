@@ -153,8 +153,11 @@ fn boseiju_channel_counted_reduction_consumes_kopala_tax() {
         let exact = paid(&engine, &command, generic, 1);
         engine.apply_scenario_command(0, &exact).unwrap();
         assert_eq!(engine.state.objects[&source].zone, Zone::Graveyard);
-        assert_eq!(engine.state.players[0].mana_pool.green, 0);
-        assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+        assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 0);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            0
+        );
         assert_eq!(engine.state.stack.len(), 1);
     }
 }
@@ -762,13 +765,13 @@ fn boseiju_printed_mana_ability_and_playing_land_are_independent_of_channel() {
     assert_eq!(engine.state.objects[&source].zone, Zone::Battlefield);
     let command = activate_ability_for(&engine, source, 0, vec![]);
     engine.apply_scenario_command(0, &command).unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.green, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 1);
     assert!(engine.state.objects[&source].tapped);
     assert!(engine.state.stack.is_empty());
     engine
         .apply_scenario_command(0, &undo_mana_ability())
         .unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.green, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 0);
     assert!(!engine.state.objects[&source].tapped);
 }
 
@@ -869,6 +872,9 @@ fn boseiju_refresh_recounts_live_legends_and_sanitizes_excess_payment() {
     };
     ability.payment = refreshed.selection;
     engine.apply_scenario_command(0, &command).unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
-    assert_eq!(engine.state.players[0].mana_pool.green, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        1
+    );
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 0);
 }

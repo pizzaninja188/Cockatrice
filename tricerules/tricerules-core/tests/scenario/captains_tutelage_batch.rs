@@ -304,7 +304,7 @@ fn captains_tutelage_batch_cards_fizzle_when_the_creature_left_before_the_aura_r
 }
 
 fn mana_pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool;
+    let p = &e.state.players[0].mana_pool.unrestricted();
     (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 

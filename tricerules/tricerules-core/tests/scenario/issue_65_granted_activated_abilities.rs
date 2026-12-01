@@ -96,7 +96,7 @@ fn gift_grants_its_land_controller_an_annotated_undoable_mana_ability() {
     let batch = engine
         .apply_scenario_command(1, &activate_mana_option(opponent_land, 1, 1))
         .expect("land controller activates the granted blue option");
-    assert_eq!(engine.state.players[1].mana_pool.blue, 2);
+    assert_eq!(engine.state.players[1].mana_pool.unrestricted().blue, 2);
     assert!(engine.state.objects[&opponent_land].tapped);
     assert!(engine.state.stack.is_empty(), "mana ability does not stack");
     assert_eq!(engine.state.priority_player_id(), priority_before);
@@ -105,7 +105,7 @@ fn gift_grants_its_land_controller_an_annotated_undoable_mana_ability() {
     engine
         .apply_scenario_command(1, &undo_mana_ability())
         .expect("undo granted mana ability");
-    assert_eq!(engine.state.players[1].mana_pool.blue, 0);
+    assert_eq!(engine.state.players[1].mana_pool.unrestricted().blue, 0);
     assert!(!engine.state.objects[&opponent_land].tapped);
 
     let gift = battlefield_object_for_card(&engine, 0, "gift_of_paradise");

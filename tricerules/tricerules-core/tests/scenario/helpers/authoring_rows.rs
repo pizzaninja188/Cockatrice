@@ -433,7 +433,7 @@ fn assert_row_source(e: &GameEngine, source: u32, card: &str, ability: Option<u3
 }
 
 fn pool(e: &GameEngine, player: usize) -> [u32; 6] {
-    let p = &e.state.players[player].mana_pool;
+    let p = &e.state.players[player].mana_pool.unrestricted();
     [p.white, p.blue, p.black, p.red, p.green, p.colorless]
 }
 

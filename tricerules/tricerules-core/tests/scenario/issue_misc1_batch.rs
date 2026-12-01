@@ -243,8 +243,8 @@ fn issue_misc1_aetherize_returns_attackers_aimed_at_a_different_defender() {
     assert_eq!(e.state.priority_player_id(), 10);
 
     inject_card_into_hand(&mut e, 2, "aetherize");
-    e.state.players[2].mana_pool.blue = 1;
-    e.state.players[2].mana_pool.colorless = 3;
+    e.state.players[2].mana_pool.ordinary_mut().blue = 1;
+    e.state.players[2].mana_pool.ordinary_mut().colorless = 3;
     let slot = hand_index_for_card(&e, 2, "aetherize");
     semantic::accepted(&mut e, 10, &cast_spell(slot, vec![]));
     while !e.state.stack.is_empty() {

@@ -93,7 +93,7 @@ fn activated_double_x_cost_pays_twice_and_preserves_chosen_x_for_draw() {
     );
     assert_eq!(engine.state.command_index, revision);
     assert!(!engine.state.objects[&source].tapped);
-    engine.state.players[0].mana_pool.colorless = 4;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 4;
     let mut impossible = command.clone();
     if let Some(Cmd::ActivateAbility(ability)) = impossible.cmd.as_mut() {
         ability.x_value = u32::MAX;
@@ -102,12 +102,18 @@ fn activated_double_x_cost_pays_twice_and_preserves_chosen_x_for_draw() {
         engine.apply_scenario_command(0, &impossible).is_err(),
         "an impossible chosen X must reject without saturating into a legal cost"
     );
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 4);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        4
+    );
     assert!(!engine.state.objects[&source].tapped);
     engine
         .apply_scenario_command(0, &command)
         .expect("activate with X = 2");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     resolve_entire_stack_two_player(&mut engine);
     assert_eq!(engine.state.players[0].hand.len(), hands_before[0] + 2);
     assert_eq!(engine.state.players[1].hand.len(), hands_before[1] + 2);

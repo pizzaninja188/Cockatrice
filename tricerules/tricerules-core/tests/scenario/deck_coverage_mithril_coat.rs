@@ -198,11 +198,17 @@ fn mithril_coat_equip_three_targets_any_controlled_creature_at_sorcery_speed() {
     resolve_entire_stack_two_player(&mut engine);
     assert_eq!(engine.state.objects[&coat].attached_to, None);
     assert!(engine.state.pending_triggers.is_empty());
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 3);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        3
+    );
 
     apply_ability(&mut engine, 0, coat, 0, target_object(nonlegendary))
         .expect("Equip may target a nonlegendary creature you control");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(engine.state.objects[&coat].attached_to, None);
     assert_eq!(engine.state.stack.len(), 1);
     resolve_entire_stack_two_player(&mut engine);
@@ -223,7 +229,10 @@ fn mithril_coat_equip_three_targets_any_controlled_creature_at_sorcery_speed() {
     );
     apply_ability(&mut engine, 0, coat, 0, target_object(nonlegendary))
         .expect_err("Equip is sorcery-speed even though the target is legal");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 3);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        3
+    );
     assert_eq!(
         engine.state.objects[&coat].attached_to,
         Some(tricerules_core::AttachmentRecipient::Object(nonlegendary))

@@ -85,7 +85,7 @@ fn activate(e: &mut GameEngine, source: u32, target: u32, mana: &ManaGift, index
         e.state.objects[&source].tapped,
         "the printed tap cost is paid"
     );
-    let p = &e.state.players[0].mana_pool;
+    let p = &e.state.players[0].mana_pool.unrestricted();
     assert_eq!(
         (p.white, p.blue, p.black, p.red, p.green, p.colorless),
         (0, 0, 0, 0, 0, 0),
@@ -116,7 +116,7 @@ fn q43_power_unblockable_canary_restricts_the_chosen_creature() {
     );
     assert_eq!(
         {
-            let p = &e.state.players[0].mana_pool;
+            let p = &e.state.players[0].mana_pool.unrestricted();
             (p.white, p.blue, p.black, p.red, p.green, p.colorless)
         },
         (0, 0, 0, 0, 0, 0),
@@ -256,7 +256,7 @@ fn q43_power_unblockable_access_tunnel_adds_colorless_mana() {
         e.state.objects[&tunnel].tapped,
         "the mana ability taps the land"
     );
-    let p = &e.state.players[0].mana_pool;
+    let p = &e.state.players[0].mana_pool.unrestricted();
     assert_eq!(
         (p.white, p.blue, p.black, p.red, p.green, p.colorless),
         (0, 0, 0, 0, 0, 1),

@@ -3,7 +3,7 @@
 // CR 205.4g (Snow is a supertype with no rules meaning of its own), 305.6/305.8 (basic
 // land subtypes grant the intrinsic mana ability), 605.1a/605.3b (a targetless mana
 // ability resolves immediately) and 106.1a (the produced colored mana). These cards print
-// no {S} symbol and add no snow-mana payment contract.
+// no {S} symbol; the mana they produce is snow mana that can pay {S} (CR 107.4h).
 
 (
   id: "snow-covered_forest",

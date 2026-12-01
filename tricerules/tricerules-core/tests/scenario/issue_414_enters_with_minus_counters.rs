@@ -269,14 +269,17 @@ fn issue_414_activation_is_illegal_with_too_few_counters_and_pays_nothing() {
             ..Default::default()
         },
     );
-    let mana_before = engine.state.players[0].mana_pool.white;
+    let mana_before = engine.state.players[0].mana_pool.unrestricted().white;
     engine
         .apply_scenario_command(
             0,
             &activate_with_counter_cost(&engine, moonlit, vec![], removal),
         )
         .expect_err("a counter cost cannot be paid with no counters");
-    assert_eq!(engine.state.players[0].mana_pool.white, mana_before);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().white,
+        mana_before
+    );
     assert!(engine.state.stack.is_empty());
 }
 
@@ -373,7 +376,7 @@ fn issue_414_hovel_hurler_excludes_itself_and_pumps_the_other_creature() {
         engine.state.objects[&hovel].counter_count(CounterKind::MinusOneMinusOne),
         2
     );
-    assert_eq!(engine.state.players[0].mana_pool.red, 2);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 2);
     assert!(engine.state.stack.is_empty());
 
     engine
@@ -500,7 +503,7 @@ fn issue_414_two_counter_cost_is_atomic_with_too_few_counters() {
         !payable,
         "one counter cannot satisfy two one-counter components"
     );
-    let mana_before = engine.state.players[0].mana_pool.black;
+    let mana_before = engine.state.players[0].mana_pool.unrestricted().black;
     let selections = vec![
         counter_selection_for(&components[0], CounterKind::MinusOneMinusOne),
         counter_selection_for(&components[1], CounterKind::MinusOneMinusOne),
@@ -516,7 +519,10 @@ fn issue_414_two_counter_cost_is_atomic_with_too_few_counters() {
         1,
         "no partial payment"
     );
-    assert_eq!(engine.state.players[0].mana_pool.black, mana_before);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().black,
+        mana_before
+    );
     assert!(engine.state.stack.is_empty());
 }
 
@@ -608,7 +614,7 @@ fn issue_414_reaping_willow_rejects_illegal_graveyard_targets_without_paying() {
             2,
             "an illegal target pays nothing"
         );
-        assert_eq!(engine.state.players[0].mana_pool.white, 1);
+        assert_eq!(engine.state.players[0].mana_pool.unrestricted().white, 1);
         assert!(engine.state.stack.is_empty());
     }
 

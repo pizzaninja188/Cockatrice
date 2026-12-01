@@ -160,11 +160,13 @@ fn issue_315_each_variant_pays_exact_mana_and_taps_source_then_target() {
             "effect waits for resolution"
         );
         assert_eq!(
-            engine.state.players[0].mana_pool.white, 0,
+            engine.state.players[0].mana_pool.unrestricted().white,
+            0,
             "{card_id} white payment"
         );
         assert_eq!(
-            engine.state.players[0].mana_pool.colorless, 0,
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            0,
             "{card_id} generic payment"
         );
         assert_eq!(engine.state.stack.len(), 1);
@@ -191,7 +193,7 @@ fn issue_315_mana_and_tap_costs_are_atomic_and_cover_summoning_sickness() {
             ..Default::default()
         },
     );
-    let pool_before = wrong_color.state.players[0].mana_pool;
+    let pool_before = wrong_color.state.players[0].mana_pool.unrestricted();
     let command_index_before = wrong_color.state.command_index;
     wrong_color
         .apply_scenario_command(
@@ -199,7 +201,10 @@ fn issue_315_mana_and_tap_costs_are_atomic_and_cover_summoning_sickness() {
             &activate_ability_for(&wrong_color, source, 0, target_object(target)),
         )
         .expect_err("generic mana cannot pay Frostbridge Guard's white pip");
-    assert_eq!(wrong_color.state.players[0].mana_pool, pool_before);
+    assert_eq!(
+        wrong_color.state.players[0].mana_pool.unrestricted(),
+        pool_before
+    );
     assert_eq!(wrong_color.state.command_index, command_index_before);
     assert!(!wrong_color.state.objects[&source].tapped);
     assert!(!wrong_color.state.objects[&target].tapped);
@@ -214,14 +219,14 @@ fn issue_315_mana_and_tap_costs_are_atomic_and_cover_summoning_sickness() {
             ..Default::default()
         },
     );
-    let pool_before = short.state.players[0].mana_pool;
+    let pool_before = short.state.players[0].mana_pool.unrestricted();
     short
         .apply_scenario_command(
             0,
             &activate_ability_for(&short, source, 0, target_object(target)),
         )
         .expect_err("one white mana cannot pay Coeurl's generic pip");
-    assert_eq!(short.state.players[0].mana_pool, pool_before);
+    assert_eq!(short.state.players[0].mana_pool.unrestricted(), pool_before);
     assert!(!short.state.objects[&source].tapped);
     assert!(short.state.stack.is_empty());
 
@@ -236,14 +241,14 @@ fn issue_315_mana_and_tap_costs_are_atomic_and_cover_summoning_sickness() {
             ..Default::default()
         },
     );
-    let pool_before = sick.state.players[0].mana_pool;
+    let pool_before = sick.state.players[0].mana_pool.unrestricted();
     let command_index_before = sick.state.command_index;
     sick.apply_scenario_command(
         0,
         &activate_ability_for(&sick, source, 0, target_object(target)),
     )
     .expect_err("a summoning-sick creature cannot pay its tap cost");
-    assert_eq!(sick.state.players[0].mana_pool, pool_before);
+    assert_eq!(sick.state.players[0].mana_pool.unrestricted(), pool_before);
     assert_eq!(sick.state.command_index, command_index_before);
     assert!(!sick.state.objects[&source].tapped);
     assert!(sick.state.stack.is_empty());
@@ -259,14 +264,17 @@ fn issue_315_mana_and_tap_costs_are_atomic_and_cover_summoning_sickness() {
             ..Default::default()
         },
     );
-    let pool_before = tapped.state.players[0].mana_pool;
+    let pool_before = tapped.state.players[0].mana_pool.unrestricted();
     tapped
         .apply_scenario_command(
             0,
             &activate_ability_for(&tapped, source, 0, target_object(target)),
         )
         .expect_err("an already-tapped source cannot pay its tap cost");
-    assert_eq!(tapped.state.players[0].mana_pool, pool_before);
+    assert_eq!(
+        tapped.state.players[0].mana_pool.unrestricted(),
+        pool_before
+    );
     assert!(tapped.state.stack.is_empty());
     assert!(!tapped.state.objects[&target].tapped);
 }
@@ -355,14 +363,17 @@ fn issue_315_target_filters_cover_real_mount_artifact_creature_and_noncreature()
             ..Default::default()
         },
     );
-    let pool_before = keykeeper.state.players[0].mana_pool;
+    let pool_before = keykeeper.state.players[0].mana_pool.unrestricted();
     keykeeper
         .apply_scenario_command(
             0,
             &activate_ability_for(&keykeeper, source, 0, target_object(mount)),
         )
         .expect_err("Sterling Keykeeper excludes a real Mount");
-    assert_eq!(keykeeper.state.players[0].mana_pool, pool_before);
+    assert_eq!(
+        keykeeper.state.players[0].mana_pool.unrestricted(),
+        pool_before
+    );
     assert!(!keykeeper.state.objects[&source].tapped);
     assert!(!keykeeper.state.objects[&mount].tapped);
     assert!(keykeeper.state.stack.is_empty());
@@ -446,7 +457,7 @@ fn issue_315_target_filters_cover_real_mount_artifact_creature_and_noncreature()
             "forest must remain a noncreature permanent"
         );
         give_mana(&mut engine, 0, mana);
-        let pool_before = engine.state.players[0].mana_pool;
+        let pool_before = engine.state.players[0].mana_pool.unrestricted();
         let command_index_before = engine.state.command_index;
         engine
             .apply_scenario_command(
@@ -454,7 +465,10 @@ fn issue_315_target_filters_cover_real_mount_artifact_creature_and_noncreature()
                 &activate_ability_for(&engine, source, 0, target_object(noncreature)),
             )
             .expect_err("all creature tappers reject a noncreature target atomically");
-        assert_eq!(engine.state.players[0].mana_pool, pool_before);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted(),
+            pool_before
+        );
         assert_eq!(engine.state.command_index, command_index_before);
         assert!(!engine.state.objects[&source].tapped);
         assert!(!engine.state.objects[&noncreature].tapped);
@@ -589,7 +603,7 @@ fn issue_315_controller_priority_and_multiplayer_control_are_engine_authoritativ
             ..Default::default()
         },
     );
-    let opponent_pool = priority.state.players[1].mana_pool;
+    let opponent_pool = priority.state.players[1].mana_pool.unrestricted();
     let command_index_before = priority.state.command_index;
     priority
         .apply_scenario_command(
@@ -597,7 +611,10 @@ fn issue_315_controller_priority_and_multiplayer_control_are_engine_authoritativ
             &activate_ability_for(&priority, source, 0, target_object(target)),
         )
         .expect_err("the opponent cannot activate another player's source");
-    assert_eq!(priority.state.players[1].mana_pool, opponent_pool);
+    assert_eq!(
+        priority.state.players[1].mana_pool.unrestricted(),
+        opponent_pool
+    );
     assert_eq!(priority.state.command_index, command_index_before);
     assert!(priority.state.stack.is_empty());
     assert!(!priority.state.objects[&source].tapped);
@@ -627,14 +644,17 @@ fn issue_315_controller_priority_and_multiplayer_control_are_engine_authoritativ
     let source =
         inject_creature_under_foreign_control(&mut multiplayer, 0, 2, "sterling_keykeeper");
     let target = inject_creature_on_battlefield(&mut multiplayer, 1, "grizzly_bears");
-    let owner_pool = multiplayer.state.players[0].mana_pool;
+    let owner_pool = multiplayer.state.players[0].mana_pool.unrestricted();
     multiplayer
         .apply_scenario_command(
             0,
             &activate_ability_for(&multiplayer, source, 0, target_object(target)),
         )
         .expect_err("the owner is not the controller and cannot activate");
-    assert_eq!(multiplayer.state.players[0].mana_pool, owner_pool);
+    assert_eq!(
+        multiplayer.state.players[0].mana_pool.unrestricted(),
+        owner_pool
+    );
     assert!(multiplayer.state.stack.is_empty());
 
     multiplayer
@@ -702,7 +722,7 @@ fn issue_315_source_zone_is_battlefield_only_and_actual_zone_changes_keep_summon
             ..Default::default()
         },
     );
-    let pool_before = engine.state.players[0].mana_pool;
+    let pool_before = engine.state.players[0].mana_pool.unrestricted();
     let command_index_before = engine.state.command_index;
     engine
         .apply_scenario_command(
@@ -710,7 +730,10 @@ fn issue_315_source_zone_is_battlefield_only_and_actual_zone_changes_keep_summon
             &activate_ability_for(&engine, source, 0, target_object(target)),
         )
         .expect_err("the generated ability is unavailable from its hand");
-    assert_eq!(engine.state.players[0].mana_pool, pool_before);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted(),
+        pool_before
+    );
     assert_eq!(engine.state.command_index, command_index_before);
     assert_eq!(engine.state.zone_change_generation[&source], generation);
     assert!(engine.state.stack.is_empty());
@@ -741,14 +764,17 @@ fn issue_315_source_zone_is_battlefield_only_and_actual_zone_changes_keep_summon
             ..Default::default()
         },
     );
-    let pool_before = engine.state.players[0].mana_pool;
+    let pool_before = engine.state.players[0].mana_pool.unrestricted();
     engine
         .apply_scenario_command(
             0,
             &activate_ability_for(&engine, source, 0, target_object(target)),
         )
         .expect_err("the recast creature still has summoning sickness");
-    assert_eq!(engine.state.players[0].mana_pool, pool_before);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted(),
+        pool_before
+    );
     assert!(engine.state.objects[&source].summoning_sick);
     assert!(engine.state.stack.is_empty());
 }
@@ -886,12 +912,15 @@ fn issue_315_stale_source_generation_is_rejected_before_payment_after_recast() {
             ..Default::default()
         },
     );
-    let pool_before = engine.state.players[0].mana_pool;
+    let pool_before = engine.state.players[0].mana_pool.unrestricted();
     let command_index_before = engine.state.command_index;
     engine
         .apply_scenario_command(0, &stale_command)
         .expect_err("the old battlefield generation cannot be replayed");
-    assert_eq!(engine.state.players[0].mana_pool, pool_before);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted(),
+        pool_before
+    );
     assert_eq!(engine.state.command_index, command_index_before);
     assert!(!engine.state.objects[&source].tapped);
     assert!(engine.state.stack.is_empty());

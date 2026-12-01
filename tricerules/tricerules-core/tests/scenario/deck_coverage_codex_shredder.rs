@@ -81,13 +81,19 @@ fn codex_shredder_recovers_any_own_graveyard_card_after_sacrificing() {
             .expect_err("only a card in the controller's graveyard is a legal target");
         assert_eq!(engine.state.objects[&shredder].zone, Zone::Battlefield);
         assert!(!engine.state.objects[&shredder].tapped);
-        assert_eq!(engine.state.players[0].mana_pool.colorless, 5);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            5
+        );
         assert!(engine.state.stack.is_empty());
     }
 
     apply_ability(&mut engine, 0, shredder, 1, graveyard_target(own_creature))
         .expect("pay {5}, tap, and sacrifice Codex Shredder");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(engine.state.objects[&shredder].zone, Zone::Graveyard);
     assert_eq!(engine.state.objects[&own_creature].zone, Zone::Graveyard);
     assert_eq!(engine.state.stack.len(), 1);

@@ -50,8 +50,8 @@ fn vision_skeins_makes_each_player_draw_two_cards() {
         engine.state.players[0].hand.len(),
         engine.state.players[1].hand.len(),
     ];
-    engine.state.players[0].mana_pool.colorless = 1;
-    engine.state.players[0].mana_pool.blue = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
     let slot = hand_index_for_card(&engine, 0, "vision_skeins");
 
     engine
@@ -80,7 +80,10 @@ fn mikokoro_mana_ability_adds_colorless_without_the_stack() {
 
     apply_ability(&mut engine, 0, mikokoro, 0, vec![])
         .expect("Mikokoro's first ability adds colorless mana");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        1
+    );
     assert!(engine.state.objects[&mikokoro].tapped);
     assert!(engine.state.stack.is_empty());
 }
@@ -96,10 +99,13 @@ fn mikokoro_pays_two_and_each_player_draws_one_on_the_stack() {
     assert_eq!(engine.state.command_index, command_index);
     assert!(!engine.state.objects[&mikokoro].tapped);
 
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     apply_ability(&mut engine, 0, mikokoro, 1, vec![])
         .expect("pay {2} and tap to activate Mikokoro's draw ability");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert!(engine.state.objects[&mikokoro].tapped);
     assert_eq!(engine.state.stack.len(), 1, "draw ability uses the stack");
 

@@ -49,7 +49,7 @@ fn source(e: &mut GameEngine) -> u32 {
     );
     let slot = hand_index_for_card(e, 0, CARD);
     semantic::accepted(e, 10, &cast_spell(slot, vec![]));
-    assert_eq!(e.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 0);
     finish(e);
     assert_eq!(e.state.objects[&id].zone, Zone::Battlefield);
     id
@@ -65,7 +65,7 @@ fn equip(e: &mut GameEngine, sword: u32, host: u32) {
         },
     );
     apply_ability(e, 10, sword, 0, target_object(host)).unwrap();
-    assert_eq!(e.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 0);
     finish(e);
     assert_eq!(
         e.state.objects[&sword].attached_to,
@@ -569,7 +569,7 @@ fn sword_host_stops_being_creature_and_stale_equip_cannot_attach() {
     semantic::accepted(&mut e, 10, &movement);
     finish(&mut e);
     assert!(e.state.objects[&sword].attached_to.is_none());
-    assert_eq!(e.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 0);
 }
 
 #[test]
@@ -672,7 +672,7 @@ fn sword_paid_cast_equip_combat_and_trigger_commands_replay_identically() {
     let cmd = activate_ability_for(&e, sword, 0, target_object(host));
     apply(&mut e, &mut commands, &mut events, 10, cmd);
     drain(&mut e, &mut commands, &mut events);
-    assert_eq!(e.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 0);
     protected(&e, host);
     apply(&mut e, &mut commands, &mut events, 10, primitive_yield());
     for _ in 0..3 {

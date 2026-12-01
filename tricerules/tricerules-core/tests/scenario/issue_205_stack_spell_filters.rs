@@ -82,14 +82,14 @@ fn issue_205_exact_and_minimum_filters_publish_and_enforce_the_same_targets() {
     assert!(valid_stack_targets(&mut e, 1, stroke).contains(&hill_spell));
 
     let hand_before = e.state.players[1].hand.clone();
-    let mana_before = e.state.players[1].mana_pool;
+    let mana_before = e.state.players[1].mana_pool.unrestricted();
     let stack_before = e.state.stack.len();
     let revision_before = e.state.command_index;
     assert!(e
         .apply_scenario_command(1, &cast_spell(snare, stack_target(hill_spell)))
         .is_err());
     assert_eq!(e.state.players[1].hand, hand_before);
-    assert_eq!(e.state.players[1].mana_pool, mana_before);
+    assert_eq!(e.state.players[1].mana_pool.unrestricted(), mana_before);
     assert_eq!(e.state.stack.len(), stack_before);
     assert_eq!(e.state.command_index, revision_before);
 

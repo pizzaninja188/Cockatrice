@@ -686,7 +686,10 @@ fn failed_spell_cast_commit_then_cancel_does_not_consume_observer() {
     let (mut engine, source, source_generation) = narset_rebound_consumption_fixture(6_110_106);
     arm_narset_observer(&mut engine, source);
     ensure_in_hand(&mut engine, 0, "opt");
-    assert_eq!(engine.state.players[0].mana_pool, Default::default());
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted(),
+        Default::default()
+    );
     let hand_index = hand_index_for_card(&engine, 0, "opt");
     let Some(Cmd::CastSpell(cast)) = cast_spell(hand_index, vec![]).cmd else {
         unreachable!("cast_spell creates a CastSpell announcement")
@@ -4306,7 +4309,7 @@ fn narset_phase_c2_accepts_rebound_opt_and_completes_scry_draw() {
         .state
         .player_idx(controller)
         .expect("the Rebound controller remains in the game");
-    let mana_before_commit = engine.state.players[caster_index].mana_pool;
+    let mana_before_commit = engine.state.players[caster_index].mana_pool.unrestricted();
     let transaction_id = pending_cast.transaction_id;
     let revision = engine.state.command_index;
     let preview = engine.preview_payment_scenario(
@@ -4327,7 +4330,7 @@ fn narset_phase_c2_accepts_rebound_opt_and_completes_scry_draw() {
         "preview is query-only"
     );
     assert_eq!(
-        engine.state.players[caster_index].mana_pool,
+        engine.state.players[caster_index].mana_pool.unrestricted(),
         mana_before_commit
     );
     let cast_batch = engine
@@ -4343,7 +4346,7 @@ fn narset_phase_c2_accepts_rebound_opt_and_completes_scry_draw() {
         )
         .expect("commit the free physical Opt cast from Exile");
     assert_eq!(
-        engine.state.players[caster_index].mana_pool,
+        engine.state.players[caster_index].mana_pool.unrestricted(),
         mana_before_commit
     );
     assert!(engine.state.pending_spell_cast.is_none());
@@ -5630,7 +5633,9 @@ fn narset_phase_c2_printed_artful_and_external_rebound_deduplicate_and_use_fresh
         .state
         .player_idx(controller)
         .expect("the Rebound controller remains in the game");
-    let mana_before_commit = engine.state.players[controller_index].mana_pool;
+    let mana_before_commit = engine.state.players[controller_index]
+        .mana_pool
+        .unrestricted();
     let revision = engine.state.command_index;
     let preview = engine.preview_payment_scenario(
         controller,
@@ -5647,7 +5652,9 @@ fn narset_phase_c2_printed_artful_and_external_rebound_deduplicate_and_use_fresh
     assert!(preview.valid && preview.complete, "{preview:?}");
     assert_eq!(engine.state.command_index, revision);
     assert_eq!(
-        engine.state.players[controller_index].mana_pool,
+        engine.state.players[controller_index]
+            .mana_pool
+            .unrestricted(),
         mana_before_commit
     );
     let cast_batch = engine
@@ -5663,7 +5670,9 @@ fn narset_phase_c2_printed_artful_and_external_rebound_deduplicate_and_use_fresh
         )
         .expect("commit the actual Rebound Artful Maneuver cast");
     assert_eq!(
-        engine.state.players[controller_index].mana_pool,
+        engine.state.players[controller_index]
+            .mana_pool
+            .unrestricted(),
         mana_before_commit
     );
     assert!(engine.state.pending_spell_cast.is_none());
@@ -6040,7 +6049,7 @@ fn narset_phase_c2_rebound_village_rites_keeps_mandatory_sacrifice_across_cancel
         tricerules_core::Zone::Battlefield
     );
     let hand_before_cancel = engine.state.players[0].hand.clone();
-    let mana_before_cancel = engine.state.players[0].mana_pool;
+    let mana_before_cancel = engine.state.players[0].mana_pool.unrestricted();
     let transaction_id = engine
         .state
         .pending_spell_cast
@@ -6094,7 +6103,10 @@ fn narset_phase_c2_rebound_village_rites_keeps_mandatory_sacrifice_across_cancel
         tricerules_core::Zone::Battlefield
     );
     assert_eq!(engine.state.players[0].hand, hand_before_cancel);
-    assert_eq!(engine.state.players[0].mana_pool, mana_before_cancel);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted(),
+        mana_before_cancel
+    );
     assert_eq!(
         engine
             .state
@@ -6210,7 +6222,9 @@ fn narset_phase_c2_rebound_village_rites_keeps_mandatory_sacrifice_across_cancel
                 .expect("the current PlayerId is valid"),
         )
     };
-    let mana_before_commit = engine.state.players[controller_index].mana_pool;
+    let mana_before_commit = engine.state.players[controller_index]
+        .mana_pool
+        .unrestricted();
     let revision = engine.state.command_index;
     let preview = engine.preview_payment_scenario(
         controller,
@@ -6230,7 +6244,9 @@ fn narset_phase_c2_rebound_village_rites_keeps_mandatory_sacrifice_across_cancel
         "preview remains query-only"
     );
     assert_eq!(
-        engine.state.players[controller_index].mana_pool,
+        engine.state.players[controller_index]
+            .mana_pool
+            .unrestricted(),
         mana_before_commit
     );
     let cast_batch = engine
@@ -6246,7 +6262,9 @@ fn narset_phase_c2_rebound_village_rites_keeps_mandatory_sacrifice_across_cancel
         )
         .expect("commit the retried Village Rites cast using the actual PlayerId payment preview");
     assert_eq!(
-        engine.state.players[controller_index].mana_pool,
+        engine.state.players[controller_index]
+            .mana_pool
+            .unrestricted(),
         mana_before_commit
     );
     assert_eq!(

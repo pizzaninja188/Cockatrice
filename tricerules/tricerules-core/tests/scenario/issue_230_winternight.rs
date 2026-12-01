@@ -240,8 +240,11 @@ fn issue_230_harmonize_reuses_reduction_and_exiles_on_resolution_or_countering()
                 )
                 .unwrap();
             assert_eq!(engine.state.objects[&bear].tapped, tapped);
-            assert_eq!(engine.state.players[0].mana_pool.blue, 0);
-            assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+            assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
+            assert_eq!(
+                engine.state.players[0].mana_pool.unrestricted().colorless,
+                0
+            );
             if countered {
                 engine.apply_scenario_command(0, &pass()).unwrap();
                 inject_card_into_hand(&mut engine, 1, "counterspell");

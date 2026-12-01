@@ -219,7 +219,7 @@ fn mindstatic_batch_cards_reject_a_cast_with_no_spell_on_the_stack() {
         give_mana(&mut e, 1, gift(&case.mana));
         let slot = hand_index_for_card(&e, 1, case.id);
         let pool_before = {
-            let p = &e.state.players[1].mana_pool;
+            let p = &e.state.players[1].mana_pool.unrestricted();
             (p.white, p.blue, p.black, p.red, p.green, p.colorless)
         };
         assert!(
@@ -228,7 +228,7 @@ fn mindstatic_batch_cards_reject_a_cast_with_no_spell_on_the_stack() {
             "{}: a counter needs a spell target",
             case.id
         );
-        let p = &e.state.players[1].mana_pool;
+        let p = &e.state.players[1].mana_pool.unrestricted();
         assert_eq!(
             (p.white, p.blue, p.black, p.red, p.green, p.colorless),
             pool_before,

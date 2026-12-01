@@ -47,7 +47,7 @@ fn scoped_basic_lands_tap_for_only_their_printed_color_and_reject_invalid_actors
         assert_eq!(engine.state.players[0].mana_pool, Default::default());
         let priority = engine.state.priority_player_id();
         let batch = engine.apply_scenario_command(0, &activation).unwrap();
-        let pool = &engine.state.players[0].mana_pool;
+        let pool = &engine.state.players[0].mana_pool.unrestricted();
         assert_eq!(
             (
                 pool.white,
@@ -80,7 +80,7 @@ fn scoped_basic_lands_tap_for_only_their_printed_color_and_reject_invalid_actors
             .apply_scenario_command(0, &activate_ability_for(&engine, land, 0, vec![]))
             .expect_err("tapped land cannot pay tap again");
         assert_eq!(engine.state.command_index, command_index);
-        let pool = &engine.state.players[0].mana_pool;
+        let pool = &engine.state.players[0].mana_pool.unrestricted();
         assert_eq!(
             (
                 pool.white,

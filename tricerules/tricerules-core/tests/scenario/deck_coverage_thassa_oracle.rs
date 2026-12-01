@@ -52,7 +52,7 @@ fn set_library_size(engine: &mut GameEngine, player: usize, size: usize) -> Vec<
 fn cast_oracle(engine: &mut GameEngine) -> u32 {
     let slot = hand_index_for_card(engine, 0, THASSAS_ORACLE);
     let object_id = engine.state.players[0].hand[slot];
-    engine.state.players[0].mana_pool.blue = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 2;
     engine
         .apply_scenario_command(0, &cast_spell(slot, Vec::new()))
         .expect("cast Thassa's Oracle");
@@ -250,7 +250,7 @@ fn remove_oracle_before_trigger_resolves(seed: u64, library_size: usize) -> Opti
         .iter()
         .any(|item| { item.source_permanent_id == Some(oracle) && item.ability_index.is_some() }));
 
-    engine.state.players[0].mana_pool.blue = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
     let bounce = hand_index_for_card(&engine, 0, "unsummon");
     engine
         .apply_scenario_command(0, &cast_spell(bounce, target_object(oracle)))

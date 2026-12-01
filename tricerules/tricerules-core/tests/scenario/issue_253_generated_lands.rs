@@ -35,7 +35,7 @@ fn generated_guildgate_enters_tapped_and_cannot_activate_immediately() {
     engine
         .apply_scenario_command(0, &activate_ability_for(&engine, guildgate, 0, vec![]))
         .expect_err("a tapped land cannot pay its tap cost");
-    let pool = &engine.state.players[0].mana_pool;
+    let pool = &engine.state.players[0].mana_pool.unrestricted();
     assert_eq!((pool.black, pool.red), (0, 0));
 }
 
@@ -68,7 +68,7 @@ fn generated_two_and_three_color_lands_offer_each_printed_option_in_order() {
         engine
             .apply_scenario_command(0, &command)
             .expect("activate selected mana option");
-        let pool = &engine.state.players[0].mana_pool;
+        let pool = &engine.state.players[0].mana_pool.unrestricted();
         assert_eq!(
             (pool.black, pool.red, pool.white, pool.blue, pool.green),
             expected,

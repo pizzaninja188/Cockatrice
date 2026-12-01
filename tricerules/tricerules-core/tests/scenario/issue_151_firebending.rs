@@ -5,7 +5,10 @@ use tricerules_core::{AffectedScope, ContinuousEffect, TurnStep};
 
 fn red_mana(engine: &GameEngine, player: usize) -> (u32, u32) {
     let state = &engine.state.players[player];
-    (state.mana_pool.red, state.retained_combat_mana.red)
+    (
+        state.mana_pool.unrestricted().red,
+        state.mana_pool.retained().red,
+    )
 }
 
 fn enter_declare_attackers_from_main1(engine: &mut GameEngine) {

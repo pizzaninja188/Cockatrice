@@ -72,8 +72,10 @@ fn activate_generator_servant(engine: &mut GameEngine) -> u32 {
         .expect("activate Generator Servant");
     assert_eq!(engine.state.objects[&servant].zone, Zone::Graveyard);
     let contribution = engine.state.players[0]
-        .restricted_mana
+        .mana_pool
+        .restricted_contributions()
         .last()
+        .copied()
         .expect("tagged Generator Servant mana");
     assert_eq!(contribution.amount.c, 2);
     contribution.restriction_group_id
@@ -124,8 +126,11 @@ fn generator_servant_mana_is_unrestricted_but_only_paid_creature_spells_gain_has
     engine
         .apply_scenario_command(0, &activate_ability_for(&engine, mana_creature, 0, vec![]))
         .expect("creature spell paid with Generator Servant mana has haste");
-    assert_eq!(engine.state.players[0].mana_pool.red, 1);
-    assert!(engine.state.players[0].restricted_mana.is_empty());
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 1);
+    assert!(engine.state.players[0]
+        .mana_pool
+        .restricted_contributions()
+        .is_empty());
 
     inject_card_into_hand(&mut engine, 0, "iron_myr");
     give_mana(
@@ -168,7 +173,10 @@ fn generator_servant_can_grant_haste_to_two_different_creature_spells() {
             .expect("each creature paid with one of the two mana has haste");
     }
 
-    assert!(engine.state.players[0].restricted_mana.is_empty());
+    assert!(engine.state.players[0]
+        .mana_pool
+        .restricted_contributions()
+        .is_empty());
 }
 
 #[test]
@@ -183,8 +191,10 @@ fn generator_servant_publishes_menu_and_pending_payment_metadata() {
         .apply_scenario_command(0, &activate_ability_for(&engine, servant, 0, vec![]))
         .expect("activate Generator Servant");
     let group = engine.state.players[0]
-        .restricted_mana
+        .mana_pool
+        .restricted_contributions()
         .last()
+        .copied()
         .expect("Generator Servant mana")
         .restriction_group_id;
     inject_card_into_hand(&mut engine, 0, "iron_myr");

@@ -111,9 +111,9 @@ fn protection_uses_one_resolution_snapshot_before_proliferate_then_prevents_late
         .insert(CounterKind::Poison, 1);
 
     inject_card_into_hand(&mut engine, 0, MUTATIONAL_ADVANTAGE);
-    engine.state.players[0].mana_pool.colorless = 1;
-    engine.state.players[0].mana_pool.green = 1;
-    engine.state.players[0].mana_pool.blue = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().green = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
     let hand_index = hand_index_for_card(&engine, 0, MUTATIONAL_ADVANTAGE);
     engine
         .apply_scenario_command(0, &cast_spell(hand_index, vec![]))
@@ -207,8 +207,8 @@ fn protection_uses_one_resolution_snapshot_before_proliferate_then_prevents_late
     assert!(!engine.effective_has_keyword(unprotected, Keyword::Indestructible));
 
     inject_card_into_hand(&mut engine, 0, "pyroclasm");
-    engine.state.players[0].mana_pool.colorless = 1;
-    engine.state.players[0].mana_pool.red = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().red = 1;
     let pyroclasm_hand_index = hand_index_for_card(&engine, 0, "pyroclasm");
     engine
         .apply_scenario_command(0, &cast_spell(pyroclasm_hand_index, vec![]))
@@ -239,7 +239,7 @@ fn protection_uses_one_resolution_snapshot_before_proliferate_then_prevents_late
         .copied()
         .unwrap_or_default();
     inject_card_into_hand(&mut engine, 0, "unsummon");
-    engine.state.players[0].mana_pool.blue = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
     let unsummon_hand_index = hand_index_for_card(&engine, 0, "unsummon");
     engine
         .apply_scenario_command(
@@ -257,8 +257,8 @@ fn protection_uses_one_resolution_snapshot_before_proliferate_then_prevents_late
         .iter()
         .any(|effect| { effect.scope == DamagePreventionScope::Recipient(protected) }));
 
-    engine.state.players[0].mana_pool.colorless = 1;
-    engine.state.players[0].mana_pool.green = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().green = 1;
     let returned_bear_hand_index = hand_index_for_card(&engine, 0, "grizzly_bears");
     engine
         .apply_scenario_command(0, &cast_spell(returned_bear_hand_index, vec![]))
@@ -275,8 +275,8 @@ fn protection_uses_one_resolution_snapshot_before_proliferate_then_prevents_late
         .any(|effect| { effect.scope == DamagePreventionScope::Recipient(protected) }));
 
     inject_card_into_hand(&mut engine, 0, "pyroclasm");
-    engine.state.players[0].mana_pool.colorless = 1;
-    engine.state.players[0].mana_pool.red = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().red = 1;
     let second_pyroclasm_hand_index = hand_index_for_card(&engine, 0, "pyroclasm");
     engine
         .apply_scenario_command(0, &cast_spell(second_pyroclasm_hand_index, vec![]))

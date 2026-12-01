@@ -187,10 +187,13 @@ fn issue_misc31_smaug_treasure_count() {
 fn issue_misc31_fountainport_four_abilities() {
     let mut mana = engine(831_030);
     let land = inject_permanent_on_battlefield(&mut mana, 0, "fountainport");
-    let before = mana.state.players[0].mana_pool.colorless;
+    let before = mana.state.players[0].mana_pool.unrestricted().colorless;
     let command = activate_ability_for(&mana, land, 0, vec![]);
     semantic::accepted(&mut mana, 0, &command);
-    assert_eq!(mana.state.players[0].mana_pool.colorless, before + 1);
+    assert_eq!(
+        mana.state.players[0].mana_pool.unrestricted().colorless,
+        before + 1
+    );
     assert!(mana.state.objects[&land].tapped);
 
     let mut draw = engine(831_031);

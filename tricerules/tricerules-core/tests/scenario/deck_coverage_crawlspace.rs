@@ -104,7 +104,10 @@ fn crawlspace_rejects_three_player_attackers_and_accepts_two_without_partial_mut
     let slot = hand_index_for_card(&engine, 0, "crawlspace");
     semantic::accepted(&mut engine, 0, &cast_spell(slot, vec![]));
     semantic::complete(&mut engine, 8, |_| None).require_exercised();
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     let source = battlefield_object_for_card(&engine, 0, "crawlspace");
     assert_eq!(engine.state.objects[&source].controller, 0);
     for _ in 0..32 {

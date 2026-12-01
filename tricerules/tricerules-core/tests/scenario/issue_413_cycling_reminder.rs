@@ -88,7 +88,10 @@ fn issue_413_reminder_cycling_discards_and_draws_at_the_printed_cost() {
             Zone::Graveyard,
             "{card_id} discards itself as a cost"
         );
-        assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            0
+        );
         resolve_entire_stack_two_player(&mut engine);
         assert_eq!(
             engine.state.objects[&drawn].zone,
@@ -154,7 +157,7 @@ fn issue_413_airship_crash_destroys_artifact_enchantment_or_flying_creature() {
         .apply_scenario_command(0, &cast_spell(slot, target_object(grounded)))
         .expect_err("a grounded creature is not a legal union target");
     assert_eq!(engine.state.objects[&grounded].zone, Zone::Battlefield);
-    assert_eq!(engine.state.players[0].mana_pool.green, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 1);
 }
 
 #[test]
@@ -210,7 +213,7 @@ fn issue_413_gallant_strike_destroys_only_toughness_four_or_greater() {
         .apply_scenario_command(0, &cast_spell(slot, target_object(small)))
         .expect_err("toughness 3 is not a legal target");
     assert_eq!(engine.state.objects[&small].zone, Zone::Battlefield);
-    assert_eq!(engine.state.players[0].mana_pool.white, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().white, 1);
 
     let big = inject_creature_with_stats(&mut engine, 1, "grizzly_bears", 1, 6);
     engine

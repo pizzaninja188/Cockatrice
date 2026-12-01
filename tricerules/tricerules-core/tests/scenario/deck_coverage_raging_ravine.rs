@@ -134,7 +134,7 @@ fn raging_ravine_mana_ability_offers_red_or_green_without_using_the_stack() {
             .apply_scenario_command(0, &command)
             .expect("choose Raging Ravine's mana color");
 
-        let pool = &engine.state.players[0].mana_pool;
+        let pool = &engine.state.players[0].mana_pool.unrestricted();
         assert_eq!(
             (
                 pool.white,

@@ -42,7 +42,10 @@ fn fair_exact_land_and_mana_ability() {
     let mut engine = game(202609324);
     let fair = inject_permanent_on_battlefield(&mut engine, 0, "inventors_fair");
     apply_ability(&mut engine, 0, fair, 0, vec![]).unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        1
+    );
     assert!(engine.state.objects[&fair].tapped);
     assert!(engine.state.stack.is_empty());
 }
@@ -76,9 +79,12 @@ fn fair_activation_checks_before_costs_then_reveals_artifact_to_hand_and_shuffle
     for _ in 0..2 {
         inject_permanent_on_battlefield(&mut engine, 0, "sol_ring");
     }
-    engine.state.players[0].mana_pool.colorless = 4;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 4;
     apply_ability(&mut engine, 0, fair, 1, vec![]).expect_err("only two artifacts");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 4);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        4
+    );
     assert_eq!(engine.state.objects[&fair].zone, Zone::Battlefield);
     assert!(!engine.state.objects[&fair].tapped);
     let third = inject_permanent_on_battlefield(&mut engine, 0, "sol_ring");
@@ -86,7 +92,10 @@ fn fair_activation_checks_before_costs_then_reveals_artifact_to_hand_and_shuffle
     let island = inject_library_card(&mut engine, 0, "island");
     let foreign = inject_library_card(&mut engine, 1, "sol_ring");
     apply_ability(&mut engine, 0, fair, 1, vec![]).unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(engine.state.objects[&fair].zone, Zone::Graveyard);
     // Activation restriction is not rechecked at resolution.
     remove_artifact(&mut engine, third);

@@ -26,8 +26,8 @@ fn setup() -> GameEngine {
 
 fn begin_cast(engine: &mut GameEngine, modes: &[u32]) -> u32 {
     let actor = engine.state.players[0].id;
-    engine.state.players[0].mana_pool.colorless = 4;
-    engine.state.players[0].mana_pool.white = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 4;
+    engine.state.players[0].mana_pool.ordinary_mut().white = 2;
     let slot = hand_index_for_card(engine, 0, "farewell");
     let card = engine.state.players[0].hand[slot];
     engine
@@ -116,8 +116,11 @@ fn farewell_paid_artifact_mode_exiles_overlap_once_and_preserves_unselected_type
         engine.state.zone_change_generation[&soldier],
         generation + 1
     );
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
-    assert_eq!(engine.state.players[0].mana_pool.white, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().white, 0);
     assert!(engine.state.stack.is_empty());
     assert!(engine.state.pending_resolution.is_none());
 }
@@ -441,8 +444,8 @@ fn farewell_token_leaves_and_is_observed_before_ceasing_at_postresolution_sba() 
 #[test]
 fn farewell_illegal_modal_submissions_reject_atomically_before_payment_or_state_change() {
     let mut engine = setup();
-    engine.state.players[0].mana_pool.colorless = 4;
-    engine.state.players[0].mana_pool.white = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 4;
+    engine.state.players[0].mana_pool.ordinary_mut().white = 2;
     let slot = hand_index_for_card(&engine, 0, "farewell");
     for (actor, modes) in [
         (4, vec![]),
@@ -465,8 +468,8 @@ fn farewell_serialized_paid_reverse_modal_command_replays_identically() {
         let mut engine = setup();
         let victim = inject_creature_on_battlefield(&mut engine, 1, "yotian_soldier");
         inject_graveyard_card(&mut engine, 2, "island");
-        engine.state.players[0].mana_pool.colorless = 4;
-        engine.state.players[0].mana_pool.white = 2;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 4;
+        engine.state.players[0].mana_pool.ordinary_mut().white = 2;
         (engine, victim)
     }
     let (mut engine, victim) = fresh();

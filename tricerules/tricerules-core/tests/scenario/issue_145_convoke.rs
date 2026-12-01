@@ -121,8 +121,8 @@ fn issue_172_convoke_spends_only_selected_mana_and_previews_never_expend() {
                 ..Default::default()
             }
         };
-        engine.state.players[0].mana_pool.blue = mana.u;
-        engine.state.players[0].mana_pool.colorless = mana.c;
+        engine.state.players[0].mana_pool.ordinary_mut().blue = mana.u;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = mana.c;
         let cast = draft(&engine, "unexpected_assistance", &contributions, mana);
         for _ in 0..3 {
             assert!(preview(&engine, &cast).complete);
@@ -169,8 +169,8 @@ fn convoke_serialized_command_replays_identically_without_preview_queries() {
     fn run(with_previews: bool) -> (Vec<u8>, Vec<rv1::RuledEventBatch>) {
         let mut engine = setup("unexpected_assistance");
         let bear = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
-        engine.state.players[0].mana_pool.blue = 2;
-        engine.state.players[0].mana_pool.colorless = 2;
+        engine.state.players[0].mana_pool.ordinary_mut().blue = 2;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
         let cast = draft(
             &engine,
             "unexpected_assistance",
@@ -257,8 +257,8 @@ fn convoke_stale_duplicate_excess_invalid_color_and_unavailable_mana_are_atomic(
     for invalid in 0..7 {
         let mut engine = setup("unexpected_assistance");
         let bear = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
-        engine.state.players[0].mana_pool.blue = 2;
-        engine.state.players[0].mana_pool.colorless = 2;
+        engine.state.players[0].mana_pool.ordinary_mut().blue = 2;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
         let mut cast = draft(
             &engine,
             "unexpected_assistance",
@@ -281,7 +281,7 @@ fn convoke_stale_duplicate_excess_invalid_color_and_unavailable_mana_are_atomic(
             }
             2 => selection.expected_state_revision += 1,
             3 => selection.convoke[0].kind = rv1::ObjectPaymentKind::Blue as i32,
-            4 => engine.state.players[0].mana_pool.blue = 1,
+            4 => engine.state.players[0].mana_pool.ordinary_mut().blue = 1,
             5 => selection.mana.as_mut().unwrap().c = 3,
             _ => engine.state.objects.get_mut(&bear).unwrap().tapped = true,
         }
@@ -329,8 +329,8 @@ fn convoke_refresh_keeps_valid_choices_and_removes_a_mana_ability_creature() {
 fn convoke_preview_removes_only_excess_mana_and_retains_creature_selections() {
     let mut engine = setup("unexpected_assistance");
     let bear = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
-    engine.state.players[0].mana_pool.blue = 2;
-    engine.state.players[0].mana_pool.colorless = 3;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
     let cast = draft(
         &engine,
         "unexpected_assistance",
@@ -352,8 +352,8 @@ fn convoke_preview_removes_only_excess_mana_and_retains_creature_selections() {
 #[test]
 fn convoke_all_mana_resolves_assistance_with_private_discard() {
     let mut engine = setup("unexpected_assistance");
-    engine.state.players[0].mana_pool.blue = 2;
-    engine.state.players[0].mana_pool.colorless = 3;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
     let cast = draft(
         &engine,
         "unexpected_assistance",
@@ -386,7 +386,7 @@ fn convoke_combines_restricted_mana_and_refreshes_unavailable_group_amounts() {
     use tricerules_cards::{
         primitives::CardTypeFilter, ManaAmount, ManaSpendFilter, ManaSpendingRestriction,
     };
-    use tricerules_core::state::RestrictedManaContribution;
+
     let mut engine = setup("unexpected_assistance");
     let bear = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     engine
@@ -410,17 +410,19 @@ fn convoke_combines_restricted_mana_and_refreshes_unavailable_group_amounts() {
             presentation: None,
             origin: None,
         });
-    engine.state.players[0]
-        .restricted_mana
-        .push(RestrictedManaContribution {
-            restriction_group_id: 1,
-            amount: ManaAmount {
-                c: 1,
-                ..Default::default()
-            },
-        });
-    engine.state.players[0].mana_pool.blue = 2;
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.add(
+        tricerules_core::state::ManaProvenance::new(
+            false,
+            tricerules_card_model::primitives::ManaRetention::EndOfStep,
+            Some(1),
+        ),
+        tricerules_core::state::ManaCounts::from_amount(ManaAmount {
+            c: 1,
+            ..Default::default()
+        }),
+    );
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let mut cast = draft(
         &engine,
         "unexpected_assistance",
@@ -448,16 +450,19 @@ fn convoke_combines_restricted_mana_and_refreshes_unavailable_group_amounts() {
     assert!(confirmed.complete && !confirmed.selection_changed);
     commit(&mut engine, cast).unwrap();
     assert!(engine.state.objects[&bear].tapped);
-    assert!(engine.state.players[0].restricted_mana.is_empty());
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
+    assert!(engine.state.players[0]
+        .mana_pool
+        .restricted_contributions()
+        .is_empty());
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
 }
 
 #[test]
 fn convoke_hybrid_skyswimmer_creates_a_white_blue_token() {
     let mut engine = setup("merrow_skyswimmer");
     let fish = relocate_to_battlefield(&mut engine, 0, "merfolk_of_the_pearl_trident", false);
-    engine.state.players[0].mana_pool.white = 1;
-    engine.state.players[0].mana_pool.colorless = 3;
+    engine.state.players[0].mana_pool.ordinary_mut().white = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
     let cast = draft(
         &engine,
         "merrow_skyswimmer",
@@ -489,8 +494,8 @@ fn convoke_appeal_accepts_one_or_two_targets_and_control_not_ownership() {
         let bear = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
         let fish = relocate_to_battlefield(&mut engine, 0, "merfolk_of_the_pearl_trident", false);
         engine.state.objects.get_mut(&bear).unwrap().owner = 1;
-        engine.state.players[0].mana_pool.white = 1;
-        engine.state.players[0].mana_pool.colorless = 2;
+        engine.state.players[0].mana_pool.ordinary_mut().white = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
         let mut cast = draft(
             &engine,
             "appeal_to_eirdu",
@@ -639,8 +644,11 @@ fn convoke_tapping_an_attacker_or_blocker_does_not_remove_it_from_combat() {
                 object: Some(object_ref(&engine, oid)),
                 kind: rv1::ObjectPaymentKind::Generic as i32,
             });
-        engine.state.players[payer].mana_pool.blue = 2;
-        engine.state.players[payer].mana_pool.colorless = 2;
+        engine.state.players[payer].mana_pool.ordinary_mut().blue = 2;
+        engine.state.players[payer]
+            .mana_pool
+            .ordinary_mut()
+            .colorless = 2;
         engine
             .apply_scenario_command(
                 payer as i32,
@@ -675,8 +683,8 @@ fn convoke_mixed_payment_taps_a_summoning_sick_creature_without_making_mana() {
     let bear = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     engine.state.objects.get_mut(&bear).unwrap().summoning_sick = true;
     engine.state.players[0].mana_pool.clear();
-    engine.state.players[0].mana_pool.blue = 2;
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     let hand = hand_index_for_card(&engine, 0, "unexpected_assistance");
     let source = engine.state.players[0].hand[hand];
     let mut command = cast_spell(hand, vec![]);
@@ -701,7 +709,10 @@ fn convoke_mixed_payment_taps_a_summoning_sick_creature_without_making_mana() {
         .apply_scenario_command(0, &command)
         .expect("one creature pays the missing generic unit");
     assert!(engine.state.objects[&bear].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(engine.state.stack.last().unwrap().id, source);
 }

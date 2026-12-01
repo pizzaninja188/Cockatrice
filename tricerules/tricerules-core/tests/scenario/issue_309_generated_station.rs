@@ -385,12 +385,15 @@ fn issue_309_station_canonical_command_log_replays_identically() {
 fn issue_309_station_is_sorcery_speed_and_fails_atomically_without_a_payment_candidate() {
     let (mut engine, station, crew) = station_engine(309_002, "debris_field_crusher");
     let key = u64::from(station) << 32;
-    let mana_before = engine.state.players[0].mana_pool;
+    let mana_before = engine.state.players[0].mana_pool.unrestricted();
     engine.state.turn_step = TurnStep::Upkeep;
     engine
         .apply_scenario_command(0, &activate_station(&engine, station, crew))
         .expect_err("Station is sorcery-speed");
-    assert_eq!(engine.state.players[0].mana_pool, mana_before);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted(),
+        mana_before
+    );
     assert!(!engine.state.objects[&crew].tapped);
     assert!(engine.state.stack.is_empty());
 
@@ -804,16 +807,16 @@ fn issue_309_debris_etb_can_damage_a_player_and_pump_accumulates_until_cleanup()
     );
     apply_ability(&mut pump, 0, debris, DEBRIS_PUMP_SLOT, Vec::new())
         .expect("first pump activation");
-    assert_eq!(pump.state.players[0].mana_pool.red, 1);
-    assert_eq!(pump.state.players[0].mana_pool.colorless, 1);
+    assert_eq!(pump.state.players[0].mana_pool.unrestricted().red, 1);
+    assert_eq!(pump.state.players[0].mana_pool.unrestricted().colorless, 1);
     assert!(!pump.state.objects[&debris].tapped);
     assert_eq!(pump.effective_power(debris), Some(1));
     resolve_entire_stack_two_player(&mut pump);
     assert_eq!(pump.effective_power(debris), Some(3));
     apply_ability(&mut pump, 0, debris, DEBRIS_PUMP_SLOT, Vec::new())
         .expect("second pump activation");
-    assert_eq!(pump.state.players[0].mana_pool.red, 0);
-    assert_eq!(pump.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(pump.state.players[0].mana_pool.unrestricted().red, 0);
+    assert_eq!(pump.state.players[0].mana_pool.unrestricted().colorless, 0);
     assert!(!pump.state.objects[&debris].tapped);
     assert_eq!(pump.effective_power(debris), Some(3));
     resolve_entire_stack_two_player(&mut pump);

@@ -102,9 +102,9 @@ fn q49_protection_white_canary_simplest_blood_knight_rejects_white_targeting() {
     let slot = hand_index_for_card(&e, 0, "holy_strength");
     let hand_before = e.state.players[0].hand.len();
     let mana_before = (
-        e.state.players[0].mana_pool.white,
-        e.state.players[0].mana_pool.green,
-        e.state.players[0].mana_pool.colorless,
+        e.state.players[0].mana_pool.unrestricted().white,
+        e.state.players[0].mana_pool.unrestricted().green,
+        e.state.players[0].mana_pool.unrestricted().colorless,
     );
     assert!(
         e.apply_scenario_command(0, &cast_spell(slot, target_object(knight)))
@@ -118,9 +118,9 @@ fn q49_protection_white_canary_simplest_blood_knight_rejects_white_targeting() {
     );
     assert_eq!(
         (
-            e.state.players[0].mana_pool.white,
-            e.state.players[0].mana_pool.green,
-            e.state.players[0].mana_pool.colorless,
+            e.state.players[0].mana_pool.unrestricted().white,
+            e.state.players[0].mana_pool.unrestricted().green,
+            e.state.players[0].mana_pool.unrestricted().colorless,
         ),
         mana_before,
         "no mana is spent on the rejected cast"
@@ -283,7 +283,7 @@ fn q49_protection_white_cards_reject_white_aura_targeting() {
         );
         let slot = hand_index_for_card(&e, 0, "holy_strength");
         let hand_before = e.state.players[0].hand.len();
-        let mana_before = e.state.players[0].mana_pool.white;
+        let mana_before = e.state.players[0].mana_pool.unrestricted().white;
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, target_object(protected)))
                 .is_err(),
@@ -295,7 +295,8 @@ fn q49_protection_white_cards_reject_white_aura_targeting() {
             "{id}: the Aura stays in hand"
         );
         assert_eq!(
-            e.state.players[0].mana_pool.white, mana_before,
+            e.state.players[0].mana_pool.unrestricted().white,
+            mana_before,
             "{id}: no mana is spent"
         );
         assert!(
@@ -479,12 +480,12 @@ fn q49_aura_spell_shape_rejects_noncreature_targets_and_fizzles_on_stale_target(
         let aura = e.state.players[0].hand[slot];
         let hand_before = e.state.players[0].hand.len();
         let mana_before = (
-            e.state.players[0].mana_pool.white,
-            e.state.players[0].mana_pool.blue,
-            e.state.players[0].mana_pool.black,
-            e.state.players[0].mana_pool.red,
-            e.state.players[0].mana_pool.green,
-            e.state.players[0].mana_pool.colorless,
+            e.state.players[0].mana_pool.unrestricted().white,
+            e.state.players[0].mana_pool.unrestricted().blue,
+            e.state.players[0].mana_pool.unrestricted().black,
+            e.state.players[0].mana_pool.unrestricted().red,
+            e.state.players[0].mana_pool.unrestricted().green,
+            e.state.players[0].mana_pool.unrestricted().colorless,
         );
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, target_object(land)))
@@ -494,12 +495,12 @@ fn q49_aura_spell_shape_rejects_noncreature_targets_and_fizzles_on_stale_target(
         assert_eq!(e.state.players[0].hand.len(), hand_before, "{id}: hand");
         assert_eq!(
             (
-                e.state.players[0].mana_pool.white,
-                e.state.players[0].mana_pool.blue,
-                e.state.players[0].mana_pool.black,
-                e.state.players[0].mana_pool.red,
-                e.state.players[0].mana_pool.green,
-                e.state.players[0].mana_pool.colorless,
+                e.state.players[0].mana_pool.unrestricted().white,
+                e.state.players[0].mana_pool.unrestricted().blue,
+                e.state.players[0].mana_pool.unrestricted().black,
+                e.state.players[0].mana_pool.unrestricted().red,
+                e.state.players[0].mana_pool.unrestricted().green,
+                e.state.players[0].mana_pool.unrestricted().colorless,
             ),
             mana_before,
             "{id}: mana"

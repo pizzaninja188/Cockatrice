@@ -239,7 +239,10 @@ fn onakke_charges_per_attacker_and_copy_only_for_its_controllers_walkers() {
         )
         .expect("pay the locked attack tax");
     assert!(engine.state.pending_attack_declaration.is_none());
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(
         attackers_declared_in(&paid).pop().unwrap().assignments,
         assignments
@@ -431,7 +434,7 @@ fn onakke_locked_tax_rejects_stale_payers_and_can_be_paid_or_cancelled_after_sup
                 .expect("cancel declaration");
             assert!(!engine.state.objects[&attacker].tapped);
             assert!(engine.state.objects[&forest].tapped);
-            assert_eq!(engine.state.players[0].mana_pool.green, 1);
+            assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 1);
             assert!(!engine.state.combat.as_ref().unwrap().attackers_declared);
         } else {
             let payment = commit_tax(
@@ -444,7 +447,7 @@ fn onakke_locked_tax_rejects_stale_payers_and_can_be_paid_or_cancelled_after_sup
             engine
                 .apply_scenario_command(0, &payment)
                 .expect("pay the previously locked tax");
-            assert_eq!(engine.state.players[0].mana_pool.green, 0);
+            assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 0);
             assert!(engine.state.combat.as_ref().unwrap().attackers_declared);
         }
         assert!(engine.state.pending_attack_declaration.is_none());
@@ -502,7 +505,10 @@ fn onakke_tax_stays_locked_when_a_mana_ability_restores_another_source() {
             .apply_scenario_command(0, &mana)
             .expect("Ironworks sacrifices the artifact for mana");
         assert_eq!(engine.state.objects[&artifact].zone, Zone::Graveyard);
-        assert_eq!(engine.state.players[0].mana_pool.colorless, 2);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            2
+        );
         assert_eq!(
             engine
                 .state
@@ -548,7 +554,10 @@ fn onakke_tax_stays_locked_when_a_mana_ability_restores_another_source() {
             engine
                 .apply_scenario_command(0, &payment)
                 .expect("pay the original locked amount");
-            assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+            assert_eq!(
+                engine.state.players[0].mana_pool.unrestricted().colorless,
+                1
+            );
             assert!(engine.state.combat.as_ref().unwrap().attackers_declared);
         }
     }
@@ -567,7 +576,8 @@ fn onakke_attack_tax_does_not_accept_spell_only_restricted_mana() {
     engine
         .apply_scenario_command(0, &mana)
         .expect("produce restricted mana");
-    let group = engine.state.players[0].restricted_mana[0].restriction_group_id;
+    let group =
+        engine.state.players[0].mana_pool.restricted_contributions()[0].restriction_group_id;
     let mut forbidden = commit_tax(&engine, PaymentMana::default());
     let Some(Cmd::CommitAttackDeclaration(commit)) = forbidden.cmd.as_mut() else {
         unreachable!()
@@ -580,7 +590,12 @@ fn onakke_attack_tax_does_not_accept_spell_only_restricted_mana() {
     engine
         .apply_scenario_command(0, &forbidden)
         .expect_err("spell-only mana cannot pay an attack cost");
-    assert_eq!(engine.state.players[0].restricted_mana[0].amount.r, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.restricted_contributions()[0]
+            .amount
+            .r,
+        1
+    );
     assert!(engine.state.pending_attack_declaration.is_some());
     give_mana(
         &mut engine,
@@ -600,7 +615,12 @@ fn onakke_attack_tax_does_not_accept_spell_only_restricted_mana() {
     engine
         .apply_scenario_command(0, &payment)
         .expect("unrestricted mana pays the attack tax");
-    assert_eq!(engine.state.players[0].restricted_mana[0].amount.r, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.restricted_contributions()[0]
+            .amount
+            .r,
+        1
+    );
 }
 
 #[test]
@@ -729,8 +749,8 @@ fn onakke_graveyard_activation_pays_exact_cost_and_returns_own_planeswalker_at_i
         assert_eq!(engine.state.objects[&source].zone, Zone::Graveyard);
         assert_eq!(
             (
-                engine.state.players[1].mana_pool.colorless,
-                engine.state.players[1].mana_pool.white
+                engine.state.players[1].mana_pool.unrestricted().colorless,
+                engine.state.players[1].mana_pool.unrestricted().white
             ),
             (4, 2)
         );
@@ -743,20 +763,20 @@ fn onakke_graveyard_activation_pays_exact_cost_and_returns_own_planeswalker_at_i
     engine
         .apply_scenario_command(1, &stale)
         .expect_err("stale graveyard source");
-    engine.state.players[1].mana_pool.colorless = 3;
+    engine.state.players[1].mana_pool.ordinary_mut().colorless = 3;
     engine
         .apply_scenario_command(1, &command)
         .expect_err("insufficient mana");
     assert_eq!(engine.state.objects[&source].zone, Zone::Graveyard);
-    engine.state.players[1].mana_pool.colorless = 4;
+    engine.state.players[1].mana_pool.ordinary_mut().colorless = 4;
     engine
         .apply_scenario_command(1, &command)
         .expect("activate from the graveyard");
     assert_eq!(engine.state.objects[&source].zone, Zone::Exile);
     assert_eq!(
         (
-            engine.state.players[1].mana_pool.colorless,
-            engine.state.players[1].mana_pool.white
+            engine.state.players[1].mana_pool.unrestricted().colorless,
+            engine.state.players[1].mana_pool.unrestricted().white
         ),
         (0, 0)
     );

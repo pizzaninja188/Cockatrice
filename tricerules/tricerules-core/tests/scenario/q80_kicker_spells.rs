@@ -89,11 +89,13 @@ fn q80_kicker_canary_simplest_roil_eruption_deals_three_or_five() {
             "kicked={kicked}"
         );
         assert_eq!(
-            e.state.players[0].mana_pool.red, 0,
+            e.state.players[0].mana_pool.unrestricted().red,
+            0,
             "the printed red cost is spent"
         );
         assert_eq!(
-            e.state.players[0].mana_pool.colorless, 0,
+            e.state.players[0].mana_pool.unrestricted().colorless,
+            0,
             "the printed generic cost is spent"
         );
     }
@@ -303,5 +305,5 @@ fn q80_kicker_final_flourish_rejects_kicker_without_a_sacrifice() {
         "the sacrifice option needs an object"
     );
     assert!(e.state.stack.is_empty());
-    assert_eq!(e.state.players[0].mana_pool.black, 1);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().black, 1);
 }

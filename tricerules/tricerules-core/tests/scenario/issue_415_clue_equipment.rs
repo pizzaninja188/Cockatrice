@@ -98,7 +98,8 @@ fn issue_415_each_clue_equipment_sacrifices_itself_to_draw_one() {
         apply_ability(&mut engine, 0, equipment, 0, vec![])
             .unwrap_or_else(|error| panic!("{card_id} activation: {error}"));
         assert_eq!(
-            engine.state.players[0].mana_pool.colorless, 0,
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            0,
             "{card_id} pays {{2}} as the activation cost"
         );
         assert_eq!(
@@ -150,13 +151,16 @@ fn issue_415_shared_activation_requires_battlefield_and_mana_and_is_atomic() {
             ..Default::default()
         },
     );
-    let mana_before = engine.state.players[0].mana_pool;
+    let mana_before = engine.state.players[0].mana_pool.unrestricted();
     assert!(
         apply_ability(&mut engine, 0, in_hand, 0, vec![]).is_err(),
         "the source must be on the battlefield"
     );
     assert_eq!(engine.state.objects[&in_hand].zone, Zone::Hand);
-    assert_eq!(engine.state.players[0].mana_pool, mana_before);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted(),
+        mana_before
+    );
     assert_eq!(engine.state.players[0].hand.len(), hand_before + 1);
 
     // Activate once: the sacrifice moves the source to the graveyard, so it is gone as a source.
@@ -394,7 +398,10 @@ fn issue_415_wrench_grants_vigilance_and_a_tap_ability() {
     );
     apply_ability(&mut engine, 0, attacker, 1, target_object(target))
         .expect("activate the granted tap ability");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert!(
         engine.state.objects[&attacker].tapped,
         "the {{T}} cost taps the equipped creature"

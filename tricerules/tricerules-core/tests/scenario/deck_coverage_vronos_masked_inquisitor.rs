@@ -83,8 +83,11 @@ fn actual_vronos_cast_pays_three_generic_two_blue_and_enters_with_five_loyalty()
         engine.state.objects[&source].counter_count(CounterKind::Loyalty),
         5
     );
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     let view = engine.initial_response_batch();
     assert_eq!(
         view.legal_by_player[&17].valid_targets_by_ability[&((u64::from(source) << 32) | 1)]

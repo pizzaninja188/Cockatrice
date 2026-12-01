@@ -157,7 +157,10 @@ fn minds_aglow_collects_sequential_contributions_and_each_player_draws_the_total
         )
         .is_err());
     assert_eq!(engine.state.command_index, command_index_before_wrong_payer);
-    assert_eq!(engine.state.players[1].mana_pool.colorless, 2);
+    assert_eq!(
+        engine.state.players[1].mana_pool.unrestricted().colorless,
+        2
+    );
     assert_eq!(
         engine
             .state
@@ -185,7 +188,10 @@ fn minds_aglow_collects_sequential_contributions_and_each_player_draws_the_total
         )
         .is_err());
     assert_eq!(engine.state.command_index, command_index_before_bad_payment);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        1
+    );
     assert_eq!(
         engine
             .state
@@ -243,7 +249,7 @@ fn minds_aglow_collects_sequential_contributions_and_each_player_draws_the_total
     engine
         .apply_scenario_command(PLAYERS[2], &tap_mountain)
         .expect("the current payer may activate a mana ability during resolution");
-    assert_eq!(engine.state.players[2].mana_pool.red, 1);
+    assert_eq!(engine.state.players[2].mana_pool.unrestricted().red, 1);
     assert!(engine.state.objects[&third_player_mountain].tapped);
     assert_eq!(engine.state.undoable_mana_abilities.len(), 1);
     contribute(&mut engine, PLAYERS[2], PaymentMana::default());
@@ -251,7 +257,8 @@ fn minds_aglow_collects_sequential_contributions_and_each_player_draws_the_total
     assert!(engine.state.pending_resolution.is_none());
     assert!(engine.state.stack.is_empty());
     assert_eq!(
-        engine.state.players[2].mana_pool.red, 1,
+        engine.state.players[2].mana_pool.unrestricted().red,
+        1,
         "accepted zero leaves floated mana available"
     );
     assert!(engine.state.objects[&third_player_mountain].tapped);
@@ -797,14 +804,16 @@ fn minds_aglow_accepts_only_restricted_mana_eligible_for_resolution_payments() {
             presentation: None,
             origin: None,
         });
-    engine.state.players[0].restricted_mana.push(
-        tricerules_core::state::RestrictedManaContribution {
-            restriction_group_id: 1,
-            amount: ManaAmount {
-                c: 1,
-                ..Default::default()
-            },
-        },
+    engine.state.players[0].mana_pool.add(
+        tricerules_core::state::ManaProvenance::new(
+            false,
+            tricerules_card_model::primitives::ManaRetention::EndOfStep,
+            Some(1),
+        ),
+        tricerules_core::state::ManaCounts::from_amount(ManaAmount {
+            c: 1,
+            ..Default::default()
+        }),
     );
     inject_card_into_hand(&mut engine, 0, MINDS_AGLOW);
     give_mana(
@@ -843,7 +852,12 @@ fn minds_aglow_accepts_only_restricted_mana_eligible_for_resolution_payments() {
         )
         .is_err());
     assert_eq!(engine.state.command_index, command_index_before_rejection);
-    assert_eq!(engine.state.players[0].restricted_mana[0].amount.c, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.restricted_contributions()[0]
+            .amount
+            .c,
+        1
+    );
     assert_eq!(
         engine
             .state
@@ -868,7 +882,10 @@ fn minds_aglow_accepts_only_restricted_mana_eligible_for_resolution_payments() {
             },
         )
         .expect("eligible restricted mana counts toward the contribution");
-    assert!(engine.state.players[0].restricted_mana.is_empty());
+    assert!(engine.state.players[0]
+        .mana_pool
+        .restricted_contributions()
+        .is_empty());
     contribute(&mut engine, PLAYERS[1], PaymentMana::default());
     contribute(&mut engine, PLAYERS[2], PaymentMana::default());
     assert!(engine.state.pending_resolution.is_none());

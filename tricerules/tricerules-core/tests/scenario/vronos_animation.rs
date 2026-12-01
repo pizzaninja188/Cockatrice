@@ -409,7 +409,10 @@ fn vronos_animation_rings_copy_animates_one_new_shared_target_after_source_dies(
         );
         assert!(cant_be_blocked(&mut engine, target));
     }
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
 }
 
 #[test]

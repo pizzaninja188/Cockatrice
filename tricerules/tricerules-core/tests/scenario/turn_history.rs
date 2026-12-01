@@ -139,12 +139,12 @@ fn issue_166_countered_casts_still_count_and_illegal_targets_do_not() {
     grant_pool(&mut e, 0);
     let index = hand_index_for_card(&e, 0, "thunder_salvo");
     let before = e.state.turn_history.clone();
-    let mana = e.state.players[0].mana_pool;
+    let mana = e.state.players[0].mana_pool.unrestricted();
     assert!(e
         .apply_scenario_command(0, &cast_spell(index, target_player(1)))
         .is_err());
     assert_eq!(e.state.turn_history, before);
-    assert_eq!(e.state.players[0].mana_pool, mana);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted(), mana);
     issue_166_cast(&mut e, 0, "thunder_salvo", target_object(wall));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
@@ -562,18 +562,18 @@ fn issue_170_gecko_uses_a_respondable_trigger_and_atomic_discard_payment() {
         );
         pass_both_players(&mut e);
         assert_eq!(e.state.stack.len(), usize::from(damaged_player == 1));
-        assert_eq!(e.state.players[0].mana_pool.black, 0);
-        assert_eq!(e.state.players[0].mana_pool.red, 0);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().black, 0);
+        assert_eq!(e.state.players[0].mana_pool.unrestricted().red, 0);
         if damaged_player == 1 {
             assert!(e.state.stack[0].is_triggered);
         }
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
-            e.state.players[0].mana_pool.black,
+            e.state.players[0].mana_pool.unrestricted().black,
             u32::from(damaged_player == 1)
         );
         assert_eq!(
-            e.state.players[0].mana_pool.red,
+            e.state.players[0].mana_pool.unrestricted().red,
             u32::from(damaged_player == 1)
         );
         let source = battlefield_object_for_card(&e, 0, "flamecache_gecko");
@@ -603,7 +603,7 @@ fn issue_170_gecko_uses_a_respondable_trigger_and_atomic_discard_payment() {
         {
             ability.cost_selections = vec![hand_cost_selection(1, discard as u32)];
         }
-        let pool = e.state.players[0].mana_pool;
+        let pool = e.state.players[0].mana_pool.clone();
         e.state.players[0].mana_pool = Default::default();
         let before = format!("{:?}", e.state);
         e.apply_scenario_command(0, &command).unwrap_err();
@@ -920,7 +920,8 @@ fn issue_172_kicker_is_actual_spell_spending_and_activations_are_not() {
         0
     );
     assert_eq!(
-        e.state.players[0].mana_pool.red, 1,
+        e.state.players[0].mana_pool.unrestricted().red,
+        1,
         "the first authored mana option is red"
     );
     give_mana(
@@ -1346,7 +1347,7 @@ fn issue_172_only_successful_casts_record_actual_mana_spending() {
             .mana_spent_casting_spells,
         0
     );
-    assert_eq!(e.state.players[0].mana_pool.colorless, 3);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 3);
 }
 
 #[test]

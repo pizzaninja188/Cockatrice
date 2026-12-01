@@ -38,8 +38,11 @@ fn cast(engine: &mut GameEngine) -> u32 {
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
         .unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
-    assert_eq!(engine.state.players[0].mana_pool.blue, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
     pass_both_players(engine);
     assert_eq!(engine.state.objects[&skate].zone, Zone::Battlefield);
     assert_eq!(engine.characteristics(skate).unwrap().power, Some(3));

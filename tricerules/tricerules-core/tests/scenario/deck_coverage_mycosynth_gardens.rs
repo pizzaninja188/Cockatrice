@@ -164,7 +164,7 @@ fn gardens_first_mana_ability_adds_colorless_immediately() {
         .apply_scenario_command(0, &activate_ability_for(&engine, gardens, 0, vec![]))
         .expect("tap for colorless mana");
 
-    let pool = &engine.state.players[0].mana_pool;
+    let pool = &engine.state.players[0].mana_pool.unrestricted();
     assert_eq!(
         (
             pool.white,
@@ -197,7 +197,7 @@ fn gardens_second_mana_ability_pays_one_and_adds_each_color_immediately() {
     for (option, expected) in colors.into_iter().enumerate() {
         let mut engine = game(2026100917 + option as u64);
         let gardens = inject_permanent_on_battlefield(&mut engine, 0, "the_mycosynth_gardens");
-        engine.state.players[0].mana_pool.colorless = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
         let priority = engine.state.priority_player_id();
         let mut command = activate_ability_for(&engine, gardens, 1, vec![]);
         let Some(Cmd::ActivateAbility(ability)) = command.cmd.as_mut() else {
@@ -209,7 +209,7 @@ fn gardens_second_mana_ability_pays_one_and_adds_each_color_immediately() {
             .apply_scenario_command(0, &command)
             .expect("pay one generic mana and choose one color");
 
-        let pool = &engine.state.players[0].mana_pool;
+        let pool = &engine.state.players[0].mana_pool.unrestricted();
         assert_eq!(
             (
                 pool.white,
@@ -288,7 +288,7 @@ fn gardens_rejects_a_target_that_left_and_returned_before_submission() {
     let mut engine = game_with_specials(2026100920, &["the_mycosynth_gardens", "sol_ring"]);
     let gardens = move_ready_to_battlefield(&mut engine, 0, "the_mycosynth_gardens");
     let ring = move_ready_to_battlefield(&mut engine, 0, "sol_ring");
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let selected_generation = generation(&engine, ring);
     let stale = copy_command(&engine, gardens, ring, 1);
 
@@ -301,7 +301,10 @@ fn gardens_rejects_a_target_that_left_and_returned_before_submission() {
     assert!(engine.apply_scenario_command(0, &stale).is_err());
     assert_eq!(format!("{:?}", engine.state), before);
     assert!(!engine.state.objects[&gardens].tapped);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        1
+    );
 }
 
 #[test]
@@ -318,12 +321,15 @@ fn gardens_copies_target_characteristics_but_keeps_its_physical_state() {
         .insert(CounterKind::PlusOnePlusOne, 2);
     let gardens_generation = generation(&engine, gardens);
     let ring_generation = generation(&engine, ring);
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
 
     engine
         .apply_scenario_command(0, &copy_command(&engine, gardens, ring, 1))
         .expect("X equals Sol Ring's mana value");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert!(engine.state.objects[&gardens].tapped);
     assert_eq!(engine.state.objects[&gardens].zone, Zone::Battlefield);
     assert_eq!(generation(&engine, gardens), gardens_generation);
@@ -355,7 +361,7 @@ fn gardens_copy_carries_the_target_combat_requirements() {
     let mut engine = game(2026100915);
     let gardens = inject_permanent_on_battlefield(&mut engine, 0, "the_mycosynth_gardens");
     let juggernaut = inject_permanent_on_battlefield(&mut engine, 0, "juggernaut");
-    engine.state.players[0].mana_pool.colorless = 4;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 4;
 
     engine
         .apply_scenario_command(0, &copy_command(&engine, gardens, juggernaut, 4))
@@ -413,7 +419,7 @@ fn gardens_does_not_copy_a_new_source_incarnation_after_it_leaves_and_returns() 
     let mut engine = game_with_specials(2026100922, &["the_mycosynth_gardens", "sol_ring"]);
     let gardens = move_ready_to_battlefield(&mut engine, 0, "the_mycosynth_gardens");
     let ring = move_ready_to_battlefield(&mut engine, 0, "sol_ring");
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let source_generation = generation(&engine, gardens);
 
     engine
@@ -448,7 +454,7 @@ fn gardens_rechecks_target_controller_when_the_ability_resolves() {
     let mut engine = game(2026100923);
     let gardens = inject_permanent_on_battlefield(&mut engine, 0, "the_mycosynth_gardens");
     let signet = inject_permanent_on_battlefield(&mut engine, 0, "arcane_signet");
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
 
     engine
         .apply_scenario_command(0, &copy_command(&engine, gardens, signet, 2))
@@ -477,7 +483,7 @@ fn gardens_rechecks_artifact_type_when_the_ability_resolves() {
     let mut engine = game(2026100924);
     let gardens = inject_permanent_on_battlefield(&mut engine, 0, "the_mycosynth_gardens");
     let signet = inject_permanent_on_battlefield(&mut engine, 0, "arcane_signet");
-    engine.state.players[0].mana_pool.colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
 
     engine
         .apply_scenario_command(0, &copy_command(&engine, gardens, signet, 2))
@@ -517,9 +523,9 @@ fn gardens_keeps_a_snapshot_of_cursed_mirrors_temporary_copy() {
     let clone = relocate_to_hand(&mut engine, 0, "clone");
     let gardens = inject_permanent_on_battlefield(&mut engine, 0, "the_mycosynth_gardens");
     let ornithopter = inject_permanent_on_battlefield(&mut engine, 0, "ornithopter");
-    engine.state.players[0].mana_pool.colorless = 4;
-    engine.state.players[0].mana_pool.blue = 2;
-    engine.state.players[0].mana_pool.red = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 4;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().red = 1;
 
     engine
         .apply_scenario_command(
@@ -600,7 +606,7 @@ fn gardens_rejects_mismatched_or_stale_x_target_choices_without_paying() {
     let mut engine = game(2026100913);
     let gardens = inject_permanent_on_battlefield(&mut engine, 0, "the_mycosynth_gardens");
     let ring = inject_permanent_on_battlefield(&mut engine, 0, "sol_ring");
-    engine.state.players[0].mana_pool.colorless = 3;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
     let before = format!("{:?}", engine.state);
 
     assert!(engine
@@ -630,7 +636,7 @@ fn gardens_does_not_copy_when_target_mana_value_changes_before_resolution() {
     let mut engine = game(2026100914);
     let gardens = inject_permanent_on_battlefield(&mut engine, 0, "the_mycosynth_gardens");
     let ring = inject_permanent_on_battlefield(&mut engine, 0, "sol_ring");
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let source_generation = generation(&engine, gardens);
     engine
         .apply_scenario_command(0, &copy_command(&engine, gardens, ring, 1))

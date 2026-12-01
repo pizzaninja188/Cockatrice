@@ -410,7 +410,7 @@ fn answer(engine: &mut GameEngine, mut answer: rv1::SubmitResolutionChoice) {
 fn watched_combat_draw_real_rings_copy_creates_independent_same_source_watchers() {
     let (mut engine, source, creatures) = fixture();
     place_ready(&mut engine, 17, "Rings of Brighthearth");
-    engine.state.players[0].mana_pool.colorless = 2; // Prepared actual-copy integration, not normal play.
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2; // Prepared actual-copy integration, not normal play.
     activate(&mut engine, source, &[creatures[0]]);
     assert_eq!(engine.state.stack.len(), 2);
     resolve_ability(&mut engine); // actual Rings trigger offers optional two-mana payment.

@@ -430,6 +430,7 @@ impl GameEngine {
             &[],
             &[],
             locked_life,
+            [0; 6],
         )?;
         self.validate_aggregate_preview_resources(&prepared_costs, mana)?;
         let announcement = self.capture_ability_announcement(

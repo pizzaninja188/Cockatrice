@@ -186,8 +186,11 @@ fn actual_deploy_requires_two_white_mana_and_rejects_unaffordable_cast_atomicall
     engine
         .apply_scenario_command(0, &cast_spell(index, vec![]))
         .unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.white, 0);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().white, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        2
+    );
 }
 
 #[test]
@@ -721,8 +724,11 @@ fn paid_stack(seed: u64, players: &[i32]) -> GameEngine {
     engine
         .apply_scenario_command(0, &cast_spell(index, vec![]))
         .unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.white, 0);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().white, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     engine
 }
 

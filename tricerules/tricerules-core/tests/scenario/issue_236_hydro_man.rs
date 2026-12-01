@@ -299,7 +299,7 @@ fn issue_236_end_step_form_is_public_activatable_and_expires_before_next_untap()
     engine
         .apply_scenario_command(0, &activate)
         .expect("a summoning-sick noncreature land may activate its tap ability");
-    assert_eq!(engine.state.players[0].mana_pool.blue, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 1);
 
     roll_from_end_step(&mut engine, 0);
     advance_to_main1_from_game_start(&mut engine);
@@ -340,7 +340,7 @@ fn issue_236_expiry_controller_is_fixed_while_activation_follows_current_control
     engine
         .apply_scenario_command(1, &activate)
         .expect("the current controller activates the granted mana ability");
-    assert_eq!(engine.state.players[1].mana_pool.blue, 1);
+    assert_eq!(engine.state.players[1].mana_pool.unrestricted().blue, 1);
 
     engine.state.players[1]
         .battlefield

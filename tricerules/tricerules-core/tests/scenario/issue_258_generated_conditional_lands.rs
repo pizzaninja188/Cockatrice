@@ -105,11 +105,17 @@ fn generated_surveil_activation_is_priority_generation_and_payment_safe_and_priv
     engine
         .apply_scenario_command(0, &stale)
         .expect_err("stale source generation rejects before payment");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 4);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        4
+    );
     assert!(!engine.state.objects[&source].tapped);
 
     apply_ability(&mut engine, 0, source, 1, vec![]).expect("activate Surveil ability");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert!(engine.state.objects[&source].tapped);
     assert_eq!(engine.state.stack.len(), 1);
 

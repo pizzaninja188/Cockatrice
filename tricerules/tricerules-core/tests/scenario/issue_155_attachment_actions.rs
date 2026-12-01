@@ -326,7 +326,7 @@ fn watery_grasp_uses_departed_attachment_owner_when_target_is_stale() {
         },
     );
 
-    engine.state.players[0].mana_pool.colorless = 5;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 5;
     apply_ability(&mut engine, 0, aura, 0, Vec::new()).expect("activate Watery Grasp");
     engine.enable_dev_commands();
     engine

@@ -323,7 +323,13 @@ fn innkeepers_talent_level_two_ward_covers_an_artifact_and_requires_exactly_one_
 
         if pay_ward {
             let payer_index = engine.state.player_idx(P1).expect("spell controller");
-            assert_eq!(engine.state.players[payer_index].mana_pool.colorless, 1);
+            assert_eq!(
+                engine.state.players[payer_index]
+                    .mana_pool
+                    .unrestricted()
+                    .colorless,
+                1
+            );
             submit_mana_resolution_decision(
                 &mut engine,
                 P1,
@@ -333,7 +339,13 @@ fn innkeepers_talent_level_two_ward_covers_an_artifact_and_requires_exactly_one_
             assert!(engine.state.pending_resolution.is_none());
             assert!(engine.state.stack.iter().any(|item| item.id == spell));
             let payer_index = engine.state.player_idx(P1).expect("spell controller");
-            assert_eq!(engine.state.players[payer_index].mana_pool.colorless, 0);
+            assert_eq!(
+                engine.state.players[payer_index]
+                    .mana_pool
+                    .unrestricted()
+                    .colorless,
+                0
+            );
 
             pass_both_players(&mut engine);
             assert_eq!(engine.state.objects[&artifact].zone, Zone::Graveyard);
@@ -731,11 +743,13 @@ fn innkeepers_talent_ward_choice_replays_from_its_exact_wire_prompt() {
         .state
         .player_idx(P1)
         .expect("replay spell controller");
-    let original_pool_before = original.state.players[payer_index].mana_pool;
-    let replay_pool_before = replay.state.players[replay_payer_index].mana_pool;
+    let original_pool_before = original.state.players[payer_index].mana_pool.unrestricted();
+    let replay_pool_before = replay.state.players[replay_payer_index]
+        .mana_pool
+        .unrestricted();
     assert_eq!(
         original_pool_before,
-        tricerules_core::state::ManaPool {
+        tricerules_core::state::ManaCounts {
             colorless: 1,
             ..Default::default()
         }

@@ -749,21 +749,21 @@ fn mana_pools_empty_on_step_change() {
         true,
     )
     .expect("new");
-    e.state.players[0].mana_pool.red = 2;
-    e.state.players[1].mana_pool.green = 1;
+    e.state.players[0].mana_pool.ordinary_mut().red = 2;
+    e.state.players[1].mana_pool.ordinary_mut().green = 1;
 
     e.apply_scenario_command(0, &primitive_yield())
         .expect("active primitive");
 
     assert_eq!(e.state.turn_step, tricerules_core::TurnStep::Draw);
-    assert_eq!(e.state.players[0].mana_pool.red, 0);
-    assert_eq!(e.state.players[0].mana_pool.green, 0);
-    assert_eq!(e.state.players[0].mana_pool.blue, 0);
-    assert_eq!(e.state.players[0].mana_pool.colorless, 0);
-    assert_eq!(e.state.players[1].mana_pool.red, 0);
-    assert_eq!(e.state.players[1].mana_pool.green, 0);
-    assert_eq!(e.state.players[1].mana_pool.blue, 0);
-    assert_eq!(e.state.players[1].mana_pool.colorless, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().red, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().green, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().blue, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 0);
+    assert_eq!(e.state.players[1].mana_pool.unrestricted().red, 0);
+    assert_eq!(e.state.players[1].mana_pool.unrestricted().green, 0);
+    assert_eq!(e.state.players[1].mana_pool.unrestricted().blue, 0);
+    assert_eq!(e.state.players[1].mana_pool.unrestricted().colorless, 0);
 }
 
 #[test]

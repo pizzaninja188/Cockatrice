@@ -222,7 +222,7 @@ mod tests {
         engine.state.opening = None;
         engine.state.turn_step = TurnStep::Main1;
         engine.state.priority_idx = 0;
-        engine.state.players[0].mana_pool.blue = count as u32;
+        engine.state.players[0].mana_pool.ordinary_mut().blue = count as u32;
 
         for _ in 0..count {
             // Match the existing in-engine Opt hand-cast recipe. Priority is fixture state here;

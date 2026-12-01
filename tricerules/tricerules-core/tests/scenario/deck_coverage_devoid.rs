@@ -67,9 +67,12 @@ fn assert_and_sacrifice_eldrazi_token(
         .expect("sacrifice-for-colorless ability");
     assert!(ability.is_mana_ability());
 
-    let mana_before = engine.state.players[0].mana_pool.colorless;
+    let mana_before = engine.state.players[0].mana_pool.unrestricted().colorless;
     apply_ability(engine, 0, token, 0, vec![]).expect("sacrifice token for {C}");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, mana_before + 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        mana_before + 1
+    );
     assert!(
         engine.state.stack.is_empty(),
         "mana ability resolves immediately"

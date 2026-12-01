@@ -81,8 +81,8 @@ fn issue_154_changeling_satisfies_a_live_goblin_lord() {
     ensure_card_in_hand(&mut engine, 0, "chitinous_graspling");
     ensure_card_in_hand(&mut engine, 0, "goblin_chieftain");
     let changeling = put_creature_on_battlefield(&mut engine, 0, "chitinous_graspling");
-    engine.state.players[0].mana_pool.red = 2;
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().red = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let chieftain_slot = hand_index_for_card(&engine, 0, "goblin_chieftain");
     engine
         .apply_scenario_command(0, &cast_spell(chieftain_slot, vec![]))
@@ -121,7 +121,7 @@ fn issue_154_changeling_can_be_beheld_as_a_dragon_from_hand() {
     ensure_card_in_hand(&mut engine, 0, "caustic_exhale");
     ensure_card_in_hand(&mut engine, 0, "chitinous_graspling");
     let target = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
-    engine.state.players[0].mana_pool.black = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().black = 1;
     let spell_slot = hand_index_for_card(&engine, 0, "caustic_exhale");
     let changeling_slot = hand_index_for_card(&engine, 0, "chitinous_graspling");
 

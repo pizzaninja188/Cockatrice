@@ -50,16 +50,17 @@ fn special_action_payment_fixture_for_players(
                 .state
                 .room_states
                 .insert(oid, tricerules_core::state::RoomState::default());
-            engine.state.players[0].mana_pool.red = 1;
+            engine.state.players[0].mana_pool.ordinary_mut().red = 1;
             oid
         }
         _ => unreachable!(),
     };
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     engine
         .apply_scenario_command(players[0], &activate_ability(peeper, 0, vec![]))
         .expect("produce restricted blue");
-    let group = engine.state.players[0].restricted_mana[0].restriction_group_id;
+    let group =
+        engine.state.players[0].mana_pool.restricted_contributions()[0].restriction_group_id;
     let action = ExecutePermanentAction {
         kind: kind as i32,
         object_id,
@@ -137,7 +138,10 @@ fn special_action_restricted_mana_is_published_and_spent_for_both_purposes() {
         let batch =
             execute_permanent_action_with_payment(&mut engine, 0, execute_special_action(action))
                 .expect("special action payment");
-        assert!(engine.state.players[0].restricted_mana.is_empty());
+        assert!(engine.state.players[0]
+            .mana_pool
+            .restricted_contributions()
+            .is_empty());
         assert_eq!(engine.state.players[0].mana_pool, Default::default());
         assert_eq!(engine.state.priority_player_id(), 0);
         assert_eq!(
@@ -181,9 +185,17 @@ fn special_action_restricted_mana_invalid_selections_are_atomic() {
                 1 => action.restricted_mana.push(action.restricted_mana[0]),
                 2 => action.restricted_mana[0].u = 0,
                 3 => action.restricted_mana[0].u = 2,
-                4 => engine.state.players[0].restricted_mana.clear(),
+                4 => {
+                    let pool = &mut engine.state.players[0].mana_pool;
+                    for contribution in pool.restricted_contributions() {
+                        pool.remove_exact(
+                            contribution.provenance(),
+                            tricerules_core::state::ManaCounts::from_amount(contribution.amount),
+                        );
+                    }
+                }
                 5 => action.expected_zone_change_generation += 1,
-                6 => engine.state.players[0].mana_pool.colorless = 0,
+                6 => engine.state.players[0].mana_pool.ordinary_mut().colorless = 0,
                 _ => unreachable!(),
             }
             let before = special_action_payment_snapshot(&engine);
@@ -236,7 +248,8 @@ fn special_action_restricted_mana_does_not_depend_on_the_mana_source_remaining()
 #[test]
 fn special_action_restricted_mana_does_not_expand_spell_or_ability_permissions() {
     let (mut engine, peeper, _) = special_action_payment_fixture(PermanentActionKind::TurnFaceUp);
-    let group = engine.state.players[0].restricted_mana[0].restriction_group_id;
+    let group =
+        engine.state.players[0].mana_pool.restricted_contributions()[0].restriction_group_id;
     let creature = inject_card_into_hand(&mut engine, 0, "coral_merfolk");
     let mut command = cast_spell(
         engine.state.players[0]
@@ -263,7 +276,7 @@ fn special_action_restricted_mana_does_not_expand_spell_or_ability_permissions()
             .eligible_restricted_mana_group_ids
             .is_empty()
     );
-    engine.state.players[0].mana_pool.colorless = 3;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
     let mut activation = activate_ability(tome, 0, vec![]);
     if let Some(Cmd::ActivateAbility(ability)) = activation.cmd.as_mut() {
         ability.restricted_mana.push(ManaSpendSelection {
@@ -417,7 +430,10 @@ fn special_action_restricted_mana_supports_multiplayer_and_owner_controller_dive
         assert_eq!(special_action_payment_snapshot(&engine), before);
         execute_permanent_action_with_payment(&mut engine, 7, execute_special_action(action))
             .expect("controller pays with own mana");
-        assert!(engine.state.players[0].restricted_mana.is_empty());
+        assert!(engine.state.players[0]
+            .mana_pool
+            .restricted_contributions()
+            .is_empty());
         assert_eq!(engine.state.priority_player_id(), 7);
     }
 }
@@ -431,7 +447,7 @@ fn special_action_restricted_mana_can_pay_the_entire_cost_and_replay_determinist
         engine
             .apply_scenario_command(0, &activate_ability(second, 0, vec![]))
             .unwrap();
-        engine.state.players[0].mana_pool.clear();
+        *engine.state.players[0].mana_pool.ordinary_mut() = Default::default();
         action.restricted_mana[0].u = 2;
         let legal = engine.initial_response_batch();
         assert_eq!(
@@ -444,7 +460,10 @@ fn special_action_restricted_mana_can_pay_the_entire_cost_and_replay_determinist
         let batch =
             execute_permanent_action_with_payment(&mut engine, 0, execute_special_action(action))
                 .expect("restricted mana pays colored and generic pips");
-        assert!(engine.state.players[0].restricted_mana.is_empty());
+        assert!(engine.state.players[0]
+            .mana_pool
+            .restricted_contributions()
+            .is_empty());
         (special_action_payment_snapshot(&engine), batch)
     };
     assert_eq!(run(), run());
@@ -484,7 +503,11 @@ fn mana_ability_taps_land_and_fills_pool() {
     let batch = apply_ability(&mut e, 0, land, 0, vec![]).expect("activate mountain mana ability");
 
     // Mana produced into the pool; source tapped.
-    assert_eq!(e.state.players[0].mana_pool.red, 1, "produced {{R}}");
+    assert_eq!(
+        e.state.players[0].mana_pool.unrestricted().red,
+        1,
+        "produced {{R}}"
+    );
     assert!(e.state.objects[&land].tapped, "source tapped as cost");
     // CR 605.3a–b: no stack, no priority change.
     assert!(
@@ -517,7 +540,11 @@ fn mana_ability_taps_land_and_fills_pool() {
     let bolt_idx = hand_index_for_card(&e, 0, "lightning_bolt");
     e.apply_scenario_command(0, &cast_spell(bolt_idx, target_player(1)))
         .expect("cast bolt off the tapped land's mana");
-    assert_eq!(e.state.players[0].mana_pool.red, 0, "pool drained by cast");
+    assert_eq!(
+        e.state.players[0].mana_pool.unrestricted().red,
+        0,
+        "pool drained by cast"
+    );
 }
 
 /// CR 605.1a: a tapped source can't pay its own {T} cost again (CR 602.5 / 302.6); a second
@@ -537,7 +564,7 @@ fn cannot_activate_mana_ability_when_already_tapped() {
     let land = inject_permanent_on_battlefield(&mut e, 0, "mountain");
     e.apply_scenario_command(0, &activate_ability(land, 0, vec![]))
         .expect("first tap produces mana");
-    assert_eq!(e.state.players[0].mana_pool.red, 1);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().red, 1);
     let err = e
         .apply_scenario_command(0, &activate_ability(land, 0, vec![]))
         .expect_err("already-tapped land cannot tap again");
@@ -545,7 +572,11 @@ fn cannot_activate_mana_ability_when_already_tapped() {
         format!("{err:?}").contains("already tapped"),
         "unexpected error: {err:?}"
     );
-    assert_eq!(e.state.players[0].mana_pool.red, 1, "no extra mana");
+    assert_eq!(
+        e.state.players[0].mana_pool.unrestricted().red,
+        1,
+        "no extra mana"
+    );
 }
 
 /// CR 601.2h: an activated ability's cost is paid atomically. Activating a mana-plus-tap ability
@@ -567,7 +598,7 @@ fn tap_and_mana_ability_rejected_when_tapped_leaves_pool_intact() {
     let tome = inject_permanent_on_battlefield(&mut e, 0, "jayemdae_tome");
     // Source already tapped (e.g. used earlier this turn); the player has the {4} ready in pool.
     e.state.objects.get_mut(&tome).unwrap().tapped = true;
-    e.state.players[0].mana_pool.colorless = 4;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 4;
 
     let err = e
         .apply_scenario_command(0, &activate_ability(tome, 0, vec![]))
@@ -577,7 +608,8 @@ fn tap_and_mana_ability_rejected_when_tapped_leaves_pool_intact() {
         "unexpected error: {err:?}"
     );
     assert_eq!(
-        e.state.players[0].mana_pool.colorless, 4,
+        e.state.players[0].mana_pool.unrestricted().colorless,
+        4,
         "mana pool must be untouched when the tap precondition fails"
     );
 }
@@ -599,14 +631,14 @@ fn composite_mana_tap_sacrifice_cost_is_atomic() {
     advance_to_main1_from_game_start(&mut e);
     let apparatus = inject_permanent_on_battlefield(&mut e, 0, "explosive_apparatus");
     e.state.objects.get_mut(&apparatus).unwrap().tapped = true;
-    e.state.players[0].mana_pool.colorless = 3;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 3;
 
     let err = e
         .apply_scenario_command(0, &activate_ability(apparatus, 0, target_player(1)))
         .expect_err("a tapped Apparatus cannot pay its tap cost");
 
     assert!(format!("{err:?}").contains("already tapped"));
-    assert_eq!(e.state.players[0].mana_pool.colorless, 3);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 3);
     let object = e.state.objects.get(&apparatus).expect("apparatus remains");
     assert_eq!(object.zone, tricerules_core::Zone::Battlefield);
 }
@@ -631,7 +663,11 @@ fn undo_mana_ability_untaps_source_and_removes_float() {
     let batch = e
         .apply_scenario_command(0, &activate_ability(land, 0, vec![]))
         .expect("tap mountain for {R}");
-    assert_eq!(e.state.players[0].mana_pool.red, 1, "floated {{R}}");
+    assert_eq!(
+        e.state.players[0].mana_pool.unrestricted().red,
+        1,
+        "floated {{R}}"
+    );
     assert!(
         e.state.objects[&land].tapped,
         "source tapped as the {{T}} cost"
@@ -644,7 +680,11 @@ fn undo_mana_ability_untaps_source_and_removes_float() {
     let undo = e
         .apply_scenario_command(0, &undo_mana_ability())
         .expect("undo the float");
-    assert_eq!(e.state.players[0].mana_pool.red, 0, "floated mana removed");
+    assert_eq!(
+        e.state.players[0].mana_pool.unrestricted().red,
+        0,
+        "floated mana removed"
+    );
     assert!(
         !e.state.objects[&land].tapped,
         "source untapped by the undo"
@@ -733,7 +773,8 @@ fn undo_mana_ability_cleared_by_passing_priority() {
         "unexpected error: {err:?}"
     );
     assert_eq!(
-        e.state.players[0].mana_pool.red, 1,
+        e.state.players[0].mana_pool.unrestricted().red,
+        1,
         "floated mana persists (only the undo affordance is gone)"
     );
 }
@@ -757,7 +798,7 @@ fn leafkin_druid_uses_live_creature_count_for_mana_output() {
 
     e.apply_scenario_command(0, &activate_ability(leafkin, 0, vec![]))
         .expect("activate below threshold");
-    assert_eq!(e.state.players[0].mana_pool.green, 1);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().green, 1);
     e.apply_scenario_command(0, &undo_mana_ability())
         .expect("rewind first activation");
 
@@ -766,7 +807,7 @@ fn leafkin_druid_uses_live_creature_count_for_mana_output() {
     }
     e.apply_scenario_command(0, &activate_ability(leafkin, 0, vec![]))
         .expect("activate at four creatures");
-    assert_eq!(e.state.players[0].mana_pool.green, 2);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().green, 2);
 }
 
 /// Issue #55 / CR 106.6 and 601.2h: restricted mana stays outside the ordinary pool, is exposed
@@ -789,8 +830,18 @@ fn embercat_restricted_mana_requires_matching_explicit_payment() {
     let produced = e
         .apply_scenario_command(0, &activate_ability(embercat, 0, vec![]))
         .expect("activate Embercat");
-    assert_eq!(e.state.players[0].mana_pool.red, 0, "not unrestricted");
-    assert_eq!(e.state.players[0].restricted_mana.len(), 1);
+    assert_eq!(
+        e.state.players[0].mana_pool.unrestricted().red,
+        0,
+        "not unrestricted"
+    );
+    assert_eq!(
+        e.state.players[0]
+            .mana_pool
+            .restricted_contributions()
+            .len(),
+        1
+    );
     let group = produced
         .events
         .iter()
@@ -814,7 +865,7 @@ fn embercat_restricted_mana_requires_matching_explicit_payment() {
     let group_id = group.restriction_group_id;
 
     inject_card_into_hand(&mut e, 0, "hill_giant");
-    e.state.players[0].mana_pool.colorless = 3;
+    e.state.players[0].mana_pool.ordinary_mut().colorless = 3;
     let hill_slot = hand_index_for_card(&e, 0, "hill_giant");
     let mut illegal = cast_spell(hill_slot, vec![]);
     let Some(Cmd::CastSpell(command)) = illegal.cmd.as_mut() else {
@@ -829,11 +880,17 @@ fn embercat_restricted_mana_requires_matching_explicit_payment() {
         .apply_scenario_command(0, &illegal)
         .expect_err("Embercat mana cannot cast Hill Giant");
     assert!(format!("{error:?}").contains("ineligible"));
-    assert_eq!(e.state.players[0].mana_pool.colorless, 3);
-    assert_eq!(e.state.players[0].restricted_mana.len(), 1);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 3);
+    assert_eq!(
+        e.state.players[0]
+            .mana_pool
+            .restricted_contributions()
+            .len(),
+        1
+    );
 
     inject_card_into_hand(&mut e, 0, "fire_elemental");
-    e.state.players[0].mana_pool.red = 1;
+    e.state.players[0].mana_pool.ordinary_mut().red = 1;
     let elemental_slot = hand_index_for_card(&e, 0, "fire_elemental");
     let mut legal = cast_spell(elemental_slot, vec![]);
     let Some(Cmd::CastSpell(command)) = legal.cmd.as_mut() else {
@@ -846,9 +903,12 @@ fn embercat_restricted_mana_requires_matching_explicit_payment() {
     });
     e.apply_scenario_command(0, &legal)
         .expect("Embercat mana casts an Elemental spell");
-    assert!(e.state.players[0].restricted_mana.is_empty());
-    assert_eq!(e.state.players[0].mana_pool.red, 0);
-    assert_eq!(e.state.players[0].mana_pool.colorless, 0);
+    assert!(e.state.players[0]
+        .mana_pool
+        .restricted_contributions()
+        .is_empty());
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().red, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 0);
 }
 
 /// Issue #55 / CR 106.6: a restriction can preserve colorless identity while constraining spell
@@ -881,11 +941,16 @@ fn vodalian_arcanist_colorless_mana_only_pays_for_instant_or_sorcery_spells() {
         })
         .expect("restricted pool group")
         .restriction_group_id;
-    assert_eq!(e.state.players[0].mana_pool.colorless, 0);
-    assert_eq!(e.state.players[0].restricted_mana[0].amount.c, 1);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 0);
+    assert_eq!(
+        e.state.players[0].mana_pool.restricted_contributions()[0]
+            .amount
+            .c,
+        1
+    );
 
     inject_card_into_hand(&mut e, 0, "coral_merfolk");
-    e.state.players[0].mana_pool.blue = 1;
+    e.state.players[0].mana_pool.ordinary_mut().blue = 1;
     let creature_slot = hand_index_for_card(&e, 0, "coral_merfolk");
     let mut illegal = cast_spell(creature_slot, vec![]);
     let Some(Cmd::CastSpell(command)) = illegal.cmd.as_mut() else {
@@ -899,10 +964,16 @@ fn vodalian_arcanist_colorless_mana_only_pays_for_instant_or_sorcery_spells() {
     e.apply_scenario_command(0, &illegal)
         .expect_err("Arcanist mana cannot cast a creature");
     assert_eq!(
-        e.state.players[0].mana_pool.blue, 1,
+        e.state.players[0].mana_pool.unrestricted().blue,
+        1,
         "failed cast is atomic"
     );
-    assert_eq!(e.state.players[0].restricted_mana[0].amount.c, 1);
+    assert_eq!(
+        e.state.players[0].mana_pool.restricted_contributions()[0]
+            .amount
+            .c,
+        1
+    );
 
     inject_card_into_hand(&mut e, 0, "mind_sculpt");
     let sorcery_slot = hand_index_for_card(&e, 0, "mind_sculpt");
@@ -917,8 +988,11 @@ fn vodalian_arcanist_colorless_mana_only_pays_for_instant_or_sorcery_spells() {
     });
     e.apply_scenario_command(0, &legal)
         .expect("Arcanist mana pays the generic part of a sorcery");
-    assert!(e.state.players[0].restricted_mana.is_empty());
-    assert_eq!(e.state.players[0].mana_pool.blue, 0);
+    assert!(e.state.players[0]
+        .mana_pool
+        .restricted_contributions()
+        .is_empty());
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().blue, 0);
 }
 
 /// CR 605: a multi-option mana ability (Tropical Island, "{T}: Add {G} or {U}") produces the
@@ -948,8 +1022,16 @@ fn dual_land_produces_chosen_color_option() {
     };
     e.apply_scenario_command(0, &cmd)
         .expect("produce blue option");
-    assert_eq!(e.state.players[0].mana_pool.blue, 1, "chose {{U}}");
-    assert_eq!(e.state.players[0].mana_pool.green, 0, "did not make {{G}}");
+    assert_eq!(
+        e.state.players[0].mana_pool.unrestricted().blue,
+        1,
+        "chose {{U}}"
+    );
+    assert_eq!(
+        e.state.players[0].mana_pool.unrestricted().green,
+        0,
+        "did not make {{G}}"
+    );
 
     // An out-of-range option on a fresh source is illegal and produces nothing.
     let land2 = inject_permanent_on_battlefield(&mut e, 0, "tropical_island");

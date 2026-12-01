@@ -204,7 +204,10 @@ fn war_room_preview_cancellation_and_normalized_commit_charge_exactly_once() {
         activation.restricted_mana = result.restricted_mana;
         engine.apply_scenario_command(0, &command).unwrap();
         assert_eq!(engine.state.players[0].life, 20 - life);
-        assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            0
+        );
         assert!(engine.state.objects[&source].tapped);
         assert_eq!(engine.state.stack.len(), 1);
     }
@@ -225,7 +228,7 @@ fn war_room_illegal_mana_life_actor_tap_generation_and_stale_preview_are_atomic(
         let mut command = activate_ability_for(&engine, source, 1, vec![]);
         let actor = match invalid {
             "mana" => {
-                engine.state.players[0].mana_pool.colorless = 2;
+                engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
                 0
             }
             "life" => {
@@ -479,7 +482,10 @@ fn war_room_pays_one_life_taps_and_draws_only_on_resolution() {
         .apply_scenario_command(0, &activate_ability_for(&engine, source, 1, vec![]))
         .expect("pay three mana, tap, and one life");
     assert_eq!(engine.state.players[0].life, 19);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert!(engine.state.objects[&source].tapped);
     assert_eq!(engine.state.players[0].hand.len(), before_hand);
     assert_eq!(engine.state.stack.len(), 1);
@@ -507,7 +513,10 @@ fn war_room_without_commander_rejects_draw_purely_but_produces_colorless_mana() 
     engine
         .apply_scenario_command(0, &activate_ability_for(&engine, source, 0, vec![]))
         .expect("ordinary colorless mana needs no commander");
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 4);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        4
+    );
     assert_eq!(engine.state.players[0].life, 20);
     assert!(engine.state.objects[&source].tapped);
     assert!(engine.state.stack.is_empty());

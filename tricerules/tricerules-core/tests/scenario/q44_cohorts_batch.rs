@@ -20,12 +20,12 @@ use tricerules_proto::ruled::v1::{
 type ManaPool = (u32, u32, u32, u32, u32, u32);
 
 fn pool(e: &GameEngine) -> ManaPool {
-    let p = &e.state.players[0].mana_pool;
+    let p = &e.state.players[0].mana_pool.unrestricted();
     (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn clear_pool(e: &mut GameEngine, player: usize) {
-    let p = &mut e.state.players[player].mana_pool;
+    let p = &mut e.state.players[player].mana_pool.ordinary_mut();
     p.white = 0;
     p.blue = 0;
     p.black = 0;

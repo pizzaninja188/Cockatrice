@@ -1,0 +1,22 @@
+// Oracle cfc58887-859d-4ba5-8507-1fb1aa4d37c0 checked 2026-11-30 against the local pinned Scryfall bulk.
+// Handwritten typed definition adapted from Drudge Skeletons.
+// CR 205.4g (snow supertype), 602.2 (activated ability), 107.4h ({S} is paid only with mana
+// from a snow source), 701.19a/b (regeneration shield). The reminder text is not an ability.
+(
+  id: "rimebound_dead",
+  name: "Rimebound Dead",
+  face_id: "rimebound_dead",
+  mana_cost: "{B}",
+  types: ["Creature", "Skeleton"],
+  supertypes: ["Snow"],
+  power: 1,
+  toughness: 1,
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([1]),
+      costs: [Mana("{S}")],
+      effect: [Regenerate(subject: Source)],
+    ),
+  ],
+)

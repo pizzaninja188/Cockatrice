@@ -227,7 +227,9 @@ fn exact_mana_from_cost(
             ColorPip::G => payment.g += 1,
         }
     }
-    let pool = engine.state.players[engine.state.player_idx(player).unwrap()].mana_pool;
+    let pool = engine.state.players[engine.state.player_idx(player).unwrap()]
+        .mana_pool
+        .unrestricted();
     let mut payment = rv1::PaymentMana::default();
     let mut generic = extra_generic;
     for pip in &cost.pips {
@@ -245,7 +247,9 @@ fn exact_mana_from_cost(
             ManaSymbol::HybridPhyrexian(_, _) => {
                 panic!("hybrid Phyrexian payment needs an explicit announced branch and exact selection")
             }
+            // {S} needs snow mana; scenarios that pay it stage snow mana as generic-like.
             ManaSymbol::X => {}
+            ManaSymbol::S => generic += 1,
         }
     }
     let available = [
@@ -577,7 +581,7 @@ pub(crate) struct ManaGift {
 
 pub(crate) fn give_mana(e: &mut GameEngine, player: i32, m: ManaGift) {
     let idx = e.state.player_idx(player).expect("known player");
-    let pool = &mut e.state.players[idx].mana_pool;
+    let pool = &mut e.state.players[idx].mana_pool.ordinary_mut();
     pool.white += m.w;
     pool.blue += m.u;
     pool.black += m.b;
@@ -1732,7 +1736,7 @@ pub(crate) fn relocate_to_hand(e: &mut GameEngine, player: usize, card_id: &str)
 
 /// Refill P0's pool so a cast in the middle of a scenario never starves for mana.
 pub(crate) fn grant_pool(e: &mut GameEngine, player: usize) {
-    let pool = &mut e.state.players[player].mana_pool;
+    let pool = &mut e.state.players[player].mana_pool.ordinary_mut();
     pool.white = 9;
     pool.blue = 9;
     pool.black = 9;

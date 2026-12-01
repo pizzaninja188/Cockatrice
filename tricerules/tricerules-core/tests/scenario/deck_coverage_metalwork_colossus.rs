@@ -234,7 +234,7 @@ fn metalwork_locked_real_ironworks_payment_paid_cast_and_serialized_replay() {
         let ironworks = inject_permanent_on_battlefield(&mut e, 0, "krark-clan_ironworks");
         let stone = inject_permanent_on_battlefield(&mut e, 0, "mind_stone");
         inject_graveyard_card(&mut e, 0, CARD);
-        e.state.players[0].mana_pool.colorless = 3;
+        e.state.players[0].mana_pool.ordinary_mut().colorless = 3;
         (e, ironworks, stone)
     }
     let (mut e, ironworks, stone) = fresh();
@@ -298,7 +298,7 @@ fn metalwork_locked_real_ironworks_payment_paid_cast_and_serialized_replay() {
     rejected(&mut e, 20, &mana);
     apply(&mut e, 10, mana);
     assert_eq!(e.state.objects[&stone].zone, Zone::Graveyard);
-    assert_eq!(e.state.players[0].mana_pool.colorless, 5);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 5);
     assert_eq!(
         e.state
             .pending_spell_cast
@@ -335,7 +335,7 @@ fn metalwork_locked_real_ironworks_payment_paid_cast_and_serialized_replay() {
         })),
     };
     apply(&mut e, 10, commit);
-    assert_eq!(e.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 0);
     for _ in 0..3 {
         let actor = e.state.priority_player_id();
         apply(&mut e, actor, pass());

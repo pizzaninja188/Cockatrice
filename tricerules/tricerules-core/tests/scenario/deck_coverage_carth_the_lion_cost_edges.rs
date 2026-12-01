@@ -273,14 +273,20 @@ fn carth_staged_cost_is_live_before_target_choice_and_locked_after_it() {
             engine.state.objects[&source].counter_count(CounterKind::Loyalty),
             3
         );
-        assert_eq!(engine.state.players[0].mana_pool.colorless, 3);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            3
+        );
         pay(&mut engine);
         assert_eq!(
             engine.state.objects[&source].counter_count(CounterKind::Loyalty),
             if depart_before_target { 4 } else { 5 }
         );
         assert!(engine.state.objects[&source].tapped);
-        assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            0
+        );
         assert!(engine.state.pending_ability_activation.is_none());
         assert_eq!(engine.state.stack.len(), 1);
         assert_eq!(
@@ -311,7 +317,10 @@ fn carth_staged_rejected_cancellation_preserves_the_single_loyalty_payment() {
         engine.state.objects[&source].counter_count(CounterKind::Loyalty),
         3
     );
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 3);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        3
+    );
     assert!(
         !engine
             .state
@@ -348,7 +357,10 @@ fn carth_staged_source_owner_departure_abandons_only_the_unpaid_activation() {
     assert!(engine.state.pending_ability_activation.is_none());
     assert!(engine.state.pending_resolution.is_none());
     assert!(engine.state.stack.is_empty());
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 3);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        3
+    );
     assert!(
         !engine
             .state

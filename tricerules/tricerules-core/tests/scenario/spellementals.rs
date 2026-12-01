@@ -17,8 +17,8 @@ fn game(card: &str) -> GameEngine {
     .expect("deck supported");
     advance_to_main1_from_game_start(&mut e);
     ensure_card_in_hand(&mut e, 0, card);
-    e.state.players[0].mana_pool.red = 10;
-    e.state.players[0].mana_pool.blue = 10;
+    e.state.players[0].mana_pool.ordinary_mut().red = 10;
+    e.state.players[0].mana_pool.ordinary_mut().blue = 10;
     e
 }
 
@@ -108,10 +108,10 @@ fn spellementals_riverpyre_restriction_and_steam_vents_entry_payment() {
         .apply_scenario_command(0, &activate_ability_for(&e, verge, 1, vec![]))
         .is_err());
     move_ready_to_battlefield(&mut e, 0, "island");
-    let blue = e.state.players[0].mana_pool.blue;
+    let blue = e.state.players[0].mana_pool.unrestricted().blue;
     e.apply_scenario_command(0, &activate_ability_for(&e, verge, 1, vec![]))
         .expect("Island enables blue");
-    assert_eq!(e.state.players[0].mana_pool.blue, blue + 1);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().blue, blue + 1);
     for pay in [false, true] {
         let mut e = game("steam_vents");
         let slot = hand_index_for_card(&e, 0, "steam_vents");
@@ -155,15 +155,15 @@ fn spellementals_crab_reduces_generic_cost_and_taps_two_creatures() {
     for _ in 0..5 {
         inject_graveyard_card(&mut e, 0, "opt");
     }
-    e.state.players[0].mana_pool.red = 0;
-    e.state.players[0].mana_pool.blue = 1;
+    e.state.players[0].mana_pool.ordinary_mut().red = 0;
+    e.state.players[0].mana_pool.ordinary_mut().blue = 1;
     let slot = hand_index_for_card(&e, 0, "eddymurk_crab");
     assert!(
         e.apply_scenario_command(0, &cast_spell(slot, vec![]))
             .is_err(),
         "reduction cannot pay blue pips"
     );
-    e.state.players[0].mana_pool.blue = 2;
+    e.state.players[0].mana_pool.ordinary_mut().blue = 2;
     let first = move_ready_to_battlefield(&mut e, 1, "grizzly_bears");
     let second = move_ready_to_battlefield(&mut e, 0, "grizzly_bears");
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))

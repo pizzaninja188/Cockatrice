@@ -123,8 +123,11 @@ fn legion_guildmage_rejects_itself_before_costs_and_taps_another_creature() {
             .expect("guildmage")
             .tapped
     );
-    assert_eq!(engine.state.players[0].mana_pool.white, 1);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 2);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().white, 1);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        2
+    );
     assert!(engine.state.stack.is_empty());
 
     engine
@@ -138,8 +141,11 @@ fn legion_guildmage_rejects_itself_before_costs_and_taps_another_creature() {
             .expect("guildmage")
             .tapped
     );
-    assert_eq!(engine.state.players[0].mana_pool.white, 0);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().white, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     assert_eq!(engine.state.stack.len(), 1);
 
     pass_both_players(&mut engine);

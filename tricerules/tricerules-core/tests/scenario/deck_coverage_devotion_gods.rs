@@ -103,11 +103,11 @@ fn devotion_gods_cast_as_creature_spells_with_exact_paid_costs_then_enter_as_non
             .get(&god)
             .copied()
             .unwrap_or(0);
-        engine.state.players[0].mana_pool.colorless = 3;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
         if name.starts_with("Nylea") {
-            engine.state.players[0].mana_pool.green = 1;
+            engine.state.players[0].mana_pool.ordinary_mut().green = 1;
         } else {
-            engine.state.players[0].mana_pool.red = 1;
+            engine.state.players[0].mana_pool.ordinary_mut().red = 1;
         }
         let slot = hand_index_for_card(&engine, 0, &tricerules_cards::slugify(name));
         let mut cast = cast_spell(slot, vec![]);
@@ -116,9 +116,13 @@ fn devotion_gods_cast_as_creature_spells_with_exact_paid_costs_then_enter_as_non
         engine.apply_scenario_command(0, &cast).unwrap();
         assert_eq!(engine.state.objects[&god].zone, Zone::Stack);
         assert!(engine.characteristics(god).unwrap().is_creature());
-        assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
         assert_eq!(
-            engine.state.players[0].mana_pool.green + engine.state.players[0].mana_pool.red,
+            engine.state.players[0].mana_pool.unrestricted().colorless,
+            0
+        );
+        assert_eq!(
+            engine.state.players[0].mana_pool.unrestricted().green
+                + engine.state.players[0].mana_pool.unrestricted().red,
             0
         );
         settle_stack(&mut engine);
@@ -134,8 +138,8 @@ fn nylea_paid_pump_does_not_rebind_a_target_that_leaves_and_returns() {
     let mut engine = setup();
     let (god, _) = put(&mut engine, 0, "Nylea, God of the Hunt");
     let (target, _) = put(&mut engine, 1, "Grizzly Bears");
-    engine.state.players[0].mana_pool.colorless = 3;
-    engine.state.players[0].mana_pool.green = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
+    engine.state.players[0].mana_pool.ordinary_mut().green = 1;
     let command = paid_activation(&engine, god, target_object(target));
     engine.apply_scenario_command(0, &command).unwrap();
     move_card(&mut engine, 1, "Grizzly Bears", DevZone::Hand);
@@ -159,8 +163,8 @@ fn purphoros_five_devotion_team_pump_includes_source_and_excludes_later_entrants
         engine.characteristics(god).unwrap().is_creature(),
         "own R plus four Hill Giant pips is five"
     );
-    engine.state.players[0].mana_pool.colorless = 2;
-    engine.state.players[0].mana_pool.red = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().red = 1;
     let command = paid_activation(&engine, god, vec![]);
     engine.apply_scenario_command(0, &command).unwrap();
     settle_stack(&mut engine);
@@ -234,8 +238,8 @@ fn nylea_noncreature_paid_pump_accepts_opponent_and_rejects_illegal_stale_and_un
     let (target, _) = put(&mut engine, 1, "Grizzly Bears");
     let (land, _) = put(&mut engine, 0, "Forest");
     assert!(!engine.characteristics(god).unwrap().is_creature());
-    engine.state.players[0].mana_pool.colorless = 3;
-    engine.state.players[0].mana_pool.green = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
+    engine.state.players[0].mana_pool.ordinary_mut().green = 1;
     let command = paid_activation(&engine, god, target_object(target));
     rejected_without_state_change(&mut engine, 1, &command);
     for bad_target in [god, land] {
@@ -252,12 +256,15 @@ fn nylea_noncreature_paid_pump_accepts_opponent_and_rejects_illegal_stale_and_un
     };
     activation.expected_zone_change_generation += 1;
     rejected_without_state_change(&mut engine, 0, &stale);
-    engine.state.players[0].mana_pool.green = 0;
+    engine.state.players[0].mana_pool.ordinary_mut().green = 0;
     rejected_without_state_change(&mut engine, 0, &command);
-    engine.state.players[0].mana_pool.green = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().green = 1;
     engine.apply_scenario_command(0, &command).unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.green, 0);
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     settle_stack(&mut engine);
     assert_eq!(engine.characteristics(target).unwrap().power, Some(4));
     assert_eq!(engine.characteristics(target).unwrap().toughness, Some(4));
@@ -310,8 +317,8 @@ fn purphoros_noncreature_paid_team_pump_snapshots_only_own_creatures() {
     let (own, _) = put(&mut engine, 0, "Grizzly Bears");
     settle_stack(&mut engine);
     let (opponent, _) = put(&mut engine, 1, "Grizzly Bears");
-    engine.state.players[0].mana_pool.colorless = 2;
-    engine.state.players[0].mana_pool.red = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().red = 1;
     let command = paid_activation(&engine, god, vec![]);
     rejected_without_state_change(&mut engine, 1, &command);
     let mut invalid = command.clone();
@@ -320,9 +327,9 @@ fn purphoros_noncreature_paid_team_pump_snapshots_only_own_creatures() {
     };
     activation.targets = target_object(own);
     rejected_without_state_change(&mut engine, 0, &invalid);
-    engine.state.players[0].mana_pool.red = 0;
+    engine.state.players[0].mana_pool.ordinary_mut().red = 0;
     rejected_without_state_change(&mut engine, 0, &command);
-    engine.state.players[0].mana_pool.red = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().red = 1;
     engine.apply_scenario_command(0, &command).unwrap();
     settle_stack(&mut engine);
     assert_eq!(engine.characteristics(own).unwrap().power, Some(3));

@@ -34,7 +34,7 @@ fn resolve_one(engine: &mut GameEngine) -> RuledEventBatch {
 
 fn cast(engine: &mut GameEngine) -> RuledEventBatch {
     let actor = engine.state.players[0].id;
-    engine.state.players[0].mana_pool.colorless = 7;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 7;
     let slot = hand_index_for_card(engine, 0, "all_is_dust");
     engine
         .apply_scenario_command(actor, &cast_spell(slot, vec![]))
@@ -84,12 +84,15 @@ fn all_is_dust_paid_cast_sacrifices_once_and_orders_each_owners_arrivals() {
         ]);
     }
     let land = inject_creature_on_battlefield(&mut engine, 0, "forest");
-    engine.state.players[0].mana_pool.colorless = 7;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 7;
     let slot = hand_index_for_card(&engine, 0, "all_is_dust");
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
         .unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
     let first = resolve_one(&mut engine);
     for &oid in victims.iter().flatten() {
         assert_eq!(engine.state.objects[&oid].zone, Zone::Graveyard);
@@ -119,7 +122,10 @@ fn all_is_dust_paid_cast_sacrifices_once_and_orders_each_owners_arrivals() {
     }
     assert!(engine.state.pending_resolution.is_none());
     assert!(engine.state.stack.is_empty());
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
 }
 
 #[test]
@@ -163,7 +169,7 @@ fn all_is_dust_uses_resolution_colors_deduplicates_multicolor_and_excludes_token
     let multi = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     let token = inject_creature_on_battlefield(&mut engine, 2, "soldier_w_1_1");
     let artifact = inject_permanent_on_battlefield(&mut engine, 2, "sol_ring");
-    engine.state.players[0].mana_pool.colorless = 7;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 7;
     let slot = hand_index_for_card(&engine, 0, "all_is_dust");
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -486,7 +492,7 @@ fn all_is_dust_paid_cast_and_owner_choices_replay_serialized_commands_identicall
             inject_creature_on_battlefield(&mut engine, seat, "grizzly_bears");
             inject_creature_on_battlefield(&mut engine, seat, "grizzly_bears");
         }
-        engine.state.players[0].mana_pool.colorless = 7;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 7;
         engine
     }
     let mut engine = fresh();

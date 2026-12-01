@@ -174,15 +174,15 @@ fn starport_security_reduces_only_for_a_plus_one_plus_one_counter() {
         },
     );
     let mana_before = (
-        engine.state.players[0].mana_pool.white,
-        engine.state.players[0].mana_pool.colorless,
+        engine.state.players[0].mana_pool.unrestricted().white,
+        engine.state.players[0].mana_pool.unrestricted().colorless,
     );
     let command_before = engine.state.command_index;
     assert!(apply_ability(&mut engine, 0, security, 0, target_object(target)).is_err());
     assert_eq!(
         (
-            engine.state.players[0].mana_pool.white,
-            engine.state.players[0].mana_pool.colorless,
+            engine.state.players[0].mana_pool.unrestricted().white,
+            engine.state.players[0].mana_pool.unrestricted().colorless,
         ),
         mana_before
     );

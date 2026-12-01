@@ -19,7 +19,7 @@ fn damage_mana_engine(seed: u64, life: i32, card_id: &str) -> (GameEngine, u32) 
 }
 
 fn mana_snapshot(engine: &GameEngine, player: usize) -> [u32; 6] {
-    let pool = engine.state.players[player].mana_pool;
+    let pool = engine.state.players[player].mana_pool.unrestricted();
     [
         pool.colorless,
         pool.white,
@@ -441,7 +441,7 @@ fn issue_494_prevention_choice_keeps_spell_payment_open_until_damage_finishes() 
     let transaction_id = begin_spell_payment(&mut engine, 0, "elvish_mystic");
     let activation = activate_mana_option(&mut engine, 0, source, 1, 1);
     assert!(engine.state.pending_spell_cast.is_some());
-    assert_eq!(engine.state.players[0].mana_pool.green, 1);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 1);
     assert_eq!(engine.state.players[0].life, 20);
     assert_eq!(engine.state.priority_player_id(), 0);
     assert!(engine.state.stack.is_empty());

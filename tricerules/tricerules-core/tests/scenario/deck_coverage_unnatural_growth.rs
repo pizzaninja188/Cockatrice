@@ -106,8 +106,11 @@ fn paid_growth(engine: &mut GameEngine) -> u32 {
     engine
         .apply_scenario_command(4, &cast_spell(slot, vec![]))
         .unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
-    assert_eq!(engine.state.players[0].mana_pool.green, 0);
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 0);
     resolve_one(engine);
     assert_eq!(engine.state.objects[&oid].zone, Zone::Battlefield);
     oid

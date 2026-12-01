@@ -58,7 +58,7 @@ fn archons_glory_applies_its_conditional_keywords_only_after_bargain() {
         let target = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
         let treasure = inject_permanent_on_battlefield(&mut engine, 0, "treasure");
         let spell = inject_card_into_hand(&mut engine, 0, "archons_glory");
-        engine.state.players[0].mana_pool.white = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().white = 1;
 
         let costs = if bargained {
             vec![bargain_selection(&engine, treasure)]
@@ -122,15 +122,15 @@ fn bargain_cost_rejects_ineligible_opponent_and_stale_objects_atomically() {
     let opponent_treasure = inject_permanent_on_battlefield(&mut engine, 1, "treasure");
     let target = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     let spell = inject_card_into_hand(&mut engine, 0, "archons_glory");
-    engine.state.players[0].mana_pool.white = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().white = 1;
     let hand_before = engine.state.players[0].hand.clone();
     let mana_before = (
-        engine.state.players[0].mana_pool.white,
-        engine.state.players[0].mana_pool.blue,
-        engine.state.players[0].mana_pool.black,
-        engine.state.players[0].mana_pool.red,
-        engine.state.players[0].mana_pool.green,
-        engine.state.players[0].mana_pool.colorless,
+        engine.state.players[0].mana_pool.unrestricted().white,
+        engine.state.players[0].mana_pool.unrestricted().blue,
+        engine.state.players[0].mana_pool.unrestricted().black,
+        engine.state.players[0].mana_pool.unrestricted().red,
+        engine.state.players[0].mana_pool.unrestricted().green,
+        engine.state.players[0].mana_pool.unrestricted().colorless,
     );
     let mut stale = bargain_selection(&engine, own_treasure);
     stale.battlefield_objects.as_mut().unwrap().objects[0].zone_change_generation += 1;
@@ -161,12 +161,12 @@ fn bargain_cost_rejects_ineligible_opponent_and_stale_objects_atomically() {
         );
         assert_eq!(
             (
-                engine.state.players[0].mana_pool.white,
-                engine.state.players[0].mana_pool.blue,
-                engine.state.players[0].mana_pool.black,
-                engine.state.players[0].mana_pool.red,
-                engine.state.players[0].mana_pool.green,
-                engine.state.players[0].mana_pool.colorless,
+                engine.state.players[0].mana_pool.unrestricted().white,
+                engine.state.players[0].mana_pool.unrestricted().blue,
+                engine.state.players[0].mana_pool.unrestricted().black,
+                engine.state.players[0].mana_pool.unrestricted().red,
+                engine.state.players[0].mana_pool.unrestricted().green,
+                engine.state.players[0].mana_pool.unrestricted().colorless,
             ),
             mana_before
         );
@@ -194,8 +194,8 @@ fn candy_grapple_uses_three_or_five_minus_five_from_the_committed_choice() {
         let target = relocate_to_battlefield(&mut engine, 1, "colossal_dreadmaw", false);
         let treasure = inject_permanent_on_battlefield(&mut engine, 0, "treasure");
         inject_card_into_hand(&mut engine, 0, "candy_grapple");
-        engine.state.players[0].mana_pool.black = 1;
-        engine.state.players[0].mana_pool.colorless = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().black = 1;
+        engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
 
         let costs = if bargained {
             vec![bargain_selection(&engine, treasure)]
@@ -256,9 +256,9 @@ fn copied_bargained_kellans_lightblades_keeps_the_choice_and_destroys_its_attack
 
     inject_card_into_hand(&mut engine, 0, "kellans_lightblades");
     inject_card_into_hand(&mut engine, 1, "twincast");
-    engine.state.players[0].mana_pool.white = 1;
-    engine.state.players[0].mana_pool.colorless = 1;
-    engine.state.players[1].mana_pool.blue = 2;
+    engine.state.players[0].mana_pool.ordinary_mut().white = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
+    engine.state.players[1].mana_pool.ordinary_mut().blue = 2;
     let spell_slot = hand_index_for_card(&engine, 0, "kellans_lightblades");
     engine
         .apply_scenario_command(
@@ -335,8 +335,8 @@ fn nonbargained_kellans_lightblades_deals_three_damage() {
         .expect("Dreadmaw attacks");
 
     inject_card_into_hand(&mut engine, 1, "kellans_lightblades");
-    engine.state.players[1].mana_pool.white = 1;
-    engine.state.players[1].mana_pool.colorless = 1;
+    engine.state.players[1].mana_pool.ordinary_mut().white = 1;
+    engine.state.players[1].mana_pool.ordinary_mut().colorless = 1;
     engine
         .apply_scenario_command(0, &pass())
         .expect("pass priority to the defender");
@@ -369,8 +369,8 @@ fn bargained_ouphe_exiles_a_targeted_opponent_artifact() {
     let payment = inject_permanent_on_battlefield(&mut engine, 0, "treasure");
     let target = inject_permanent_on_battlefield(&mut engine, 1, "treasure");
     inject_card_into_hand(&mut engine, 0, "troublemaker_ouphe");
-    engine.state.players[0].mana_pool.green = 1;
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().green = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     engine
         .apply_scenario_command(
             0,
@@ -409,8 +409,11 @@ fn unbargained_ouphe_and_a_permanent_copy_have_no_bargain_trigger() {
     advance_to_main1_from_game_start(&mut unbargained);
     let target = inject_permanent_on_battlefield(&mut unbargained, 1, "treasure");
     inject_card_into_hand(&mut unbargained, 0, "troublemaker_ouphe");
-    unbargained.state.players[0].mana_pool.green = 1;
-    unbargained.state.players[0].mana_pool.colorless = 1;
+    unbargained.state.players[0].mana_pool.ordinary_mut().green = 1;
+    unbargained.state.players[0]
+        .mana_pool
+        .ordinary_mut()
+        .colorless = 1;
     unbargained
         .apply_scenario_command(
             0,
@@ -436,8 +439,11 @@ fn unbargained_ouphe_and_a_permanent_copy_have_no_bargain_trigger() {
     advance_to_main1_from_game_start(&mut copy_game);
     let payment = inject_permanent_on_battlefield(&mut copy_game, 0, "treasure");
     inject_card_into_hand(&mut copy_game, 0, "troublemaker_ouphe");
-    copy_game.state.players[0].mana_pool.green = 1;
-    copy_game.state.players[0].mana_pool.colorless = 1;
+    copy_game.state.players[0].mana_pool.ordinary_mut().green = 1;
+    copy_game.state.players[0]
+        .mana_pool
+        .ordinary_mut()
+        .colorless = 1;
     copy_game
         .apply_scenario_command(
             0,
@@ -453,8 +459,11 @@ fn unbargained_ouphe_and_a_permanent_copy_have_no_bargain_trigger() {
 
     let opponent_artifact = inject_permanent_on_battlefield(&mut copy_game, 1, "treasure");
     inject_card_into_hand(&mut copy_game, 0, "clone");
-    copy_game.state.players[0].mana_pool.blue = 1;
-    copy_game.state.players[0].mana_pool.colorless = 3;
+    copy_game.state.players[0].mana_pool.ordinary_mut().blue = 1;
+    copy_game.state.players[0]
+        .mana_pool
+        .ordinary_mut()
+        .colorless = 3;
     copy_game
         .apply_scenario_command(
             0,
@@ -488,8 +497,8 @@ fn copied_bargained_ouphe_spell_keeps_bargain_for_its_battlefield_entry() {
     let payment = inject_permanent_on_battlefield(&mut engine, 0, "treasure");
     let opponent_artifact = inject_permanent_on_battlefield(&mut engine, 1, "treasure");
     inject_card_into_hand(&mut engine, 0, "troublemaker_ouphe");
-    engine.state.players[0].mana_pool.green = 1;
-    engine.state.players[0].mana_pool.colorless = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().green = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     engine
         .apply_scenario_command(
             0,

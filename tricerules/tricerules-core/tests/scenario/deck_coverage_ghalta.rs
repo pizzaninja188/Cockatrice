@@ -234,8 +234,8 @@ fn ghalta_discount_preserves_green_and_rejects_bad_actor_stale_or_incomplete_pay
             .locked_total_cost,
         "{G}{G}"
     );
-    engine.state.players[0].mana_pool.green = 1;
-    engine.state.players[0].mana_pool.colorless = 20;
+    engine.state.players[0].mana_pool.ordinary_mut().green = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 20;
     for (player, id) in [
         (1, transaction_id),
         (0, transaction_id + 1),
@@ -289,7 +289,7 @@ fn ghalta_locked_sacrifice_mana_payment_paid_cast_and_serialized_replay() {
         inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
         inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
         grant_sacrifice_for_green(&mut engine, contributor);
-        engine.state.players[0].mana_pool.green = 5;
+        engine.state.players[0].mana_pool.ordinary_mut().green = 5;
         (engine, contributor)
     }
     let (mut engine, contributor) = fresh();
@@ -310,7 +310,7 @@ fn ghalta_locked_sacrifice_mana_payment_paid_cast_and_serialized_replay() {
     let transaction_id = pending.transaction_id;
     apply(&mut engine, 0, activate_ability(contributor, 1, vec![]));
     assert_eq!(engine.state.objects[&contributor].zone, Zone::Graveyard);
-    assert_eq!(engine.state.players[0].mana_pool.green, 6);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 6);
     assert_eq!(
         engine
             .state
@@ -351,7 +351,7 @@ fn ghalta_locked_sacrifice_mana_payment_paid_cast_and_serialized_replay() {
             })),
         },
     );
-    assert_eq!(engine.state.players[0].mana_pool.green, 0);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 0);
     assert_eq!(engine.state.objects[&source].zone, Zone::Stack);
     for _ in 0..3 {
         let actor = engine.state.priority_player_id();
@@ -393,9 +393,12 @@ fn ghalta_accepts_generator_servant_mana_produced_after_cost_lock() {
     let servant = inject_permanent_on_battlefield(&mut engine, 0, "generator_servant");
     inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
-    engine.state.players[0].mana_pool.colorless = 4;
-    engine.state.players[0].mana_pool.green = 2;
-    assert!(engine.state.players[0].restricted_mana.is_empty());
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 4;
+    engine.state.players[0].mana_pool.ordinary_mut().green = 2;
+    assert!(engine.state.players[0]
+        .mana_pool
+        .restricted_contributions()
+        .is_empty());
     let transaction_id = begin(&mut engine);
     let source = engine
         .state
@@ -415,8 +418,14 @@ fn ghalta_accepts_generator_servant_mana_produced_after_cost_lock() {
     let activation = activate_ability_for(&engine, servant, 0, vec![]);
     engine.apply_scenario_command(0, &activation).unwrap();
     assert_eq!(engine.state.objects[&servant].zone, Zone::Graveyard);
-    let group = engine.state.players[0].restricted_mana[0].restriction_group_id;
-    assert_eq!(engine.state.players[0].restricted_mana[0].amount.c, 2);
+    let group =
+        engine.state.players[0].mana_pool.restricted_contributions()[0].restriction_group_id;
+    assert_eq!(
+        engine.state.players[0].mana_pool.restricted_contributions()[0]
+            .amount
+            .c,
+        2
+    );
     assert_eq!(
         engine
             .state
@@ -507,9 +516,15 @@ fn ghalta_accepts_generator_servant_mana_produced_after_cost_lock() {
             },
         )
         .unwrap();
-    assert_eq!(engine.state.players[0].mana_pool.colorless, 0);
-    assert_eq!(engine.state.players[0].mana_pool.green, 0);
-    assert!(engine.state.players[0].restricted_mana.is_empty());
+    assert_eq!(
+        engine.state.players[0].mana_pool.unrestricted().colorless,
+        0
+    );
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 0);
+    assert!(engine.state.players[0]
+        .mana_pool
+        .restricted_contributions()
+        .is_empty());
     for _ in 0..3 {
         let actor = engine.state.priority_player_id();
         engine.apply_scenario_command(actor, &pass()).unwrap();

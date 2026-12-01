@@ -89,7 +89,7 @@ fn harmonize_publishes_owner_only_candidates_and_commits_tap_with_reduced_paymen
         timestamp: engine.state.command_index,
     });
     let opponent_bear = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
-    engine.state.players[0].mana_pool.colorless = 3;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
     let legal_batch = engine
         .apply_scenario_command(0, &activate_ability(island, 0, vec![]))
         .expect("activate Island for the blue pip");
@@ -250,8 +250,8 @@ fn forged_or_unaffordable_harmonize_is_atomic() {
     assert_eq!(engine.state.objects[&whisper].zone, Zone::Graveyard);
     engine.state.objects.get_mut(&bear).unwrap().tapped = false;
 
-    engine.state.players[0].mana_pool.colorless = 2;
-    let before_pool = engine.state.players[0].mana_pool;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
+    let before_pool = engine.state.players[0].mana_pool.unrestricted();
     assert!(engine
         .apply_scenario_command(
             0,
@@ -260,7 +260,7 @@ fn forged_or_unaffordable_harmonize_is_atomic() {
         .is_err());
     assert!(!engine.state.objects[&bear].tapped);
     assert_eq!(engine.state.objects[&whisper].zone, Zone::Graveyard);
-    let after_pool = engine.state.players[0].mana_pool;
+    let after_pool = engine.state.players[0].mana_pool.unrestricted();
     assert_eq!(
         (
             after_pool.white,
@@ -297,7 +297,7 @@ fn stale_harmonize_selection_rejects_without_tapping_spending_or_moving() {
         .state
         .zone_change_generation
         .insert(bear, generation + 1);
-    let before_pool = engine.state.players[0].mana_pool;
+    let before_pool = engine.state.players[0].mana_pool.unrestricted();
     let err = engine
         .apply_scenario_command(
             0,
@@ -307,7 +307,7 @@ fn stale_harmonize_selection_rejects_without_tapping_spending_or_moving() {
     assert!(format!("{err:?}").contains("stale harmonize"));
     assert!(!engine.state.objects[&bear].tapped);
     assert_eq!(engine.state.objects[&whisper].zone, Zone::Graveyard);
-    let after_pool = &engine.state.players[0].mana_pool;
+    let after_pool = &engine.state.players[0].mana_pool.unrestricted();
     assert_eq!(
         (
             after_pool.white,

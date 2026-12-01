@@ -402,14 +402,17 @@ fn summoning_station_artifact_token_sacrifice_triggers() {
         .unwrap();
     resolve_one(&mut e);
     let treasure = battlefield_token_oids(&e, 1, "treasure")[0];
-    let before = e.state.players[1].mana_pool.green;
+    let before = e.state.players[1].mana_pool.unrestricted().green;
     priority(&mut e, 20);
     let mut command = activate_ability_for(&e, treasure, 0, vec![]);
     if let Some(Cmd::ActivateAbility(ability)) = command.cmd.as_mut() {
         ability.mana_option_index = 4;
     }
     e.apply_scenario_command(20, &command).unwrap();
-    assert_eq!(e.state.players[1].mana_pool.green, before + 1);
+    assert_eq!(
+        e.state.players[1].mana_pool.unrestricted().green,
+        before + 1
+    );
     assert_eq!(
         e.state.stack.len(),
         1,

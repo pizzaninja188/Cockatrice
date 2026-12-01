@@ -175,7 +175,7 @@ fn q31_treasure_loot_cards_consume_their_exact_mana() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(31_083_000 + index as u64);
         cast_with_discard(&mut e, case);
-        let pool = &e.state.players[0].mana_pool;
+        let pool = &e.state.players[0].mana_pool.unrestricted();
         assert_eq!(
             (
                 pool.white,

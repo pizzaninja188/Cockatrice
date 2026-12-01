@@ -399,7 +399,7 @@ fn q79_counter_riders_cast_exact_printed_costs() {
             target_object(bolt)
         };
         cast_counter(&mut e, id, mana, targets);
-        let pool = &e.state.players[1].mana_pool;
+        let pool = &e.state.players[1].mana_pool.unrestricted();
         assert_eq!(
             (
                 pool.white,

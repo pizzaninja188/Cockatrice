@@ -87,7 +87,7 @@ fn engine(seed: u64, card: &str) -> GameEngine {
 }
 
 fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool;
+    let p = &e.state.players[0].mana_pool.unrestricted();
     (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
@@ -186,8 +186,8 @@ fn tapped_dual_basic_batch_cards_credit_the_activating_player_only() {
         let land = inject_permanent_on_battlefield(&mut e, 1, case.id);
         e.apply_scenario_command(1, &mana_command(&e, land, 0))
             .expect("player one activates the mana ability");
-        let one = &e.state.players[1].mana_pool;
-        let zero = &e.state.players[0].mana_pool;
+        let one = &e.state.players[1].mana_pool.unrestricted();
+        let zero = &e.state.players[0].mana_pool.unrestricted();
         assert_eq!(
             (
                 one.white,

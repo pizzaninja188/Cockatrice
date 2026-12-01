@@ -38,7 +38,7 @@ fn reanimate_engine(seed: u64) -> GameEngine {
     .expect("engine");
     advance_to_main1_from_game_start(&mut engine);
     relocate_to_hand(&mut engine, 0, "reanimate");
-    engine.state.players[0].mana_pool.black = 1;
+    engine.state.players[0].mana_pool.ordinary_mut().black = 1;
     engine
 }
 
@@ -51,8 +51,8 @@ fn source_aura(engine: &mut GameEngine) -> (u32, u32) {
 }
 
 fn cast_and_open_copy_choice(engine: &mut GameEngine, card: &str, blue: u32, generic: u32) -> u32 {
-    engine.state.players[0].mana_pool.blue = blue;
-    engine.state.players[0].mana_pool.colorless = generic;
+    engine.state.players[0].mana_pool.ordinary_mut().blue = blue;
+    engine.state.players[0].mana_pool.ordinary_mut().colorless = generic;
     let copy = engine.state.players[0].hand[hand_index_for_card(engine, 0, card)];
     engine
         .apply_scenario_command(

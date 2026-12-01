@@ -207,7 +207,7 @@ mod tests {
                 None,
             )
             .unwrap();
-            engine.state.players[0].mana_pool.colorless = 3;
+            engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
             engine.initial_response_batch();
             let begin = if ability_payment {
                 RuledCommand {

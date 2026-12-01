@@ -158,8 +158,8 @@ fn issue_359_three_steps_ahead_modes_and_linked_costs() {
     assert_eq!(stack.cast_cost_receipts.len(), 1);
     // Base {U} plus {1}{U}: blue 9 -> 7. Grizzly Bears already spent one colorless ({1}{G}),
     // so the pool's colorless count goes 9 -> 8 -> 7.
-    assert_eq!(e.state.players[0].mana_pool.blue, 7);
-    assert_eq!(e.state.players[0].mana_pool.colorless, 7);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().blue, 7);
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 7);
     semantic::complete(&mut e, 8, |_| None).require_exercised();
     assert_eq!(e.state.objects[&bear_card].zone, Zone::Graveyard);
 
@@ -180,8 +180,8 @@ fn issue_359_three_steps_ahead_modes_and_linked_costs() {
         "copy"
     );
     // Base {U} plus the linked {3}: blue 9 -> 8, colorless 9 -> 6.
-    assert_eq!(copy.state.players[0].mana_pool.blue, 8);
-    assert_eq!(copy.state.players[0].mana_pool.colorless, 6);
+    assert_eq!(copy.state.players[0].mana_pool.unrestricted().blue, 8);
+    assert_eq!(copy.state.players[0].mana_pool.unrestricted().colorless, 6);
     semantic::complete(&mut copy, 8, |_| None).require_exercised();
     let bears = copy.state.players[0]
         .battlefield
@@ -198,8 +198,8 @@ fn issue_359_three_steps_ahead_modes_and_linked_costs() {
     let hand_before = draw.state.players[0].hand.len();
     semantic::accepted(&mut draw, 0, &cast_spree(slot, vec![(2, vec![])], vec![2]));
     // Base {U} plus the linked {2}: blue 9 -> 8, colorless 9 -> 7.
-    assert_eq!(draw.state.players[0].mana_pool.blue, 8);
-    assert_eq!(draw.state.players[0].mana_pool.colorless, 7);
+    assert_eq!(draw.state.players[0].mana_pool.unrestricted().blue, 8);
+    assert_eq!(draw.state.players[0].mana_pool.unrestricted().colorless, 7);
     semantic::accepted(&mut draw, 0, &pass());
     let batch = semantic::accepted(&mut draw, 1, &pass());
     let choice = find_resolution_choice(&batch).expect("discard choice after drawing two");

@@ -89,7 +89,7 @@ fn advance_main1_to_declare(e: &mut GameEngine) {
 }
 
 fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let pool = &e.state.players[0].mana_pool;
+    let pool = &e.state.players[0].mana_pool.unrestricted();
     (
         pool.white,
         pool.blue,
