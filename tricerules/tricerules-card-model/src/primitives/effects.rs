@@ -8961,13 +8961,15 @@ mod issue_158_predicate_tests {
                 min: Some(1),
                 max: None,
             },
-            GameCondition::PermanentsEnteredThisTurn {
-                controllers: RelativePlayerSet::Controller,
-                filter: PermanentEventFilter {
-                    permanent_type: Some(PermanentTypeFilter::Artifact),
-                    required_subtypes: vec![],
-                    exclude_source: false,
-                    ..Default::default()
+            GameCondition::Quantity {
+                count: CountExpression::PermanentsEnteredThisTurn {
+                    controllers: RelativePlayerSet::Controller,
+                    filter: PermanentEventFilter {
+                        permanent_type: Some(PermanentTypeFilter::Artifact),
+                        required_subtypes: vec![],
+                        exclude_source: false,
+                        ..Default::default()
+                    },
                 },
                 min: Some(1),
                 max: None,

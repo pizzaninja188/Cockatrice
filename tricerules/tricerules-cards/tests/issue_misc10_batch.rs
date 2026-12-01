@@ -143,9 +143,13 @@ fn issue_misc10_batch_maps_definitions() {
     else {
         panic!("{:?}", biochemist.cost_modifiers);
     };
-    let GameCondition::PermanentsEnteredThisTurn {
-        controllers,
-        filter,
+    let GameCondition::Quantity {
+        count:
+            tricerules_cards::primitives::CountExpression::PermanentsEnteredThisTurn {
+                controllers,
+                filter,
+                ..
+            },
         min,
         ..
     } = condition

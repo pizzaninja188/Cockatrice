@@ -36,13 +36,15 @@ fn issue_480_registers_complete_tainted_treats() {
     );
     assert!(matches!(
         condition,
-        GameCondition::ObjectManaValue {
-            object: ConditionObjectRef::ChosenTarget {
-                group_index: 0,
-                target_index: 0
+        GameCondition::Quantity {
+            count: tricerules_cards::primitives::CountExpression::ObjectManaValue {
+                object: ConditionObjectRef::ChosenTarget {
+                    group_index: 0,
+                    target_index: 0
+                }
             },
             min: None,
-            max: Some(4),
+            max: Some(4)
         }
     ));
     assert!(matches!(

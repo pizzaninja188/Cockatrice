@@ -24,7 +24,7 @@
       presentation: OracleLines([1]),
       definition: EntersTapped(
         affected: Self_,
-        condition: Some(PlayerCount(players: Opponents, max: Some(1))),
+        condition: Some(Quantity(count: PlayersInGame(players: Opponents), max: Some(1))),
       ),
     ),
   ],

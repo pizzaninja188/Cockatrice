@@ -802,15 +802,16 @@ Discard retains the existing validated `DiscardQuantity` choices. Permanent filt
 must be empty.
 `If` accepts `ControllerLibraryEmpty` and the public `Quantity` conditions described above,
 including controller `CardsInHand`, `CreatureDeathsThisTurn`, `SpellsCastThisTurn`,
-`CardsDrawnThisTurn` and graveyard and battlefield quantities. It also accepts the remaining
-relative-player turn-history family: `PermanentLeftBattlefieldThisTurn`,
-`PermanentCardsEnteredGraveyardThisTurn`, `PermanentsSacrificedThisTurn`, `SpellsCastLastTurn`,
-`CrimesCommittedThisTurn`, `AttackedThisTurn`, `AttackersDeclaredThisTurn`, and
-`LifeChangedThisTurn` with a `Relative` player set. These read
+`CardsDrawnThisTurn`, `PermanentCardsEnteredGraveyardThisTurn`, `PermanentsSacrificedThisTurn`,
+`SpellsCastLastTurn`, `CrimesCommittedThisTurn`, `PlayersInGame`, `Devotion`,
+`UnlockedRoomDoorCount` and graveyard and battlefield quantities. It also accepts the remaining
+relative-player turn-history predicates: `PermanentLeftBattlefieldThisTurn`, `AttackedThisTurn`,
+`AttackersDeclaredThisTurn`, and `LifeChangedThisTurn` with a `Relative` player set. These read
 only the condition controller and committed turn history, and are sampled when the instruction
 resolves (CR 608.2c), so Drag the Canal checks for a death after creating its Detective.
-`TargetedPlayer`, `AffectedPlayer` and `ChosenTarget` player sets, and the source-relative
-`PermanentsEnteredThisTurn`, remain unsupported. Those live-state and turn-history
+`TargetedPlayer`, `AffectedPlayer` and `ChosenTarget` player sets, the source-relative
+`PermanentsEnteredThisTurn` and `SourceTotalCounterCount`, and the bound-object
+`ObjectManaValue` remain unsupported. Those live-state and turn-history
 conditions share the same validator in `Choose` requirements and conditional search predicates.
 The ability-only source-condition family described above also applies in `Choose` requirements; it
 does not extend to spell Programs, conditional-search predicates, event conditions, or cross-object

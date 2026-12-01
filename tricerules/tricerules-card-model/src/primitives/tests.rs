@@ -7372,25 +7372,29 @@ fn issue_479_opponent_land_comparison_condition_is_authored() {
 
 #[test]
 fn issue_519_player_count_condition_parses_and_validates_bounds() {
-    let condition =
-        ron::from_str::<GameCondition>("PlayerCount(players: Opponents, max: Some(1))").unwrap();
+    let condition = ron::from_str::<GameCondition>(
+        "Quantity(count: PlayersInGame(players: Opponents), max: Some(1))",
+    )
+    .unwrap();
     assert_eq!(
         condition,
-        GameCondition::PlayerCount {
-            players: RelativePlayerSet::Opponents,
+        GameCondition::Quantity {
+            count: CountExpression::PlayersInGame {
+                players: RelativePlayerSet::Opponents,
+            },
             min: None,
             max: Some(1),
         }
     );
     assert_eq!(condition.validate(), Ok(()));
-    assert!(condition.matches_value(0));
-    assert!(condition.matches_value(1));
-    assert!(!condition.matches_value(2));
+    assert!(condition.matches_quantity(0));
+    assert!(condition.matches_quantity(1));
+    assert!(!condition.matches_quantity(2));
 
     for invalid in [
-        "PlayerCount(players: Opponents)",
-        "PlayerCount(players: All, min: Some(3), max: Some(2))",
-        "PlayerCount(players: TargetedPlayer(group_index: 0, kind: OpponentPlayer), min: Some(1))",
+        "Quantity(count: PlayersInGame(players: Opponents))",
+        "Quantity(count: PlayersInGame(players: All), min: Some(3), max: Some(2))",
+        "Quantity(count: PlayersInGame(players: TargetedPlayer(group_index: 0, kind: OpponentPlayer)), min: Some(1))",
     ] {
         let parsed = ron::from_str::<GameCondition>(invalid)
             .unwrap_or_else(|error| panic!("{invalid}: {error}"));
@@ -10806,7 +10810,7 @@ fn program_if_accepts_void_and_rejects_unrelated_turn_history() {
     let unrelated_turn_history = program_fixture(
         r#"(steps: [
             (id: "if", kind: If(
-                condition: PermanentsEnteredThisTurn(controllers: Controller, min: Some(1)),
+                condition: Quantity(count: PermanentsEnteredThisTurn(controllers: Controller), min: Some(1)),
                 yes: (steps: [], yields: []),
                 no: (steps: [], yields: []),
             )),
@@ -11027,11 +11031,11 @@ fn program_if_accepts_turn_history_conditions_for_spell_and_ability_programs() {
         ),
         (
             "descend",
-            "PermanentCardsEnteredGraveyardThisTurn(players: Controller, min: Some(1))",
+            "Quantity(count: PermanentCardsEnteredGraveyardThisTurn(players: Controller), min: Some(1))",
         ),
         (
             "a creature was sacrificed",
-            "PermanentsSacrificedThisTurn(players: All, permanent_type: Some(Creature), min: Some(1))",
+            "Quantity(count: PermanentsSacrificedThisTurn(players: All, permanent_type: Some(Creature)), min: Some(1))",
         ),
         (
             "two or more filtered spells cast",
@@ -11039,11 +11043,11 @@ fn program_if_accepts_turn_history_conditions_for_spell_and_ability_programs() {
         ),
         (
             "a player cast two spells last turn",
-            "SpellsCastLastTurn(players: All, aggregate: Maximum, min: Some(2))",
+            "Quantity(count: SpellsCastLastTurn(players: All, aggregate: Maximum), min: Some(2))",
         ),
         (
             "an opponent committed a crime",
-            "CrimesCommittedThisTurn(players: Opponents, min: Some(1))",
+            "Quantity(count: CrimesCommittedThisTurn(players: Opponents), min: Some(1))",
         ),
         (
             "a second card drawn",
@@ -11190,7 +11194,7 @@ fn program_if_rejects_turn_history_conditions_that_need_bound_context() {
         ),
         (
             "source-relative entry facts",
-            "PermanentsEnteredThisTurn(controllers: Controller, min: Some(1))",
+            "Quantity(count: PermanentsEnteredThisTurn(controllers: Controller), min: Some(1))",
             unsupported,
         ),
         (

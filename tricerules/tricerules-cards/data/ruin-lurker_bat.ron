@@ -16,7 +16,7 @@
     ability_id: "triggered_01",
     presentation: OracleLines([2]),
     trigger: AtBeginningOfEndStep(),
-    intervening_if: Some(PermanentCardsEnteredGraveyardThisTurn(players: Controller, min: Some(1))),
+    intervening_if: Some(Quantity(count: PermanentCardsEnteredGraveyardThisTurn(players: Controller), min: Some(1))),
     effect: [Scry(count: 1)],
   )],
 )

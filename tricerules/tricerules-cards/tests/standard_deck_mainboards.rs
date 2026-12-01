@@ -392,12 +392,7 @@ fn dimir_cohort_uses_authoritative_cost_target_and_trigger_shapes() {
     assert!(matches!(
         branches.as_slice(),
         [
-            GameCondition::PermanentsEnteredThisTurn {
-                controllers: tricerules_cards::RelativePlayerSet::All,
-                filter,
-                min: Some(1),
-                max: None,
-            },
+            GameCondition::Quantity { count: tricerules_cards::primitives::CountExpression::PermanentsEnteredThisTurn { controllers: tricerules_cards::RelativePlayerSet::All, filter }, min: Some(1), max: None },
             GameCondition::Quantity { count: tricerules_cards::primitives::CountExpression::BattlefieldPermanents { filter: basic_filter }, min: Some(1), max: None, .. },
         ] if filter.source_only
             && basic_filter.controllers == tricerules_cards::RelativePlayerSet::Controller

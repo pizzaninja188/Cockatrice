@@ -41,7 +41,7 @@ fn two_tapped_creatures(condition: &Option<GameCondition>) -> bool {
 fn descended(condition: &Option<GameCondition>) -> bool {
     matches!(
         condition,
-        Some(GameCondition::PermanentCardsEnteredGraveyardThisTurn { min: Some(1), .. })
+        Some(GameCondition::Quantity { count: tricerules_cards::primitives::CountExpression::PermanentCardsEnteredGraveyardThisTurn { .. }, min: Some(1), .. })
     )
 }
 

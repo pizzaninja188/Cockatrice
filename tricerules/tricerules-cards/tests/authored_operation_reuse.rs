@@ -1443,10 +1443,12 @@ fn authored_servant_and_west_wind_sacrifice_triggers_are_exact_programs() {
     );
     assert_eq!(
         servant.intervening_if,
-        Some(GameCondition::CrimesCommittedThisTurn {
-            players: RelativePlayerSet::Controller,
+        Some(GameCondition::Quantity {
+            count: tricerules_cards::primitives::CountExpression::CrimesCommittedThisTurn {
+                players: RelativePlayerSet::Controller
+            },
             min: Some(1),
-            max: None,
+            max: None
         })
     );
     let servant_program = ability_program("servant_of_the_stinger", 0, false);

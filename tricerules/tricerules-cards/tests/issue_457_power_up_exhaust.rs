@@ -104,11 +104,13 @@ fn face(id: &str) -> &'static CardFace {
 /// The exact Power-up reduction the handwritten `ultron_drone.ron` anchor carries.
 fn power_up_reduction() -> ActivatedCostModifier {
     ActivatedCostModifier::ConditionalSourceManaCostReduction {
-        condition: GameCondition::PermanentsEnteredThisTurn {
-            controllers: RelativePlayerSet::All,
-            filter: PermanentEventFilter {
-                source_only: true,
-                ..PermanentEventFilter::default()
+        condition: GameCondition::Quantity {
+            count: tricerules_cards::primitives::CountExpression::PermanentsEnteredThisTurn {
+                controllers: RelativePlayerSet::All,
+                filter: PermanentEventFilter {
+                    source_only: true,
+                    ..PermanentEventFilter::default()
+                },
             },
             min: Some(1),
             max: None,
@@ -214,15 +216,10 @@ fn issue_457_the_power_up_only_reduction_carries_the_source_entry_condition() {
             matches!(
                 modifier,
                 ActivatedCostModifier::ConditionalSourceManaCostReduction {
-                    condition: GameCondition::PermanentsEnteredThisTurn {
-                        controllers: RelativePlayerSet::All,
-                        filter: PermanentEventFilter {
+                    condition: GameCondition::Quantity { count: tricerules_cards::primitives::CountExpression::PermanentsEnteredThisTurn { controllers: RelativePlayerSet::All, filter: PermanentEventFilter {
                             source_only: true,
                             ..
-                        },
-                        min: Some(1),
-                        max: None,
-                    }
+                        } }, min: Some(1), max: None }
                 }
             )
         });

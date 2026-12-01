@@ -224,15 +224,18 @@ impl CharacteristicsEvaluator<'_> {
                             .unwrap_or(0),
                     ))
                 }
-                GameCondition::SourceTotalCounterCount { .. } => {
-                    return condition.matches_value(
+                GameCondition::Quantity {
+                    count: CountExpression::SourceTotalCounterCount,
+                    ..
+                } => {
+                    return condition.matches_quantity(i64::from(
                         entry
                             .event
                             .entry_counters
                             .values()
                             .copied()
                             .fold(0, u32::saturating_add),
-                    )
+                    ))
                 }
                 GameCondition::ObjectTapped {
                     object: ConditionObjectRef::Source,

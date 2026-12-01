@@ -6261,7 +6261,7 @@ mod cast_snapshot_tests {
             let mut e = engine(&format!(
                 r#"
                 additional_costs: [SacrificePermanent(filter: (kind: Creature, controller: You))],
-                cast_conditions: [{FAERIE}, Quantity(count: CreatureDeathsThisTurn, min: Some(1)), Quantity(count: SpellsCastThisTurn(players: Relative(Controller)), min: Some(1)), PermanentCardsEnteredGraveyardThisTurn(players: Controller, min: Some(1)), PermanentsSacrificedThisTurn(players: Controller, permanent_type: Some(Creature), min: Some(1))],
+                cast_conditions: [{FAERIE}, Quantity(count: CreatureDeathsThisTurn, min: Some(1)), Quantity(count: SpellsCastThisTurn(players: Relative(Controller)), min: Some(1)), Quantity(count: PermanentCardsEnteredGraveyardThisTurn(players: Controller), min: Some(1)), Quantity(count: PermanentsSacrificedThisTurn(players: Controller, permanent_type: Some(Creature)), min: Some(1))],
                 spell_effect: [GainLife(amount: Conditional(condition: CastSnapshot(index: 0), when_true: 4, otherwise: 2))],
             "#
             ));

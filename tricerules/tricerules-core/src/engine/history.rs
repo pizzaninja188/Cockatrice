@@ -496,6 +496,83 @@ pub(super) fn live_player_count(
     u32::try_from(count).unwrap_or(u32::MAX)
 }
 
+/// Committed crimes by the selected players this turn, kept after the crime's stack object left.
+pub(super) fn crimes_committed_count(
+    state: &GameState,
+    players: RelativePlayerSet,
+    reference: PlayerId,
+) -> u32 {
+    state
+        .players
+        .iter()
+        .filter(|player| relative_player_set_contains(state, players, reference, player.id))
+        .fold(0u32, |total, player| {
+            total.saturating_add(
+                state
+                    .turn_history
+                    .current
+                    .player(player.id)
+                    .crimes_committed,
+            )
+        })
+}
+
+/// Permanent-entry facts this turn whose event-time characteristics match `filter`.
+pub(super) fn permanents_entered_count(
+    state: &GameState,
+    controllers: RelativePlayerSet,
+    filter: &PermanentEventFilter,
+    context: ConditionContext<'_>,
+) -> u32 {
+    clamp_public_count(
+        state
+            .turn_history
+            .current
+            .permanents_entered
+            .iter()
+            .filter(|fact| {
+                relative_player_set_contains(
+                    state,
+                    controllers,
+                    context.controller,
+                    fact.controller,
+                ) && permanent_event_fact_matches(state, filter, fact, context)
+            })
+            .count(),
+    )
+}
+
+/// Public unlocked door designations on battlefield Rooms the selected players control; a fully
+/// unlocked Room contributes two.
+pub(super) fn unlocked_room_door_count(
+    state: &GameState,
+    controllers: RelativePlayerSet,
+    reference: PlayerId,
+) -> u32 {
+    clamp_public_count(
+        state
+            .room_states
+            .iter()
+            .filter_map(|(object_id, room)| {
+                let object = state.objects.get(object_id)?;
+                (object.zone == Zone::Battlefield
+                    && relative_player_set_contains(
+                        state,
+                        controllers,
+                        reference,
+                        object.controller,
+                    ))
+                .then_some(
+                    room.unlocked
+                        .into_iter()
+                        .filter(|unlocked| *unlocked)
+                        .count(),
+                )
+            })
+            .sum::<usize>(),
+    )
+}
+
 /// CR 800.4a: a player who has left the game no longer has a life total that is compared.
 pub(super) fn live_player_life_aggregate(
     state: &GameState,
@@ -1311,73 +1388,6 @@ impl GameEngine {
             GameCondition::OpponentHasMoreThanYou { metric } => {
                 self.opponent_has_more_than_you(context.controller, *metric)
             }
-            GameCondition::PlayerCount { players, .. } => condition
-                .matches_value(live_player_count(&self.state, *players, context.controller)),
-            GameCondition::PermanentCardsEnteredGraveyardThisTurn {
-                players,
-                permanent_type,
-                ..
-            } => condition.matches_value(permanent_history_count(
-                &self.state,
-                &self
-                    .state
-                    .turn_history
-                    .current
-                    .permanent_cards_entered_graveyard,
-                *players,
-                *permanent_type,
-                context.controller,
-            )),
-            GameCondition::PermanentsSacrificedThisTurn {
-                players,
-                permanent_type,
-                ..
-            } => condition.matches_value(permanent_history_count(
-                &self.state,
-                &self.state.turn_history.current.permanents_sacrificed,
-                *players,
-                *permanent_type,
-                context.controller,
-            )),
-            GameCondition::SpellsCastLastTurn {
-                players,
-                aggregate,
-                filter,
-                ..
-            } => {
-                let count = spells_cast_last_turn_count(
-                    &self.state,
-                    *players,
-                    filter,
-                    *aggregate,
-                    context.controller,
-                );
-                condition.matches_value(count)
-            }
-            GameCondition::CrimesCommittedThisTurn { players, .. } => {
-                let count = self
-                    .state
-                    .players
-                    .iter()
-                    .filter(|player| {
-                        relative_player_set_contains(
-                            &self.state,
-                            *players,
-                            context.controller,
-                            player.id,
-                        )
-                    })
-                    .fold(0u32, |total, player| {
-                        total.saturating_add(
-                            self.state
-                                .turn_history
-                                .current
-                                .player(player.id)
-                                .crimes_committed,
-                        )
-                    });
-                condition.matches_value(count)
-            }
             GameCondition::AttackedThisTurn { players } => self
                 .state
                 .players
@@ -1410,52 +1420,6 @@ impl GameEngine {
                     })
                     .count();
                 condition.matches_value(clamp_public_count(count))
-            }
-            GameCondition::PermanentsEnteredThisTurn {
-                controllers,
-                filter,
-                ..
-            } => {
-                let count = self
-                    .state
-                    .turn_history
-                    .current
-                    .permanents_entered
-                    .iter()
-                    .filter(|fact| {
-                        relative_player_set_contains(
-                            &self.state,
-                            *controllers,
-                            context.controller,
-                            fact.controller,
-                        ) && permanent_event_fact_matches(&self.state, filter, fact, context)
-                    })
-                    .count();
-                condition.matches_value(clamp_public_count(count))
-            }
-            GameCondition::SourceTotalCounterCount { .. } => {
-                let live = self
-                    .state
-                    .objects
-                    .get(&context.source_object_id)
-                    .filter(|object| object.zone == Zone::Battlefield)
-                    .filter(|_| {
-                        self.state
-                            .zone_change_generation
-                            .get(&context.source_object_id)
-                            .copied()
-                            .unwrap_or(0)
-                            == context.source_zone_change
-                    })
-                    .map(|object| &object.counters);
-                let counters = live.or_else(|| {
-                    self.state
-                        .last_known_information
-                        .counters(&(context.source_object_id, context.source_zone_change))
-                });
-                let count =
-                    counters.map_or(0, |bag| bag.values().copied().fold(0, u32::saturating_add));
-                condition.matches_value(count)
             }
             GameCondition::ObjectWasDealtDamageThisTurn { object } => self
                 .condition_object_identity(object.clone(), context)
@@ -1520,32 +1484,6 @@ impl GameEngine {
                             context.controller,
                         )
                 }),
-            GameCondition::ObjectManaValue { object, .. } => self
-                .condition_object_identity(object.clone(), context)
-                .and_then(|(object_id, expected_generation)| {
-                    let current_generation = self
-                        .state
-                        .zone_change_generation
-                        .get(&object_id)
-                        .copied()
-                        .unwrap_or(0);
-                    if current_generation == expected_generation
-                        && self
-                            .state
-                            .objects
-                            .get(&object_id)
-                            .is_some_and(|candidate| candidate.zone == Zone::Battlefield)
-                    {
-                        self.characteristics(object_id)
-                            .map(|characteristics| characteristics.mana_value)
-                    } else {
-                        self.state
-                            .last_known_information
-                            .mana_value(&(object_id, expected_generation))
-                            .copied()
-                    }
-                })
-                .is_some_and(|mana_value| condition.matches_value(mana_value)),
             GameCondition::BattlefieldAggregate {
                 filter,
                 aggregate,
@@ -1668,17 +1606,6 @@ impl GameEngine {
                     });
                 !battlefield_duplicate && !graveyard_duplicate
             }
-            GameCondition::Devotion { color, .. } => {
-                condition.matches_value(super::characteristics::devotion_value(
-                    &self.state,
-                    self.registry,
-                    context.controller,
-                    *color,
-                    None,
-                ))
-            }
-            GameCondition::UnlockedRoomDoorCount { controllers, .. } => condition
-                .matches_value(self.unlocked_room_door_count(*controllers, context.controller)),
             GameCondition::Quantity { count, .. } => self
                 .condition_quantity(count, context, trigger_context)
                 .is_some_and(|value| condition.matches_quantity(value)),
@@ -1710,6 +1637,9 @@ impl GameEngine {
                 live_player_life_aggregate(&self.state, *players, *aggregate, context.controller)
                     .map(i64::from)
             }
+            CountExpression::ObjectManaValue { object } => self
+                .condition_object_mana_value(object, context)
+                .map(i64::from),
             _ => Some(self.resolve_quantity(count, AmountContext::from_condition(context))),
         }
     }
@@ -1746,33 +1676,41 @@ impl GameEngine {
         }
     }
 
-    pub(super) fn unlocked_room_door_count(
+    /// An exact bound object's derived battlefield mana value, or that generation's last
+    /// battlefield value after it moved (CR 608.2h). `None` when the reference binds nothing.
+    fn condition_object_mana_value(
         &self,
-        controllers: RelativePlayerSet,
-        condition_controller: PlayerId,
-    ) -> u32 {
-        self.state
-            .room_states
-            .iter()
-            .filter_map(|(object_id, room)| {
-                let object = self.state.objects.get(object_id)?;
-                (object.zone == Zone::Battlefield
-                    && relative_player_set_contains(
-                        &self.state,
-                        controllers,
-                        condition_controller,
-                        object.controller,
-                    ))
-                .then_some(
-                    room.unlocked
-                        .into_iter()
-                        .filter(|unlocked| *unlocked)
-                        .count(),
-                )
-            })
-            .sum::<usize>()
-            .try_into()
-            .unwrap_or(u32::MAX)
+        object: &ConditionObjectRef,
+        context: ConditionContext<'_>,
+    ) -> Option<u32> {
+        let (object_id, expected_generation) =
+            self.condition_object_identity(object.clone(), context)?;
+        if self.object_is_current_battlefield_generation(object_id, expected_generation) {
+            self.characteristics(object_id)
+                .map(|characteristics| characteristics.mana_value)
+        } else {
+            self.state
+                .last_known_information
+                .mana_value(&(object_id, expected_generation))
+                .copied()
+        }
+    }
+
+    /// Every counter on the original source incarnation, using its generation-keyed LKI once it
+    /// has left the battlefield.
+    fn source_total_counter_count(&self, source: ObjectId, generation: u64) -> u32 {
+        let live = self
+            .state
+            .objects
+            .get(&source)
+            .filter(|_| self.object_is_current_battlefield_generation(source, generation))
+            .map(|object| &object.counters);
+        live.or_else(|| {
+            self.state
+                .last_known_information
+                .counters(&(source, generation))
+        })
+        .map_or(0, |bag| bag.values().copied().fold(0, u32::saturating_add))
     }
 
     fn battlefield_matching_characteristics(
@@ -2163,6 +2101,77 @@ impl GameEngine {
                         *characteristic,
                     )
                 }),
+            CountExpression::PlayersInGame { players } => {
+                i64::from(live_player_count(&self.state, *players, context.controller))
+            }
+            CountExpression::PermanentCardsEnteredGraveyardThisTurn {
+                players,
+                permanent_type,
+            } => i64::from(permanent_history_count(
+                &self.state,
+                &self
+                    .state
+                    .turn_history
+                    .current
+                    .permanent_cards_entered_graveyard,
+                *players,
+                *permanent_type,
+                context.controller,
+            )),
+            CountExpression::PermanentsSacrificedThisTurn {
+                players,
+                permanent_type,
+            } => i64::from(permanent_history_count(
+                &self.state,
+                &self.state.turn_history.current.permanents_sacrificed,
+                *players,
+                *permanent_type,
+                context.controller,
+            )),
+            CountExpression::SpellsCastLastTurn {
+                players,
+                aggregate,
+                filter,
+            } => i64::from(spells_cast_last_turn_count(
+                &self.state,
+                *players,
+                filter,
+                *aggregate,
+                context.controller,
+            )),
+            CountExpression::CrimesCommittedThisTurn { players } => i64::from(
+                crimes_committed_count(&self.state, *players, context.controller),
+            ),
+            CountExpression::PermanentsEnteredThisTurn {
+                controllers,
+                filter,
+            } => i64::from(permanents_entered_count(
+                &self.state,
+                *controllers,
+                filter,
+                condition_context,
+            )),
+            CountExpression::SourceTotalCounterCount => {
+                i64::from(self.source_total_counter_count(
+                    context.source_object_id,
+                    context.source_zone_change,
+                ))
+            }
+            CountExpression::Devotion { color } => {
+                i64::from(super::characteristics::devotion_value(
+                    &self.state,
+                    self.registry,
+                    context.controller,
+                    *color,
+                    None,
+                ))
+            }
+            CountExpression::UnlockedRoomDoorCount { controllers } => i64::from(
+                unlocked_room_door_count(&self.state, *controllers, context.controller),
+            ),
+            CountExpression::ObjectManaValue { object } => self
+                .condition_object_mana_value(object, condition_context)
+                .map_or(0, i64::from),
             CountExpression::ProgramInputCount => context
                 .previous_effect_result
                 .and_then(|previous| {
@@ -2410,8 +2419,13 @@ mod tests {
     #[test]
     fn issue_168_celebration_excludes_land_entries() {
         let data = r#"(id: "entry_probe", name: "Entry Probe", face_id: "entry_probe", types: ["Instant"],
-            cast_conditions: [PermanentsEnteredThisTurn(controllers: Controller,
-                filter: (excluded_types: [Land]), min: Some(2))],
+            cast_conditions: [Quantity(
+              count: PermanentsEnteredThisTurn(
+                controllers: Controller,
+                filter: (excluded_types: [Land]),
+              ),
+              min: Some(2),
+            )],
             spell_effect: [GainLife(amount: 1)])"#;
         let registry = CardRegistry::from_chunks_and_tokens(&[data], &[]).unwrap();
         let condition = &registry
@@ -2465,7 +2479,7 @@ mod tests {
     ) -> GameCondition {
         let data = format!(
             r#"(id: "history_probe", name: "History Probe", face_id: "history_probe", types: ["Instant"],
-            cast_conditions: [{kind}(players: {players}, permanent_type: {card_type}, min: Some({count}), max: Some({count}))],
+            cast_conditions: [Quantity(count: {kind}(players: {players}, permanent_type: {card_type}), min: Some({count}), max: Some({count}))],
             spell_effect: [GainLife(amount: 1)])"#
         );
         let registry =
@@ -2963,6 +2977,65 @@ mod tests {
             0,
             "an empty live player set yields the zero count"
         );
+    }
+
+    /// #543: a retired bounded predicate and its new count leaf share one evaluator, so the
+    /// amount and the `Quantity` condition over the same history cannot drift apart.
+    #[test]
+    fn history_count_leaves_agree_as_amounts_and_bounded_conditions() {
+        let mut engine = quantity_engine();
+        let condition_context = ConditionContext {
+            controller: 0,
+            source_object_id: 0,
+            source_zone_change: 0,
+            resolving_spell_id: None,
+            stack_item: None,
+            previous_effect_result: None,
+        };
+        let crimes = CountExpression::CrimesCommittedThisTurn {
+            players: RelativePlayerSet::Opponents,
+        };
+        let opponents = CountExpression::PlayersInGame {
+            players: RelativePlayerSet::Opponents,
+        };
+        let at_least_one = |count: &CountExpression| GameCondition::Quantity {
+            count: count.clone(),
+            min: Some(1),
+            max: None,
+        };
+
+        assert_eq!(engine.resolve_quantity(&crimes, quantity_context(0)), 0);
+        assert!(!engine.condition_holds(&at_least_one(&crimes), condition_context));
+        for _ in 0..2 {
+            let record = engine.state.turn_history.current.player_mut(1);
+            record.crimes_committed = record.crimes_committed.saturating_add(1);
+        }
+        assert_eq!(
+            engine.resolve_amount(&Amount::Count(crimes.clone()), quantity_context(0)),
+            2,
+            "an opponent's committed crimes are an amount"
+        );
+        assert!(engine.condition_holds(&at_least_one(&crimes), condition_context));
+        assert_eq!(
+            engine.resolve_quantity(
+                &CountExpression::CrimesCommittedThisTurn {
+                    players: RelativePlayerSet::Controller,
+                },
+                quantity_context(0)
+            ),
+            0,
+            "the controller committed none"
+        );
+
+        assert_eq!(engine.resolve_quantity(&opponents, quantity_context(0)), 1);
+        assert!(engine.condition_holds(&at_least_one(&opponents), condition_context));
+        engine.state.players[1].has_lost = true;
+        assert_eq!(
+            engine.resolve_quantity(&opponents, quantity_context(0)),
+            0,
+            "CR 800.4a: a player who left the game is not counted"
+        );
+        assert!(!engine.condition_holds(&at_least_one(&opponents), condition_context));
     }
 
     #[test]
@@ -4122,16 +4195,18 @@ mod tests {
             (RelativePlayerSet::All, 3),
         ] {
             assert!(e.condition_holds(
-                &GameCondition::CrimesCommittedThisTurn {
-                    players,
+                &GameCondition::Quantity {
+                    count: CountExpression::CrimesCommittedThisTurn { players },
                     min: Some(count),
                     max: Some(count)
                 },
                 context
             ));
         }
-        let condition = GameCondition::CrimesCommittedThisTurn {
-            players: RelativePlayerSet::Controller,
+        let condition = GameCondition::Quantity {
+            count: CountExpression::CrimesCommittedThisTurn {
+                players: RelativePlayerSet::Controller,
+            },
             min: Some(1),
             max: None,
         };
@@ -4216,16 +4291,18 @@ mod tests {
             context,
         ));
         assert!(engine.condition_holds(
-            &GameCondition::PermanentsEnteredThisTurn {
-                controllers: RelativePlayerSet::Controller,
-                filter: PermanentEventFilter {
-                    permanent_type: Some(PermanentTypeFilter::Artifact),
-                    required_subtypes: vec![],
-                    exclude_source: false,
-                    ..Default::default()
+            &GameCondition::Quantity {
+                count: CountExpression::PermanentsEnteredThisTurn {
+                    controllers: RelativePlayerSet::Controller,
+                    filter: PermanentEventFilter {
+                        permanent_type: Some(PermanentTypeFilter::Artifact),
+                        required_subtypes: vec![],
+                        exclude_source: false,
+                        ..Default::default()
+                    }
                 },
                 min: Some(1),
-                max: None,
+                max: None
             },
             context,
         ));

@@ -1057,9 +1057,13 @@ fn lower_alias_condition(
         }
         GameCondition::ObjectWasDealtDamageThisTurn { object }
         | GameCondition::ObjectTapped { object, .. }
-        | GameCondition::ObjectMatches { object, .. }
-        | GameCondition::ObjectManaValue { object, .. } => {
+        | GameCondition::ObjectMatches { object, .. } => {
             lower_alias_condition_object(object, state)?;
+        }
+        GameCondition::Quantity { count, .. } => {
+            for object in count.object_refs_mut() {
+                lower_alias_condition_object(object, state)?;
+            }
         }
         _ => {}
     }
@@ -6475,10 +6479,6 @@ fn validate_program_condition(condition: &GameCondition) -> Result<(), String> {
         GameCondition::PermanentLeftBattlefieldThisTurn {
             controllers: players,
         }
-        | GameCondition::PermanentCardsEnteredGraveyardThisTurn { players, .. }
-        | GameCondition::PermanentsSacrificedThisTurn { players, .. }
-        | GameCondition::SpellsCastLastTurn { players, .. }
-        | GameCondition::CrimesCommittedThisTurn { players, .. }
         | GameCondition::AttackedThisTurn { players }
         | GameCondition::AttackersDeclaredThisTurn { players, .. }
         | GameCondition::LifeChangedThisTurn {
@@ -6553,6 +6553,15 @@ fn validate_program_quantity(count: &CountExpression, role: &str) -> Result<(), 
     if count.references_affected_player()
         || count.references_chosen_target_player()
         || count.requires_source_context()
+        // Exact bound objects need a TargetSchema binding, and permanent-entry facts stay
+        // source-relative in Programs ("another", source-chosen types) until bound explicitly.
+        || count.any_leaf(|leaf| {
+            matches!(
+                leaf,
+                CountExpression::ObjectManaValue { .. }
+                    | CountExpression::PermanentsEnteredThisTurn { .. }
+            )
+        })
     {
         return Err(if role == "condition" {
             PROGRAM_CONDITION_UNSUPPORTED.into()

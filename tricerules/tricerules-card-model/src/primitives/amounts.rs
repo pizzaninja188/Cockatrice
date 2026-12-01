@@ -122,6 +122,57 @@ pub enum CountExpression {
         filter: CardResultFilter,
         characteristic: BattlefieldQuantityCharacteristic,
     },
+    /// Players in a relative set who are still in the game (CR 800.4a). The Battlebond lands
+    /// read "you have two or more opponents"; players who have left the game are not counted.
+    PlayersInGame { players: RelativePlayerSet },
+    /// Descend (Deep Goblin Skulltaker, Enterprising Scallywag): destination-zone permanent
+    /// cards, not battlefield creatures that died or cards still present in the graveyard.
+    PermanentCardsEnteredGraveyardThisTurn {
+        players: RelativePlayerSet,
+        #[serde(default)]
+        permanent_type: Option<PermanentTypeFilter>,
+    },
+    /// Suspicious Detonation and Goblin Blast-Runner share committed sacrifice history.
+    /// Tokens count; types belong to the permanent immediately before the sacrifice.
+    PermanentsSacrificedThisTurn {
+        players: RelativePlayerSet,
+        #[serde(default)]
+        permanent_type: Option<PermanentTypeFilter>,
+    },
+    /// Spells successfully cast during the immediately preceding turn, retained as event facts.
+    /// `aggregate` is required: `Sum` counts every selected player's casts together, while
+    /// `Maximum` reads the largest single player's count ("if a player cast two or more").
+    /// Reckless Waif and Solitary Hunter (the werewolf transform cohort) share this history.
+    SpellsCastLastTurn {
+        players: RelativePlayerSet,
+        aggregate: PlayerCountAggregate,
+        #[serde(default)]
+        filter: SpellCastFilter,
+    },
+    /// Committed crimes, retained even when the spell or ability leaves the stack. Servant of
+    /// the Stinger and Take for a Ride share this history.
+    CrimesCommittedThisTurn { players: RelativePlayerSet },
+    /// Permanent-entry facts captured with event-time characteristics. Landfall thresholds and
+    /// Power-Up cost conditions share this history.
+    PermanentsEnteredThisTurn {
+        controllers: RelativePlayerSet,
+        #[serde(default)]
+        filter: PermanentEventFilter,
+    },
+    /// Twenty-Toed Toad: the total of every counter kind on the original source incarnation,
+    /// using last-known counters if it has departed.
+    SourceTotalCounterCount,
+    /// CR 700.5: matching mana-cost symbols on permanents controlled by the quantity's
+    /// controller. Nylea and Purphoros read this dependency-free layer-4 count.
+    Devotion { color: Color },
+    /// Public unlocked door designations among Rooms controlled by the selected players. This is
+    /// a door count, not a Room count: a fully unlocked Room contributes two (Rampaging
+    /// Soulrager).
+    UnlockedRoomDoorCount { controllers: RelativePlayerSet },
+    /// An exact bound object's derived battlefield mana value, or that generation's last
+    /// battlefield value after an earlier instruction moved it (CR 608.2h). A predicate over a
+    /// missing object is false rather than zero. Tainted Treats reads its destroyed target.
+    ObjectManaValue { object: ConditionObjectRef },
     /// A direct, explicitly bound scalar input to one finite resolution Program instruction.
     ProgramInputCount,
     /// Authoring-only count marker. The Program compiler projects source, action, and player scope
@@ -171,7 +222,10 @@ pub struct QuantityTerm {
 impl CountExpression {
     pub(crate) fn requires_source_context(&self) -> bool {
         match self {
-            Self::SourcePower | Self::SourceCounterCount { .. } => true,
+            Self::SourcePower | Self::SourceCounterCount { .. } | Self::SourceTotalCounterCount => {
+                true
+            }
+            Self::PermanentsEnteredThisTurn { filter, .. } => filter.reads_source(),
             Self::Affine { terms, .. } => terms
                 .iter()
                 .any(|term| term.quantity.requires_source_context()),
@@ -180,7 +234,7 @@ impl CountExpression {
     }
     fn requires_source_counters(&self) -> bool {
         match self {
-            Self::SourceCounterCount { .. } => true,
+            Self::SourceCounterCount { .. } | Self::SourceTotalCounterCount => true,
             Self::Affine { terms, .. } => terms
                 .iter()
                 .any(|term| term.quantity.requires_source_counters()),
@@ -316,7 +370,19 @@ impl CountExpression {
             }
             | Self::DeclaredAttackers { players, .. }
             | Self::CardsDrawnThisTurn { players }
-            | Self::PlayerLifeAggregate { players, .. } => relative(players),
+            | Self::PlayerLifeAggregate { players, .. }
+            | Self::PlayersInGame { players }
+            | Self::PermanentCardsEnteredGraveyardThisTurn { players, .. }
+            | Self::PermanentsSacrificedThisTurn { players, .. }
+            | Self::SpellsCastLastTurn { players, .. }
+            | Self::CrimesCommittedThisTurn { players }
+            | Self::PermanentsEnteredThisTurn {
+                controllers: players,
+                ..
+            }
+            | Self::UnlockedRoomDoorCount {
+                controllers: players,
+            } => relative(players),
             Self::SpellsCastThisTurn { players, .. } | Self::CardsInHand { players } => {
                 condition(players)
             }
@@ -407,6 +473,22 @@ impl CountExpression {
                 Err("CardsInHandForRecipient requires a recipient-bound Mill amount".into())
             }
             Self::DeclaredAttackers { filter, .. } => filter.validate(),
+            Self::PlayersInGame {
+                players: RelativePlayerSet::TargetedPlayer { .. },
+            } => Err("PlayersInGame does not support TargetedPlayer".into()),
+            Self::SpellsCastLastTurn { filter, .. } => filter.validate(),
+            Self::PermanentsEnteredThisTurn { filter, .. } => filter.validate(),
+            Self::ObjectManaValue {
+                object: ConditionObjectRef::TargetAlias(_),
+            } => Err("target alias markers are valid only in a CardProgram source".into()),
+            Self::PlayersInGame { .. }
+            | Self::PermanentCardsEnteredGraveyardThisTurn { .. }
+            | Self::PermanentsSacrificedThisTurn { .. }
+            | Self::CrimesCommittedThisTurn { .. }
+            | Self::SourceTotalCounterCount
+            | Self::Devotion { .. }
+            | Self::UnlockedRoomDoorCount { .. }
+            | Self::ObjectManaValue { .. } => Ok(()),
             Self::Affine { terms, .. } => {
                 if terms.is_empty() {
                     return Err("affine quantity requires at least one term".into());
@@ -470,6 +552,43 @@ impl CountExpression {
                 .iter()
                 .any(|term| term.quantity.uses_program_input_count()),
             _ => false,
+        }
+    }
+
+    /// Whether this quantity reads the exact object published by the preceding instruction,
+    /// which exists only while an inline `Conditional` effect resolves.
+    pub(crate) fn references_previous_effect_object(&self) -> bool {
+        match self {
+            Self::ObjectManaValue {
+                object: ConditionObjectRef::PreviousEffectObject,
+            } => true,
+            Self::Affine { terms, .. } => terms
+                .iter()
+                .any(|term| term.quantity.references_previous_effect_object()),
+            _ => false,
+        }
+    }
+
+    /// Whether this quantity or any affine term satisfies a structural predicate.
+    pub(crate) fn any_leaf(&self, predicate: impl Copy + Fn(&Self) -> bool) -> bool {
+        predicate(self)
+            || match self {
+                Self::Affine { terms, .. } => {
+                    terms.iter().any(|term| term.quantity.any_leaf(predicate))
+                }
+                _ => false,
+            }
+    }
+
+    /// Visit every exact object reference so a Program can lower its target aliases.
+    pub(crate) fn object_refs_mut(&mut self) -> Vec<&mut ConditionObjectRef> {
+        match self {
+            Self::ObjectManaValue { object } => vec![object],
+            Self::Affine { terms, .. } => terms
+                .iter_mut()
+                .flat_map(|term| term.quantity.object_refs_mut())
+                .collect(),
+            _ => Vec::new(),
         }
     }
 
@@ -841,6 +960,9 @@ impl Amount {
     ) -> Result<(), String> {
         match self {
             Amount::Conditional { condition, .. } => condition.validate_without_self_entry_spell(),
+            Amount::Count(expression) if expression.references_previous_effect_object() => {
+                Err("PreviousEffectObject is available only to an inline Conditional effect".into())
+            }
             Amount::Count(expression) => expression
                 .validate_with_target_power(allow_chosen_target_power, allow_recipient_hand_count),
             Amount::DivideRoundedDown { amount, divisor } => {
@@ -1459,5 +1581,81 @@ mod hand_size_count_tests {
         };
 
         assert!(count.validate().is_ok());
+    }
+}
+
+#[cfg(test)]
+mod history_count_leaf_tests {
+    use super::*;
+
+    /// Every former count-less bounded condition is now one `CountExpression` leaf, so the same
+    /// RON reads as a bounded `Quantity` predicate and as a resolving amount (#543).
+    const LEAVES: &[&str] = &[
+        "PlayersInGame(players: Opponents)",
+        "PermanentCardsEnteredGraveyardThisTurn(players: Controller)",
+        "PermanentCardsEnteredGraveyardThisTurn(players: Controller, permanent_type: Some(Artifact))",
+        "PermanentsSacrificedThisTurn(players: Controller, permanent_type: Some(Creature))",
+        "SpellsCastLastTurn(players: All, aggregate: Sum)",
+        "SpellsCastLastTurn(players: All, aggregate: Maximum)",
+        "CrimesCommittedThisTurn(players: Controller)",
+        "PermanentsEnteredThisTurn(controllers: Controller, filter: (permanent_type: Some(Land)))",
+        "SourceTotalCounterCount",
+        "Devotion(color: Red)",
+        "UnlockedRoomDoorCount(controllers: Controller)",
+        "ObjectManaValue(object: Source)",
+    ];
+
+    #[test]
+    fn history_leaves_back_both_quantity_conditions_and_amounts() {
+        for leaf in LEAVES {
+            let condition: GameCondition =
+                ron::from_str(&format!("Quantity(count: {leaf}, min: Some(2))"))
+                    .unwrap_or_else(|error| panic!("{leaf} condition parses: {error}"));
+            assert!(condition.validate().is_ok(), "{leaf} condition validates");
+            let amount: Amount = ron::from_str(&format!("Count({leaf})"))
+                .unwrap_or_else(|error| panic!("{leaf} amount parses: {error}"));
+            assert!(amount.validate().is_ok(), "{leaf} amount validates");
+            assert!(
+                ron::from_str::<CountExpression>(leaf)
+                    .unwrap()
+                    .validate_static_count()
+                    .is_err(),
+                "{leaf} is not admitted for static P/T scaling"
+            );
+        }
+    }
+
+    #[test]
+    fn players_in_game_rejects_a_targeted_player() {
+        let count: CountExpression = ron::from_str(
+            "PlayersInGame(players: TargetedPlayer(group_index: 0, kind: AnyPlayer))",
+        )
+        .unwrap();
+        assert!(count.validate().is_err());
+    }
+
+    #[test]
+    fn source_history_leaves_require_a_source() {
+        for leaf in [
+            "SourceTotalCounterCount",
+            "PermanentsEnteredThisTurn(controllers: Controller, filter: (source_only: true))",
+        ] {
+            let amount = Amount::Count(ron::from_str(leaf).unwrap());
+            assert!(amount.validate_source_context(false).is_err(), "{leaf}");
+            assert!(amount.validate_source_context(true).is_ok(), "{leaf}");
+        }
+    }
+
+    #[test]
+    fn previous_effect_object_mana_value_is_an_inline_condition_only() {
+        let condition: GameCondition = ron::from_str(
+            "Quantity(count: ObjectManaValue(object: PreviousEffectObject), max: Some(3))",
+        )
+        .unwrap();
+        assert!(condition.references_previous_effect_object());
+        assert!(condition.validate_live().is_err());
+        let amount: Amount =
+            ron::from_str("Count(ObjectManaValue(object: PreviousEffectObject))").unwrap();
+        assert!(amount.validate().is_err());
     }
 }

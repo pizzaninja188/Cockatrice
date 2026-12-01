@@ -19,9 +19,8 @@
     presentation: OracleLines([2]),
     costs: [Tap],
     effect: [CreateTokens(token: "thopter_c_1_1_flying", count: 1)],
-    conditions: [PermanentsSacrificedThisTurn(
-      players: Controller,
-      permanent_type: Some(Artifact),
+    conditions: [Quantity(
+      count: PermanentsSacrificedThisTurn(players: Controller, permanent_type: Some(Artifact)),
       min: Some(1),
     )],
   )],

@@ -8,8 +8,8 @@
   spell_effect: [
     Destroy(subject: Chosen((kind: AnyPermanent, permanent_types: [Artifact, Creature]))),
     Conditional(
-      condition: ObjectManaValue(
-        object: ChosenTarget(group_index: 0, target_index: 0),
+      condition: Quantity(
+        count: ObjectManaValue(object: ChosenTarget(group_index: 0, target_index: 0)),
         max: Some(4),
       ),
       effect: CreateTokens(token: "food", count: 1),

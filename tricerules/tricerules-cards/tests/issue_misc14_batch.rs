@@ -128,12 +128,7 @@ fn issue_misc14_batch_maps_definitions() {
     ));
     assert_eq!(
         child_trigger.intervening_if,
-        Some(GameCondition::PermanentCardsEnteredGraveyardThisTurn {
-            players: RelativePlayerSet::Controller,
-            permanent_type: None,
-            min: Some(1),
-            max: None,
-        })
+        Some(GameCondition::Quantity { count: tricerules_cards::primitives::CountExpression::PermanentCardsEnteredGraveyardThisTurn { players: RelativePlayerSet::Controller, permanent_type: None }, min: Some(1), max: None })
     );
     assert!(
         matches!(
@@ -153,8 +148,12 @@ fn issue_misc14_batch_maps_definitions() {
     assert!(shipwreck.keywords.contains(&Keyword::Defender));
     let StaticAbilityDef::ConditionalSelfModifier {
         condition:
-            GameCondition::PermanentsEnteredThisTurn {
-                controllers: RelativePlayerSet::Controller,
+            GameCondition::Quantity {
+                count:
+                    tricerules_cards::primitives::CountExpression::PermanentsEnteredThisTurn {
+                        controllers: RelativePlayerSet::Controller,
+                        ..
+                    },
                 min: Some(1),
                 ..
             },

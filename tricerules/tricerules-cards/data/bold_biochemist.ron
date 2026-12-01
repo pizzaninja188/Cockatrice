@@ -15,9 +15,8 @@
     ability_id: "activated_01",
     presentation: OracleLines([1]),
     costs: [Mana("{5}{U}")],
-    cost_modifiers: [ConditionalSourceManaCostReduction(condition: PermanentsEnteredThisTurn(
-      controllers: All,
-      filter: (source_only: true),
+    cost_modifiers: [ConditionalSourceManaCostReduction(condition: Quantity(
+      count: PermanentsEnteredThisTurn(controllers: All, filter: (source_only: true)),
       min: Some(1),
     ))],
     effect: [

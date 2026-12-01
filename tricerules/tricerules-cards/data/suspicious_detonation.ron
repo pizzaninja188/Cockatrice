@@ -9,9 +9,8 @@
   types: ["Sorcery"],
   cost_modifiers: [ConditionalGenericReduction(
     amount: 3,
-    condition: PermanentsSacrificedThisTurn(
-      players: Controller,
-      permanent_type: Some(Artifact),
+    condition: Quantity(
+      count: PermanentsSacrificedThisTurn(players: Controller, permanent_type: Some(Artifact)),
       min: Some(1),
     ),
   )],

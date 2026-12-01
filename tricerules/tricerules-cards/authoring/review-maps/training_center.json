@@ -25,7 +25,7 @@
       "typed_path": "/faces/0/static_abilities/0/definition"
     },
     {
-      "symbol": "GameCondition::PlayerCount",
+      "symbol": "GameCondition::Quantity",
       "typed_path": "/faces/0/static_abilities/0/definition"
     },
     {

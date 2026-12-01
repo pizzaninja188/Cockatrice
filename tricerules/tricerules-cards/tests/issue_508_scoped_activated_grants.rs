@@ -170,7 +170,7 @@ fn scoped_children_fail_closed_for_recipient_layout_and_cast_receipts() {
             "recipient layout or attachment",
         );
     }
-    let reduction = CHILD.replace("costs:", "cost_modifiers: [ConditionalSourceManaCostReduction(condition: PermanentsEnteredThisTurn(controllers: All, filter: (source_only: true), min: 1))], costs:");
+    let reduction = CHILD.replace("costs:", "cost_modifiers: [ConditionalSourceManaCostReduction(condition: Quantity(count: PermanentsEnteredThisTurn(controllers: All, filter: (source_only: true)), min: 1))], costs:");
     invalid(
         "(kind: AnyPermanent)",
         &reduction,

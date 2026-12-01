@@ -355,7 +355,7 @@ fn devotion_engine() -> (GameEngine, ObjectId) {
         supertypes: ["Legendary"], power: Some(6), toughness: Some(6),
         static_abilities: [(ability_id: "static_01", presentation: Fallback,
             definition: ConditionalSelfModifier(
-                condition: Devotion(color: Green, max: Some(4)),
+                condition: Quantity(count: Devotion(color: Green), max: Some(4)),
                 remove_creature: true,
                 add_types: (card_types: [Artifact])))],
     )"#;
@@ -475,7 +475,7 @@ fn devotion_live_condition_uses_the_same_symbols_as_early_layers() {
     let (mut engine, source) = devotion_engine();
     let support = insert_fixture(&mut engine, 0, "devotion_support", Zone::Battlefield);
     let condition: GameCondition = serde_json::from_value(serde_json::json!({
-        "Devotion": {"color": "Green", "min": 5, "max": 5}
+        "Quantity": {"count": {"Devotion": {"color": "Green"}}, "min": 5, "max": 5}
     }))
     .unwrap();
     let context = ConditionContext {
@@ -508,7 +508,7 @@ fn devotion_remove_creature_preserves_artifact_and_legendary_in_both_timestamp_o
             supertypes: ["Legendary"], power: Some(6), toughness: Some(6),
             static_abilities: [(ability_id: "static_01", presentation: Fallback,
                 definition: ConditionalSelfModifier(
-                    condition: Devotion(color: Green, max: Some(4)),
+                    condition: Quantity(count: Devotion(color: Green), max: Some(4)),
                     remove_creature: true, add_types: (card_types: [Artifact])))],
         )"#;
         let registry = CardRegistry::from_chunks_and_tokens(&[source], &[]).unwrap();

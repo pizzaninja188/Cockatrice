@@ -9,7 +9,7 @@
   toughness: 3,
   keywords: [FirstStrike],
   static_abilities: [(ability_id: "static_01", presentation: OracleLines([2]), definition: ConditionalSelfModifier(
-    condition: PermanentsEnteredThisTurn(controllers: Controller, filter: (excluded_types: [Land]), min: Some(2)),
+    condition: Quantity(count: PermanentsEnteredThisTurn(controllers: Controller, filter: (excluded_types: [Land])), min: Some(2)),
     keywords: [DoubleStrike],
   ))],
 )

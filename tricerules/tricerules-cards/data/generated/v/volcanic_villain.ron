@@ -15,7 +15,7 @@
       costs: [Mana("{5}{R}")],
       cost_modifiers: [
         ConditionalSourceManaCostReduction(
-          condition: PermanentsEnteredThisTurn(controllers: All, filter: (source_only: true), min: Some(1)),
+          condition: Quantity(count: PermanentsEnteredThisTurn(controllers: All, filter: (source_only: true)), min: Some(1)),
         ),
       ],
       effect: [PutCounters(counter: PlusOnePlusOne, count: 2, subject: Source)],

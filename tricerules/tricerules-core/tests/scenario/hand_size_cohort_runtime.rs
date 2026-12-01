@@ -210,7 +210,8 @@ fn source_total_counter_condition_counts_mixed_kinds_at_resolution() {
     };
     face.triggered_abilities[0].intervening_if = None;
     face.triggered_abilities[0].effect = vec![SpellEffectKind::WinGameIf {
-        condition: GameCondition::SourceTotalCounterCount {
+        condition: GameCondition::Quantity {
+            count: CountExpression::SourceTotalCounterCount,
             min: Some(20),
             max: None,
         },
@@ -265,7 +266,8 @@ fn source_total_counter_condition_uses_departed_generations_last_known_counters(
     };
     face.triggered_abilities[0].intervening_if = None;
     face.triggered_abilities[0].effect = vec![SpellEffectKind::WinGameIf {
-        condition: GameCondition::SourceTotalCounterCount {
+        condition: GameCondition::Quantity {
+            count: CountExpression::SourceTotalCounterCount,
             min: Some(20),
             max: None,
         },

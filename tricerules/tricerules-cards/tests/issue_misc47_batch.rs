@@ -110,12 +110,7 @@ fn issue_misc47_maps_each_uncounterable_spell_to_its_complete_effect() {
         detonation.cost_modifiers.as_slice(),
         [SpellCostModifier::ConditionalGenericReduction { amount: 3, condition }]
             if matches!(condition,
-                GameCondition::PermanentsSacrificedThisTurn {
-                    players: RelativePlayerSet::Controller,
-                    permanent_type: Some(PermanentTypeFilter::Artifact),
-                    min: Some(1),
-                    max: None,
-                })
+                GameCondition::Quantity { count: tricerules_cards::primitives::CountExpression::PermanentsSacrificedThisTurn { players: RelativePlayerSet::Controller, permanent_type: Some(PermanentTypeFilter::Artifact) }, min: Some(1), max: None })
     ));
     assert!(matches!(
         detonation.spell_effect.as_slice(),

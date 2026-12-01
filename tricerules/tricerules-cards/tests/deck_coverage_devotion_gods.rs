@@ -59,8 +59,8 @@ fn devotion_gods_register_exact_faces_costs_types_keywords_and_oracle_lines() {
         };
         assert_eq!(
             condition,
-            &GameCondition::Devotion {
-                color,
+            &GameCondition::Quantity {
+                count: tricerules_cards::primitives::CountExpression::Devotion { color },
                 min: None,
                 max: Some(4)
             }
@@ -157,8 +157,8 @@ fn devotion_gods_register_exact_faces_costs_types_keywords_and_oracle_lines() {
 #[test]
 fn devotion_rejects_inverted_bounds_and_empty_self_modifiers() {
     for definition in [
-        "ConditionalSelfModifier(condition: Devotion(color: Green, min: Some(5), max: Some(4)), remove_creature: true)",
-        "ConditionalSelfModifier(condition: Devotion(color: Red, max: Some(4)))",
+        "ConditionalSelfModifier(condition: Quantity(count: Devotion(color: Green), min: Some(5), max: Some(4)), remove_creature: true)",
+        "ConditionalSelfModifier(condition: Quantity(count: Devotion(color: Red), max: Some(4)))",
     ] {
         let text = format!("(id: \"devotion_validation\", name: \"Devotion Validation\", face_id: \"devotion_validation\", types: [\"Enchantment\"], static_abilities: [(ability_id: \"static_01\", presentation: Fallback, definition: {definition})])");
         assert!(CardRegistry::from_chunks_and_tokens(&[&text], &[]).is_err());

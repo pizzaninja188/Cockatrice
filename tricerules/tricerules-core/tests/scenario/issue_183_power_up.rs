@@ -1,6 +1,6 @@
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
-use tricerules_cards::primitives::{ActivatedCostModifier, PermanentEventFilter};
+use tricerules_cards::primitives::{ActivatedCostModifier, CountExpression, PermanentEventFilter};
 use tricerules_cards::{AbilityId, CounterKind, GameCondition, Keyword, RelativePlayerSet};
 use tricerules_core::state::CopiableValues;
 use tricerules_core::GameEngine;
@@ -29,11 +29,13 @@ fn published_ability_mana_cost(
 }
 
 fn power_up_condition() -> GameCondition {
-    GameCondition::PermanentsEnteredThisTurn {
-        controllers: RelativePlayerSet::All,
-        filter: PermanentEventFilter {
-            source_only: true,
-            ..Default::default()
+    GameCondition::Quantity {
+        count: CountExpression::PermanentsEnteredThisTurn {
+            controllers: RelativePlayerSet::All,
+            filter: PermanentEventFilter {
+                source_only: true,
+                ..Default::default()
+            },
         },
         min: Some(1),
         max: None,

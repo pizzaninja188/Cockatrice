@@ -45,7 +45,7 @@
       "typed_path": "/faces/0/static_abilities/0/definition"
     },
     {
-      "symbol": "GameCondition::Devotion",
+      "symbol": "GameCondition::Quantity",
       "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/condition"
     },
     {

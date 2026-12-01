@@ -76,11 +76,13 @@ fn mana_options(ability: &ActivatedAbilityDef) -> Vec<ManaOption> {
 /// source-only event filter) or a basic land controlled by the activating player.
 fn hidden_lair_condition() -> GameCondition {
     GameCondition::AnyOf(vec![
-        GameCondition::PermanentsEnteredThisTurn {
-            controllers: RelativePlayerSet::All,
-            filter: PermanentEventFilter {
-                source_only: true,
-                ..PermanentEventFilter::default()
+        GameCondition::Quantity {
+            count: tricerules_cards::primitives::CountExpression::PermanentsEnteredThisTurn {
+                controllers: RelativePlayerSet::All,
+                filter: PermanentEventFilter {
+                    source_only: true,
+                    ..PermanentEventFilter::default()
+                },
             },
             min: Some(1),
             max: None,

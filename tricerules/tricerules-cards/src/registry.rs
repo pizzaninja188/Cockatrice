@@ -682,7 +682,7 @@ mod tests {
             let card = format!(
                 r#"(id: "crime_test", name: "Crime Test", face_id: "crime_test", types: ["Creature"], power: 1, toughness: 1,
                 triggered_abilities: [(ability_id: "triggered_01", presentation: Fallback, trigger: WhenSelfEntersBattlefield, effect: [GainLife(amount: 1)],
-                    intervening_if: Some(CrimesCommittedThisTurn(players: Controller, {bounds})) )])"#
+                    intervening_if: Some(Quantity(count: CrimesCommittedThisTurn(players: Controller), {bounds})) )])"#
             );
             assert_eq!(super::from_chunks(&[&card]).is_ok(), valid, "{bounds}");
         }
@@ -694,25 +694,26 @@ mod tests {
             "PermanentCardsEnteredGraveyardThisTurn",
             "PermanentsSacrificedThisTurn",
         ] {
-            for (fields, valid) in [
-                ("min: Some(1)", true),
-                ("max: Some(0), permanent_type: Some(Creature)", true),
+            for (leaf_fields, bounds, valid) in [
+                ("", "min: Some(1)", true),
+                ("permanent_type: Some(Creature)", "max: Some(0)", true),
                 (
-                    "min: Some(1), max: Some(1), permanent_type: Some(Artifact)",
+                    "permanent_type: Some(Artifact)",
+                    "min: Some(1), max: Some(1)",
                     true,
                 ),
-                ("min: Some(2), max: Some(1)", false),
-                ("min: Some(1), permanent_type: Some(Instant)", false),
-                ("", false),
+                ("", "min: Some(2), max: Some(1)", false),
+                ("permanent_type: Some(Instant)", "min: Some(1)", false),
+                ("", "", false),
             ] {
                 let data = format!(
                     r#"(id: "history_probe", name: "History Probe", face_id: "history_probe", types: ["Instant"],
-                    cast_conditions: [{kind}(players: Controller, {fields})], spell_effect: [GainLife(amount: 1)])"#
+                    cast_conditions: [Quantity(count: {kind}(players: Controller, {leaf_fields}), {bounds})], spell_effect: [GainLife(amount: 1)])"#
                 );
                 assert_eq!(
                     super::from_chunks(&[&data]).is_ok(),
                     valid,
-                    "{kind}: {fields}"
+                    "{kind}: {leaf_fields} {bounds}"
                 );
             }
         }
@@ -4197,10 +4198,9 @@ mod tests {
                 ability_id: "activated_01",
                 presentation: Fallback,
                 costs: [Mana("ABILITY_COST")],
-                cost_modifiers: [ConditionalSourceManaCostReduction(condition: PermanentsEnteredThisTurn(
-                    controllers: All,
-                    filter: (source_only: true),
-                    min: Some(1),
+                cost_modifiers: [ConditionalSourceManaCostReduction(condition: Quantity(
+                  count: PermanentsEnteredThisTurn(controllers: All, filter: (source_only: true)),
+                  min: Some(1),
                 ))],
                 effect: [GainLife(amount: 1)],
             )],
@@ -4617,25 +4617,31 @@ mod tests {
 
     #[test]
     fn spells_cast_last_turn_requires_an_explicit_aggregate() {
-        use crate::primitives::{GameCondition, PlayerCountAggregate, RelativePlayerSet};
+        use crate::primitives::{
+            CountExpression, GameCondition, PlayerCountAggregate, RelativePlayerSet,
+        };
 
         assert!(
             RON_OPTS
-                .from_str::<GameCondition>("SpellsCastLastTurn(players: All, min: Some(2))")
+                .from_str::<GameCondition>(
+                    "Quantity(count: SpellsCastLastTurn(players: All), min: Some(2))"
+                )
                 .is_err(),
             "a missing aggregate must not silently default to a sum"
         );
         let explicit = RON_OPTS
             .from_str::<GameCondition>(
-                "SpellsCastLastTurn(players: All, aggregate: Maximum, min: Some(2))",
+                "Quantity(count: SpellsCastLastTurn(players: All, aggregate: Maximum), min: Some(2))",
             )
             .expect("explicit aggregate parses");
         assert_eq!(
             explicit,
-            GameCondition::SpellsCastLastTurn {
-                players: RelativePlayerSet::All,
-                aggregate: PlayerCountAggregate::Maximum,
-                filter: Default::default(),
+            GameCondition::Quantity {
+                count: CountExpression::SpellsCastLastTurn {
+                    players: RelativePlayerSet::All,
+                    aggregate: PlayerCountAggregate::Maximum,
+                    filter: Default::default(),
+                },
                 min: Some(2),
                 max: None,
             }
@@ -4656,8 +4662,11 @@ mod tests {
             assert!(
                 matches!(
                     back.intervening_if,
-                    Some(GameCondition::SpellsCastLastTurn {
-                        aggregate: PlayerCountAggregate::Maximum,
+                    Some(GameCondition::Quantity {
+                        count: CountExpression::SpellsCastLastTurn {
+                            aggregate: PlayerCountAggregate::Maximum,
+                            ..
+                        },
                         min: Some(2),
                         ..
                     })

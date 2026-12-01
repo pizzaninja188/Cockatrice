@@ -8,7 +8,7 @@
   spell_effect: [
     PumpTarget(power: 3, toughness: 3, subject: Chosen((kind: Creature))),
     Conditional(
-      condition: PermanentsEnteredThisTurn(controllers: Controller, filter: (permanent_type: Some(Creature)), min: Some(1)),
+      condition: Quantity(count: PermanentsEnteredThisTurn(controllers: Controller, filter: (permanent_type: Some(Creature))), min: Some(1)),
       effect: Draw(count: 1),
     ),
   ],

@@ -8,8 +8,8 @@
   toughness: 4,
   static_abilities: [
     (ability_id: "static_01", presentation: OracleLines([1]), definition: ConditionalSelfModifier(
-      condition: UnlockedRoomDoorCount(
-        controllers: Controller,
+      condition: Quantity(
+        count: UnlockedRoomDoorCount(controllers: Controller),
         min: Some(2),
       ),
       delta_power: 3,

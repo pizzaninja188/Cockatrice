@@ -75,61 +75,6 @@ pub enum GameCondition {
         change: LifeChangeKind,
         quantifier: PlayerQuantifier,
     },
-    /// Count the players in a relative player set who are still in the game, compared against
-    /// inclusive bounds. The Battlebond lands read "you have two or more opponents" as the live
-    /// count when the condition is checked; players who have left the game are not counted.
-    PlayerCount {
-        players: RelativePlayerSet,
-        #[serde(default)]
-        min: Option<u32>,
-        #[serde(default)]
-        max: Option<u32>,
-    },
-    /// Descend (Deep Goblin Skulltaker, Enterprising Scallywag): destination-zone permanent
-    /// cards, not battlefield creatures that died or cards still present in the graveyard.
-    PermanentCardsEnteredGraveyardThisTurn {
-        players: RelativePlayerSet,
-        #[serde(default)]
-        permanent_type: Option<PermanentTypeFilter>,
-        #[serde(default)]
-        min: Option<u32>,
-        #[serde(default)]
-        max: Option<u32>,
-    },
-    /// Suspicious Detonation and Goblin Blast-Runner share committed sacrifice history.
-    /// Tokens count; types belong to the permanent immediately before the sacrifice.
-    PermanentsSacrificedThisTurn {
-        players: RelativePlayerSet,
-        #[serde(default)]
-        permanent_type: Option<PermanentTypeFilter>,
-        #[serde(default)]
-        min: Option<u32>,
-        #[serde(default)]
-        max: Option<u32>,
-    },
-    /// Compare spells successfully cast during the immediately preceding turn. The history is
-    /// retained as event facts so player-set and printed-characteristic filters remain reusable.
-    /// `aggregate` is required: `Sum` counts every selected player's casts together, while
-    /// `Maximum` compares the largest single player's count ("if a player cast two or more").
-    SpellsCastLastTurn {
-        players: RelativePlayerSet,
-        aggregate: PlayerCountAggregate,
-        #[serde(default)]
-        filter: SpellCastFilter,
-        #[serde(default)]
-        min: Option<u32>,
-        #[serde(default)]
-        max: Option<u32>,
-    },
-    /// Committed crimes, retained even when the spell or ability leaves the stack. Servant of
-    /// the Stinger and Take for a Ride share this history predicate (not a timing permission).
-    CrimesCommittedThisTurn {
-        players: RelativePlayerSet,
-        #[serde(default)]
-        min: Option<u32>,
-        #[serde(default)]
-        max: Option<u32>,
-    },
     /// Whether any selected player committed a nonempty attacker declaration this turn.
     /// Raid cards and "if you attacked this turn" abilities share this fact.
     AttackedThisTurn { players: RelativePlayerSet },
@@ -138,23 +83,6 @@ pub enum GameCondition {
         players: RelativePlayerSet,
         #[serde(default)]
         filter: CreatureEventFilter,
-        #[serde(default)]
-        min: Option<u32>,
-        #[serde(default)]
-        max: Option<u32>,
-    },
-    /// Count permanent-entry facts captured with event-time characteristics.
-    PermanentsEnteredThisTurn {
-        controllers: RelativePlayerSet,
-        #[serde(default)]
-        filter: PermanentEventFilter,
-        #[serde(default)]
-        min: Option<u32>,
-        #[serde(default)]
-        max: Option<u32>,
-    },
-    /// Twenty-Toed Toad checks the total number of all counter kinds on its source.
-    SourceTotalCounterCount {
         #[serde(default)]
         min: Option<u32>,
         #[serde(default)]
@@ -175,15 +103,6 @@ pub enum GameCondition {
     ObjectMatches {
         object: ConditionObjectRef,
         filter: Box<ObjectFilter>,
-    },
-    /// Compare an exact bound object's derived battlefield mana value. If an earlier
-    /// instruction moved it away, use that generation's last battlefield value (CR 608.2h).
-    ObjectManaValue {
-        object: ConditionObjectRef,
-        #[serde(default)]
-        min: Option<u32>,
-        #[serde(default)]
-        max: Option<u32>,
     },
     /// Compare an aggregate of public battlefield permanents against inclusive bounds. This is
     /// the shared condition vocabulary for Scholar of Stars (count artifacts), Faerie Miscreant
@@ -210,24 +129,6 @@ pub enum GameCondition {
     /// The trigger's exact object generation supplies the name at entry or its last-known name
     /// if it has left the battlefield before this intervening-if is checked again.
     ObservedObjectNameIsUnique,
-    /// CR 700.5: count matching mana-cost symbols on permanents controlled by the source's
-    /// current controller. Nylea and Purphoros use this dependency-free layer-4 threshold.
-    Devotion {
-        color: Color,
-        #[serde(default)]
-        min: Option<u32>,
-        #[serde(default)]
-        max: Option<u32>,
-    },
-    /// Count public unlocked door designations among Rooms controlled by the selected players.
-    /// This is a door count, not a Room count: a fully unlocked Room contributes two.
-    UnlockedRoomDoorCount {
-        controllers: RelativePlayerSet,
-        #[serde(default)]
-        min: Option<u32>,
-        #[serde(default)]
-        max: Option<u32>,
-    },
     /// Compare one public [`CountExpression`] against signed inclusive bounds. Predicates and
     /// amounts share one quantity vocabulary and one evaluator: threshold and delirium bound
     /// `GraveyardCards` (Broodspinner's token amount reads the same query), so a condition and
@@ -271,10 +172,10 @@ impl GameCondition {
                 Self::ObjectMatches {
                     object: ConditionObjectRef::PreviousEffectObject,
                     ..
-                } | Self::ObjectManaValue {
-                    object: ConditionObjectRef::PreviousEffectObject,
-                    ..
                 }
+            ) || matches!(
+                condition,
+                Self::Quantity { count, .. } if count.references_previous_effect_object()
             )
         })
     }
@@ -448,28 +349,10 @@ impl GameCondition {
             GameCondition::OpponentHasMoreThanYou { .. } => Ok(()),
             GameCondition::ActivePlayer { .. } => Ok(()),
             GameCondition::LifeChangedThisTurn { .. } => Ok(()),
-            GameCondition::PlayerCount { players, min, max } => {
-                if matches!(players, RelativePlayerSet::TargetedPlayer { .. }) {
-                    return Err("PlayerCount does not support TargetedPlayer".into());
-                }
-                validate_optional_bounds(min.as_ref(), max.as_ref(), "PlayerCount")
-            }
-            GameCondition::SpellsCastLastTurn { min, max, .. }
-            | GameCondition::PermanentCardsEnteredGraveyardThisTurn { min, max, .. }
-            | GameCondition::PermanentsSacrificedThisTurn { min, max, .. }
-            | GameCondition::CrimesCommittedThisTurn { min, max, .. }
-            | GameCondition::AttackersDeclaredThisTurn { min, max, .. }
-            | GameCondition::PermanentsEnteredThisTurn { min, max, .. }
-            | GameCondition::SourceTotalCounterCount { min, max } => {
-                if let GameCondition::AttackersDeclaredThisTurn { filter, .. } = self {
-                    filter.validate()?;
-                }
-                if let GameCondition::PermanentsEnteredThisTurn { filter, .. } = self {
-                    filter.validate()?;
-                }
-                if let GameCondition::SpellsCastLastTurn { filter, .. } = self {
-                    filter.validate()?;
-                }
+            GameCondition::AttackersDeclaredThisTurn {
+                filter, min, max, ..
+            } => {
+                filter.validate()?;
                 validate_optional_bounds(min.as_ref(), max.as_ref(), "bounded game condition")
             }
             GameCondition::AttackedThisTurn { .. } => Ok(()),
@@ -479,10 +362,6 @@ impl GameCondition {
             GameCondition::ObjectMatches { object, filter } => {
                 validate_condition_object_reference(object)?;
                 filter.validate_characteristic_constraints()
-            }
-            GameCondition::ObjectManaValue { object, min, max } => {
-                validate_condition_object_reference(object)?;
-                validate_optional_bounds(min.as_ref(), max.as_ref(), "ObjectManaValue")
             }
             GameCondition::BattlefieldAggregate {
                 filter,
@@ -503,12 +382,6 @@ impl GameCondition {
                     );
                 }
                 validate_optional_bounds(min.as_ref(), max.as_ref(), "BattlefieldAggregate")
-            }
-            GameCondition::Devotion { min, max, .. } => {
-                validate_optional_bounds(min.as_ref(), max.as_ref(), "Devotion")
-            }
-            GameCondition::UnlockedRoomDoorCount { min, max, .. } => {
-                validate_optional_bounds(min.as_ref(), max.as_ref(), "UnlockedRoomDoorCount")
             }
             GameCondition::Quantity { count, min, max } => {
                 count.validate_condition_quantity()?;
@@ -558,18 +431,8 @@ impl GameCondition {
             | GameCondition::Quantity { .. } => false,
             GameCondition::ControlsCreatureTiedForGreatestPower => false,
             GameCondition::ObservedObjectNameIsUnique => false,
-            GameCondition::PermanentCardsEnteredGraveyardThisTurn { min, max, .. }
-            | GameCondition::PermanentsSacrificedThisTurn { min, max, .. }
-            | GameCondition::SpellsCastLastTurn { min, max, .. }
-            | GameCondition::CrimesCommittedThisTurn { min, max, .. }
-            | GameCondition::PlayerCount { min, max, .. }
-            | GameCondition::AttackersDeclaredThisTurn { min, max, .. }
-            | GameCondition::PermanentsEnteredThisTurn { min, max, .. }
-            | GameCondition::SourceTotalCounterCount { min, max }
-            | GameCondition::ObjectManaValue { min, max, .. }
-            | GameCondition::BattlefieldAggregate { min, max, .. }
-            | GameCondition::Devotion { min, max, .. }
-            | GameCondition::UnlockedRoomDoorCount { min, max, .. } => {
+            GameCondition::AttackersDeclaredThisTurn { min, max, .. }
+            | GameCondition::BattlefieldAggregate { min, max, .. } => {
                 matches_optional_bounds(value, *min, *max)
             }
         }
@@ -838,6 +701,17 @@ pub struct PermanentEventFilter {
 }
 
 impl PermanentEventFilter {
+    /// Whether matching an event fact needs the source object generation or its linked choice.
+    pub(crate) fn reads_source(&self) -> bool {
+        self.exclude_source
+            || self.source_only
+            || self.source_chosen_creature_type.is_some()
+            || self
+                .any_of
+                .as_ref()
+                .is_some_and(|branches| branches.iter().any(Self::reads_source))
+    }
+
     pub(crate) fn validate(&self) -> Result<(), String> {
         if let Some(link_id) = &self.source_chosen_creature_type {
             link_id.validate()?;

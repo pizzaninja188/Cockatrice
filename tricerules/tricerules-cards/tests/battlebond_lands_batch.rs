@@ -134,10 +134,12 @@ fn battlebond_lands_batch_maps_definitions() {
             entry.definition,
             StaticAbilityDef::EntersTapped {
                 affected: EntersTappedAffected::Self_,
-                condition: Some(GameCondition::PlayerCount {
-                    players: RelativePlayerSet::Opponents,
+                condition: Some(GameCondition::Quantity {
+                    count: tricerules_cards::primitives::CountExpression::PlayersInGame {
+                        players: RelativePlayerSet::Opponents
+                    },
                     min: None,
-                    max: Some(1),
+                    max: Some(1)
                 }),
                 unless_cost: None,
             },

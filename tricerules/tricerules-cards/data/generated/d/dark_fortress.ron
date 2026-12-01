@@ -19,7 +19,7 @@
       conditions: [
         AnyOf(
           [
-            PermanentsEnteredThisTurn(controllers: All, filter: (source_only: true), min: Some(1)),
+            Quantity(count: PermanentsEnteredThisTurn(controllers: All, filter: (source_only: true)), min: Some(1)),
             Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Land], required_supertypes: ["Basic"]))), min: Some(1)),
           ],
         ),

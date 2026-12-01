@@ -28,7 +28,7 @@
       presentation: OracleLines([3]),
       trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
       effect: [WinGameIf(condition: AnyOf([
-        SourceTotalCounterCount(min: Some(20)),
+        Quantity(count: SourceTotalCounterCount, min: Some(20)),
         Quantity(count: CardsInHand(players: Relative(Controller)), min: Some(20)),
       ]))],
     ),
