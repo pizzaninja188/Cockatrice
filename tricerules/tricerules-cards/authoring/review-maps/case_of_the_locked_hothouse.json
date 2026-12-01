@@ -52,7 +52,7 @@
     },
     {
       "symbol": "GameCondition::CaseSolved",
-      "typed_path": "/faces/0/static_abilities/1/definition/LibraryTopPermission/condition/CaseSolved"
+      "typed_path": "/faces/0/static_abilities/1/condition/CaseSolved"
     }
   ],
   "tokens": [],

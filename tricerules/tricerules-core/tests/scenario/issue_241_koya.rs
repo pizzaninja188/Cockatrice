@@ -503,7 +503,7 @@ fn koya_return_tail_three_player_setup(seed: u64) -> (GameEngine, u32) {
 fn duplicate_koya_delayed_program_source() -> String {
     koya_return_tail_program(false).replacen(
         "  triggered_abilities: [(",
-        "  static_abilities: [(ability_id: \"static_extra\", presentation: Fallback, definition: AdditionalTriggeredAbilityInstances(controllers: Controller, source_filter: (required_subtypes: [\"Bird\"]), condition: None, additional_count: 1))],\n  triggered_abilities: [(",
+        "  static_abilities: [(ability_id: \"static_extra\", presentation: Fallback, definition: AdditionalTriggeredAbilityInstances(controllers: Controller, source_filter: (required_subtypes: [\"Bird\"]), additional_count: 1))],\n  triggered_abilities: [(",
         1,
     )
 }

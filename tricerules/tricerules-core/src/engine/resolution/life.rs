@@ -669,7 +669,7 @@ mod tests {
             let source = prohibition_source(&mut engine, 20);
             let mut values = engine.copiable_values_for(source).unwrap();
             values.face.static_abilities =
-                vec![tricerules_card_model::IdentifiedAbility::fallback(
+                vec![tricerules_card_model::IdentifiedStaticAbility::fallback(
                     "static_01",
                     StaticAbilityDef::ProhibitLifeGain { players: scope },
                 )

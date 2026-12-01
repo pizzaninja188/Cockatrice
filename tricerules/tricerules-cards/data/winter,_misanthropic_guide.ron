@@ -38,9 +38,9 @@
     (
       ability_id: "static_01",
       presentation: OracleLines([3]),
+      condition: Some(Quantity(count: GraveyardCards(owners: Controller, aggregate: DistinctCardTypes), min: Some(4))),
       definition: MaximumHandSize(
         players: Opponents,
-        condition: Some(Quantity(count: GraveyardCards(owners: Controller, aggregate: DistinctCardTypes), min: Some(4))),
         maximum: Count(Affine(constant: 7, terms: [(coefficient: -1, quantity: GraveyardCards(owners: Controller, aggregate: DistinctCardTypes))])),
       ),
     ),

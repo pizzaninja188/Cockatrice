@@ -3095,8 +3095,10 @@ pub enum LibraryDrawReplacement {
 /// One static ability on a permanent (CR 604). Most entries generate a continuous effect while
 /// its source is on the battlefield. An ability that modifies how its own object enters is the
 /// CR 113.6h/614.12 exception and is inspected during the proposed entry event. Static abilities
-/// do not use the stack, unlike triggered and activated abilities.
+/// do not use the stack, unlike triggered and activated abilities. Unknown variant fields are
+/// rejected so a retired field, such as an inline "as long as" condition, is never dropped silently.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum StaticAbilityDef {
     /// Gemstone Caverns' closed CR 103.6 opening-hand action: a nonstarting player may
     /// put this legendary land onto the battlefield with a luck counter, then exile a card.
@@ -3151,15 +3153,13 @@ pub enum StaticAbilityDef {
     /// Library of Leng: optional replacement for effect-caused discards only.
     DiscardToLibrary,
     /// CR 402.2 / 613.11: a rule that changes the selected players' maximum hand size while this
-    /// static ability and its optional condition apply. Effects apply in timestamp order (CR
-    /// 613.7a: the source's timestamp, even when the condition turns on later) and are checked at
-    /// cleanup (CR 514.1). Reliquary Tower and Spellbook remove their controller's maximum, Anvil
+    /// static ability and its optional wrapper condition apply. Effects apply in timestamp order
+    /// (CR 613.7a: the source's timestamp, even when the condition turns on later) and are checked
+    /// at cleanup (CR 514.1). Reliquary Tower and Spellbook remove their controller's maximum, Anvil
     /// of Bogardan removes every player's, Twenty-Toed Toad fixes its controller's at twenty, and
     /// Winter, Misanthropic Guide computes each opponent's from its graveyard under Delirium.
     MaximumHandSize {
         players: RelativePlayerSet,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        condition: Option<GameCondition>,
         maximum: MaximumHandSizeRule,
     },
 
@@ -3198,8 +3198,6 @@ pub enum StaticAbilityDef {
         controllers: RelativePlayerSet,
         #[serde(default)]
         source_filter: PermanentEventFilter,
-        #[serde(default)]
-        condition: Option<GameCondition>,
         additional_count: u32,
     },
     /// CR 122: a prohibition, not a replacement; existing counters are unaffected.
@@ -3344,17 +3342,13 @@ pub enum StaticAbilityDef {
         #[serde(default)]
         spell_filter: Option<SpellCostFilter>,
         amount: Amount,
-        #[serde(default)]
-        condition: Option<GameCondition>,
     },
     /// Prohibit an engine special action for a dynamically evaluated permanent scope. Unable to
     /// Scream uses `AttachedPermanent`; Karlov Watchdog uses a controller-filtered scope plus an
-    /// active-player condition.
+    /// active-player wrapper condition.
     ProhibitSpecialAction {
         action: SpecialActionKind,
         affected: SpecialActionAffected,
-        #[serde(default)]
-        condition: Option<GameCondition>,
     },
     /// CR 602.5: while this Aura is attached to a permanent, players can't begin to activate
     /// abilities of that permanent. The abilities remain present; Stuck in Summoner's
@@ -3640,9 +3634,26 @@ pub enum StaticAbilityDef {
         cast_filter: Option<ZoneCardFilter>,
         #[serde(default)]
         play_lands: bool,
-        #[serde(default)]
-        condition: Option<GameCondition>,
     },
+}
+
+impl StaticAbilityDef {
+    /// CR 604.1 / 611.3a: whether this static ability may take an "as long as" condition on its
+    /// [`crate::IdentifiedStaticAbility`] wrapper. These are layer-free rules, cost, permission and
+    /// trigger-multiplier effects, so the condition is checked once where the active statics are
+    /// collected. Layer-dependent conditions (P/T, keyword, type and transformation effects) stay
+    /// on their variants so the layer pipeline evaluates them in CR 613.8 dependency order; entry,
+    /// "unless" and restriction predicates are not "as long as" conditions at all.
+    pub fn accepts_ability_condition(&self) -> bool {
+        matches!(
+            self,
+            Self::MaximumHandSize { .. }
+                | Self::AdditionalTriggeredAbilityInstances { .. }
+                | Self::SpellGenericReduction { .. }
+                | Self::ProhibitSpecialAction { .. }
+                | Self::LibraryTopPermission { .. }
+        )
+    }
 }
 
 /// The maximum hand size a [`StaticAbilityDef::MaximumHandSize`] rule sets (CR 402.2).

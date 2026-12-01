@@ -255,22 +255,25 @@ fn issue_460_uthros_psionicist_reduces_only_the_second_spell() {
         AbilityPresentation::OracleLines(vec![1])
     );
     assert_eq!(
+        ability.condition,
+        Some(GameCondition::Quantity {
+            count: tricerules_cards::primitives::CountExpression::SpellsCastThisTurn {
+                players: tricerules_cards::primitives::ConditionPlayerSet::Relative(
+                    RelativePlayerSet::Controller
+                ),
+                filter: SpellCastFilter::default(),
+                exclude_source: false
+            },
+            min: Some(1),
+            max: Some(1)
+        })
+    );
+    assert_eq!(
         ability.definition,
         StaticAbilityDef::SpellGenericReduction {
             casters: RelativePlayerSet::Controller,
             spell_filter: None,
             amount: Amount::Fixed(2),
-            condition: Some(GameCondition::Quantity {
-                count: tricerules_cards::primitives::CountExpression::SpellsCastThisTurn {
-                    players: tricerules_cards::primitives::ConditionPlayerSet::Relative(
-                        RelativePlayerSet::Controller
-                    ),
-                    filter: SpellCastFilter::default(),
-                    exclude_source: false
-                },
-                min: Some(1),
-                max: Some(1)
-            }),
         }
     );
 }
@@ -327,22 +330,25 @@ fn issue_460_handwritten_anchors_keep_the_recipe_shapes() {
         panic!("Highspire Bell-Ringer must keep one static ability");
     };
     assert_eq!(
+        reduction.condition,
+        Some(GameCondition::Quantity {
+            count: tricerules_cards::primitives::CountExpression::SpellsCastThisTurn {
+                players: tricerules_cards::primitives::ConditionPlayerSet::Relative(
+                    RelativePlayerSet::Controller
+                ),
+                filter: SpellCastFilter::default(),
+                exclude_source: false
+            },
+            min: Some(1),
+            max: Some(1)
+        })
+    );
+    assert_eq!(
         reduction.definition,
         StaticAbilityDef::SpellGenericReduction {
             casters: RelativePlayerSet::Controller,
             spell_filter: None,
             amount: Amount::Fixed(1),
-            condition: Some(GameCondition::Quantity {
-                count: tricerules_cards::primitives::CountExpression::SpellsCastThisTurn {
-                    players: tricerules_cards::primitives::ConditionPlayerSet::Relative(
-                        RelativePlayerSet::Controller
-                    ),
-                    filter: SpellCastFilter::default(),
-                    exclude_source: false
-                },
-                min: Some(1),
-                max: Some(1)
-            }),
         }
     );
 }

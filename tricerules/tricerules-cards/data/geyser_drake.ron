@@ -10,10 +10,10 @@
   static_abilities: [(
     ability_id: "static_01",
     presentation: OracleLines([2]),
+    condition: Some(ActivePlayer(players: Opponents)),
     definition: SpellGenericReduction(
       casters: Controller,
       amount: 1,
-      condition: Some(ActivePlayer(players: Opponents)),
     ),
   )],
 )

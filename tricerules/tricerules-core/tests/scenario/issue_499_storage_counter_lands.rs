@@ -11,8 +11,7 @@ use crate::helpers::ScenarioCommandExt;
 use super::helpers::*;
 use tricerules_cards::primitives::StaticAbilityDef;
 use tricerules_cards::{
-    AbilityCost, AbilitySourceZone, Color, CounterKind, IdentifiedAbility, Layout, ManaCost,
-    SpellEffectKind,
+    AbilityCost, AbilitySourceZone, Color, CounterKind, Layout, ManaCost, SpellEffectKind,
 };
 use tricerules_core::state::CopiableValues;
 use tricerules_core::GameEngine;
@@ -143,7 +142,10 @@ fn install_static_fixture(engine: &mut GameEngine, source: u32, definition: Stat
         .primary_face()
         .clone();
     face.static_abilities =
-        vec![IdentifiedAbility::fallback("static_01", definition).expect("fixture ability id")];
+        vec![
+            tricerules_cards::IdentifiedStaticAbility::fallback("static_01", definition)
+                .expect("fixture ability id"),
+        ];
     let display_name = face.name.clone();
     engine
         .state

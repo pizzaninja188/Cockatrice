@@ -15,6 +15,7 @@
     ), (
         ability_id: "static_02",
         presentation: OracleLines([3]),
+        condition: Some(CaseSolved(solved: true)),
         definition: LibraryTopPermission(
             look_at_top: true,
             cast_filter: Some((any_of: Some([
@@ -22,7 +23,6 @@
                 (card_type: Some(Enchantment)),
             ]))),
             play_lands: true,
-            condition: Some(CaseSolved(solved: true)),
         ),
     )],
     triggered_abilities: [(

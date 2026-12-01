@@ -1198,7 +1198,7 @@ impl GameEngine {
             .flat_map(|player| player.battlefield.iter().copied())
             .flat_map(|modifier_id| {
                 let controller = self.controller_of(modifier_id);
-                self.active_static_ability_definitions(modifier_id)
+                self.applying_layer_free_static_definitions(modifier_id)
                     .into_iter()
                     .filter_map(move |ability| {
                         controller.map(|controller| (modifier_id, controller, ability))
@@ -1208,25 +1208,12 @@ impl GameEngine {
                 let StaticAbilityDef::AdditionalTriggeredAbilityInstances {
                     controllers,
                     source_filter,
-                    condition,
                     additional_count,
                 } = ability
                 else {
                     return None;
                 };
-                let context = ConditionContext {
-                    controller,
-                    source_object_id: modifier_id,
-                    source_zone_change: self
-                        .state
-                        .zone_change_generation
-                        .get(&modifier_id)
-                        .copied()
-                        .unwrap_or(0),
-                    resolving_spell_id: None,
-                    stack_item: None,
-                    previous_effect_result: None,
-                };
+                let context = self.static_source_condition_context(modifier_id, controller);
                 (super::history::relative_player_set_contains(
                     &self.state,
                     controllers,
@@ -1237,9 +1224,7 @@ impl GameEngine {
                     &source_filter,
                     source_fact,
                     context,
-                ) && condition
-                    .as_ref()
-                    .is_none_or(|condition| self.condition_holds(condition, context)))
+                ))
                 .then_some(additional_count)
             })
             .fold(0, u32::saturating_add)
@@ -4149,7 +4134,7 @@ mod tests {
         );
     }
     use crate::state::DiscardBatch;
-    use tricerules_card_model::{AbilityId, AbilityPresentation, CardFaceId, IdentifiedAbility};
+    use tricerules_card_model::{AbilityId, AbilityPresentation, CardFaceId};
 
     #[test]
     fn issue_208_own_library_search_keeps_searcher_and_owner_distinct() {
@@ -4917,26 +4902,27 @@ mod tests {
         let mut second_ability = ability.clone();
         second_ability.ability_id = AbilityId::new("triggered_02").unwrap();
         let mut values = engine.copiable_values_for(source).unwrap();
-        values.face.static_abilities = vec![IdentifiedAbility::fallback(
-            "static_01",
-            StaticAbilityDef::ConditionalSelfModifier {
-                condition: GameCondition::ActivePlayer {
-                    players: RelativePlayerSet::Controller,
+        values.face.static_abilities =
+            vec![tricerules_card_model::IdentifiedStaticAbility::fallback(
+                "static_01",
+                StaticAbilityDef::ConditionalSelfModifier {
+                    condition: GameCondition::ActivePlayer {
+                        players: RelativePlayerSet::Controller,
+                    },
+                    remove_creature: false,
+                    set_types: None,
+                    add_types: tricerules_card_model::primitives::TypeLineAddition::default(),
+                    base_power: None,
+                    base_toughness: None,
+                    delta_power: 0,
+                    delta_toughness: 0,
+                    keywords: vec![],
+                    activated_abilities: vec![],
+                    triggered_abilities: vec![ability, second_ability],
+                    can_attack_as_though_without_defender: false,
                 },
-                remove_creature: false,
-                set_types: None,
-                add_types: tricerules_card_model::primitives::TypeLineAddition::default(),
-                base_power: None,
-                base_toughness: None,
-                delta_power: 0,
-                delta_toughness: 0,
-                keywords: vec![],
-                activated_abilities: vec![],
-                triggered_abilities: vec![ability, second_ability],
-                can_attack_as_though_without_defender: false,
-            },
-        )
-        .unwrap()];
+            )
+            .unwrap()];
         engine
             .state
             .objects
@@ -4972,26 +4958,27 @@ mod tests {
         ability.targeting = None;
         ability.may = false;
         let mut values = engine.copiable_values_for(source).unwrap();
-        values.face.static_abilities = vec![IdentifiedAbility::fallback(
-            "static_01",
-            StaticAbilityDef::ConditionalSelfModifier {
-                condition: GameCondition::ActivePlayer {
-                    players: RelativePlayerSet::Controller,
+        values.face.static_abilities =
+            vec![tricerules_card_model::IdentifiedStaticAbility::fallback(
+                "static_01",
+                StaticAbilityDef::ConditionalSelfModifier {
+                    condition: GameCondition::ActivePlayer {
+                        players: RelativePlayerSet::Controller,
+                    },
+                    remove_creature: false,
+                    set_types: None,
+                    add_types: tricerules_card_model::primitives::TypeLineAddition::default(),
+                    base_power: None,
+                    base_toughness: None,
+                    delta_power: 0,
+                    delta_toughness: 0,
+                    keywords: vec![],
+                    activated_abilities: vec![],
+                    triggered_abilities: vec![ability],
+                    can_attack_as_though_without_defender: false,
                 },
-                remove_creature: false,
-                set_types: None,
-                add_types: tricerules_card_model::primitives::TypeLineAddition::default(),
-                base_power: None,
-                base_toughness: None,
-                delta_power: 0,
-                delta_toughness: 0,
-                keywords: vec![],
-                activated_abilities: vec![],
-                triggered_abilities: vec![ability],
-                can_attack_as_though_without_defender: false,
-            },
-        )
-        .unwrap()];
+            )
+            .unwrap()];
         engine
             .state
             .objects

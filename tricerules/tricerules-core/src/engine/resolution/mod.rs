@@ -11214,13 +11214,14 @@ mod attached_subject_tests {
             super::continuous::CounterPlacementOrigin::Effect,
         );
         let mut values = engine.copiable_values_for(aura).unwrap();
-        values.face.static_abilities = vec![tricerules_card_model::IdentifiedAbility::fallback(
-            "static_01",
-            StaticAbilityDef::ProhibitCounters {
-                affected: CounterPlacementAffected::AttachedPermanent,
-            },
-        )
-        .unwrap()];
+        values.face.static_abilities =
+            vec![tricerules_card_model::IdentifiedStaticAbility::fallback(
+                "static_01",
+                StaticAbilityDef::ProhibitCounters {
+                    affected: CounterPlacementAffected::AttachedPermanent,
+                },
+            )
+            .unwrap()];
         engine.state.objects.get_mut(&aura).unwrap().copiable_values = Some(values);
         engine.state.objects.get_mut(&aura).unwrap().attached_to =
             Some(AttachmentRecipient::Object(first));

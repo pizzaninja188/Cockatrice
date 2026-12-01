@@ -247,7 +247,47 @@ impl CharacteristicDefiningAbility {
     }
 }
 
-pub type IdentifiedStaticAbility = IdentifiedAbility<StaticAbilityDef>;
+/// A static ability with its stable identity, presentation, and optional "as long as" condition.
+///
+/// CR 604.1 / 611.3a: the condition gates whether the static ability's effect applies and is
+/// reevaluated continuously. Only layer-free statics take it (see
+/// [`StaticAbilityDef::accepts_ability_condition`]); layer-dependent conditions stay on their
+/// variants so the layer pipeline evaluates them in CR 613.8 dependency order.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct IdentifiedStaticAbility {
+    pub ability_id: AbilityId,
+    pub presentation: AbilityPresentation,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub condition: Option<GameCondition>,
+    pub definition: StaticAbilityDef,
+}
+
+impl IdentifiedStaticAbility {
+    pub fn fallback(
+        ability_id: impl Into<String>,
+        definition: StaticAbilityDef,
+    ) -> Result<Self, String> {
+        Ok(Self {
+            ability_id: AbilityId::new(ability_id)?,
+            presentation: AbilityPresentation::Fallback,
+            condition: None,
+            definition,
+        })
+    }
+
+    pub(crate) fn validate_metadata(&self) -> Result<(), String> {
+        self.ability_id.validate()?;
+        self.presentation.validate()
+    }
+}
+
+impl PartialEq<StaticAbilityDef> for IdentifiedStaticAbility {
+    fn eq(&self, other: &StaticAbilityDef) -> bool {
+        self.definition == *other
+    }
+}
+
 pub type IdentifiedCharacteristicDefiningAbility = IdentifiedAbility<CharacteristicDefiningAbility>;
 
 /// One printed Class level bar and the ability section it unlocks (CR 716.2).
@@ -809,7 +849,7 @@ impl CardFace {
                 )
             });
             if !already_materialized {
-                self.static_abilities.push(IdentifiedAbility {
+                self.static_abilities.push(IdentifiedStaticAbility {
                     ability_id: AbilityId::new(match counter {
                         CounterKind::Loyalty => "intrinsic_loyalty",
                         CounterKind::Defense => "intrinsic_defense",
@@ -818,6 +858,7 @@ impl CardFace {
                     })
                     .expect("intrinsic identity is canonical"),
                     presentation: AbilityPresentation::Fallback,
+                    condition: None,
                     definition: StaticAbilityDef::EntersWithCounters {
                         affected: EntersWithCountersAffected::Self_,
                         counter,
@@ -1939,9 +1980,10 @@ mod tests {
             conditions: Vec::new(),
             activation_limit: None,
         };
-        face.static_abilities = vec![IdentifiedAbility {
+        face.static_abilities = vec![IdentifiedStaticAbility {
             ability_id: AbilityId::new("conditional_static").unwrap(),
             presentation: AbilityPresentation::Fallback,
+            condition: None,
             definition: StaticAbilityDef::ConditionalSelfModifier {
                 condition: GameCondition::Void,
                 remove_creature: false,

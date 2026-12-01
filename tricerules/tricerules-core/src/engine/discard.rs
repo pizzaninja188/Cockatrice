@@ -339,16 +339,8 @@ impl GameEngine {
             let Some(controller) = self.controller_of(oid) else {
                 continue;
             };
-            if !self.printed_static_source_available(oid) {
-                continue;
-            }
-            for ability in self.active_static_ability_definitions(oid) {
-                let StaticAbilityDef::MaximumHandSize {
-                    players,
-                    condition,
-                    maximum,
-                } = ability
-                else {
+            for ability in self.applying_layer_free_static_definitions(oid) {
+                let StaticAbilityDef::MaximumHandSize { players, maximum } = ability else {
                     continue;
                 };
                 if !super::history::relative_player_set_contains(
@@ -359,25 +351,7 @@ impl GameEngine {
                 ) {
                     continue;
                 }
-                let context = ConditionContext {
-                    controller,
-                    source_object_id: oid,
-                    source_zone_change: self
-                        .state
-                        .zone_change_generation
-                        .get(&oid)
-                        .copied()
-                        .unwrap_or(0),
-                    resolving_spell_id: None,
-                    stack_item: None,
-                    previous_effect_result: None,
-                };
-                if condition
-                    .as_ref()
-                    .is_some_and(|condition| !self.condition_holds(condition, context))
-                {
-                    continue;
-                }
+                let context = self.static_source_condition_context(oid, controller);
                 let timestamp = self
                     .state
                     .battlefield_entry_timestamps

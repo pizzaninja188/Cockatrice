@@ -29,7 +29,6 @@ fn fixed_twenty_hand_limit_does_not_request_cleanup_discard_at_twenty() {
         .clone();
     face.static_abilities[0].definition = StaticAbilityDef::MaximumHandSize {
         players: RelativePlayerSet::Controller,
-        condition: None,
         maximum: MaximumHandSizeRule::Fixed(20),
     };
     engine

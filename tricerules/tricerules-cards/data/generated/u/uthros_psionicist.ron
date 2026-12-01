@@ -11,10 +11,10 @@
     (
       ability_id: "static_01",
       presentation: OracleLines([1]),
+      condition: Some(Quantity(count: SpellsCastThisTurn(players: Relative(Controller)), min: Some(1), max: Some(1))),
       definition: SpellGenericReduction(
         casters: Controller,
         amount: 2,
-        condition: Some(Quantity(count: SpellsCastThisTurn(players: Relative(Controller)), min: Some(1), max: Some(1))),
       ),
     ),
   ],

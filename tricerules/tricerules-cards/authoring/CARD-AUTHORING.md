@@ -1397,6 +1397,22 @@ emblem keyword grants cannot read keywords, and no continuous scope can read pow
 (CR 613.8 dependencies are not implemented). Retired flat fields (`subtype`, `color`,
 `required_keyword`, `name`, `attacking`, counters) are rejected, never ignored.
 
+### Static "as long as" conditions
+
+A layer-free "as long as X" (CR 604.1, 611.3a) goes on the static ability wrapper, beside
+`ability_id` and `presentation`: `(ability_id: "static_01", presentation: OracleLines([2]),
+condition: Some(ActivePlayer(players: Opponents)), definition: SpellGenericReduction(...))`. The
+wrapper accepts it only on `MaximumHandSize`, `AdditionalTriggeredAbilityInstances`,
+`SpellGenericReduction`, `ProhibitSpecialAction` and `LibraryTopPermission`
+(`StaticAbilityDef::accepts_ability_condition`). It is validated once with `validate_live` and
+checked live each time the rule is queried. Layer-dependent conditions (`AnthemPt`,
+`AnthemKeyword`, `AttachedModifier`, `GrantTriggeredAbilityToPermanents`,
+`ConditionalPermanentTransformation`, `ConditionalSelfModifier`) stay on their variant, so the layer
+pipeline evaluates them in CR 613.8 order. The registry rejects a wrapper condition on them. Entry
+(`EntersTapped`), "unless" (`SelfDoesntUntapDuringUntapStepUnless`) and restriction
+(`SelfCombatRestriction`) predicates are not "as long as" conditions and also stay on the variant.
+Review-map typed paths point at `/faces/N/static_abilities/M/condition`.
+
 ### Battlefield count and condition filters
 
 `BattlefieldPermanentFilter` (`BattlefieldAggregate`, `BattlefieldPermanents`, `BattlefieldMaximum`,

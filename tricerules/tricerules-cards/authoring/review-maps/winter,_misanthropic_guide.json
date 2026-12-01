@@ -13,7 +13,7 @@
     {"symbol": "SpellEffectKind::Draw", "typed_path": "/faces/0/triggered_abilities/1/effect/0"},
     {"symbol": "StaticAbilityDef::MaximumHandSize", "typed_path": "/faces/0/static_abilities/0/definition"},
     {"symbol": "RelativePlayerSet::Opponents", "typed_path": "/faces/0/static_abilities/0/definition/MaximumHandSize/players"},
-    {"symbol": "GameCondition::Quantity", "typed_path": "/faces/0/static_abilities/0/definition/MaximumHandSize/condition"},
+    {"symbol": "GameCondition::Quantity", "typed_path": "/faces/0/static_abilities/0/condition"},
     {"symbol": "MaximumHandSizeRule::Count", "typed_path": "/faces/0/static_abilities/0/definition/MaximumHandSize/maximum"},
     {"symbol": "CountExpression::Affine", "typed_path": "/faces/0/static_abilities/0/definition/MaximumHandSize/maximum"},
     {"symbol": "CountExpression::GraveyardCards", "typed_path": "/faces/0/static_abilities/0/definition/MaximumHandSize/maximum"}

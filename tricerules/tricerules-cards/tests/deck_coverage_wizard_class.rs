@@ -22,7 +22,6 @@ fn wizard_class_is_registered_as_a_complete_card() {
             if ability.definition
                 == StaticAbilityDef::MaximumHandSize {
                     players: tricerules_cards::primitives::RelativePlayerSet::Controller,
-                    condition: None,
                     maximum: tricerules_cards::primitives::MaximumHandSizeRule::Unlimited,
                 }
     ));

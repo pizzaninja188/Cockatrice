@@ -918,14 +918,13 @@ impl GameEngine {
             let Some(source_controller) = self.controller_of(source_id) else {
                 return total;
             };
-            self.active_static_ability_definitions(source_id)
+            self.applying_layer_free_static_definitions(source_id)
                 .into_iter()
                 .fold(total, |total, ability| {
                     let StaticAbilityDef::SpellGenericReduction {
                         casters,
                         spell_filter,
                         amount,
-                        condition,
                     } = &ability
                     else {
                         return total;
@@ -945,25 +944,8 @@ impl GameEngine {
                     {
                         return total;
                     }
-                    let ability_context = ConditionContext {
-                        controller: source_controller,
-                        source_object_id: source_id,
-                        source_zone_change: self
-                            .state
-                            .zone_change_generation
-                            .get(&source_id)
-                            .copied()
-                            .unwrap_or(0),
-                        resolving_spell_id: None,
-                        stack_item: None,
-                        previous_effect_result: None,
-                    };
-                    if condition
-                        .as_ref()
-                        .is_some_and(|condition| !self.condition_holds(condition, ability_context))
-                    {
-                        return total;
-                    }
+                    let ability_context =
+                        self.static_source_condition_context(source_id, source_controller);
                     total.saturating_add(
                         self.resolve_amount(amount, AmountContext::from_condition(ability_context)),
                     )

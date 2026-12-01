@@ -147,13 +147,15 @@ fn filter_subtype(subtype: &str) -> SpellCostFilter {
 fn reduction(
     filter: Option<SpellCostFilter>,
     condition: Option<GameCondition>,
-) -> StaticAbilityDef {
-    StaticAbilityDef::SpellGenericReduction {
-        casters: RelativePlayerSet::Controller,
-        spell_filter: filter,
-        amount: Amount::Fixed(1),
+) -> (Option<GameCondition>, StaticAbilityDef) {
+    (
         condition,
-    }
+        StaticAbilityDef::SpellGenericReduction {
+            casters: RelativePlayerSet::Controller,
+            spell_filter: filter,
+            amount: Amount::Fixed(1),
+        },
+    )
 }
 
 #[test]
@@ -201,7 +203,7 @@ fn issue_341_batch_maps_definitions() {
         AbilityPresentation::OracleLines(vec![1])
     );
     assert_eq!(
-        ability.definition,
+        (ability.condition.clone(), ability.definition.clone()),
         reduction(
             Some(SpellCostFilter {
                 any_of: Some(vec![filter_subtype("Kithkin"), filter_subtype("Soldier")]),
@@ -217,7 +219,7 @@ fn issue_341_batch_maps_definitions() {
         panic!("Dragonlord's Servant must have exactly one reducer");
     };
     assert_eq!(
-        ability.definition,
+        (ability.condition.clone(), ability.definition.clone()),
         reduction(Some(filter_subtype("Dragon")), None)
     );
     assert!(servant.triggered_abilities.is_empty());
@@ -232,7 +234,7 @@ fn issue_341_batch_maps_definitions() {
         AbilityPresentation::OracleLines(vec![2])
     );
     assert_eq!(
-        ability.definition,
+        (ability.condition.clone(), ability.definition.clone()),
         reduction(
             None,
             Some(GameCondition::ActivePlayer {
@@ -246,7 +248,7 @@ fn issue_341_batch_maps_definitions() {
         panic!("Voyager Quickwelder must have exactly one reducer");
     };
     assert_eq!(
-        ability.definition,
+        (ability.condition.clone(), ability.definition.clone()),
         reduction(
             Some(SpellCostFilter {
                 card_type: Some(CardTypeFilter::Artifact),
@@ -269,7 +271,7 @@ fn issue_341_batch_maps_definitions() {
         AbilityPresentation::OracleLines(vec![2])
     );
     assert_eq!(
-        ability.definition,
+        (ability.condition.clone(), ability.definition.clone()),
         reduction(Some(filter_subtype("Lesson")), None)
     );
     let [trigger] = iroh.triggered_abilities.as_slice() else {

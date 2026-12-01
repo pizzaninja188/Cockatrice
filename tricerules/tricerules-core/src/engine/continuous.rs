@@ -217,6 +217,55 @@ impl GameEngine {
             .collect()
     }
 
+    /// The live condition context of a static ability on `source`, controlled by `controller`.
+    pub(super) fn static_source_condition_context(
+        &self,
+        source: ObjectId,
+        controller: PlayerId,
+    ) -> ConditionContext<'_> {
+        ConditionContext {
+            controller,
+            source_object_id: source,
+            source_zone_change: self
+                .state
+                .zone_change_generation
+                .get(&source)
+                .copied()
+                .unwrap_or(0),
+            resolving_spell_id: None,
+            stack_item: None,
+            previous_effect_result: None,
+        }
+    }
+
+    /// CR 604.1 / 611.3a: active static definitions on `source` whose "as long as" wrapper
+    /// condition currently holds, for consumers queried outside the layer pipeline (cleanup hand
+    /// size, cost totals, trigger instances). The registry admits wrapper conditions only on
+    /// layer-free statics, so evaluating them here cannot reenter characteristic computation
+    /// for a layer the condition would depend on. Layer and materialization code must keep using
+    /// the unfiltered [`Self::active_static_ability_definitions`].
+    pub(super) fn applying_layer_free_static_definitions(
+        &self,
+        source: ObjectId,
+    ) -> Vec<StaticAbilityDef> {
+        let abilities = self.active_static_abilities(source);
+        if abilities.is_empty() || !self.printed_static_source_available(source) {
+            return Vec::new();
+        }
+        let context = self
+            .controller_of(source)
+            .map(|controller| self.static_source_condition_context(source, controller));
+        abilities
+            .into_iter()
+            .filter(|ability| match (&ability.condition, context) {
+                (None, _) => true,
+                (Some(condition), Some(context)) => self.condition_holds(condition, context),
+                (Some(_), None) => false,
+            })
+            .map(|ability| ability.definition)
+            .collect()
+    }
+
     /// Carth's additional loyalty cost is combined before payment. The actor, the source's
     /// current planeswalker type and controller, and each active static are evaluated live;
     /// callers lock the resulting signed amount in the existing payment plan.
@@ -767,19 +816,7 @@ impl GameEngine {
         };
         self.condition_holds(
             condition,
-            ConditionContext {
-                controller,
-                source_object_id: source_oid,
-                source_zone_change: self
-                    .state
-                    .zone_change_generation
-                    .get(&source_oid)
-                    .copied()
-                    .unwrap_or(0),
-                resolving_spell_id: None,
-                stack_item: None,
-                previous_effect_result: None,
-            },
+            self.static_source_condition_context(source_oid, controller),
         )
     }
 
@@ -1008,6 +1045,9 @@ impl GameEngine {
                     &definition,
                     &static_ability.definition,
                 ));
+            // CR 604.1 / 611.3a: a layer-free wrapper condition travels with the materialized
+            // rule effect and is reevaluated wherever that effect is queried.
+            let ability_condition = static_ability.condition;
             match static_ability.definition {
                 StaticAbilityDef::AddTypesToPermanents { .. }
                 | StaticAbilityDef::AllCardsSpellsAndPermanentsAreColorless
@@ -1185,11 +1225,7 @@ impl GameEngine {
                 | StaticAbilityDef::SpellGenericReduction { .. } => {
                     // Evaluated live while an action's targets and total cost are finalized.
                 }
-                StaticAbilityDef::ProhibitSpecialAction {
-                    action,
-                    affected,
-                    condition,
-                } => {
+                StaticAbilityDef::ProhibitSpecialAction { action, affected } => {
                     let affected = match affected {
                         SpecialActionAffected::AttachedPermanent => {
                             AffectedScope::AttachedTo(object_id)
@@ -1205,7 +1241,7 @@ impl GameEngine {
                     self.state.continuous_effects.push(static_effect(
                         affected,
                         ContinuousEffectKind::ProhibitSpecialAction(action),
-                        condition,
+                        ability_condition,
                     ));
                 }
                 StaticAbilityDef::ProhibitActivatedAbilitiesOfAttachedPermanent => {
@@ -1627,7 +1663,6 @@ impl GameEngine {
                     look_at_top,
                     cast_filter,
                     play_lands,
-                    condition,
                 } => {
                     self.state.continuous_effects.push(static_effect(
                         AffectedScope::Player(controller),
@@ -1636,7 +1671,7 @@ impl GameEngine {
                             cast_filter,
                             play_lands,
                         },
-                        condition,
+                        ability_condition,
                     ));
                 }
                 StaticAbilityDef::DuplicantImprint { .. } => {}

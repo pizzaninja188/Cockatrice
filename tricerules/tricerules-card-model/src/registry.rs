@@ -1218,14 +1218,10 @@ fn ability_cost_result_actions(costs: &[AbilityCost]) -> Vec<CardResultAction> {
 /// its players, condition and computed maximum cannot depend on a resolving stack item.
 fn validate_maximum_hand_size(
     players: &RelativePlayerSet,
-    condition: Option<&GameCondition>,
     maximum: &MaximumHandSizeRule,
 ) -> Result<(), String> {
     if matches!(players, RelativePlayerSet::TargetedPlayer { .. }) {
         return Err("MaximumHandSize cannot select a targeted player".into());
-    }
-    if let Some(condition) = condition {
-        condition.validate_live()?;
     }
     if let MaximumHandSizeRule::Count(count) = maximum {
         count.validate_condition_quantity()?;
@@ -1247,6 +1243,20 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                 reason,
             })?;
         let ability = &identified.definition;
+        if let Some(condition) = &identified.condition {
+            if !ability.accepts_ability_condition() {
+                return Err(RegistryError::InvalidCard {
+                    id: card.id.clone(),
+                    reason: "a static ability wrapper condition is only for layer-free \"as long as\" statics; layer-dependent conditions stay on their variant (CR 613.8)".into(),
+                });
+            }
+            condition
+                .validate_live()
+                .map_err(|reason| RegistryError::InvalidCard {
+                    id: card.id.clone(),
+                    reason,
+                })?;
+        }
         if matches!(ability, StaticAbilityDef::GemstoneCavernsOpening)
             && (!face.is_land
                 || !face
@@ -1295,7 +1305,6 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
             look_at_top,
             cast_filter,
             play_lands,
-            condition,
         } = ability
         {
             if !look_at_top && cast_filter.is_none() && !play_lands {
@@ -1307,14 +1316,6 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
             if let Some(filter) = cast_filter {
                 filter
                     .validate()
-                    .map_err(|reason| RegistryError::InvalidCard {
-                        id: card.id.clone(),
-                        reason,
-                    })?;
-            }
-            if let Some(condition) = condition {
-                condition
-                    .validate_live()
                     .map_err(|reason| RegistryError::InvalidCard {
                         id: card.id.clone(),
                         reason,
@@ -1355,7 +1356,6 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
         }
         if let StaticAbilityDef::AdditionalTriggeredAbilityInstances {
             source_filter,
-            condition,
             additional_count,
             ..
         } = ability
@@ -1373,22 +1373,9 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                     id: card.id.clone(),
                     reason,
                 })?;
-            if let Some(condition) = condition {
-                condition
-                    .validate_live()
-                    .map_err(|reason| RegistryError::InvalidCard {
-                        id: card.id.clone(),
-                        reason,
-                    })?;
-            }
         }
-        if let StaticAbilityDef::MaximumHandSize {
-            players,
-            condition,
-            maximum,
-        } = ability
-        {
-            validate_maximum_hand_size(players, condition.as_ref(), maximum).map_err(|reason| {
+        if let StaticAbilityDef::MaximumHandSize { players, maximum } = ability {
+            validate_maximum_hand_size(players, maximum).map_err(|reason| {
                 RegistryError::InvalidCard {
                     id: card.id.clone(),
                     reason,
@@ -1760,7 +1747,6 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
         }
         if let StaticAbilityDef::SpellGenericReduction {
             amount,
-            condition,
             spell_filter,
             ..
         } = ability
@@ -1771,14 +1757,6 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                     id: card.id.clone(),
                     reason,
                 })?;
-            if let Some(condition) = condition {
-                condition
-                    .validate_live()
-                    .map_err(|reason| RegistryError::InvalidCard {
-                        id: card.id.clone(),
-                        reason,
-                    })?;
-            }
             if let Some(filter) = spell_filter {
                 if filter.is_unrestricted() {
                     return Err(RegistryError::InvalidCard {
@@ -2299,12 +2277,7 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                     .into(),
             });
         }
-        if let StaticAbilityDef::ProhibitSpecialAction {
-            affected,
-            condition,
-            ..
-        } = ability
-        {
+        if let StaticAbilityDef::ProhibitSpecialAction { affected, .. } = ability {
             if matches!(affected, SpecialActionAffected::AttachedPermanent) && !attachment_source {
                 return Err(RegistryError::InvalidCard {
                     id: card.id.clone(),
@@ -2322,14 +2295,6 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                 }
                 filter
                     .validate_characteristic_constraints()
-                    .map_err(|reason| RegistryError::InvalidCard {
-                        id: card.id.clone(),
-                        reason,
-                    })?;
-            }
-            if let Some(condition) = condition {
-                condition
-                    .validate_live()
                     .map_err(|reason| RegistryError::InvalidCard {
                         id: card.id.clone(),
                         reason,
@@ -6674,24 +6639,28 @@ mod aggregate_counter_cost_registry_tests {
 mod maximum_hand_size_validation_tests {
     use super::*;
 
-    fn validate(definition: &str) -> Result<(), RegistryError> {
+    /// Validates one static ability entry; `entry` is the wrapper body after `presentation`.
+    fn validate_entry(entry: &str) -> Result<(), RegistryError> {
         let ron = format!(
             r#"(id: "hand_size_probe", name: "Hand Size Probe", face_id: "hand_size_probe",
                 types: ["Artifact"],
-                static_abilities: [(ability_id: "static_01", presentation: Fallback,
-                    definition: {definition})])"#
+                static_abilities: [(ability_id: "static_01", presentation: Fallback, {entry})])"#
         );
         let raw: RawCardDefinition = RON_OPTS.from_str(&ron).expect("fixture parses");
         let card = raw.into_definition().expect("fixture converts");
         validate_static_abilities(&card, &card.faces[0])
     }
 
+    fn validate(definition: &str) -> Result<(), RegistryError> {
+        validate_entry(&format!("definition: {definition}"))
+    }
+
     #[test]
     fn issue_408_accepts_public_conditional_computed_maximum() {
-        validate(
-            "MaximumHandSize(players: Opponents,
-                condition: Some(Quantity(count: GraveyardCards(owners: Controller,
-                    aggregate: DistinctCardTypes), min: Some(4))),
+        validate_entry(
+            "condition: Some(Quantity(count: GraveyardCards(owners: Controller,
+                aggregate: DistinctCardTypes), min: Some(4))),
+            definition: MaximumHandSize(players: Opponents,
                 maximum: Count(Affine(constant: 7, terms: [(coefficient: -1,
                     quantity: GraveyardCards(owners: Controller, aggregate: DistinctCardTypes))])))",
         )
@@ -6717,12 +6686,53 @@ mod maximum_hand_size_validation_tests {
 
     #[test]
     fn issue_408_rejects_resolution_only_condition() {
-        let error = validate(
-            "MaximumHandSize(players: Opponents,
-                condition: Some(Quantity(count: ProgramInputCount, min: Some(1))),
-                maximum: Fixed(3))",
+        let error = validate_entry(
+            "condition: Some(Quantity(count: ProgramInputCount, min: Some(1))),
+            definition: MaximumHandSize(players: Opponents, maximum: Fixed(3))",
         )
         .expect_err("the gate must read public state");
         assert!(error.to_string().contains("resolution input"), "{error}");
+    }
+
+    #[test]
+    fn issue_544_layer_free_statics_take_the_wrapper_condition() {
+        for definition in [
+            "SpellGenericReduction(casters: Controller, amount: 1)",
+            "AdditionalTriggeredAbilityInstances(controllers: Controller, additional_count: 1)",
+            "LibraryTopPermission(look_at_top: true)",
+            "MaximumHandSize(players: Controller, maximum: Unlimited)",
+        ] {
+            validate_entry(&format!(
+                "condition: Some(ActivePlayer(players: Opponents)), definition: {definition}"
+            ))
+            .unwrap_or_else(|error| panic!("{definition}: {error}"));
+        }
+    }
+
+    #[test]
+    fn issue_544_rejects_wrapper_condition_on_layer_dependent_or_non_as_long_as_statics() {
+        for definition in [
+            "AnthemPt(delta_power: 1, delta_toughness: 1)",
+            "EntersTapped(affected: Self_)",
+            "SelfDoesntUntapDuringUntapStepUnless(condition: ActivePlayer(players: Controller))",
+        ] {
+            let error = validate_entry(&format!(
+                "condition: Some(ActivePlayer(players: Opponents)), definition: {definition}"
+            ))
+            .expect_err(definition);
+            assert!(error.to_string().contains("wrapper condition"), "{error}");
+        }
+    }
+
+    #[test]
+    fn issue_544_layer_free_variants_no_longer_carry_their_own_condition() {
+        let parsed = ron::from_str::<StaticAbilityDef>(
+            "MaximumHandSize(players: Opponents, condition: Some(ActivePlayer(players: Opponents)),
+                maximum: Fixed(3))",
+        );
+        assert!(
+            parsed.is_err(),
+            "the condition lives on the static ability wrapper"
+        );
     }
 }

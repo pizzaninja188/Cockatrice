@@ -55,14 +55,17 @@ fn issue_408_winter_is_registered_as_a_complete_card() {
         panic!("one Delirium static ability");
     };
     assert_eq!(
+        delirium.condition,
+        Some(GameCondition::Quantity {
+            count: distinct_graveyard_types(),
+            min: Some(4),
+            max: None,
+        })
+    );
+    assert_eq!(
         delirium.definition,
         StaticAbilityDef::MaximumHandSize {
             players: RelativePlayerSet::Opponents,
-            condition: Some(GameCondition::Quantity {
-                count: distinct_graveyard_types(),
-                min: Some(4),
-                max: None,
-            }),
             maximum: MaximumHandSizeRule::Count(CountExpression::Affine {
                 constant: 7,
                 terms: vec![QuantityTerm {

@@ -13,7 +13,7 @@ use tricerules_cards::primitives::{
     BattlefieldPermanentFilter, ContinuousEffectKind, EffectDuration, EntersTappedAffected,
     GameCondition, RelativePlayerSet, StaticAbilityDef, TypeLineAddition,
 };
-use tricerules_cards::{AbilityPresentation, CardFace, CardRegistry, IdentifiedAbility};
+use tricerules_cards::{AbilityPresentation, CardFace, CardRegistry};
 use tricerules_core::state::CopiableValues;
 use tricerules_core::{AffectedScope, ContinuousEffect, Zone};
 use tricerules_proto::ruled::v1::RuledEventBatch;
@@ -210,9 +210,10 @@ fn issue_416_roads_fixture_matches_the_emitted_definition() {
     };
     assert_eq!(
         ability,
-        &IdentifiedAbility {
+        &tricerules_cards::IdentifiedStaticAbility {
             ability_id: tricerules_cards::AbilityId::new("static_01").expect("stable id"),
             presentation: AbilityPresentation::Fallback,
+            condition: None,
             definition: StaticAbilityDef::EntersTapped {
                 affected: EntersTappedAffected::Self_,
                 condition: Some(GameCondition::Quantity { count: tricerules_card_model::primitives::CountExpression::BattlefieldPermanents { filter: BattlefieldPermanentFilter {
