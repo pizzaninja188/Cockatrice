@@ -1,0 +1,35 @@
+// Oracle 038519b9-bca8-4b27-b5ac-2409595469d0; source/rulings checked 2026-11-30 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 118.8 and 601.2f-h (the sacrifice is an additional cost paid during casting, before the spell
+// is on the stack), 701.21 (sacrifice), 701.23a (search), 701.23d (a quantity search must find that
+// many, so failing to find is legal only when the library holds none), 701.24a (shuffle) and 608.2
+// (resolution).
+// Two independent typed entries: the shipped mandatory `additional_costs: [SacrificePermanent]`
+// (Blood Divination, Village Rites, Altar's Reap) and the shipped unrestricted
+// `SearchLibrary(destination: Hand)` that Diabolic Tutor and Demonic Tutor print.
+// Three pinned rulings, each dispositioned:
+//   2004-10-04 "You must choose a card if there are any in your library."
+//   -> EXERCISED: the scenario asserts the found card is the one the search selected and that the
+//      library is shuffled; a search that silently found nothing would fail the hand count.
+//   2013-04-15 and 2022-10-14 "You must sacrifice exactly one creature ... and you cannot sacrifice
+//   additional creatures." -> EXERCISED: the scenario rejects a cast with no sacrifice selection and
+//   rejects a two-selection payment, and asserts the board is untouched by both rejections.
+//   2013-04-15 and 2022-10-14 "Players can only respond once this spell has been cast and all its
+//   costs have been paid." -> EXERCISED: the scenario asserts the sacrificed creature is already in
+//   its owner's graveyard while the spell is still on the stack.
+(
+  id: "diabolic_intent",
+  name: "Diabolic Intent",
+  face_id: "diabolic_intent",
+  mana_cost: "{1}{B}",
+  types: ["Sorcery"],
+  additional_costs: [
+    SacrificePermanent(filter: (kind: Creature, controller: You)),
+  ],
+  spell_program: Some((body: (steps: [
+    (id: "search_hand", kind: Perform(SearchLibrary(
+      zones: Fixed([Library]),
+      selection_bounds: Some((min: 1, max: 1)),
+    ))),
+  ]))),
+)

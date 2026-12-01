@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "f13baf38-27fc-4c5d-8fee-459eefdb32da",
+  "spans": [
+    {
+      "face_id": "powerstone_fracture",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cast_cost_groups/0"
+      ]
+    },
+    {
+      "face_id": "powerstone_fracture",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CastCostOptionDef::SacrificePermanent",
+      "typed_path": "/faces/0/cast_cost_groups/0/options/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Chosen",
+      "typed_path": "/faces/0/spell_effect/0/Destroy/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q100_batch_c::q100_destroy_planeswalker_canary_powerstone_fracture_sacrifices_then_destroys",
+      "covers": "canary: actual powerstone_fracture pays its announced sacrifice and destroys the target"
+    },
+    {
+      "test": "scenario q100_batch_c::q100_destroy_planeswalker_each_member_destroys_a_creature_or_planeswalker",
+      "covers": "actual powerstone_fracture destroys a creature target and, separately, a loyalty-bearing planeswalker target that is verifiably on the battlefield before the cast"
+    },
+    {
+      "test": "scenario q100_batch_c::q100_destroy_planeswalker_powerstone_fracture_accepts_an_artifact_fodder",
+      "covers": "actual powerstone_fracture accepts an artifact for its disjunctive sacrifice filter"
+    },
+    {
+      "test": "mechanic_registry::q100_batch_c::q100_batch_c_maps_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of powerstone_fracture"
+    },
+    {
+      "test": "mechanic_registry::q100_batch_c::q100_batch_c_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for powerstone_fracture"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

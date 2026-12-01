@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "25756e33-25e5-4976-8cce-a39fa2c4b007",
+  "spans": [
+    {
+      "face_id": "spark_harvest",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cast_cost_groups/0"
+      ]
+    },
+    {
+      "face_id": "spark_harvest",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CastCostOptionDef::SacrificePermanent",
+      "typed_path": "/faces/0/cast_cost_groups/0/options/0"
+    },
+    {
+      "symbol": "CastCostOptionDef::Mana",
+      "typed_path": "/faces/0/cast_cost_groups/0/options/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Chosen",
+      "typed_path": "/faces/0/spell_effect/0/Destroy/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q100_batch_c::q100_destroy_planeswalker_each_member_destroys_a_creature_or_planeswalker",
+      "covers": "actual spark_harvest destroys a creature target and, separately, a planeswalker target"
+    },
+    {
+      "test": "scenario q100_batch_c::q100_destroy_planeswalker_hardest_spark_harvest_requires_one_announced_cost",
+      "covers": "hardest: actual spark_harvest rejects an unpaid cast and pays exactly {3}{B} on its mana branch"
+    },
+    {
+      "test": "scenario q100_batch_c::q100_destroy_planeswalker_stale_target_keeps_the_paid_cost",
+      "covers": "actual spark_harvest keeps its paid announced cost when the only target is gone"
+    },
+    {
+      "test": "mechanic_registry::q100_batch_c::q100_batch_c_maps_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of spark_harvest"
+    },
+    {
+      "test": "mechanic_registry::q100_batch_c::q100_batch_c_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for spark_harvest"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

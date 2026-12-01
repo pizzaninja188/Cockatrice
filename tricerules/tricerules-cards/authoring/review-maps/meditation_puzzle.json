@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "724c29a2-1783-401e-887c-2189afd5a944",
+  "spans": [
+    {
+      "face_id": "meditation_puzzle",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "meditation_puzzle",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Convoke",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q100_batch_a::q100_convoke_each_member_applies_its_printed_payload",
+      "covers": "actual meditation_puzzle gains its printed eight life"
+    },
+    {
+      "test": "scenario q100_batch_a::q100_convoke_meditation_puzzle_gains_exactly_eight",
+      "covers": "actual meditation_puzzle gains exactly eight, so a wrong constant fails"
+    },
+    {
+      "test": "mechanic_registry::q100_batch_a::q100_batch_a_maps_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of meditation_puzzle"
+    },
+    {
+      "test": "mechanic_registry::q100_batch_a::q100_batch_a_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for meditation_puzzle"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

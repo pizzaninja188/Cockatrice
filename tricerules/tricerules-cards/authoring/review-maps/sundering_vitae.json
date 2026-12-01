@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "132c8a62-00bc-4b89-b775-099d8909f200",
+  "spans": [
+    {
+      "face_id": "sundering_vitae",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "sundering_vitae",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Convoke",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Chosen",
+      "typed_path": "/faces/0/spell_effect/0/Destroy/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q100_batch_a::q100_convoke_hardest_sundering_vitae_accepts_either_disjunct",
+      "covers": "hardest: actual sundering_vitae destroys an artifact target and, separately, a plain enchantment target"
+    },
+    {
+      "test": "scenario q100_batch_a::q100_convoke_sundering_vitae_rejects_a_neither_branch_target",
+      "covers": "actual sundering_vitae rejects a creature target, which neither printed branch accepts"
+    },
+    {
+      "test": "mechanic_registry::q100_batch_a::q100_batch_a_maps_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of sundering_vitae"
+    },
+    {
+      "test": "mechanic_registry::q100_batch_a::q100_batch_a_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for sundering_vitae"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

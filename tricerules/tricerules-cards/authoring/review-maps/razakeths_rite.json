@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "0ab0be8e-d6be-411b-827f-584bb5d03766",
+  "spans": [
+    {
+      "face_id": "razakeths_rite",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_program/body/steps/0"
+      ]
+    },
+    {
+      "face_id": "razakeths_rite",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::SearchLibrary",
+      "typed_path": "/faces/0/spell_program/body/steps/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs"
+    },
+    {
+      "symbol": "AbilityCost::DiscardSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q100_batch_b::q100_tutor_each_member_finds_the_chosen_card",
+      "covers": "actual razakeths_rite finds the selected card from a stacked library"
+    },
+    {
+      "test": "scenario q100_batch_b::q100_tutor_hardest_razakeths_rite_cycles_from_hand",
+      "covers": "hardest: actual razakeths_rite cycles for its printed {B}, discarding itself and drawing one"
+    },
+    {
+      "test": "mechanic_registry::q100_batch_b::q100_batch_b_maps_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of razakeths_rite"
+    },
+    {
+      "test": "mechanic_registry::q100_batch_b::q100_batch_b_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for razakeths_rite"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

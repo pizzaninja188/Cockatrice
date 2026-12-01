@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "a7f266b5-7258-4eaa-b447-66460ec38505",
+  "spans": [
+    {
+      "face_id": "pause_for_reflection",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "pause_for_reflection",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Convoke",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::PreventAllCombatDamageTurn",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q100_batch_a::q100_convoke_each_member_applies_its_printed_payload",
+      "covers": "actual pause_for_reflection prevents the turn's combat damage"
+    },
+    {
+      "test": "scenario q100_batch_a::q100_convoke_pause_for_reflection_prevents_combat_damage_only",
+      "covers": "actual pause_for_reflection prevents an undefended 3-damage attack and does not prevent a noncombat Shock"
+    },
+    {
+      "test": "mechanic_registry::q100_batch_a::q100_batch_a_maps_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of pause_for_reflection"
+    },
+    {
+      "test": "mechanic_registry::q100_batch_a::q100_batch_a_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for pause_for_reflection"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

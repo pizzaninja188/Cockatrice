@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "a75087aa-41bd-4e0f-a118-61b5209356f5",
+  "spans": [
+    {
+      "face_id": "annihilating_glare",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cast_cost_groups/0"
+      ]
+    },
+    {
+      "face_id": "annihilating_glare",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CastCostOptionDef::Mana",
+      "typed_path": "/faces/0/cast_cost_groups/0/options/0"
+    },
+    {
+      "symbol": "CastCostOptionDef::SacrificePermanent",
+      "typed_path": "/faces/0/cast_cost_groups/0/options/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Chosen",
+      "typed_path": "/faces/0/spell_effect/0/Destroy/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q100_batch_c::q100_destroy_planeswalker_each_member_destroys_a_creature_or_planeswalker",
+      "covers": "actual annihilating_glare destroys a creature target and, separately, a planeswalker target"
+    },
+    {
+      "test": "scenario q100_batch_c::q100_destroy_planeswalker_annihilating_glare_accepts_both_announced_options",
+      "covers": "actual annihilating_glare casts once by paying the printed {4} and once by sacrificing"
+    },
+    {
+      "test": "mechanic_registry::q100_batch_c::q100_batch_c_maps_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of annihilating_glare"
+    },
+    {
+      "test": "mechanic_registry::q100_batch_c::q100_batch_c_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for annihilating_glare"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

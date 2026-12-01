@@ -1,0 +1,47 @@
+// Oracle a75087aa-41bd-4e0f-a118-61b5209356f5; source/rulings checked 2026-11-30 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 118.8 and 601.2f-h (the cost is paid while casting), 601.2b (an announced cost records its
+// receipt), 701.21 (sacrifice), 119.4 (paying life is not damage and cannot be responded to),
+// 115.1/601.2c (one creature-or-planeswalker target at cast), 306.2/701.8 (planeswalker permanents,
+// destroy) and 608.2b (a stale sole target fizzles). No pinned ruling.
+// Two independent typed entries: the shipped disjunctive
+// `Destroy(Chosen(Creature | Planeswalker))` (Dreadbore, Deadly Derision) and the shipped two-option
+// announced cost group whose alternatives are a fixed mana payment and a filtered sacrifice - the
+// single group Bitter Triumph and Final Payment print for "discard a card or pay 3 life", with the
+// `Mana` alternative carrying the printed `{4}`.
+(
+  id: "annihilating_glare",
+  name: "Annihilating Glare",
+  face_id: "annihilating_glare",
+  mana_cost: "{B}",
+  types: ["Sorcery"],
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    min: 1,
+    options: [
+      Mana(
+        option_id: "pay_four",
+        presentation: OracleLines([1]),
+        kind: AdditionalPayment,
+        cost: "{4}",
+      ),
+      SacrificePermanent(
+        option_id: "sacrifice_artifact_or_creature",
+        presentation: OracleLines([1]),
+        kind: AdditionalPayment,
+        filter: (any_of: Some([
+          (kind: AnyPermanent, controller: You, permanent_types: [Artifact]),
+          (kind: Creature, controller: You),
+        ])),
+      ),
+    ],
+  )],
+  spell_effect: [Destroy(subject: Chosen((kind: AnyPermanent, permanent_types: [Creature, Planeswalker])))],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose target creature or planeswalker",
+    effect_indices: [0],
+  )])),
+)

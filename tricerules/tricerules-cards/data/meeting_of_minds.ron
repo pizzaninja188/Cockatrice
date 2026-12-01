@@ -1,0 +1,19 @@
+// Oracle 3b91dc3e-46ef-4a68-829f-ef7d79598cf7; source/rulings checked 2026-11-30 against the
+// pinned Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.51a-c (convoke taps creatures to pay generic or one mana of a matching color), 601.2h
+// (payment order), 121.1 (draw) and 608.2 (what resolves).
+// Two independent typed entries: the printed Convoke keyword and the shipped `Draw` payload.
+// Convoke ships in `keywords` on Overwhelm, Appeal to Eirdu, Gather Courage, Pack's Favor, Stoke the
+// Flames and Arboretum Elemental; the payment engine reads it from the face at casting.
+// The card has no card-specific ruling beyond the six generic 2024-01-12 convoke rulings; all six
+// are shared with every other Convoke spell in this family and are dispositioned in the family
+// record, so they are not repeated per file.
+(
+  id: "meeting_of_minds",
+  name: "Meeting of Minds",
+  face_id: "meeting_of_minds",
+  mana_cost: "{3}{U}",
+  types: ["Instant"],
+  keywords: [Convoke],
+  spell_effect: [Draw(count: 2)],
+)
