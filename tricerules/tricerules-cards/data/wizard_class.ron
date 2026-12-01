@@ -7,7 +7,7 @@
   static_abilities: [(
     ability_id: "no_max_hand_size",
     presentation: OracleLines([2]),
-    definition: NoMaximumHandSize(players: Controller),
+    definition: MaximumHandSize(players: Controller, maximum: Unlimited),
   )],
   class_level_bars: [
     (

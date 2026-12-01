@@ -7,7 +7,7 @@
     {"face_id": "triskaidekaphile", "start_line": 3, "end_line": 3, "typed_paths": ["/faces/0/activated_abilities/0"]}
   ],
   "primitive_references": [
-    {"symbol": "StaticAbilityDef::NoMaximumHandSize", "typed_path": "/faces/0/static_abilities/0/definition"},
+    {"symbol": "StaticAbilityDef::MaximumHandSize", "typed_path": "/faces/0/static_abilities/0/definition"},
     {"symbol": "TriggerCondition::AtBeginningOfUpkeep", "typed_path": "/faces/0/triggered_abilities/0/trigger"},
     {"symbol": "GameCondition::CardsInHand", "typed_path": "/faces/0/triggered_abilities/0/intervening_if"},
     {"symbol": "SpellEffectKind::WinGameIf", "typed_path": "/faces/0/triggered_abilities/0/effect/0"},

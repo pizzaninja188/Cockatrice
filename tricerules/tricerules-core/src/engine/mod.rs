@@ -83,7 +83,7 @@ use tricerules_proto::ruled::v1::{
     IpcResponse, LegalActions, RuledCommand, RuledEvent, RuledEventBatch,
 };
 
-/// CR 514.1: default maximum hand size (Reliquary Tower–style overrides not modeled yet).
+/// CR 402.2 / 514.1: default maximum hand size before `StaticAbilityDef::MaximumHandSize` rules.
 const MAX_HAND_SIZE: usize = 7;
 mod commander;
 #[cfg(test)]

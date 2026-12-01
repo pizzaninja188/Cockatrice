@@ -23,24 +23,24 @@
   ],
   "primitive_references": [
     {
-      "symbol": "StaticAbilityDef::NoMaximumHandSize",
+      "symbol": "StaticAbilityDef::MaximumHandSize",
       "typed_path": "/faces/0/static_abilities/0/definition"
     },
     {
-      "symbol": "NoMaximumHandSizeScope::AllPlayers",
-      "typed_path": "/faces/0/static_abilities/0/definition/NoMaximumHandSize/players"
+      "symbol": "RelativePlayerSet::All",
+      "typed_path": "/faces/0/static_abilities/0/definition/MaximumHandSize/players"
     },
     {
       "symbol": "TriggerCondition::AtBeginningOfDrawStep",
       "typed_path": "/faces/0/triggered_abilities/0/trigger"
     },
     {
-      "symbol": "StaticAbilityDef::NoMaximumHandSize",
+      "symbol": "StaticAbilityDef::MaximumHandSize",
       "typed_path": "/faces/0/static_abilities/0/definition"
     },
     {
-      "symbol": "NoMaximumHandSizeScope::AllPlayers",
-      "typed_path": "/faces/0/static_abilities/0/definition/NoMaximumHandSize/players"
+      "symbol": "RelativePlayerSet::All",
+      "typed_path": "/faces/0/static_abilities/0/definition/MaximumHandSize/players"
     },
     {
       "symbol": "TriggerCondition::AtBeginningOfDrawStep",

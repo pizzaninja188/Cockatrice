@@ -1043,8 +1043,7 @@ impl GameEngine {
                 | StaticAbilityDef::WinControllerInsteadOfEmptyLibraryDraw
                 | StaticAbilityDef::ReplaceControllerDrawWithLibraryChoice { .. }
                 | StaticAbilityDef::ZurWeirding
-                | StaticAbilityDef::NoMaximumHandSize { .. }
-                | StaticAbilityDef::MaximumHandSizeTwenty
+                | StaticAbilityDef::MaximumHandSize { .. }
                 | StaticAbilityDef::SpellCannotBeCountered
                 | StaticAbilityDef::GrantSpellKeyword { .. }
                 | StaticAbilityDef::ControllerSpellsCannotBeCountered { .. }

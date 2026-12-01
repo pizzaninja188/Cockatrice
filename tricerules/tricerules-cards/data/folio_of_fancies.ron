@@ -9,7 +9,7 @@
   static_abilities: [(
     ability_id: "static_01",
     presentation: OracleLines([1]),
-    definition: NoMaximumHandSize(players: AllPlayers),
+    definition: MaximumHandSize(players: All, maximum: Unlimited),
   )],
   activated_abilities: [
     (

@@ -7,7 +7,7 @@
     {"face_id": "twenty_toed_toad", "start_line": 3, "end_line": 3, "typed_paths": ["/faces/0/triggered_abilities/1"]}
   ],
   "primitive_references": [
-    {"symbol": "StaticAbilityDef::MaximumHandSizeTwenty", "typed_path": "/faces/0/static_abilities/0/definition"},
+    {"symbol": "StaticAbilityDef::MaximumHandSize", "typed_path": "/faces/0/static_abilities/0/definition"},
     {"symbol": "TriggerCondition::WheneverControllerAttacks", "typed_path": "/faces/0/triggered_abilities/0/trigger"},
     {"symbol": "SpellEffectKind::PutCounters", "typed_path": "/faces/0/triggered_abilities/0/effect/0"},
     {"symbol": "SpellEffectKind::Draw", "typed_path": "/faces/0/triggered_abilities/0/effect/1"},

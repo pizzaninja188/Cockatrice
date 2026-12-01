@@ -20,8 +20,10 @@ fn wizard_class_is_registered_as_a_complete_card() {
         face.static_abilities.as_slice(),
         [ability]
             if ability.definition
-                == StaticAbilityDef::NoMaximumHandSize {
-                    players: tricerules_cards::primitives::NoMaximumHandSizeScope::Controller,
+                == StaticAbilityDef::MaximumHandSize {
+                    players: tricerules_cards::primitives::RelativePlayerSet::Controller,
+                    condition: None,
+                    maximum: tricerules_cards::primitives::MaximumHandSizeRule::Unlimited,
                 }
     ));
     assert_eq!(

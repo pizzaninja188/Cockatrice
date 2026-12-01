@@ -3143,7 +3143,7 @@ mod tests {
                     timing: SorcerySpeed),
                 static_abilities: [
                     (ability_id: "max_hand", presentation: Fallback,
-                        definition: NoMaximumHandSize(players: Controller)),
+                        definition: MaximumHandSize(players: Controller, maximum: Unlimited)),
                     (ability_id: "anthem", presentation: Fallback,
                         definition: AnthemPt(filter: (controller: Some(YouControl)),
                             delta_power: 1, delta_toughness: 0)),

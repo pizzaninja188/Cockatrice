@@ -1,0 +1,34 @@
+{
+  "format_version": 1,
+  "oracle_id": "5a9baafb-bffd-4e28-bbe1-b4154cd86bf3",
+  "spans": [
+    {"face_id": "winter_misanthropic_guide", "start_line": 1, "end_line": 1, "typed_paths": ["/faces/0/triggered_abilities/0"]},
+    {"face_id": "winter_misanthropic_guide", "start_line": 2, "end_line": 2, "typed_paths": ["/faces/0/triggered_abilities/1"]},
+    {"face_id": "winter_misanthropic_guide", "start_line": 3, "end_line": 3, "typed_paths": ["/faces/0/static_abilities/0"]}
+  ],
+  "primitive_references": [
+    {"symbol": "TriggerCondition::WheneverSelfBecomesTarget", "typed_path": "/faces/0/triggered_abilities/0/trigger"},
+    {"symbol": "SpellEffectKind::CounterTriggeringStackObjectUnlessPays", "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/CounterTriggeringStackObjectUnlessPays"},
+    {"symbol": "TriggerCondition::AtBeginningOfUpkeep", "typed_path": "/faces/0/triggered_abilities/1/trigger"},
+    {"symbol": "SpellEffectKind::Draw", "typed_path": "/faces/0/triggered_abilities/1/effect/0"},
+    {"symbol": "StaticAbilityDef::MaximumHandSize", "typed_path": "/faces/0/static_abilities/0/definition"},
+    {"symbol": "RelativePlayerSet::Opponents", "typed_path": "/faces/0/static_abilities/0/definition/MaximumHandSize/players"},
+    {"symbol": "GameCondition::Quantity", "typed_path": "/faces/0/static_abilities/0/definition/MaximumHandSize/condition"},
+    {"symbol": "MaximumHandSizeRule::Count", "typed_path": "/faces/0/static_abilities/0/definition/MaximumHandSize/maximum"},
+    {"symbol": "CountExpression::Affine", "typed_path": "/faces/0/static_abilities/0/definition/MaximumHandSize/maximum"},
+    {"symbol": "CountExpression::GraveyardCards", "typed_path": "/faces/0/static_abilities/0/definition/MaximumHandSize/maximum"}
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {"test": "scenario issue_408_winter_misanthropic_guide::issue_408_winter_sets_opponent_maximum_only_with_delirium", "covers": "three, four, five, seven and nine card types give maximums of seven, three, two and zero (clamped)"},
+    {"test": "scenario issue_408_winter_misanthropic_guide::issue_408_winter_opponent_discards_to_reduced_maximum_at_cleanup", "covers": "an opponent's cleanup rejects a wrong discard count and discards down to three"},
+    {"test": "scenario issue_408_winter_misanthropic_guide::issue_408_winter_does_not_limit_its_controller", "covers": "Winter's controller keeps the default maximum of seven under Delirium"},
+    {"test": "scenario issue_408_winter_misanthropic_guide::issue_408_winter_limits_each_opponent_in_multiplayer", "covers": "both opponents in a three-player game are limited at their own cleanup"},
+    {"test": "scenario issue_408_winter_misanthropic_guide::issue_408_winter_rereads_the_graveyard_continuously", "covers": "card types added during the opponent's turn change the maximum at its cleanup"},
+    {"test": "scenario issue_408_winter_misanthropic_guide::issue_408_later_reliquary_tower_overrides_winter", "covers": "a later Reliquary Tower removes Winter's limit (timestamp order ruling)"},
+    {"test": "scenario issue_408_winter_misanthropic_guide::issue_408_later_winter_overrides_reliquary_tower_only_with_delirium", "covers": "a later Winter replaces the Tower only while Delirium holds"},
+    {"test": "scenario issue_408_winter_misanthropic_guide::issue_408_winter_upkeep_makes_each_player_draw_two", "covers": "controller upkeep trigger makes each player draw two"},
+    {"test": "mechanic_registry::issue_408_winter_misanthropic_guide::issue_408_winter_is_registered_as_a_complete_card", "covers": "exact identity, characteristics and typed definition"}
+  ],
+  "complete_definition_review_confirmed": true
+}

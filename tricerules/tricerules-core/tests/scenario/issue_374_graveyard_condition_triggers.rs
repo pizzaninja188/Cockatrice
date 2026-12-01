@@ -545,7 +545,6 @@ fn issue_374_blocked_identities_are_not_registered() {
         "Osseous Sticktwister",
         "Starving Revenant",
         "Trystan, Callous Cultivator // Trystan, Penitent Culler",
-        "Winter, Misanthropic Guide",
     ] {
         assert!(
             registry.id_for_name(name).is_none(),

@@ -1615,8 +1615,9 @@ impl GameEngine {
     /// Evaluate a condition's quantity with the same evaluator as amounts. A predicate differs
     /// only where the selected player can be missing: "that player has N or more cards" or a life
     /// comparison is false, not zero, when no live player is selected. A trigger's event player is
-    /// available before its stack item exists (CR 603.4).
-    fn condition_quantity(
+    /// available before its stack item exists (CR 603.4). Continuous player rules such as a
+    /// computed maximum hand size read the same public value.
+    pub(super) fn condition_quantity(
         &self,
         count: &CountExpression,
         context: ConditionContext,

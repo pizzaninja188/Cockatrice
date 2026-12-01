@@ -7,7 +7,7 @@
     {"face_id": "folio_of_fancies", "start_line": 3, "end_line": 3, "typed_paths": ["/faces/0/activated_abilities/1"]}
   ],
   "primitive_references": [
-    {"symbol": "StaticAbilityDef::NoMaximumHandSize", "typed_path": "/faces/0/static_abilities/0/definition"},
+    {"symbol": "StaticAbilityDef::MaximumHandSize", "typed_path": "/faces/0/static_abilities/0/definition"},
     {"symbol": "AbilityCost::Mana", "typed_path": "/faces/0/activated_abilities/0/costs/0"},
     {"symbol": "AbilityCost::Tap", "typed_path": "/faces/0/activated_abilities/0/costs/1"},
     {"symbol": "SpellEffectKind::Draw", "typed_path": "/faces/0/activated_abilities/0/effect/0"},

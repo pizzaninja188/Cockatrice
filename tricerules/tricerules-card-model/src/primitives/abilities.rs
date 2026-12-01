@@ -3150,13 +3150,18 @@ pub enum StaticAbilityDef {
     },
     /// Library of Leng: optional replacement for effect-caused discards only.
     DiscardToLibrary,
-    /// Spellbook, Decanter of Endless Water, Thought Vessel, Reliquary Tower, and Library of
-    /// Leng use the controller scope; Anvil of Bogardan and Folio of Fancies use all players.
-    NoMaximumHandSize {
-        players: NoMaximumHandSizeScope,
+    /// CR 402.2 / 613.11: a rule that changes the selected players' maximum hand size while this
+    /// static ability and its optional condition apply. Effects apply in timestamp order (CR
+    /// 613.7a: the source's timestamp, even when the condition turns on later) and are checked at
+    /// cleanup (CR 514.1). Reliquary Tower and Spellbook remove their controller's maximum, Anvil
+    /// of Bogardan removes every player's, Twenty-Toed Toad fixes its controller's at twenty, and
+    /// Winter, Misanthropic Guide computes each opponent's from its graveyard under Delirium.
+    MaximumHandSize {
+        players: RelativePlayerSet,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        condition: Option<GameCondition>,
+        maximum: MaximumHandSizeRule,
     },
-    /// Twenty-Toed Toad fixes its controller's maximum hand size at twenty (CR 613.11).
-    MaximumHandSizeTwenty,
 
     /// CR 113.6g / 701.6: this spell cannot be countered while it is on the stack. Countering
     /// spells and abilities can still legally target it and any optional payment still occurs.
@@ -3640,14 +3645,16 @@ pub enum StaticAbilityDef {
     },
 }
 
-/// Which players a maximum-hand-size static ability applies to.
-///
-/// The current cards establish two templates: a controller-only limit modifier and an
-/// all-player limit modifier. Folio of Fancies shares Anvil of Bogardan's all-player clause.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum NoMaximumHandSizeScope {
-    Controller,
-    AllPlayers,
+/// The maximum hand size a [`StaticAbilityDef::MaximumHandSize`] rule sets (CR 402.2).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum MaximumHandSizeRule {
+    /// "You have no maximum hand size" (Reliquary Tower, Anvil of Bogardan).
+    Unlimited,
+    /// A printed maximum (Twenty-Toed Toad's twenty).
+    Fixed(u32),
+    /// A public quantity read whenever the maximum is checked; a negative result is zero
+    /// (CR 107.1b). Winter, Misanthropic Guide uses seven minus its graveyard's card types.
+    Count(super::CountExpression),
 }
 
 fn is_false(value: &bool) -> bool {

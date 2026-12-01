@@ -1,4 +1,4 @@
-//! Exact deck-corpus coverage for four cards sharing the existing NoMaximumHandSize ability.
+//! Exact deck-corpus coverage for four cards sharing the unlimited MaximumHandSize rule.
 //!
 //! Oracle text is from the pinned Scryfall corpus. CR 514.1 applies the maximum hand size during
 //! cleanup; CR 604.1 describes static abilities as continuously true while they apply.

@@ -11,7 +11,7 @@
   static_abilities: [(
     ability_id: "static_01",
     presentation: OracleLines([2]),
-    definition: NoMaximumHandSize(players: Controller),
+    definition: MaximumHandSize(players: Controller, maximum: Unlimited),
   )],
   triggered_abilities: [
     (

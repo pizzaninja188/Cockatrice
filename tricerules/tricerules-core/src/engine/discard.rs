@@ -322,10 +322,13 @@ impl GameEngine {
     }
 
     pub(super) fn maximum_hand_size(&self, player: PlayerId) -> usize {
-        use tricerules_card_model::primitives::NoMaximumHandSizeScope;
+        use tricerules_card_model::primitives::MaximumHandSizeRule;
 
-        // CR 613.11 applies effects that modify game rules in timestamp order. A later Folio
-        // removes Toad's limit; a later Toad restores the fixed limit for its controller.
+        // CR 613.11 applies effects that modify game rules in timestamp order, and CR 613.7a
+        // gives each static ability's effect its source's timestamp even when its condition
+        // begins to apply later. Each rule sets the maximum, so the latest applicable one wins:
+        // a later Reliquary Tower removes Winter's limit, while a later Winter replaces the
+        // Tower's for as long as Delirium holds.
         let mut effects = Vec::new();
         for oid in self
             .state
@@ -340,31 +343,66 @@ impl GameEngine {
                 continue;
             }
             for ability in self.active_static_ability_definitions(oid) {
-                let maximum = match &ability {
-                    StaticAbilityDef::NoMaximumHandSize {
-                        players: NoMaximumHandSizeScope::Controller,
-                    } if controller == player => Some(usize::MAX),
-                    StaticAbilityDef::NoMaximumHandSize {
-                        players: NoMaximumHandSizeScope::AllPlayers,
-                    } => Some(usize::MAX),
-                    StaticAbilityDef::MaximumHandSizeTwenty if controller == player => Some(20),
-                    _ => None,
+                let StaticAbilityDef::MaximumHandSize {
+                    players,
+                    condition,
+                    maximum,
+                } = ability
+                else {
+                    continue;
                 };
-                if let Some(maximum) = maximum {
-                    let timestamp = self
+                if !super::history::relative_player_set_contains(
+                    &self.state,
+                    players,
+                    controller,
+                    player,
+                ) {
+                    continue;
+                }
+                let context = ConditionContext {
+                    controller,
+                    source_object_id: oid,
+                    source_zone_change: self
                         .state
-                        .battlefield_entry_timestamps
+                        .zone_change_generation
                         .get(&oid)
                         .copied()
-                        .unwrap_or(0);
-                    effects.push((timestamp, oid, maximum));
+                        .unwrap_or(0),
+                    resolving_spell_id: None,
+                    stack_item: None,
+                    previous_effect_result: None,
+                };
+                if condition
+                    .as_ref()
+                    .is_some_and(|condition| !self.condition_holds(condition, context))
+                {
+                    continue;
                 }
+                let timestamp = self
+                    .state
+                    .battlefield_entry_timestamps
+                    .get(&oid)
+                    .copied()
+                    .unwrap_or(0);
+                effects.push((timestamp, oid, maximum, context));
             }
         }
-        effects.sort_by_key(|(timestamp, oid, _)| (*timestamp, *oid));
+        effects.sort_by_key(|(timestamp, oid, _, _)| (*timestamp, *oid));
         effects
-            .last()
-            .map_or(MAX_HAND_SIZE, |(_, _, maximum)| *maximum)
+            .into_iter()
+            .fold(MAX_HAND_SIZE, |current, (_, _, maximum, context)| {
+                match maximum {
+                    MaximumHandSizeRule::Unlimited => usize::MAX,
+                    MaximumHandSizeRule::Fixed(size) => size as usize,
+                    // CR 107.1b: a negative computed maximum is zero. A quantity with no live
+                    // selected player defines no maximum, so the rule leaves it unchanged.
+                    MaximumHandSizeRule::Count(count) => self
+                        .condition_quantity(&count, context, None)
+                        .map_or(current, |value| {
+                            usize::try_from(value.max(0)).unwrap_or(usize::MAX)
+                        }),
+                }
+            })
     }
 
     pub(super) fn start_discard_replacements(

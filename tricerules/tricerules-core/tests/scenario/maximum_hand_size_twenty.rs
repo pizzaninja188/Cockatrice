@@ -2,7 +2,7 @@
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_cards::primitives::StaticAbilityDef;
+use tricerules_cards::primitives::{MaximumHandSizeRule, RelativePlayerSet, StaticAbilityDef};
 use tricerules_core::{state::CopiableValues, TurnStep};
 
 #[test]
@@ -27,7 +27,11 @@ fn fixed_twenty_hand_limit_does_not_request_cleanup_discard_at_twenty() {
         .expect("Spellbook is registered")
         .primary_face()
         .clone();
-    face.static_abilities[0].definition = StaticAbilityDef::MaximumHandSizeTwenty;
+    face.static_abilities[0].definition = StaticAbilityDef::MaximumHandSize {
+        players: RelativePlayerSet::Controller,
+        condition: None,
+        maximum: MaximumHandSizeRule::Fixed(20),
+    };
     engine
         .state
         .objects

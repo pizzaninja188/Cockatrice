@@ -11,12 +11,12 @@
   ],
   "primitive_references": [
     {
-      "symbol": "StaticAbilityDef::NoMaximumHandSize",
+      "symbol": "StaticAbilityDef::MaximumHandSize",
       "typed_path": "/faces/0/static_abilities/0/definition"
     },
     {
-      "symbol": "NoMaximumHandSizeScope::Controller",
-      "typed_path": "/faces/0/static_abilities/0/definition/NoMaximumHandSize/players"
+      "symbol": "RelativePlayerSet::Controller",
+      "typed_path": "/faces/0/static_abilities/0/definition/MaximumHandSize/players"
     }
   ],
   "tokens": [],

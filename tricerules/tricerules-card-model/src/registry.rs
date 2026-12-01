@@ -3,9 +3,10 @@ use crate::primitives::{
     program_effect_target_roles, AbilityCost, ActivatedCostModifier, AdditionalCost, Amount,
     BattlefieldAggregate, CardResultAction, CardResultSource, CastCostGroupDef, CastCostOptionDef,
     CastCostReceiptCondition, CompiledProgram, EffectContext, FaceChangeAction, GameCondition,
-    ObjectContributionKind, ObjectFilter, ProgramCastPaymentProfile, ProgramRequiredInput,
-    SpecialActionAffected, SpellEffectKind, SpellKeyword, StaticAbilityDef, TargetController,
-    TargetKind, TargetSchema, TargetingDef, TokenCopySource, TriggerCondition, ZoneCardFilter,
+    MaximumHandSizeRule, ObjectContributionKind, ObjectFilter, ProgramCastPaymentProfile,
+    ProgramRequiredInput, RelativePlayerSet, SpecialActionAffected, SpellEffectKind, SpellKeyword,
+    StaticAbilityDef, TargetController, TargetKind, TargetSchema, TargetingDef, TokenCopySource,
+    TriggerCondition, ZoneCardFilter,
 };
 use crate::token_def::TokenDefinition;
 use crate::{AbilityDefinitionId, ManaSymbol, ProgramOwnerId};
@@ -1213,6 +1214,25 @@ fn ability_cost_result_actions(costs: &[AbilityCost]) -> Vec<CardResultAction> {
 }
 
 // Shared by deck cards and fixed tokens, so token abilities cannot bypass authoring checks.
+/// A maximum-hand-size rule reads only public state whenever cleanup checks it (CR 514.1), so
+/// its players, condition and computed maximum cannot depend on a resolving stack item.
+fn validate_maximum_hand_size(
+    players: &RelativePlayerSet,
+    condition: Option<&GameCondition>,
+    maximum: &MaximumHandSizeRule,
+) -> Result<(), String> {
+    if matches!(players, RelativePlayerSet::TargetedPlayer { .. }) {
+        return Err("MaximumHandSize cannot select a targeted player".into());
+    }
+    if let Some(condition) = condition {
+        condition.validate_live()?;
+    }
+    if let MaximumHandSizeRule::Count(count) = maximum {
+        count.validate_condition_quantity()?;
+    }
+    Ok(())
+}
+
 fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(), RegistryError> {
     let attachment_source = face.is_aura || face.types.iter().any(|t| t == "Equipment");
     for identified in face.static_abilities.iter().chain(
@@ -1361,6 +1381,19 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                         reason,
                     })?;
             }
+        }
+        if let StaticAbilityDef::MaximumHandSize {
+            players,
+            condition,
+            maximum,
+        } = ability
+        {
+            validate_maximum_hand_size(players, condition.as_ref(), maximum).map_err(|reason| {
+                RegistryError::InvalidCard {
+                    id: card.id.clone(),
+                    reason,
+                }
+            })?;
         }
         if let StaticAbilityDef::SelfDoesntUntapDuringUntapStepUnless { condition } = ability {
             condition
@@ -6634,5 +6667,62 @@ mod aggregate_counter_cost_registry_tests {
             ability_cost_result_actions(&ability.costs).is_empty(),
             "aggregate counter removal has no discard, exile, sacrifice or tap result action"
         );
+    }
+}
+
+#[cfg(test)]
+mod maximum_hand_size_validation_tests {
+    use super::*;
+
+    fn validate(definition: &str) -> Result<(), RegistryError> {
+        let ron = format!(
+            r#"(id: "hand_size_probe", name: "Hand Size Probe", face_id: "hand_size_probe",
+                types: ["Artifact"],
+                static_abilities: [(ability_id: "static_01", presentation: Fallback,
+                    definition: {definition})])"#
+        );
+        let raw: RawCardDefinition = RON_OPTS.from_str(&ron).expect("fixture parses");
+        let card = raw.into_definition().expect("fixture converts");
+        validate_static_abilities(&card, &card.faces[0])
+    }
+
+    #[test]
+    fn issue_408_accepts_public_conditional_computed_maximum() {
+        validate(
+            "MaximumHandSize(players: Opponents,
+                condition: Some(Quantity(count: GraveyardCards(owners: Controller,
+                    aggregate: DistinctCardTypes), min: Some(4))),
+                maximum: Count(Affine(constant: 7, terms: [(coefficient: -1,
+                    quantity: GraveyardCards(owners: Controller, aggregate: DistinctCardTypes))])))",
+        )
+        .expect("Winter's public graveyard quantity is a valid continuous maximum");
+        validate("MaximumHandSize(players: All, maximum: Unlimited)").expect("Anvil shape");
+        validate("MaximumHandSize(players: Controller, maximum: Fixed(20))").expect("Toad shape");
+    }
+
+    #[test]
+    fn issue_408_rejects_resolution_only_maximum_and_targeted_players() {
+        let error =
+            validate("MaximumHandSize(players: Opponents, maximum: Count(ProgramInputCount))")
+                .expect_err("a resolution input does not exist when cleanup checks hand size");
+        assert!(error.to_string().contains("resolution input"), "{error}");
+
+        let error = validate(
+            "MaximumHandSize(players: TargetedPlayer(group_index: 0, kind: AnyPlayer),
+                maximum: Unlimited)",
+        )
+        .expect_err("a static ability has no targets");
+        assert!(error.to_string().contains("targeted player"), "{error}");
+    }
+
+    #[test]
+    fn issue_408_rejects_resolution_only_condition() {
+        let error = validate(
+            "MaximumHandSize(players: Opponents,
+                condition: Some(Quantity(count: ProgramInputCount, min: Some(1))),
+                maximum: Fixed(3))",
+        )
+        .expect_err("the gate must read public state");
+        assert!(error.to_string().contains("resolution input"), "{error}");
     }
 }

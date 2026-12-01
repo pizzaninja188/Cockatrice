@@ -1,0 +1,48 @@
+// DSK, printing UUID e9b81421-44cb-440f-a6ac-3ddf620f1989; Oracle 5a9baafb-bffd-4e28-bbe1-b4154cd86bf3
+// checked 2026-12-01 against pinned Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e.
+// Handwritten direct RON (#408). CR 702.21a-c (ward), 503.1a, 402.2, 514.1, 613.11, 613.7a and
+// 107.1b. Ward {2} copies Tomakul Honor Guard; the upkeep draw follows Scrawling Crawler. Rulings
+// 2024-09-20: hand-size effects apply in timestamp order (a later Reliquary Tower wins whenever
+// Delirium began), and the maximum is checked only during that player's cleanup step. The gate
+// and the "seven minus" maximum read one distinct-card-types graveyard quantity.
+(
+  id: "winter,_misanthropic_guide",
+  name: "Winter, Misanthropic Guide",
+  face_id: "winter_misanthropic_guide",
+  mana_cost: "{1}{B}{R}{G}",
+  supertypes: ["Legendary"],
+  types: ["Creature", "Human", "Warlock"],
+  power: 3,
+  toughness: 4,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WheneverSelfBecomesTarget(source: SpellOrAbility, source_controller: Opponent),
+      program: Some(
+        (
+          body: (
+            steps: [(id: "ward", kind: Perform(CounterTriggeringStackObjectUnlessPays(cost: Mana("{2}"))))],
+          ),
+        ),
+      ),
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([2]),
+      trigger: AtBeginningOfUpkeep(),
+      effect: [Draw(who: EachPlayer, count: 2)],
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([3]),
+      definition: MaximumHandSize(
+        players: Opponents,
+        condition: Some(Quantity(count: GraveyardCards(owners: Controller, aggregate: DistinctCardTypes), min: Some(4))),
+        maximum: Count(Affine(constant: 7, terms: [(coefficient: -1, quantity: GraveyardCards(owners: Controller, aggregate: DistinctCardTypes))])),
+      ),
+    ),
+  ],
+)
