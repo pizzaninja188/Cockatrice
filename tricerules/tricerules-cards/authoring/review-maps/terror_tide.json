@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "12be58f4-1c12-4bca-8069-1f049cd8a90c",
+  "spans": [
+    {
+      "face_id": "terror_tide",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::PumpAll",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "PtScaleBasis::Amount",
+      "typed_path": "/faces/0/spell_effect/0/PumpAll/scale/basis"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_384_terror_tide::issue_384_terror_tide_shrinks_every_creature_by_permanent_cards_in_graveyard",
+      "covers": "every creature on both sides gets -X/-X where X counts only permanent cards; a creature at 0 toughness dies"
+    },
+    {
+      "test": "scenario issue_384_terror_tide::issue_384_terror_tide_reads_x_as_it_resolves",
+      "covers": "X is read once at resolution, not at cast, and is not rechecked afterwards"
+    },
+    {
+      "test": "scenario issue_384_terror_tide::issue_384_terror_tide_ignores_the_opponents_graveyard",
+      "covers": "only the caster's graveyard counts"
+    },
+    {
+      "test": "scenario issue_384_terror_tide::issue_384_terror_tide_with_no_permanent_cards_changes_nothing",
+      "covers": "X = 0 leaves every creature unchanged"
+    },
+    {
+      "test": "scenario issue_384_terror_tide::issue_384_terror_tide_spares_late_creatures_and_expires_at_cleanup",
+      "covers": "the affected set is fixed at resolution and the effect ends at cleanup"
+    },
+    {
+      "test": "mechanic_registry::issue_384_terror_tide::issue_384_terror_tide_is_one_scaled_all_creature_shrink",
+      "covers": "reviewed identity, characteristics and typed definition of terror_tide"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -256,6 +256,7 @@ fn issue_misc13_batch_maps_definitions() {
         matches!(&auron.spell_effect[0], SpellEffectKind::PumpAll {
             power: 2,
             toughness: 0,
+            scale: None,
             filter,
         } if (filter.matching.combat_role == Some(tricerules_cards::primitives::CombatRole::Attacking))),
         "{:?}",

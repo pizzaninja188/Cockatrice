@@ -110,6 +110,7 @@ fn q81_untap_rider_map_definitions() {
                     filter,
                     power,
                     toughness,
+                    scale: None,
                 } = rider
                 else {
                     panic!("{}: Samurai pump", card.id);
@@ -129,6 +130,7 @@ fn q81_untap_rider_map_definitions() {
                     filter,
                     power,
                     toughness,
+                    scale: None,
                 } = rider
                 else {
                     panic!("{}: flying pump", card.id);

@@ -311,6 +311,7 @@ fn issue_351_shefet_archfiend_keeps_flying_cycling_and_the_sweep() {
             },
             power: -2,
             toughness: -2,
+            scale: None,
         }]
     );
 }

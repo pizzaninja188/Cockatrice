@@ -286,6 +286,7 @@ fn issue_427_zhao_registers_the_sacrifice_pump_and_the_keyword() {
             },
             power: 1,
             toughness: 0,
+            scale: None,
         }]
     );
     assert!(sacrifice.targeting.is_none());

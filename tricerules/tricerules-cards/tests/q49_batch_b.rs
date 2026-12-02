@@ -216,6 +216,7 @@ fn q49_landfall_maps_definitions() {
                     filter,
                     power,
                     toughness,
+                    scale: None,
                 }] = trigger.effect.as_slice()
                 else {
                     panic!("{id}: PumpAll");

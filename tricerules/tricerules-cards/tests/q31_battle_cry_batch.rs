@@ -67,6 +67,7 @@ fn q31_battle_cry_batch_maps_definitions() {
             filter,
             power,
             toughness,
+            scale: None,
         }] = triggered.effect.as_slice()
         else {
             panic!("{}: pump all attackers", card.id);

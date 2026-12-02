@@ -115,6 +115,7 @@ fn q78_team_untap_map_definitions() {
                         },
                     power: actual_power,
                     toughness: actual_toughness,
+                    scale: None,
                 } => assert_eq!(
                     (*actual_power, *actual_toughness),
                     (power, toughness),

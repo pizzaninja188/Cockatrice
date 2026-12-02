@@ -719,6 +719,7 @@ fn q42_attacking_pump_maps_definitions() {
                 filter,
                 power,
                 toughness,
+                scale: None,
             } if (filter.matching.combat_role == Some(tricerules_cards::primitives::CombatRole::Attacking))
                 && filter.controller.is_none()
                 && *power == dp

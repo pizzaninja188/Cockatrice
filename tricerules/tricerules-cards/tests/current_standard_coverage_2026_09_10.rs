@@ -166,7 +166,7 @@ fn hire_a_crew_creates_exact_villain_then_pumps_controlled_creatures() {
         face.spell_effect.as_slice(),
         [
             SpellEffectKind::CreateTokens { token, count: tricerules_cards::Amount::Fixed(1), .. },
-            SpellEffectKind::PumpAll { filter, power: 1, toughness: 0 },
+            SpellEffectKind::PumpAll { filter, power: 1, toughness: 0, scale: None },
         ] if token == "villain_b_2_1_menace" && filter.controller == Some(CreatureScopeController::YouControl)
     ));
 

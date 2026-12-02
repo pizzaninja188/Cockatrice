@@ -35,6 +35,7 @@ fn issue_79_cards_use_shared_name_and_counter_scope_predicates() {
             },
             power: 1,
             toughness: 0,
+            scale: None,
         }]
     );
 

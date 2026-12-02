@@ -1,0 +1,28 @@
+// LCI, printing UUID 0a281d2c-20b9-4887-a924-9be6c07b7629; Oracle 12be58f4-1c12-4bca-8069-1f049cd8a90c
+// checked 2026-12-02 against pinned Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e.
+// Handwritten direct RON (#384). CR 207.2c (fathomless descent is an ability word), 608.2h
+// (ruling 2023-11-10: X is checked only once, as Terror Tide resolves), 611.2c (the affected set
+// is fixed at resolution), 613.4c (layer 7c) and 514.2 (cleanup expiry). Copies Infest's PumpAll
+// and Cloud of Darkness's permanent-card graveyard scale.
+(
+  id: "terror_tide",
+  name: "Terror Tide",
+  face_id: "terror_tide",
+  mana_cost: "{2}{B}{B}",
+  types: ["Sorcery"],
+  spell_effect: [
+    PumpAll(
+      filter: (),
+      power: 0,
+      toughness: 0,
+      scale: Some((
+        basis: Amount(Count(GraveyardCards(
+          owners: Controller,
+          filter: Some((any_of: Some([(card_type: Some(Land)), (card_type: Some(NonlandPermanent))]))),
+        ))),
+        power_per_unit: -1,
+        toughness_per_unit: -1,
+      )),
+    ),
+  ],
+)

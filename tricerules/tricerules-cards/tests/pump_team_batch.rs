@@ -131,6 +131,7 @@ fn pump_team_batch_maps_definitions() {
             filter,
             power: p,
             toughness: t,
+            scale: None,
         } = effect
         else {
             panic!("{id}: PumpAll, got {effect:?}");

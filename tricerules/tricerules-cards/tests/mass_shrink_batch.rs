@@ -64,6 +64,7 @@ fn mass_shrink_batch_maps_definitions() {
                 },
                 power: expected.shrink.0,
                 toughness: expected.shrink.1,
+                scale: None,
             }],
             "{id}: opponent-only printed shrink"
         );

@@ -91,6 +91,7 @@ fn check_card(expected: &ExpectedCard) {
             filter: CreatureScopeFilter::default(),
             power: expected.shrink.0,
             toughness: expected.shrink.1,
+            scale: None,
         }],
         "{id}: every-creature printed shrink"
     );

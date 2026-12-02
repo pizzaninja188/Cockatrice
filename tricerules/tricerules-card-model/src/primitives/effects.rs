@@ -420,7 +420,8 @@ impl AttachmentFilter {
     }
 }
 
-/// The quantity an affine [`SpellEffectKind::PumpTarget`] bonus scales from.
+/// The quantity an affine [`SpellEffectKind::PumpTarget`] or [`SpellEffectKind::PumpAll`] bonus
+/// scales from.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 // ZoneCardFilter is embedded in the existing public Amount/CountExpression shape.  The
 // legendary-search predicate adds one Vec-sized field to that already-established variant;
@@ -436,7 +437,8 @@ pub enum PtScaleBasis {
     Subject(PowerToughnessCharacteristic),
 }
 
-/// An affine P/T bonus applied by [`SpellEffectKind::PumpTarget`]: resolve `basis`, multiply it by
+/// An affine P/T bonus applied by [`SpellEffectKind::PumpTarget`] or [`SpellEffectKind::PumpAll`]
+/// (read through [`SpellEffectKind::pt_scale`]): resolve `basis`, multiply it by
 /// the signed per-unit deltas, then add those results to the effect's fixed P/T bonus.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PtScale {
@@ -1710,11 +1712,16 @@ pub enum SpellEffectKind {
     /// turn (the mass, one-shot sibling of [`Self::PumpTarget`]). Untargeted — `filter` selects
     /// the set the same way a static anthem does. Glorious Charge / Inspired Charge
     /// (`controller: YouControl`); attacking-creature pumps reuse the same filter machinery.
+    /// `scale` adds one resolution-time [`PtScaleBasis::Amount`] multiple to every affected
+    /// creature (CR 608.2h): Terror Tide's -X/-X counts permanent cards in its controller's
+    /// graveyard, and Mutilate's counts Swamps. A per-creature `Subject` basis is rejected.
     PumpAll {
         #[serde(default)]
         filter: CreatureScopeFilter,
         power: i32,
         toughness: i32,
+        #[serde(default)]
+        scale: Option<PtScale>,
     },
     /// CR 701.10b/c: snapshot each creature's signed power and toughness together, then
     /// add those respective values until end of turn. Unnatural Growth and Zopandrel,
@@ -3467,6 +3474,15 @@ impl SpellEffectKind {
         (filter.source == CardResultSource::PreviousEffect).then_some((filter, characteristic))
     }
 
+    /// The affine P/T scale of a one-shot pump, single ([`Self::PumpTarget`]) or mass
+    /// ([`Self::PumpAll`]). Amount-dependency helpers read scaled pumps only through here.
+    pub fn pt_scale(&self) -> Option<&PtScale> {
+        match self {
+            Self::PumpTarget { scale, .. } | Self::PumpAll { scale, .. } => scale.as_ref(),
+            _ => None,
+        }
+    }
+
     /// Inspect a conditional consumer without changing its outer result context.
     pub(crate) fn result_consuming_amount(&self) -> Option<&Amount> {
         match self {
@@ -3494,9 +3510,9 @@ impl SpellEffectKind {
             | SpellEffectKind::CreateTokenCopies { count: amount, .. }
             | SpellEffectKind::CreateAttackingTokens { count: amount, .. }
             | SpellEffectKind::SetSourceBasePower { amount } => Some(amount),
-            SpellEffectKind::PumpTarget {
-                scale: Some(scale), ..
-            } => scale.amount(),
+            effect @ (SpellEffectKind::PumpTarget { .. } | SpellEffectKind::PumpAll { .. }) => {
+                effect.pt_scale().and_then(PtScale::amount)
+            }
             SpellEffectKind::Conditional { effect, .. }
             | SpellEffectKind::ConditionalCastCost { effect, .. } => {
                 effect.result_consuming_amount()
@@ -4834,10 +4850,10 @@ impl SpellEffectKind {
             | Self::SetSourceBasePower { amount } => {
                 amount.validate_cast_snapshot_references(count)?;
             }
-            Self::PumpTarget {
-                scale: Some(scale), ..
-            } => {
-                scale.validate_cast_snapshot_references(count)?;
+            effect @ (Self::PumpTarget { .. } | Self::PumpAll { .. }) => {
+                if let Some(scale) = effect.pt_scale() {
+                    scale.validate_cast_snapshot_references(count)?;
+                }
             }
             Self::Conditional { condition, effect } => {
                 condition.validate_cast_snapshot_reference(count)?;
@@ -6410,8 +6426,19 @@ impl SpellEffectKind {
                 }
                 attachments.validate()?;
             }
-            SpellEffectKind::PumpAll { filter, .. }
-            | SpellEffectKind::DoublePowerToughnessAll { filter }
+            SpellEffectKind::PumpAll { filter, scale, .. } => {
+                filter.validate()?;
+                if let Some(scale) = scale {
+                    if scale.amount().is_none() {
+                        return Err(
+                            "PumpAll scale requires an Amount basis: a mass pump has no single subject"
+                                .into(),
+                        );
+                    }
+                    scale.validate_effect(context)?;
+                }
+            }
+            SpellEffectKind::DoublePowerToughnessAll { filter }
             | SpellEffectKind::GrantKeywordsAll { filter, .. }
             | SpellEffectKind::RemoveAbilitiesAll { filter } => filter.validate()?,
             SpellEffectKind::RemoveAllAbilities {
@@ -7863,9 +7890,9 @@ impl SpellEffectKind {
             Self::MayBehold { if_beheld, .. } => if_beheld
                 .iter()
                 .any(Self::requires_triggering_spell_context),
-            Self::PumpTarget {
-                scale: Some(scale), ..
-            } => scale.requires_triggering_spell_context(),
+            effect @ (Self::PumpTarget { .. } | Self::PumpAll { .. }) => effect
+                .pt_scale()
+                .is_some_and(PtScale::requires_triggering_spell_context),
             Self::Conditional { condition, effect } => {
                 condition.requires_triggering_spell_context()
                     || effect.requires_triggering_spell_context()
@@ -7949,9 +7976,10 @@ impl SpellEffectKind {
             | Self::CreateTokenCopies { count: amount, .. }
             | Self::CreateAttackingTokens { count: amount, .. }
             | Self::SetSourceBasePower { amount } => amount.requires_source_counters(),
-            Self::PumpTarget {
-                scale: Some(scale), ..
-            } => scale.amount().is_some_and(Amount::requires_source_counters),
+            effect @ (Self::PumpTarget { .. } | Self::PumpAll { .. }) => effect
+                .pt_scale()
+                .and_then(PtScale::amount)
+                .is_some_and(Amount::requires_source_counters),
             Self::Conditional { effect, .. } | Self::ConditionalCastCost { effect, .. } => {
                 effect.requires_source_counters()
             }
@@ -8000,9 +8028,10 @@ impl SpellEffectKind {
             | Self::CreateTokenCopies { count: amount, .. }
             | Self::CreateAttackingTokens { count: amount, .. }
             | Self::SetSourceBasePower { amount } => amount.uses_trigger_event_count(),
-            Self::PumpTarget {
-                scale: Some(scale), ..
-            } => scale.amount().is_some_and(Amount::uses_trigger_event_count),
+            effect @ (Self::PumpTarget { .. } | Self::PumpAll { .. }) => effect
+                .pt_scale()
+                .and_then(PtScale::amount)
+                .is_some_and(Amount::uses_trigger_event_count),
             Self::Conditional { effect, .. } | Self::ConditionalCastCost { effect, .. } => {
                 effect.uses_trigger_event_count()
             }

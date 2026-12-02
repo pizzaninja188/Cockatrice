@@ -4,9 +4,9 @@ use crate::primitives::{
     BattlefieldAggregate, CardResultAction, CardResultSource, CastCostGroupDef, CastCostOptionDef,
     CastCostReceiptCondition, CompiledProgram, EffectContext, FaceChangeAction, GameCondition,
     MaximumHandSizeRule, ObjectContributionKind, ObjectFilter, ProgramCastPaymentProfile,
-    ProgramRequiredInput, RelativePlayerSet, SpecialActionAffected, SpellEffectKind, SpellKeyword,
-    StaticAbilityDef, TargetController, TargetKind, TargetSchema, TargetingDef, TokenCopySource,
-    TriggerCondition, ZoneCardFilter,
+    ProgramRequiredInput, PtScale, RelativePlayerSet, SpecialActionAffected, SpellEffectKind,
+    SpellKeyword, StaticAbilityDef, TargetController, TargetKind, TargetSchema, TargetingDef,
+    TokenCopySource, TriggerCondition, ZoneCardFilter,
 };
 use crate::token_def::TokenDefinition;
 use crate::{AbilityDefinitionId, ManaSymbol, ProgramOwnerId};
@@ -814,9 +814,9 @@ fn scoped_grant_effect_amount(effect: &SpellEffectKind) -> Option<&Amount> {
         | SpellEffectKind::Investigate { count: amount, .. }
         | SpellEffectKind::CreateTokenCopies { count: amount, .. }
         | SpellEffectKind::CreateAttackingTokens { count: amount, .. } => Some(amount),
-        SpellEffectKind::PumpTarget {
-            scale: Some(scale), ..
-        } => scale.amount(),
+        effect @ (SpellEffectKind::PumpTarget { .. } | SpellEffectKind::PumpAll { .. }) => {
+            effect.pt_scale().and_then(PtScale::amount)
+        }
         _ => None,
     }
 }
@@ -1091,9 +1091,9 @@ fn validate_effect_cast_cost_conditions(
         | SpellEffectKind::Investigate { count: amount, .. }
         | SpellEffectKind::CreateTokenCopies { count: amount, .. }
         | SpellEffectKind::CreateAttackingTokens { count: amount, .. } => Some(amount),
-        SpellEffectKind::PumpTarget {
-            scale: Some(scale), ..
-        } => scale.amount(),
+        effect @ (SpellEffectKind::PumpTarget { .. } | SpellEffectKind::PumpAll { .. }) => {
+            effect.pt_scale().and_then(PtScale::amount)
+        }
         _ => None,
     };
     if let Some(value) = amount.and_then(Amount::cast_cost_amount) {

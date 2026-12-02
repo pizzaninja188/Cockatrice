@@ -147,6 +147,8 @@ mod issue_375_graveyard_return;
 mod issue_377_graveyard_static_conditions;
 #[path = "../issue_37_control_change.rs"]
 mod issue_37_control_change;
+#[path = "../issue_384_terror_tide.rs"]
+mod issue_384_terror_tide;
 #[path = "../issue_408_winter_misanthropic_guide.rs"]
 mod issue_408_winter_misanthropic_guide;
 #[path = "../issue_412_modal_mode_registry.rs"]

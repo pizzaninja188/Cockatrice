@@ -419,6 +419,7 @@ fn issue_49_untargeted_etbs_compose_existing_effects() {
             },
             power: 1,
             toughness: 1,
+            scale: None,
         }]
     );
 

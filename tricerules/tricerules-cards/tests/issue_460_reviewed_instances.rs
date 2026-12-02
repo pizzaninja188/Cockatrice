@@ -202,6 +202,7 @@ fn issue_460_malamet_war_scribe_pumps_the_team_on_entry() {
             filter: creatures_you_control(),
             power: 2,
             toughness: 1,
+            scale: None,
         }]
     );
 }
@@ -303,6 +304,7 @@ fn issue_460_handwritten_anchors_keep_the_recipe_shapes() {
             filter: creatures_you_control(),
             power: 1,
             toughness: 1,
+            scale: None,
         }]
     );
 

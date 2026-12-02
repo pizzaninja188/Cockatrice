@@ -64,7 +64,7 @@ use tricerules_card_model::primitives::{
     PermanentTypeFilter, PlayerComparisonMetric, PlayerCountAggregate, PlayerLifeAggregate,
     PlayerPredicate, PlayerQuantifier, PlayerRecipient, PowerComparison,
     PowerToughnessCharacteristic, PreventedDamageClass, PreventionAmountBasis, ProtectionCardType,
-    ProtectionGrant, ProtectionQuality, PtScaleBasis, RelativePlayerSet, ResolutionCost,
+    ProtectionGrant, ProtectionQuality, PtScale, PtScaleBasis, RelativePlayerSet, ResolutionCost,
     ResolvingEffectDuration, ResolvingPermanentModifier, ReturnController, SearchDestination,
     SearchSelectionSlot, SearchZoneSelection, SpecialActionAffected, SpecialActionKind,
     SpecialActionManaPurpose, SpellCastFilter, SpellCastOrigin, SpellCostFilter, SpellCostModifier,

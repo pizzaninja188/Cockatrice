@@ -76,7 +76,7 @@ fn issue_444_mass_modes_bind_one_player_and_keep_ordered_instructions() {
             && keywords == &[tricerules_cards::Keyword::Lifelink])
     );
     assert!(
-        matches!(&trystan.modes[3].effects[..], [SpellEffectKind::PumpAll { filter, power: 3, toughness: 3 }, SpellEffectKind::UntapAll { players: MassPlayerSet::TargetedPlayer { group_index: 0, kind: TargetKind::AnyPlayer }, .. }]
+        matches!(&trystan.modes[3].effects[..], [SpellEffectKind::PumpAll { filter, power: 3, toughness: 3, scale: None }, SpellEffectKind::UntapAll { players: MassPlayerSet::TargetedPlayer { group_index: 0, kind: TargetKind::AnyPlayer }, .. }]
         if matches!(filter.controller, Some(CreatureScopeController::TargetedPlayer { group_index: 0, kind: TargetKind::AnyPlayer })))
     );
     for mode in [&sygg.modes[1], &trystan.modes[3]] {

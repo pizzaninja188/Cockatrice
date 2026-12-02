@@ -77,6 +77,7 @@ fn q75_surveil_cantrips_map_definitions() {
                 filter,
                 power: -1,
                 toughness: -1,
+                scale: None,
             } if *filter == Default::default()
         ),
         "Mephitic Vapors gives every creature -1/-1"

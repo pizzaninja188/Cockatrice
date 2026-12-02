@@ -23,6 +23,7 @@ fn opponent_mass_scope_cards_have_complete_oracle_behavior() {
                 },
                 power: -2,
                 toughness: 0,
+                scale: None,
             },
             SpellEffectKind::Draw {
                 who: PlayerRecipient::Controller,
@@ -47,6 +48,7 @@ fn opponent_mass_scope_cards_have_complete_oracle_behavior() {
             },
             power: -1,
             toughness: -1,
+            scale: None,
         }]
     );
 }

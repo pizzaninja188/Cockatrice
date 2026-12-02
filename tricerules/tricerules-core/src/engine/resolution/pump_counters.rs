@@ -358,6 +358,28 @@ pub(super) fn create_triggered_emblem(
     Ok(EffectOutcome::Continue)
 }
 
+/// Resolve a one-shot pump's shared [`PtScaleBasis::Amount`] multiplier at resolution. A
+/// per-subject basis has no shared value and is read per creature by [`pump_target`].
+fn resolve_shared_pt_scale_units(cx: &mut EffectCx<'_>, scale: Option<&PtScale>) -> Option<i64> {
+    match &scale?.basis {
+        PtScaleBasis::Amount(amount) => Some(i64::from(
+            cx.engine.resolve_amount(
+                amount,
+                AmountContext::for_stack_item(cx.top, cx.controller)
+                    .with_previous_effect_result(cx.previous_effect_result),
+            ),
+        )),
+        PtScaleBasis::Subject(_) => None,
+    }
+}
+
+/// `fixed + per_unit * units`, saturating and clamped to the i32 modifier range.
+fn scaled_pt_delta(fixed: i32, per_unit: i32, units: i64) -> i32 {
+    i64::from(fixed)
+        .saturating_add(i64::from(per_unit).saturating_mul(units))
+        .clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32
+}
+
 pub(super) fn pump_target(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
@@ -371,22 +393,7 @@ pub(super) fn pump_target(
     else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
-    let shared_units = scale.as_ref().and_then(|scale| match &scale.basis {
-        PtScaleBasis::Amount(amount) => Some(i64::from(
-            cx.engine.resolve_amount(
-                amount,
-                AmountContext::for_stack_item(cx.top, cx.controller)
-                    .with_previous_effect_result(cx.previous_effect_result),
-            ),
-        )),
-        PtScaleBasis::Subject(_) => None,
-    });
-
-    let scaled_delta = |fixed: i32, per_unit: i32, units: i64| {
-        i64::from(fixed)
-            .saturating_add(i64::from(per_unit).saturating_mul(units))
-            .clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32
-    };
+    let shared_units = resolve_shared_pt_scale_units(cx, scale.as_ref());
 
     // Appeal to Eirdu and the one-target Giant Growth share this effect. A grouped Chosen
     // subject applies to every surviving target; Source/Triggered subjects still bind once. CR
@@ -413,8 +420,8 @@ pub(super) fn pump_target(
                         }
                     };
                     (
-                        scaled_delta(power, scale.power_per_unit, units),
-                        scaled_delta(toughness, scale.toughness_per_unit, units),
+                        scaled_pt_delta(power, scale.power_per_unit, units),
+                        scaled_pt_delta(toughness, scale.toughness_per_unit, units),
                     )
                 });
             (!source_subject || delta_power != 0 || delta_toughness != 0).then_some((
@@ -458,9 +465,19 @@ pub(super) fn pump_all(
         filter,
         power,
         toughness,
+        scale,
     } = effect
     else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
+    };
+    // CR 608.2h: Terror Tide's X is read once as the spell resolves and shared by every affected
+    // creature. Registry validation admits only an Amount basis on a mass pump.
+    let (power, toughness) = match (&scale, resolve_shared_pt_scale_units(cx, scale.as_ref())) {
+        (Some(scale), Some(units)) => (
+            scaled_pt_delta(power, scale.power_per_unit, units),
+            scaled_pt_delta(toughness, scale.toughness_per_unit, units),
+        ),
+        _ => (power, toughness),
     };
     let engine = &mut *cx.engine;
     let events = &mut *cx.events;
@@ -494,7 +511,7 @@ pub(super) fn pump_all(
         });
     }
     events.push(ev_log(format!(
-        "{spell_label} gives +{power}/+{toughness} to each affected creature"
+        "{spell_label} gives {power:+}/{toughness:+} to each affected creature"
     )));
 
     Ok(EffectOutcome::Continue)

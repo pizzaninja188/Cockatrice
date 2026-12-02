@@ -148,6 +148,7 @@ fn devotion_gods_register_exact_faces_costs_types_keywords_and_oracle_lines() {
                     },
                     power: 1,
                     toughness: 0,
+                    scale: None,
                 }]
             );
         }

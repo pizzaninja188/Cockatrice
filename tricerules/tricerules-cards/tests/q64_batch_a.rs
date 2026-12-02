@@ -76,6 +76,7 @@ fn q64_opponent_shrink_map_definitions() {
                     },
                     power,
                     toughness,
+                    scale: None,
                 } if (*power, *toughness) == shrink
             ),
             "{id}: exact printed opponent shrink: {shrink_effect:?}"

@@ -108,6 +108,7 @@ fn etb_team_pump_batch_maps_definitions() {
             filter,
             power,
             toughness,
+            scale: None,
         }] = ability.effect.as_slice()
         else {
             panic!("{id}: one team pump");

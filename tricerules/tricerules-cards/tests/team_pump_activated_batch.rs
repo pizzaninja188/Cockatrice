@@ -106,6 +106,7 @@ fn team_pump_activated_batch_maps_definitions() {
                     filter,
                     power: 1,
                     toughness: 1,
+                    scale: None,
                 }] if filter.controller == Some(CreatureScopeController::YouControl)
                     && filter.matching.required_subtypes.is_empty()
                     && filter.matching.name.is_none()

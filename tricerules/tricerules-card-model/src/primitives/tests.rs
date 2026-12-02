@@ -24328,3 +24328,28 @@ fn graveyard_cards_aggregate_defaults_to_card_count_and_round_trips_distinct_typ
     assert!(Amount::Count(distinct.clone()).validate_live().is_ok());
     assert!(distinct.validate_static_count().is_ok());
 }
+
+#[test]
+fn scaled_pumps_share_one_amount_dependency_path() {
+    // #384: PumpTarget and PumpAll expose their PtScale through one accessor, so every
+    // amount-dependency helper treats a scaled mass pump exactly like a scaled single pump.
+    let event_scale =
+        "scale: Some((basis: Amount(EventCount), power_per_unit: -1, toughness_per_unit: -1))";
+    let target: crate::primitives::SpellEffectKind = ron::from_str(&format!(
+        "PumpTarget(power: 0, toughness: 0, {event_scale})"
+    ))
+    .expect("scaled PumpTarget parses");
+    let all: crate::primitives::SpellEffectKind = ron::from_str(&format!(
+        "PumpAll(filter: (), power: 0, toughness: 0, {event_scale})"
+    ))
+    .expect("scaled PumpAll parses");
+    for effect in [&target, &all] {
+        assert!(effect.pt_scale().is_some());
+        assert!(effect.uses_trigger_event_count());
+        assert!(effect.result_consuming_amount().is_some());
+    }
+    let fixed: crate::primitives::SpellEffectKind =
+        ron::from_str("PumpAll(filter: (), power: -2, toughness: -2)").expect("fixed PumpAll");
+    assert!(fixed.pt_scale().is_none());
+    assert!(!fixed.uses_trigger_event_count());
+}
