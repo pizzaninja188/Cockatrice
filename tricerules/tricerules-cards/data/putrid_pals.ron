@@ -14,7 +14,7 @@
     definition: EntersWithCounters(
       counter: PlusOnePlusOne,
       amount: Conditional(
-        condition: PermanentLeftBattlefieldThisTurn(controllers: Controller),
+        condition: ForPlayers(players: Relative(Controller), quantifier: Any, predicate: PermanentLeftBattlefieldThisTurn),
         when_true: 2,
         otherwise: 0,
       ),

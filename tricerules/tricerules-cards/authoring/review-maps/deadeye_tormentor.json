@@ -17,7 +17,7 @@
       "typed_path": "/faces/0/triggered_abilities/0/trigger"
     },
     {
-      "symbol": "GameCondition::AttackedThisTurn",
+      "symbol": "GameCondition::ForPlayers(AttackedThisTurn)",
       "typed_path": "/faces/0/triggered_abilities/0/intervening_if"
     },
     {

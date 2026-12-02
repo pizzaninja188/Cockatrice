@@ -213,10 +213,12 @@ fn issue_430_tragedy_feaster_maps_trample_ward_and_unless_sacrifice() {
     };
     assert_eq!(
         **condition,
-        GameCondition::LifeChangedThisTurn {
+        GameCondition::ForPlayers {
             players: ConditionPlayerSet::Relative(RelativePlayerSet::Controller),
-            change: LifeChangeKind::Gain,
             quantifier: PlayerQuantifier::Any,
+            predicate: tricerules_cards::primitives::PlayerPredicate::LifeChangedThisTurn {
+                change: LifeChangeKind::Gain
+            }
         }
     );
     assert!(yes.steps.is_empty(), "gaining life does nothing");

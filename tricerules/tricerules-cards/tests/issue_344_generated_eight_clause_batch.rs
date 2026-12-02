@@ -307,8 +307,12 @@ fn issue_344_goblin_boarders_enters_with_a_conditional_counter() {
             affected: EntersWithCountersAffected::Self_,
             counter: CounterKind::PlusOnePlusOne,
             amount: Amount::Conditional {
-                condition: GameCondition::AttackedThisTurn {
-                    players: RelativePlayerSet::Controller,
+                condition: GameCondition::ForPlayers {
+                    players: tricerules_cards::primitives::ConditionPlayerSet::Relative(
+                        RelativePlayerSet::Controller
+                    ),
+                    quantifier: tricerules_cards::primitives::PlayerQuantifier::Any,
+                    predicate: tricerules_cards::primitives::PlayerPredicate::AttackedThisTurn
                 },
                 when_true: 1,
                 otherwise: 0,
@@ -334,8 +338,12 @@ fn issue_344_gorehorn_raider_deals_two_only_after_attacking() {
     assert_eq!(ability.trigger, TriggerCondition::WhenSelfEntersBattlefield);
     assert_eq!(
         ability.intervening_if,
-        Some(GameCondition::AttackedThisTurn {
-            players: RelativePlayerSet::Controller,
+        Some(GameCondition::ForPlayers {
+            players: tricerules_cards::primitives::ConditionPlayerSet::Relative(
+                RelativePlayerSet::Controller
+            ),
+            quantifier: tricerules_cards::primitives::PlayerQuantifier::Any,
+            predicate: tricerules_cards::primitives::PlayerPredicate::AttackedThisTurn
         })
     );
     assert!(!ability.may);

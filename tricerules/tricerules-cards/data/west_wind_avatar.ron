@@ -62,7 +62,7 @@
       ability_id: "triggered_03",
       presentation: OracleLines([3]),
       trigger: AtBeginningOfEndStep(),
-      intervening_if: Some(PermanentLeftBattlefieldThisTurn(controllers: Controller)),
+      intervening_if: Some(ForPlayers(players: Relative(Controller), quantifier: Any, predicate: PermanentLeftBattlefieldThisTurn)),
       program: Some((body: (steps: [
         (id: "draw", kind: Perform(Draw(count: 1))),
       ]))),

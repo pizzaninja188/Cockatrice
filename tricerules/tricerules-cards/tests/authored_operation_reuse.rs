@@ -1542,8 +1542,13 @@ fn authored_servant_and_west_wind_sacrifice_triggers_are_exact_programs() {
     );
     assert_eq!(
         disappear.intervening_if,
-        Some(GameCondition::PermanentLeftBattlefieldThisTurn {
-            controllers: RelativePlayerSet::Controller,
+        Some(GameCondition::ForPlayers {
+            players: tricerules_cards::primitives::ConditionPlayerSet::Relative(
+                RelativePlayerSet::Controller
+            ),
+            quantifier: tricerules_cards::primitives::PlayerQuantifier::Any,
+            predicate:
+                tricerules_cards::primitives::PlayerPredicate::PermanentLeftBattlefieldThisTurn
         })
     );
 

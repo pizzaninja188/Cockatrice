@@ -1589,12 +1589,44 @@ impl CharacteristicsEvaluator<'_> {
                     view,
                 )
             }),
-            GameCondition::HasEnduringStory { players } => {
-                self.state.players.iter().any(|player| {
-                    relative_player_set_contains(self.state, *players, controller, player.id)
-                        && player.has_enduring_story
-                })
-            }
+            GameCondition::ForPlayers {
+                players,
+                quantifier,
+                predicate,
+            } => super::history::for_players_holds(
+                self.state,
+                *players,
+                *quantifier,
+                controller,
+                None,
+                None,
+                |player| {
+                    super::history::player_predicate_holds(
+                        self.state,
+                        *predicate,
+                        player,
+                        controller,
+                        |player_id, metric| {
+                            let player = self
+                                .state
+                                .players
+                                .iter()
+                                .find(|player| player.id == player_id && !player.has_lost)?;
+                            match metric {
+                                PlayerComparisonMetric::LifeTotal => Some(i64::from(player.life)),
+                                PlayerComparisonMetric::HandSize => {
+                                    Some(i64::try_from(player.hand.len()).unwrap_or(i64::MAX))
+                                }
+                                // These need current derived types. Their conditional layer use
+                                // remains rejected by CardRegistry until CR 613.8 dependency
+                                // ordering is modeled.
+                                PlayerComparisonMetric::LandCount
+                                | PlayerComparisonMetric::CreatureCount => None,
+                            }
+                        },
+                    )
+                },
+            ),
             // Cast snapshots are internal to resolving spells, never continuous characteristics.
             GameCondition::CastSnapshot { .. }
             | GameCondition::SelfWasCast
@@ -1612,47 +1644,12 @@ impl CharacteristicsEvaluator<'_> {
                     .player(controller)
                     .activated_planeswalker_loyalty
             }
-            GameCondition::PermanentLeftBattlefieldThisTurn { controllers } => self
-                .state
-                .players
-                .iter()
-                .filter(|player| {
-                    relative_player_set_contains(self.state, *controllers, controller, player.id)
-                })
-                .any(|player| {
-                    self.state
-                        .turn_history
-                        .current
-                        .player(player.id)
-                        .permanent_left_battlefield
-                }),
-            GameCondition::LifeChangedThisTurn {
-                players,
-                change,
-                quantifier,
-            } => super::history::life_changed_this_turn(
-                self.state,
-                *players,
-                *change,
-                *quantifier,
-                controller,
-                None,
-                None,
-            ),
             GameCondition::ActivePlayer { players } => relative_player_set_contains(
                 self.state,
                 *players,
                 controller,
                 self.state.active_player_id(),
             ),
-            GameCondition::AttackedThisTurn { players } => self
-                .state
-                .players
-                .iter()
-                .filter(|player| {
-                    relative_player_set_contains(self.state, *players, controller, player.id)
-                })
-                .any(|player| self.state.turn_history.current.player(player.id).attacked),
             GameCondition::AttackersDeclaredThisTurn {
                 players, filter, ..
             } => {
@@ -1684,38 +1681,6 @@ impl CharacteristicsEvaluator<'_> {
                     .filter(|candidate| candidate.zone == Zone::Battlefield)
                     .map(|candidate| candidate.tapped)
                     == Some(*tapped)
-            }
-            GameCondition::OpponentHasMoreThanYou { metric } => {
-                let Some(reference) = self
-                    .state
-                    .players
-                    .iter()
-                    .find(|player| player.id == controller && !player.has_lost)
-                else {
-                    return false;
-                };
-                self.state
-                    .players
-                    .iter()
-                    .filter(|player| {
-                        !player.has_lost
-                            && relative_player_set_contains(
-                                self.state,
-                                RelativePlayerSet::Opponents,
-                                controller,
-                                player.id,
-                            )
-                    })
-                    .any(|opponent| match metric {
-                        PlayerComparisonMetric::LifeTotal => opponent.life > reference.life,
-                        PlayerComparisonMetric::HandSize => {
-                            opponent.hand.len() > reference.hand.len()
-                        }
-                        // These need current derived types. Their conditional layer use remains
-                        // rejected by CardRegistry until CR 613.8 dependency ordering is modeled.
-                        PlayerComparisonMetric::LandCount
-                        | PlayerComparisonMetric::CreatureCount => false,
-                    })
             }
             GameCondition::BattlefieldAggregate { .. }
             | GameCondition::ObservedObjectNameIsUnique => false,
@@ -4361,7 +4326,11 @@ mod tests {
                 registry: engine.registry,
             }
             .characteristic_condition_holds(
-                &GameCondition::OpponentHasMoreThanYou { metric },
+                &GameCondition::ForPlayers {
+                    players: ConditionPlayerSet::Relative(RelativePlayerSet::Opponents),
+                    quantifier: PlayerQuantifier::Any,
+                    predicate: PlayerPredicate::HasMoreThanController { metric },
+                },
                 queried_oid,
                 engine.state.players[0].id,
                 queried_oid,

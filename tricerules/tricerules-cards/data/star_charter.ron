@@ -13,8 +13,8 @@
     ability_id: "triggered_01",
     presentation: OracleLines([2]),
     trigger: AtBeginningOfEndStep(),
-    intervening_if: Some(LifeChangedThisTurn(
-      players: Relative(Controller), change: Either, quantifier: Any,
+    intervening_if: Some(ForPlayers(
+      players: Relative(Controller), quantifier: Any, predicate: LifeChangedThisTurn(change: Either),
     )),
     effect: [LookChooseToHand(
       count: 4,

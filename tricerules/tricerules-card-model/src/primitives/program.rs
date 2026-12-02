@@ -6476,15 +6476,16 @@ fn validate_program_condition(condition: &GameCondition) -> Result<(), String> {
         }
         // Committed turn history ("if a creature died this turn", raid, descend): these read
         // only the condition controller and the turn record, never a target, event or result.
-        GameCondition::PermanentLeftBattlefieldThisTurn {
-            controllers: players,
+        GameCondition::AttackersDeclaredThisTurn { players, .. } => {
+            validate_program_relative_player_set(*players, "turn-history condition")?
         }
-        | GameCondition::AttackedThisTurn { players }
-        | GameCondition::AttackersDeclaredThisTurn { players, .. }
-        | GameCondition::LifeChangedThisTurn {
+        GameCondition::ForPlayers {
             players: super::ConditionPlayerSet::Relative(players),
+            predicate,
             ..
-        } => validate_program_relative_player_set(*players, "turn-history condition")?,
+        } if predicate.reads_turn_history() => {
+            validate_program_relative_player_set(*players, "turn-history condition")?
+        }
         GameCondition::AllOf(branches) | GameCondition::AnyOf(branches) => {
             for branch in branches {
                 validate_program_condition(branch)?;

@@ -15,7 +15,7 @@
       "typed_path": "/faces/0/triggered_abilities/0/trigger"
     },
     {
-      "symbol": "GameCondition::OpponentHasMoreThanYou(LandCount)",
+      "symbol": "GameCondition::ForPlayers(HasMoreThanController(LandCount))",
       "typed_path": "/faces/0/triggered_abilities/0/effect/0"
     },
     {
@@ -23,7 +23,7 @@
       "typed_path": "/faces/0/triggered_abilities/0/effect/0"
     },
     {
-      "symbol": "GameCondition::OpponentHasMoreThanYou(LifeTotal)",
+      "symbol": "GameCondition::ForPlayers(HasMoreThanController(LifeTotal))",
       "typed_path": "/faces/0/triggered_abilities/0/effect/1"
     },
     {
@@ -31,7 +31,7 @@
       "typed_path": "/faces/0/triggered_abilities/0/effect/1"
     },
     {
-      "symbol": "GameCondition::OpponentHasMoreThanYou(CreatureCount)",
+      "symbol": "GameCondition::ForPlayers(HasMoreThanController(CreatureCount))",
       "typed_path": "/faces/0/triggered_abilities/0/effect/2"
     },
     {
@@ -39,7 +39,7 @@
       "typed_path": "/faces/0/triggered_abilities/0/effect/2"
     },
     {
-      "symbol": "GameCondition::OpponentHasMoreThanYou(HandSize)",
+      "symbol": "GameCondition::ForPlayers(HasMoreThanController(HandSize))",
       "typed_path": "/faces/0/triggered_abilities/0/effect/3"
     },
     {

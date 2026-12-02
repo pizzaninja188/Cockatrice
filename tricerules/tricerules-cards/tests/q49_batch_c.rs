@@ -365,8 +365,12 @@ fn q49_raid_maps_definitions() {
                 };
                 assert_eq!(
                     condition,
-                    &GameCondition::AttackedThisTurn {
-                        players: RelativePlayerSet::Controller
+                    &GameCondition::ForPlayers {
+                        players: tricerules_cards::primitives::ConditionPlayerSet::Relative(
+                            RelativePlayerSet::Controller
+                        ),
+                        quantifier: tricerules_cards::primitives::PlayerQuantifier::Any,
+                        predicate: tricerules_cards::primitives::PlayerPredicate::AttackedThisTurn
                     },
                     "{id}"
                 );
@@ -378,8 +382,12 @@ fn q49_raid_maps_definitions() {
                 };
                 assert_eq!(
                     trigger.intervening_if,
-                    Some(GameCondition::AttackedThisTurn {
-                        players: RelativePlayerSet::Controller
+                    Some(GameCondition::ForPlayers {
+                        players: tricerules_cards::primitives::ConditionPlayerSet::Relative(
+                            RelativePlayerSet::Controller
+                        ),
+                        quantifier: tricerules_cards::primitives::PlayerQuantifier::Any,
+                        predicate: tricerules_cards::primitives::PlayerPredicate::AttackedThisTurn
                     }),
                     "{id}"
                 );

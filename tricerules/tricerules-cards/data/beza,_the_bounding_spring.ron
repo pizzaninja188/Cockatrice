@@ -16,14 +16,14 @@
       CreateTokens(
         token: "treasure",
         count: Conditional(
-          condition: OpponentHasMoreThanYou(metric: LandCount),
+          condition: ForPlayers(players: Relative(Opponents), quantifier: Any, predicate: HasMoreThanController(metric: LandCount)),
           when_true: 1,
           otherwise: 0,
         ),
       ),
       GainLife(
         amount: Conditional(
-          condition: OpponentHasMoreThanYou(metric: LifeTotal),
+          condition: ForPlayers(players: Relative(Opponents), quantifier: Any, predicate: HasMoreThanController(metric: LifeTotal)),
           when_true: 4,
           otherwise: 0,
         ),
@@ -31,14 +31,14 @@
       CreateTokens(
         token: "fish_u_1_1",
         count: Conditional(
-          condition: OpponentHasMoreThanYou(metric: CreatureCount),
+          condition: ForPlayers(players: Relative(Opponents), quantifier: Any, predicate: HasMoreThanController(metric: CreatureCount)),
           when_true: 2,
           otherwise: 0,
         ),
       ),
       Draw(
         count: Conditional(
-          condition: OpponentHasMoreThanYou(metric: HandSize),
+          condition: ForPlayers(players: Relative(Opponents), quantifier: Any, predicate: HasMoreThanController(metric: HandSize)),
           when_true: 1,
           otherwise: 0,
         ),

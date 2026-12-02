@@ -42,7 +42,15 @@ fn issue_490_registers_beza_as_a_complete_standard_identity() {
     ];
     assert_eq!(ability.effect.len(), expected.len());
     for (effect, (metric, count, result)) in ability.effect.iter().zip(expected) {
-        let condition = GameCondition::OpponentHasMoreThanYou { metric };
+        let condition = GameCondition::ForPlayers {
+            players: tricerules_cards::primitives::ConditionPlayerSet::Relative(
+                tricerules_cards::primitives::RelativePlayerSet::Opponents,
+            ),
+            quantifier: tricerules_cards::primitives::PlayerQuantifier::Any,
+            predicate: tricerules_cards::primitives::PlayerPredicate::HasMoreThanController {
+                metric,
+            },
+        };
         match (effect, result) {
             (
                 SpellEffectKind::CreateTokens {

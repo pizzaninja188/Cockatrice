@@ -12,8 +12,8 @@
     ability_id: "triggered_01",
     presentation: OracleLines([1]),
     trigger: WhenSelfEntersBattlefield,
-    intervening_if: Some(LifeChangedThisTurn(
-      players: Relative(Opponents), change: Loss, quantifier: Any,
+    intervening_if: Some(ForPlayers(
+      players: Relative(Opponents), quantifier: Any, predicate: LifeChangedThisTurn(change: Loss),
     )),
     effect: [AddMana(amount: (b: 1, r: 1), retention: EndOfStep)],
   )],

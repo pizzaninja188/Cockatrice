@@ -450,7 +450,7 @@ fn issue_430_program_sacrifice_choice_resumes_the_remaining_program() {
             trigger: AtBeginningOfEndStep(),
             program: Some((body: (steps: [
                 (id: "unless", kind: If(
-                    condition: LifeChangedThisTurn(players: Relative(Controller), change: Gain, quantifier: Any),
+                    condition: ForPlayers(players: Relative(Controller), quantifier: Any, predicate: LifeChangedThisTurn(change: Gain)),
                     yes: (steps: []),
                     no: (steps: [
                         (id: "sacrifice", bind: ["sacrificed"], input: None,
@@ -666,7 +666,7 @@ fn program_mass_sacrifice_registry(
             trigger: AtBeginningOfEndStep(),
             program: Some((body: (steps: [
                 (id: "unless", kind: If(
-                    condition: LifeChangedThisTurn(players: Relative(Controller), change: Gain, quantifier: Any),
+                    condition: ForPlayers(players: Relative(Controller), quantifier: Any, predicate: LifeChangedThisTurn(change: Gain)),
                     yes: (steps: []),
                     no: (steps: [
                         (id: "sacrifice", bind: ["sacrificed"], input: None,

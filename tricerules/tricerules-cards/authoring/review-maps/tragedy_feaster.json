@@ -55,7 +55,7 @@
       "typed_path": "/faces/0/triggered_abilities/1/program/body/steps/0/kind/If"
     },
     {
-      "symbol": "GameCondition::LifeChangedThisTurn",
+      "symbol": "GameCondition::ForPlayers(LifeChangedThisTurn)",
       "typed_path": "/faces/0/triggered_abilities/1/program/body/steps/0/kind/If/condition"
     },
     {

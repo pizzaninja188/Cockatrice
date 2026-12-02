@@ -9,7 +9,7 @@
   spell_effect: [
     PutCounters(counter: PlusOnePlusOne, count: 2, subject: Chosen((kind: Creature))),
     Conditional(
-      condition: LifeChangedThisTurn(players: Relative(Controller), change: Gain, quantifier: Any),
+      condition: ForPlayers(players: Relative(Controller), quantifier: Any, predicate: LifeChangedThisTurn(change: Gain)),
       effect: GrantKeywords(subject: Chosen((kind: Creature)), keywords: [Trample, Indestructible]),
     ),
   ],

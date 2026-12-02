@@ -17,7 +17,7 @@
         (kind: AnyPermanent, controller: You, permanent_types: [Artifact]),
         (kind: Creature, controller: You),
       ])),
-      condition: Some(HasEnduringStory(players: Controller)),
+      condition: Some(ForPlayers(players: Relative(Controller), quantifier: Any, predicate: HasEnduringStory)),
       triggered_abilities: [(
         ability_id: "triggered_01",
         presentation: OracleFragment(line: 3, part: Keyword(1)),

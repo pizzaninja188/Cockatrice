@@ -15,7 +15,7 @@
       definition: EntersWithCounters(
         counter: PlusOnePlusOne,
         amount: Conditional(
-          condition: LifeChangedThisTurn(players: Relative(Opponents), change: Loss, quantifier: Any),
+          condition: ForPlayers(players: Relative(Opponents), quantifier: Any, predicate: LifeChangedThisTurn(change: Loss)),
           when_true: 1,
           otherwise: 0,
         ),

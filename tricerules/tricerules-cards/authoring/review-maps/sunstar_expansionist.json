@@ -25,7 +25,7 @@
       "typed_path": "/faces/0/triggered_abilities/0/trigger"
     },
     {
-      "symbol": "GameCondition::OpponentHasMoreThanYou(LandCount)",
+      "symbol": "GameCondition::ForPlayers(HasMoreThanController(LandCount))",
       "typed_path": "/faces/0/triggered_abilities/0/intervening_if"
     },
     {

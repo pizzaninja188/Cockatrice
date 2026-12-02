@@ -11,7 +11,7 @@
   toughness: 5,
   static_abilities: [
     (ability_id: "static_01", presentation: OracleLines([1]), definition: Storied),
-    (ability_id: "static_02", presentation: OracleLines([3]), condition: Some(HasEnduringStory(players: Controller)), definition: AdditionalTriggeredAbilityInstances(
+    (ability_id: "static_02", presentation: OracleLines([3]), condition: Some(ForPlayers(players: Relative(Controller), quantifier: Any, predicate: HasEnduringStory)), definition: AdditionalTriggeredAbilityInstances(
       controllers: Controller,
       source_filter: (required_subtypes: ["Dwarf"]),
       additional_count: 1,

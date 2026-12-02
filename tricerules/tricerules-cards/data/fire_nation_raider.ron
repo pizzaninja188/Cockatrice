@@ -15,6 +15,6 @@
     presentation: OracleLines([1]),
     trigger: WhenSelfEntersBattlefield,
     effect: [CreateTokens(token: "clue", count: 1)],
-    intervening_if: Some(AttackedThisTurn(players: Controller)),
+    intervening_if: Some(ForPlayers(players: Relative(Controller), quantifier: Any, predicate: AttackedThisTurn)),
   )],
 )

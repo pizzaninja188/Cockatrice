@@ -25,18 +25,12 @@ pub enum GameCondition {
     /// branch is evaluated against the same consumer context; this is the shared condition shape
     /// for Hidden Lair and the rest of its basic-land-enabled cycle.
     AnyOf(Vec<GameCondition>),
-    /// CR 702.195: whether any selected player has the enduring-story designation.
-    HasEnduringStory { players: RelativePlayerSet },
     /// Plasma Bolt and Temporal Intervention: a nonland permanent left the battlefield or
     /// a spell was cast for its Warp cost this turn, by any player.
     Void,
     /// The Chain Veil's intervening condition reads the controller's committed activations,
     /// including those whose planeswalker has since left or changed characteristics.
     ControllerHasNotActivatedPlaneswalkerLoyaltyThisTurn,
-    /// Disappear (Insectoid Exterminator, Putrid Pals, and West Wind Avatar): whether any
-    /// selected player controlled a permanent immediately before it left the battlefield this
-    /// turn. Lands and tokens count; controller is captured from the committed departure event.
-    PermanentLeftBattlefieldThisTurn { controllers: RelativePlayerSet },
     /// A face-authored condition captured after successful casting. Spell copies were not cast
     /// and have no result; ordinary live conditions elsewhere are unaffected.
     CastSnapshot { index: u32 },
@@ -64,20 +58,16 @@ pub enum GameCondition {
     /// `Controller` is "during your turn" (Daggersail Aeronaut); `Opponents` supports the inverse
     /// without assuming a two-player game.
     ActivePlayer { players: RelativePlayerSet },
-    /// Whether any opponent who is still in the game has a larger current value than this
-    /// condition's controller. Each opponent is compared independently; opponents are never
-    /// summed, and hand contents are not inspected when comparing hand size.
-    OpponentHasMoreThanYou { metric: PlayerComparisonMetric },
-    /// Star Charter checks either change to its controller; Flamecache Gecko checks loss by
-    /// any opponent. Totals are separate, so offsetting changes still qualify (CR 119).
-    LifeChangedThisTurn {
+    /// Quantify a per-player fact over the selected players who are still in the game
+    /// (CR 102.2-102.3, 800.4a). Each player is checked on their own and facts are never summed:
+    /// raid ("if you attacked this turn"), Flamecache Gecko ("an opponent lost life") and Beza
+    /// ("an opponent controls more lands than you") share this shape. An empty selection is false
+    /// for both quantifiers. Counts that sum players' facts belong in [`Self::Quantity`].
+    ForPlayers {
         players: ConditionPlayerSet,
-        change: LifeChangeKind,
         quantifier: PlayerQuantifier,
+        predicate: PlayerPredicate,
     },
-    /// Whether any selected player committed a nonempty attacker declaration this turn.
-    /// Raid cards and "if you attacked this turn" abilities share this fact.
-    AttackedThisTurn { players: RelativePlayerSet },
     /// Count declared attackers whose event-time creature characteristics match `filter`.
     AttackersDeclaredThisTurn {
         players: RelativePlayerSet,
@@ -194,6 +184,13 @@ impl GameCondition {
     pub fn requires_affected_player_context(&self) -> bool {
         self.any_node_matches(|condition| {
             matches!(condition, Self::Quantity { count, .. } if count.references_affected_player())
+                || matches!(
+                    condition,
+                    Self::ForPlayers {
+                        players: ConditionPlayerSet::AffectedPlayer,
+                        ..
+                    }
+                )
         })
     }
 
@@ -329,12 +326,11 @@ impl GameCondition {
                 }
                 Ok(())
             }
-            GameCondition::HasEnduringStory { .. }
+            GameCondition::ForPlayers { .. }
             | GameCondition::CaseSolved { .. }
             | GameCondition::ControllerLibraryEmpty
             | GameCondition::Void
             | GameCondition::ControllerHasNotActivatedPlaneswalkerLoyaltyThisTurn
-            | GameCondition::PermanentLeftBattlefieldThisTurn { .. }
             | GameCondition::CastSnapshot { .. }
             | GameCondition::CastOrigin { .. }
             | GameCondition::SelfWasCast
@@ -346,16 +342,13 @@ impl GameCondition {
             }
             GameCondition::ControlsCreatureTiedForGreatestPower => Ok(()),
             GameCondition::ObservedObjectNameIsUnique => Ok(()),
-            GameCondition::OpponentHasMoreThanYou { .. } => Ok(()),
             GameCondition::ActivePlayer { .. } => Ok(()),
-            GameCondition::LifeChangedThisTurn { .. } => Ok(()),
             GameCondition::AttackersDeclaredThisTurn {
                 filter, min, max, ..
             } => {
                 filter.validate()?;
                 validate_optional_bounds(min.as_ref(), max.as_ref(), "bounded game condition")
             }
-            GameCondition::AttackedThisTurn { .. } => Ok(()),
             GameCondition::ObjectWasDealtDamageThisTurn { object } => {
                 validate_condition_object_reference(object)
             }
@@ -411,10 +404,9 @@ impl GameCondition {
             | GameCondition::CaseSolved { .. }
             | GameCondition::ControllerLibraryEmpty
             | GameCondition::AnyOf(_)
-            | GameCondition::HasEnduringStory { .. }
+            | GameCondition::ForPlayers { .. }
             | GameCondition::Void
             | GameCondition::ControllerHasNotActivatedPlaneswalkerLoyaltyThisTurn
-            | GameCondition::PermanentLeftBattlefieldThisTurn { .. }
             | GameCondition::CastSnapshot { .. }
             | GameCondition::CastOrigin { .. }
             | GameCondition::SelfWasCast
@@ -422,9 +414,6 @@ impl GameCondition {
             | GameCondition::TriggerObjectWasNotPutWithThisAbility
             | GameCondition::TriggeringSpellManaSpent { .. }
             | GameCondition::ActivePlayer { .. }
-            | GameCondition::OpponentHasMoreThanYou { .. }
-            | GameCondition::LifeChangedThisTurn { .. }
-            | GameCondition::AttackedThisTurn { .. }
             | GameCondition::ObjectWasDealtDamageThisTurn { .. }
             | GameCondition::ObjectTapped { .. }
             | GameCondition::ObjectMatches { .. }
@@ -483,6 +472,38 @@ pub enum PlayerCountAggregate {
     Sum,
     /// Largest single selected player's count ("a player cast two or more spells").
     Maximum,
+}
+
+/// A fact about one player, quantified by [`GameCondition::ForPlayers`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum PlayerPredicate {
+    /// CR 702.195: the player has the enduring-story designation (Bifur, Bombur, Thorin).
+    HasEnduringStory,
+    /// The player committed a nonempty attacker declaration this turn. Raid cards and
+    /// "if you attacked this turn" abilities share this fact.
+    AttackedThisTurn,
+    /// Disappear (Insectoid Exterminator, Putrid Pals, West Wind Avatar): the player controlled a
+    /// permanent immediately before it left the battlefield this turn. Lands and tokens count;
+    /// the controller is captured from the committed departure event.
+    PermanentLeftBattlefieldThisTurn,
+    /// Star Charter checks either change to its controller; Flamecache Gecko checks loss by an
+    /// opponent. Gain and loss totals are separate, so offsetting changes still qualify (CR 119).
+    LifeChangedThisTurn { change: LifeChangeKind },
+    /// The player's current value is strictly greater than the condition controller's (Beza,
+    /// Ticket Tortoise). Hand contents are not inspected when comparing hand size.
+    HasMoreThanController { metric: PlayerComparisonMetric },
+}
+
+impl PlayerPredicate {
+    /// Whether this fact is committed turn history rather than live game state.
+    pub fn reads_turn_history(&self) -> bool {
+        matches!(
+            self,
+            Self::AttackedThisTurn
+                | Self::PermanentLeftBattlefieldThisTurn
+                | Self::LifeChangedThisTurn { .. }
+        )
+    }
 }
 
 /// Current per-player values compared by Beza and the existing land-comparison cards.
@@ -929,5 +950,68 @@ mod observed_object_aggregate_tests {
             .validate_live()
             .unwrap_err()
             .contains("supplying trigger"));
+    }
+}
+
+#[cfg(test)]
+mod for_players_tests {
+    use super::*;
+
+    #[test]
+    fn for_players_parses_each_per_player_predicate() {
+        for (authored, predicate) in [
+            ("HasEnduringStory", PlayerPredicate::HasEnduringStory),
+            ("AttackedThisTurn", PlayerPredicate::AttackedThisTurn),
+            (
+                "PermanentLeftBattlefieldThisTurn",
+                PlayerPredicate::PermanentLeftBattlefieldThisTurn,
+            ),
+            (
+                "LifeChangedThisTurn(change: Loss)",
+                PlayerPredicate::LifeChangedThisTurn {
+                    change: LifeChangeKind::Loss,
+                },
+            ),
+            (
+                "HasMoreThanController(metric: LandCount)",
+                PlayerPredicate::HasMoreThanController {
+                    metric: PlayerComparisonMetric::LandCount,
+                },
+            ),
+        ] {
+            let condition: GameCondition = ron::from_str(&format!(
+                "ForPlayers(players: Relative(Opponents), quantifier: All, predicate: {authored})"
+            ))
+            .unwrap_or_else(|error| panic!("{authored}: {error}"));
+            assert_eq!(
+                condition,
+                GameCondition::ForPlayers {
+                    players: ConditionPlayerSet::Relative(RelativePlayerSet::Opponents),
+                    quantifier: PlayerQuantifier::All,
+                    predicate,
+                }
+            );
+            assert!(condition.validate_live().is_ok());
+        }
+    }
+
+    #[test]
+    fn for_players_quantifier_is_required() {
+        assert!(ron::from_str::<GameCondition>(
+            "ForPlayers(players: Relative(Controller), predicate: AttackedThisTurn)"
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn for_players_affected_player_requires_trigger_context() {
+        let condition = GameCondition::ForPlayers {
+            players: ConditionPlayerSet::AffectedPlayer,
+            quantifier: PlayerQuantifier::Any,
+            predicate: PlayerPredicate::LifeChangedThisTurn {
+                change: LifeChangeKind::Loss,
+            },
+        };
+        assert!(condition.requires_affected_player_context());
     }
 }

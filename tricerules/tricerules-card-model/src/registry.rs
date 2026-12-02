@@ -1713,9 +1713,12 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                         GameCondition::Quantity {
                             count: crate::primitives::CountExpression::BattlefieldCreatures { .. },
                             ..
-                        } | GameCondition::OpponentHasMoreThanYou {
-                            metric: crate::primitives::PlayerComparisonMetric::LandCount
-                                | crate::primitives::PlayerComparisonMetric::CreatureCount,
+                        } | GameCondition::ForPlayers {
+                            predicate: crate::primitives::PlayerPredicate::HasMoreThanController {
+                                metric: crate::primitives::PlayerComparisonMetric::LandCount
+                                    | crate::primitives::PlayerComparisonMetric::CreatureCount,
+                            },
+                            ..
                         }
                     )
                 }) {
@@ -1910,9 +1913,12 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                     GameCondition::Quantity {
                         count: crate::primitives::CountExpression::BattlefieldCreatures { .. },
                         ..
-                    } | GameCondition::OpponentHasMoreThanYou {
-                        metric: crate::primitives::PlayerComparisonMetric::LandCount
-                            | crate::primitives::PlayerComparisonMetric::CreatureCount,
+                    } | GameCondition::ForPlayers {
+                        predicate: crate::primitives::PlayerPredicate::HasMoreThanController {
+                            metric: crate::primitives::PlayerComparisonMetric::LandCount
+                                | crate::primitives::PlayerComparisonMetric::CreatureCount,
+                        },
+                        ..
                     }
                 )
             }) {

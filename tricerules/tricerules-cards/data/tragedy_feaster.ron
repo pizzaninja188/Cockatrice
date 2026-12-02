@@ -30,10 +30,10 @@
         (
           id: "unless_gained_life",
           kind: If(
-            condition: LifeChangedThisTurn(
+            condition: ForPlayers(
               players: Relative(Controller),
-              change: Gain,
               quantifier: Any,
+              predicate: LifeChangedThisTurn(change: Gain),
             ),
             yes: (steps: []),
             no: (steps: [

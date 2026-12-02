@@ -16,6 +16,6 @@
     presentation: OracleLines([1]),
     trigger: WhenSelfEntersBattlefield,
     effect: [ChooseHandCards(action: Discard, count: 1, target: (kind: OpponentPlayer))],
-    intervening_if: Some(AttackedThisTurn(players: Controller)),
+    intervening_if: Some(ForPlayers(players: Relative(Controller), quantifier: Any, predicate: AttackedThisTurn)),
   )],
 )

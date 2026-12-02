@@ -308,6 +308,14 @@ example `BattlefieldCreatures`, `BattlefieldPermanents`, `BattlefieldPowerSum`,
 `BattlefieldMaximum` (which needs a positive `min`; an empty cohort has no greatest value) and
 `GraveyardCards`. `TargetedPlayer`, `AffectedPlayer`, `ChosenTarget`, source-relative counts and
 earlier results are unsupported because these conditions do not resolve those bindings.
+A per-player fact that is quantified rather than summed is `ForPlayers(players: <ConditionPlayerSet>,
+quantifier: Any | All, predicate: <PlayerPredicate>)`, for example raid
+`ForPlayers(players: Relative(Controller), quantifier: Any, predicate: AttackedThisTurn)` and Beza's
+`ForPlayers(players: Relative(Opponents), quantifier: Any, predicate:
+HasMoreThanController(metric: LandCount))`. Predicates are `HasEnduringStory`, `AttackedThisTurn`,
+`PermanentLeftBattlefieldThisTurn`, `LifeChangedThisTurn(change)` and
+`HasMoreThanController(metric)`. Only players still in the game are selected (CR 800.4a), each is
+checked on their own, and an empty selection is false for both quantifiers.
 `validate_live()` performs structural validation; the compiler adds no card-shaped filter
 restrictions. `BattlefieldAggregate` keeps only `DistinctNames` and the trigger-only
 `exclude_observed_object` count, which Programs reject. Trade Route Envoy is the reviewed
@@ -805,8 +813,9 @@ including controller `CardsInHand`, `CreatureDeathsThisTurn`, `SpellsCastThisTur
 `CardsDrawnThisTurn`, `PermanentCardsEnteredGraveyardThisTurn`, `PermanentsSacrificedThisTurn`,
 `SpellsCastLastTurn`, `CrimesCommittedThisTurn`, `PlayersInGame`, `Devotion`,
 `UnlockedRoomDoorCount` and graveyard and battlefield quantities. It also accepts the remaining
-relative-player turn-history predicates: `PermanentLeftBattlefieldThisTurn`, `AttackedThisTurn`,
-`AttackersDeclaredThisTurn`, and `LifeChangedThisTurn` with a `Relative` player set. These read
+relative-player turn-history predicates: `AttackersDeclaredThisTurn`, and `ForPlayers` with a
+`Relative` player set and a `PermanentLeftBattlefieldThisTurn`, `AttackedThisTurn` or
+`LifeChangedThisTurn` predicate. These read
 only the condition controller and committed turn history, and are sampled when the instruction
 resolves (CR 608.2c), so Drag the Canal checks for a death after creating its Detective.
 `TargetedPlayer`, `AffectedPlayer` and `ChosenTarget` player sets, the source-relative

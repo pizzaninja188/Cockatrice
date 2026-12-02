@@ -425,14 +425,16 @@ fn selected_hand_size(
         .map(|player| clamp_public_count(player.hand.len()))
 }
 
-pub(super) fn life_changed_this_turn(
+/// Quantify `holds` over the selected players still in the game (CR 102.2-102.3, 800.4a).
+/// Each player is checked on their own; an empty selection is false for both quantifiers.
+pub(super) fn for_players_holds(
     state: &GameState,
     players: ConditionPlayerSet,
-    change: LifeChangeKind,
     quantifier: PlayerQuantifier,
     controller: PlayerId,
     targets: Option<&[StackTarget]>,
     affected_player: Option<PlayerId>,
+    holds: impl FnMut(&PlayerState) -> bool,
 ) -> bool {
     let chosen = selected_condition_player(players, targets, affected_player);
     let mut selected = state
@@ -452,17 +454,34 @@ pub(super) fn life_changed_this_turn(
     if selected.peek().is_none() {
         return false;
     }
-    let matches = |player: &PlayerState| {
-        let record = state.turn_history.current.player(player.id);
-        match change {
+    match quantifier {
+        PlayerQuantifier::Any => selected.any(holds),
+        PlayerQuantifier::All => selected.all(holds),
+    }
+}
+
+/// One player's fact for [`GameCondition::ForPlayers`]. `comparison_value` supplies the current
+/// metric value for an in-game player, or `None` when the caller cannot evaluate it.
+pub(super) fn player_predicate_holds(
+    state: &GameState,
+    predicate: PlayerPredicate,
+    player: &PlayerState,
+    controller: PlayerId,
+    comparison_value: impl Fn(PlayerId, PlayerComparisonMetric) -> Option<i64>,
+) -> bool {
+    let record = state.turn_history.current.player(player.id);
+    match predicate {
+        PlayerPredicate::HasEnduringStory => player.has_enduring_story,
+        PlayerPredicate::AttackedThisTurn => record.attacked,
+        PlayerPredicate::PermanentLeftBattlefieldThisTurn => record.permanent_left_battlefield,
+        PlayerPredicate::LifeChangedThisTurn { change } => match change {
             LifeChangeKind::Gain => record.life_gained > 0,
             LifeChangeKind::Loss => record.life_lost > 0,
             LifeChangeKind::Either => record.life_gained > 0 || record.life_lost > 0,
-        }
-    };
-    match quantifier {
-        PlayerQuantifier::Any => selected.any(matches),
-        PlayerQuantifier::All => selected.all(matches),
+        },
+        PlayerPredicate::HasMoreThanController { metric } => comparison_value(controller, metric)
+            .zip(comparison_value(player.id, metric))
+            .is_some_and(|(reference, value)| value > reference),
     }
 }
 
@@ -1232,16 +1251,29 @@ impl GameEngine {
             GameCondition::AnyOf(branches) => branches.iter().any(|branch| {
                 self.condition_holds_with_trigger_context(branch, context, trigger_context)
             }),
-            GameCondition::HasEnduringStory { players } => {
-                self.state.players.iter().any(|player| {
-                    relative_player_set_contains(
+            GameCondition::ForPlayers {
+                players,
+                quantifier,
+                predicate,
+            } => for_players_holds(
+                &self.state,
+                *players,
+                *quantifier,
+                context.controller,
+                context.stack_item.map(|item| item.targets.as_slice()),
+                trigger_context
+                    .or_else(|| context.stack_item.map(|item| &item.trigger_context))
+                    .and_then(|trigger| trigger.affected_player),
+                |player| {
+                    player_predicate_holds(
                         &self.state,
-                        *players,
+                        *predicate,
+                        player,
                         context.controller,
-                        player.id,
-                    ) && player.has_enduring_story
-                })
-            }
+                        |player_id, metric| self.player_comparison_value(player_id, metric),
+                    )
+                },
+            ),
             GameCondition::Void => self.state.turn_history.current.void_holds(),
             GameCondition::ControllerHasNotActivatedPlaneswalkerLoyaltyThisTurn => {
                 !self
@@ -1251,25 +1283,6 @@ impl GameEngine {
                     .player(context.controller)
                     .activated_planeswalker_loyalty
             }
-            GameCondition::PermanentLeftBattlefieldThisTurn { controllers } => self
-                .state
-                .players
-                .iter()
-                .filter(|player| {
-                    relative_player_set_contains(
-                        &self.state,
-                        *controllers,
-                        context.controller,
-                        player.id,
-                    )
-                })
-                .any(|player| {
-                    self.state
-                        .turn_history
-                        .current
-                        .player(player.id)
-                        .permanent_left_battlefield
-                }),
             GameCondition::CastSnapshot { index } => context
                 .stack_item
                 .filter(|item| item.ability_text.is_none() && !item.is_copy)
@@ -1364,43 +1377,12 @@ impl GameEngine {
                     (None, _) => false,
                 }
             }
-            GameCondition::LifeChangedThisTurn {
-                players,
-                change,
-                quantifier,
-            } => life_changed_this_turn(
-                &self.state,
-                *players,
-                *change,
-                *quantifier,
-                context.controller,
-                context.stack_item.map(|item| item.targets.as_slice()),
-                context
-                    .stack_item
-                    .and_then(|item| item.trigger_context.affected_player),
-            ),
             GameCondition::ActivePlayer { players } => relative_player_set_contains(
                 &self.state,
                 *players,
                 context.controller,
                 self.state.active_player_id(),
             ),
-            GameCondition::OpponentHasMoreThanYou { metric } => {
-                self.opponent_has_more_than_you(context.controller, *metric)
-            }
-            GameCondition::AttackedThisTurn { players } => self
-                .state
-                .players
-                .iter()
-                .filter(|player| {
-                    relative_player_set_contains(
-                        &self.state,
-                        *players,
-                        context.controller,
-                        player.id,
-                    )
-                })
-                .any(|player| self.state.turn_history.current.player(player.id).attacked),
             GameCondition::AttackersDeclaredThisTurn {
                 players, filter, ..
             } => {
@@ -1742,24 +1724,6 @@ impl GameEngine {
                 battlefield_permanent_matches(&self.state, filter, *oid, characteristics, context)
             })
             .collect()
-    }
-
-    fn opponent_has_more_than_you(
-        &self,
-        controller: PlayerId,
-        metric: PlayerComparisonMetric,
-    ) -> bool {
-        let Some(controller_value) = self.player_comparison_value(controller, metric) else {
-            return false;
-        };
-        self.state
-            .players
-            .iter()
-            .filter(|player| !player.has_lost && self.state.are_opponents(player.id, controller))
-            .any(|opponent| {
-                self.player_comparison_value(opponent.id, metric)
-                    .is_some_and(|opponent_value| opponent_value > controller_value)
-            })
     }
 
     fn player_comparison_value(
@@ -2249,6 +2213,34 @@ mod tests {
     use super::*;
     use crate::state::SpellEntryFact;
 
+    fn life_changed_this_turn(
+        state: &GameState,
+        players: ConditionPlayerSet,
+        change: LifeChangeKind,
+        quantifier: PlayerQuantifier,
+        controller: PlayerId,
+        targets: Option<&[StackTarget]>,
+        affected_player: Option<PlayerId>,
+    ) -> bool {
+        for_players_holds(
+            state,
+            players,
+            quantifier,
+            controller,
+            targets,
+            affected_player,
+            |player| {
+                player_predicate_holds(
+                    state,
+                    PlayerPredicate::LifeChangedThisTurn { change },
+                    player,
+                    controller,
+                    |_, _| None,
+                )
+            },
+        )
+    }
+
     #[test]
     fn zenith_multicolor_filter_counts_distinct_colors_and_conjoins_predicates() {
         let mut fact = crate::state::SpellCastFact {
@@ -2301,7 +2293,7 @@ mod tests {
     #[test]
     fn issue_189_controller_relative_departure_condition_is_available() {
         let data = r#"(id: "departure_probe", name: "Departure Probe", face_id: "departure_probe", types: ["Instant"],
-            cast_conditions: [PermanentLeftBattlefieldThisTurn(controllers: Controller)],
+            cast_conditions: [ForPlayers(players: Relative(Controller), quantifier: Any, predicate: PermanentLeftBattlefieldThisTurn)],
             spell_effect: [GainLife(amount: 1)])"#;
         let registry = CardRegistry::from_chunks_and_tokens(&[data], &[])
             .expect("controller-relative permanent departure condition");
@@ -2311,10 +2303,65 @@ mod tests {
                 .unwrap()
                 .primary_face()
                 .cast_conditions[0],
-            GameCondition::PermanentLeftBattlefieldThisTurn {
-                controllers: RelativePlayerSet::Controller
+            GameCondition::ForPlayers {
+                players: ConditionPlayerSet::Relative(RelativePlayerSet::Controller),
+                quantifier: PlayerQuantifier::Any,
+                predicate: PlayerPredicate::PermanentLeftBattlefieldThisTurn
             }
         ));
+    }
+
+    #[test]
+    fn issue_543_for_players_quantifies_each_in_game_player() {
+        let mut engine = GameEngine::new_with_default_decks(
+            tricerules_cards::registry::global(),
+            543_001,
+            &[0, 1],
+            20,
+        )
+        .unwrap();
+        engine.state.players.push(PlayerState::new(2, 20));
+        let context = ConditionContext {
+            controller: 0,
+            source_object_id: 0,
+            source_zone_change: 0,
+            resolving_spell_id: None,
+            stack_item: None,
+            previous_effect_result: None,
+        };
+        let holds = |engine: &GameEngine, quantifier, predicate| {
+            engine.condition_holds(
+                &GameCondition::ForPlayers {
+                    players: ConditionPlayerSet::Relative(RelativePlayerSet::Opponents),
+                    quantifier,
+                    predicate,
+                },
+                context,
+            )
+        };
+        let attacked = PlayerPredicate::AttackedThisTurn;
+        let more_life = PlayerPredicate::HasMoreThanController {
+            metric: PlayerComparisonMetric::LifeTotal,
+        };
+
+        assert!(!holds(&engine, PlayerQuantifier::Any, attacked));
+        engine.state.turn_history.current.player_mut(1).attacked = true;
+        assert!(holds(&engine, PlayerQuantifier::Any, attacked));
+        assert!(!holds(&engine, PlayerQuantifier::All, attacked));
+
+        engine.state.players[1].life = 21;
+        assert!(holds(&engine, PlayerQuantifier::Any, more_life));
+        assert!(!holds(&engine, PlayerQuantifier::All, more_life));
+
+        // CR 800.4a: a player who left the game is no longer one of the selected opponents.
+        engine.state.players[2].has_lost = true;
+        assert!(holds(&engine, PlayerQuantifier::All, attacked));
+        assert!(holds(&engine, PlayerQuantifier::All, more_life));
+        engine.state.players[1].has_lost = true;
+        for quantifier in [PlayerQuantifier::Any, PlayerQuantifier::All] {
+            assert!(!holds(&engine, quantifier, attacked));
+            assert!(!holds(&engine, quantifier, more_life));
+        }
     }
 
     #[test]
@@ -2342,7 +2389,11 @@ mod tests {
         };
         let holds = |engine: &GameEngine, controllers| {
             engine.condition_holds(
-                &GameCondition::PermanentLeftBattlefieldThisTurn { controllers },
+                &GameCondition::ForPlayers {
+                    players: ConditionPlayerSet::Relative(controllers),
+                    quantifier: PlayerQuantifier::Any,
+                    predicate: PlayerPredicate::PermanentLeftBattlefieldThisTurn,
+                },
                 context,
             )
         };
@@ -3889,10 +3940,10 @@ mod tests {
         ] {
             assert_eq!(
                 e.condition_holds(
-                    &GameCondition::LifeChangedThisTurn {
+                    &GameCondition::ForPlayers {
                         players: ConditionPlayerSet::Relative(players),
-                        change,
                         quantifier,
+                        predicate: PlayerPredicate::LifeChangedThisTurn { change }
                     },
                     context
                 ),
@@ -3906,10 +3957,12 @@ mod tests {
         assert_eq!(e.state.turn_history.current.player(10).life_lost, 2);
         e.state.turn_history.finish_turn();
         assert!(!e.condition_holds(
-            &GameCondition::LifeChangedThisTurn {
+            &GameCondition::ForPlayers {
                 players: ConditionPlayerSet::Relative(RelativePlayerSet::All),
-                change: LifeChangeKind::Either,
                 quantifier: PlayerQuantifier::Any,
+                predicate: PlayerPredicate::LifeChangedThisTurn {
+                    change: LifeChangeKind::Either
+                }
             },
             context
         ));
@@ -4126,10 +4179,12 @@ mod tests {
             source_id: Some(source),
             affected: AffectedScope::Single(source),
             kind: ContinuousEffectKind::Layer6AddKeyword(Keyword::Flying),
-            condition: Some(GameCondition::LifeChangedThisTurn {
+            condition: Some(GameCondition::ForPlayers {
                 players: ConditionPlayerSet::Relative(RelativePlayerSet::Controller),
-                change: LifeChangeKind::Either,
                 quantifier: PlayerQuantifier::Any,
+                predicate: PlayerPredicate::LifeChangedThisTurn {
+                    change: LifeChangeKind::Either,
+                },
             }),
             duration: EffectDuration::UntilEndOfTurn,
             timestamp: 0,
@@ -4554,8 +4609,12 @@ mod tests {
             move_to_battlefield(&mut engine, 1, "island");
         }
 
-        let condition = GameCondition::OpponentHasMoreThanYou {
-            metric: PlayerComparisonMetric::LandCount,
+        let condition = GameCondition::ForPlayers {
+            players: ConditionPlayerSet::Relative(RelativePlayerSet::Opponents),
+            quantifier: PlayerQuantifier::Any,
+            predicate: PlayerPredicate::HasMoreThanController {
+                metric: PlayerComparisonMetric::LandCount,
+            },
         };
         let context = |controller| ConditionContext {
             controller,
@@ -4665,7 +4724,14 @@ mod tests {
             previous_effect_result: None,
         };
         let holds = |engine: &GameEngine, metric| {
-            engine.condition_holds(&GameCondition::OpponentHasMoreThanYou { metric }, context)
+            engine.condition_holds(
+                &GameCondition::ForPlayers {
+                    players: ConditionPlayerSet::Relative(RelativePlayerSet::Opponents),
+                    quantifier: PlayerQuantifier::Any,
+                    predicate: PlayerPredicate::HasMoreThanController { metric },
+                },
+                context,
+            )
         };
 
         engine.state.players[1].life = 21;

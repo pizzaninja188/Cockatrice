@@ -2016,7 +2016,7 @@ fn choose_and_sacrifice_is_a_program_leaf_with_an_unbounded_sacrifice_receipt() 
     // resolution-time ProgramIf whose `no` branch is the controller's sacrifice choice.
     let body = r#"(steps: [
         (id: "unless_gained_life", kind: If(
-            condition: LifeChangedThisTurn(players: Relative(Controller), change: Gain, quantifier: Any),
+            condition: ForPlayers(players: Relative(Controller), quantifier: Any, predicate: LifeChangedThisTurn(change: Gain)),
             yes: (steps: []),
             no: (steps: [
                 (id: "sacrifice", bind: ["sacrificed"], input: None,
@@ -7363,7 +7363,7 @@ fn issue_206_explore_rejects_unsupported_subjects_and_source_bound_spells() {
 
 #[test]
 fn issue_479_opponent_land_comparison_condition_is_authored() {
-    let condition = ron::from_str::<GameCondition>("OpponentHasMoreThanYou(metric: LandCount)");
+    let condition = ron::from_str::<GameCondition>("ForPlayers(players: Relative(Opponents), quantifier: Any, predicate: HasMoreThanController(metric: LandCount))");
     assert!(
         condition.is_ok(),
         "issue #479 needs a typed condition for an individual opponent's land count: {condition:?}"
@@ -7989,7 +7989,7 @@ fn choose_permanents_by_type_and_sacrifice_rest_is_typed() {
     }
 
     let nested: crate::primitives::SpellEffectKind = ron::from_str(&format!(
-        "Conditional(condition: OpponentHasMoreThanYou(metric: LandCount), effect: {LILIANA})"
+        "Conditional(condition: ForPlayers(players: Relative(Opponents), quantifier: Any, predicate: HasMoreThanController(metric: LandCount)), effect: {LILIANA})"
     ))
     .expect("wrapped operation parses before fail-closed validation");
     assert!(nested
@@ -11027,7 +11027,7 @@ fn program_if_accepts_turn_history_conditions_for_spell_and_ability_programs() {
         ("a creature died", "Quantity(count: CreatureDeathsThisTurn, min: Some(1))"),
         (
             "a permanent you controlled left",
-            "PermanentLeftBattlefieldThisTurn(controllers: Controller)",
+            "ForPlayers(players: Relative(Controller), quantifier: Any, predicate: PermanentLeftBattlefieldThisTurn)",
         ),
         (
             "descend",
@@ -11053,18 +11053,18 @@ fn program_if_accepts_turn_history_conditions_for_spell_and_ability_programs() {
             "a second card drawn",
             "Quantity(count: CardsDrawnThisTurn(players: Controller), min: Some(2))",
         ),
-        ("raid", "AttackedThisTurn(players: Controller)"),
+        ("raid", "ForPlayers(players: Relative(Controller), quantifier: Any, predicate: AttackedThisTurn)"),
         (
             "three attackers declared",
             "AttackersDeclaredThisTurn(players: Controller, min: Some(3))",
         ),
         (
             "you gained life",
-            "LifeChangedThisTurn(players: Relative(Controller), change: Gain, quantifier: Any)",
+            "ForPlayers(players: Relative(Controller), quantifier: Any, predicate: LifeChangedThisTurn(change: Gain))",
         ),
         (
             "composed with another supported condition",
-            "AllOf([AttackedThisTurn(players: Controller), Quantity(count: CreatureDeathsThisTurn, min: Some(1))])",
+            "AllOf([ForPlayers(players: Relative(Controller), quantifier: Any, predicate: AttackedThisTurn), Quantity(count: CreatureDeathsThisTurn, min: Some(1))])",
         ),
     ];
 
@@ -11179,17 +11179,17 @@ fn program_if_rejects_turn_history_conditions_that_need_bound_context() {
         ),
         (
             "a targeted player's attack",
-            "AttackedThisTurn(players: TargetedPlayer(group_index: 0, kind: AnyPlayer))",
+            "ForPlayers(players: Relative(TargetedPlayer(group_index: 0, kind: AnyPlayer)), quantifier: Any, predicate: AttackedThisTurn)",
             "TargetedPlayer",
         ),
         (
             "the event's affected player",
-            "LifeChangedThisTurn(players: AffectedPlayer, change: Loss, quantifier: Any)",
+            "ForPlayers(players: AffectedPlayer, quantifier: Any, predicate: LifeChangedThisTurn(change: Loss))",
             unsupported,
         ),
         (
             "a chosen target player",
-            "LifeChangedThisTurn(players: ChosenTarget(group_index: 0, target_index: 0), change: Loss, quantifier: Any)",
+            "ForPlayers(players: ChosenTarget(group_index: 0, target_index: 0), quantifier: Any, predicate: LifeChangedThisTurn(change: Loss))",
             unsupported,
         ),
         (
@@ -16589,7 +16589,7 @@ fn legacy_ward_modal_and_grant_owners_require_programs() {
             static_abilities: [(ability_id: "static_02", presentation: Fallback,
                 definition: GrantTriggeredAbilityToPermanents(
                     filter: (kind: Creature, controller: You),
-                    condition: Some(HasEnduringStory(players: Controller)),
+                    condition: Some(ForPlayers(players: Relative(Controller), quantifier: Any, predicate: HasEnduringStory)),
                     triggered_abilities: [(
                         ability_id: "triggered_01", presentation: Fallback,
                         trigger: WheneverSelfBecomesTarget(source: SpellOrAbility, source_controller: Opponent),

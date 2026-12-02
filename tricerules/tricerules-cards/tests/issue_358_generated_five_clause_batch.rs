@@ -84,12 +84,14 @@ fn issue_358_frilled_sparkshooter_keeps_keywords_and_opponent_life_counter() {
             affected: EntersWithCountersAffected::Self_,
             counter: CounterKind::PlusOnePlusOne,
             amount: Amount::Conditional {
-                condition: GameCondition::LifeChangedThisTurn {
+                condition: GameCondition::ForPlayers {
                     players: ConditionPlayerSet::Relative(
                         tricerules_cards::RelativePlayerSet::Opponents
                     ),
-                    change: LifeChangeKind::Loss,
                     quantifier: PlayerQuantifier::Any,
+                    predicate: tricerules_cards::primitives::PlayerPredicate::LifeChangedThisTurn {
+                        change: LifeChangeKind::Loss
+                    }
                 },
                 when_true: 1,
                 otherwise: 0,

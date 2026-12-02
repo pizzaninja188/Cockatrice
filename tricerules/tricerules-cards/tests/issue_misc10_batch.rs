@@ -267,8 +267,12 @@ fn issue_misc10_batch_maps_definitions() {
     ));
     assert_eq!(
         raider_trigger.intervening_if,
-        Some(GameCondition::AttackedThisTurn {
-            players: RelativePlayerSet::Controller
+        Some(GameCondition::ForPlayers {
+            players: tricerules_cards::primitives::ConditionPlayerSet::Relative(
+                RelativePlayerSet::Controller
+            ),
+            quantifier: tricerules_cards::primitives::PlayerQuantifier::Any,
+            predicate: tricerules_cards::primitives::PlayerPredicate::AttackedThisTurn
         })
     );
     assert!(

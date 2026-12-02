@@ -12,7 +12,7 @@
   static_abilities: [
     (ability_id: "static_01", presentation: OracleLines([1]), definition: Storied),
     (ability_id: "static_02", presentation: OracleLines([2]), definition: SelfDoesntUntapDuringUntapStepUnless(
-      condition: HasEnduringStory(players: Controller),
+      condition: ForPlayers(players: Relative(Controller), quantifier: Any, predicate: HasEnduringStory),
     )),
   ],
 )

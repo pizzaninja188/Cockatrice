@@ -192,7 +192,10 @@ fn issue_misc21_batch_maps_definitions() {
     assert!(soothsayer.keywords.contains(&Keyword::Flying));
     assert!(matches!(
         soothsayer.triggered_abilities[0].intervening_if,
-        Some(GameCondition::LifeChangedThisTurn { .. })
+        Some(GameCondition::ForPlayers {
+            predicate: tricerules_cards::primitives::PlayerPredicate::LifeChangedThisTurn { .. },
+            ..
+        })
     ));
     assert!(matches!(
         &soothsayer.triggered_abilities[0].effect[0],

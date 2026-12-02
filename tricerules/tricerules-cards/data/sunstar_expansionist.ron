@@ -12,7 +12,7 @@
       ability_id: "triggered_01",
       presentation: OracleLines([1]),
       trigger: WhenSelfEntersBattlefield,
-      intervening_if: Some(OpponentHasMoreThanYou(metric: LandCount)),
+      intervening_if: Some(ForPlayers(players: Relative(Opponents), quantifier: Any, predicate: HasMoreThanController(metric: LandCount))),
       effect: [CreateTokens(token: "lander", count: 1)],
     ),
     (

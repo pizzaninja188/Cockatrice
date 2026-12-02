@@ -16,10 +16,10 @@
     ability_id: "triggered_01",
     presentation: OracleLines([2]),
     trigger: AtBeginningOfEndStep(),
-    intervening_if: Some(LifeChangedThisTurn(
+    intervening_if: Some(ForPlayers(
       players: Relative(Controller),
-      change: Either,
       quantifier: Any,
+      predicate: LifeChangedThisTurn(change: Either),
     )),
     effect: [LibraryPartition(count: 1, top_min: 0, top_max: None, kind: Surveil)],
   )],

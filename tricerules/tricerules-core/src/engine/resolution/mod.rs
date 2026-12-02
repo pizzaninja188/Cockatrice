@@ -10757,13 +10757,15 @@ mod attached_subject_tests {
             }
             assert_eq!(
                 engine.condition_holds(
-                    &GameCondition::LifeChangedThisTurn {
+                    &GameCondition::ForPlayers {
                         players: ConditionPlayerSet::ChosenTarget {
                             group_index: 0,
                             target_index: 0
                         },
-                        change: LifeChangeKind::Loss,
                         quantifier: PlayerQuantifier::Any,
+                        predicate: PlayerPredicate::LifeChangedThisTurn {
+                            change: LifeChangeKind::Loss,
+                        },
                     },
                     ConditionContext::for_stack_item(&item)
                 ),

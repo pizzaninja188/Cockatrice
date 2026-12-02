@@ -42,8 +42,12 @@ fn assert_raid_etb_draw(abilities: &[TriggeredAbilityDef], oracle_line: u16) {
     assert_eq!(ability.trigger, TriggerCondition::WhenSelfEntersBattlefield);
     assert_eq!(
         ability.intervening_if,
-        Some(GameCondition::AttackedThisTurn {
-            players: RelativePlayerSet::Controller,
+        Some(GameCondition::ForPlayers {
+            players: tricerules_cards::primitives::ConditionPlayerSet::Relative(
+                RelativePlayerSet::Controller
+            ),
+            quantifier: tricerules_cards::primitives::PlayerQuantifier::Any,
+            predicate: tricerules_cards::primitives::PlayerPredicate::AttackedThisTurn
         })
     );
     assert_eq!(

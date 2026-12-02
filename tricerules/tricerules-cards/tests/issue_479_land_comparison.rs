@@ -28,8 +28,14 @@ fn issue_479_ticket_tortoise_is_a_complete_conditioned_treasure_card() {
     );
     assert_eq!(
         trigger.intervening_if,
-        Some(GameCondition::OpponentHasMoreThanYou {
-            metric: PlayerComparisonMetric::LandCount,
+        Some(GameCondition::ForPlayers {
+            players: tricerules_cards::primitives::ConditionPlayerSet::Relative(
+                tricerules_cards::primitives::RelativePlayerSet::Opponents
+            ),
+            quantifier: tricerules_cards::primitives::PlayerQuantifier::Any,
+            predicate: tricerules_cards::primitives::PlayerPredicate::HasMoreThanController {
+                metric: PlayerComparisonMetric::LandCount
+            }
         })
     );
     assert!(matches!(
@@ -62,8 +68,14 @@ fn issue_479_sunstar_expansionist_has_both_complete_entry_and_landfall_abilities
     );
     assert_eq!(
         entry.intervening_if,
-        Some(GameCondition::OpponentHasMoreThanYou {
-            metric: PlayerComparisonMetric::LandCount,
+        Some(GameCondition::ForPlayers {
+            players: tricerules_cards::primitives::ConditionPlayerSet::Relative(
+                tricerules_cards::primitives::RelativePlayerSet::Opponents
+            ),
+            quantifier: tricerules_cards::primitives::PlayerQuantifier::Any,
+            predicate: tricerules_cards::primitives::PlayerPredicate::HasMoreThanController {
+                metric: PlayerComparisonMetric::LandCount
+            }
         })
     );
     assert!(matches!(

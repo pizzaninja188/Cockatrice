@@ -56,7 +56,7 @@
       "typed_path": "/faces/0/triggered_abilities/2/trigger"
     },
     {
-      "symbol": "GameCondition::PermanentLeftBattlefieldThisTurn",
+      "symbol": "GameCondition::ForPlayers(PermanentLeftBattlefieldThisTurn)",
       "typed_path": "/faces/0/triggered_abilities/2/intervening_if"
     },
     {
