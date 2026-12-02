@@ -24353,3 +24353,129 @@ fn scaled_pumps_share_one_amount_dependency_path() {
     assert!(fixed.pt_scale().is_none());
     assert!(!fixed.uses_trigger_event_count());
 }
+
+/// One fixture per `SpellEffectKind` variant that carries a resolution `Amount`, with `{A}`
+/// standing for that amount. Program-only `SelectHandCards` is included to pin that the
+/// effect-list helpers leave its count to the Program compiler's fixed-literal rule.
+pub(crate) const AMOUNT_EFFECT_FIXTURES: &[&str] = &[
+    "DamageTarget(amount: {A}, target: (kind: AnyTarget))",
+    "DamageAll(amount: {A})",
+    "DamageTargets(amount: {A}, target: (kind: AnyTarget), division: PerTarget)",
+    "DamagePlayer(amount: {A})",
+    "DamageAttackedPlayerOrPlaneswalker(amount: {A})",
+    "Scry(count: {A})",
+    "Earthbend(count: {A})",
+    "CounterTargetSpell(unless_controller_pays: Some({A}))",
+    "Draw(count: {A})",
+    "TargetPlayerDraws(count: {A}, target: (kind: AnyPlayer))",
+    "GainLife(amount: {A})",
+    "TargetPlayerGainsLife(amount: {A}, target: (kind: AnyPlayer))",
+    "Mill(count: {A})",
+    "PutCounters(counter: Loyalty, count: {A})",
+    "PutCountersAll(counter: Loyalty, count: {A})",
+    "PutCountersAllPlaneswalkers(counter: Loyalty, count: {A})",
+    "Amass(subtype: Goblin, count: {A})",
+    "CreateTokens(token: \"probe\", count: {A})",
+    "Investigate(count: {A})",
+    "CreateTokenCopies(count: {A}, source: Source)",
+    "CreateAttackingTokens(token: \"probe\", count: {A})",
+    "SetSourceBasePower(amount: {A})",
+    "PumpTarget(power: 0, toughness: 0, scale: Some((basis: Amount({A}), power_per_unit: 1, toughness_per_unit: 1)))",
+    "PumpAll(filter: (), power: 0, toughness: 0, scale: Some((basis: Amount({A}), power_per_unit: 1, toughness_per_unit: 1)))",
+    "SelectHandCards(count: {A}, ordered: true, prompt: \"Choose\")",
+];
+
+/// Every fixture variant except program-only `SelectHandCards`: the shared amount vocabulary.
+pub(crate) const EFFECT_LIST_AMOUNT_VARIANTS: &[&str] = &[
+    "DamageTarget",
+    "DamageAll",
+    "DamageTargets",
+    "DamagePlayer",
+    "DamageAttackedPlayerOrPlaneswalker",
+    "Scry",
+    "Earthbend",
+    "CounterTargetSpell",
+    "Draw",
+    "TargetPlayerDraws",
+    "GainLife",
+    "TargetPlayerGainsLife",
+    "Mill",
+    "PutCounters",
+    "PutCountersAll",
+    "PutCountersAllPlaneswalkers",
+    "Amass",
+    "CreateTokens",
+    "Investigate",
+    "CreateTokenCopies",
+    "CreateAttackingTokens",
+    "SetSourceBasePower",
+    "PumpTarget",
+    "PumpAll",
+];
+
+/// The variants of [`AMOUNT_EFFECT_FIXTURES`] whose `amount` makes `observes` hold.
+pub(crate) fn amount_effect_variants_observing(
+    amount: &str,
+    observes: impl Fn(&crate::primitives::SpellEffectKind) -> bool,
+) -> Vec<&'static str> {
+    AMOUNT_EFFECT_FIXTURES
+        .iter()
+        .filter(|template| {
+            let ron_text = template.replace("{A}", amount);
+            let effect: crate::primitives::SpellEffectKind = ron::from_str(&ron_text)
+                .unwrap_or_else(|error| panic!("{ron_text} parses: {error}"));
+            observes(&effect)
+        })
+        .map(|template| template.split('(').next().expect("variant name"))
+        .collect()
+}
+
+#[test]
+fn amount_effect_helpers_share_one_variant_vocabulary() {
+    // Every amount-dependency helper derives from SpellEffectKind::amounts(). Before that
+    // enumeration existed, PutCountersAll was missing from the snapshot, triggering-spell and
+    // event-count checks, so those validations silently skipped it.
+    let all = EFFECT_LIST_AMOUNT_VARIANTS.to_vec();
+    assert_eq!(
+        amount_effect_variants_observing("2", |effect| effect.amounts().count() == 1),
+        all
+    );
+    assert_eq!(
+        amount_effect_variants_observing("EventCount", |effect| effect.uses_trigger_event_count()),
+        all
+    );
+    assert_eq!(
+        amount_effect_variants_observing("Count(SourceTotalCounterCount)", |effect| effect
+            .requires_source_counters()),
+        all
+    );
+    assert_eq!(
+        amount_effect_variants_observing(
+            "Conditional(condition: TriggeringSpellManaSpent(comparison: AtLeast(4)), when_true: 2, otherwise: 1)",
+            |effect| effect.requires_triggering_spell_context()
+        ),
+        all
+    );
+    assert_eq!(
+        amount_effect_variants_observing(
+            "Conditional(condition: CastSnapshot(index: 0), when_true: 2, otherwise: 1)",
+            |effect| effect.validate_cast_snapshot_references(0).is_err()
+        ),
+        all
+    );
+}
+
+#[test]
+fn result_consuming_amount_excludes_divided_damage() {
+    // DamageTargets announces its division as the spell is cast (CR 601.2d), so its amount is
+    // not a previous-result consumer; contains_bound_card_result_count reads it separately.
+    let expected: Vec<_> = EFFECT_LIST_AMOUNT_VARIANTS
+        .iter()
+        .copied()
+        .filter(|variant| *variant != "DamageTargets")
+        .collect();
+    assert_eq!(
+        amount_effect_variants_observing("2", |effect| effect.result_consuming_amount().is_some()),
+        expected
+    );
+}

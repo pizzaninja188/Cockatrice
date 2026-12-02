@@ -455,13 +455,6 @@ impl PtScale {
         }
     }
 
-    fn validate_cast_snapshot_references(&self, count: usize) -> Result<(), String> {
-        if let Some(amount) = self.amount() {
-            amount.validate_cast_snapshot_references(count)?;
-        }
-        Ok(())
-    }
-
     fn validate_effect(&self, context: EffectContext) -> Result<(), String> {
         if self.power_per_unit == 0 && self.toughness_per_unit == 0 {
             return Err("P/T scale requires a nonzero per-unit modifier".into());
@@ -470,11 +463,6 @@ impl PtScale {
             amount.validate_effect(context)?;
         }
         Ok(())
-    }
-
-    fn requires_triggering_spell_context(&self) -> bool {
-        self.amount()
-            .is_some_and(Amount::requires_triggering_spell_context)
     }
 }
 
@@ -3483,41 +3471,61 @@ impl SpellEffectKind {
         }
     }
 
-    /// Inspect a conditional consumer without changing its outer result context.
-    pub(crate) fn result_consuming_amount(&self) -> Option<&Amount> {
-        match self {
-            SpellEffectKind::DamageTarget { amount, .. }
-            | SpellEffectKind::DamageAll { amount, .. }
-            | SpellEffectKind::Scry { count: amount }
-            | SpellEffectKind::Earthbend { count: amount }
-            | SpellEffectKind::CounterTargetSpell {
+    /// Every resolution-time [`Amount`] this effect carries directly: its scalar field or a
+    /// scaled pump's [`PtScaleBasis::Amount`]. Wrapped effects and created or granted abilities
+    /// are not walked; each helper owns that recursion. This is the single amount vocabulary
+    /// that every amount-dependency helper derives from, so a new `Amount` field is added here.
+    ///
+    /// Program-only [`Self::SelectHandCards`] is deliberately absent: the Program compiler
+    /// validates its count as a fixed literal itself. [`Self::LoseLife`]'s `LifeAmount` and the
+    /// `count_by_cast_cost` receipts are separate vocabularies with their own validation.
+    pub(crate) fn amounts(&self) -> impl Iterator<Item = &Amount> {
+        let amount = match self {
+            Self::DamageTarget { amount, .. }
+            | Self::DamageAll { amount, .. }
+            | Self::DamageTargets { amount, .. }
+            | Self::DamagePlayer { amount, .. }
+            | Self::DamageAttackedPlayerOrPlaneswalker { amount }
+            | Self::Scry { count: amount }
+            | Self::Earthbend { count: amount }
+            | Self::CounterTargetSpell {
                 unless_controller_pays: Some(amount),
                 ..
             }
-            | SpellEffectKind::DamagePlayer { amount, .. }
-            | SpellEffectKind::DamageAttackedPlayerOrPlaneswalker { amount }
-            | SpellEffectKind::Draw { count: amount, .. }
-            | SpellEffectKind::TargetPlayerDraws { count: amount, .. }
-            | SpellEffectKind::GainLife { amount, .. }
-            | SpellEffectKind::TargetPlayerGainsLife { amount, .. }
-            | SpellEffectKind::Mill { count: amount, .. }
-            | SpellEffectKind::PutCounters { count: amount, .. }
-            | SpellEffectKind::PutCountersAll { count: amount, .. }
-            | SpellEffectKind::PutCountersAllPlaneswalkers { count: amount, .. }
-            | SpellEffectKind::Amass { count: amount, .. }
-            | SpellEffectKind::CreateTokens { count: amount, .. }
-            | SpellEffectKind::Investigate { count: amount, .. }
-            | SpellEffectKind::CreateTokenCopies { count: amount, .. }
-            | SpellEffectKind::CreateAttackingTokens { count: amount, .. }
-            | SpellEffectKind::SetSourceBasePower { amount } => Some(amount),
-            effect @ (SpellEffectKind::PumpTarget { .. } | SpellEffectKind::PumpAll { .. }) => {
-                effect.pt_scale().and_then(PtScale::amount)
-            }
-            SpellEffectKind::Conditional { effect, .. }
-            | SpellEffectKind::ConditionalCastCost { effect, .. } => {
-                effect.result_consuming_amount()
+            | Self::Draw { count: amount, .. }
+            | Self::TargetPlayerDraws { count: amount, .. }
+            | Self::GainLife { amount, .. }
+            | Self::TargetPlayerGainsLife { amount, .. }
+            | Self::Mill { count: amount, .. }
+            | Self::PutCounters { count: amount, .. }
+            | Self::PutCountersAll { count: amount, .. }
+            | Self::PutCountersAllPlaneswalkers { count: amount, .. }
+            | Self::Amass { count: amount, .. }
+            | Self::CreateTokens { count: amount, .. }
+            | Self::Investigate { count: amount, .. }
+            | Self::CreateTokenCopies { count: amount, .. }
+            | Self::CreateAttackingTokens { count: amount, .. }
+            | Self::SetSourceBasePower { amount } => Some(amount),
+            Self::PumpTarget { .. } | Self::PumpAll { .. } => {
+                self.pt_scale().and_then(PtScale::amount)
             }
             _ => None,
+        };
+        amount.into_iter()
+    }
+
+    /// Inspect a conditional consumer without changing its outer result context.
+    ///
+    /// [`Self::DamageTargets`] is excluded: its division is announced as the spell is cast
+    /// (CR 601.2d), so its amount never consumes a previous result;
+    /// [`Self::contains_bound_card_result_count`] reads it separately.
+    pub(crate) fn result_consuming_amount(&self) -> Option<&Amount> {
+        match self {
+            Self::DamageTargets { .. } => None,
+            Self::Conditional { effect, .. } | Self::ConditionalCastCost { effect, .. } => {
+                effect.result_consuming_amount()
+            }
+            _ => self.amounts().next(),
         }
     }
 
@@ -4823,38 +4831,10 @@ impl SpellEffectKind {
     /// Face-local references share the existing amount and branch consumers. Nested branches
     /// retain the spell's context; created/granted abilities validate independently as abilities.
     pub(crate) fn validate_cast_snapshot_references(&self, count: usize) -> Result<(), String> {
+        for amount in self.amounts() {
+            amount.validate_cast_snapshot_references(count)?;
+        }
         match self {
-            Self::DamageTarget { amount, .. }
-            | Self::DamageAll { amount, .. }
-            | Self::Scry { count: amount }
-            | Self::Earthbend { count: amount }
-            | Self::CounterTargetSpell {
-                unless_controller_pays: Some(amount),
-                ..
-            }
-            | Self::DamageTargets { amount, .. }
-            | Self::DamagePlayer { amount, .. }
-            | Self::DamageAttackedPlayerOrPlaneswalker { amount }
-            | Self::Draw { count: amount, .. }
-            | Self::TargetPlayerDraws { count: amount, .. }
-            | Self::GainLife { amount, .. }
-            | Self::TargetPlayerGainsLife { amount, .. }
-            | Self::Mill { count: amount, .. }
-            | Self::PutCounters { count: amount, .. }
-            | Self::PutCountersAllPlaneswalkers { count: amount, .. }
-            | Self::Amass { count: amount, .. }
-            | Self::CreateTokens { count: amount, .. }
-            | Self::Investigate { count: amount, .. }
-            | Self::CreateTokenCopies { count: amount, .. }
-            | Self::CreateAttackingTokens { count: amount, .. }
-            | Self::SetSourceBasePower { amount } => {
-                amount.validate_cast_snapshot_references(count)?;
-            }
-            effect @ (Self::PumpTarget { .. } | Self::PumpAll { .. }) => {
-                if let Some(scale) = effect.pt_scale() {
-                    scale.validate_cast_snapshot_references(count)?;
-                }
-            }
             Self::Conditional { condition, effect } => {
                 condition.validate_cast_snapshot_reference(count)?;
                 effect.validate_cast_snapshot_references(count)?;
@@ -7857,42 +7837,19 @@ impl SpellEffectKind {
         if self.contains_captured_spell_rebound_grant() {
             return true;
         }
+        if self
+            .amounts()
+            .any(Amount::requires_triggering_spell_context)
+        {
+            return true;
+        }
         match self {
             Self::CounterTriggeringSpell => true,
-            Self::DamageTarget { amount, .. }
-            | Self::DamageAll { amount, .. }
-            | Self::Scry { count: amount }
-            | Self::Earthbend { count: amount }
-            | Self::CounterTargetSpell {
-                unless_controller_pays: Some(amount),
-                ..
-            }
-            | Self::DamageTargets { amount, .. }
-            | Self::DamagePlayer { amount, .. }
-            | Self::TargetPlayerDraws { count: amount, .. }
-            | Self::DamageAttackedPlayerOrPlaneswalker { amount }
-            | Self::GainLife { amount, .. }
-            | Self::TargetPlayerGainsLife { amount, .. }
-            | Self::Mill { count: amount, .. }
-            | Self::PutCounters { count: amount, .. }
-            | Self::PutCountersAllPlaneswalkers { count: amount, .. }
-            | Self::Amass { count: amount, .. }
-            | Self::CreateTokens { count: amount, .. }
-            | Self::Investigate { count: amount, .. }
-            | Self::CreateTokenCopies { count: amount, .. }
-            | Self::CreateAttackingTokens { count: amount, .. }
-            | Self::SetSourceBasePower { amount } => amount.requires_triggering_spell_context(),
-            Self::Draw { count, who } => {
-                count.requires_triggering_spell_context()
-                    || *who == PlayerRecipient::EachOtherPlayerThanAffectedPlayer
-            }
+            Self::Draw { who, .. } => *who == PlayerRecipient::EachOtherPlayerThanAffectedPlayer,
             Self::ConditionalCastCost { effect, .. } => effect.requires_triggering_spell_context(),
             Self::MayBehold { if_beheld, .. } => if_beheld
                 .iter()
                 .any(Self::requires_triggering_spell_context),
-            effect @ (Self::PumpTarget { .. } | Self::PumpAll { .. }) => effect
-                .pt_scale()
-                .is_some_and(PtScale::requires_triggering_spell_context),
             Self::Conditional { condition, effect } => {
                 condition.requires_triggering_spell_context()
                     || effect.requires_triggering_spell_context()
@@ -7950,36 +7907,10 @@ impl SpellEffectKind {
     /// Counter quantities retain the outer battlefield source through nested effects and
     /// created triggers. Granted abilities instead bind to their recipient permanent.
     pub(crate) fn requires_source_counters(&self) -> bool {
+        if self.amounts().any(Amount::requires_source_counters) {
+            return true;
+        }
         match self {
-            Self::DamageTarget { amount, .. }
-            | Self::DamageAll { amount, .. }
-            | Self::Scry { count: amount }
-            | Self::Earthbend { count: amount }
-            | Self::CounterTargetSpell {
-                unless_controller_pays: Some(amount),
-                ..
-            }
-            | Self::DamageTargets { amount, .. }
-            | Self::DamagePlayer { amount, .. }
-            | Self::DamageAttackedPlayerOrPlaneswalker { amount }
-            | Self::Draw { count: amount, .. }
-            | Self::TargetPlayerDraws { count: amount, .. }
-            | Self::GainLife { amount, .. }
-            | Self::TargetPlayerGainsLife { amount, .. }
-            | Self::Mill { count: amount, .. }
-            | Self::PutCounters { count: amount, .. }
-            | Self::PutCountersAll { count: amount, .. }
-            | Self::PutCountersAllPlaneswalkers { count: amount, .. }
-            | Self::Amass { count: amount, .. }
-            | Self::CreateTokens { count: amount, .. }
-            | Self::Investigate { count: amount, .. }
-            | Self::CreateTokenCopies { count: amount, .. }
-            | Self::CreateAttackingTokens { count: amount, .. }
-            | Self::SetSourceBasePower { amount } => amount.requires_source_counters(),
-            effect @ (Self::PumpTarget { .. } | Self::PumpAll { .. }) => effect
-                .pt_scale()
-                .and_then(PtScale::amount)
-                .is_some_and(Amount::requires_source_counters),
             Self::Conditional { effect, .. } | Self::ConditionalCastCost { effect, .. } => {
                 effect.requires_source_counters()
             }
@@ -8003,35 +7934,10 @@ impl SpellEffectKind {
     }
 
     pub(crate) fn uses_trigger_event_count(&self) -> bool {
+        if self.amounts().any(Amount::uses_trigger_event_count) {
+            return true;
+        }
         match self {
-            Self::DamageTarget { amount, .. }
-            | Self::DamageAll { amount, .. }
-            | Self::Scry { count: amount }
-            | Self::Earthbend { count: amount }
-            | Self::CounterTargetSpell {
-                unless_controller_pays: Some(amount),
-                ..
-            }
-            | Self::DamageTargets { amount, .. }
-            | Self::DamagePlayer { amount, .. }
-            | Self::DamageAttackedPlayerOrPlaneswalker { amount }
-            | Self::Draw { count: amount, .. }
-            | Self::TargetPlayerDraws { count: amount, .. }
-            | Self::GainLife { amount, .. }
-            | Self::TargetPlayerGainsLife { amount, .. }
-            | Self::Mill { count: amount, .. }
-            | Self::PutCounters { count: amount, .. }
-            | Self::PutCountersAllPlaneswalkers { count: amount, .. }
-            | Self::Amass { count: amount, .. }
-            | Self::CreateTokens { count: amount, .. }
-            | Self::Investigate { count: amount, .. }
-            | Self::CreateTokenCopies { count: amount, .. }
-            | Self::CreateAttackingTokens { count: amount, .. }
-            | Self::SetSourceBasePower { amount } => amount.uses_trigger_event_count(),
-            effect @ (Self::PumpTarget { .. } | Self::PumpAll { .. }) => effect
-                .pt_scale()
-                .and_then(PtScale::amount)
-                .is_some_and(Amount::uses_trigger_event_count),
             Self::Conditional { effect, .. } | Self::ConditionalCastCost { effect, .. } => {
                 effect.uses_trigger_event_count()
             }

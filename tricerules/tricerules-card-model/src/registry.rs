@@ -4,9 +4,9 @@ use crate::primitives::{
     BattlefieldAggregate, CardResultAction, CardResultSource, CastCostGroupDef, CastCostOptionDef,
     CastCostReceiptCondition, CompiledProgram, EffectContext, FaceChangeAction, GameCondition,
     MaximumHandSizeRule, ObjectContributionKind, ObjectFilter, ProgramCastPaymentProfile,
-    ProgramRequiredInput, PtScale, RelativePlayerSet, SpecialActionAffected, SpellEffectKind,
-    SpellKeyword, StaticAbilityDef, TargetController, TargetKind, TargetSchema, TargetingDef,
-    TokenCopySource, TriggerCondition, ZoneCardFilter,
+    ProgramRequiredInput, RelativePlayerSet, SpecialActionAffected, SpellEffectKind, SpellKeyword,
+    StaticAbilityDef, TargetController, TargetKind, TargetSchema, TargetingDef, TokenCopySource,
+    TriggerCondition, ZoneCardFilter,
 };
 use crate::token_def::TokenDefinition;
 use crate::{AbilityDefinitionId, ManaSymbol, ProgramOwnerId};
@@ -788,39 +788,6 @@ fn validate_scoped_grant_condition(condition: &GameCondition) -> Result<(), Stri
     Ok(())
 }
 
-fn scoped_grant_effect_amount(effect: &SpellEffectKind) -> Option<&Amount> {
-    match effect {
-        SpellEffectKind::DamageTarget { amount, .. }
-        | SpellEffectKind::DamageAll { amount, .. }
-        | SpellEffectKind::DamageTargets { amount, .. }
-        | SpellEffectKind::DamagePlayer { amount, .. }
-        | SpellEffectKind::DamageAttackedPlayerOrPlaneswalker { amount }
-        | SpellEffectKind::Scry { count: amount }
-        | SpellEffectKind::Earthbend { count: amount }
-        | SpellEffectKind::CounterTargetSpell {
-            unless_controller_pays: Some(amount),
-            ..
-        }
-        | SpellEffectKind::Draw { count: amount, .. }
-        | SpellEffectKind::TargetPlayerDraws { count: amount, .. }
-        | SpellEffectKind::GainLife { amount, .. }
-        | SpellEffectKind::TargetPlayerGainsLife { amount, .. }
-        | SpellEffectKind::Mill { count: amount, .. }
-        | SpellEffectKind::PutCounters { count: amount, .. }
-        | SpellEffectKind::PutCountersAll { count: amount, .. }
-        | SpellEffectKind::PutCountersAllPlaneswalkers { count: amount, .. }
-        | SpellEffectKind::Amass { count: amount, .. }
-        | SpellEffectKind::CreateTokens { count: amount, .. }
-        | SpellEffectKind::Investigate { count: amount, .. }
-        | SpellEffectKind::CreateTokenCopies { count: amount, .. }
-        | SpellEffectKind::CreateAttackingTokens { count: amount, .. } => Some(amount),
-        effect @ (SpellEffectKind::PumpTarget { .. } | SpellEffectKind::PumpAll { .. }) => {
-            effect.pt_scale().and_then(PtScale::amount)
-        }
-        _ => None,
-    }
-}
-
 fn validate_scoped_grant_amount(
     amount: &Amount,
     allowed: &[CardResultAction],
@@ -847,7 +814,7 @@ fn validate_scoped_grant_payment_effects(
 ) -> Result<(), String> {
     for effect in effects {
         validate_effect_payment_results(allowed, effect)?;
-        if let Some(amount) = scoped_grant_effect_amount(effect) {
+        for amount in effect.amounts() {
             validate_scoped_grant_amount(amount, allowed)?;
         }
         match effect {
@@ -1069,34 +1036,7 @@ fn validate_effect_cast_cost_conditions(
     groups: &[CastCostGroupDef],
     effect: &SpellEffectKind,
 ) -> Result<(), String> {
-    let amount = match effect {
-        SpellEffectKind::DamageTarget { amount, .. }
-        | SpellEffectKind::DamageAll { amount, .. }
-        | SpellEffectKind::DamageTargets { amount, .. }
-        | SpellEffectKind::DamagePlayer { amount, .. }
-        | SpellEffectKind::DamageAttackedPlayerOrPlaneswalker { amount }
-        | SpellEffectKind::Scry { count: amount }
-        | SpellEffectKind::Earthbend { count: amount }
-        | SpellEffectKind::CounterTargetSpell {
-            unless_controller_pays: Some(amount),
-            ..
-        }
-        | SpellEffectKind::Draw { count: amount, .. }
-        | SpellEffectKind::TargetPlayerDraws { count: amount, .. }
-        | SpellEffectKind::GainLife { amount, .. }
-        | SpellEffectKind::Mill { count: amount, .. }
-        | SpellEffectKind::PutCounters { count: amount, .. }
-        | SpellEffectKind::Amass { count: amount, .. }
-        | SpellEffectKind::CreateTokens { count: amount, .. }
-        | SpellEffectKind::Investigate { count: amount, .. }
-        | SpellEffectKind::CreateTokenCopies { count: amount, .. }
-        | SpellEffectKind::CreateAttackingTokens { count: amount, .. } => Some(amount),
-        effect @ (SpellEffectKind::PumpTarget { .. } | SpellEffectKind::PumpAll { .. }) => {
-            effect.pt_scale().and_then(PtScale::amount)
-        }
-        _ => None,
-    };
-    if let Some(value) = amount.and_then(Amount::cast_cost_amount) {
+    for value in effect.amounts().filter_map(Amount::cast_cost_amount) {
         validate_cast_cost_condition(groups, &value.condition)?;
     }
     match effect {
@@ -6739,6 +6679,37 @@ mod maximum_hand_size_validation_tests {
         assert!(
             parsed.is_err(),
             "the condition lives on the static ability wrapper"
+        );
+    }
+}
+
+#[cfg(test)]
+mod effect_amount_vocabulary_tests {
+    use super::*;
+    use crate::primitives::tests::{amount_effect_variants_observing, EFFECT_LIST_AMOUNT_VARIANTS};
+
+    const UNKNOWN_CAST_COST: &str = r#"CastCost(cast_cost: (group_id: "missing", option_id: "missing"), when_true: 2, otherwise: 1)"#;
+
+    #[test]
+    fn effect_cast_cost_conditions_check_every_amount() {
+        // Previously TargetPlayerGainsLife, PutCountersAll, PutCountersAllPlaneswalkers and
+        // SetSourceBasePower skipped the cast-cost receipt reference check.
+        assert_eq!(
+            amount_effect_variants_observing(UNKNOWN_CAST_COST, |effect| {
+                validate_effect_cast_cost_conditions(&[], effect).is_err()
+            }),
+            EFFECT_LIST_AMOUNT_VARIANTS.to_vec()
+        );
+    }
+
+    #[test]
+    fn scoped_grant_amount_checks_cover_every_amount() {
+        // Previously SetSourceBasePower skipped the scoped-grant amount checks.
+        assert_eq!(
+            amount_effect_variants_observing(UNKNOWN_CAST_COST, |effect| {
+                validate_scoped_grant_payment_effects(std::slice::from_ref(effect), &[]).is_err()
+            }),
+            EFFECT_LIST_AMOUNT_VARIANTS.to_vec()
         );
     }
 }
