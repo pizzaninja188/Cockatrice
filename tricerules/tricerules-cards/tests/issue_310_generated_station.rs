@@ -1,9 +1,9 @@
 use std::collections::BTreeSet;
 
 use tricerules_cards::primitives::{
-    AbilityCost, AbilitySourceZone, ActivationTiming, Amount, BattlefieldQuantityCharacteristic,
-    CardResultAction, CardResultFilter, CardResultSource, CardTypeFilter, CountExpression,
-    EffectSubject, GameCondition, ObjectFilter, ObjectPaymentConstraint, PlayerRecipient,
+    AbilityCost, AbilitySourceZone, ActivationTiming, Amount, CardResultAction, CardResultFilter,
+    CardResultSource, CardTypeFilter, CountExpression, EffectSubject, GameCondition,
+    ObjectCharacteristic, ObjectFilter, ObjectPaymentConstraint, PlayerRecipient,
     RelativePlayerSet, SpellEffectKind, StaticAbilityDef, TargetController, TargetKind,
     TypeLineAddition,
 };
@@ -33,7 +33,7 @@ fn station_effect() -> SpellEffectKind {
                 players: RelativePlayerSet::Controller,
                 card_type: Some(CardTypeFilter::Creature),
             },
-            characteristic: BattlefieldQuantityCharacteristic::Power,
+            characteristic: ObjectCharacteristic::Power,
         }),
         subject: EffectSubject::Source,
     }

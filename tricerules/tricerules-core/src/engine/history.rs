@@ -100,13 +100,9 @@ pub(super) fn battlefield_quantity_value(
             .fold(0_i64, i64::saturating_add),
         CountExpression::BattlefieldMaximum { characteristic, .. } => values
             .filter_map(|c| match characteristic {
-                tricerules_card_model::BattlefieldQuantityCharacteristic::Power => c.signed_power,
-                tricerules_card_model::BattlefieldQuantityCharacteristic::Toughness => {
-                    c.signed_toughness
-                }
-                tricerules_card_model::BattlefieldQuantityCharacteristic::ManaValue => {
-                    Some(c.mana_value.into())
-                }
+                tricerules_card_model::ObjectCharacteristic::Power => c.signed_power,
+                tricerules_card_model::ObjectCharacteristic::Toughness => c.signed_toughness,
+                tricerules_card_model::ObjectCharacteristic::ManaValue => Some(c.mana_value.into()),
             })
             .max()
             .unwrap_or(0),
@@ -626,6 +622,10 @@ pub(super) fn player_life_aggregate_value(
     }
 }
 
+/// Reduce an owner- and filter-selected graveyard cohort through each card's derived
+/// characteristics in the graveyard ([`super::card_predicates::zone_card_characteristics`]). A
+/// split card or Room counts both halves (CR 709.4, 202.3d) and a `*` power or toughness comes
+/// from its characteristic-defining ability (CR 604.3).
 pub(super) fn graveyard_aggregate_value(
     state: &GameState,
     registry: &'static CardRegistry,
@@ -635,37 +635,48 @@ pub(super) fn graveyard_aggregate_value(
     controller: PlayerId,
     resolving_spell_id: Option<ObjectId>,
 ) -> u32 {
-    let definitions = state
+    let cards = state
         .players
         .iter()
         .filter(|player| relative_player_set_contains(state, owners, controller, player.id))
         .flat_map(|player| player.graveyard.iter().copied())
         .filter(|oid| Some(*oid) != resolving_spell_id)
-        .filter_map(|oid| state.objects.get(&oid))
-        .filter(|object| object.zone == Zone::Graveyard && state.is_card_object(object.id))
-        .filter(|object| {
-            super::card_predicates::zone_card_matches_filter(state, registry, object.id, filter)
+        .filter(|oid| {
+            state
+                .objects
+                .get(oid)
+                .is_some_and(|object| object.zone == Zone::Graveyard)
         })
-        .filter_map(|object| registry.get(&object.card_id));
+        .filter(|oid| {
+            super::card_predicates::zone_card_matches_filter(state, registry, *oid, filter)
+        })
+        .filter_map(|oid| super::card_predicates::zone_card_characteristics(state, registry, oid));
 
     match aggregate {
-        GraveyardAggregate::CardCount => clamp_public_count(definitions.count()),
+        GraveyardAggregate::CardCount => clamp_public_count(cards.count()),
         GraveyardAggregate::DistinctCardTypes => clamp_public_count(
-            definitions
-                .flat_map(|definition| definition.card_types_outside_stack())
+            cards
+                .flat_map(|card| {
+                    tricerules_card_model::CARD_TYPES
+                        .into_iter()
+                        .filter(move |card_type| card.has_type(card_type))
+                })
                 .collect::<HashSet<_>>()
                 .len(),
         ),
-        // CR 202.3: outside the stack a split card's mana value is the sum of its halves and a
-        // double-faced card uses its front face; registry validation admits only ManaValue.
-        GraveyardAggregate::Maximum { characteristic } => match characteristic {
-            tricerules_card_model::BattlefieldQuantityCharacteristic::ManaValue => definitions
-                .map(|definition| definition.mana_value_outside_stack())
+        GraveyardAggregate::Maximum { characteristic } => {
+            let values = cards.filter_map(|card| match characteristic {
+                tricerules_card_model::ObjectCharacteristic::ManaValue => {
+                    Some(i64::from(card.mana_value))
+                }
+                tricerules_card_model::ObjectCharacteristic::Power => card.signed_power(),
+                tricerules_card_model::ObjectCharacteristic::Toughness => card.signed_toughness(),
+            });
+            // CR 107.1b: a greatest value below zero is used as zero; an empty cohort is zero.
+            values
                 .max()
-                .unwrap_or(0),
-            tricerules_card_model::BattlefieldQuantityCharacteristic::Power
-            | tricerules_card_model::BattlefieldQuantityCharacteristic::Toughness => 0,
-        },
+                .map_or(0, |value| value.clamp(0, i64::from(u32::MAX)) as u32)
+        }
     }
 }
 
@@ -3187,7 +3198,7 @@ mod tests {
                 characteristic,
             })
         };
-        use tricerules_card_model::BattlefieldQuantityCharacteristic::{Power, Toughness};
+        use tricerules_card_model::ObjectCharacteristic::{Power, Toughness};
         assert_eq!(
             engine.resolve_amount(&maximum(filter.clone(), Power), quantity_context(0)),
             0
@@ -5029,8 +5040,7 @@ mod tests {
                 engine.registry,
                 owners,
                 GraveyardAggregate::Maximum {
-                    characteristic:
-                        tricerules_card_model::BattlefieldQuantityCharacteristic::ManaValue,
+                    characteristic: tricerules_card_model::ObjectCharacteristic::ManaValue,
                 },
                 filter,
                 0,
@@ -5070,6 +5080,257 @@ mod tests {
             maximum(&engine, RelativePlayerSet::Controller, Some(&creatures)),
             2,
             "the filter selects the cohort before the maximum"
+        );
+    }
+
+    fn graveyard_maximum(
+        engine: &GameEngine,
+        owners: RelativePlayerSet,
+        characteristic: tricerules_card_model::ObjectCharacteristic,
+        filter: Option<&ZoneCardFilter>,
+    ) -> u32 {
+        graveyard_aggregate_value(
+            &engine.state,
+            engine.registry,
+            owners,
+            GraveyardAggregate::Maximum { characteristic },
+            filter,
+            0,
+            None,
+        )
+    }
+
+    #[test]
+    fn issue_546_graveyard_power_and_toughness_maxima_read_fixed_and_cda_values() {
+        use tricerules_card_model::ObjectCharacteristic::{Power, Toughness};
+        let decks = Some(vec![
+            deck_with_cards(
+                &["grizzly_bears", "psychosis_crawler", "fire_ice"],
+                "forest",
+            ),
+            deck_with_cards(&["colossal_dreadmaw"], "island"),
+        ]);
+        let mut engine = GameEngine::new(
+            tricerules_cards::registry::global(),
+            546_001,
+            &[0, 1],
+            20,
+            decks,
+            true,
+        )
+        .expect("engine");
+        let creatures = ZoneCardFilter {
+            card_type: Some(CardTypeFilter::Creature),
+            ..Default::default()
+        };
+        let mine = RelativePlayerSet::Controller;
+        assert_eq!(
+            graveyard_maximum(&engine, mine, Power, Some(&creatures)),
+            0,
+            "an empty cohort is zero"
+        );
+        move_to_graveyard(&mut engine, 0, "forest");
+        move_to_graveyard(&mut engine, 0, "fire_ice");
+        assert_eq!(
+            graveyard_maximum(&engine, mine, Power, None),
+            0,
+            "a card without power contributes nothing"
+        );
+        move_to_graveyard(&mut engine, 0, "grizzly_bears");
+        assert_eq!(graveyard_maximum(&engine, mine, Power, Some(&creatures)), 2);
+        assert_eq!(
+            graveyard_maximum(&engine, mine, Toughness, Some(&creatures)),
+            2
+        );
+
+        // CR 604.3: Psychosis Crawler's CDA defines its P/T in the graveyard too, from its owner's
+        // hand (CR 109.5), so the maximum follows that hand size.
+        move_to_graveyard(&mut engine, 0, "psychosis_crawler");
+        engine.state.players[0].hand.clear();
+        assert_eq!(graveyard_maximum(&engine, mine, Power, Some(&creatures)), 2);
+        let library: Vec<_> = engine.state.players[0]
+            .library
+            .iter()
+            .copied()
+            .take(5)
+            .collect();
+        for oid in library {
+            engine.state.players[0]
+                .library
+                .retain(|candidate| *candidate != oid);
+            engine.state.players[0].hand.push(oid);
+            engine.state.objects.get_mut(&oid).expect("object").zone = Zone::Hand;
+        }
+        assert_eq!(graveyard_maximum(&engine, mine, Power, Some(&creatures)), 5);
+        assert_eq!(
+            graveyard_maximum(&engine, mine, Toughness, Some(&creatures)),
+            5
+        );
+
+        move_to_graveyard(&mut engine, 1, "colossal_dreadmaw");
+        assert_eq!(graveyard_maximum(&engine, mine, Power, Some(&creatures)), 5);
+        assert_eq!(
+            graveyard_maximum(
+                &engine,
+                RelativePlayerSet::Opponents,
+                Power,
+                Some(&creatures)
+            ),
+            6
+        );
+    }
+
+    #[test]
+    fn issue_546_a_creature_that_dies_reads_its_graveyard_power_without_battlefield_pumps() {
+        let decks = Some(vec![
+            deck_with_cards(&["grizzly_bears"], "forest"),
+            deck_with_cards(&[], "island"),
+        ]);
+        let mut engine = GameEngine::new(
+            tricerules_cards::registry::global(),
+            546_002,
+            &[0, 1],
+            20,
+            decks,
+            true,
+        )
+        .expect("engine");
+        let bear = move_to_battlefield(&mut engine, 0, "grizzly_bears");
+        engine.state.continuous_effects.push(ContinuousEffect {
+            trigger_grant_origin: None,
+            source_id: None,
+            affected: AffectedScope::Single(bear),
+            kind: ContinuousEffectKind::PtModify {
+                delta_power: 3,
+                delta_toughness: 3,
+            },
+            condition: None,
+            duration: EffectDuration::UntilEndOfTurn,
+            timestamp: 1,
+        });
+        assert_eq!(engine.effective_power(bear), Some(5));
+        crate::engine::move_object_to_zone(
+            &mut engine.state,
+            engine.registry,
+            bear,
+            Zone::Graveyard,
+            None,
+        )
+        .expect("the bear dies");
+        assert_eq!(
+            graveyard_maximum(
+                &engine,
+                RelativePlayerSet::Controller,
+                tricerules_card_model::ObjectCharacteristic::Power,
+                None,
+            ),
+            2,
+            "CR 400.7: the card in the graveyard is a new object without the battlefield pump"
+        );
+    }
+
+    /// The derived graveyard reader agrees with the printed outside-stack reading for every
+    /// registered card when no effect applies (CR 709.4, 202.3, 712.8a), so moving graveyard
+    /// quantities and zone filters onto it changes no answer except through a CDA (CR 604.3).
+    #[test]
+    fn issue_546_derived_graveyard_characteristics_match_printed_data_for_every_card() {
+        use tricerules_card_model::{
+            CharacteristicDefiningAbility, PrintedOutsideStack, ZoneCardCharacteristics,
+        };
+        let decks = Some(vec![
+            deck_with_cards(&["grizzly_bears"], "forest"),
+            deck_with_cards(&[], "island"),
+        ]);
+        let mut engine = GameEngine::new(
+            tricerules_cards::registry::global(),
+            546_003,
+            &[0, 1],
+            20,
+            decks,
+            true,
+        )
+        .expect("engine");
+        let oid = move_to_graveyard(&mut engine, 0, "grizzly_bears");
+        let registry = engine.registry;
+        let mut mismatches = Vec::new();
+        for definition in registry.definitions() {
+            let object = engine.state.objects.get_mut(&oid).expect("object");
+            object.card_id = definition.id.clone();
+            object.face_up_index = 0;
+            object.power = None;
+            object.toughness = None;
+            let Some(derived) = super::super::card_predicates::zone_card_characteristics(
+                &engine.state,
+                registry,
+                oid,
+            ) else {
+                mismatches.push(format!("{}: no derived characteristics", definition.id));
+                continue;
+            };
+            let printed = PrintedOutsideStack(definition);
+            let mut check = |what: &str, same: bool| {
+                if !same {
+                    mismatches.push(format!("{}: {what}", definition.id));
+                }
+            };
+            let mut names: Vec<_> = derived.names.iter().map(String::as_str).collect();
+            let mut printed_names = definition.names_outside_stack();
+            names.sort_unstable();
+            printed_names.sort_unstable();
+            check("names", names == printed_names);
+            check("mana value", derived.mana_value == printed.mana_value());
+            for filter in CardTypeFilter::ALL {
+                check(
+                    &format!("{filter:?}"),
+                    derived.matches_card_type(filter) == printed.matches_card_type(filter),
+                );
+            }
+            let mut colors = derived.colors.clone();
+            let mut printed_colors = printed.colors();
+            colors.sort_by_key(|color| format!("{color:?}"));
+            printed_colors.sort_by_key(|color| format!("{color:?}"));
+            check("colors", colors == printed_colors);
+            let outside_stack_faces: Vec<_> =
+                if matches!(definition.layout, Layout::Split | Layout::Room) {
+                    definition.faces_iter().collect()
+                } else {
+                    vec![definition.primary_face()]
+                };
+            for face in outside_stack_faces {
+                for value in &face.types {
+                    check(&format!("subtype {value}"), derived.has_type(value));
+                }
+                for value in &face.supertypes {
+                    check(&format!("supertype {value}"), derived.has_supertype(value));
+                }
+            }
+            check(
+                "changeling",
+                derived.has_type("Elf") == printed.has_subtype("Elf"),
+            );
+            let face = definition.primary_face();
+            let pt_cda = face
+                .characteristic_defining_abilities
+                .iter()
+                .any(|ability| {
+                    matches!(
+                        ability.definition,
+                        CharacteristicDefiningAbility::CountScaledPowerToughness { .. }
+                    )
+                });
+            if !pt_cda && !matches!(definition.layout, Layout::Split | Layout::Room) {
+                check("power", derived.signed_power() == face.power.map(i64::from));
+                check(
+                    "toughness",
+                    derived.signed_toughness() == face.toughness.map(i64::from),
+                );
+            }
+        }
+        assert!(
+            mismatches.is_empty(),
+            "{} mismatches:\n{}",
+            mismatches.len(),
+            mismatches.join("\n")
         );
     }
 

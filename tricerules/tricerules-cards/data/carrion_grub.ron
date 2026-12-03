@@ -1,0 +1,33 @@
+// Exact Oracle card and rulings checked 2026-12-03:
+// https://scryfall.com/card/dsc/134/carrion-grub (Oracle c54b375d-a456-4886-96f2-8dc7a0024a5b)
+// Rulings 2020-06-23: the first ability applies only on the battlefield, and in other zones the
+// card's power is 0; counters and until-end-of-turn effects on creatures that die don't apply to
+// those cards in their owner's graveyard (CR 400.7).
+// X reads each creature card's derived power in your graveyard, a characteristic-defining
+// ability included (CR 604.3); a negative greatest power counts as 0 (CR 107.1b). The +X/+0 is a
+// layer-7c modifier (CR 613.4c). CR 603.6a and 701.17a-b: the enters trigger mills four, or all
+// of a shorter library.
+(
+  id: "carrion_grub",
+  name: "Carrion Grub",
+  face_id: "carrion_grub",
+  mana_cost: "{3}{B}",
+  types: ["Creature", "Insect"],
+  power: 0,
+  toughness: 5,
+  static_abilities: [(ability_id: "static_01", presentation: OracleLines([1]), definition: CountScaledSelfPt(
+    count: GraveyardCards(
+      owners: Controller,
+      filter: Some((card_type: Some(Creature))),
+      aggregate: Maximum(characteristic: Power),
+    ),
+    power_per_match: 1,
+    toughness_per_match: 0,
+  ))],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [Mill(count: 4)],
+  )],
+)

@@ -521,9 +521,15 @@ Commander, its owner makes the CR 903.9b Command-zone-or-Hand choice before move
 search continuation completes.
 Graveyard thresholds are `Quantity(count: GraveyardCards(owners, filter, aggregate))`. The
 `aggregate` is `CardCount` (the default, omitted in RON), `DistinctCardTypes`, or
-`Maximum(characteristic: ManaValue)` (the greatest outside-the-stack mana value, 0 for an empty
-cohort; Wick's Patrol), with
-`owners: Controller`, `Opponents`, or `All` and an optional validated `ZoneCardFilter`. `AllOf` and
+`Maximum(characteristic: ManaValue | Power | Toughness)`: the greatest value in the cohort, 0 for
+an empty cohort or a negative greatest value (CR 107.1b). Wick's Patrol reads mana value; Carrion
+Grub reads `Power` with a `card_type: Some(Creature)` filter. Every aggregate reads each card's
+derived characteristics in the graveyard: a split card or Room has both halves (CR 709.4, 202.3d), a
+`*` power or toughness comes from the card's characteristic-defining ability (CR 604.3), and a card
+without that characteristic contributes nothing. Use the authored filter to exclude noncreature
+cards. A characteristic-defining ability cannot read a graveyard power or toughness maximum (see
+[Battlefield count and condition filters](#battlefield-count-and-condition-filters)). The query
+takes `owners: Controller`, `Opponents`, or `All` and an optional validated `ZoneCardFilter`. `AllOf` and
 `AnyOf` remain recursive for these leaves. `TargetedPlayer` owners are unsupported because the
 graveyard quantity does not resolve a target-group binding. Impossible Inferno continues to use its
 Controller `DistinctCardTypes` quantity for Delirium; the compiler no longer specializes admission to that card's exact threshold
@@ -1436,15 +1442,34 @@ required_subtypes: ["Mountain"]))`; basic lands are `permanent_types: [Land], re
 rejects `controller`, `owner` and `excluded_objects` inside `matching`, and the retired flat fields
 (`card_type`, `color`, `subtype`, `required_subtypes`, `name`, `token`, `tapped`, counters, color
 bounds) are rejected. Counts read when an effect resolves or a condition is checked may use any
-predicate, including keywords (Winged Words) and power. Continuous consumers may not: static count
-scaling (`CountScaledSelfPt` and other static P/T counts) and conditions on conditional anthems,
-conditional self modifiers and conditional attached characteristics reject counts that read keywords
-or power/toughness, because they are evaluated before layer 6 (CR 613.8).
+predicate, including keywords (Winged Words) and power. Continuous consumers are checked by one
+read-dependency rule (`CountExpression::layered_reads`, `LayeredReads::validate_for`). Each count
+or condition reports how deep into the layer order it reads, per zone. Each static consumer is
+checked against what it changes (CR 613.8):
+
+- A battlefield read of keywords (layer 6) or power/toughness (layer 7) is rejected for every static
+  consumer. That covers CDAs, `CountScaledSelfPt` and other static P/T counts, and the conditions of
+  conditional anthems, conditional self modifiers that change a characteristic, and conditional
+  attached characteristics. The engine evaluates all of them against a battlefield snapshot through
+  layer 5.
+- A graveyard power/toughness maximum is a layer-7 read of graveyard cards, and through their CDAs
+  a battlefield read through layer 5. A battlefield P/T modifier may use it (Carrion Grub), because it
+  never changes a graveyard card. A characteristic-defining ability may not, because it works in
+  every zone and could read itself (CR 604.3). A layered-effect condition may not either, because
+  those CDAs read back into the battlefield layers it gates.
+- A conditional self modifier whose only effect is an attack permission changes no characteristic,
+  so its condition is not constrained (Bristlepack Sentry).
 
 ### Printed-card filters and graveyard targets
 
-Use `ZoneCardFilter` for printed characteristics outside the battlefield and stack: searches,
-hand-reveal costs, graveyard choices, and graveyard counts share this predicate. Leaves combine
+Use `ZoneCardFilter` for a card's characteristics outside the battlefield and stack: searches,
+hand-reveal costs, graveyard choices, and graveyard counts share this predicate. In a game it reads
+the card's derived characteristics in its zone, so Changeling, color-defining abilities and P/T CDAs
+apply (CR 604.3). A split card or Room has both halves (CR 709.4). Other multiface cards have their
+front or normal face (CR 710.2, 712.8a, 715.4), whatever face was up before. Copy effects and
+battlefield effects do not carry over (CR 400.7). With no game object, the same predicate reads the
+printed card (`PrintedOutsideStack`), and a registry-wide parity test keeps the two readings equal
+when no effect applies. Leaves combine
 with AND; `any_of` contains at least two distinct branches and cannot share a node with leaf fields.
 Required subtypes all match, excluded subtypes/types must not match, and mana-value bounds are
 inclusive. `has_adventure` tests the presence of Adventure characteristics, not which face was

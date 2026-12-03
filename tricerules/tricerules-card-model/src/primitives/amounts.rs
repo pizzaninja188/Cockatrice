@@ -39,10 +39,11 @@ pub enum CountExpression {
     CardsInHandForRecipient,
     /// Flow of Knowledge and Gold Rush count derived public permanent cohorts.
     BattlefieldPermanents { filter: BattlefieldPermanentFilter },
-    /// Chupacabra Echo and Calamitous Cave-In count printed public-zone cards; Broodspinner and
+    /// Chupacabra Echo and Calamitous Cave-In count public graveyard cards; Broodspinner and
     /// Peer Past the Veil count the distinct card types among them; Wick's Patrol reads their
-    /// greatest mana value. `GameCondition::Quantity` bounds the same query for threshold and
-    /// delirium predicates.
+    /// greatest mana value and Carrion Grub their greatest power. Every aggregate reads each card's
+    /// derived characteristics in the graveyard. `GameCondition::Quantity` bounds the same query
+    /// for threshold and delirium predicates.
     GraveyardCards {
         owners: RelativePlayerSet,
         #[serde(default)]
@@ -54,7 +55,7 @@ pub enum CountExpression {
     /// Sunderflock uses the greatest battlefield mana value.
     BattlefieldMaximum {
         filter: BattlefieldPermanentFilter,
-        characteristic: BattlefieldQuantityCharacteristic,
+        characteristic: ObjectCharacteristic,
     },
     /// Ghalta, Primal Hunger and Volcanic Salvo reduce their generic casting cost by
     /// the signed total of current creature powers. Negative powers subtract before
@@ -121,7 +122,7 @@ pub enum CountExpression {
     /// with each public committed movement.
     CardResultCharacteristicSum {
         filter: CardResultFilter,
-        characteristic: BattlefieldQuantityCharacteristic,
+        characteristic: ObjectCharacteristic,
     },
     /// Players in a relative set who are still in the game (CR 800.4a). The Battlebond lands
     /// read "you have two or more opponents"; players who have left the game are not counted.
@@ -184,6 +185,92 @@ pub enum CountExpression {
     },
 }
 
+/// How deep into the CR 613 layer order a reading goes in one zone. Ordered: a later variant
+/// reads everything an earlier one does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)]
+pub(crate) enum ReadDepth {
+    #[default]
+    None,
+    /// Copy, control, text, type and color (layers 1-5): what the engine's early-layer view and a
+    /// card's printed or CDA-defined types, colors and mana value supply.
+    ThroughLayer5,
+    /// Abilities, including keywords (layer 6).
+    Layer6,
+    /// Power and toughness (layer 7).
+    Layer7,
+}
+
+/// The characteristic layers one count or condition reads, per zone. Static consumers compare
+/// it with what they themselves change ([`StaticReadConsumer`]) so a characteristic never
+/// depends on its own result (CR 613.8).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) struct LayeredReads {
+    pub(crate) battlefield: ReadDepth,
+    pub(crate) graveyard: ReadDepth,
+}
+
+impl LayeredReads {
+    pub(crate) fn battlefield(depth: ReadDepth) -> Self {
+        Self {
+            battlefield: depth,
+            graveyard: ReadDepth::None,
+        }
+    }
+
+    pub(crate) fn union(self, other: Self) -> Self {
+        Self {
+            battlefield: self.battlefield.max(other.battlefield),
+            graveyard: self.graveyard.max(other.graveyard),
+        }
+    }
+
+    /// The engine evaluates every static reading against a battlefield snapshot through layer 5,
+    /// so a battlefield keyword or P/T read needs CR 613.8 dependency ordering the engine lacks.
+    /// A graveyard P/T read evaluates those cards' CDAs: a battlefield P/T modifier never
+    /// changes a graveyard card, but a CDA works in every zone and could read itself, and a
+    /// layered-effect condition reaches back into the battlefield layers it gates.
+    pub(crate) fn validate_for(self, consumer: StaticReadConsumer) -> Result<(), String> {
+        if self.battlefield > ReadDepth::ThroughLayer5 {
+            return Err(format!(
+                "{} cannot read battlefield keywords, power or toughness until CR 613.8 dependency ordering is implemented",
+                consumer.description()
+            ));
+        }
+        if self.graveyard == ReadDepth::Layer7
+            && consumer != StaticReadConsumer::BattlefieldPtModifier
+        {
+            return Err(format!(
+                "{} cannot read graveyard power or toughness: those values come from characteristic-defining abilities (CR 604.3) that could depend on it (CR 613.8)",
+                consumer.description()
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// What a static reading feeds, and so which characteristics it must not depend on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum StaticReadConsumer {
+    /// A characteristic-defining ability: layer 7a, in every zone (CR 604.3, 613.4a).
+    CharacteristicDefining,
+    /// A count-scaled P/T modifier on the source or the attached permanent: layer 7c, on the
+    /// battlefield only.
+    BattlefieldPtModifier,
+    /// The condition of a layered continuous effect (an anthem, a conditional self modifier, or
+    /// an Aura or Equipment modifier), evaluated before the layers it gates.
+    LayeredEffectCondition,
+}
+
+impl StaticReadConsumer {
+    fn description(self) -> &'static str {
+        match self {
+            Self::CharacteristicDefining => "a characteristic-defining ability",
+            Self::BattlefieldPtModifier => "a static P/T modifier",
+            Self::LayeredEffectCondition => "a continuous-effect condition",
+        }
+    }
+}
+
 /// Aggregation choices accepted by the authoring-only bound card-result count marker.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ProgramBoundResultAggregation {
@@ -192,8 +279,10 @@ pub enum ProgramBoundResultAggregation {
     MaximumPerPlayer,
 }
 
+/// One numeric characteristic of an object, in whichever zone the reading quantity selects:
+/// battlefield maxima, graveyard maxima and result-cohort sums share it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum BattlefieldQuantityCharacteristic {
+pub enum ObjectCharacteristic {
     Power,
     Toughness,
     ManaValue,
@@ -242,47 +331,110 @@ impl CountExpression {
             _ => false,
         }
     }
-    pub(crate) fn validate_static_count(&self) -> Result<(), String> {
+    /// Validate a count read while the layer pipeline derives characteristics (CR 613): a
+    /// CDA's P/T or a static P/T modifier's scale. The count must be a public reading available
+    /// outside any resolving event, and its layered reads must not depend on what `consumer`
+    /// changes (CR 613.8; [`LayeredReads::validate_for`]).
+    pub(crate) fn validate_static_count(&self, consumer: StaticReadConsumer) -> Result<(), String> {
         self.validate()?;
-        if self.is_static_scaling_safe() {
-            Ok(())
-        } else {
-            Err("static P/T scaling requires a public pre-layer-7 count of battlefield permanents/creatures, graveyard cards, or the source controller's hand; other quantities require CR 613.8 dependency ordering".into())
+        if !self.is_static_available() {
+            return Err("static P/T scaling requires a public count of battlefield permanents/creatures, graveyard cards, or the source controller's hand; event, result and source-relative quantities are undefined outside a resolving instruction".into());
         }
+        self.layered_reads().validate_for(consumer)
     }
 
     pub(crate) fn validate_attached_static_count(&self) -> Result<(), String> {
         match self {
             Self::AttachedObjectCounterCount => Ok(()),
-            _ => self.validate_static_count(),
+            _ => self.validate_static_count(StaticReadConsumer::BattlefieldPtModifier),
         }
     }
 
-    /// Whether a static P/T modifier can evaluate this count while computing characteristics.
-    /// Battlefield counts read pre-layer-7 derived characteristics; graveyard counts read printed
-    /// public card data (CR 404.2, 613.8); a hand count reads only its public size. Event, result,
-    /// and source-relative quantities are excluded because they are undefined outside a
-    /// resolving event or need layer-7 ordering.
-    fn is_static_scaling_safe(&self) -> bool {
+    /// Whether the static layer evaluator can read this count at all. Event, result and
+    /// source-relative quantities are undefined outside a resolving event; which characteristic
+    /// layers a count reads is [`Self::layered_reads`]'s separate question.
+    fn is_static_available(&self) -> bool {
         match self {
-            // These counts read characteristics through layer 5, so a keyword (layer 6) or
-            // power/toughness (layer 7) predicate would need CR 613.8 dependency ordering.
-            Self::BattlefieldPermanents { filter } => {
-                !filter.reads_keywords() && !filter.reads_power_or_toughness()
-            }
-            Self::BattlefieldCreatures { filter } => {
-                !filter.reads_keywords() && !filter.reads_power_or_toughness()
-            }
-            Self::GraveyardCards { .. } => true,
-            Self::CardsInHand {
+            Self::BattlefieldPermanents { .. }
+            | Self::BattlefieldCreatures { .. }
+            | Self::GraveyardCards { .. }
+            | Self::CardsInHand {
                 players: ConditionPlayerSet::Relative(RelativePlayerSet::Controller),
             } => true,
-            Self::Affine { terms, .. } => terms
-                .iter()
-                .all(|term| term.quantity.is_static_scaling_safe()),
+            Self::Affine { terms, .. } => {
+                terms.iter().all(|term| term.quantity.is_static_available())
+            }
             _ => false,
         }
     }
+
+    /// The deepest characteristic layer this count reads in each zone. A battlefield filter on
+    /// keywords reads layer 6 and one on power or toughness reads layer 7, as does an aggregated
+    /// battlefield power. A graveyard power or toughness maximum reads layer 7 of the graveyard
+    /// cards, and through their characteristic-defining abilities (CR 604.3) the battlefield
+    /// through layer 5, which is as far as a CDA's own count may read.
+    pub(crate) fn layered_reads(&self) -> LayeredReads {
+        let filter_depth = |reads_keywords: bool, reads_pt: bool| {
+            if reads_pt {
+                ReadDepth::Layer7
+            } else if reads_keywords {
+                ReadDepth::Layer6
+            } else {
+                ReadDepth::ThroughLayer5
+            }
+        };
+        match self {
+            Self::BattlefieldPermanents { filter } | Self::BattlefieldPowerSum { filter } => {
+                let depth =
+                    filter_depth(filter.reads_keywords(), filter.reads_power_or_toughness());
+                LayeredReads::battlefield(if matches!(self, Self::BattlefieldPowerSum { .. }) {
+                    ReadDepth::Layer7
+                } else {
+                    depth
+                })
+            }
+            Self::BattlefieldMaximum {
+                filter,
+                characteristic,
+            } => {
+                let depth =
+                    filter_depth(filter.reads_keywords(), filter.reads_power_or_toughness());
+                LayeredReads::battlefield(match characteristic {
+                    ObjectCharacteristic::ManaValue => depth,
+                    ObjectCharacteristic::Power | ObjectCharacteristic::Toughness => {
+                        ReadDepth::Layer7
+                    }
+                })
+            }
+            Self::BattlefieldCreatures { filter } => LayeredReads::battlefield(filter_depth(
+                filter.reads_keywords(),
+                filter.reads_power_or_toughness(),
+            )),
+            Self::ControlledNoncreatureArtifactManaValueSum
+            | Self::Devotion { .. }
+            | Self::UnlockedRoomDoorCount { .. } => {
+                LayeredReads::battlefield(ReadDepth::ThroughLayer5)
+            }
+            Self::GraveyardCards { aggregate, .. } => match aggregate {
+                GraveyardAggregate::Maximum {
+                    characteristic: ObjectCharacteristic::Power | ObjectCharacteristic::Toughness,
+                } => LayeredReads {
+                    battlefield: ReadDepth::ThroughLayer5,
+                    graveyard: ReadDepth::Layer7,
+                },
+                _ => LayeredReads {
+                    battlefield: ReadDepth::None,
+                    graveyard: ReadDepth::ThroughLayer5,
+                },
+            },
+            Self::Affine { terms, .. } => terms
+                .iter()
+                .map(|term| term.quantity.layered_reads())
+                .fold(LayeredReads::default(), LayeredReads::union),
+            _ => LayeredReads::default(),
+        }
+    }
+
     pub(crate) fn validate(&self) -> Result<(), String> {
         self.validate_with_target_power(false, false)
     }
@@ -324,25 +476,6 @@ impl CountExpression {
             Self::Affine { terms, .. } => terms
                 .iter()
                 .any(|term| term.quantity.reads_resolution_only_input()),
-            _ => false,
-        }
-    }
-
-    /// Whether a battlefield filter in this quantity selects by keywords (layer 6) or power and
-    /// toughness (layer 7). The aggregated characteristic itself is checked by the consumer.
-    pub(crate) fn filter_reads_layered_characteristics(&self) -> bool {
-        match self {
-            Self::BattlefieldPermanents { filter }
-            | Self::BattlefieldMaximum { filter, .. }
-            | Self::BattlefieldPowerSum { filter } => {
-                filter.reads_keywords() || filter.reads_power_or_toughness()
-            }
-            Self::BattlefieldCreatures { filter } => {
-                filter.reads_keywords() || filter.reads_power_or_toughness()
-            }
-            Self::Affine { terms, .. } => terms
-                .iter()
-                .any(|term| term.quantity.filter_reads_layered_characteristics()),
             _ => false,
         }
     }
@@ -452,10 +585,7 @@ impl CountExpression {
             Self::BattlefieldPermanents { filter }
             | Self::BattlefieldMaximum { filter, .. }
             | Self::BattlefieldPowerSum { filter } => filter.validate(),
-            Self::GraveyardCards {
-                filter, aggregate, ..
-            } => {
-                aggregate.validate()?;
+            Self::GraveyardCards { filter, .. } => {
                 filter.as_ref().map_or(Ok(()), ZoneCardFilter::validate)
             }
             Self::PlayersWhoLostLifeThisTurn { .. }
@@ -535,7 +665,7 @@ impl CountExpression {
             | CountExpression::ProgramInputCount => Ok(()),
             CountExpression::CardResultCharacteristicSum {
                 filter,
-                characteristic: BattlefieldQuantityCharacteristic::ManaValue,
+                characteristic: ObjectCharacteristic::ManaValue,
             } if filter.source != CardResultSource::PreviousEffect
                 || filter.action != CardResultAction::Mill =>
             {
@@ -671,7 +801,7 @@ impl Amount {
 
     pub(crate) fn card_result_characteristic_sum(
         &self,
-    ) -> Option<(&CardResultFilter, BattlefieldQuantityCharacteristic)> {
+    ) -> Option<(&CardResultFilter, ObjectCharacteristic)> {
         match self {
             Self::Count(CountExpression::CardResultCharacteristicSum {
                 filter,
@@ -1345,7 +1475,9 @@ mod hand_size_count_tests {
             "CardsMatchingResultForAffectedPlayer(filter:(source:PreviousEffect,action:Discard,players:All))"
         ).unwrap();
         let amount = Amount::Count(expression.clone());
-        assert!(expression.validate_static_count().is_err());
+        assert!(expression
+            .validate_static_count(crate::primitives::StaticReadConsumer::BattlefieldPtModifier)
+            .is_err());
         assert!(amount.validate_cost(true).is_err());
         assert!(amount.validate_entry(true).is_err());
         assert!(amount.validate_effect(EffectContext::Spell).is_err());
@@ -1425,7 +1557,7 @@ mod hand_size_count_tests {
                 players: RelativePlayerSet::Controller,
                 card_type: None,
             },
-            characteristic: BattlefieldQuantityCharacteristic::ManaValue,
+            characteristic: ObjectCharacteristic::ManaValue,
         });
         assert!(amount.validate_effect(EffectContext::Ability).is_ok());
         assert!(amount.validate_cost(true).is_err());
@@ -1495,7 +1627,7 @@ mod hand_size_count_tests {
                     players: RelativePlayerSet::Controller,
                     card_type: None,
                 },
-                characteristic: BattlefieldQuantityCharacteristic::ManaValue,
+                characteristic: ObjectCharacteristic::ManaValue,
             }),
             filter: Default::default(),
         };
@@ -1514,7 +1646,7 @@ mod hand_size_count_tests {
                     players: RelativePlayerSet::Controller,
                     card_type: None,
                 },
-                characteristic: BattlefieldQuantityCharacteristic::ManaValue,
+                characteristic: ObjectCharacteristic::ManaValue,
             }),
         };
         assert!(SpellEffectKind::validate_list(&[effect]).is_err());
@@ -1525,7 +1657,9 @@ mod hand_size_count_tests {
         let text = "BattlefieldPowerSum(filter:(controllers:Controller,matching:(kind: Creature)))";
         let quantity: CountExpression = ron::from_str(text).unwrap();
         assert!(quantity.validate().is_ok());
-        assert!(quantity.validate_static_count().is_err());
+        assert!(quantity
+            .validate_static_count(crate::primitives::StaticReadConsumer::BattlefieldPtModifier)
+            .is_err());
         assert_eq!(
             ron::from_str::<CountExpression>(&ron::to_string(&quantity).unwrap()).unwrap(),
             quantity
@@ -1538,7 +1672,9 @@ mod hand_size_count_tests {
             }],
         };
         assert!(affine.validate().is_ok());
-        assert!(affine.validate_static_count().is_err());
+        assert!(affine
+            .validate_static_count(crate::primitives::StaticReadConsumer::BattlefieldPtModifier)
+            .is_err());
         let invalid: CountExpression = ron::from_str(
             "BattlefieldPowerSum(filter:(controllers:Controller,matching:(kind: AnyPermanent, required_subtypes: [\"\"])))",
         )
@@ -1551,7 +1687,7 @@ mod hand_size_count_tests {
         assert!(CountExpression::CardsInHand {
             players: ConditionPlayerSet::Relative(RelativePlayerSet::Controller),
         }
-        .validate_static_count()
+        .validate_static_count(crate::primitives::StaticReadConsumer::BattlefieldPtModifier)
         .is_ok());
         for players in [
             ConditionPlayerSet::AffectedPlayer,
@@ -1561,7 +1697,7 @@ mod hand_size_count_tests {
             },
         ] {
             assert!(CountExpression::CardsInHand { players }
-                .validate_static_count()
+                .validate_static_count(crate::primitives::StaticReadConsumer::BattlefieldPtModifier)
                 .is_err());
         }
     }
@@ -1622,7 +1758,9 @@ mod history_count_leaf_tests {
             assert!(
                 ron::from_str::<CountExpression>(leaf)
                     .unwrap()
-                    .validate_static_count()
+                    .validate_static_count(
+                        crate::primitives::StaticReadConsumer::BattlefieldPtModifier
+                    )
                     .is_err(),
                 "{leaf} is not admitted for static P/T scaling"
             );

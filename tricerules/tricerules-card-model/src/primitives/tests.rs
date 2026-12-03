@@ -4072,7 +4072,9 @@ fn issue_165_quantities_reject_unsupported_shapes_and_source_contexts() {
         "BattlefieldMaximum(filter: (controllers: Controller), characteristic: Power)",
     ] {
         let expression: super::CountExpression = ron::from_str(count).unwrap();
-        assert!(expression.validate_static_count().is_err());
+        assert!(expression
+            .validate_static_count(crate::primitives::StaticReadConsumer::BattlefieldPtModifier)
+            .is_err());
     }
     let card = r#"(id: "test", name: "Test", face_id: "test", types: ["Creature"], power: 1, toughness: 2,
         static_abilities: [(ability_id: "static_01", presentation: Fallback, definition: EntersWithCounters(counter: PlusOnePlusOne, amount: Count(SourcePower)))])"#;
@@ -4103,7 +4105,9 @@ fn pentad_prism_cast_colors_are_intrinsic_entry_only_and_cannot_escape_through_w
         }
     }
     let count = super::CountExpression::ManaColorsSpentToCast;
-    assert!(count.validate_static_count().is_err());
+    assert!(count
+        .validate_static_count(crate::primitives::StaticReadConsumer::BattlefieldPtModifier)
+        .is_err());
     let affine: super::CountExpression =
         ron::from_str("Affine(terms: [(coefficient: 1, quantity: ManaColorsSpentToCast)])")
             .unwrap();
@@ -7882,7 +7886,9 @@ fn windfall_maximum_card_result_roundtrip_and_context_boundaries() {
         ron::from_str::<super::CountExpression>(&encoded).unwrap(),
         expression
     );
-    assert!(expression.validate_static_count().is_err());
+    assert!(expression
+        .validate_static_count(crate::primitives::StaticReadConsumer::BattlefieldPtModifier)
+        .is_err());
     assert!(super::Amount::Count(expression)
         .validate_cost(true)
         .is_err());
@@ -11348,7 +11354,7 @@ fn program_if_accepts_controller_creature_maximum_power_conditions() {
                         ..crate::primitives::ObjectFilter::default()
                     }),
                 },
-                characteristic: crate::primitives::BattlefieldQuantityCharacteristic::Power,
+                characteristic: crate::primitives::ObjectCharacteristic::Power,
             },
             min: Some(4),
             max: None,
@@ -22813,7 +22819,7 @@ mod combustible_gearhulk_program_compiler_tests {
                             players: crate::primitives::RelativePlayerSet::Controller,
                             card_type: None,
                         },
-                        characteristic: crate::primitives::BattlefieldQuantityCharacteristic::ManaValue,
+                        characteristic: crate::primitives::ObjectCharacteristic::ManaValue,
                     }
                     ),
                     who: PlayerRecipient::TargetedPlayer {
@@ -24283,7 +24289,9 @@ fn graveyard_cards_aggregate_defaults_to_card_count_and_round_trips_distinct_typ
         ron::from_str(&ron::ser::to_string(&distinct).unwrap()).unwrap();
     assert_eq!(round_trip, distinct);
     assert!(Amount::Count(distinct.clone()).validate_live().is_ok());
-    assert!(distinct.validate_static_count().is_ok());
+    assert!(distinct
+        .validate_static_count(crate::primitives::StaticReadConsumer::BattlefieldPtModifier)
+        .is_ok());
 }
 
 #[test]
@@ -24298,7 +24306,7 @@ fn issue_367_graveyard_maximum_mana_value_round_trips_and_is_static_safe() {
             owners: RelativePlayerSet::Controller,
             filter: None,
             aggregate: GraveyardAggregate::Maximum {
-                characteristic: BattlefieldQuantityCharacteristic::ManaValue,
+                characteristic: ObjectCharacteristic::ManaValue,
             },
         }
     );
@@ -24306,9 +24314,14 @@ fn issue_367_graveyard_maximum_mana_value_round_trips_and_is_static_safe() {
         ron::from_str(&ron::ser::to_string(&maximum).unwrap()).unwrap();
     assert_eq!(round_trip, maximum);
     assert!(Amount::Count(maximum.clone()).validate_live().is_ok());
-    // Printed mana value of public graveyard cards needs no CR 613.8 dependency ordering, so a
-    // characteristic-defining P/T (Monstrous War-Leech) may read it.
-    assert!(maximum.validate_static_count().is_ok());
+    // Graveyard mana value needs no CR 613.8 dependency ordering, so a characteristic-defining
+    // P/T (Monstrous War-Leech) and a static modifier may both read it.
+    for consumer in [
+        crate::primitives::StaticReadConsumer::CharacteristicDefining,
+        crate::primitives::StaticReadConsumer::BattlefieldPtModifier,
+    ] {
+        assert!(maximum.validate_static_count(consumer).is_ok());
+    }
     assert!(GameCondition::Quantity {
         count: maximum,
         min: Some(4),
@@ -24319,18 +24332,60 @@ fn issue_367_graveyard_maximum_mana_value_round_trips_and_is_static_safe() {
 }
 
 #[test]
-fn issue_367_graveyard_maximum_power_and_toughness_are_rejected_until_graveyard_cdas_exist() {
+fn issue_546_graveyard_power_and_toughness_maxima_validate_per_static_consumer() {
+    use crate::primitives::StaticReadConsumer::{
+        BattlefieldPtModifier, CharacteristicDefining, LayeredEffectCondition,
+    };
     for characteristic in ["Power", "Toughness"] {
         let expression: CountExpression = ron::from_str(&format!(
-            "GraveyardCards(owners: Controller, aggregate: Maximum(characteristic: {characteristic}))"
+            "GraveyardCards(owners: Controller, filter: Some((card_type: Some(Creature))), aggregate: Maximum(characteristic: {characteristic}))"
         ))
         .unwrap();
-        let error = Amount::Count(expression.clone())
-            .validate_live()
-            .expect_err("graveyard power/toughness maxima need CR 604.3 CDA evaluation");
-        assert!(error.contains("ManaValue"), "{error}");
-        assert!(expression.validate_static_count().is_err());
+        let round_trip: CountExpression =
+            ron::from_str(&ron::ser::to_string(&expression).unwrap()).unwrap();
+        assert_eq!(round_trip, expression);
+        // A resolving amount and a battlefield modifier (Carrion Grub) read graveyard P/T,
+        // whose CDAs a battlefield modifier never changes.
+        assert!(Amount::Count(expression.clone()).validate_live().is_ok());
+        assert!(expression
+            .validate_static_count(BattlefieldPtModifier)
+            .is_ok());
+        // A CDA applies in the graveyard too, so reading graveyard P/T could read itself.
+        let error = expression
+            .validate_static_count(CharacteristicDefining)
+            .expect_err("a CDA cannot read graveyard power or toughness");
+        assert!(error.contains("CR 604.3"), "{error}");
+        let affine = CountExpression::Affine {
+            constant: 0,
+            terms: vec![crate::primitives::QuantityTerm {
+                coefficient: 1,
+                quantity: expression.clone(),
+            }],
+        };
+        assert!(affine
+            .validate_static_count(CharacteristicDefining)
+            .is_err());
+        assert!(affine.validate_static_count(BattlefieldPtModifier).is_ok());
+        // A layered-effect condition gates layers that the graveyard CDAs read back into.
+        let condition = GameCondition::Quantity {
+            count: expression,
+            min: Some(4),
+            max: None,
+        };
+        assert!(condition.validate().is_ok());
+        assert!(condition
+            .layered_reads()
+            .validate_for(LayeredEffectCondition)
+            .is_err());
     }
+    // Battlefield power stays out of every static consumer.
+    let battlefield: CountExpression = ron::from_str(
+        "BattlefieldCreatures(filter: (controllers: Controller, matching: (kind: Creature, power: Some(AtLeast(4)))))",
+    )
+    .unwrap();
+    assert!(battlefield
+        .validate_static_count(BattlefieldPtModifier)
+        .is_err());
 }
 
 #[test]

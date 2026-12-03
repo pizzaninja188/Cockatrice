@@ -867,6 +867,8 @@ mod issue_490_beza_comparison;
 mod issue_494_damage_mana;
 #[path = "scenario/issue_499_storage_counter_lands.rs"]
 mod issue_499_storage_counter_lands;
+#[path = "scenario/issue_546_carrion_grub.rs"]
+mod issue_546_carrion_grub;
 #[path = "scenario/issue_57_targeting_costs.rs"]
 mod issue_57_targeting_costs;
 #[path = "scenario/issue_59_resolution_choices.rs"]

@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "c54b375d-a456-4886-96f2-8dc7a0024a5b",
+  "spans": [
+    {
+      "face_id": "carrion_grub",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "carrion_grub",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::CountScaledSelfPt",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "GraveyardAggregate::Maximum",
+      "typed_path": "/faces/0/static_abilities/0/definition/CountScaledSelfPt/count/GraveyardCards/aggregate"
+    },
+    {
+      "symbol": "SpellEffectKind::Mill",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_546_carrion_grub::issue_546_carrion_grub_enters_mills_four_and_gets_the_greatest_creature_power",
+      "covers": "0/5 before the mill; the enters trigger mills four; power becomes the greatest creature-card power in your graveyard, ignoring noncreature cards"
+    },
+    {
+      "test": "scenario issue_546_carrion_grub::issue_546_carrion_grub_reads_a_cda_creature_in_the_graveyard_and_ignores_the_opponents_graveyard",
+      "covers": "a characteristic-defining power counts in the graveyard (CR 604.3) and tracks its live value; an opponent's bigger creature card does not count"
+    },
+    {
+      "test": "scenario issue_546_carrion_grub::issue_546_carrion_grub_power_follows_the_graveyard_and_is_zero_outside_the_battlefield",
+      "covers": "the bonus updates as creature cards leave the graveyard; in the graveyard Carrion Grub's own power is 0"
+    },
+    {
+      "test": "mechanic_registry::issue_546_carrion_grub::issue_546_carrion_grub_scales_power_by_the_greatest_graveyard_creature_power",
+      "covers": "reviewed identity, characteristics and typed definition of carrion_grub"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

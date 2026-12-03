@@ -2,10 +2,10 @@ use std::collections::BTreeSet;
 
 use tricerules_cards::mana::ManaCost;
 use tricerules_cards::primitives::{
-    AbilityCost, AbilitySourceZone, ActivationTiming, Amount, BattlefieldQuantityCharacteristic,
-    CardResultAction, CardResultFilter, CardResultSource, CardTypeFilter, CountExpression,
-    EffectSubject, GameCondition, InstructionKind, ObjectFilter, ObjectPaymentConstraint,
-    PlayerRecipient, SpellEffectKind, StaticAbilityDef, TargetController, TargetKind,
+    AbilityCost, AbilitySourceZone, ActivationTiming, Amount, CardResultAction, CardResultFilter,
+    CardResultSource, CardTypeFilter, CountExpression, EffectSubject, GameCondition,
+    InstructionKind, ObjectCharacteristic, ObjectFilter, ObjectPaymentConstraint, PlayerRecipient,
+    SpellEffectKind, StaticAbilityDef, TargetController, TargetKind,
 };
 use tricerules_cards::{AbilityPresentation, CounterKind, Keyword};
 
@@ -119,7 +119,7 @@ fn issue_309_cards_preserve_exact_faces_abilities_and_presentation_fingerprints(
                         players: tricerules_cards::primitives::RelativePlayerSet::Controller,
                         card_type: Some(CardTypeFilter::Creature),
                     },
-                    characteristic: BattlefieldQuantityCharacteristic::Power,
+                    characteristic: ObjectCharacteristic::Power,
                 }),
                 subject: EffectSubject::Source,
             }]

@@ -38,55 +38,16 @@ fn spell_cost_filter_matches(
             .iter()
             .any(|alternative| spell_cost_filter_matches(alternative, characteristics));
     }
-    filter.card_type.is_none_or(|card_type| {
-        card_type_filter_matches_characteristics(card_type, characteristics)
-    }) && filter
-        .is_color
-        .is_none_or(|color| characteristics.colors.contains(&color))
+    filter
+        .card_type
+        .is_none_or(|card_type| characteristics.matches_card_type(card_type))
+        && filter
+            .is_color
+            .is_none_or(|color| characteristics.colors.contains(&color))
         && filter
             .required_subtypes
             .iter()
             .all(|subtype| characteristics.has_type(subtype))
-}
-
-pub(in crate::engine) fn card_type_filter_matches_characteristics(
-    filter: CardTypeFilter,
-    characteristics: &Characteristics,
-) -> bool {
-    match filter {
-        CardTypeFilter::BasicLand => {
-            characteristics.has_type("Land")
-                && characteristics
-                    .supertypes
-                    .iter()
-                    .any(|value| value == "Basic")
-        }
-        CardTypeFilter::Land => characteristics.has_type("Land"),
-        CardTypeFilter::Enchantment => characteristics.has_type("Enchantment"),
-        CardTypeFilter::Instant => characteristics.has_type("Instant"),
-        CardTypeFilter::Sorcery => characteristics.has_type("Sorcery"),
-        CardTypeFilter::InstantOrSorcery => {
-            characteristics.has_type("Instant") || characteristics.has_type("Sorcery")
-        }
-        CardTypeFilter::Creature => characteristics.is_creature(),
-        CardTypeFilter::Artifact => characteristics.is_artifact(),
-        CardTypeFilter::Planeswalker => characteristics.has_type("Planeswalker"),
-        CardTypeFilter::Battle => characteristics.has_type("Battle"),
-        CardTypeFilter::Nonland => !characteristics.has_type("Land"),
-        CardTypeFilter::NonlandPermanent => {
-            !characteristics.has_type("Land")
-                && [
-                    "Artifact",
-                    "Battle",
-                    "Creature",
-                    "Enchantment",
-                    "Planeswalker",
-                ]
-                .iter()
-                .any(|kind| characteristics.has_type(kind))
-        }
-        CardTypeFilter::Noncreature => !characteristics.is_creature(),
-    }
 }
 
 /// CR 118.7 / 702.193: automatic reductions used while determining an activated ability's
@@ -189,12 +150,13 @@ fn mana_filter_matches_characteristics(
     filter: &ManaSpendFilter,
     characteristics: &Characteristics,
 ) -> bool {
-    filter.card_type.is_none_or(|card_type| {
-        card_type_filter_matches_characteristics(card_type, characteristics)
-    }) && filter
-        .subtype
-        .as_ref()
-        .is_none_or(|subtype| characteristics.has_type(subtype))
+    filter
+        .card_type
+        .is_none_or(|card_type| characteristics.matches_card_type(card_type))
+        && filter
+            .subtype
+            .as_ref()
+            .is_none_or(|subtype| characteristics.has_type(subtype))
 }
 
 #[derive(Clone, Copy)]

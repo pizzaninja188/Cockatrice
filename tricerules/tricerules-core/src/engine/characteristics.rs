@@ -26,6 +26,15 @@ use super::history::{
 };
 use super::*;
 
+/// Card types that make a card a permanent card (CR 110.4).
+const PERMANENT_CARD_TYPES: [&str; 5] = [
+    "Artifact",
+    "Battle",
+    "Creature",
+    "Enchantment",
+    "Planeswalker",
+];
+
 /// The complete rules-visible characteristic snapshot currently modeled for a permanent.
 #[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
 pub struct Characteristics {
@@ -55,6 +64,15 @@ pub struct Characteristics {
 
 /// The nonnegative projection used for combat damage and other quantities that cannot be
 /// negative (CR 510.1a: a creature with 0 or less power assigns no combat damage).
+/// Append the values from `extra` that `into` lacks, keeping first-seen order.
+fn merge_unique<T: PartialEq>(into: &mut Vec<T>, extra: Vec<T>) {
+    for value in extra {
+        if !into.contains(&value) {
+            into.push(value);
+        }
+    }
+}
+
 fn unsigned_projection(value: i64) -> u32 {
     value.clamp(0, i64::from(u32::MAX)) as u32
 }
@@ -106,6 +124,39 @@ impl Characteristics {
 
     pub fn is_legendary(&self) -> bool {
         self.supertypes.iter().any(|t| t == "Legendary")
+    }
+
+    pub fn has_supertype(&self, supertype: &str) -> bool {
+        self.supertypes.iter().any(|value| value == supertype)
+    }
+
+    /// The one derived-characteristics reading of a [`CardTypeFilter`], shared by permanents,
+    /// stack objects and cards in other zones. Outside the battlefield and stack a split card or
+    /// Room already carries both halves' types (CR 709.4), so "nonland" means no half is a land.
+    pub fn matches_card_type(&self, filter: CardTypeFilter) -> bool {
+        let is_land = self.has_type("Land");
+        match filter {
+            CardTypeFilter::BasicLand => is_land && self.has_supertype("Basic"),
+            CardTypeFilter::Land => is_land,
+            CardTypeFilter::Enchantment => self.has_type("Enchantment"),
+            CardTypeFilter::Instant => self.has_type("Instant"),
+            CardTypeFilter::Sorcery => self.has_type("Sorcery"),
+            CardTypeFilter::InstantOrSorcery => {
+                self.has_type("Instant") || self.has_type("Sorcery")
+            }
+            CardTypeFilter::Creature => self.is_creature(),
+            CardTypeFilter::Artifact => self.is_artifact(),
+            CardTypeFilter::Planeswalker => self.has_type("Planeswalker"),
+            CardTypeFilter::Battle => self.has_type("Battle"),
+            CardTypeFilter::Nonland => !is_land,
+            CardTypeFilter::NonlandPermanent => {
+                !is_land
+                    && PERMANENT_CARD_TYPES
+                        .iter()
+                        .any(|card_type| self.has_type(card_type))
+            }
+            CardTypeFilter::Noncreature => !self.is_creature(),
+        }
     }
 
     pub fn has_keyword(&self, keyword: Keyword) -> bool {
@@ -305,6 +356,42 @@ use early_layers::EarlyLayerView;
 struct CharacteristicsEvaluator<'a> {
     state: &'a GameState,
     registry: &'static CardRegistry,
+    /// Read every nontoken card outside the battlefield and stack as the physical card in its
+    /// zone (CR 400.7), ignoring copiable values that an in-flight battlefield entry projects
+    /// onto it (CR 614.12). Zone card readers set this; entry projection must not.
+    physical_cards: bool,
+}
+
+impl<'a> CharacteristicsEvaluator<'a> {
+    fn new(state: &'a GameState, registry: &'static CardRegistry) -> Self {
+        Self {
+            state,
+            registry,
+            physical_cards: false,
+        }
+    }
+
+    /// Whether `object` is read from its printed card alone: a nontoken card outside the
+    /// battlefield and stack, unless an entry projection's copy applies to it.
+    fn is_physical_card_outside_stack(&self, object: &GameObject) -> bool {
+        !matches!(object.zone, Zone::Battlefield | Zone::Stack)
+            && object.token_origin.is_none()
+            && object.token_faces.is_none()
+            && (self.physical_cards || object.copiable_values.is_none())
+    }
+
+    /// The face whose characteristics `oid` currently has. Outside the battlefield and stack a
+    /// card has its front or normal face (CR 710.2, 712.8a, 715.4); a split card or Room combines
+    /// both halves ([`Self::combined_halves_outside_stack`]).
+    fn face(&self, oid: ObjectId) -> Option<Cow<'a, CardFace>> {
+        let object = self.state.objects.get(&oid)?;
+        if self.is_physical_card_outside_stack(object) {
+            return Some(Cow::Borrowed(
+                self.registry.get(&object.card_id)?.primary_face(),
+            ));
+        }
+        effective_face_from(self.state, self.registry, oid)
+    }
 }
 
 /// CR 700.5a: devotion reads only copy/face-down mana costs and layer-2 control. Calling the
@@ -317,7 +404,7 @@ pub(super) fn devotion_value(
     excluded_entrant: Option<ObjectId>,
 ) -> u32 {
     use tricerules_card_model::ManaSymbol;
-    let evaluator = CharacteristicsEvaluator { state, registry };
+    let evaluator = CharacteristicsEvaluator::new(state, registry);
     state
         .objects
         .iter()
@@ -376,7 +463,22 @@ pub(super) fn characteristics_from(
     {
         return None;
     }
-    CharacteristicsEvaluator { state, registry }.characteristics(oid)
+    CharacteristicsEvaluator::new(state, registry).characteristics(oid)
+}
+
+/// The physical card in its zone, for a nontoken card outside the battlefield and stack: the
+/// layer pipeline with any in-flight entry copy ignored (CR 400.7). Zone card readers use this.
+pub(super) fn physical_card_characteristics_from(
+    state: &GameState,
+    registry: &'static CardRegistry,
+    oid: ObjectId,
+) -> Option<Characteristics> {
+    super::read_memo::count_evaluation();
+    CharacteristicsEvaluator {
+        physical_cards: true,
+        ..CharacteristicsEvaluator::new(state, registry)
+    }
+    .characteristics(oid)
 }
 
 /// CR 800.4c's out-of-index reconciliation still needs the controller that live layer-2
@@ -391,7 +493,7 @@ pub(super) fn phased_out_controller_for_reconciliation(
         .objects
         .get(&oid)
         .filter(|object| object.zone == Zone::Battlefield && object.phase_status.is_some())?;
-    CharacteristicsEvaluator { state, registry }
+    CharacteristicsEvaluator::new(state, registry)
         .characteristics(oid)
         .map(|characteristics| characteristics.controller)
 }
@@ -404,7 +506,7 @@ pub(super) fn entry_characteristics_through_layer_5(
     statics: &[(AbilityDefinitionId, &StaticAbilityDef)],
     effects: &[ContinuousEffect],
 ) -> Option<(Characteristics, bool)> {
-    CharacteristicsEvaluator { state, registry }
+    CharacteristicsEvaluator::new(state, registry)
         .evaluate_entry_layers(event, face, statics, effects)
 }
 
@@ -448,7 +550,7 @@ pub(super) fn spell_cast_characteristics(
         signed_power: face.power.map(i64::from),
         signed_toughness: face.toughness.map(i64::from),
     };
-    let evaluator = CharacteristicsEvaluator { state, registry };
+    let evaluator = CharacteristicsEvaluator::new(state, registry);
     evaluator.apply_layer_4_type(oid, &mut characteristics, &mut Vec::new());
     evaluator.apply_layer_5_color(oid, &mut characteristics, &mut Vec::new(), false);
     characteristics
@@ -487,7 +589,7 @@ pub(super) fn stack_spell_colors(
         signed_power: None,
         signed_toughness: None,
     };
-    CharacteristicsEvaluator { state, registry }.apply_layer_5_color(
+    CharacteristicsEvaluator::new(state, registry).apply_layer_5_color(
         item.id,
         &mut characteristics,
         &mut Vec::new(),
@@ -609,8 +711,9 @@ impl CharacteristicsEvaluator<'_> {
 
     /// Evaluate a public, dependency-free count for a static P/T scaling modifier inside the
     /// layer pipeline. Battlefield counts use pre-layer-7 derived characteristics, so a layer-7
-    /// effect cannot recurse into itself; graveyard counts use printed public card data
-    /// (CR 404.2, 613.8). Mirrors `CountExpression::validate_static_count`.
+    /// effect cannot recurse into itself; graveyard counts read each card's derived
+    /// characteristics in the graveyard, which validation keeps acyclic (CR 604.3, 613.8;
+    /// `LayeredReads::validate_for`). Mirrors `CountExpression::validate_static_count`.
     fn static_scaling_count(
         &self,
         expression: &CountExpression,
@@ -925,16 +1028,52 @@ impl CharacteristicsEvaluator<'_> {
 
     fn base_characteristics_through_layer_2(&self, oid: ObjectId) -> Option<Characteristics> {
         let object = self.state.objects.get(&oid)?;
-        let face = effective_face_from(self.state, self.registry, oid)?;
-        let mut result = self.base_characteristics_from_face(
-            oid,
-            &face,
-            object.face_up_index,
-            object.base_controller,
-            object.face_down && object.zone == Zone::Battlefield,
-        )?;
+        let mut result = match self.combined_halves_outside_stack(oid) {
+            Some(combined) => combined,
+            None => {
+                let face = self.face(oid)?;
+                self.base_characteristics_from_face(
+                    oid,
+                    &face,
+                    object.face_up_index,
+                    object.base_controller,
+                    object.face_down && object.zone == Zone::Battlefield,
+                )?
+            }
+        };
         self.apply_layer_2_control(oid, &mut result);
         Some(result)
+    }
+
+    /// CR 709.4: outside the battlefield and stack, a physical split card or Room has both halves'
+    /// combined characteristics: both names, the union of types, supertypes and colors, and the
+    /// summed mana value (CR 202.3d). `None` for every other object, which reads its active face.
+    fn combined_halves_outside_stack(&self, oid: ObjectId) -> Option<Characteristics> {
+        let object = self.state.objects.get(&oid)?;
+        if !self.is_physical_card_outside_stack(object) {
+            return None;
+        }
+        let definition = self.registry.get(&object.card_id)?;
+        if !matches!(definition.layout, Layout::Split | Layout::Room) {
+            return None;
+        }
+        let mut halves = definition.faces.iter().enumerate().map(|(index, face)| {
+            self.base_characteristics_from_face(oid, face, index, object.base_controller, false)
+        });
+        let mut combined = halves.next()??;
+        for half in halves {
+            let half = half?;
+            combined.mana_value = combined.mana_value.saturating_add(half.mana_value);
+            merge_unique(&mut combined.names, half.names);
+            merge_unique(&mut combined.types, half.types);
+            merge_unique(&mut combined.supertypes, half.supertypes);
+            merge_unique(&mut combined.colors, half.colors);
+            merge_unique(&mut combined.keywords, half.keywords);
+            merge_unique(&mut combined.protections, half.protections);
+            merge_unique(&mut combined.evasions, half.evasions);
+            combined.all_creature_types |= half.all_creature_types;
+        }
+        Some(combined)
     }
 
     fn base_characteristics_from_face(
@@ -1274,22 +1413,21 @@ impl CharacteristicsEvaluator<'_> {
             return false;
         };
         let class_level = self.state.class_level(source);
-        let still_grants =
-            effective_face_from(self.state, self.registry, source).is_some_and(|face| {
-                face.static_abilities
-                    .iter()
-                    .chain(
-                        face.class_level_bars
-                            .iter()
-                            .filter(|bar| class_level >= bar.level)
-                            .flat_map(|bar| &bar.static_abilities),
-                    )
-                    .any(|ability| {
-                        matches!(&ability.definition, StaticAbilityDef::GrantKeywordToPermanents {
+        let still_grants = self.face(source).is_some_and(|face| {
+            face.static_abilities
+                .iter()
+                .chain(
+                    face.class_level_bars
+                        .iter()
+                        .filter(|bar| class_level >= bar.level)
+                        .flat_map(|bar| &bar.static_abilities),
+                )
+                .any(|ability| {
+                    matches!(&ability.definition, StaticAbilityDef::GrantKeywordToPermanents {
                             filter: current_filter, keyword: current_keyword,
                         } if current_keyword == &keyword && current_filter == filter.as_ref())
-                    })
-            });
+                })
+        });
         if !still_grants {
             return false;
         }
@@ -1318,7 +1456,7 @@ impl CharacteristicsEvaluator<'_> {
         {
             return false;
         }
-        let Some(face) = effective_face_from(self.state, self.registry, source) else {
+        let Some(face) = self.face(source) else {
             return false;
         };
         let Some(ability) = face
@@ -1744,7 +1882,7 @@ pub(super) fn printed_static_source_is_available(
             && !object.face_down
             && printed_rules_text_is_present(state, registry, source)
             && effective_face_from(state, registry, source).is_some()
-            && !(CharacteristicsEvaluator { state, registry })
+            && !(CharacteristicsEvaluator::new(state, registry))
                 .source_has_active_ability_removal(source)
     })
 }
@@ -1756,7 +1894,7 @@ pub(super) fn printed_rules_text_is_present(
     registry: &'static CardRegistry,
     source: ObjectId,
 ) -> bool {
-    (CharacteristicsEvaluator { state, registry })
+    (CharacteristicsEvaluator::new(state, registry))
         .evaluate_early_layers(source, false)
         .and_then(|view| {
             view.objects
@@ -1858,7 +1996,7 @@ fn effect_affects_with_view(
                 // A refreshed unstarted component still depends on its generating ability.
                 // Removal components keep their existing same-layer boundary; this does not
                 // add an algorithm for removal-only static dependency cycles.
-                (CharacteristicsEvaluator { state, registry })
+                (CharacteristicsEvaluator::new(state, registry))
                     .source_has_active_ability_removal(source_id)
             } else {
                 latest_remove_all_abilities_timestamp(state, source_id)
@@ -1868,7 +2006,8 @@ fn effect_affects_with_view(
     {
         return false;
     }
-    if !(CharacteristicsEvaluator { state, registry }).static_keyword_grant_source_is_active(effect)
+    if !(CharacteristicsEvaluator::new(state, registry))
+        .static_keyword_grant_source_is_active(effect)
     {
         return false;
     }
@@ -1896,7 +2035,7 @@ fn global_color_source_started(
     let Some(source) = effect.source_id else {
         return false;
     };
-    (CharacteristicsEvaluator { state, registry })
+    (CharacteristicsEvaluator::new(state, registry))
         .evaluate_early_layers(source, true)
         .is_some_and(|view| {
             view.started
@@ -1953,7 +2092,7 @@ fn effect_scope_affects_with_reference(
                 reference_override
                     .or_else(|| {
                         effect.source_id.map(|source| {
-                            CharacteristicsEvaluator { state, registry }
+                            CharacteristicsEvaluator::new(state, registry)
                                 .layer_2_controller(source, &mut Vec::new())
                         })
                     })
@@ -1980,7 +2119,7 @@ fn effect_scope_affects_with_reference(
                 reference_override
                     .or_else(|| {
                         effect.source_id.map(|source| {
-                            CharacteristicsEvaluator { state, registry }
+                            CharacteristicsEvaluator::new(state, registry)
                                 .layer_2_controller(source, &mut Vec::new())
                         })
                     })
@@ -2253,7 +2392,7 @@ fn static_component_started_for_in_early_view(
     };
     early_view.map_or_else(
         || {
-            (CharacteristicsEvaluator { state, registry })
+            (CharacteristicsEvaluator::new(state, registry))
                 .characteristics_through_layer_5_with_started(oid)
                 .is_some_and(|(_, started)| started.contains(&origin))
         },
@@ -2302,7 +2441,7 @@ pub(super) fn latest_active_ability_removal(
     {
         return None;
     }
-    let evaluator = CharacteristicsEvaluator { state, registry };
+    let evaluator = CharacteristicsEvaluator::new(state, registry);
     let snapshot = evaluator.characteristics_through_layer_5(oid)?;
     state
         .continuous_effects
@@ -2709,7 +2848,7 @@ impl CharacteristicsEvaluator<'_> {
             && !abilities_removed
             && printed_rules_text_is_present(self.state, self.registry, oid)
         {
-            if let Some(face) = effective_face_from(self.state, self.registry, oid) {
+            if let Some(face) = self.face(oid) {
                 for ability in &face.characteristic_defining_abilities {
                     let CharacteristicDefiningAbility::CountScaledPowerToughness {
                         count,
@@ -2868,11 +3007,8 @@ impl GameEngine {
     /// battlefield-entry replacement predicates (CR 614.12).
     #[cfg(test)]
     pub(super) fn characteristics_through_layer_5(&self, oid: ObjectId) -> Option<Characteristics> {
-        CharacteristicsEvaluator {
-            state: &self.state,
-            registry: self.registry,
-        }
-        .characteristics_through_layer_5(oid)
+        CharacteristicsEvaluator::new(&self.state, self.registry)
+            .characteristics_through_layer_5(oid)
     }
 
     /// CR 110.2 controller of `oid`, through the layer pipeline.
@@ -4321,21 +4457,18 @@ mod tests {
             let queried = engine
                 .characteristics(queried_oid)
                 .expect("library object characteristics");
-            CharacteristicsEvaluator {
-                state: &engine.state,
-                registry: engine.registry,
-            }
-            .characteristic_condition_holds(
-                &GameCondition::ForPlayers {
-                    players: ConditionPlayerSet::Relative(RelativePlayerSet::Opponents),
-                    quantifier: PlayerQuantifier::Any,
-                    predicate: PlayerPredicate::HasMoreThanController { metric },
-                },
-                queried_oid,
-                engine.state.players[0].id,
-                queried_oid,
-                &queried,
-            )
+            CharacteristicsEvaluator::new(&engine.state, engine.registry)
+                .characteristic_condition_holds(
+                    &GameCondition::ForPlayers {
+                        players: ConditionPlayerSet::Relative(RelativePlayerSet::Opponents),
+                        quantifier: PlayerQuantifier::Any,
+                        predicate: PlayerPredicate::HasMoreThanController { metric },
+                    },
+                    queried_oid,
+                    engine.state.players[0].id,
+                    queried_oid,
+                    &queried,
+                )
         }
 
         let mut engine = GameEngine::new_with_default_decks(

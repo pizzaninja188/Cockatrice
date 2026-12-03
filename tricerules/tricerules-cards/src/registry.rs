@@ -616,12 +616,12 @@ mod tests {
             (
                 "static scaling by a keyword creature count",
                 format!("static_abilities: [(ability_id: \"static_01\", presentation: Fallback, definition: CountScaledSelfPt(count: BattlefieldCreatures(filter: {flyers}), power_per_match: 1, toughness_per_match: 0))],"),
-                "static P/T scaling",
+                "static P/T modifier cannot read battlefield keywords",
             ),
             (
                 "static scaling by a power permanent count",
                 format!("static_abilities: [(ability_id: \"static_01\", presentation: Fallback, definition: CountScaledSelfPt(count: BattlefieldPermanents(filter: {big}), power_per_match: 1, toughness_per_match: 0))],"),
-                "static P/T scaling",
+                "static P/T modifier cannot read battlefield keywords",
             ),
             (
                 "conditional self modifier counting flyers",
@@ -1882,7 +1882,7 @@ mod tests {
         assert!(matches!(
             error,
             RegistryError::InvalidCard { reason, .. }
-                if reason.contains("cannot drive characteristic-layer conditions")
+                if reason.contains("CR 613.8")
         ));
 
         let attached_type_change = r#"(
@@ -1902,7 +1902,7 @@ mod tests {
         assert!(matches!(
             error,
             RegistryError::InvalidCard { reason, .. }
-                if reason.contains("cannot drive characteristic-layer conditions")
+                if reason.contains("CR 613.8")
         ));
     }
 

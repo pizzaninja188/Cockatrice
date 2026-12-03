@@ -48,21 +48,21 @@ use tricerules_card_model::primitives::{
     AbilityCost, AbilitySourceZone, ActivatedAbilityDef, ActivatedCostModifier, AdditionalCost,
     Amount, AttachmentFilter, AttachmentKind, AttackGroupDestination, AttackGroupTriggerTiming,
     BasePowerToughnessValue, BasicLandType, BattlefieldAggregate, BattlefieldPermanentFilter,
-    BattlefieldQuantityCharacteristic, CardResultAction, CardSearchZone, CardTypeFilter,
-    CastCostGroupDef, CastCostOptionDef, CastCostOptionRef, CastCostReceiptCondition,
-    CastOrdinalScope, CastTriggerPlayer, ChooseCardSource, Color, CombatDamageTriggerCardinality,
-    CombatRestriction, CombatRestrictionScope, ConditionObjectRef, ConditionPlayerSet,
-    ConditionalSearchDestination, ContinuousEffectKind, ControllerReference, CountExpression,
-    CounterKind, CounterRemovalPaymentSource, CreatureEventFilter, CreatureScopeController,
-    CreatureScopeFilter, DamageDivision, DamageDoublingSubject, DamagePreventionAdditionalEffect,
+    CardResultAction, CardSearchZone, CardTypeFilter, CastCostGroupDef, CastCostOptionDef,
+    CastCostOptionRef, CastCostReceiptCondition, CastOrdinalScope, CastTriggerPlayer,
+    ChooseCardSource, Color, CombatDamageTriggerCardinality, CombatRestriction,
+    CombatRestrictionScope, ConditionObjectRef, ConditionPlayerSet, ConditionalSearchDestination,
+    ContinuousEffectKind, ControllerReference, CountExpression, CounterKind,
+    CounterRemovalPaymentSource, CreatureEventFilter, CreatureScopeController, CreatureScopeFilter,
+    DamageDivision, DamageDoublingSubject, DamagePreventionAdditionalEffect,
     DamagePreventionSubject, DelayedTokenSacrificeTiming, EffectDuration, EffectSubject,
     EntersTappedAffected, EntersWithCountersAffected, EntryCost, Evasion, FaceChangeAction,
     GainControlDuration, GameCondition, GraveyardAggregate, HandCardAction, HandCardChooser,
     HandChoiceVisibility, Keyword, LibraryBottomOrder, LibraryPartitionKind, LibraryPlacement,
     LifeAmount, LifeChangeKind, ManaAmount, ManaSpendFilter, MassPlayerSet, ObjectCastCostKind,
-    ObjectContributionKind, ObjectFilter, ObjectPaymentConstraint, PermanentEventFilter,
-    PermanentTypeFilter, PlayerComparisonMetric, PlayerCountAggregate, PlayerLifeAggregate,
-    PlayerPredicate, PlayerQuantifier, PlayerRecipient, PowerComparison,
+    ObjectCharacteristic, ObjectContributionKind, ObjectFilter, ObjectPaymentConstraint,
+    PermanentEventFilter, PermanentTypeFilter, PlayerComparisonMetric, PlayerCountAggregate,
+    PlayerLifeAggregate, PlayerPredicate, PlayerQuantifier, PlayerRecipient, PowerComparison,
     PowerToughnessCharacteristic, PreventedDamageClass, PreventionAmountBasis, ProtectionCardType,
     ProtectionGrant, ProtectionQuality, PtScale, PtScaleBasis, RelativePlayerSet, ResolutionCost,
     ResolvingEffectDuration, ResolvingPermanentModifier, ReturnController, SearchDestination,
@@ -3438,6 +3438,12 @@ fn effective_face_from<'a>(
         .or(object.token_origin.as_ref())
     {
         return Some(Cow::Borrowed(&values.face));
+    }
+    if !matches!(object.zone, Zone::Battlefield | Zone::Stack) {
+        // CR 710.2, 712.8a, 715.4: outside the battlefield and stack a card has its front or
+        // normal face's characteristics; a face that was up on the battlefield does not carry
+        // over. Split cards and Rooms combine both halves in the characteristics evaluator.
+        return Some(Cow::Borrowed(registry.get(&object.card_id)?.primary_face()));
     }
     let face = registry.get(&object.card_id)?.face(object.face_up_index)?;
     if object.prototyped && matches!(object.zone, Zone::Stack | Zone::Battlefield) {

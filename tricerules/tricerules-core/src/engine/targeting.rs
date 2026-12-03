@@ -1413,7 +1413,7 @@ pub(super) fn stack_spell_target_legal(
     );
     if spell_filter
         .card_type
-        .is_some_and(|filter| !stack_characteristics_match_type(&current_characteristics, filter))
+        .is_some_and(|filter| !current_characteristics.matches_card_type(filter))
     {
         return false;
     }
@@ -1430,46 +1430,6 @@ pub(super) fn stack_spell_target_legal(
         && spell_filter
             .max_mana_value
             .is_none_or(|maximum| mana_value <= maximum)
-}
-
-pub(super) fn stack_characteristics_match_type(
-    characteristics: &super::characteristics::Characteristics,
-    filter: CardTypeFilter,
-) -> bool {
-    let has_type = |card_type: &str| characteristics.has_type(card_type);
-    let is_land = has_type("Land");
-    match filter {
-        CardTypeFilter::BasicLand => {
-            is_land
-                && characteristics
-                    .supertypes
-                    .iter()
-                    .any(|value| value == "Basic")
-        }
-        CardTypeFilter::Land => is_land,
-        CardTypeFilter::Enchantment => has_type("Enchantment"),
-        CardTypeFilter::Instant => has_type("Instant"),
-        CardTypeFilter::Sorcery => has_type("Sorcery"),
-        CardTypeFilter::InstantOrSorcery => has_type("Instant") || has_type("Sorcery"),
-        CardTypeFilter::Creature => has_type("Creature"),
-        CardTypeFilter::Artifact => has_type("Artifact"),
-        CardTypeFilter::Planeswalker => has_type("Planeswalker"),
-        CardTypeFilter::Battle => has_type("Battle"),
-        CardTypeFilter::Nonland => !is_land,
-        CardTypeFilter::NonlandPermanent => {
-            !is_land
-                && [
-                    "Artifact",
-                    "Battle",
-                    "Creature",
-                    "Enchantment",
-                    "Planeswalker",
-                ]
-                .into_iter()
-                .any(has_type)
-        }
-        CardTypeFilter::Noncreature => !has_type("Creature"),
-    }
 }
 
 pub(super) fn effect_has_legal_target_at_resolution(

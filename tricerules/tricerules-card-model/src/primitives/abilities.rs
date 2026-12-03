@@ -3607,7 +3607,8 @@ pub enum StaticAbilityDef {
     },
     /// CR 613 layer 7c: this permanent gets a signed amount for each element of a dependency-free
     /// public count. Battlefield counts use pre-layer-7 type/subtype and physical-state facts;
-    /// graveyard card counts use printed public card data (CR 404.2).
+    /// graveyard card counts read derived graveyard characteristics, including CDA-defined power
+    /// (Carrion Grub; CR 604.3).
     CountScaledSelfPt {
         count: super::CountExpression,
         power_per_match: i32,

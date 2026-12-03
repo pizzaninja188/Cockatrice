@@ -269,17 +269,45 @@ impl GameCondition {
             }
     }
 
-    /// Whether a battlefield count in this condition reads keywords (layer 6) or power and
-    /// toughness (layer 7). Conditions driving continuous characteristic effects are evaluated
-    /// before those layers, so registry consumers reject this until CR 613.8 ordering exists.
-    pub(crate) fn reads_layered_battlefield_characteristics(&self) -> bool {
-        self.any_node_matches(|node| match node {
-            Self::BattlefieldAggregate { filter, .. } => {
-                filter.reads_keywords() || filter.reads_power_or_toughness()
+    /// The characteristic layers this condition reads ([`CountExpression::layered_reads`]). A
+    /// battlefield aggregate reads its filter's layers, and layer 7 for total or greatest power;
+    /// comparing powers reads layer 7.
+    pub(crate) fn layered_reads(&self) -> super::LayeredReads {
+        use super::{LayeredReads, ReadDepth};
+        match self {
+            Self::AllOf(branches) | Self::AnyOf(branches) => branches
+                .iter()
+                .map(Self::layered_reads)
+                .fold(LayeredReads::default(), LayeredReads::union),
+            Self::BattlefieldAggregate {
+                filter, aggregate, ..
+            } => LayeredReads::battlefield(
+                if filter.reads_power_or_toughness()
+                    || matches!(
+                        aggregate,
+                        BattlefieldAggregate::TotalPower | BattlefieldAggregate::MaximumPower
+                    )
+                {
+                    ReadDepth::Layer7
+                } else if filter.reads_keywords() {
+                    ReadDepth::Layer6
+                } else {
+                    ReadDepth::ThroughLayer5
+                },
+            ),
+            Self::ControlsCreatureTiedForGreatestPower => {
+                LayeredReads::battlefield(ReadDepth::Layer7)
             }
-            Self::Quantity { count, .. } => count.filter_reads_layered_characteristics(),
-            _ => false,
-        })
+            Self::Quantity { count, .. } => count.layered_reads(),
+            _ => LayeredReads::default(),
+        }
+    }
+
+    /// A layered continuous effect's condition is evaluated before the layers it gates, so its
+    /// reads must not depend on them (CR 613.8).
+    pub(crate) fn validate_layered_effect_reads(&self) -> Result<(), String> {
+        self.layered_reads()
+            .validate_for(super::StaticReadConsumer::LayeredEffectCondition)
     }
 
     pub(crate) fn validate_cast_snapshot_reference(&self, count: usize) -> Result<(), String> {
@@ -680,13 +708,16 @@ pub enum GraveyardAggregate {
     #[default]
     CardCount,
     DistinctCardTypes,
-    /// The greatest value of one characteristic among the cohort; an empty cohort is 0.
-    /// Wick's Patrol and Hapatra read the greatest mana value as an amount, and Monstrous
-    /// War-Leech's characteristic-defining P/T reads it statically (CR 202.3, 404.2). Only
-    /// `ManaValue` is admitted: a graveyard card's power or toughness may be defined by a
-    /// characteristic-defining ability (CR 604.3), which this printed-data reader cannot evaluate.
+    /// The greatest value of one characteristic among the cohort's derived characteristics in
+    /// the graveyard; an empty cohort, or a greatest value below zero, is 0 (CR 107.1b). Wick's
+    /// Patrol and Hapatra read the greatest mana value as an amount, and Monstrous War-Leech's
+    /// characteristic-defining P/T reads it statically (CR 202.3). Carrion Grub and Kraven's
+    /// Last Hunt read the greatest power among creature cards: a `*` value there comes from the
+    /// card's characteristic-defining ability (CR 604.3), and a card without that characteristic
+    /// contributes nothing. Power and toughness reads are layer 7, so a CDA cannot use them
+    /// ([`super::LayeredReads::validate_for`]).
     Maximum {
-        characteristic: BattlefieldQuantityCharacteristic,
+        characteristic: ObjectCharacteristic,
     },
 }
 
@@ -694,17 +725,6 @@ impl GraveyardAggregate {
     /// Serde helper: the card count is the default and stays implicit in serialized RON.
     pub fn is_card_count(&self) -> bool {
         matches!(self, Self::CardCount)
-    }
-
-    pub(crate) fn validate(&self) -> Result<(), String> {
-        match self {
-            Self::Maximum { characteristic }
-                if *characteristic != BattlefieldQuantityCharacteristic::ManaValue =>
-            {
-                Err("a graveyard Maximum supports only ManaValue; power and toughness there may be characteristic-defining (CR 604.3)".into())
-            }
-            _ => Ok(()),
-        }
     }
 }
 

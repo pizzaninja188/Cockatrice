@@ -8,6 +8,55 @@ fn filter_checks_color(filter: &ZoneCardFilter) -> bool {
             .is_some_and(|branches| branches.iter().any(filter_checks_color))
 }
 
+/// The derived characteristics of a card in a zone other than the battlefield or stack: the one
+/// reader behind graveyard quantities and zone card filters. It runs the layer pipeline, so a
+/// characteristic-defining ability sets the card's values in that zone (CR 604.3), and a split
+/// card or Room has both halves' characteristics (CR 709.4). `None` for a battlefield or stack
+/// object, a non-card object, or a face-down exiled card (CR 406.3a).
+pub(super) fn zone_card_characteristics(
+    state: &GameState,
+    registry: &'static CardRegistry,
+    oid: ObjectId,
+) -> Option<super::characteristics::Characteristics> {
+    let object = state.objects.get(&oid)?;
+    if matches!(object.zone, Zone::Battlefield | Zone::Stack)
+        || (object.zone == Zone::Exile && object.face_down)
+        || !state.is_card_object(oid)
+    {
+        return None;
+    }
+    super::characteristics::physical_card_characteristics_from(state, registry, oid)
+}
+
+/// [`ZoneCardFilter`] reads an in-game card's derived characteristics through this view.
+struct DerivedZoneCard<'a>(&'a super::characteristics::Characteristics);
+
+impl tricerules_card_model::ZoneCardCharacteristics for DerivedZoneCard<'_> {
+    fn has_name(&self, name: &str) -> bool {
+        self.0.has_name(name)
+    }
+
+    fn matches_card_type(&self, filter: CardTypeFilter) -> bool {
+        self.0.matches_card_type(filter)
+    }
+
+    fn colors(&self) -> Vec<Color> {
+        self.0.colors.clone()
+    }
+
+    fn mana_value(&self) -> u32 {
+        self.0.mana_value
+    }
+
+    fn has_subtype(&self, subtype: &str) -> bool {
+        self.0.has_type(subtype)
+    }
+
+    fn has_supertype(&self, supertype: &str) -> bool {
+        self.0.has_supertype(supertype)
+    }
+}
+
 /// Keep each printed non-color predicate intact while evaluating color in the current layer view.
 /// OR branches must be evaluated independently so their other constraints remain associated.
 /// `colors` is `None` when current colors are unknown; any color leaf then fails closed.
@@ -78,6 +127,15 @@ pub(super) fn zone_card_matches_filter(
     if object.zone == Zone::Exile && object.face_down {
         return false;
     }
+    if !matches!(object.zone, Zone::Battlefield | Zone::Stack) {
+        let Some(definition) = registry.get(&object.card_id) else {
+            return false;
+        };
+        return zone_card_characteristics(state, registry, oid)
+            .is_some_and(|card| filter.matches_card(&DerivedZoneCard(&card), definition));
+    }
+    // A permanent or spell checked against a card filter keeps its printed card reading, with
+    // only color taken from the current layer view.
     registry.get(&object.card_id).is_some_and(|definition| {
         let colors = filter_checks_color(filter)
             .then(|| {

@@ -2,14 +2,13 @@
 
 use super::{
     AbilitySourceZone, ActivatedAbilityDef, Amount, BasePowerToughnessValue, BasicLandType,
-    BattlefieldPermanentFilter, BattlefieldQuantityCharacteristic, CardTypeFilter,
-    CastCostReceiptCondition, CastTriggerPlayer, Color, CombatDamageTriggerCardinality,
-    ConditionObjectRef, CountExpression, CreatureScopeFilter, DamageDivision, EventZone,
-    GameCondition, GraveyardDestination, GraveyardFilter, Keyword, LifeAmount, ObjectFilter,
-    PermanentTypeFilter, PowerComparison, PowerToughnessCharacteristic, ProtectionQuality,
-    ReflexiveTriggeredAbilityDef, ResultType, SpecialActionKind, SpellKeyword, StackSpellFilter,
-    TargetController, TargetKind, TargetRole, TriggerCondition, TriggeredAbilityDef,
-    TypeLineAddition, TypeLineReplacement,
+    BattlefieldPermanentFilter, CardTypeFilter, CastCostReceiptCondition, CastTriggerPlayer, Color,
+    CombatDamageTriggerCardinality, ConditionObjectRef, CountExpression, CreatureScopeFilter,
+    DamageDivision, EventZone, GameCondition, GraveyardDestination, GraveyardFilter, Keyword,
+    LifeAmount, ObjectCharacteristic, ObjectFilter, PermanentTypeFilter, PowerComparison,
+    PowerToughnessCharacteristic, ProtectionQuality, ReflexiveTriggeredAbilityDef, ResultType,
+    SpecialActionKind, SpellKeyword, StackSpellFilter, TargetController, TargetKind, TargetRole,
+    TriggerCondition, TriggeredAbilityDef, TypeLineAddition, TypeLineReplacement,
 };
 #[cfg(test)]
 use super::{
@@ -2744,6 +2743,19 @@ impl BeholdCriterion {
     }
 }
 
+/// The characteristics a [`ZoneCardFilter`] reads from one card in a zone other than the
+/// battlefield or stack. Split cards and Rooms answer for both halves there (CR 709.4); other
+/// multiface cards answer for their front or normal face (CR 710.2, 712.8a, 715.4).
+pub trait ZoneCardCharacteristics {
+    fn has_name(&self, name: &str) -> bool;
+    fn matches_card_type(&self, filter: CardTypeFilter) -> bool;
+    fn colors(&self) -> Vec<Color>;
+    fn mana_value(&self) -> u32;
+    /// Includes Changeling's every-creature-type CDA (CR 702.73).
+    fn has_subtype(&self, subtype: &str) -> bool;
+    fn has_supertype(&self, supertype: &str) -> bool;
+}
+
 impl ZoneCardFilter {
     pub fn validate(&self) -> Result<(), String> {
         self.validate_tree()?;
@@ -2841,6 +2853,61 @@ impl ZoneCardFilter {
             && self
                 .is_multicolored
                 .is_none_or(|required| (colors.len() >= 2) == required)
+    }
+
+    /// Whether one physical card outside the battlefield and stack matches this filter. `card`
+    /// supplies its characteristics in that zone: the printed reading
+    /// ([`crate::PrintedOutsideStack`]) or the engine's derived characteristics, which include
+    /// characteristic-defining abilities (CR 604.3). The Adventure and printed-power leaves read
+    /// the physical card's printed data by definition.
+    pub fn matches_card(
+        &self,
+        card: &impl ZoneCardCharacteristics,
+        definition: &crate::CardDefinition,
+    ) -> bool {
+        if let Some(branches) = &self.any_of {
+            return branches
+                .iter()
+                .any(|branch| branch.matches_card(card, definition));
+        }
+        self.exact_name
+            .as_deref()
+            .is_none_or(|name| card.has_name(name))
+            && self
+                .card_type
+                .is_none_or(|kind| card.matches_card_type(kind))
+            && !self
+                .excluded_card_types
+                .iter()
+                .any(|kind| card.matches_card_type(*kind))
+            && (!self.has_color_leaf() || self.color_leaves_match(&card.colors()))
+            && self
+                .min_mana_value
+                .is_none_or(|min| card.mana_value() >= min)
+            && self
+                .max_mana_value
+                .is_none_or(|max| card.mana_value() <= max)
+            && self
+                .required_subtypes
+                .iter()
+                .all(|subtype| card.has_subtype(subtype))
+            && !self
+                .excluded_subtypes
+                .iter()
+                .any(|subtype| card.has_subtype(subtype))
+            && self
+                .required_supertypes
+                .iter()
+                .all(|supertype| card.has_supertype(supertype))
+            && self
+                .has_adventure
+                .is_none_or(|required| (definition.layout == crate::Layout::Adventure) == required)
+            && self.printed_power.is_none_or(|comparison| {
+                definition
+                    .primary_face()
+                    .power
+                    .is_some_and(|power| comparison.matches_signed(i64::from(power)))
+            })
     }
 
     /// This terminal filter with its color leaves cleared, for printed non-color matching.
@@ -3454,7 +3521,7 @@ impl SpellEffectKind {
     /// declared cohort attached to the amount consumer.
     pub fn previous_effect_card_result_characteristic_sum(
         &self,
-    ) -> Option<(&CardResultFilter, BattlefieldQuantityCharacteristic)> {
+    ) -> Option<(&CardResultFilter, ObjectCharacteristic)> {
         let (filter, characteristic) = self
             .result_consuming_amount()?
             .card_result_characteristic_sum()?;
@@ -8354,8 +8421,8 @@ pub enum ContinuousEffectKind {
         delta_toughness: i32,
     },
     /// CR 613 layer 7c dynamic P/T modifier from a dependency-free public count. Battlefield
-    /// counts use pre-layer-7 type/subtype and physical-state facts; graveyard counts use printed
-    /// public card data (CR 404.2). Emitted for both self scaling and attached scopes.
+    /// counts use pre-layer-7 type/subtype and physical-state facts; graveyard counts read derived
+    /// graveyard characteristics (CR 604.3). Emitted for both self scaling and attached scopes.
     PtModifyByCount {
         count: CountExpression,
         power_per_match: i32,
@@ -8535,7 +8602,7 @@ mod pupu_ufo_effect_validation_tests {
                         players: RelativePlayerSet::Controller,
                         card_type: None,
                     },
-                    characteristic: BattlefieldQuantityCharacteristic::ManaValue,
+                    characteristic: ObjectCharacteristic::ManaValue,
                 }),
                 "PreviousEffect references require an authored Program",
             ),

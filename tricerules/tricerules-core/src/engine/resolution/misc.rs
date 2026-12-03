@@ -297,9 +297,7 @@ pub(super) fn sacrifice(
         )?;
         receipt.matched_card_types = CardTypeFilter::ALL
             .into_iter()
-            .filter(|card_type| {
-                payment::card_type_filter_matches_characteristics(*card_type, &characteristics)
-            })
+            .filter(|card_type| characteristics.matches_card_type(*card_type))
             .collect();
         cx.effect_result.record_cards([receipt])?;
         cx.events.push(permanent_moved_event(
@@ -506,7 +504,7 @@ pub(super) fn gain_control(
             let maximum = cx.engine.resolve_amount(
                 &Amount::Count(CountExpression::BattlefieldMaximum {
                     filter,
-                    characteristic: BattlefieldQuantityCharacteristic::ManaValue,
+                    characteristic: ObjectCharacteristic::ManaValue,
                 }),
                 AmountContext::for_stack_item(cx.top, cx.controller)
                     .with_previous_effect_result(cx.previous_effect_result),

@@ -5,9 +5,9 @@
 //! ability resolves (CR 608.2h).
 
 use tricerules_cards::primitives::{
-    BattlefieldQuantityCharacteristic, CountExpression, EffectSubject, GraveyardAggregate,
-    InstructionKind, PtScale, PtScaleBasis, RelativePlayerSet, ResolutionReceiptCondition,
-    TargetController, TargetKind,
+    CountExpression, EffectSubject, GraveyardAggregate, InstructionKind, ObjectCharacteristic,
+    PtScale, PtScaleBasis, RelativePlayerSet, ResolutionReceiptCondition, TargetController,
+    TargetKind,
 };
 use tricerules_cards::{Amount, CardRegistry, Layout, SpellEffectKind, TriggerCondition};
 
@@ -75,14 +75,14 @@ fn issue_367_wicks_patrol_mills_then_creates_a_performed_gated_scaled_shrink() {
             owners: RelativePlayerSet::Controller,
             filter: None,
             aggregate: GraveyardAggregate::Maximum {
-                characteristic: BattlefieldQuantityCharacteristic::ManaValue,
+                characteristic: ObjectCharacteristic::ManaValue,
             },
         })
     );
 }
 
 #[test]
-fn issue_367_wicks_patrol_shape_rejects_an_unbound_receipt_and_a_power_maximum() {
+fn issue_367_wicks_patrol_shape_rejects_an_unbound_receipt_and_admits_a_power_maximum() {
     let base = include_str!("../data/wicks_patrol.ron");
     let unbound = base.replace(r#"input: Some("milled"), "#, "");
     assert_ne!(unbound, base);
@@ -91,10 +91,11 @@ fn issue_367_wicks_patrol_shape_rejects_an_unbound_receipt_and_a_power_maximum()
         "Performed needs the explicitly bound mill receipt"
     );
 
+    // #546: graveyard power is a derived characteristic now, so a power maximum is admitted.
     let power = base.replace("characteristic: ManaValue", "characteristic: Power");
     assert_ne!(power, base);
     assert!(
-        CardRegistry::from_chunks_and_tokens(&[&power], &[]).is_err(),
-        "a graveyard power maximum waits for CR 604.3 CDA evaluation"
+        CardRegistry::from_chunks_and_tokens(&[&power], &[]).is_ok(),
+        "a graveyard power maximum reads CDA-derived graveyard power (CR 604.3)"
     );
 }

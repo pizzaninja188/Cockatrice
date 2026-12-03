@@ -18,15 +18,15 @@
 //! Widening these rules needs a separately typed context/result contract.
 
 use super::{
-    is_private_affected_player_discard_profile, Amount, BattlefieldQuantityCharacteristic,
-    CardResultAction, CardResultFilter, CardResultSource, CardSearchZone, CardTypeFilter,
-    CastCostGroupDef, CastCostReceiptCondition, ChooseCardSource, CohortPartitionSelection,
-    ConditionObjectRef, CountExpression, EffectContext, EffectSubject, GameCondition,
-    GraveyardDestination, LibraryBottomOrder, LifeAmount, ObjectFilter, PermanentChoiceConstraint,
-    PlayerRecipient, ProgramBoundResultAggregation, QuantityTerm, RelativePlayerSet,
-    ResolutionBranchRequirement, ResolutionCost, ResolvingEffectDuration, SearchDestination,
-    SearchSelectionBounds, SearchSelectionConstraint, SearchZoneSelection, SpellEffectKind,
-    TargetGroupSchema, TargetKind, TargetSchema, TargetingDef, TokenCopySource, ZoneCardFilter,
+    is_private_affected_player_discard_profile, Amount, CardResultAction, CardResultFilter,
+    CardResultSource, CardSearchZone, CardTypeFilter, CastCostGroupDef, CastCostReceiptCondition,
+    ChooseCardSource, CohortPartitionSelection, ConditionObjectRef, CountExpression, EffectContext,
+    EffectSubject, GameCondition, GraveyardDestination, LibraryBottomOrder, LifeAmount,
+    ObjectCharacteristic, ObjectFilter, PermanentChoiceConstraint, PlayerRecipient,
+    ProgramBoundResultAggregation, QuantityTerm, RelativePlayerSet, ResolutionBranchRequirement,
+    ResolutionCost, ResolvingEffectDuration, SearchDestination, SearchSelectionBounds,
+    SearchSelectionConstraint, SearchZoneSelection, SpellEffectKind, TargetGroupSchema, TargetKind,
+    TargetSchema, TargetingDef, TokenCopySource, ZoneCardFilter,
 };
 use crate::{
     choice_fallback, AbilityId, AbilityLinkId, ChoiceId, ChoicePresentation, ModeId, ProgramOwnerId,
@@ -2016,7 +2016,7 @@ fn collect_group_inputs(
                     effect.previous_effect_card_result_characteristic_sum()
                 {
                     if filter.action == CardResultAction::Exile
-                        && characteristic == BattlefieldQuantityCharacteristic::Power
+                        && characteristic == ObjectCharacteristic::Power
                     {
                         exile_power_sums.push(ExilePowerSumInput {
                             input: instruction.input,
@@ -7112,7 +7112,11 @@ mod scalar_program_input_tests {
                 "the life aggregate is valid for a resolving amount over {players:?}"
             );
             assert!(
-                count.validate_static_count().is_err(),
+                count
+                    .validate_static_count(
+                        crate::primitives::StaticReadConsumer::BattlefieldPtModifier
+                    )
+                    .is_err(),
                 "a resolving life aggregate cannot scale static P/T"
             );
 
@@ -7307,7 +7311,7 @@ mod target_exile_result_tests {
                                     players: RelativePlayerSet::All,
                                     card_type,
                                 },
-                                characteristic: BattlefieldQuantityCharacteristic::Power,
+                                characteristic: ObjectCharacteristic::Power,
                             }),
                             who: PlayerRecipient::ControllerOfTargetGroup { group_index: 0 },
                         })),
@@ -7346,7 +7350,7 @@ mod target_exile_result_tests {
                 players: RelativePlayerSet::All,
                 card_type,
             },
-            characteristic: BattlefieldQuantityCharacteristic::Power,
+            characteristic: ObjectCharacteristic::Power,
         })
     }
 

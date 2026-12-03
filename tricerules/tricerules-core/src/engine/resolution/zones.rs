@@ -2745,9 +2745,7 @@ fn zone_filter_matches_characteristics(
     let Some(definition) = engine.registry.get(&object.card_id) else {
         return false;
     };
-    let type_matches = |card_type| {
-        super::super::targeting::stack_characteristics_match_type(characteristics, card_type)
-    };
+    let type_matches = |card_type| characteristics.matches_card_type(card_type);
     let name_matches = filter.exact_name.as_deref().is_none_or(|name| {
         if stack.is_some() {
             engine

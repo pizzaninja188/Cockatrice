@@ -204,7 +204,8 @@ pub enum CharacteristicDefiningAbility {
     DefinesColors { colors: Vec<Color> },
     /// CR 208.2a / 604.3 / 613.4a: define one or both P/T components from a live public count in
     /// every zone. Battlefield counts use pre-layer-7 derived characteristics; graveyard card
-    /// counts use printed public card data (CR 404.2). Lumbering Worldwagon defines only power;
+    /// counts read derived graveyard characteristics, but never graveyard power or toughness,
+    /// which a CDA could define in terms of itself. Lumbering Worldwagon defines only power;
     /// Zendikar Incarnate defines both power and toughness.
     CountScaledPowerToughness {
         count: CountExpression,
@@ -241,7 +242,9 @@ impl CharacteristicDefiningAbility {
                         "count-defined P/T requires a nonzero power or toughness multiplier".into(),
                     );
                 }
-                count.validate_static_count()
+                count.validate_static_count(
+                    crate::primitives::StaticReadConsumer::CharacteristicDefining,
+                )
             }
         }
     }
@@ -1084,6 +1087,50 @@ impl CardFace {
     }
 }
 
+/// The card types a card or permanent can have (CR 300.1).
+pub const CARD_TYPES: [&str; 9] = [
+    "Artifact",
+    "Battle",
+    "Creature",
+    "Enchantment",
+    "Instant",
+    "Kindred",
+    "Land",
+    "Planeswalker",
+    "Sorcery",
+];
+
+/// A physical card's printed characteristics outside the battlefield and stack, for
+/// registry-level matching where no game object exists. In-game cards use the engine's derived
+/// characteristics instead, which also apply characteristic-defining abilities (CR 604.3).
+pub struct PrintedOutsideStack<'a>(pub &'a CardDefinition);
+
+impl crate::primitives::ZoneCardCharacteristics for PrintedOutsideStack<'_> {
+    fn has_name(&self, name: &str) -> bool {
+        self.0.has_name_outside_stack(name)
+    }
+
+    fn matches_card_type(&self, filter: CardTypeFilter) -> bool {
+        self.0.matches_card_type_outside_stack(filter)
+    }
+
+    fn colors(&self) -> Vec<Color> {
+        self.0.colors_outside_stack()
+    }
+
+    fn mana_value(&self) -> u32 {
+        self.0.mana_value_outside_stack()
+    }
+
+    fn has_subtype(&self, subtype: &str) -> bool {
+        self.0.has_subtype_outside_stack(subtype)
+    }
+
+    fn has_supertype(&self, supertype: &str) -> bool {
+        self.0.has_supertype_outside_stack(supertype)
+    }
+}
+
 /// A read-only view of one face. Kept as a named alias because the engine reads faces constantly
 /// ("the face that is up") and the name documents that intent at call sites.
 pub type FaceRef<'a> = &'a CardFace;
@@ -1458,49 +1505,7 @@ impl CardDefinition {
     /// Callers own zone membership, targetability, and object identity. This deliberately does
     /// not evaluate battlefield/stack characteristics or an object's last visible face.
     pub fn matches_zone_card_filter(&self, filter: &ZoneCardFilter) -> bool {
-        if let Some(branches) = &filter.any_of {
-            return branches
-                .iter()
-                .any(|branch| self.matches_zone_card_filter(branch));
-        }
-        filter
-            .exact_name
-            .as_deref()
-            .is_none_or(|name| self.has_name_outside_stack(name))
-            && filter
-                .card_type
-                .is_none_or(|kind| self.matches_card_type_outside_stack(kind))
-            && !filter
-                .excluded_card_types
-                .iter()
-                .any(|kind| self.matches_card_type_outside_stack(*kind))
-            && filter.color_leaves_match(&self.primary_face().colors())
-            && filter
-                .min_mana_value
-                .is_none_or(|min| self.mana_value_outside_stack() >= min)
-            && filter
-                .max_mana_value
-                .is_none_or(|max| self.mana_value_outside_stack() <= max)
-            && filter
-                .required_subtypes
-                .iter()
-                .all(|subtype| self.has_subtype_outside_stack(subtype))
-            && !filter
-                .excluded_subtypes
-                .iter()
-                .any(|subtype| self.has_subtype_outside_stack(subtype))
-            && filter
-                .required_supertypes
-                .iter()
-                .all(|supertype| self.has_supertype_outside_stack(supertype))
-            && filter
-                .has_adventure
-                .is_none_or(|required| (self.layout == Layout::Adventure) == required)
-            && filter.printed_power.is_none_or(|comparison| {
-                self.primary_face()
-                    .power
-                    .is_some_and(|power| comparison.matches_signed(i64::from(power)))
-            })
+        filter.matches_card(&PrintedOutsideStack(self), self)
     }
 
     /// Match a proposed cast/play face against a printed nonbattlefield-zone filter. Unlike
@@ -1580,18 +1585,6 @@ impl CardDefinition {
     /// The card types this physical card has outside the battlefield and stack. Split cards
     /// combine both halves; other multiface layouts use only their normal/front face.
     pub fn card_types_outside_stack(&self) -> Vec<&str> {
-        const CARD_TYPES: [&str; 9] = [
-            "Artifact",
-            "Battle",
-            "Creature",
-            "Enchantment",
-            "Instant",
-            "Kindred",
-            "Land",
-            "Planeswalker",
-            "Sorcery",
-        ];
-
         CARD_TYPES
             .into_iter()
             .filter(|card_type| {
@@ -1650,6 +1643,22 @@ impl CardDefinition {
             self.faces_iter().any(|face| face.has_subtype(subtype))
         } else {
             self.primary_face().has_subtype(subtype)
+        }
+    }
+
+    /// The physical card's colors outside the stack. Split cards and Rooms combine both
+    /// halves (CR 709.4); other multiface layouts use their front or normal face.
+    pub fn colors_outside_stack(&self) -> Vec<Color> {
+        if matches!(self.layout, Layout::Split | Layout::Room) {
+            let mut colors = Vec::new();
+            for color in self.faces_iter().flat_map(CardFace::colors) {
+                if !colors.contains(&color) {
+                    colors.push(color);
+                }
+            }
+            colors
+        } else {
+            self.primary_face().colors()
         }
     }
 

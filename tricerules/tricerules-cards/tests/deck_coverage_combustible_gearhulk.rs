@@ -1,8 +1,8 @@
 use tricerules_cards::primitives::{
-    Amount, BattlefieldQuantityCharacteristic, CardResultAction, CardResultFilter,
-    CardResultSource, Cardinality, CompiledChooseRequirement, CompiledInstructionKind,
-    CountExpression, PlayerRecipient, RelativePlayerSet, ResolutionCost, ResultType,
-    SpellEffectKind, TargetKind, TriggerCondition,
+    Amount, CardResultAction, CardResultFilter, CardResultSource, Cardinality,
+    CompiledChooseRequirement, CompiledInstructionKind, CountExpression, ObjectCharacteristic,
+    PlayerRecipient, RelativePlayerSet, ResolutionCost, ResultType, SpellEffectKind, TargetKind,
+    TriggerCondition,
 };
 use tricerules_cards::{
     AbilityDefinitionId, AbilityPresentation, ChoicePresentation, EffectContext, Keyword, Layout,
@@ -160,7 +160,7 @@ fn combustible_gearhulk_registers_its_exact_identity_and_etb_choice() {
                     players: RelativePlayerSet::Controller,
                     card_type: None,
                 },
-                characteristic: BattlefieldQuantityCharacteristic::ManaValue,
+                characteristic: ObjectCharacteristic::ManaValue,
             }),
         }
     );

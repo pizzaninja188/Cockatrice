@@ -135,12 +135,9 @@ fn luxior_attached_counter_count_is_live_and_includes_non_pt_counters() {
 }
 
 fn luxior_early_and_full_types(engine: &GameEngine, object: ObjectId) -> Characteristics {
-    let early_view = CharacteristicsEvaluator {
-        state: &engine.state,
-        registry: engine.registry,
-    }
-    .evaluate_early_layers(object, true)
-    .expect("the prepared battlefield object has an early-layer view");
+    let early_view = CharacteristicsEvaluator::new(&engine.state, engine.registry)
+        .evaluate_early_layers(object, true)
+        .expect("the prepared battlefield object has an early-layer view");
     let early = &early_view
         .objects
         .get(&object)

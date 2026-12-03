@@ -10359,8 +10359,7 @@ mod attached_subject_tests {
                                 ..tricerules_card_model::primitives::ObjectFilter::default()
                             }),
                         },
-                        characteristic:
-                            tricerules_card_model::BattlefieldQuantityCharacteristic::Power,
+                        characteristic: tricerules_card_model::ObjectCharacteristic::Power,
                     }
                 };
                 *unless_controller_pays = Some(Amount::Count(quantity));

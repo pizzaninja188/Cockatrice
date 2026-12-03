@@ -95,9 +95,7 @@ pub(super) fn attempt_destroy(
         receipt.matched_card_types = characteristics.map_or_else(Vec::new, |snapshot| {
             CardTypeFilter::ALL
                 .into_iter()
-                .filter(|card_type| {
-                    payment::card_type_filter_matches_characteristics(*card_type, &snapshot)
-                })
+                .filter(|card_type| snapshot.matches_card_type(*card_type))
                 .collect()
         });
         events.push(permanent_moved_event(

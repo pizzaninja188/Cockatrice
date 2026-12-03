@@ -1621,12 +1621,12 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                         id: card.id.clone(),
                         reason,
                     })?;
-                if condition.reads_layered_battlefield_characteristics() {
-                    return Err(RegistryError::InvalidCard {
+                condition
+                    .validate_layered_effect_reads()
+                    .map_err(|reason| RegistryError::InvalidCard {
                         id: card.id.clone(),
-                        reason: "continuous-effect conditions cannot count battlefield objects by keywords, power or toughness until CR 613.8 dependency ordering is implemented".into(),
-                    });
-                }
+                        reason,
+                    })?;
                 if condition.any_node_matches(|node| {
                     matches!(
                         node,
@@ -1737,11 +1737,24 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                     id: card.id.clone(),
                     reason,
                 })?;
-            if condition.reads_layered_battlefield_characteristics() {
-                return Err(RegistryError::InvalidCard {
-                    id: card.id.clone(),
-                    reason: "continuous-effect conditions cannot count battlefield objects by keywords, power or toughness until CR 613.8 dependency ordering is implemented".into(),
-                });
+            // An attack permission alone changes no characteristic, so only a modifier that
+            // gates a layer (types, abilities or P/T) constrains what its condition reads.
+            let gates_a_layer = *remove_creature
+                || set_types.is_some()
+                || !add_types.is_empty()
+                || base_power.is_some()
+                || *delta_power != 0
+                || *delta_toughness != 0
+                || !keywords.is_empty()
+                || !activated_abilities.is_empty()
+                || !triggered_abilities.is_empty();
+            if gates_a_layer {
+                condition
+                    .validate_layered_effect_reads()
+                    .map_err(|reason| RegistryError::InvalidCard {
+                        id: card.id.clone(),
+                        reason,
+                    })?;
             }
             if condition.any_node_matches(|node| {
                 matches!(
@@ -1875,7 +1888,7 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
         } = ability
         {
             count
-                .validate_static_count()
+                .validate_static_count(crate::primitives::StaticReadConsumer::BattlefieldPtModifier)
                 .map_err(|reason| RegistryError::InvalidCard {
                     id: card.id.clone(),
                     reason,
@@ -2125,12 +2138,12 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                         id: card.id.clone(),
                         reason,
                     })?;
-                if condition.reads_layered_battlefield_characteristics() {
-                    return Err(RegistryError::InvalidCard {
+                condition
+                    .validate_layered_effect_reads()
+                    .map_err(|reason| RegistryError::InvalidCard {
                         id: card.id.clone(),
-                        reason: "continuous-effect conditions cannot count battlefield objects by keywords, power or toughness until CR 613.8 dependency ordering is implemented".into(),
-                    });
-                }
+                        reason,
+                    })?;
                 if condition.any_node_matches(|node| {
                     matches!(
                         node,

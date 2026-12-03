@@ -13,7 +13,7 @@ use crate::state::{
 use crate::Zone;
 use crate::{GameEngine, ObjectId, PlayerId};
 use tricerules_card_model::primitives::{
-    Amount, BattlefieldQuantityCharacteristic, CardResultAction, CounterKind, ObjectFilter,
+    Amount, CardResultAction, CounterKind, ObjectCharacteristic, ObjectFilter,
     PermanentChoiceConstraint, PlayerRecipient, RelativePlayerSet, ResolutionBranchDef,
     ResolutionBranchRequirement, ResolutionCost, ResultType, SpellEffectKind, TargetController,
     TargetKind, TriggerCondition, TriggeredAbilityDef,
@@ -1405,7 +1405,7 @@ pub(in crate::engine) fn card_result_characteristic_sum(
     top: &StackItem,
     previous_result: &dyn ResolutionFacts,
     filter: &tricerules_card_model::primitives::CardResultFilter,
-    characteristic: BattlefieldQuantityCharacteristic,
+    characteristic: ObjectCharacteristic,
 ) -> i64 {
     matching_card_result_entries(
         &engine.state,
@@ -1416,10 +1416,9 @@ pub(in crate::engine) fn card_result_characteristic_sum(
     )
     .fold(0_i64, |sum, entry| {
         let value = match characteristic {
-            BattlefieldQuantityCharacteristic::Power
-            | BattlefieldQuantityCharacteristic::Toughness => {
+            ObjectCharacteristic::Power | ObjectCharacteristic::Toughness => {
                 if filter.action == CardResultAction::Exile
-                    && characteristic == BattlefieldQuantityCharacteristic::Power
+                    && characteristic == ObjectCharacteristic::Power
                 {
                     match committed_movement_evidence(engine, entry) {
                         Ok(CommittedMovementEvidence::Public {
@@ -1443,13 +1442,13 @@ pub(in crate::engine) fn card_result_characteristic_sum(
                         engine.card_result_generation(entry),
                     );
                     match characteristic {
-                        BattlefieldQuantityCharacteristic::Power => power,
-                        BattlefieldQuantityCharacteristic::Toughness => toughness,
-                        BattlefieldQuantityCharacteristic::ManaValue => unreachable!(),
+                        ObjectCharacteristic::Power => power,
+                        ObjectCharacteristic::Toughness => toughness,
+                        ObjectCharacteristic::ManaValue => unreachable!(),
                     }
                 }
             }
-            BattlefieldQuantityCharacteristic::ManaValue => {
+            ObjectCharacteristic::ManaValue => {
                 match committed_movement_evidence(engine, entry) {
                     Ok(CommittedMovementEvidence::Public {
                         input_zone: Zone::Library,
@@ -1528,7 +1527,7 @@ pub(super) fn validate_program_card_result_characteristic_sum_input(
         ));
     }
     if filter.action == CardResultAction::Exile
-        && characteristic == BattlefieldQuantityCharacteristic::Power
+        && characteristic == ObjectCharacteristic::Power
         && (target_group_index.is_none() || filter.card_type.is_some())
     {
         return Err(EngineError::ProgramInvariant(
@@ -1567,9 +1566,9 @@ pub(super) fn validate_program_card_result_characteristic_sum_input(
         {
             continue;
         }
-        if characteristic != BattlefieldQuantityCharacteristic::ManaValue {
+        if characteristic != ObjectCharacteristic::ManaValue {
             if filter.action == CardResultAction::Exile
-                && characteristic == BattlefieldQuantityCharacteristic::Power
+                && characteristic == ObjectCharacteristic::Power
             {
                 match committed_movement_evidence(engine, entry)? {
                     CommittedMovementEvidence::Missing | CommittedMovementEvidence::Hidden => {
@@ -2408,7 +2407,7 @@ mod result_count_tests {
                     players,
                     card_type: None,
                 },
-                characteristic: BattlefieldQuantityCharacteristic::ManaValue,
+                characteristic: ObjectCharacteristic::ManaValue,
             }),
             who: PlayerRecipient::Controller,
         }
@@ -2729,7 +2728,7 @@ mod result_count_tests {
                 &top,
                 &previous_result,
                 filter,
-                BattlefieldQuantityCharacteristic::ManaValue,
+                ObjectCharacteristic::ManaValue,
             ),
             3,
             "the sum reads the receipt snapshot even after its object has left the live registry"
@@ -2762,7 +2761,7 @@ mod result_count_tests {
                     players: RelativePlayerSet::All,
                     card_type: None,
                 },
-                characteristic: BattlefieldQuantityCharacteristic::Power,
+                characteristic: ObjectCharacteristic::Power,
             }),
             who: PlayerRecipient::ControllerOfTargetGroup { group_index: 0 },
         };
@@ -2889,7 +2888,7 @@ mod result_count_tests {
                     players: RelativePlayerSet::All,
                     card_type: None,
                 },
-                characteristic: BattlefieldQuantityCharacteristic::Power,
+                characteristic: ObjectCharacteristic::Power,
             }),
             who: PlayerRecipient::EachOpponent,
         };
@@ -3062,7 +3061,7 @@ mod result_count_tests {
                     players: RelativePlayerSet::All,
                     card_type: None,
                 },
-                characteristic: BattlefieldQuantityCharacteristic::Power,
+                characteristic: ObjectCharacteristic::Power,
             }),
             who: PlayerRecipient::ControllerOfTargetGroup { group_index: 0 },
         };

@@ -5,10 +5,9 @@
 //! battlefield power. Fingerprints are checked after the presentation metadata refresh.
 
 use tricerules_cards::primitives::{
-    AbilityCost, Amount, BattlefieldQuantityCharacteristic, CardResultAction, CardResultFilter,
-    CardResultSource, CastTriggerPlayer, CountExpression, EffectSubject, LifeAmount,
-    PlayerRecipient, RelativePlayerSet, SpellEffectKind, TargetController, TargetKind,
-    TriggerCondition,
+    AbilityCost, Amount, CardResultAction, CardResultFilter, CardResultSource, CastTriggerPlayer,
+    CountExpression, EffectSubject, LifeAmount, ObjectCharacteristic, PlayerRecipient,
+    RelativePlayerSet, SpellEffectKind, TargetController, TargetKind, TriggerCondition,
 };
 use tricerules_cards::Layout;
 
@@ -181,7 +180,7 @@ fn q79_gain_life_drain_map_definitions() {
                             players: RelativePlayerSet::All,
                             card_type: Some(tricerules_cards::primitives::CardTypeFilter::Creature),
                         },
-                    characteristic: BattlefieldQuantityCharacteristic::Power,
+                    characteristic: ObjectCharacteristic::Power,
                 },
             )) => {}
             other => panic!("{}: unexpected pump scale {other:?}", card.id),

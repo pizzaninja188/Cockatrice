@@ -13,13 +13,13 @@
 //! clauses stay fail-closed. The Seriema shipped with #434's tapped legendary scope.
 
 use tricerules_cards::primitives::{
-    AbilityCost, AbilitySourceZone, ActivationTiming, Amount, BattlefieldQuantityCharacteristic,
-    CardResultAction, CardResultFilter, CardResultSource, CardSearchZone, CardTypeFilter,
-    CountExpression, CreatureScopeController, CreatureScopeFilter, EffectSubject, GameCondition,
-    ObjectFilter, ObjectPaymentConstraint, PlayerRecipient, RelativePlayerSet,
-    ResolvingEffectDuration, ResolvingPermanentModifier, SearchDestination, SearchZoneSelection,
-    SpellEffectKind, StaticAbilityDef, TargetController, TargetKind, TriggerCondition,
-    TypeLineAddition, ZoneCardFilter,
+    AbilityCost, AbilitySourceZone, ActivationTiming, Amount, CardResultAction, CardResultFilter,
+    CardResultSource, CardSearchZone, CardTypeFilter, CountExpression, CreatureScopeController,
+    CreatureScopeFilter, EffectSubject, GameCondition, ObjectCharacteristic, ObjectFilter,
+    ObjectPaymentConstraint, PlayerRecipient, RelativePlayerSet, ResolvingEffectDuration,
+    ResolvingPermanentModifier, SearchDestination, SearchZoneSelection, SpellEffectKind,
+    StaticAbilityDef, TargetController, TargetKind, TriggerCondition, TypeLineAddition,
+    ZoneCardFilter,
 };
 use tricerules_cards::{
     AbilityPresentation, CardFace, ChoicePresentation, CounterKind, Keyword, ManaCost,
@@ -139,7 +139,7 @@ fn station_effect() -> SpellEffectKind {
                 players: RelativePlayerSet::Controller,
                 card_type: Some(CardTypeFilter::Creature),
             },
-            characteristic: BattlefieldQuantityCharacteristic::Power,
+            characteristic: ObjectCharacteristic::Power,
         }),
         subject: EffectSubject::Source,
     }
@@ -745,7 +745,7 @@ fn issue_423_planets_grant_their_twelve_plus_activated_abilities() {
                     players: RelativePlayerSet::Controller,
                     card_type: Some(CardTypeFilter::Creature),
                 },
-                characteristic: BattlefieldQuantityCharacteristic::Power,
+                characteristic: ObjectCharacteristic::Power,
             }),
         }]
     );
