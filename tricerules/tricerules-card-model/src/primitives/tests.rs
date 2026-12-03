@@ -9310,10 +9310,10 @@ fn program_reusable_operation_contract() {
     let unsupported_reflexive_shapes = [
         (
             "receipt-bound reflexive child",
-            "when: Some(CountersPlaced(counter: Quest, object: Source)), ",
+            "when: Some(Performed), ",
             "",
             "DamageTarget(amount: 3, target: (kind: AnyTarget))",
-            "instruction requires an explicitly bound input result",
+            "needs a performed-action receipt",
         ),
         (
             "intervening-if metadata",
@@ -21058,7 +21058,7 @@ fn lavabrink_program_admits_affected_choice_and_recursive_source_conditions() {
                 )),
                 (id: "create_reflexive_damage", input: Some("sacrificed"), kind: Perform(
                     CreateReflexiveTrigger(
-                        when: Some(Sacrificed(object: Source)),
+                        when: Some(Performed),
                         ability: (
                             ability_id: "reflexive_damage", presentation: Fallback,
                             effect: [DamageAll(amount: 6, players: All,
@@ -21210,9 +21210,7 @@ fn lavabrink_program_admits_affected_choice_and_recursive_source_conditions() {
     assert!(matches!(
         reflexive_effect.as_ref(),
         SpellEffectKind::CreateReflexiveTrigger {
-            when: Some(crate::primitives::ResolutionReceiptCondition::Sacrificed {
-                object: crate::primitives::ConditionObjectRef::Source,
-            }),
+            when: Some(crate::primitives::ResolutionReceiptCondition::Performed),
             ability,
         } if matches!(
             ability.effect.as_slice(),
@@ -21370,7 +21368,7 @@ fn earthbender_counter_receipt_program_survives_an_intervening_instruction() {
             (id: "gain_life", kind: Perform(GainLife(amount: 1))),
             (id: "reflexive", input: Some("placed"), kind: Perform(
                 CreateReflexiveTrigger(
-                    when: Some(CountersPlaced(counter: Quest, object: Source)),
+                    when: Some(Performed),
                     ability: (
                         ability_id: "reflexive_01", presentation: Fallback,
                         intervening_if: Some(Quantity(count: SourceCounterCount(counter: Quest), min: Some(4))),
@@ -21414,20 +21412,6 @@ fn earthbender_counter_receipt_program_survives_an_intervening_instruction() {
         ),
         (
             body.replace(
-                "CountersPlaced(counter: Quest, object: Source)",
-                "CountersPlaced(counter: Charge, object: Source)",
-            ),
-            "a different counter event cannot consume the Quest receipt",
-        ),
-        (
-            body.replace(
-                "CountersPlaced(counter: Quest, object: Source)",
-                "CountersPlaced(counter: Quest, object: PreviousEffectObject)",
-            ),
-            "a different event object cannot consume the Source receipt",
-        ),
-        (
-            body.replace(
                 "PutCounters(counter: Quest, count: 1, subject: Source)",
                 "Draw(who: Controller, count: 1)",
             ),
@@ -21455,7 +21439,7 @@ fn earthbender_counter_receipt_program_survives_an_intervening_instruction() {
     }
     assert!(
         compile(body, EffectContext::Spell).is_err(),
-        "the specialized receipt consumer is ability-owned"
+        "the performed-action receipt consumer is ability-owned"
     );
     let resultless: crate::CardProgram = ron::from_str(
         r#"(body: (steps: [(id: "other_counters", kind: Perform(
@@ -21502,7 +21486,7 @@ fn program_source_counter_placement_receipt_accepts_valid_counter_amounts() {
                 )),
                 (id: "reflexive", input: Some("placed"), kind: Perform(
                     CreateReflexiveTrigger(
-                        when: Some(CountersPlaced(counter: {counter}, object: Source)),
+                        when: Some(Performed),
                         ability: (
                             ability_id: "reflexive_01", presentation: Fallback,
                             intervening_if: None, effect: [GainLife(amount: 1)],
@@ -21569,7 +21553,7 @@ fn program_source_sacrifice_receipt_is_typed_same_block_and_unambiguous() {
     };
     let reflexive = r#"(id: "reflexive", input: Some("sacrificed"), kind: Perform(
         CreateReflexiveTrigger(
-            when: Some(Sacrificed(object: Source)),
+            when: Some(Performed),
             ability: (
                 ability_id: "reflexive_damage", presentation: Fallback,
                 effect: [DamageAll(amount: 6, players: All,
@@ -21626,16 +21610,7 @@ fn program_source_sacrifice_receipt_is_typed_same_block_and_unambiguous() {
     );
     assert!(
         compile(&wrong_type).is_err(),
-        "a DrawReceipt cannot authorize the Sacrificed(Source) child"
-    );
-
-    let unrelated_object = direct_source_sacrifice.replace(
-        "Sacrificed(object: Source)",
-        "Sacrificed(object: PreviousEffectObject)",
-    );
-    assert!(
-        compile(&unrelated_object).is_err(),
-        "the receipt predicate must name the exact sacrificed source"
+        "a DrawReceipt cannot authorize a performed-action child"
     );
 
     let branch_ambiguous = format!(
@@ -21663,13 +21638,13 @@ fn program_source_sacrifice_receipt_is_typed_same_block_and_unambiguous() {
     );
     assert!(
         compile(&branch_ambiguous).is_err(),
-        "a joined Choose output is not an explicit immediate Sacrifice(Source) result"
+        "a joined Choose output is not a direct same-block action receipt"
     );
 
     let resultless_reflexive = direct_source_sacrifice.replace("input: Some(\"sacrificed\"), ", "");
     assert!(
         compile(&resultless_reflexive).is_err(),
-        "Sacrificed(Source) cannot read ambient prior-effect state"
+        "Performed cannot read ambient prior-effect state"
     );
 
     let direct_damage = r#"(steps: [(id: "damage_all", kind: Perform(DamageAll(
@@ -21682,8 +21657,8 @@ fn program_source_sacrifice_receipt_is_typed_same_block_and_unambiguous() {
 }
 
 #[test]
-fn source_sacrifice_reflexive_damage_accepts_any_positive_fixed_all_creature_amount() {
-    let compile = |amount: &str, players: &str, kind: &str| {
+fn performed_reflexive_children_use_ordinary_effect_validation() {
+    let compile = |effect: &str| {
         let body = format!(
             r#"(steps: [
                 (id: "sacrifice", bind: ["sacrificed"], kind: Perform(
@@ -21691,49 +21666,31 @@ fn source_sacrifice_reflexive_damage_accepts_any_positive_fixed_all_creature_amo
                 )),
                 (id: "reflexive", input: Some("sacrificed"), kind: Perform(
                     CreateReflexiveTrigger(
-                        when: Some(Sacrificed(object: Source)),
+                        when: Some(Performed),
                         ability: (
                             ability_id: "reflexive_damage", presentation: Fallback,
-                            effect: [DamageAll(amount: {amount}, players: {players},
-                                kind: {kind})],
+                            effect: [{effect}],
                             targeting: None, intervening_if: None,
                         ),
                     ),
                 )),
             ], yields: [])"#
         );
-        let _: crate::CardProgram =
-            ron::from_str(&format!("(body: {body})")).unwrap_or_else(|error| {
-                panic!("the source-sacrifice reflexive CardProgram fixture parses: {error}")
-            });
         ability_program_fixture("source_sacrifice_damage_amount_fixture", &body)
     };
 
-    compile("5", "All", "(kind: Creature)")
-        .expect("the bounded reflexive family accepts a different positive fixed amount");
-
-    for (label, amount, players, kind) in [
-        ("zero", "0", "All", "(kind: Creature)"),
-        ("cast-time X", "X", "All", "(kind: Creature)"),
-        (
-            "variable amount",
-            "Conditional(condition: ControllerLibraryEmpty, when_true: 5, otherwise: 4)",
-            "All",
-            "(kind: Creature)",
-        ),
-        ("non-creature filter", "5", "All", "(kind: AnyPermanent)"),
-        (
-            "restricted player recipient",
-            "5",
-            "Controller",
-            "(kind: Creature)",
-        ),
+    // #367: a receipt-gated child is no longer limited to one whitelisted effect shape.
+    for effect in [
+        "DamageAll(amount: 5, players: All, kind: (kind: Creature))",
+        "DamageAll(amount: Conditional(condition: ControllerLibraryEmpty, when_true: 5, otherwise: 4), players: All, kind: (kind: Creature))",
+        "GainLife(amount: 3)",
     ] {
-        assert!(
-            compile(amount, players, kind).is_err(),
-            "Sacrificed(Source) reflexive DamageAll remains closed to {label}"
-        );
+        compile(effect).unwrap_or_else(|error| panic!("{effect}: {error}"));
     }
+    assert!(
+        compile("Discard(who: Controller, quantity: Exact(0))").is_err(),
+        "the child's effects still pass their own validation"
+    );
 }
 
 #[test]
@@ -24330,6 +24287,53 @@ fn graveyard_cards_aggregate_defaults_to_card_count_and_round_trips_distinct_typ
 }
 
 #[test]
+fn issue_367_graveyard_maximum_mana_value_round_trips_and_is_static_safe() {
+    let maximum: CountExpression = ron::from_str(
+        "GraveyardCards(owners: Controller, aggregate: Maximum(characteristic: ManaValue))",
+    )
+    .unwrap();
+    assert_eq!(
+        maximum,
+        CountExpression::GraveyardCards {
+            owners: RelativePlayerSet::Controller,
+            filter: None,
+            aggregate: GraveyardAggregate::Maximum {
+                characteristic: BattlefieldQuantityCharacteristic::ManaValue,
+            },
+        }
+    );
+    let round_trip: CountExpression =
+        ron::from_str(&ron::ser::to_string(&maximum).unwrap()).unwrap();
+    assert_eq!(round_trip, maximum);
+    assert!(Amount::Count(maximum.clone()).validate_live().is_ok());
+    // Printed mana value of public graveyard cards needs no CR 613.8 dependency ordering, so a
+    // characteristic-defining P/T (Monstrous War-Leech) may read it.
+    assert!(maximum.validate_static_count().is_ok());
+    assert!(GameCondition::Quantity {
+        count: maximum,
+        min: Some(4),
+        max: None,
+    }
+    .validate()
+    .is_ok());
+}
+
+#[test]
+fn issue_367_graveyard_maximum_power_and_toughness_are_rejected_until_graveyard_cdas_exist() {
+    for characteristic in ["Power", "Toughness"] {
+        let expression: CountExpression = ron::from_str(&format!(
+            "GraveyardCards(owners: Controller, aggregate: Maximum(characteristic: {characteristic}))"
+        ))
+        .unwrap();
+        let error = Amount::Count(expression.clone())
+            .validate_live()
+            .expect_err("graveyard power/toughness maxima need CR 604.3 CDA evaluation");
+        assert!(error.contains("ManaValue"), "{error}");
+        assert!(expression.validate_static_count().is_err());
+    }
+}
+
+#[test]
 fn scaled_pumps_share_one_amount_dependency_path() {
     // #384: PumpTarget and PumpAll expose their PtScale through one accessor, so every
     // amount-dependency helper treats a scaled mass pump exactly like a scaled single pump.
@@ -24478,4 +24482,78 @@ fn result_consuming_amount_excludes_divided_damage() {
         amount_effect_variants_observing("2", |effect| effect.result_consuming_amount().is_some()),
         expected
     );
+}
+
+/// Issue #367: CR 603.12 "when you do" reads the bound action's typed receipt. One `Performed`
+/// gate serves every receipt-bearing action, so a child ability is validated by the ordinary
+/// reflexive shape rather than a per-action whitelist.
+mod issue_367_performed_reflexive {
+    fn card(steps: &str) -> String {
+        format!(
+            r#"(id: "performed_probe", name: "Performed Probe", face_id: "performed_probe",
+                mana_cost: "{{2}}", types: ["Creature", "Rat"], power: 1, toughness: 1,
+                triggered_abilities: [(ability_id: "triggered_01", presentation: OracleLines([1]),
+                  trigger: WhenSelfEntersBattlefield,
+                  program: Some((body: (steps: [{steps}]))))])"#
+        )
+    }
+
+    const TARGETED_CHILD: &str = r#"ability: (ability_id: "reflexive_01",
+        presentation: OracleFragment(line: 1, part: Sentence(2)),
+        effect: [PumpTarget(power: -2, toughness: -2,
+          subject: Chosen((kind: Creature, controller: Opponent)))],
+        targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])))"#;
+
+    fn reflexive(input: &str) -> String {
+        format!(
+            r#"(id: "when_you_do", input: {input}, kind: Perform(CreateReflexiveTrigger(
+                when: Some(Performed), {TARGETED_CHILD})))"#
+        )
+    }
+
+    fn load(steps: &str) -> Result<crate::CardRegistry, String> {
+        crate::CardRegistry::from_chunks_and_tokens(&[&card(steps)], &[]).map_err(|e| e.to_string())
+    }
+
+    #[test]
+    fn issue_367_performed_accepts_each_receipt_bearing_action_with_a_targeted_child() {
+        for producer in [
+            r#"(id: "act", bind: ["done"], kind: Perform(Mill(count: 3, who: Controller)))"#,
+            r#"(id: "act", bind: ["done"], kind: Perform(Sacrifice(subject: Source)))"#,
+            r#"(id: "act", bind: ["done"], kind: Perform(PutCounters(counter: Quest, count: 1, subject: Source)))"#,
+        ] {
+            let steps = format!("{producer}, {}", reflexive(r#"Some("done")"#));
+            load(&steps).unwrap_or_else(|error| panic!("{producer}: {error}"));
+        }
+    }
+
+    #[test]
+    fn issue_367_performed_requires_a_bound_same_block_receipt() {
+        let unbound = format!(
+            r#"(id: "act", kind: Perform(Mill(count: 3, who: Controller))), {}"#,
+            reflexive("None")
+        );
+        assert!(load(&unbound).is_err(), "Performed needs an explicit input");
+
+        let not_a_receipt = format!(
+            r#"(id: "act", bind: ["done"], kind: Perform(Draw(count: 1))), {}"#,
+            reflexive(r#"Some("done")"#)
+        );
+        let error =
+            load(&not_a_receipt).expect_err("a draw receipt is not a performed-action gate");
+        assert!(error.contains("performed-action receipt"), "{error}");
+    }
+
+    #[test]
+    fn issue_367_performed_is_ability_only() {
+        let spell = format!(
+            r#"(id: "performed_spell", name: "Performed Spell", face_id: "performed_spell",
+                mana_cost: "{{2}}", types: ["Sorcery"],
+                spell_program: Some((body: (steps: [
+                  (id: "act", bind: ["done"], kind: Perform(Mill(count: 3, who: Controller))),
+                  {}]))))"#,
+            reflexive(r#"Some("done")"#)
+        );
+        assert!(crate::CardRegistry::from_chunks_and_tokens(&[&spell], &[]).is_err());
+    }
 }

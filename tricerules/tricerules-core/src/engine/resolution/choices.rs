@@ -1243,35 +1243,13 @@ fn branch_draw_recipients(
 }
 
 fn previous_result_receipt_matches(
-    engine: &crate::engine::GameEngine,
-    top: &StackItem,
     previous_result: &dyn ResolutionFacts,
     condition: &tricerules_card_model::primitives::ResolutionReceiptCondition,
 ) -> bool {
     use tricerules_card_model::primitives::ResolutionReceiptCondition;
 
     match condition {
-        ResolutionReceiptCondition::CountersPlaced { counter, object } => {
-            let Some((object_id, zone_change_generation)) = engine
-                .condition_object_identity(object.clone(), ConditionContext::for_stack_item(top))
-            else {
-                return false;
-            };
-            previous_result.counter_placements().iter().any(|receipt| {
-                receipt.counter == *counter
-                    && receipt.count > 0
-                    && receipt.object.object_id == object_id
-                    && receipt.object.zone_change_generation == zone_change_generation
-            })
-        }
-        ResolutionReceiptCondition::Sacrificed { object } => {
-            let Some((object_id, zone_change_generation)) = engine
-                .condition_object_identity(object.clone(), ConditionContext::for_stack_item(top))
-            else {
-                return false;
-            };
-            previous_result.was_sacrificed(object_id, zone_change_generation, top.controller)
-        }
+        ResolutionReceiptCondition::Performed => previous_result.performed_in_full(),
     }
 }
 
@@ -2334,7 +2312,7 @@ pub(super) fn create_reflexive_trigger(
         .source_permanent_id
         .ok_or(EngineError::Illegal("reflexive trigger source missing"))?;
     if when.as_ref().is_some_and(|condition| {
-        !previous_result_receipt_matches(cx.engine, cx.top, cx.previous_effect_result, condition)
+        !previous_result_receipt_matches(cx.previous_effect_result, condition)
     }) {
         return Ok(EffectOutcome::Continue);
     }
@@ -2467,6 +2445,7 @@ mod result_count_tests {
         ProgramValue::CardResultCohort(CardResultCohort {
             cards,
             program_discard_result: None,
+            incomplete: false,
         })
     }
 
@@ -2503,11 +2482,13 @@ mod result_count_tests {
                 entry(27, 104, 1, CardResultAction::Mill, land),
             ],
             program_discard_result: None,
+            incomplete: false,
         }
         .into();
         let payment = CardResultCohort {
             cards: vec![entry(27, 105, 1, discard, land)],
             program_discard_result: None,
+            incomplete: false,
         };
         let mut filter = CardResultFilter {
             source: CardResultSource::PreviousEffect,
@@ -2590,6 +2571,7 @@ mod result_count_tests {
                 },
             ],
             program_discard_result: None,
+            incomplete: false,
         }
         .into();
         let filter = CardResultFilter {
@@ -2735,6 +2717,7 @@ mod result_count_tests {
         let previous_result: crate::state::OperationResults = CardResultCohort {
             cards: vec![valid_receipt],
             program_discard_result: None,
+            incomplete: false,
         }
         .into();
         let (filter, _) = controller_effect
@@ -2810,6 +2793,7 @@ mod result_count_tests {
         let previous_result: crate::state::OperationResults = CardResultCohort {
             cards: vec![receipt],
             program_discard_result: None,
+            incomplete: false,
         }
         .into();
         engine
@@ -3109,6 +3093,7 @@ mod result_count_tests {
         let previous_result: crate::state::OperationResults = CardResultCohort {
             cards: vec![receipt],
             program_discard_result: None,
+            incomplete: false,
         }
         .into();
         engine

@@ -311,9 +311,7 @@ fn lavabrink_floodgates_upkeep_trigger_owns_the_typed_program() {
     assert!(matches!(
         effect.as_ref(),
         SpellEffectKind::CreateReflexiveTrigger {
-            when: Some(ResolutionReceiptCondition::Sacrificed {
-                object: ConditionObjectRef::Source,
-            }),
+            when: Some(ResolutionReceiptCondition::Performed),
             ability,
         } if matches!(
             ability.effect.as_slice(),

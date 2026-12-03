@@ -79,7 +79,7 @@ fn counter_receipt_program_fixture(
                     {producer_steps}
                     (id: "reflexive", input: Some("placed"), kind: Perform(
                         CreateReflexiveTrigger(
-                            when: Some(CountersPlaced(counter: Charge, object: Source)),
+                            when: Some(Performed),
                             ability: (
                                 ability_id: "reflexive_01", presentation: Fallback,
                                 intervening_if: None, effect: [GainLife(amount: 1)],

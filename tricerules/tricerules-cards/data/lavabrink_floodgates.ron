@@ -49,7 +49,7 @@
           )),
           (id: "create_reflexive_damage", input: Some("sacrificed"), kind: Perform(
             CreateReflexiveTrigger(
-              when: Some(Sacrificed(object: Source)),
+              when: Some(Performed),
               ability: (
                 ability_id: "reflexive_01",
                 presentation: OracleFragment(line: 2, part: Sentence(3)),

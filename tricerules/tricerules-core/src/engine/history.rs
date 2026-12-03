@@ -656,6 +656,16 @@ pub(super) fn graveyard_aggregate_value(
                 .collect::<HashSet<_>>()
                 .len(),
         ),
+        // CR 202.3: outside the stack a split card's mana value is the sum of its halves and a
+        // double-faced card uses its front face; registry validation admits only ManaValue.
+        GraveyardAggregate::Maximum { characteristic } => match characteristic {
+            tricerules_card_model::BattlefieldQuantityCharacteristic::ManaValue => definitions
+                .map(|definition| definition.mana_value_outside_stack())
+                .max()
+                .unwrap_or(0),
+            tricerules_card_model::BattlefieldQuantityCharacteristic::Power
+            | tricerules_card_model::BattlefieldQuantityCharacteristic::Toughness => 0,
+        },
     }
 }
 
@@ -4988,6 +4998,78 @@ mod tests {
             ),
             0,
             "CR 608.2n does not count the resolving spell as already in its graveyard"
+        );
+    }
+
+    #[test]
+    fn issue_367_graveyard_maximum_reads_outside_stack_mana_value_per_owner_scope() {
+        let decks = Some(vec![
+            deck_with_cards(
+                &[
+                    "grizzly_bears",
+                    "fire_ice",
+                    "khalni_ambush_khalni_territory",
+                ],
+                "forest",
+            ),
+            deck_with_cards(&["colossal_dreadmaw"], "island"),
+        ]);
+        let mut engine = GameEngine::new(
+            tricerules_cards::registry::global(),
+            367_001,
+            &[0, 1],
+            20,
+            decks,
+            true,
+        )
+        .expect("engine");
+        let maximum = |engine: &GameEngine, owners, filter: Option<&ZoneCardFilter>| {
+            graveyard_aggregate_value(
+                &engine.state,
+                engine.registry,
+                owners,
+                GraveyardAggregate::Maximum {
+                    characteristic:
+                        tricerules_card_model::BattlefieldQuantityCharacteristic::ManaValue,
+                },
+                filter,
+                0,
+                None,
+            )
+        };
+
+        assert_eq!(
+            maximum(&engine, RelativePlayerSet::Controller, None),
+            0,
+            "an empty cohort is zero"
+        );
+        move_to_graveyard(&mut engine, 0, "forest");
+        assert_eq!(maximum(&engine, RelativePlayerSet::Controller, None), 0);
+        move_to_graveyard(&mut engine, 0, "grizzly_bears");
+        move_to_graveyard(&mut engine, 0, "khalni_ambush_khalni_territory");
+        assert_eq!(
+            maximum(&engine, RelativePlayerSet::Controller, None),
+            3,
+            "a modal double-faced card uses its front face (CR 712.8a)"
+        );
+        move_to_graveyard(&mut engine, 0, "fire_ice");
+        assert_eq!(
+            maximum(&engine, RelativePlayerSet::Controller, None),
+            4,
+            "a split card's halves are summed outside the stack (CR 709.4)"
+        );
+        move_to_graveyard(&mut engine, 1, "colossal_dreadmaw");
+        assert_eq!(maximum(&engine, RelativePlayerSet::Controller, None), 4);
+        assert_eq!(maximum(&engine, RelativePlayerSet::Opponents, None), 6);
+        assert_eq!(maximum(&engine, RelativePlayerSet::All, None), 6);
+        let creatures = ZoneCardFilter {
+            card_type: Some(CardTypeFilter::Creature),
+            ..Default::default()
+        };
+        assert_eq!(
+            maximum(&engine, RelativePlayerSet::Controller, Some(&creatures)),
+            2,
+            "the filter selects the cohort before the maximum"
         );
     }
 

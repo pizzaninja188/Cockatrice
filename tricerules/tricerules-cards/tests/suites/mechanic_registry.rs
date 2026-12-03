@@ -131,6 +131,8 @@ mod issue_359_direct_ron;
 mod issue_359_direct_ron_batch2;
 #[path = "../issue_359_direct_ron_batch3.rs"]
 mod issue_359_direct_ron_batch3;
+#[path = "../issue_367_wicks_patrol.rs"]
+mod issue_367_wicks_patrol;
 #[path = "../issue_370_graveyard_count_cost_reduction.rs"]
 mod issue_370_graveyard_count_cost_reduction;
 #[path = "../issue_371_graveyard_count_tokens.rs"]

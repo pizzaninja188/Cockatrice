@@ -60,7 +60,8 @@ fn issue_373_registers_the_thirteen_retained_identities() {
 
     // Terror Tide left this list when #384 added scaled mass pumps.
     // Peer Past the Veil left this list when #364 added the distinct-card-types quantity.
-    for blocked in ["wicks_patrol", "quag_feast", "accumulate_wisdom"] {
+    // Wick's Patrol left this list when #367 added the graveyard maximum and Performed receipts.
+    for blocked in ["quag_feast", "accumulate_wisdom"] {
         assert!(
             registry.get(blocked).is_none(),
             "{blocked} must stay excluded until its blocker lands"

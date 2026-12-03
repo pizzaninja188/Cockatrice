@@ -673,18 +673,38 @@ pub enum BattlefieldAggregate {
     MaximumPower,
 }
 
-/// Which public number a graveyard quantity observes.
+/// Which public number a graveyard quantity observes. Each aggregate reduces the same owner- and
+/// filter-selected cohort of graveyard cards.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum GraveyardAggregate {
     #[default]
     CardCount,
     DistinctCardTypes,
+    /// The greatest value of one characteristic among the cohort; an empty cohort is 0.
+    /// Wick's Patrol and Hapatra read the greatest mana value as an amount, and Monstrous
+    /// War-Leech's characteristic-defining P/T reads it statically (CR 202.3, 404.2). Only
+    /// `ManaValue` is admitted: a graveyard card's power or toughness may be defined by a
+    /// characteristic-defining ability (CR 604.3), which this printed-data reader cannot evaluate.
+    Maximum {
+        characteristic: BattlefieldQuantityCharacteristic,
+    },
 }
 
 impl GraveyardAggregate {
     /// Serde helper: the card count is the default and stays implicit in serialized RON.
     pub fn is_card_count(&self) -> bool {
         matches!(self, Self::CardCount)
+    }
+
+    pub(crate) fn validate(&self) -> Result<(), String> {
+        match self {
+            Self::Maximum { characteristic }
+                if *characteristic != BattlefieldQuantityCharacteristic::ManaValue =>
+            {
+                Err("a graveyard Maximum supports only ManaValue; power and toughness there may be characteristic-defining (CR 604.3)".into())
+            }
+            _ => Ok(()),
+        }
     }
 }
 

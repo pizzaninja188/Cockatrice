@@ -520,7 +520,9 @@ the CR 903.9a state-based action is checked (CR 704.4). If a hand-bound library 
 Commander, its owner makes the CR 903.9b Command-zone-or-Hand choice before movement, then the same
 search continuation completes.
 Graveyard thresholds are `Quantity(count: GraveyardCards(owners, filter, aggregate))`. The
-`aggregate` is `CardCount` (the default, omitted in RON) or `DistinctCardTypes`, with
+`aggregate` is `CardCount` (the default, omitted in RON), `DistinctCardTypes`, or
+`Maximum(characteristic: ManaValue)` (the greatest outside-the-stack mana value, 0 for an empty
+cohort; Wick's Patrol), with
 `owners: Controller`, `Opponents`, or `All` and an optional validated `ZoneCardFilter`. `AllOf` and
 `AnyOf` remain recursive for these leaves. `TargetedPlayer` owners are unsupported because the
 graveyard quantity does not resolve a target-group binding. Impossible Inferno continues to use its
@@ -658,11 +660,9 @@ Spell Programs also admit a nonempty validated `ApplyCombatRestriction` on a cho
 every terminal filter is `Creature`, bound as `Target` to one required single-target group.
 Source sacrifice remains resultless for existing uses such as Command Bridge. When bound, the
 ability Program exposes the existing `CardResultCohort` type with action `Sacrifice`, recipient
-`Controller`, and cardinality 0..1. Its only admitted consumer is an explicit input to a
-`CreateReflexiveTrigger(when: Some(Sacrificed(Source)))` in the same block; the input must name the
-direct `Perform(Sacrifice(Source))` result. Resultless siblings may intervene. Wrong-type or
-branch-ambiguous inputs are rejected. Runtime checks committed Battlefield movement for the exact source ObjectId and
-generation and the instructed controller. An empty cohort creates no reflexive trigger; a successful
+`Controller`, and cardinality 0..1. Its admitted consumer is an explicit input to a
+`CreateReflexiveTrigger(when: Some(Performed))` in the same block (see "Bind 'when you do' to a
+performed action"). An empty cohort creates no reflexive trigger; a successful
 sacrifice remains successful if a replacement changes its destination (CR 701.21a, 400.7). The
 existing `sacrificed_objects` receipt remains available to the normal resolver. Gravelgill Scoundrel
 applies the source combat restriction only after its tap-payment branch is paid. These exact shapes
@@ -734,13 +734,10 @@ paid branch, with each instruction retaining its own recipient choice and trigge
 reflexive child contains one fixed-amount `DamageTarget` with a valid Program target filter, or the
 existing `Tap` of a chosen opposing creature (Icewrought Sentry). Sparktongue Dragon uses fixed 3
 damage with `AnyTarget`; other fixed amounts and ordinary filters use the same targeting contract.
-One additional exact child is admitted for `when: Some(Sacrificed(Source))`: its explicit input must
-name the bound direct `Sacrifice(Source)` result from the same block; a resultless sibling may
-intervene. Its ordinary effect list contains one fixed-positive `DamageAll` for all players with
-the exact default Creature filter. Lavabrink Floodgates uses six damage. This reuses ordinary damage handling and does not admit a direct Program
-`DamageAll` leaf. The inner ability cannot add a separate `when`, targeting definition, or
-intervening condition, and a spell Program cannot create a reflexive child without a captured
-permanent source (CR 603.12a, 120.4b, 616.1e-f).
+A resultless child cannot add a separate `when`, targeting definition, or intervening condition.
+A receipt-gated child (`when: Some(Performed)`) is described under "Bind 'when you do' to a
+performed action". A spell Program cannot create a reflexive child without a captured permanent
+source (CR 603.12a, 120.4b, 616.1e-f).
 Program `SearchLibrary` has bounded forms. The retained form uses fixed selection bounds and
 `KeepInLibrary`, and produces a typed `FoundLibraryCohort`. Direct resultless `TopOfLibrary` and
 `Hand` forms use the controller's fixed `Library`, count one, shuffle, no slots, selection
@@ -1856,22 +1853,32 @@ mapped to the printed line. See [Finite authored programs](#finite-authored-prog
 If line 2 describes only the parent ability and would be misleading as the branch label, omit the
 branch's `presentation`; it then uses its generated choice label.
 
-### Bind "when you do" to a successful counter placement
+### Bind "when you do" to a performed action
 
-Use an ability-owned `CardProgram` when a reflexive trigger depends on a counter instruction
-actually placing a counter. Bind the instruction's optional `CounterPlacementReceipt` and pass that
-named slot to the consumer; do not use an ambient previous-effect lookup. The producer is an
-ability-owned `PutCounters(counter, count, Source)` whose counter and amount pass the ordinary
-effect and Program validators. It binds one optional `CounterPlacementReceipt` (`0..1`), regardless
-of the attempted amount. The consumer must name the same counter and `Source` in
-`CreateReflexiveTrigger(CountersPlaced(counter, Source))` and use that explicit slot. Other producer
-subjects and receipt consumers remain outside this profile; `ProgramInputCount` keeps its existing
-direct-consumer restriction, and implicit card-result amounts still require a typed input.
+Use an ability-owned `CardProgram` when a reflexive trigger depends on an action this resolution
+just took (CR 603.12). Bind the action's typed receipt and pass that named slot to
+`CreateReflexiveTrigger(when: Some(Performed))`; do not use an ambient previous-effect lookup. The
+receipt's own type says what was done, so one gate serves every receipt-bearing action:
 
-The receipt follows the named slot across intervening instructions, identifies the exact source
+- `PutCounters(counter, count, Source)` binds one optional `CounterPlacementReceipt` (`0..1`); it is
+  performed when at least one counter was placed (Earthbender Ascension).
+- `Sacrifice(Source)` binds a `CardResultCohort` with action `Sacrifice`; it is performed when the
+  source was sacrificed (Lavabrink Floodgates).
+- `Mill` binds a `CardResultCohort` with action `Mill`; it is performed only when every requested
+  card was milled. A mill from a short library moves what it can but was not done (CR 609.3;
+  Wick's Patrol, Yathan Roadwatcher).
+
+The producer must be a direct, input-free `Perform` in the same block; resultless siblings may
+intervene, and joined `Choose` outputs or other result types are rejected. Adding another action
+requires its runtime receipt to report completion. The reflexive child uses ordinary reflexive
+validation, so it may carry `targeting` (chosen as the trigger is put on the stack, CR 603.3d) and an
+`intervening_if`. `ProgramInputCount` keeps its existing direct-consumer restriction, and implicit
+card-result amounts still require a typed input.
+
+A counter receipt follows the named slot across intervening instructions, identifies the exact source
 object generation, and records the actual committed delta (`count`, `before`, and `after`), including
 replacement-expanded placements. A completed placement with no counters has a typed empty result
-and creates no reflexive trigger. The nested ability uses its existing validation.
+and creates no reflexive trigger.
 
 ```ron
 program: Some((body: (steps: [
@@ -1880,7 +1887,7 @@ program: Some((body: (steps: [
   )),
   (id: "create_counter_reflexive", input: Some("placed"), kind: Perform(
     CreateReflexiveTrigger(
-      when: Some(CountersPlaced(counter: Quest, object: Source)),
+      when: Some(Performed),
       ability: (
         ability_id: "reflexive_01",
         presentation: OracleLines([2]),

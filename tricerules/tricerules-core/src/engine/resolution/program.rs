@@ -92,6 +92,7 @@ mod source_sacrifice_receipt_tests {
         CardResultCohort {
             cards: vec![entry],
             program_discard_result: None,
+            incomplete: false,
         }
     }
 
@@ -227,6 +228,7 @@ mod source_sacrifice_receipt_tests {
             slots: vec![Some(ProgramValue::CardResultCohort(CardResultCohort {
                 cards: result.card_entries().to_vec(),
                 program_discard_result: None,
+                incomplete: false,
             }))],
             in_flight: None,
             in_flight_results: OperationResults::default(),
@@ -250,59 +252,26 @@ mod source_sacrifice_receipt_tests {
     }
 
     #[test]
-    fn source_sacrifice_projection_requires_exact_committed_input_facts_and_cardinality() {
-        let expected = crate::state::TriggerObjectRef {
-            object_id: 41,
-            zone_change_generation: 7,
-            controller_at_event: 0,
-        };
-        assert_eq!(
-            source_sacrifice_receipt_from_cohort(
-                &cohort(entry(
-                    CardResultAction::Sacrifice,
-                    0,
-                    41,
-                    Zone::Battlefield,
-                    7
-                )),
-                41,
-                7,
-                0,
-            )
-            .unwrap(),
-            Some(expected)
-        );
-        assert_eq!(
-            source_sacrifice_receipt_from_cohort(&CardResultCohort::default(), 41, 7, 0).unwrap(),
-            None,
-            "an empty source-sacrifice result creates no reflexive trigger"
+    fn performed_cohort_proof_requires_committed_movements_by_the_receipt_action() {
+        assert!(performed_cohort_proof(
+            &cohort(entry(CardResultAction::Mill, 0, 41, Zone::Library, 7)),
+            CardResultAction::Mill,
+        )
+        .is_ok());
+        assert!(
+            performed_cohort_proof(&CardResultCohort::default(), CardResultAction::Sacrifice)
+                .is_ok(),
+            "an empty receipt is a valid record of an action that was not performed"
         );
 
         let mut action_facts = entry(CardResultAction::Sacrifice, 0, 41, Zone::Battlefield, 7);
         action_facts.provenance = crate::state::CardResultProvenance::ActionFacts;
-        let invalid_single_entries = [
+        for invalid in [
             action_facts,
             entry(CardResultAction::Destroy, 0, 41, Zone::Battlefield, 7),
-            entry(CardResultAction::Sacrifice, 0, 41, Zone::Graveyard, 7),
-            entry(CardResultAction::Sacrifice, 0, 41, Zone::Battlefield, 8),
-            entry(CardResultAction::Sacrifice, 0, 42, Zone::Battlefield, 7),
-            entry(CardResultAction::Sacrifice, 1, 41, Zone::Battlefield, 7),
-        ];
-        for invalid in invalid_single_entries {
-            assert!(source_sacrifice_receipt_from_cohort(&cohort(invalid), 41, 7, 0).is_err());
+        ] {
+            assert!(performed_cohort_proof(&cohort(invalid), CardResultAction::Sacrifice).is_err());
         }
-
-        let two_cards = CardResultCohort {
-            cards: vec![
-                entry(CardResultAction::Sacrifice, 0, 41, Zone::Battlefield, 7),
-                entry(CardResultAction::Sacrifice, 0, 41, Zone::Battlefield, 7),
-            ],
-            program_discard_result: None,
-        };
-        assert!(
-            source_sacrifice_receipt_from_cohort(&two_cards, 41, 7, 0).is_err(),
-            "the 0..1 source-sacrifice result rejects multiple cards"
-        );
     }
 }
 
@@ -1414,22 +1383,8 @@ impl GameEngine {
                     };
                     // These domain proofs retain their exact producer/actor/incarnation checks;
                     // the original typed input already contains the receipts they validate.
-                    if is_program_source_sacrifice_reflexive(&effect) {
-                        program_source_sacrifice_reflexive_receipt(
-                            compiled,
-                            &program_state,
-                            input,
-                            top,
-                        )?;
-                    }
-                    if let Some(counter) = program_counter_placement_reflexive_counter(&effect) {
-                        program_counter_placement_reflexive_receipt(
-                            compiled,
-                            &program_state,
-                            input,
-                            top,
-                            counter,
-                        )?;
+                    if is_program_performed_reflexive(&effect) {
+                        program_performed_reflexive_receipt(compiled, &program_state, input, top)?;
                     }
                     let no_input = OperationResults::default();
                     let previous: &dyn ResolutionFacts = operation_input
@@ -2692,31 +2647,80 @@ fn validate_program_cast_payment_import(
     Ok(())
 }
 
-fn is_program_source_sacrifice_reflexive(effect: &SpellEffectKind) -> bool {
+fn is_program_performed_reflexive(effect: &SpellEffectKind) -> bool {
     matches!(
         effect,
         SpellEffectKind::CreateReflexiveTrigger {
-            when: Some(
-                tricerules_card_model::primitives::ResolutionReceiptCondition::Sacrificed {
-                    object: tricerules_card_model::primitives::ConditionObjectRef::Source,
-                }
-            ),
+            when: Some(tricerules_card_model::primitives::ResolutionReceiptCondition::Performed),
             ..
         }
     )
 }
 
-fn program_counter_placement_reflexive_counter(effect: &SpellEffectKind) -> Option<CounterKind> {
-    match effect {
-        SpellEffectKind::CreateReflexiveTrigger {
-            when:
-                Some(tricerules_card_model::primitives::ResolutionReceiptCondition::CountersPlaced {
-                    counter,
-                    object: tricerules_card_model::primitives::ConditionObjectRef::Source,
-                }),
-            ..
-        } => Some(*counter),
-        _ => None,
+/// CR 603.12: prove the explicit typed receipt a `when: Performed` reflexive child consumes. The
+/// reflexive gate reads completion from the same value; this proof rejects a slot whose runtime
+/// value contradicts its compiled receipt type, so success is never inferred from ambient state.
+fn program_performed_reflexive_receipt(
+    compiled: &CompiledProgram,
+    run: &ProgramRunState,
+    input: Option<ResultSlotId>,
+    top: &StackItem,
+) -> Result<(), EngineError> {
+    let slot_id = input.ok_or(EngineError::ProgramInvariant(
+        "performed reflexive child is missing its typed input",
+    ))?;
+    let slot = compiled.slot(slot_id).ok_or(EngineError::ProgramInvariant(
+        "performed reflexive input slot disappeared",
+    ))?;
+    let value = run
+        .slots
+        .get(slot_id.0 as usize)
+        .and_then(Option::as_ref)
+        .ok_or(EngineError::ProgramInvariant(
+            "performed reflexive input is unavailable",
+        ))?;
+    match (&slot.result_type, value) {
+        (
+            ResultType::CounterPlacementReceipt {
+                counter,
+                object: tricerules_card_model::primitives::ConditionObjectRef::Source,
+                ..
+            },
+            _,
+        ) => {
+            program_counter_placement_reflexive_receipt(compiled, run, input, top, *counter)?;
+            Ok(())
+        }
+        (ResultType::CounterPlacementReceipt { .. }, ProgramValue::CounterPlacementReceipt(_)) => {
+            Ok(())
+        }
+        (ResultType::CardResultCohort { action, .. }, ProgramValue::CardResultCohort(cohort)) => {
+            performed_cohort_proof(cohort, *action)
+        }
+        _ => Err(EngineError::ProgramInvariant(
+            "performed reflexive input is not a performed-action receipt",
+        )),
+    }
+}
+
+/// Every entry of a performed-action cohort is a committed movement made by that action.
+fn performed_cohort_proof(
+    cohort: &crate::state::CardResultCohort,
+    action: tricerules_card_model::primitives::CardResultAction,
+) -> Result<(), EngineError> {
+    let committed = cohort.cards.iter().all(|entry| {
+        entry.action == action
+            && matches!(
+                entry.provenance,
+                crate::state::CardResultProvenance::CommittedMovement { .. }
+            )
+    });
+    if committed {
+        Ok(())
+    } else {
+        Err(EngineError::ProgramInvariant(
+            "performed reflexive input does not prove committed movements by its action",
+        ))
     }
 }
 
@@ -2778,94 +2782,6 @@ fn program_counter_placement_reflexive_receipt(
         ));
     }
     Ok(Some(*receipt))
-}
-
-/// Project an explicit typed source-sacrifice input into the existing receipt consumed by the
-/// reflexive-trigger gate. This path is deliberately limited to the one compiled result shape
-/// and never infers success from ambient previous-result state.
-fn program_source_sacrifice_reflexive_receipt(
-    compiled: &CompiledProgram,
-    run: &ProgramRunState,
-    input: Option<ResultSlotId>,
-    top: &StackItem,
-) -> Result<Option<crate::state::TriggerObjectRef>, EngineError> {
-    use tricerules_card_model::primitives::{CardResultAction, Cardinality, PlayerRecipient};
-
-    let slot_id = input.ok_or(EngineError::ProgramInvariant(
-        "source-sacrifice reflexive child is missing its typed input",
-    ))?;
-    let slot = compiled.slot(slot_id).ok_or(EngineError::ProgramInvariant(
-        "source-sacrifice reflexive input slot disappeared",
-    ))?;
-    let expected_type = ResultType::CardResultCohort {
-        action: CardResultAction::Sacrifice,
-        who: PlayerRecipient::Controller,
-        cardinality: Cardinality {
-            min: 0,
-            max: Some(1),
-        },
-    };
-    if slot.result_type != expected_type {
-        return Err(EngineError::ProgramInvariant(
-            "source-sacrifice reflexive input has the wrong compiled result type",
-        ));
-    }
-    let value = run
-        .slots
-        .get(slot_id.0 as usize)
-        .and_then(Option::as_ref)
-        .ok_or(EngineError::ProgramInvariant(
-            "source-sacrifice reflexive input is unavailable",
-        ))?;
-    let ProgramValue::CardResultCohort(cohort) = value else {
-        return Err(EngineError::ProgramInvariant(
-            "source-sacrifice reflexive input is not a card-result cohort",
-        ));
-    };
-    let source_id = top
-        .source_permanent_id
-        .ok_or(EngineError::ProgramInvariant(
-            "source-sacrifice reflexive child has no exact source object",
-        ))?;
-    source_sacrifice_receipt_from_cohort(cohort, source_id, top.source_zone_change, top.controller)
-}
-
-fn source_sacrifice_receipt_from_cohort(
-    cohort: &crate::state::CardResultCohort,
-    source_id: crate::state::ObjectId,
-    source_generation: u64,
-    instructed_player: crate::state::PlayerId,
-) -> Result<Option<crate::state::TriggerObjectRef>, EngineError> {
-    if cohort.cards.is_empty() {
-        return Ok(None);
-    }
-    let [entry] = cohort.cards.as_slice() else {
-        return Err(EngineError::ProgramInvariant(
-            "source-sacrifice reflexive input has invalid cardinality",
-        ));
-    };
-    let committed_input_matches = matches!(
-        entry.provenance,
-        crate::state::CardResultProvenance::CommittedMovement {
-            input_zone: Zone::Battlefield,
-            input_generation,
-            ..
-        } if input_generation == source_generation
-    );
-    if entry.action != tricerules_card_model::primitives::CardResultAction::Sacrifice
-        || entry.affected_player != instructed_player
-        || entry.object_id != source_id
-        || !committed_input_matches
-    {
-        return Err(EngineError::ProgramInvariant(
-            "source-sacrifice reflexive input does not prove the instructed source movement",
-        ));
-    }
-    Ok(Some(crate::state::TriggerObjectRef {
-        object_id: source_id,
-        zone_change_generation: source_generation,
-        controller_at_event: instructed_player,
-    }))
 }
 
 fn program_result_condition_holds(
@@ -3536,7 +3452,7 @@ mod countered_ability_source_tests {
                 &top,
                 CounterKind::Charge,
             )
-            .expect("the matching CountersPlaced(Charge, Source) condition projects its slot"),
+            .expect("the matching Charge receipt projects its slot"),
             Some(receipt)
         );
     }
@@ -4791,6 +4707,7 @@ mod invariant_rollback_tests {
             ProgramValue::CardResultCohort(CardResultCohort {
                 cards: [entry(1), entry(2)].into_iter().take(count).collect(),
                 program_discard_result: None,
+                incomplete: false,
             })
         };
         let evaluate = |slot, min, max| {
@@ -4869,6 +4786,7 @@ mod invariant_rollback_tests {
                 },
             ],
             program_discard_result: None,
+            incomplete: false,
         });
         let run = ProgramRunState {
             owner: tricerules_card_model::ProgramOwnerId::face(

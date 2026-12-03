@@ -843,6 +843,8 @@ mod issue_299_generated_mercenary;
 mod issue_300_generated_land_sacrifice_draw;
 #[path = "scenario/issue_341_static_spell_cost_filters.rs"]
 mod issue_341_static_spell_cost_filters;
+#[path = "scenario/issue_367_wicks_patrol.rs"]
+mod issue_367_wicks_patrol;
 #[path = "scenario/issue_384_terror_tide.rs"]
 mod issue_384_terror_tide;
 #[path = "scenario/issue_408_winter_misanthropic_guide.rs"]

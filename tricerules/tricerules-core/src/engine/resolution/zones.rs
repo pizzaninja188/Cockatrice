@@ -2214,9 +2214,9 @@ pub(super) fn mill(
             .collect::<Vec<_>>();
         let mut result = CardResultCohort::default();
         for (recipient, amount) in recipient_counts {
-            result
-                .cards
-                .extend(mill_players(cx, &[recipient], amount)?.cards);
+            let milled = mill_players(cx, &[recipient], amount)?;
+            result.cards.extend(milled.cards);
+            result.incomplete |= milled.incomplete;
         }
         result
     } else {
@@ -2295,6 +2295,8 @@ fn mill_players(
             )?);
             milled += 1;
         }
+        // CR 609.3: a mill that runs out of library cards does only as much as possible.
+        result.incomplete |= milled < count;
         events.push(ev_log(format!(
             "{spell_label} mills {milled} card(s) from P{pid}"
         )));

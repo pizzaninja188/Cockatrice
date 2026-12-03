@@ -241,6 +241,11 @@ pub(crate) struct CardResultCohort {
     pub cards: Vec<CardResultEntry>,
     #[serde(default)]
     pub program_discard_result: Option<ProgramDiscardResult>,
+    /// The instruction could do only part of what it was told, such as milling three cards from a
+    /// two-card library (CR 609.3). The cards it did move remain in `cards`; a "when you do"
+    /// reflexive trigger reads this as the action not having been performed (Wick's Patrol).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub incomplete: bool,
 }
 
 /// Type facts captured for one committed card in a typed discard result. A hidden Library of Leng

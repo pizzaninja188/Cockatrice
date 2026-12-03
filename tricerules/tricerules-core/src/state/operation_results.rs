@@ -81,8 +81,23 @@ pub(crate) trait ResolutionFacts: std::fmt::Debug {
     fn counter_placements(&self) -> &[CounterPlacementReceipt] {
         &[]
     }
-    fn was_sacrificed(&self, _object_id: ObjectId, _generation: u64, _actor: PlayerId) -> bool {
-        false
+    /// CR 603.12 "when you do": the receipt-bearing action these facts record was performed in
+    /// full. A counter placement placed at least one counter; a card action moved at least one
+    /// card and did not fall short of its instruction (CR 609.3).
+    fn performed_in_full(&self) -> bool {
+        if self
+            .counter_placements()
+            .iter()
+            .any(|receipt| receipt.count > 0)
+        {
+            return true;
+        }
+        match self.value(|value| matches!(value, ProgramValue::CardResultCohort(_))) {
+            Some(ProgramValue::CardResultCohort(cohort)) => {
+                !cohort.cards.is_empty() && !cohort.incomplete
+            }
+            _ => false,
+        }
     }
 }
 
@@ -105,16 +120,6 @@ impl ResolutionFacts for OperationInput {
             ProgramValue::CounterPlacementReceipt(Some(receipt)) => std::slice::from_ref(receipt),
             _ => &[],
         }
-    }
-    fn was_sacrificed(&self, object_id: ObjectId, generation: u64, actor: PlayerId) -> bool {
-        self.card_entries().iter().any(|entry| {
-            entry.action == CardResultAction::Sacrifice
-                && entry.affected_player == actor
-                && entry.object_id == object_id
-                && matches!(entry.provenance, CardResultProvenance::CommittedMovement {
-                    input_zone: Zone::Battlefield, input_generation, ..
-                } if input_generation == generation)
-        })
     }
 }
 
@@ -366,6 +371,7 @@ impl OperationResults {
                     ));
                 }
                 existing.cards.append(&mut incoming.cards);
+                existing.incomplete |= incoming.incomplete;
             }
             _ => {
                 return Err(EngineError::ProgramInvariant(
@@ -383,6 +389,7 @@ impl OperationResults {
         self.append(ProgramValue::CardResultCohort(CardResultCohort {
             cards: cards.into_iter().collect(),
             program_discard_result: None,
+            incomplete: false,
         }))
     }
 
@@ -475,13 +482,21 @@ impl ResolutionFacts for OperationResults {
     fn counter_placements(&self) -> &[CounterPlacementReceipt] {
         self.counter_placement_facts().unwrap_or(&[])
     }
-    fn was_sacrificed(&self, object_id: ObjectId, generation: u64, _actor: PlayerId) -> bool {
-        self.values.iter().any(|value| match value {
-            OperationValue::SacrificedObjects(receipts) => receipts.iter().any(|receipt| {
-                receipt.object_id == object_id && receipt.zone_change_generation == generation
-            }),
-            _ => false,
-        })
+    /// Legacy effect lists record a sacrifice as its own receipt rather than a card cohort.
+    fn performed_in_full(&self) -> bool {
+        let sacrificed = self.values.iter().any(|value| {
+            matches!(value, OperationValue::SacrificedObjects(receipts) if !receipts.is_empty())
+        });
+        sacrificed
+            || self
+                .counter_placements()
+                .iter()
+                .any(|receipt| receipt.count > 0)
+            || matches!(
+                self.value(|value| matches!(value, ProgramValue::CardResultCohort(_))),
+                Some(ProgramValue::CardResultCohort(cohort))
+                    if !cohort.cards.is_empty() && !cohort.incomplete
+            )
     }
 }
 

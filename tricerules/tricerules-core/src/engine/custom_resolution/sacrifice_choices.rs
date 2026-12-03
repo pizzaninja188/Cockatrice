@@ -58,6 +58,7 @@ impl GameEngine {
                 oid,
             )],
             program_discard_result: None,
+            incomplete: false,
         };
 
         self.resume_parked_stack_with_completion(stack, result.into(), ev)

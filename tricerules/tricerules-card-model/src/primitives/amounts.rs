@@ -40,8 +40,9 @@ pub enum CountExpression {
     /// Flow of Knowledge and Gold Rush count derived public permanent cohorts.
     BattlefieldPermanents { filter: BattlefieldPermanentFilter },
     /// Chupacabra Echo and Calamitous Cave-In count printed public-zone cards; Broodspinner and
-    /// Peer Past the Veil count the distinct card types among them. `GameCondition::Quantity`
-    /// bounds the same query for threshold and delirium predicates.
+    /// Peer Past the Veil count the distinct card types among them; Wick's Patrol reads their
+    /// greatest mana value. `GameCondition::Quantity` bounds the same query for threshold and
+    /// delirium predicates.
     GraveyardCards {
         owners: RelativePlayerSet,
         #[serde(default)]
@@ -451,7 +452,10 @@ impl CountExpression {
             Self::BattlefieldPermanents { filter }
             | Self::BattlefieldMaximum { filter, .. }
             | Self::BattlefieldPowerSum { filter } => filter.validate(),
-            Self::GraveyardCards { filter, .. } => {
+            Self::GraveyardCards {
+                filter, aggregate, ..
+            } => {
+                aggregate.validate()?;
                 filter.as_ref().map_or(Ok(()), ZoneCardFilter::validate)
             }
             Self::PlayersWhoLostLifeThisTurn { .. }

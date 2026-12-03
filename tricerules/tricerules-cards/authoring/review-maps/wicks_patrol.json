@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "29423a9a-31a6-4605-8b49-a75895038a3a",
+  "spans": [
+    {
+      "face_id": "wicks_patrol",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::Mill",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateReflexiveTrigger",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/1"
+    },
+    {
+      "symbol": "ResolutionReceiptCondition::Performed",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/1/kind/Perform/CreateReflexiveTrigger/when"
+    },
+    {
+      "symbol": "GraveyardAggregate::Maximum",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/1/kind/Perform/CreateReflexiveTrigger/ability/effect/0/PumpTarget/scale/basis"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_367_wicks_patrol::issue_367_wicks_patrol_shrinks_by_the_greatest_mana_value_after_the_mill",
+      "covers": "mill three, then the targeted opponent creature gets -X/-X with X read after the mill; only the target changes; the effect ends at cleanup"
+    },
+    {
+      "test": "scenario issue_367_wicks_patrol::issue_367_wicks_patrol_kills_a_creature_shrunk_to_zero_toughness",
+      "covers": "a split card's summed mana value counts and a creature shrunk to 0 toughness dies"
+    },
+    {
+      "test": "scenario issue_367_wicks_patrol::issue_367_wicks_patrol_reads_x_as_the_reflexive_ability_resolves",
+      "covers": "X is calculated once, as the reflexive ability resolves"
+    },
+    {
+      "test": "scenario issue_367_wicks_patrol::issue_367_wicks_patrol_ignores_the_opponents_graveyard_and_lands_count_zero",
+      "covers": "only your graveyard counts; lands have mana value 0"
+    },
+    {
+      "test": "scenario issue_367_wicks_patrol::issue_367_wicks_patrol_does_not_trigger_when_it_mills_fewer_than_three",
+      "covers": "with two or fewer library cards you mill what you can and the reflexive ability does not trigger"
+    },
+    {
+      "test": "scenario issue_367_wicks_patrol::issue_367_wicks_patrol_without_an_opposing_creature_shrinks_nothing",
+      "covers": "with no legal target the reflexive trigger is removed"
+    },
+    {
+      "test": "mechanic_registry::issue_367_wicks_patrol::issue_367_wicks_patrol_mills_then_creates_a_performed_gated_scaled_shrink",
+      "covers": "reviewed identity, characteristics and typed definition of wicks_patrol"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

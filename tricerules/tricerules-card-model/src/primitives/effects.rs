@@ -1016,14 +1016,13 @@ pub enum ResolutionBranchRequirement {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ResolutionReceiptCondition {
-    /// The immediately preceding counter instruction successfully placed this kind of counter on
-    /// the exact generation-bound object selected by `object`.
-    CountersPlaced {
-        counter: CounterKind,
-        object: ConditionObjectRef,
-    },
-    /// The immediately preceding sacrifice instruction sacrificed this exact object generation.
-    Sacrificed { object: ConditionObjectRef },
+    /// CR 603.12 "when you do": the action whose typed receipt is this instruction's bound input
+    /// was performed in full. The receipt's own type says what was done, so one gate serves every
+    /// receipt-bearing action: a counter placement placed at least one counter, a sacrifice
+    /// sacrificed its object, and a mill moved every requested card (an instruction that could do
+    /// only part of its work was not done, CR 609.3). Earthbender Ascension, Lavabrink Floodgates,
+    /// Wick's Patrol and Yathan Roadwatcher share it.
+    Performed,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -5285,13 +5284,6 @@ impl SpellEffectKind {
                 let PermanentChoiceConstraint::EquipmentAttachableTo { recipient } = constraint;
                 matches!(recipient, ConditionObjectRef::TargetAlias(_))
             }),
-            Self::CreateReflexiveTrigger { when, .. } => when.as_ref().is_some_and(|condition| {
-                let object = match condition {
-                    ResolutionReceiptCondition::CountersPlaced { object, .. }
-                    | ResolutionReceiptCondition::Sacrificed { object } => object,
-                };
-                matches!(object, ConditionObjectRef::TargetAlias(_))
-            }),
             Self::Conditional { effect, .. } | Self::ConditionalCastCost { effect, .. } => {
                 effect.contains_unlowered_target_alias_marker()
             }
@@ -6550,10 +6542,7 @@ impl SpellEffectKind {
                     effect.validate(context)?;
                 }
             }
-            SpellEffectKind::CreateReflexiveTrigger { when, ability } => {
-                if let Some(ResolutionReceiptCondition::CountersPlaced { counter, .. }) = when {
-                    counter.validate()?;
-                }
+            SpellEffectKind::CreateReflexiveTrigger { ability, .. } => {
                 ability.validate_shape()?;
             }
             _ => {}

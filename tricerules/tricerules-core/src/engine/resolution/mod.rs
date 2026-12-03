@@ -11317,21 +11317,22 @@ mod attached_subject_tests {
                 },
                 SpellEffectKind::CreateReflexiveTrigger {
                     when: Some(
-                        tricerules_card_model::primitives::ResolutionReceiptCondition::CountersPlaced {
-                            counter: CounterKind::PlusOnePlusOne,
-                            object: tricerules_card_model::primitives::ConditionObjectRef::Source,
+                        tricerules_card_model::primitives::ResolutionReceiptCondition::Performed,
+                    ),
+                    ability: Box::new(
+                        tricerules_card_model::primitives::ReflexiveTriggeredAbilityDef {
+                            ability_id: tricerules_card_model::AbilityId::new("reflexive_01")
+                                .unwrap(),
+                            presentation: tricerules_card_model::AbilityPresentation::Fallback,
+                            effect: vec![SpellEffectKind::GainLife {
+                                amount: Amount::Fixed(1),
+
+                                who: tricerules_card_model::primitives::PlayerRecipient::Controller,
+                            }],
+                            targeting: None,
+                            intervening_if: None,
                         },
                     ),
-                    ability: Box::new(tricerules_card_model::primitives::ReflexiveTriggeredAbilityDef {
-                        ability_id: tricerules_card_model::AbilityId::new("reflexive_01").unwrap(),
-                        presentation: tricerules_card_model::AbilityPresentation::Fallback,
-                        effect: vec![SpellEffectKind::GainLife {
-                            amount: Amount::Fixed(1),
-
-                             who: tricerules_card_model::primitives::PlayerRecipient::Controller,}],
-                        targeting: None,
-                        intervening_if: None,
-                    }),
                 },
             ],
         );

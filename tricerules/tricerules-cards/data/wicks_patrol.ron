@@ -1,0 +1,42 @@
+// Exact Oracle card and rulings checked 2026-12-02:
+// https://scryfall.com/card/blb/121/wicks-patrol
+// Rulings 2024-07-26: the reflexive ability is targeted as it goes on the stack (CR 603.3d,
+// 603.12); with two or fewer cards in the library you mill what you can but it does not trigger
+// (CR 609.3); X is calculated once, as the reflexive ability resolves (CR 608.2h).
+// X reads outside-the-stack mana value of public graveyard cards (CR 202.3, 404.2).
+(
+  id: "wicks_patrol",
+  name: "Wick's Patrol",
+  face_id: "wicks_patrol",
+  mana_cost: "{4}{B}{B}",
+  types: ["Creature", "Rat", "Warlock"],
+  power: 5,
+  toughness: 3,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    program: Some((body: (steps: [
+      (id: "mill_three", bind: ["milled"], kind: Perform(Mill(count: 3))),
+      (id: "when_you_do", input: Some("milled"), kind: Perform(CreateReflexiveTrigger(
+        when: Some(Performed),
+        ability: (
+          ability_id: "reflexive_01",
+          presentation: OracleFragment(line: 1, part: Sentence(2)),
+          effect: [PumpTarget(
+            power: 0, toughness: 0,
+            subject: Chosen((kind: Creature, controller: Opponent)),
+            scale: Some((
+              basis: Amount(Count(GraveyardCards(
+                owners: Controller,
+                aggregate: Maximum(characteristic: ManaValue),
+              ))),
+              power_per_unit: -1, toughness_per_unit: -1,
+            )),
+          )],
+          targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+        ),
+      ))),
+    ]))),
+  )],
+)

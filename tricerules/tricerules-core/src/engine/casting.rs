@@ -1963,6 +1963,7 @@ impl GameEngine {
                 .map(|cost| cost.result().clone())
                 .collect(),
             program_discard_result: None,
+            incomplete: false,
         };
         let cast_cost_receipts = payment.cast_cost_receipts;
         let chosen_cast_cost_labels = cast_cost_receipts
@@ -3378,6 +3379,7 @@ impl GameEngine {
                     .map(|cost| cost.result().clone())
                     .collect(),
                 program_discard_result: None,
+                incomplete: false,
             },
             exiled_cohorts: Default::default(),
             chaos_warp_owner_instructions: Default::default(),

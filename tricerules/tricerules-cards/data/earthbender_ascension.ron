@@ -31,7 +31,7 @@
         )),
         (id: "create_counter_reflexive", input: Some("placed"), kind: Perform(
           CreateReflexiveTrigger(
-            when: Some(CountersPlaced(counter: Quest, object: Source)),
+            when: Some(Performed),
             ability: (
               ability_id: "reflexive_01",
               presentation: OracleLines([2]),

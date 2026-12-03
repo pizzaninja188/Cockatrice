@@ -949,6 +949,7 @@ impl GameEngine {
             crate::state::ProgramValue::CardResultCohort(crate::state::CardResultCohort {
                 cards: vec![receipt],
                 program_discard_result: None,
+                incomplete: false,
             }),
         );
         if matches!(action, PendingLinkedExileAction::Play { .. }) {
@@ -2958,6 +2959,7 @@ mod tests {
                     provenance: crate::state::CardResultProvenance::ActionFacts,
                 }],
                 program_discard_result: None,
+                incomplete: false,
             }
             .into();
 

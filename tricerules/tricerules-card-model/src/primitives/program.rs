@@ -1137,14 +1137,6 @@ fn lower_alias_effect(
                 lower_alias_condition_object(recipient, state)?;
             }
         }
-        SpellEffectKind::CreateReflexiveTrigger {
-            when:
-                Some(
-                    super::ResolutionReceiptCondition::CountersPlaced { object, .. }
-                    | super::ResolutionReceiptCondition::Sacrificed { object },
-                ),
-            ..
-        } => lower_alias_condition_object(object, state)?,
         SpellEffectKind::Conditional { condition, effect } => {
             lower_alias_condition(condition, state)?;
             lower_alias_effect(effect, state, uses)?;
@@ -2720,34 +2712,22 @@ impl Compiler<'_> {
             };
             if matches!(
                 &instruction.kind,
-                InstructionKind::Perform(effect)
-                    if is_source_sacrifice_reflexive_consumer(effect)
+                InstructionKind::Perform(effect) if is_performed_reflexive_consumer(effect)
             ) {
+                // CR 603.12: "when you do" refers to one action this same resolution just took,
+                // so the receipt must come from a direct, input-free action in this block.
                 let input_slot = input.ok_or_else(|| {
                     format!(
-                        "CreateReflexiveTrigger instruction '{}' requires an explicitly bound Source sacrifice result from this block",
+                        "CreateReflexiveTrigger instruction '{}' with when: Performed requires an explicitly bound performed-action receipt from this block",
                         instruction.id
                     )
                 })?;
-                let same_block_source_sacrifice =
-                    same_block_direct_perform_producer(&steps, Some(input_slot)).is_some_and(
-                        |producer| {
-                            producer.input.is_none()
-                                && matches!(
-                                    &producer.kind,
-                                    CompiledInstructionKind::Perform(effect)
-                                        if matches!(
-                                            effect.as_ref(),
-                                            SpellEffectKind::Sacrifice {
-                                                subject: EffectSubject::Source,
-                                            }
-                                        )
-                                )
-                        },
-                    );
-                if !same_block_source_sacrifice {
+                let same_block_action =
+                    same_block_direct_perform_producer(&steps, Some(input_slot))
+                        .is_some_and(|producer| producer.input.is_none());
+                if !same_block_action {
                     return Err(format!(
-                        "CreateReflexiveTrigger instruction '{}' must consume the exact direct Source sacrifice result from the same block",
+                        "CreateReflexiveTrigger instruction '{}' must consume a direct performed-action receipt from the same block",
                         instruction.id
                     ));
                 }
@@ -2988,43 +2968,34 @@ fn result_slot(
     Ok(slot)
 }
 
-fn is_source_sacrifice_reflexive_consumer(effect: &SpellEffectKind) -> bool {
+fn is_performed_reflexive_consumer(effect: &SpellEffectKind) -> bool {
     matches!(
         effect,
         SpellEffectKind::CreateReflexiveTrigger {
-            when: Some(super::ResolutionReceiptCondition::Sacrificed {
-                object: super::ConditionObjectRef::Source,
-            }),
+            when: Some(super::ResolutionReceiptCondition::Performed),
             ..
         }
     )
 }
 
-fn counter_placement_reflexive_counter(effect: &SpellEffectKind) -> Option<super::CounterKind> {
-    match effect {
-        SpellEffectKind::CreateReflexiveTrigger {
-            when:
-                Some(super::ResolutionReceiptCondition::CountersPlaced {
-                    counter,
-                    object: super::ConditionObjectRef::Source,
-                }),
-            ..
-        } => Some(*counter),
-        _ => None,
-    }
+/// Result types whose value records whether their action was performed in full. Adding an
+/// action here requires its runtime receipt to report completion (`performed_in_full`).
+fn is_performed_action_receipt(result_type: &ResultType) -> bool {
+    matches!(
+        result_type,
+        ResultType::CounterPlacementReceipt { .. }
+            | ResultType::CardResultCohort {
+                action: CardResultAction::Mill | CardResultAction::Sacrifice,
+                ..
+            }
+    )
 }
 
-fn is_counter_placement_reflexive_consumer(effect: &SpellEffectKind) -> bool {
-    counter_placement_reflexive_counter(effect).is_some()
-}
-
-fn validate_counter_placement_program_reflexive_trigger(
-    effect: &SpellEffectKind,
-    context: EffectContext,
-) -> Result<(), String> {
-    if context != EffectContext::Ability || !is_counter_placement_reflexive_consumer(effect) {
+fn validate_performed_program_reflexive_trigger(context: EffectContext) -> Result<(), String> {
+    if context != EffectContext::Ability {
         return Err(
-            "CountersPlaced(Source) reflexive Programs require an ability-owned source".into(),
+            "CreateReflexiveTrigger(when: Performed) requires an ability-owned permanent source"
+                .into(),
         );
     }
     Ok(())
@@ -4813,42 +4784,16 @@ fn compile_operation(
                 Ok(Vec::new())
             }
             SpellEffectKind::CreateReflexiveTrigger { .. } => {
-                if is_counter_placement_reflexive_consumer(effect) {
-                    dependency.require(&|actual| {
-                        let counter = counter_placement_reflexive_counter(effect)
-                            .expect("counter-placement consumer has a source counter condition");
-                        matches!(
-                            actual,
-                            ResultType::CounterPlacementReceipt {
-                                counter: actual_counter,
-                                object: super::ConditionObjectRef::Source,
-                                cardinality: Cardinality {
-                                    min: 0,
-                                    max: Some(1),
-                                },
-                            }
-                            if *actual_counter == counter
-                        )
-                    })?;
-                } else if is_source_sacrifice_reflexive_consumer(effect) {
-                    dependency.require(&|actual| {
-                        matches!(
-                            actual,
-                            ResultType::CardResultCohort {
-                                action: CardResultAction::Sacrifice,
-                                who: PlayerRecipient::Controller,
-                                cardinality: Cardinality {
-                                    min: 0,
-                                    max: Some(1),
-                                },
-                            }
-                        )
-                    })?;
-                }
-
                 effect.validate(context)?;
-                if is_counter_placement_reflexive_consumer(effect) {
-                    validate_counter_placement_program_reflexive_trigger(effect, context)?;
+                if is_performed_reflexive_consumer(effect) {
+                    dependency
+                        .require(&is_performed_action_receipt)
+                        .map_err(|error| {
+                            format!(
+                                "CreateReflexiveTrigger(when: Performed) needs a performed-action receipt (counter placement, sacrifice or mill): {error}"
+                            )
+                        })?;
+                    validate_performed_program_reflexive_trigger(context)?;
                 } else {
                     validate_resultless_program_reflexive_trigger(effect, context)?;
                 }
@@ -5963,25 +5908,9 @@ fn validate_resultless_program_reflexive_trigger(
         );
     }
 
-    if is_source_sacrifice_reflexive_consumer(effect) {
-        if let [SpellEffectKind::DamageAll {
-            amount: Amount::Fixed(amount),
-            players: super::MassPlayerSet::All,
-            kind,
-        }] = ability.effect.as_slice()
-        {
-            if *amount > 0 && kind == &ObjectFilter::default_creature() {
-                return Ok(());
-            }
-        }
-        return Err(
-            "Sacrificed(Source) reflexive programs support only positive fixed damage to all creatures"
-                .into(),
-        );
-    }
     if when.is_some() {
         return Err(
-            "CreateReflexiveTrigger supports only the approved resultless target shapes or the immediate Source sacrifice receipt".into(),
+            "CreateReflexiveTrigger with a receipt gate requires when: Performed and a bound performed-action receipt".into(),
         );
     }
 
