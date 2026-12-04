@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "934094d6-c897-4ae2-89cd-08d106600d3c",
+  "spans": [
+    {
+      "face_id": "ambitious_dragonborn",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::EntersWithCounters",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "Cohort::Union",
+      "typed_path": "/faces/0/static_abilities/0/definition/EntersWithCounters/amount/Count/Cohort/cohort/Union"
+    },
+    {
+      "symbol": "CohortAggregate::Maximum",
+      "typed_path": "/faces/0/static_abilities/0/definition/EntersWithCounters/amount/Count/Cohort/aggregate"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_545_union_cohort::issue_545_graveyard_creature_card_sets_x_when_it_is_the_greatest",
+      "covers": "a bigger creature card in your graveyard sets X over a smaller creature you control; enters as a 6/6"
+    },
+    {
+      "test": "scenario issue_545_union_cohort::issue_545_battlefield_creature_sets_x_from_its_derived_power",
+      "covers": "a creature you control counts its derived (layer 7) power, counters included, when it is the greatest"
+    },
+    {
+      "test": "scenario issue_545_union_cohort::issue_545_either_zone_alone_supplies_x",
+      "covers": "only a creature you control, or only a creature card in your graveyard, supplies X"
+    },
+    {
+      "test": "scenario issue_545_union_cohort::issue_545_opponents_creatures_and_graveyard_do_not_count",
+      "covers": "an opponent's creatures and graveyard, and your noncreature graveyard cards, are outside the cohort"
+    },
+    {
+      "test": "scenario issue_545_union_cohort::issue_545_empty_cohort_enters_with_no_counters_and_dies",
+      "covers": "with nothing to read X is 0 (CR 107.1b) and the 0/0 dies to state-based actions (CR 704.5f)"
+    },
+    {
+      "test": "mechanic_registry::issue_545_ambitious_dragonborn::issue_545_ambitious_dragonborn_enters_with_the_greatest_power_across_both_zones",
+      "covers": "reviewed identity, characteristics and typed definition of ambitious_dragonborn"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

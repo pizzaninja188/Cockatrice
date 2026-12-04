@@ -1,0 +1,27 @@
+// Exact Oracle card and rulings checked 2026-12-03:
+// https://scryfall.com/card/clb/213/ambitious-dragonborn (Oracle 934094d6-c897-4ae2-89cd-08d106600d3c)
+// Ruling 2022-06-10: it is not yet on the battlefield when its effect looks for the greatest
+// power, so it never counts itself (its 0 base power could not raise X anyway).
+// CR 614.1c: "enters with" counters is a replacement effect applied as it enters. X is one
+// greatest power over the union of creatures you control (layer-7 derived power) and creature
+// cards in your graveyard (their graveyard power, a characteristic-defining ability included,
+// CR 604.3); a negative or empty greatest value is 0 (CR 107.1b), and a 0/0 then dies (CR 704.5f).
+(
+  id: "ambitious_dragonborn",
+  name: "Ambitious Dragonborn",
+  face_id: "ambitious_dragonborn",
+  mana_cost: "{3}{G}",
+  types: ["Creature", "Dragon", "Barbarian"],
+  power: 0,
+  toughness: 0,
+  static_abilities: [(ability_id: "static_01", presentation: OracleLines([1]), definition: EntersWithCounters(
+    counter: PlusOnePlusOne,
+    amount: Count(Cohort(
+      cohort: Union([
+        Battlefield((controllers: Controller, matching: (kind: Creature))),
+        Graveyard(owners: Controller, filter: Some((card_type: Some(Creature)))),
+      ]),
+      aggregate: Maximum(Power),
+    )),
+  ))],
+)

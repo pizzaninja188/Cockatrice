@@ -818,6 +818,8 @@ mod issue_524_color_graveyard;
 mod issue_529_counter_drain;
 #[path = "scenario/issue_531_oracle_fragments.rs"]
 mod issue_531_oracle_fragments;
+#[path = "scenario/issue_545_union_cohort.rs"]
+mod issue_545_union_cohort;
 #[path = "scenario/luxior_runtime.rs"]
 mod luxior_runtime;
 

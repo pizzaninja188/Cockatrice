@@ -259,6 +259,8 @@ mod issue_529_counter_drain;
 mod issue_52_composite_activated_costs;
 #[path = "../issue_53_additional_spell_costs.rs"]
 mod issue_53_additional_spell_costs;
+#[path = "../issue_545_ambitious_dragonborn.rs"]
+mod issue_545_ambitious_dragonborn;
 #[path = "../issue_546_carrion_grub.rs"]
 mod issue_546_carrion_grub;
 #[path = "../issue_54_activation_restrictions.rs"]
