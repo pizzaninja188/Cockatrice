@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "5fcc057e-e6c2-4e37-a786-9a5ef94926e1",
+  "spans": [
+    {
+      "face_id": "inescapable_blaze",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "inescapable_blaze",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::SpellCannotBeCountered",
+      "typed_path": "/faces/0/static_abilities/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q101_batch_a::q101_uncounterable_red_members_deal_their_printed_damage_through_a_counter",
+      "covers": "actual inescapable_blaze deals exactly its printed six after the counter resolves"
+    },
+    {
+      "test": "scenario q101_batch_a::q101_uncounterable_red_blaze_can_hit_a_player_and_debate_cannot",
+      "covers": "actual inescapable_blaze burns the targeted player for its printed six"
+    },
+    {
+      "test": "mechanic_registry::q101_batch_a::q101_batch_a_maps_definitions",
+      "covers": "reviewed identity, printed characteristics and typed definition of inescapable_blaze"
+    },
+    {
+      "test": "mechanic_registry::q101_batch_a::q101_batch_a_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for inescapable_blaze"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

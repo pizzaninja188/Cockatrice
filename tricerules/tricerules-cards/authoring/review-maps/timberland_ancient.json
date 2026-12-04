@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "e71eca6f-388c-4750-b70e-3ee1832931f0",
+  "spans": [
+    {
+      "face_id": "timberland_ancient",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "timberland_ancient",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Reach",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Trample",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::SearchLibrary",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q101_batch_c::q101_forestcycling_each_member_casts_and_resolves_with_printed_characteristics",
+      "covers": "actual timberland_ancient casts for its printed cost and lands as a 6/5 with reach and trample"
+    },
+    {
+      "test": "scenario q101_batch_c::q101_forestcycling_each_member_cycles_for_the_printed_cost",
+      "covers": "actual timberland_ancient forestcycles for exactly its printed {2}"
+    },
+    {
+      "test": "scenario q101_batch_c::q101_forestcycling_may_fail_to_find",
+      "covers": "actual wirewood_guardian and the cohort may decline the search; timberland_ancient shares the same typed search"
+    },
+    {
+      "test": "mechanic_registry::q101_batch_c::q101_batch_c_maps_definitions",
+      "covers": "reviewed identity, printed characteristics and typed definition of timberland_ancient"
+    },
+    {
+      "test": "mechanic_registry::q101_batch_c::q101_batch_c_forestcycling_is_not_a_draw",
+      "covers": "no printed ability of timberland_ancient draws"
+    },
+    {
+      "test": "mechanic_registry::q101_batch_c::q101_batch_c_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for timberland_ancient"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

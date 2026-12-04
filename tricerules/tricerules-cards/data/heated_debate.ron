@@ -1,0 +1,31 @@
+// Oracle 06c3e85c-17d8-44e1-a0f8-07ef3f1624cb; source/rulings checked 2026-11-30 against the
+// pinned Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 113.6g (an ability that says a spell can't be countered functions on the stack), 701.6
+// (counter), 115.1/601.2c (one creature-or-planeswalker target), 120.3 (damage) and 608.2b
+// (an illegal sole target makes the spell not resolve). Pinned 2021-04-16 ruling confirms the
+// protection-from-red case: the spell is removed from the stack and no damage is dealt.
+// Two independent typed entries: the reviewed `SpellCannotBeCountered` static (Void Rend, Long
+// Goodbye, Eject, Inevitable Defeat) and the shipped disjunctive damage payload (Sear,
+// Obliterating Bolt, Broadside Barrage ship the same Creature|Planeswalker union).
+(
+  id: "heated_debate",
+  name: "Heated Debate",
+  face_id: "heated_debate",
+  mana_cost: "{2}{R}",
+  types: ["Instant"],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SpellCannotBeCountered,
+  )],
+  spell_effect: [DamageTarget(
+    amount: 4,
+    target: (any_of: Some([
+      (kind: Creature),
+      (kind: AnyPermanent, permanent_types: [Planeswalker]),
+    ])),
+  )],
+  targeting: Some((groups: [
+    (min: 1, max: 1, prompt: "Choose target creature or planeswalker", effect_indices: [0]),
+  ])),
+)

@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "fce335fb-bc67-4fa4-8d38-097f2a661332",
+  "spans": [
+    {
+      "face_id": "tears_of_valakut",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "tears_of_valakut",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::SpellCannotBeCountered",
+      "typed_path": "/faces/0/static_abilities/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q101_batch_a::q101_uncounterable_red_members_deal_their_printed_damage_through_a_counter",
+      "covers": "actual tears_of_valakut deals exactly its printed five to a flying creature"
+    },
+    {
+      "test": "scenario q101_batch_a::q101_uncounterable_red_tears_rejects_a_nonflying_creature",
+      "covers": "actual tears_of_valakut rejects a nonflying target without spending card or mana"
+    },
+    {
+      "test": "mechanic_registry::q101_batch_a::q101_batch_a_maps_definitions",
+      "covers": "reviewed identity, printed characteristics and typed definition of tears_of_valakut"
+    },
+    {
+      "test": "mechanic_registry::q101_batch_a::q101_batch_a_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for tears_of_valakut"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,25 @@
+// Oracle bd6ce147-c991-40ac-b276-65b630fad8b6; source/rulings checked 2026-11-30 against the
+// pinned Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 113.6g (an ability that says a spell can't be countered functions on the stack), 701.6
+// (counter), 120.2/120.3e (damage to a creature), 120.3a (damage to a player causes that much life
+// loss) and 608.2c (instructions in order). Pinned 2009-02-01 ruling: a counterspell may still
+// target it, resolves, and only its countering effect is ignored -- the rest of that spell's
+// effects happen.
+// Three independent typed entries: the reviewed `SpellCannotBeCountered` static plus the shipped
+// Slagstorm DamageAll/DamagePlayer pair (Dakmor Plague, Dry Spell, Famine).
+(
+  id: "volcanic_fallout",
+  name: "Volcanic Fallout",
+  face_id: "volcanic_fallout",
+  mana_cost: "{1}{R}{R}",
+  types: ["Instant"],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SpellCannotBeCountered,
+  )],
+  spell_effect: [
+    DamageAll(amount: 2, kind: (kind: Creature)),
+    DamagePlayer(amount: 2, who: EachPlayer),
+  ],
+)

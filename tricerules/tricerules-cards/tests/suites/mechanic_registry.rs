@@ -315,6 +315,15 @@ mod q100_batch_b;
 #[path = "../q100_batch_c.rs"]
 mod q100_batch_c;
 
+#[path = "../q101_batch_a.rs"]
+mod q101_batch_a;
+
+#[path = "../q101_batch_b.rs"]
+mod q101_batch_b;
+
+#[path = "../q101_batch_c.rs"]
+mod q101_batch_c;
+
 #[path = "../damage_any_target_batch.rs"]
 mod damage_any_target_batch;
 

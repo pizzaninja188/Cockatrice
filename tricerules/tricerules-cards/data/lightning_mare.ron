@@ -1,0 +1,42 @@
+// Oracle 7c7948c6-5144-4df0-8e33-117710ae00af; source/rulings checked 2026-11-30 against the
+// pinned Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 113.6g (the uncounterable static functions while the spell is on the stack), 701.6 (counter),
+// 509.1b (a declared blocker must satisfy the attacker's restrictions), 105.2/202.2 (the blocker's
+// current color), 602.1/602.2 (activation and printed cost) and 611.2a/613.4c (unless-end-of-turn
+// pump). The card has no pinned ruling.
+// Three independent typed entries, each shipped: the reviewed `SpellCannotBeCountered` static;
+// Mudbrawler Raiders' colour-declared `cant_be_blocked_by` self restriction (Blue here, not Red);
+// and Nightwing Shade's `{1}{B}`-shaped self pump at this card's printed `{1}{R}` cost. The +1/+0
+// half matches Bellows Lizard and Firescreamer, which print the same delta; Nightwing Shade is
+// +1/+1 and is the analogue for the cost shape only.
+(
+  id: "lightning_mare",
+  name: "Lightning Mare",
+  face_id: "lightning_mare",
+  mana_cost: "{R}{R}",
+  types: ["Creature", "Elemental", "Horse"],
+  power: 3,
+  toughness: 1,
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: SpellCannotBeCountered,
+    ),
+    (
+      ability_id: "static_02",
+      presentation: OracleLines([2]),
+      definition: SelfCombatRestriction(restriction: (
+        cant_be_blocked_by: [(kind: Creature, is_color: Blue)],
+      )),
+    ),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([3]),
+      costs: [Mana("{1}{R}")],
+      effect: [PumpTarget(power: 1, toughness: 0, subject: Source)],
+    ),
+  ],
+)

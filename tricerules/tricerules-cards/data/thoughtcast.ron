@@ -1,0 +1,20 @@
+// Oracle cce9bbff-82dc-4b2f-addd-d6715588de20; source/rulings checked 2026-12-01 against the
+// pinned Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.41a (affinity for artifacts), 601.2f (the reduction applies while the spell is on the
+// stack), 202.3 (the reduction never changes mana value) and 121.1 (draw). The card has no pinned
+// ruling.
+// The shared affinity entry plus the shipped two-card Draw payload.
+(
+  id: "thoughtcast",
+  name: "Thoughtcast",
+  face_id: "thoughtcast",
+  mana_cost: "{4}{U}",
+  types: ["Sorcery"],
+  cost_modifiers: [
+    BattlefieldCountGenericReduction(
+      amount_per_match: 1,
+      filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Artifact])),
+    ),
+  ],
+  spell_effect: [Draw(count: 2)],
+)

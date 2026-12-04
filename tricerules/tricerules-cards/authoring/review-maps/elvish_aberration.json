@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "1d25b831-c1de-4f79-bbb3-1582eda96452",
+  "spans": [
+    {
+      "face_id": "elvish_aberration",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    },
+    {
+      "face_id": "elvish_aberration",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::SearchLibrary",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q101_batch_c::q101_forestcycling_canary_hardest_elvish_aberration_keeps_both_abilities",
+      "covers": "canary: actual elvish_aberration prints both abilities, adds GGG and forestcycles from hand"
+    },
+    {
+      "test": "scenario q101_batch_c::q101_forestcycling_each_member_casts_and_resolves_with_printed_characteristics",
+      "covers": "actual elvish_aberration casts for its printed cost and lands as a 4/5"
+    },
+    {
+      "test": "scenario q101_batch_c::q101_forestcycling_each_member_cycles_for_the_printed_cost",
+      "covers": "actual elvish_aberration forestcycles for exactly its printed {2} and offers only Forest cards"
+    },
+    {
+      "test": "scenario q101_batch_c::q101_forestcycling_mana_ability_needs_the_battlefield_and_no_summoning_sickness",
+      "covers": "actual elvish_aberration cannot tap for mana while summoning sick"
+    },
+    {
+      "test": "scenario q101_batch_c::q101_forestcycling_hand_ability_is_not_offered_on_the_battlefield",
+      "covers": "actual elvish_aberration forestcycles only from the hand and taps for mana only from the battlefield"
+    },
+    {
+      "test": "mechanic_registry::q101_batch_c::q101_batch_c_maps_definitions",
+      "covers": "reviewed identity, printed characteristics and both typed abilities of elvish_aberration"
+    },
+    {
+      "test": "mechanic_registry::q101_batch_c::q101_batch_c_forestcycling_is_not_a_draw",
+      "covers": "no printed ability of elvish_aberration draws"
+    },
+    {
+      "test": "mechanic_registry::q101_batch_c::q101_batch_c_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for elvish_aberration"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
