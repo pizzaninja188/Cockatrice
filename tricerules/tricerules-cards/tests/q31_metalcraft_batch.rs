@@ -90,7 +90,11 @@ fn q31_metalcraft_batch_maps_definitions() {
         };
         assert_eq!((*delta_power, *delta_toughness), (2, 2), "{}", card.id);
         let GameCondition::Quantity {
-            count: tricerules_cards::primitives::CountExpression::BattlefieldPermanents { filter },
+            count:
+                tricerules_cards::primitives::CountExpression::Cohort {
+                    cohort: tricerules_cards::primitives::Cohort::Battlefield(filter),
+                    aggregate: tricerules_cards::primitives::CohortAggregate::Count,
+                },
             min,
             ..
         } = condition

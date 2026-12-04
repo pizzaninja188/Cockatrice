@@ -344,7 +344,10 @@ fn issue_163_uses_generic_typecycling_condition_and_ordinal_shapes() {
         &cloudsculpt_modifier.definition,
         tricerules_cards::primitives::StaticAbilityDef::ConditionalSelfModifier {
             condition: GameCondition::Quantity {
-                count: tricerules_cards::primitives::CountExpression::BattlefieldPermanents { .. },
+                count: tricerules_cards::primitives::CountExpression::Cohort {
+                    cohort: tricerules_cards::primitives::Cohort::Battlefield(_),
+                    aggregate: tricerules_cards::primitives::CohortAggregate::Count
+                },
                 min: Some(1),
                 ..
             },

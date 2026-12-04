@@ -272,7 +272,11 @@ fn issue_etb_batch_maps_definitions() {
         panic!("Hero checks the battlefield after drawing");
     };
     let GameCondition::Quantity {
-        count: tricerules_cards::primitives::CountExpression::BattlefieldPermanents { filter },
+        count:
+            tricerules_cards::primitives::CountExpression::Cohort {
+                cohort: tricerules_cards::primitives::Cohort::Battlefield(filter),
+                aggregate: tricerules_cards::primitives::CohortAggregate::Count,
+            },
         min,
         max,
     } = condition.as_ref()

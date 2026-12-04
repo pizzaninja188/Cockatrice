@@ -10,8 +10,8 @@
 //! noncreature-nonland payload still has no retained card consumer.
 
 use tricerules_cards::primitives::{
-    Amount, BattlefieldPermanentFilter, CardTypeFilter, CountExpression, QuantityTerm,
-    RelativePlayerSet, SpellCostModifier, ZoneCardFilter,
+    Amount, BattlefieldPermanentFilter, CardTypeFilter, Cohort, CohortAggregate, CountExpression,
+    QuantityTerm, RelativePlayerSet, SpellCostModifier, ZoneCardFilter,
 };
 use tricerules_cards::{AbilityCost, AbilitySourceZone, CardRegistry, Keyword};
 
@@ -38,10 +38,12 @@ fn noncreature_nonland_card_filter() -> ZoneCardFilter {
 
 fn graveyard_reduction(filter: ZoneCardFilter) -> SpellCostModifier {
     SpellCostModifier::GenericReduction {
-        amount: Amount::Count(CountExpression::GraveyardCards {
-            aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
-            owners: RelativePlayerSet::Controller,
-            filter: Some(filter),
+        amount: Amount::Count(CountExpression::Cohort {
+            cohort: Cohort::Graveyard {
+                owners: RelativePlayerSet::Controller,
+                filter: Some(filter),
+            },
+            aggregate: CohortAggregate::Count,
         }),
     }
 }
@@ -146,8 +148,8 @@ fn issue_370_gargantuan_leech_cost_modifier_payload_is_exact() {
                 terms: vec![
                     QuantityTerm {
                         coefficient: 1,
-                        quantity: CountExpression::BattlefieldPermanents {
-                            filter: BattlefieldPermanentFilter {
+                        quantity: CountExpression::Cohort {
+                            cohort: Cohort::Battlefield(BattlefieldPermanentFilter {
                                 any_of: None,
                                 controllers: RelativePlayerSet::Controller,
                                 exclude_source: false,
@@ -156,18 +158,21 @@ fn issue_370_gargantuan_leech_cost_modifier_payload_is_exact() {
                                     required_subtypes: vec!["Cave".to_string()],
                                     ..tricerules_cards::primitives::ObjectFilter::default()
                                 }),
-                            },
+                            }),
+                            aggregate: CohortAggregate::Count
                         },
                     },
                     QuantityTerm {
                         coefficient: 1,
-                        quantity: CountExpression::GraveyardCards {
-                            aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
-                            owners: RelativePlayerSet::Controller,
-                            filter: Some(ZoneCardFilter {
-                                required_subtypes: vec!["Cave".to_string()],
-                                ..ZoneCardFilter::default()
-                            }),
+                        quantity: CountExpression::Cohort {
+                            cohort: Cohort::Graveyard {
+                                owners: RelativePlayerSet::Controller,
+                                filter: Some(ZoneCardFilter {
+                                    required_subtypes: vec!["Cave".to_string()],
+                                    ..ZoneCardFilter::default()
+                                })
+                            },
+                            aggregate: CohortAggregate::Count
                         },
                     },
                 ],
@@ -304,8 +309,8 @@ fn issue_370_unretained_recipe_payloads_validate_in_the_registry() {
                 terms: vec![
                     QuantityTerm {
                         coefficient: 1,
-                        quantity: CountExpression::BattlefieldPermanents {
-                            filter: BattlefieldPermanentFilter {
+                        quantity: CountExpression::Cohort {
+                            cohort: Cohort::Battlefield(BattlefieldPermanentFilter {
                                 any_of: None,
                                 controllers: RelativePlayerSet::Controller,
                                 exclude_source: false,
@@ -314,18 +319,21 @@ fn issue_370_unretained_recipe_payloads_validate_in_the_registry() {
                                     required_subtypes: vec!["Cave".to_string()],
                                     ..tricerules_cards::primitives::ObjectFilter::default()
                                 }),
-                            },
+                            }),
+                            aggregate: CohortAggregate::Count
                         },
                     },
                     QuantityTerm {
                         coefficient: 1,
-                        quantity: CountExpression::GraveyardCards {
-                            aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
-                            owners: RelativePlayerSet::Controller,
-                            filter: Some(ZoneCardFilter {
-                                required_subtypes: vec!["Cave".to_string()],
-                                ..ZoneCardFilter::default()
-                            }),
+                        quantity: CountExpression::Cohort {
+                            cohort: Cohort::Graveyard {
+                                owners: RelativePlayerSet::Controller,
+                                filter: Some(ZoneCardFilter {
+                                    required_subtypes: vec!["Cave".to_string()],
+                                    ..ZoneCardFilter::default()
+                                })
+                            },
+                            aggregate: CohortAggregate::Count
                         },
                     },
                 ],

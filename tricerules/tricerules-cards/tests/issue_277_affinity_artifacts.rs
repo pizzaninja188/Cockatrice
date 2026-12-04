@@ -1,7 +1,6 @@
+use tricerules_cards::primitives::CohortAggregate;
 use tricerules_cards::primitives::RelativePlayerSet;
-use tricerules_cards::{
-    AbilityPresentation, BattlefieldAggregate, SpellCostModifier, SpellEffectKind, TriggerCondition,
-};
+use tricerules_cards::{AbilityPresentation, SpellCostModifier, SpellEffectKind, TriggerCondition};
 
 #[test]
 fn issue_277_affinity_artifact_cards_have_exact_registry_shapes() {
@@ -61,6 +60,6 @@ fn assert_affinity_for_artifacts(modifiers: &[SpellCostModifier]) {
         filter.matching.permanent_types
             == [tricerules_cards::primitives::PermanentTypeFilter::Artifact]
     );
-    assert_eq!(*aggregate, BattlefieldAggregate::Count);
+    assert_eq!(*aggregate, CohortAggregate::Count);
     assert!(filter.matching.required_subtypes.is_empty());
 }

@@ -73,7 +73,11 @@ const CARDS: &[Card] = &[
 
 fn condition_subtypes(condition: &GameCondition) -> Option<Vec<String>> {
     let GameCondition::Quantity {
-        count: tricerules_cards::primitives::CountExpression::BattlefieldPermanents { filter },
+        count:
+            tricerules_cards::primitives::CountExpression::Cohort {
+                cohort: tricerules_cards::primitives::Cohort::Battlefield(filter),
+                aggregate: tricerules_cards::primitives::CohortAggregate::Count,
+            },
         max,
         ..
     } = condition

@@ -670,11 +670,7 @@ fn q46_graveyard_name_draw_maps_definitions() {
         assert!(matches!(
             second,
             SpellEffectKind::Draw {
-                count: Amount::Count(tricerules_cards::primitives::CountExpression::GraveyardCards {
-                    aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
-                    owners: actual,
-                    filter: Some(ZoneCardFilter { exact_name: Some(actual_name), .. }),
-                }),
+                count: Amount::Count(tricerules_cards::primitives::CountExpression::Cohort { cohort: tricerules_cards::primitives::Cohort::Graveyard { owners: actual, filter: Some(ZoneCardFilter { exact_name: Some(actual_name), .. }) }, aggregate: tricerules_cards::primitives::CohortAggregate::Count }),
                 ..
             } if *actual == owners && actual_name == name
         ));

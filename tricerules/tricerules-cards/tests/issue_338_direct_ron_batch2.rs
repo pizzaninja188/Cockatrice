@@ -13,11 +13,12 @@
 //! 608.2c (printed instruction order).
 
 use tricerules_cards::primitives::{
-    AbilityCost, Amount, BeholdCriterion, CastCostGroupDef, CastCostOptionDef, CombatRestriction,
-    CountExpression, EffectSubject, GameCondition, GraveyardAggregate, ManaCostChoiceKind,
-    ObjectCastCostKind, ObjectFilter, PermanentTypeFilter, PlayerRecipient, RelativePlayerSet,
-    ResolutionCost, SpellEffectKind, StaticAbilityDef, TargetController, TargetGroupDef,
-    TargetKind, TargetingDef, TargetingSourceFilter, TriggerCondition, ZoneCardFilter,
+    AbilityCost, Amount, BeholdCriterion, CastCostGroupDef, CastCostOptionDef, Cohort,
+    CohortAggregate, CombatRestriction, CountExpression, EffectSubject, GameCondition,
+    ManaCostChoiceKind, ObjectCastCostKind, ObjectFilter, PermanentTypeFilter, PlayerRecipient,
+    RelativePlayerSet, ResolutionCost, SpellEffectKind, StaticAbilityDef, TargetController,
+    TargetGroupDef, TargetKind, TargetingDef, TargetingSourceFilter, TriggerCondition,
+    ZoneCardFilter,
 };
 use tricerules_cards::{AbilityPresentation, CastTriggerPlayer, ChoiceId, Color, Layout, ManaCost};
 
@@ -394,13 +395,15 @@ fn issue_338_direct_ron_batch2_maps_definitions() {
     assert_eq!(
         mana.conditions,
         [GameCondition::Quantity {
-            count: CountExpression::GraveyardCards {
-                owners: RelativePlayerSet::Controller,
-                filter: Some(ZoneCardFilter {
-                    required_subtypes: vec!["Elf".into()],
-                    ..ZoneCardFilter::default()
-                }),
-                aggregate: GraveyardAggregate::CardCount
+            count: CountExpression::Cohort {
+                cohort: Cohort::Graveyard {
+                    owners: RelativePlayerSet::Controller,
+                    filter: Some(ZoneCardFilter {
+                        required_subtypes: vec!["Elf".into()],
+                        ..ZoneCardFilter::default()
+                    })
+                },
+                aggregate: CohortAggregate::Count
             },
             min: Some(1),
             max: None

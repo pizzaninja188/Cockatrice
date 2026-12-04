@@ -3,13 +3,13 @@
 use tricerules_cards::primitives::{
     AbilityCost, Amount, BeholdCriterion, CardResultAction, CardResultFilter, CardResultSource,
     CardSearchZone, CardTypeFilter, Cardinality, CastCostOptionDef, CastTriggerPlayer,
-    CompiledChooseBranch, CompiledChooseRequirement, CompiledInstruction, CompiledInstructionKind,
-    CompiledProgram, CompiledProgramCondition, CompiledProgramResultCondition, CountExpression,
-    DiscardQuantity, DiscardResultOutcome, EntersTappedAffected, GameCondition, GraveyardAggregate,
-    LibraryBottomOrder, LifeAmount, ManaAmount, ObjectFilter, PermanentTypeFilter, PlayerRecipient,
-    RelativePlayerSet, ResolutionCost, ResultType, SearchDestination, SearchSelectionBounds,
-    SearchZoneSelection, SpellEffectKind, StaticAbilityDef, TargetController, TargetKind,
-    TriggerCondition, ZoneCardFilter,
+    CohortAggregate, CompiledChooseBranch, CompiledChooseRequirement, CompiledInstruction,
+    CompiledInstructionKind, CompiledProgram, CompiledProgramCondition,
+    CompiledProgramResultCondition, CountExpression, DiscardQuantity, DiscardResultOutcome,
+    EntersTappedAffected, GameCondition, LibraryBottomOrder, LifeAmount, ManaAmount, ObjectFilter,
+    PermanentTypeFilter, PlayerRecipient, RelativePlayerSet, ResolutionCost, ResultType,
+    SearchDestination, SearchSelectionBounds, SearchZoneSelection, SpellEffectKind,
+    StaticAbilityDef, TargetController, TargetKind, TriggerCondition, ZoneCardFilter,
 };
 use tricerules_cards::{
     AbilityDefinitionId, CardProgram, EffectContext, InstructionKind, ProgramOwnerId,
@@ -400,10 +400,9 @@ fn authored_flow_state_uses_resolution_time_graveyard_program_if() {
     {
         let GameCondition::Quantity {
             count:
-                tricerules_cards::primitives::CountExpression::GraveyardCards {
-                    owners,
+                tricerules_cards::primitives::CountExpression::Cohort {
+                    cohort: tricerules_cards::primitives::Cohort::Graveyard { owners, filter },
                     aggregate,
-                    filter,
                 },
             min,
             max,
@@ -412,7 +411,7 @@ fn authored_flow_state_uses_resolution_time_graveyard_program_if() {
             panic!("each Flow State condition counts cards in a graveyard");
         };
         assert_eq!(*owners, RelativePlayerSet::Controller);
-        assert_eq!(*aggregate, GraveyardAggregate::CardCount);
+        assert_eq!(*aggregate, CohortAggregate::Count);
         assert_eq!(
             filter.as_ref().and_then(|filter| filter.card_type),
             Some(expected_type)

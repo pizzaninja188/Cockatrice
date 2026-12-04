@@ -3,6 +3,7 @@ use tricerules_cards::primitives::{
     PlayerRecipient, PtScale, PtScaleBasis, RelativePlayerSet, SpellEffectKind, TargetKind,
     TriggerCondition, ZoneCardFilter,
 };
+use tricerules_cards::primitives::{Cohort, CohortAggregate};
 
 fn creature_target() -> ObjectFilter {
     ObjectFilter {
@@ -92,13 +93,15 @@ fn issue_84_cards_have_complete_oracle_characteristics_and_shared_amounts() {
     );
 
     let growth = registry.get("growth_cycle").unwrap().primary_face();
-    let same_growths = CountExpression::GraveyardCards {
-        aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
-        owners: RelativePlayerSet::Controller,
-        filter: Some(ZoneCardFilter {
-            exact_name: Some("Growth Cycle".into()),
-            ..ZoneCardFilter::default()
-        }),
+    let same_growths = CountExpression::Cohort {
+        cohort: Cohort::Graveyard {
+            owners: RelativePlayerSet::Controller,
+            filter: Some(ZoneCardFilter {
+                exact_name: Some("Growth Cycle".into()),
+                ..ZoneCardFilter::default()
+            }),
+        },
+        aggregate: CohortAggregate::Count,
     };
     assert_eq!(
         growth.spell_effect,
@@ -156,13 +159,15 @@ fn issue_84_cards_have_complete_oracle_characteristics_and_shared_amounts() {
         servant.triggered_abilities[0].effect,
         [SpellEffectKind::CreateTokens {
             token: "zombie_b_2_2".into(),
-            count: Amount::Count(CountExpression::GraveyardCards {
-                aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
-                owners: RelativePlayerSet::Controller,
-                filter: Some(ZoneCardFilter {
-                    exact_name: Some("Undead Servant".into()),
-                    ..ZoneCardFilter::default()
-                }),
+            count: Amount::Count(CountExpression::Cohort {
+                cohort: Cohort::Graveyard {
+                    owners: RelativePlayerSet::Controller,
+                    filter: Some(ZoneCardFilter {
+                        exact_name: Some("Undead Servant".into()),
+                        ..ZoneCardFilter::default()
+                    })
+                },
+                aggregate: CohortAggregate::Count
             }),
             who: PlayerRecipient::Controller,
             tapped: false,

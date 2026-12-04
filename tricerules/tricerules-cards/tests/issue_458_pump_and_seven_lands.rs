@@ -97,8 +97,8 @@ fn face(id: &str) -> &'static CardFace {
 /// The reviewed condition: the source's controller controls seven or more lands.
 fn seven_lands_condition() -> GameCondition {
     GameCondition::Quantity {
-        count: tricerules_cards::primitives::CountExpression::BattlefieldPermanents {
-            filter: BattlefieldPermanentFilter {
+        count: tricerules_cards::primitives::CountExpression::Cohort {
+            cohort: tricerules_cards::primitives::Cohort::Battlefield(BattlefieldPermanentFilter {
                 any_of: None,
                 controllers: RelativePlayerSet::Controller,
                 exclude_source: false,
@@ -107,7 +107,8 @@ fn seven_lands_condition() -> GameCondition {
                     permanent_types: vec![tricerules_cards::primitives::PermanentTypeFilter::Land],
                     ..tricerules_cards::primitives::ObjectFilter::default()
                 }),
-            },
+            }),
+            aggregate: tricerules_cards::primitives::CohortAggregate::Count,
         },
         min: Some(7),
         max: None,

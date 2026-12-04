@@ -141,7 +141,10 @@ fn battle_land_cycle_batch_maps_definitions() {
             condition:
                 Some(GameCondition::Quantity {
                     count:
-                        tricerules_cards::primitives::CountExpression::BattlefieldPermanents { filter },
+                        tricerules_cards::primitives::CountExpression::Cohort {
+                            cohort: tricerules_cards::primitives::Cohort::Battlefield(filter),
+                            aggregate: tricerules_cards::primitives::CohortAggregate::Count,
+                        },
                     min: None,
                     max: Some(1),
                     ..

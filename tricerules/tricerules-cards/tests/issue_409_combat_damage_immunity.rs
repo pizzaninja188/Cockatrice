@@ -3,9 +3,9 @@
 //! Oracle values of the pinned snapshot, written out independently of the RON definitions.
 
 use tricerules_cards::primitives::{
-    Amount, CardTypeFilter, CountExpression, DamagePreventionSubject, PreventedDamageClass,
-    RelativePlayerSet, SpellCostModifier, StaticAbilityDef, StaticDamagePreventionAmount,
-    ZoneCardFilter,
+    Amount, CardTypeFilter, Cohort, CohortAggregate, CountExpression, DamagePreventionSubject,
+    PreventedDamageClass, RelativePlayerSet, SpellCostModifier, StaticAbilityDef,
+    StaticDamagePreventionAmount, ZoneCardFilter,
 };
 use tricerules_cards::{AbilityPresentation, Keyword, Layout};
 
@@ -123,13 +123,15 @@ fn issue_409_diamond_weapon_reduces_by_each_permanent_card_in_your_graveyard() {
     assert_eq!(
         face.cost_modifiers.as_slice(),
         [SpellCostModifier::GenericReduction {
-            amount: Amount::Count(CountExpression::GraveyardCards {
-                aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
-                owners: RelativePlayerSet::Controller,
-                filter: Some(ZoneCardFilter {
-                    excluded_card_types: vec![CardTypeFilter::Instant, CardTypeFilter::Sorcery],
-                    ..ZoneCardFilter::default()
-                }),
+            amount: Amount::Count(CountExpression::Cohort {
+                cohort: Cohort::Graveyard {
+                    owners: RelativePlayerSet::Controller,
+                    filter: Some(ZoneCardFilter {
+                        excluded_card_types: vec![CardTypeFilter::Instant, CardTypeFilter::Sorcery],
+                        ..ZoneCardFilter::default()
+                    })
+                },
+                aggregate: CohortAggregate::Count
             }),
         }],
         "{{1}} less for each permanent card in its controller's graveyard"

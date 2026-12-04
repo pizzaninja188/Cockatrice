@@ -7,9 +7,9 @@
 //! count-scaled self +1/+0 for each artifact its controller controls.
 
 use tricerules_cards::primitives::{
-    BattlefieldPermanentFilter, CardTypeFilter, CountExpression, EffectSubject, HandCardAction,
-    HandCardChooser, HandChoiceVisibility, ObjectFilter, PermanentEventFilter, PermanentTypeFilter,
-    RelativePlayerSet, StaticAbilityDef, TargetKind,
+    BattlefieldPermanentFilter, CardTypeFilter, Cohort, CohortAggregate, CountExpression,
+    EffectSubject, HandCardAction, HandCardChooser, HandChoiceVisibility, ObjectFilter,
+    PermanentEventFilter, PermanentTypeFilter, RelativePlayerSet, StaticAbilityDef, TargetKind,
 };
 use tricerules_cards::{
     AbilityCost, AbilityPresentation, Amount, CastTriggerPlayer, Color, Keyword, Layout,
@@ -285,8 +285,9 @@ fn issue_333_guidelight_synergist_scales_power_with_its_artifacts() {
     assert_eq!(
         ability.definition,
         StaticAbilityDef::CountScaledSelfPt {
-            count: CountExpression::BattlefieldPermanents {
-                filter: artifact_count_filter(),
+            count: CountExpression::Cohort {
+                cohort: Cohort::Battlefield(artifact_count_filter()),
+                aggregate: CohortAggregate::Count
             },
             power_per_match: 1,
             toughness_per_match: 0,

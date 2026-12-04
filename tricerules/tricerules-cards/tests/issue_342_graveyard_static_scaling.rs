@@ -7,7 +7,7 @@
 //! Song of Stupefaction for the attached scope.
 
 use tricerules_cards::primitives::{
-    CardTypeFilter, CountExpression, GameCondition, GraveyardAggregate, RelativePlayerSet,
+    CardTypeFilter, Cohort, CohortAggregate, CountExpression, GameCondition, RelativePlayerSet,
     StaticAbilityDef, ZoneCardFilter,
 };
 use tricerules_cards::CardRegistry;
@@ -54,10 +54,12 @@ fn issue_342_self_scaling_accepts_graveyard_card_counts() {
     };
     assert_eq!(
         count,
-        &CountExpression::GraveyardCards {
-            aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
-            owners: RelativePlayerSet::Controller,
-            filter: Some(creature_cards()),
+        &CountExpression::Cohort {
+            cohort: Cohort::Graveyard {
+                owners: RelativePlayerSet::Controller,
+                filter: Some(creature_cards())
+            },
+            aggregate: CohortAggregate::Count
         },
         "the parsed count keeps owner scope and the printed creature filter"
     );
@@ -95,10 +97,12 @@ fn issue_342_attached_scaling_accepts_graveyard_card_counts() {
     };
     assert_eq!(
         count.as_ref(),
-        Some(&CountExpression::GraveyardCards {
-            aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
-            owners: RelativePlayerSet::Controller,
-            filter: Some(creature_cards()),
+        Some(&CountExpression::Cohort {
+            cohort: Cohort::Graveyard {
+                owners: RelativePlayerSet::Controller,
+                filter: Some(creature_cards())
+            },
+            aggregate: CohortAggregate::Count
         })
     );
     assert_eq!((*power_per_match, *toughness_per_match), (1, 1));
@@ -148,13 +152,15 @@ fn issue_342_self_scaling_accepts_exact_name_graveyard_filter() {
     };
     assert_eq!(
         count,
-        &CountExpression::GraveyardCards {
-            aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
-            owners: RelativePlayerSet::Controller,
-            filter: Some(ZoneCardFilter {
-                exact_name: Some("Gy Creature".into()),
-                ..ZoneCardFilter::default()
-            }),
+        &CountExpression::Cohort {
+            cohort: Cohort::Graveyard {
+                owners: RelativePlayerSet::Controller,
+                filter: Some(ZoneCardFilter {
+                    exact_name: Some("Gy Creature".into()),
+                    ..ZoneCardFilter::default()
+                })
+            },
+            aggregate: CohortAggregate::Count
         },
         "the generic count preserves the exact-name filter"
     );
@@ -195,10 +201,12 @@ fn issue_342_cost_modifier_accepts_graveyard_counts() {
 #[test]
 fn issue_342_threshold_condition_matches_inclusive_bounds() {
     let condition = GameCondition::Quantity {
-        count: CountExpression::GraveyardCards {
-            owners: RelativePlayerSet::Controller,
-            filter: None,
-            aggregate: GraveyardAggregate::CardCount,
+        count: CountExpression::Cohort {
+            cohort: Cohort::Graveyard {
+                owners: RelativePlayerSet::Controller,
+                filter: None,
+            },
+            aggregate: CohortAggregate::Count,
         },
         min: Some(4),
         max: None,

@@ -103,7 +103,10 @@ fn issue_misc14_batch_maps_definitions() {
         condition:
             GameCondition::Quantity {
                 count:
-                    tricerules_cards::primitives::CountExpression::BattlefieldMaximum { filter, .. },
+                    tricerules_cards::primitives::CountExpression::Cohort {
+                        cohort: tricerules_cards::primitives::Cohort::Battlefield(filter),
+                        aggregate: tricerules_cards::primitives::CohortAggregate::Maximum(_),
+                    },
                 min: Some(4),
                 ..
             },

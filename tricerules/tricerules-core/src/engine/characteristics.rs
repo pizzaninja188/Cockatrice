@@ -21,9 +21,7 @@
 //! queried object id, which is why `GameEngine::characteristics` can memoize it inside a
 //! read-only scope (`read_memo`) without changing callers.
 
-use super::history::{
-    battlefield_quantity_value, graveyard_aggregate_value, relative_player_set_contains,
-};
+use super::history::{battlefield_quantity_value, cohort_value, relative_player_set_contains};
 use super::*;
 
 /// Card types that make a card a permanent card (CR 110.4).
@@ -611,10 +609,8 @@ fn characteristic_condition_requires_world_view(condition: &GameCondition) -> bo
 
 fn quantity_reads_battlefield(count: &CountExpression) -> bool {
     match count {
-        CountExpression::BattlefieldPermanents { .. }
-        | CountExpression::BattlefieldCreatures { .. }
-        | CountExpression::BattlefieldMaximum { .. }
-        | CountExpression::BattlefieldPowerSum { .. } => true,
+        CountExpression::BattlefieldCreatures { .. } => true,
+        CountExpression::Cohort { cohort, .. } => cohort.reads_battlefield(),
         CountExpression::Affine { terms, .. } => terms
             .iter()
             .any(|term| quantity_reads_battlefield(&term.quantity)),
@@ -709,6 +705,22 @@ impl CharacteristicsEvaluator<'_> {
             })
     }
 
+    /// A battlefield object's characteristics for a static count: the early-layer view when
+    /// one is being built, otherwise layers 1-5.
+    fn static_battlefield_characteristics(
+        &self,
+        early_view: Option<&EarlyLayerView>,
+        oid: ObjectId,
+    ) -> Option<Characteristics> {
+        early_view
+            .and_then(|view| {
+                view.objects
+                    .get(&oid)
+                    .map(|object| object.characteristics.clone())
+            })
+            .or_else(|| self.characteristics_through_layer_5(oid))
+    }
+
     /// Evaluate a public, dependency-free count for a static P/T scaling modifier inside the
     /// layer pipeline. Battlefield counts use pre-layer-7 derived characteristics, so a layer-7
     /// effect cannot recurse into itself; graveyard counts read each card's derived
@@ -754,32 +766,19 @@ impl CharacteristicsEvaluator<'_> {
                         i64::from(super::history::clamp_public_count(candidate.hand.len()))
                     })
             }
-            CountExpression::BattlefieldPermanents { .. }
-            | CountExpression::BattlefieldCreatures { .. }
-            | CountExpression::BattlefieldMaximum { .. } => {
+            CountExpression::BattlefieldCreatures { .. } => {
                 battlefield_quantity_value(self.state, expression, context, |oid| {
-                    early_view
-                        .and_then(|view| {
-                            view.objects
-                                .get(&oid)
-                                .map(|object| object.characteristics.clone())
-                        })
-                        .or_else(|| self.characteristics_through_layer_5(oid))
+                    self.static_battlefield_characteristics(early_view, oid)
                 })
             }
-            CountExpression::GraveyardCards {
-                owners,
-                filter,
-                aggregate,
-            } => Some(i64::from(graveyard_aggregate_value(
+            CountExpression::Cohort { cohort, aggregate } => Some(cohort_value(
                 self.state,
                 self.registry,
-                *owners,
+                cohort,
                 *aggregate,
-                filter.as_ref(),
-                context.controller,
-                context.resolving_spell_id,
-            ))),
+                context,
+                |oid| self.static_battlefield_characteristics(early_view, oid),
+            )),
             CountExpression::Affine { constant, terms } => {
                 let mut total = i64::from(*constant);
                 for term in terms {
@@ -807,10 +806,8 @@ impl CharacteristicsEvaluator<'_> {
     ) -> Option<i64> {
         let controller = context.controller;
         match count {
-            CountExpression::BattlefieldPermanents { .. }
-            | CountExpression::BattlefieldCreatures { .. }
-            | CountExpression::BattlefieldMaximum { .. } => {
-                battlefield_quantity_value(self.state, count, context, |oid| {
+            CountExpression::BattlefieldCreatures { .. } | CountExpression::Cohort { .. } => {
+                let characteristics = |oid| {
                     if view.is_some_and(|view| view.projected_entrant == Some(oid)) {
                         None
                     } else if oid == queried_oid {
@@ -818,7 +815,18 @@ impl CharacteristicsEvaluator<'_> {
                     } else {
                         Some(view?.objects.get(&oid)?.characteristics.clone())
                     }
-                })
+                };
+                match count {
+                    CountExpression::Cohort { cohort, aggregate } => Some(cohort_value(
+                        self.state,
+                        self.registry,
+                        cohort,
+                        *aggregate,
+                        context,
+                        characteristics,
+                    )),
+                    _ => battlefield_quantity_value(self.state, count, context, characteristics),
+                }
             }
             CountExpression::CardsInHand {
                 players: ConditionPlayerSet::Relative(RelativePlayerSet::Controller),
@@ -2959,8 +2967,11 @@ impl CharacteristicsEvaluator<'_> {
                         stack_item: None,
                         previous_effect_result: None,
                     };
+                    // CR 107.1b: "+X/+X" with a negative X (a graveyard creature card's
+                    // negative greatest power) uses 0.
                     self.static_scaling_count(count, context, Some(early_view))
                         .unwrap_or(0)
+                        .max(0)
                 };
                 if let Some(value) = &mut power {
                     *value = value.saturating_add((power_per_match as i64).saturating_mul(count));

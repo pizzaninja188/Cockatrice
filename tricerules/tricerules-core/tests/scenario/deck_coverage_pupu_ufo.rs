@@ -3,8 +3,8 @@ use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::primitives::{
-    Amount, BattlefieldPermanentFilter, ContinuousEffectKind, CountExpression, RelativePlayerSet,
-    SpellEffectKind,
+    Amount, BattlefieldPermanentFilter, Cohort, CohortAggregate, ContinuousEffectKind,
+    CountExpression, RelativePlayerSet, SpellEffectKind,
 };
 use tricerules_cards::{
     AbilityCost, AbilityPresentation, AbilitySourceZone, CounterKind, Keyword, Layout, ManaCost,
@@ -89,7 +89,11 @@ fn pupu_ufo_registers_its_complete_printed_identity() {
         vec![AbilityCost::Mana(ManaCost::parse("{3}").unwrap())]
     );
     let [SpellEffectKind::SetSourceBasePower {
-        amount: Amount::Count(CountExpression::BattlefieldPermanents { filter }),
+        amount:
+            Amount::Count(CountExpression::Cohort {
+                cohort: Cohort::Battlefield(filter),
+                aggregate: CohortAggregate::Count,
+            }),
     }] = town_power.effect.as_slice()
     else {
         panic!("PuPu UFO must use the shared battlefield count as its amount");
@@ -268,8 +272,8 @@ fn pupu_ufo_source_setter_resolves_a_different_valid_battlefield_filter() {
         .and_then(|item| item.activated_ability.as_mut())
         .expect("activated ability snapshot");
     ability.effect[0] = SpellEffectKind::SetSourceBasePower {
-        amount: Amount::Count(CountExpression::BattlefieldPermanents {
-            filter: BattlefieldPermanentFilter {
+        amount: Amount::Count(CountExpression::Cohort {
+            cohort: Cohort::Battlefield(BattlefieldPermanentFilter {
                 any_of: None,
                 controllers: RelativePlayerSet::Opponents,
                 exclude_source: false,
@@ -277,7 +281,8 @@ fn pupu_ufo_source_setter_resolves_a_different_valid_battlefield_filter() {
                     kind: tricerules_card_model::primitives::TargetKind::Creature,
                     ..tricerules_card_model::primitives::ObjectFilter::default()
                 }),
-            },
+            }),
+            aggregate: CohortAggregate::Count,
         }),
     };
 

@@ -68,46 +68,102 @@ pub(super) fn battlefield_quantity_value(
     context: ConditionContext<'_>,
     characteristics: impl Fn(ObjectId) -> Option<Characteristics>,
 ) -> Option<i64> {
-    if !matches!(
-        expression,
-        CountExpression::BattlefieldPermanents { .. }
-            | CountExpression::BattlefieldCreatures { .. }
-            | CountExpression::BattlefieldMaximum { .. }
-            | CountExpression::BattlefieldPowerSum { .. }
-    ) {
+    let CountExpression::BattlefieldCreatures { filter } = expression else {
         return None;
-    }
-    let mut values = state
+    };
+    let count = state
         .players
         .iter()
         .flat_map(|player| player.battlefield.iter().copied())
         .filter_map(|oid| characteristics(oid).map(|c| (oid, c)))
-        .filter(|(oid, c)| match expression {
-            CountExpression::BattlefieldPermanents { filter }
-            | CountExpression::BattlefieldMaximum { filter, .. }
-            | CountExpression::BattlefieldPowerSum { filter } => {
-                battlefield_permanent_matches(state, filter, *oid, c, context)
-            }
-            CountExpression::BattlefieldCreatures { filter } => {
-                battlefield_creature_matches(state, filter, *oid, c, context)
-            }
-            _ => false,
-        })
-        .map(|(_, c)| c);
-    Some(match expression {
-        CountExpression::BattlefieldPowerSum { .. } => values
-            .filter_map(|c| c.signed_power)
+        .filter(|(oid, c)| battlefield_creature_matches(state, filter, *oid, c, context))
+        .count();
+    Some(count.try_into().unwrap_or(i64::MAX))
+}
+
+/// Reduce a public [`Cohort`] to one number (#548). Battlefield members read the characteristics
+/// `battlefield_characteristics` supplies, so each consumer keeps its own layer view (a static
+/// count never recursively evaluates the layers it feeds). Graveyard members read each card's
+/// derived characteristics in the graveyard ([`super::card_predicates::zone_card_characteristics`]):
+/// a split card or Room has both halves (CR 709.4, 202.3d) and a `*` power or toughness comes
+/// from its characteristic-defining ability (CR 604.3). A union reduces every member together.
+pub(super) fn cohort_value(
+    state: &GameState,
+    registry: &'static CardRegistry,
+    cohort: &Cohort,
+    aggregate: CohortAggregate,
+    context: ConditionContext<'_>,
+    battlefield_characteristics: impl Fn(ObjectId) -> Option<Characteristics>,
+) -> i64 {
+    let mut members = Vec::new();
+    for zone in cohort.zones() {
+        match zone {
+            Cohort::Battlefield(filter) => members.extend(
+                state
+                    .players
+                    .iter()
+                    .flat_map(|player| player.battlefield.iter().copied())
+                    .filter_map(|oid| battlefield_characteristics(oid).map(|c| (oid, c)))
+                    .filter(|(oid, c)| {
+                        battlefield_permanent_matches(state, filter, *oid, c, context)
+                    })
+                    .map(|(_, c)| c),
+            ),
+            Cohort::Graveyard { owners, filter } => members.extend(graveyard_cohort_members(
+                state,
+                registry,
+                *owners,
+                filter.as_ref(),
+                context.controller,
+                context.resolving_spell_id,
+            )),
+            // Validation keeps unions flat.
+            Cohort::Union(_) => {}
+        }
+    }
+    aggregate_characteristics(aggregate, members)
+}
+
+/// Reduce a cohort's members' characteristics. Counts are public and clamped to `u32`. A sum or
+/// greatest value stays signed until the consumer's final amount (CR 107.1b clamps the result of
+/// the whole calculation, not each step); an empty cohort's greatest value is 0. A member without
+/// the read characteristic contributes nothing.
+pub(super) fn aggregate_characteristics(
+    aggregate: CohortAggregate,
+    members: impl IntoIterator<Item = Characteristics>,
+) -> i64 {
+    let members = members.into_iter();
+    let value = |c: &Characteristics, characteristic| match characteristic {
+        tricerules_card_model::ObjectCharacteristic::Power => c.signed_power(),
+        tricerules_card_model::ObjectCharacteristic::Toughness => c.signed_toughness(),
+        tricerules_card_model::ObjectCharacteristic::ManaValue => Some(i64::from(c.mana_value)),
+    };
+    match aggregate {
+        CohortAggregate::Count => i64::from(clamp_public_count(members.count())),
+        CohortAggregate::DistinctNames => i64::from(clamp_public_count(
+            members
+                .filter_map(|c| c.primary_name().map(str::to_string))
+                .collect::<HashSet<_>>()
+                .len(),
+        )),
+        CohortAggregate::DistinctCardTypes => i64::from(clamp_public_count(
+            members
+                .flat_map(|c| {
+                    tricerules_card_model::CARD_TYPES
+                        .into_iter()
+                        .filter(move |card_type| c.has_type(card_type))
+                })
+                .collect::<HashSet<_>>()
+                .len(),
+        )),
+        CohortAggregate::Sum(characteristic) => members
+            .filter_map(|c| value(&c, characteristic))
             .fold(0_i64, i64::saturating_add),
-        CountExpression::BattlefieldMaximum { characteristic, .. } => values
-            .filter_map(|c| match characteristic {
-                tricerules_card_model::ObjectCharacteristic::Power => c.signed_power,
-                tricerules_card_model::ObjectCharacteristic::Toughness => c.signed_toughness,
-                tricerules_card_model::ObjectCharacteristic::ManaValue => Some(c.mana_value.into()),
-            })
+        CohortAggregate::Maximum(characteristic) => members
+            .filter_map(|c| value(&c, characteristic))
             .max()
             .unwrap_or(0),
-        _ => values.by_ref().count().try_into().unwrap_or(i64::MAX),
-    })
+    }
 }
 
 /// Commit an already authorized life change. Star Charter and Flamecache Gecko need actual
@@ -622,62 +678,34 @@ pub(super) fn player_life_aggregate_value(
     }
 }
 
-/// Reduce an owner- and filter-selected graveyard cohort through each card's derived
-/// characteristics in the graveyard ([`super::card_predicates::zone_card_characteristics`]). A
-/// split card or Room counts both halves (CR 709.4, 202.3d) and a `*` power or toughness comes
-/// from its characteristic-defining ability (CR 604.3).
-pub(super) fn graveyard_aggregate_value(
-    state: &GameState,
+/// The cards in the selected owners' graveyards matching `filter`, with their derived
+/// characteristics in the graveyard. A resolving spell is never its own graveyard member.
+fn graveyard_cohort_members<'a>(
+    state: &'a GameState,
     registry: &'static CardRegistry,
     owners: RelativePlayerSet,
-    aggregate: GraveyardAggregate,
-    filter: Option<&ZoneCardFilter>,
+    filter: Option<&'a ZoneCardFilter>,
     controller: PlayerId,
     resolving_spell_id: Option<ObjectId>,
-) -> u32 {
-    let cards = state
+) -> impl Iterator<Item = Characteristics> + 'a {
+    state
         .players
         .iter()
-        .filter(|player| relative_player_set_contains(state, owners, controller, player.id))
+        .filter(move |player| relative_player_set_contains(state, owners, controller, player.id))
         .flat_map(|player| player.graveyard.iter().copied())
-        .filter(|oid| Some(*oid) != resolving_spell_id)
+        .filter(move |oid| Some(*oid) != resolving_spell_id)
         .filter(|oid| {
             state
                 .objects
                 .get(oid)
                 .is_some_and(|object| object.zone == Zone::Graveyard)
         })
-        .filter(|oid| {
+        .filter(move |oid| {
             super::card_predicates::zone_card_matches_filter(state, registry, *oid, filter)
         })
-        .filter_map(|oid| super::card_predicates::zone_card_characteristics(state, registry, oid));
-
-    match aggregate {
-        GraveyardAggregate::CardCount => clamp_public_count(cards.count()),
-        GraveyardAggregate::DistinctCardTypes => clamp_public_count(
-            cards
-                .flat_map(|card| {
-                    tricerules_card_model::CARD_TYPES
-                        .into_iter()
-                        .filter(move |card_type| card.has_type(card_type))
-                })
-                .collect::<HashSet<_>>()
-                .len(),
-        ),
-        GraveyardAggregate::Maximum { characteristic } => {
-            let values = cards.filter_map(|card| match characteristic {
-                tricerules_card_model::ObjectCharacteristic::ManaValue => {
-                    Some(i64::from(card.mana_value))
-                }
-                tricerules_card_model::ObjectCharacteristic::Power => card.signed_power(),
-                tricerules_card_model::ObjectCharacteristic::Toughness => card.signed_toughness(),
-            });
-            // CR 107.1b: a greatest value below zero is used as zero; an empty cohort is zero.
-            values
-                .max()
-                .map_or(0, |value| value.clamp(0, i64::from(u32::MAX)) as u32)
-        }
-    }
+        .filter_map(move |oid| {
+            super::card_predicates::zone_card_characteristics(state, registry, oid)
+        })
 }
 
 pub(super) fn creature_event_fact_matches(
@@ -1783,36 +1811,17 @@ impl GameEngine {
         i64::from(clamp_public_count(count))
     }
 
+    /// A battlefield cohort's aggregate as a nonnegative public number, for consumers that
+    /// multiply or compare it without signed arithmetic (cost reductions, observed-object counts).
     pub(super) fn battlefield_aggregate_value(
         &self,
         filter: &BattlefieldPermanentFilter,
-        aggregate: BattlefieldAggregate,
+        aggregate: CohortAggregate,
         context: ConditionContext,
     ) -> u32 {
         let matching = self.battlefield_matching_characteristics(filter, context);
-        match aggregate {
-            BattlefieldAggregate::Count => clamp_public_count(matching.len()),
-            BattlefieldAggregate::DistinctNames => clamp_public_count(
-                matching
-                    .iter()
-                    .filter_map(|(_, characteristics)| {
-                        characteristics.primary_name().map(str::to_string)
-                    })
-                    .collect::<HashSet<_>>()
-                    .len(),
-            ),
-            BattlefieldAggregate::TotalPower => matching
-                .iter()
-                .filter_map(|(_, characteristics)| characteristics.signed_power)
-                .fold(0_i64, i64::saturating_add)
-                .clamp(0, i64::from(u32::MAX))
-                as u32,
-            BattlefieldAggregate::MaximumPower => matching
-                .iter()
-                .filter_map(|(_, characteristics)| characteristics.power)
-                .max()
-                .unwrap_or(0),
-        }
+        aggregate_characteristics(aggregate, matching.into_iter().map(|(_, c)| c))
+            .clamp(0, i64::from(u32::MAX)) as u32
     }
 
     #[cfg(test)]
@@ -1948,28 +1957,20 @@ impl GameEngine {
                 context.affected_player,
             )
             .map_or(0, i64::from),
-            CountExpression::BattlefieldPermanents { .. }
-            | CountExpression::BattlefieldMaximum { .. }
-            | CountExpression::BattlefieldPowerSum { .. }
-            | CountExpression::BattlefieldCreatures { .. } => {
+            CountExpression::BattlefieldCreatures { .. } => {
                 battlefield_quantity_value(&self.state, expression, condition_context, |oid| {
                     self.characteristics(oid)
                 })
                 .unwrap_or(0)
             }
-            CountExpression::GraveyardCards {
-                owners,
-                filter,
-                aggregate,
-            } => graveyard_aggregate_value(
+            CountExpression::Cohort { cohort, aggregate } => cohort_value(
                 &self.state,
                 self.registry,
-                *owners,
+                cohort,
                 *aggregate,
-                filter.as_ref(),
-                context.controller,
-                context.resolving_spell_id,
-            ) as i64,
+                condition_context,
+                |oid| self.characteristics(oid),
+            ),
             CountExpression::ControlledNoncreatureArtifactManaValueSum => i64::from(
                 self.state
                     .players
@@ -3114,8 +3115,8 @@ mod tests {
     #[test]
     fn ghalta_power_sum_preserves_signed_affine_intermediates_and_final_clamp() {
         let mut engine = quantity_engine();
-        let quantity = CountExpression::BattlefieldPowerSum {
-            filter: BattlefieldPermanentFilter {
+        let quantity = CountExpression::Cohort {
+            cohort: Cohort::Battlefield(BattlefieldPermanentFilter {
                 any_of: None,
                 controllers: RelativePlayerSet::Controller,
                 exclude_source: false,
@@ -3123,7 +3124,8 @@ mod tests {
                     kind: tricerules_card_model::primitives::TargetKind::Creature,
                     ..tricerules_card_model::primitives::ObjectFilter::default()
                 }),
-            },
+            }),
+            aggregate: CohortAggregate::Sum(ObjectCharacteristic::Power),
         };
         assert_eq!(
             engine.resolve_amount(&Amount::Count(quantity.clone()), quantity_context(0)),
@@ -3193,9 +3195,9 @@ mod tests {
             }),
         };
         let maximum = |filter, characteristic| {
-            Amount::Count(CountExpression::BattlefieldMaximum {
-                filter,
-                characteristic,
+            Amount::Count(CountExpression::Cohort {
+                cohort: Cohort::Battlefield(filter),
+                aggregate: CohortAggregate::Maximum(characteristic),
             })
         };
         use tricerules_card_model::ObjectCharacteristic::{Power, Toughness};
@@ -3231,9 +3233,9 @@ mod tests {
                 trigger_grant_origin: None,
             });
         }
-        let quantity = CountExpression::BattlefieldMaximum {
-            filter: filter.clone(),
-            characteristic: Power,
+        let quantity = CountExpression::Cohort {
+            cohort: Cohort::Battlefield(filter.clone()),
+            aggregate: CohortAggregate::Maximum(Power),
         };
         assert_eq!(
             engine.resolve_amount(&Amount::Count(quantity.clone()), quantity_context(source)),
@@ -3555,11 +3557,16 @@ mod tests {
         };
         let mut union = filter.clone();
         union.any_of = Some(vec![filter.clone(), filter]);
-        let battlefield = CountExpression::BattlefieldPermanents { filter: union };
-        let graveyard = CountExpression::GraveyardCards {
-            aggregate: tricerules_card_model::primitives::GraveyardAggregate::CardCount,
-            owners: RelativePlayerSet::Controller,
-            filter: None,
+        let battlefield = CountExpression::Cohort {
+            cohort: Cohort::Battlefield(union),
+            aggregate: CohortAggregate::Count,
+        };
+        let graveyard = CountExpression::Cohort {
+            cohort: Cohort::Graveyard {
+                owners: RelativePlayerSet::Controller,
+                filter: None,
+            },
+            aggregate: CohortAggregate::Count,
         };
         let amount = Amount::Count(CountExpression::Affine {
             constant: 0,
@@ -4578,16 +4585,12 @@ mod tests {
             }),
         };
         assert_eq!(
-            engine.battlefield_aggregate_value(&union, BattlefieldAggregate::Count, context),
+            engine.battlefield_aggregate_value(&union, CohortAggregate::Count, context),
             3,
             "each basic land matches both branches but contributes only once"
         );
         assert_eq!(
-            engine.battlefield_aggregate_value(
-                &union,
-                BattlefieldAggregate::DistinctNames,
-                context,
-            ),
+            engine.battlefield_aggregate_value(&union, CohortAggregate::DistinctNames, context,),
             2
         );
 
@@ -4596,7 +4599,7 @@ mod tests {
                 &engine.state,
                 engine.registry,
                 RelativePlayerSet::Controller,
-                GraveyardAggregate::CardCount,
+                CohortAggregate::Count,
                 Some(&ZoneCardFilter {
                     required_subtypes: vec!["Lesson".into()],
                     ..Default::default()
@@ -4990,7 +4993,7 @@ mod tests {
                 &engine.state,
                 engine.registry,
                 RelativePlayerSet::Controller,
-                GraveyardAggregate::CardCount,
+                CohortAggregate::Count,
                 None,
                 0,
                 None,
@@ -5002,7 +5005,7 @@ mod tests {
                 &engine.state,
                 engine.registry,
                 RelativePlayerSet::Controller,
-                GraveyardAggregate::CardCount,
+                CohortAggregate::Count,
                 None,
                 0,
                 Some(resolving_spell),
@@ -5039,9 +5042,7 @@ mod tests {
                 &engine.state,
                 engine.registry,
                 owners,
-                GraveyardAggregate::Maximum {
-                    characteristic: tricerules_card_model::ObjectCharacteristic::ManaValue,
-                },
+                CohortAggregate::Maximum(tricerules_card_model::ObjectCharacteristic::ManaValue),
                 filter,
                 0,
                 None,
@@ -5083,6 +5084,32 @@ mod tests {
         );
     }
 
+    /// One graveyard cohort through the shared cohort evaluator.
+    fn graveyard_aggregate_value(
+        state: &GameState,
+        registry: &'static CardRegistry,
+        owners: RelativePlayerSet,
+        aggregate: CohortAggregate,
+        filter: Option<&ZoneCardFilter>,
+        controller: PlayerId,
+        resolving_spell_id: Option<ObjectId>,
+    ) -> u32 {
+        let context = ConditionContext {
+            controller,
+            source_object_id: 0,
+            source_zone_change: 0,
+            resolving_spell_id,
+            stack_item: None,
+            previous_effect_result: None,
+        };
+        let cohort = Cohort::Graveyard {
+            owners,
+            filter: filter.cloned(),
+        };
+        let value = cohort_value(state, registry, &cohort, aggregate, context, |_| None);
+        u32::try_from(value).expect("graveyard aggregates are nonnegative")
+    }
+
     fn graveyard_maximum(
         engine: &GameEngine,
         owners: RelativePlayerSet,
@@ -5093,7 +5120,7 @@ mod tests {
             &engine.state,
             engine.registry,
             owners,
-            GraveyardAggregate::Maximum { characteristic },
+            CohortAggregate::Maximum(characteristic),
             filter,
             0,
             None,
@@ -5372,14 +5399,22 @@ mod tests {
         assert_eq!(engine.effective_power(bear), Some(2));
         assert_eq!(engine.effective_power(angel), Some(4));
         assert_eq!(
-            engine.battlefield_aggregate_value(&filter, BattlefieldAggregate::TotalPower, context,),
+            engine.battlefield_aggregate_value(
+                &filter,
+                CohortAggregate::Sum(ObjectCharacteristic::Power),
+                context,
+            ),
             2,
             "the original source generation is excluded"
         );
 
         engine.state.zone_change_generation.insert(angel, 1);
         assert_eq!(
-            engine.battlefield_aggregate_value(&filter, BattlefieldAggregate::TotalPower, context,),
+            engine.battlefield_aggregate_value(
+                &filter,
+                CohortAggregate::Sum(ObjectCharacteristic::Power),
+                context,
+            ),
             6,
             "the same physical id after a zone change is a new object and counts as another"
         );
@@ -5438,8 +5473,9 @@ mod tests {
             }),
         };
         let condition = GameCondition::Quantity {
-            count: CountExpression::BattlefieldPowerSum {
-                filter: filter.clone(),
+            count: CountExpression::Cohort {
+                cohort: Cohort::Battlefield(filter.clone()),
+                aggregate: CohortAggregate::Sum(ObjectCharacteristic::Power),
             },
             min: Some(10),
             max: None,
@@ -5456,7 +5492,7 @@ mod tests {
         assert_eq!(
             engine.battlefield_aggregate_value(
                 &filter,
-                BattlefieldAggregate::TotalPower,
+                CohortAggregate::Sum(ObjectCharacteristic::Power),
                 condition_context,
             ),
             9
@@ -5476,8 +5512,9 @@ mod tests {
             .battlefield
             .retain(|oid| !bears[..5].contains(oid));
         let below_zero = GameCondition::Quantity {
-            count: CountExpression::BattlefieldPowerSum {
-                filter: lone_negative,
+            count: CountExpression::Cohort {
+                cohort: Cohort::Battlefield(lone_negative),
+                aggregate: CohortAggregate::Sum(ObjectCharacteristic::Power),
             },
             min: None,
             max: Some(-1),
@@ -5585,7 +5622,7 @@ mod tests {
             },
         );
         assert_eq!(
-            engine.battlefield_aggregate_value(&big, BattlefieldAggregate::Count, context),
+            engine.battlefield_aggregate_value(&big, CohortAggregate::Count, context),
             1
         );
         let lands = BattlefieldPermanentFilter::matching(
@@ -5597,7 +5634,7 @@ mod tests {
             },
         );
         assert_eq!(
-            engine.battlefield_aggregate_value(&lands, BattlefieldAggregate::Count, context),
+            engine.battlefield_aggregate_value(&lands, CohortAggregate::Count, context),
             0
         );
 

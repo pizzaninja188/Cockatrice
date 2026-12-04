@@ -274,12 +274,12 @@ fn issue_110_conditional_and_owner_choice_cards_are_complete() {
             && conditional.destination == (SearchDestination::Battlefield { tapped: true })
             && matches!(
                 &conditional.condition,
-                tricerules_cards::primitives::GameCondition::Quantity { count: tricerules_cards::primitives::CountExpression::BattlefieldPermanents { filter: tricerules_cards::primitives::BattlefieldPermanentFilter {
+                tricerules_cards::primitives::GameCondition::Quantity { count: tricerules_cards::primitives::CountExpression::Cohort { cohort: tricerules_cards::primitives::Cohort::Battlefield(tricerules_cards::primitives::BattlefieldPermanentFilter {
                         controllers: tricerules_cards::primitives::RelativePlayerSet::Controller,
                         any_of: None,
                         exclude_source: false,
                         matching,
-                    } }, min: Some(1), max: None } if **matching == tricerules_cards::primitives::ObjectFilter {
+                    }), aggregate: tricerules_cards::primitives::CohortAggregate::Count }, min: Some(1), max: None } if **matching == tricerules_cards::primitives::ObjectFilter {
                     kind: tricerules_cards::primitives::TargetKind::AnyPermanent,
                     required_subtypes: vec!["Dragon".to_owned()],
                     ..Default::default()

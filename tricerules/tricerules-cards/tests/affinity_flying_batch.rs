@@ -2,8 +2,9 @@
 //!
 //! Every included card is a normal-layout artifact-affinity spell with flying and a
 //! printed generic cost reduced by one for each artifact its controller controls.
+use tricerules_cards::primitives::CohortAggregate;
 use tricerules_cards::primitives::RelativePlayerSet;
-use tricerules_cards::{BattlefieldAggregate, Keyword, Layout, SpellCostModifier};
+use tricerules_cards::{Keyword, Layout, SpellCostModifier};
 
 struct ExpectedCard {
     id: &'static str,
@@ -80,7 +81,7 @@ fn affinity_flying_batch_maps_definitions() {
                 == [tricerules_cards::primitives::PermanentTypeFilter::Artifact],
             "{id}"
         );
-        assert_eq!(*aggregate, BattlefieldAggregate::Count, "{id}");
+        assert_eq!(*aggregate, CohortAggregate::Count, "{id}");
         assert!(filter.matching.required_subtypes.is_empty(), "{id}");
     }
 }

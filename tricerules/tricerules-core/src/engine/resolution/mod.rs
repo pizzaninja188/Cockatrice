@@ -8770,10 +8770,12 @@ mod attached_subject_tests {
                 },
                 SpellEffectKind::Conditional {
                     condition: GameCondition::Quantity {
-                        count: CountExpression::GraveyardCards {
-                            owners: RelativePlayerSet::Controller,
-                            filter: None,
-                            aggregate: GraveyardAggregate::CardCount,
+                        count: CountExpression::Cohort {
+                            cohort: Cohort::Graveyard {
+                                owners: RelativePlayerSet::Controller,
+                                filter: None,
+                            },
+                            aggregate: CohortAggregate::Count,
                         },
                         min: None,
                         max: Some(6),
@@ -10336,8 +10338,7 @@ mod attached_subject_tests {
             } = &mut effect
             {
                 let quantity = if spend_treasures {
-                    CountExpression::BattlefieldPermanents {
-                        filter: BattlefieldPermanentFilter {
+                    CountExpression::Cohort { cohort: Cohort::Battlefield(BattlefieldPermanentFilter {
                             controllers: RelativePlayerSet::Opponents,
                             any_of: None,
                             exclude_source: false,
@@ -10346,11 +10347,10 @@ mod attached_subject_tests {
                                 permanent_types: vec![tricerules_card_model::primitives::PermanentTypeFilter::Artifact],
                                 ..tricerules_card_model::primitives::ObjectFilter::default()
                             }),
-                        },
-                    }
+                        }), aggregate: CohortAggregate::Count }
                 } else {
-                    CountExpression::BattlefieldMaximum {
-                        filter: BattlefieldPermanentFilter {
+                    CountExpression::Cohort {
+                        cohort: Cohort::Battlefield(BattlefieldPermanentFilter {
                             controllers: RelativePlayerSet::Controller,
                             any_of: None,
                             exclude_source: false,
@@ -10358,8 +10358,10 @@ mod attached_subject_tests {
                                 kind: tricerules_card_model::primitives::TargetKind::Creature,
                                 ..tricerules_card_model::primitives::ObjectFilter::default()
                             }),
-                        },
-                        characteristic: tricerules_card_model::ObjectCharacteristic::Power,
+                        }),
+                        aggregate: CohortAggregate::Maximum(
+                            tricerules_card_model::ObjectCharacteristic::Power,
+                        ),
                     }
                 };
                 *unless_controller_pays = Some(Amount::Count(quantity));

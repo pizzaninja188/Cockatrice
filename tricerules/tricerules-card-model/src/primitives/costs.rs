@@ -866,7 +866,7 @@ pub enum SpellCostModifier {
         amount_per_match: u32,
         filter: BattlefieldPermanentFilter,
         #[serde(default)]
-        aggregate: super::BattlefieldAggregate,
+        aggregate: super::CohortAggregate,
     },
 }
 
@@ -920,10 +920,16 @@ impl SpellCostModifier {
             Self::BattlefieldCountGenericReduction {
                 amount_per_match,
                 filter,
-                ..
+                aggregate,
             } => {
                 if *amount_per_match == 0 {
                     return Err("battlefield-count generic cost reduction must be nonzero".into());
+                }
+                if !matches!(
+                    aggregate,
+                    super::CohortAggregate::Count | super::CohortAggregate::DistinctNames
+                ) {
+                    return Err("battlefield-count generic cost reduction counts permanents or their distinct names".into());
                 }
                 filter.validate()
             }

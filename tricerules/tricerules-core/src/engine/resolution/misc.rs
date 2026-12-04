@@ -502,10 +502,10 @@ pub(super) fn gain_control(
                 .characteristics(target)
                 .map_or(0, |characteristics| characteristics.mana_value);
             let maximum = cx.engine.resolve_amount(
-                &Amount::Count(CountExpression::BattlefieldMaximum {
+                &Amount::Count(CountExpression::battlefield(
                     filter,
-                    characteristic: ObjectCharacteristic::ManaValue,
-                }),
+                    CohortAggregate::Maximum(ObjectCharacteristic::ManaValue),
+                )),
                 AmountContext::for_stack_item(cx.top, cx.controller)
                     .with_previous_effect_result(cx.previous_effect_result),
             );

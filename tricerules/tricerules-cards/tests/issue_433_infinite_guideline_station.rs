@@ -6,8 +6,8 @@
 //! static ability (CR 722.2). The fingerprint is SHA-256 of the exact pinned Oracle lines.
 
 use tricerules_cards::primitives::{
-    Amount, BattlefieldPermanentFilter, CountExpression, GameCondition, PermanentTypeFilter,
-    RelativePlayerSet, SpellEffectKind, StaticAbilityDef, TriggerCondition,
+    Amount, BattlefieldPermanentFilter, Cohort, CohortAggregate, CountExpression, GameCondition,
+    PermanentTypeFilter, RelativePlayerSet, SpellEffectKind, StaticAbilityDef, TriggerCondition,
 };
 use tricerules_cards::{AbilityPresentation, CounterKind, Keyword, Layout};
 
@@ -16,8 +16,8 @@ const NAME: &str = "Infinite Guideline Station";
 const FINGERPRINT: &str = "4ab14b01e16f40fa6b093d5a934ae4b1fd5ffe477dd9900f9fab5b8ef41aaf2a";
 
 fn multicolored_you_control() -> Amount {
-    Amount::Count(CountExpression::BattlefieldPermanents {
-        filter: BattlefieldPermanentFilter {
+    Amount::Count(CountExpression::Cohort {
+        cohort: Cohort::Battlefield(BattlefieldPermanentFilter {
             any_of: None,
             controllers: RelativePlayerSet::Controller,
             exclude_source: false,
@@ -26,7 +26,8 @@ fn multicolored_you_control() -> Amount {
                 min_colors: Some(2),
                 ..tricerules_cards::primitives::ObjectFilter::default()
             }),
-        },
+        }),
+        aggregate: CohortAggregate::Count,
     })
 }
 

@@ -1,8 +1,9 @@
+use tricerules_cards::primitives::CohortAggregate;
 use tricerules_cards::primitives::{PlayerRecipient, TargetController, TargetKind};
 use tricerules_cards::{
-    AbilityCost, AbilityPresentation, AbilitySourceZone, Amount, BattlefieldAggregate,
-    CardRegistry, CastTriggerPlayer, Keyword, PermanentTypeFilter, RelativePlayerSet,
-    SpellCostModifier, SpellEffectKind, TriggerCondition,
+    AbilityCost, AbilityPresentation, AbilitySourceZone, Amount, CardRegistry, CastTriggerPlayer,
+    Keyword, PermanentTypeFilter, RelativePlayerSet, SpellCostModifier, SpellEffectKind,
+    TriggerCondition,
 };
 
 fn fixture(source_zone: &str) -> String {
@@ -64,7 +65,7 @@ fn issue_218_sapling_nursery_has_exact_affinity_landfall_and_activation_shape() 
     assert_eq!(*amount_per_match, 1);
     assert_eq!(filter.controllers, RelativePlayerSet::Controller);
     assert_eq!(filter.matching.required_subtypes, ["Forest"]);
-    assert_eq!(*aggregate, BattlefieldAggregate::Count);
+    assert_eq!(*aggregate, CohortAggregate::Count);
 
     let [trigger] = face.triggered_abilities.as_slice() else {
         panic!("one landfall trigger");

@@ -5565,13 +5565,15 @@ fn amount_serde_preserves_literals_x_and_named_conditionals() {
                 ..Default::default()
             },
         }),
-        Amount::Count(CountExpression::GraveyardCards {
-            aggregate: GraveyardAggregate::CardCount,
-            owners: RelativePlayerSet::Controller,
-            filter: Some(ZoneCardFilter {
-                exact_name: Some("Growth Cycle".into()),
-                ..ZoneCardFilter::default()
-            }),
+        Amount::Count(CountExpression::Cohort {
+            cohort: Cohort::Graveyard {
+                owners: RelativePlayerSet::Controller,
+                filter: Some(ZoneCardFilter {
+                    exact_name: Some("Growth Cycle".into()),
+                    ..ZoneCardFilter::default()
+                }),
+            },
+            aggregate: CohortAggregate::Count,
         }),
         Amount::Count(CountExpression::CreatureDeathsThisTurn),
         Amount::Count(CountExpression::CardsMatchingResult {
@@ -5631,13 +5633,15 @@ fn counted_amounts_reject_empty_authored_filters() {
     })
     .validate()
     .is_err());
-    assert!(Amount::Count(CountExpression::GraveyardCards {
-        aggregate: GraveyardAggregate::CardCount,
-        owners: RelativePlayerSet::Controller,
-        filter: Some(ZoneCardFilter {
-            exact_name: Some(String::new()),
-            ..ZoneCardFilter::default()
-        }),
+    assert!(Amount::Count(CountExpression::Cohort {
+        cohort: Cohort::Graveyard {
+            owners: RelativePlayerSet::Controller,
+            filter: Some(ZoneCardFilter {
+                exact_name: Some(String::new()),
+                ..ZoneCardFilter::default()
+            })
+        },
+        aggregate: CohortAggregate::Count
     })
     .validate()
     .is_err());
@@ -6211,10 +6215,12 @@ fn turn_history_trigger_ordinals_must_be_positive() {
 #[test]
 fn graveyard_aggregate_condition_requires_valid_bounds_and_round_trips() {
     let condition = |min, max| GameCondition::Quantity {
-        count: CountExpression::GraveyardCards {
-            owners: RelativePlayerSet::Controller,
-            aggregate: GraveyardAggregate::DistinctCardTypes,
-            filter: None,
+        count: CountExpression::Cohort {
+            cohort: Cohort::Graveyard {
+                owners: RelativePlayerSet::Controller,
+                filter: None,
+            },
+            aggregate: CohortAggregate::DistinctCardTypes,
         },
         min,
         max,
@@ -6233,13 +6239,15 @@ fn graveyard_aggregate_condition_requires_valid_bounds_and_round_trips() {
 #[test]
 fn graveyard_aggregate_condition_validates_its_optional_filter() {
     let malformed = GameCondition::Quantity {
-        count: CountExpression::GraveyardCards {
-            owners: RelativePlayerSet::Controller,
-            filter: Some(ZoneCardFilter {
-                any_of: Some(Vec::new()),
-                ..ZoneCardFilter::default()
-            }),
-            aggregate: GraveyardAggregate::CardCount,
+        count: CountExpression::Cohort {
+            cohort: Cohort::Graveyard {
+                owners: RelativePlayerSet::Controller,
+                filter: Some(ZoneCardFilter {
+                    any_of: Some(Vec::new()),
+                    ..ZoneCardFilter::default()
+                }),
+            },
+            aggregate: CohortAggregate::Count,
         },
         min: Some(1),
         max: None,
@@ -6249,10 +6257,12 @@ fn graveyard_aggregate_condition_validates_its_optional_filter() {
         "a graveyard condition must validate its optional ZoneCardFilter"
     );
     GameCondition::Quantity {
-        count: CountExpression::GraveyardCards {
-            owners: RelativePlayerSet::Controller,
-            filter: None,
-            aggregate: GraveyardAggregate::CardCount,
+        count: CountExpression::Cohort {
+            cohort: Cohort::Graveyard {
+                owners: RelativePlayerSet::Controller,
+                filter: None,
+            },
+            aggregate: CohortAggregate::Count,
         },
         min: Some(1),
         max: None,
@@ -9431,7 +9441,7 @@ fn authored_choose_accepts_the_closed_resultless_conditional_top_search() {
             && zones == &[crate::primitives::CardSearchZone::Library]
             && slots.is_empty()
             && filter.validate().is_ok()
-            && conditional.condition == crate::primitives::GameCondition::Quantity { count: crate::primitives::CountExpression::BattlefieldPermanents { filter: crate::primitives::BattlefieldPermanentFilter {
+            && conditional.condition == crate::primitives::GameCondition::Quantity { count: crate::primitives::CountExpression::Cohort { cohort: crate::primitives::Cohort::Battlefield(crate::primitives::BattlefieldPermanentFilter {
                     any_of: None,
                     controllers: crate::primitives::RelativePlayerSet::Controller,
                     exclude_source: false,
@@ -9440,7 +9450,7 @@ fn authored_choose_accepts_the_closed_resultless_conditional_top_search() {
                         required_subtypes: vec!["Dragon".into()],
                         ..crate::primitives::ObjectFilter::default()
                     }),
-                } }, min: Some(1), max: None }
+                }), aggregate: crate::primitives::CohortAggregate::Count }, min: Some(1), max: None }
             && conditional.destination == crate::primitives::SearchDestination::Battlefield { tapped: true }
     ));
     assert!(program.slots.is_empty());
@@ -10264,10 +10274,9 @@ fn program_if_accepts_controller_card_count_graveyard_condition() {
     };
     let crate::primitives::CompiledProgramCondition::Game(GameCondition::Quantity {
         count:
-            CountExpression::GraveyardCards {
-                owners,
+            CountExpression::Cohort {
+                cohort: Cohort::Graveyard { owners, filter },
                 aggregate,
-                filter,
             },
         min,
         max,
@@ -10276,7 +10285,7 @@ fn program_if_accepts_controller_card_count_graveyard_condition() {
         panic!("ProgramIf preserves the exact game condition")
     };
     assert_eq!(*owners, RelativePlayerSet::Controller);
-    assert_eq!(*aggregate, GraveyardAggregate::CardCount);
+    assert_eq!(*aggregate, CohortAggregate::Count);
     assert_eq!(*min, Some(1));
     assert_eq!(*max, None);
     assert_eq!(
@@ -10428,7 +10437,7 @@ fn registry_checks_cast_snapshot_references_inside_nested_if_result_blocks() {
 #[test]
 fn spell_program_create_tokens_accepts_typed_graveyard_count() {
     use crate::primitives::{
-        Amount, CompiledInstructionKind, CompiledProgram, CountExpression,
+        Amount, Cohort, CohortAggregate, CompiledInstructionKind, CompiledProgram, CountExpression,
         DelayedTokenSacrificeTiming, EffectContext, PlayerRecipient, RelativePlayerSet,
         SpellEffectKind,
     };
@@ -10467,11 +10476,7 @@ fn spell_program_create_tokens_accepts_typed_graveyard_count() {
                 effect.as_ref(),
                 SpellEffectKind::CreateTokens {
                     token,
-                    count: Amount::Count(CountExpression::GraveyardCards {
-                        aggregate: GraveyardAggregate::CardCount,
-                        owners: RelativePlayerSet::Controller,
-                        filter: Some(filter),
-                    }),
+                    count: Amount::Count(CountExpression::Cohort { cohort: Cohort::Graveyard { owners: RelativePlayerSet::Controller, filter: Some(filter) }, aggregate: CohortAggregate::Count }),
                     who: PlayerRecipient::Controller,
                     tapped: true,
                     sacrifice_timing: None,
@@ -10509,11 +10514,7 @@ fn spell_program_create_tokens_accepts_typed_graveyard_count() {
             if matches!(
                 effect.as_ref(),
                 SpellEffectKind::CreateTokens {
-                    count: Amount::Count(CountExpression::GraveyardCards {
-                        aggregate: GraveyardAggregate::CardCount,
-                        owners: RelativePlayerSet::Controller,
-                        filter: Some(filter),
-                    }),
+                    count: Amount::Count(CountExpression::Cohort { cohort: Cohort::Graveyard { owners: RelativePlayerSet::Controller, filter: Some(filter) }, aggregate: CohortAggregate::Count }),
                     ..
                 } if filter.exact_name.as_deref() == Some("Other Card")
             )
@@ -11344,17 +11345,21 @@ fn program_if_accepts_controller_creature_maximum_power_conditions() {
 
     let expected = crate::primitives::CompiledProgramCondition::Game(
         crate::primitives::GameCondition::Quantity {
-            count: crate::primitives::CountExpression::BattlefieldMaximum {
-                filter: crate::primitives::BattlefieldPermanentFilter {
-                    any_of: None,
-                    controllers: crate::primitives::RelativePlayerSet::Controller,
-                    exclude_source: false,
-                    matching: Box::new(crate::primitives::ObjectFilter {
-                        kind: crate::primitives::TargetKind::Creature,
-                        ..crate::primitives::ObjectFilter::default()
-                    }),
-                },
-                characteristic: crate::primitives::ObjectCharacteristic::Power,
+            count: crate::primitives::CountExpression::Cohort {
+                cohort: crate::primitives::Cohort::Battlefield(
+                    crate::primitives::BattlefieldPermanentFilter {
+                        any_of: None,
+                        controllers: crate::primitives::RelativePlayerSet::Controller,
+                        exclude_source: false,
+                        matching: Box::new(crate::primitives::ObjectFilter {
+                            kind: crate::primitives::TargetKind::Creature,
+                            ..crate::primitives::ObjectFilter::default()
+                        }),
+                    },
+                ),
+                aggregate: crate::primitives::CohortAggregate::Maximum(
+                    crate::primitives::ObjectCharacteristic::Power,
+                ),
             },
             min: Some(4),
             max: None,
@@ -11396,7 +11401,7 @@ fn program_choose_accepts_exact_controller_creature_total_power_ten_condition() 
     assert!(matches!(
         &branch.requirement,
         CompiledChooseRequirement::GameCondition(crate::primitives::GameCondition::Quantity {
-            count: CountExpression::BattlefieldPowerSum { filter },
+            count: CountExpression::Cohort { cohort: Cohort::Battlefield(filter), aggregate: CohortAggregate::Sum(ObjectCharacteristic::Power) },
             min: Some(10),
             max: None,
         }) if filter.controllers == RelativePlayerSet::Controller
@@ -11451,7 +11456,7 @@ fn program_choose_accepts_controller_creature_total_power_thresholds() {
             &branch.requirement,
             CompiledChooseRequirement::GameCondition(
                 crate::primitives::GameCondition::Quantity {
-                    count: CountExpression::BattlefieldPowerSum { .. },
+                    count: CountExpression::Cohort { cohort: Cohort::Battlefield(_), aggregate: CohortAggregate::Sum(ObjectCharacteristic::Power) },
                     min: Some(actual),
                     max: None,
                 }
@@ -24264,9 +24269,9 @@ fn graveyard_cards_aggregate_defaults_to_card_count_and_round_trips_distinct_typ
         ron::from_str("GraveyardCards(owners: Controller, filter: None)").unwrap();
     assert!(matches!(
         legacy,
-        CountExpression::GraveyardCards {
-            aggregate: GraveyardAggregate::CardCount,
-            ..
+        CountExpression::Cohort {
+            cohort: Cohort::Graveyard { .. },
+            aggregate: CohortAggregate::Count
         }
     ));
     let encoded = ron::ser::to_string(&legacy).unwrap();
@@ -24279,10 +24284,12 @@ fn graveyard_cards_aggregate_defaults_to_card_count_and_round_trips_distinct_typ
         ron::from_str("GraveyardCards(owners: Controller, aggregate: DistinctCardTypes)").unwrap();
     assert_eq!(
         distinct,
-        CountExpression::GraveyardCards {
-            owners: RelativePlayerSet::Controller,
-            filter: None,
-            aggregate: GraveyardAggregate::DistinctCardTypes,
+        CountExpression::Cohort {
+            cohort: Cohort::Graveyard {
+                owners: RelativePlayerSet::Controller,
+                filter: None
+            },
+            aggregate: CohortAggregate::DistinctCardTypes
         }
     );
     let round_trip: CountExpression =
@@ -24302,12 +24309,12 @@ fn issue_367_graveyard_maximum_mana_value_round_trips_and_is_static_safe() {
     .unwrap();
     assert_eq!(
         maximum,
-        CountExpression::GraveyardCards {
-            owners: RelativePlayerSet::Controller,
-            filter: None,
-            aggregate: GraveyardAggregate::Maximum {
-                characteristic: ObjectCharacteristic::ManaValue,
+        CountExpression::Cohort {
+            cohort: Cohort::Graveyard {
+                owners: RelativePlayerSet::Controller,
+                filter: None
             },
+            aggregate: CohortAggregate::Maximum(ObjectCharacteristic::ManaValue)
         }
     );
     let round_trip: CountExpression =

@@ -32,12 +32,12 @@ fn issue_67_cards_use_one_validated_battlefield_condition_vocabulary() {
 
     assert!(matches!(
         battlefield_condition("scholar_of_stars"),
-        GameCondition::Quantity { count: tricerules_cards::primitives::CountExpression::BattlefieldPermanents { filter: BattlefieldPermanentFilter {
+        GameCondition::Quantity { count: tricerules_cards::primitives::CountExpression::Cohort { cohort: tricerules_cards::primitives::Cohort::Battlefield(BattlefieldPermanentFilter {
                 controllers: RelativePlayerSet::Controller,
                 any_of: None,
                 exclude_source: false,
                 matching,
-            } }, min: Some(1), max: None, .. } if **matching == tricerules_cards::primitives::ObjectFilter {
+            }), aggregate: tricerules_cards::primitives::CohortAggregate::Count }, min: Some(1), max: None, .. } if **matching == tricerules_cards::primitives::ObjectFilter {
             kind: tricerules_cards::primitives::TargetKind::AnyPermanent,
             permanent_types: vec![tricerules_cards::primitives::PermanentTypeFilter::Artifact],
             ..Default::default()
@@ -45,12 +45,12 @@ fn issue_67_cards_use_one_validated_battlefield_condition_vocabulary() {
     ));
     assert!(matches!(
         battlefield_condition("faerie_miscreant"),
-        GameCondition::Quantity { count: tricerules_cards::primitives::CountExpression::BattlefieldPermanents { filter: BattlefieldPermanentFilter {
+        GameCondition::Quantity { count: tricerules_cards::primitives::CountExpression::Cohort { cohort: tricerules_cards::primitives::Cohort::Battlefield(BattlefieldPermanentFilter {
                 exclude_source: true,
                 any_of: None,
                 matching,
                 ..
-            } }, min: Some(1), max: None, .. } if **matching == tricerules_cards::primitives::ObjectFilter {
+            }), aggregate: tricerules_cards::primitives::CohortAggregate::Count }, min: Some(1), max: None, .. } if **matching == tricerules_cards::primitives::ObjectFilter {
             kind: tricerules_cards::primitives::TargetKind::Creature,
             name: Some("Faerie Miscreant".into()),
             ..Default::default()
@@ -59,13 +59,15 @@ fn issue_67_cards_use_one_validated_battlefield_condition_vocabulary() {
     assert!(matches!(
         battlefield_condition("ornery_dilophosaur"),
         GameCondition::Quantity {
-            count: tricerules_cards::primitives::CountExpression::BattlefieldMaximum {
-                filter: BattlefieldPermanentFilter {
-                    exclude_source: false,
-                    any_of: None,
-                    ..
-                },
-                ..
+            count: tricerules_cards::primitives::CountExpression::Cohort {
+                cohort: tricerules_cards::primitives::Cohort::Battlefield(
+                    BattlefieldPermanentFilter {
+                        exclude_source: false,
+                        any_of: None,
+                        ..
+                    }
+                ),
+                aggregate: tricerules_cards::primitives::CohortAggregate::Maximum(_)
             },
             min: Some(4),
             max: None,
@@ -75,13 +77,15 @@ fn issue_67_cards_use_one_validated_battlefield_condition_vocabulary() {
     assert!(matches!(
         battlefield_condition("turret_ogre"),
         GameCondition::Quantity {
-            count: tricerules_cards::primitives::CountExpression::BattlefieldMaximum {
-                filter: BattlefieldPermanentFilter {
-                    exclude_source: true,
-                    any_of: None,
-                    ..
-                },
-                ..
+            count: tricerules_cards::primitives::CountExpression::Cohort {
+                cohort: tricerules_cards::primitives::Cohort::Battlefield(
+                    BattlefieldPermanentFilter {
+                        exclude_source: true,
+                        any_of: None,
+                        ..
+                    }
+                ),
+                aggregate: tricerules_cards::primitives::CohortAggregate::Maximum(_)
             },
             min: Some(4),
             max: None,
@@ -132,8 +136,8 @@ fn issue_67_card_characteristics_and_effects_match_oracle() {
 #[test]
 fn battlefield_aggregate_conditions_reject_invalid_bounds_and_names() {
     let condition = |name: Option<&str>, min, max| GameCondition::Quantity {
-        count: tricerules_cards::primitives::CountExpression::BattlefieldPowerSum {
-            filter: BattlefieldPermanentFilter {
+        count: tricerules_cards::primitives::CountExpression::Cohort {
+            cohort: tricerules_cards::primitives::Cohort::Battlefield(BattlefieldPermanentFilter {
                 any_of: None,
                 controllers: RelativePlayerSet::Controller,
                 exclude_source: false,
@@ -142,7 +146,10 @@ fn battlefield_aggregate_conditions_reject_invalid_bounds_and_names() {
                     name: name.map(str::to_string),
                     ..tricerules_cards::primitives::ObjectFilter::default()
                 }),
-            },
+            }),
+            aggregate: tricerules_cards::primitives::CohortAggregate::Sum(
+                tricerules_cards::primitives::ObjectCharacteristic::Power,
+            ),
         },
         min,
         max,

@@ -1,7 +1,7 @@
 use crate::card_def::{CardDefinition, CardFace, Layout, RawCardDefinition};
 use crate::primitives::{
     program_effect_target_roles, AbilityCost, ActivatedCostModifier, AdditionalCost, Amount,
-    BattlefieldAggregate, CardResultAction, CardResultSource, CastCostGroupDef, CastCostOptionDef,
+    CardResultAction, CardResultSource, CastCostGroupDef, CastCostOptionDef,
     CastCostReceiptCondition, CompiledProgram, EffectContext, FaceChangeAction, GameCondition,
     MaximumHandSizeRule, ObjectContributionKind, ObjectFilter, ProgramCastPaymentProfile,
     ProgramRequiredInput, RelativePlayerSet, SpecialActionAffected, SpellEffectKind, SpellKeyword,
@@ -1628,19 +1628,12 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                         reason,
                     })?;
                 if condition.any_node_matches(|node| {
-                    matches!(
-                        node,
-                        GameCondition::ControlsCreatureTiedForGreatestPower
-                            | GameCondition::BattlefieldAggregate {
-                                aggregate: BattlefieldAggregate::DistinctNames,
-                                ..
-                            }
-                            | crate::primitives::GameCondition::Quantity {
-                                count: crate::primitives::CountExpression::BattlefieldPowerSum { .. }
-                                    | crate::primitives::CountExpression::BattlefieldMaximum { .. },
-                                ..
-                            }
-                    )
+                    matches!(node, GameCondition::ControlsCreatureTiedForGreatestPower)
+                        || matches!(
+                            node,
+                            GameCondition::Quantity { count, .. }
+                                if count.aggregates_battlefield_beyond_count()
+                        )
                 }) {
                     return Err(RegistryError::InvalidCard {
                         id: card.id.clone(),
@@ -1843,15 +1836,10 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                     matches!(
                         node,
                         crate::primitives::GameCondition::ControlsCreatureTiedForGreatestPower
-                            | crate::primitives::GameCondition::BattlefieldAggregate {
-                                aggregate: BattlefieldAggregate::DistinctNames,
-                                ..
-                            }
-                            | crate::primitives::GameCondition::Quantity {
-                                count: crate::primitives::CountExpression::BattlefieldPowerSum { .. }
-                                    | crate::primitives::CountExpression::BattlefieldMaximum { .. },
-                                ..
-                            }
+                    ) || matches!(
+                        node,
+                        crate::primitives::GameCondition::Quantity { count, .. }
+                            if count.aggregates_battlefield_beyond_count()
                     )
                 })
             {
@@ -2179,11 +2167,10 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                         matches!(
                             node,
                             crate::primitives::GameCondition::ControlsCreatureTiedForGreatestPower
-                                | crate::primitives::GameCondition::Quantity {
-                                    count: crate::primitives::CountExpression::BattlefieldPowerSum { .. }
-                                        | crate::primitives::CountExpression::BattlefieldMaximum { .. },
-                                    ..
-                                }
+                        ) || matches!(
+                            node,
+                            crate::primitives::GameCondition::Quantity { count, .. }
+                                if count.aggregates_battlefield_beyond_count()
                         )
                     })
                 {

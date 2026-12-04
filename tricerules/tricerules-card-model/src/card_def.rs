@@ -1838,6 +1838,7 @@ fn push_effect_mana_colors(collected: &mut Vec<Color>, effect: &SpellEffectKind)
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::primitives::{Cohort, CohortAggregate};
     use crate::AbilitySourceZone;
     use crate::PowerComparison;
 
@@ -2211,8 +2212,8 @@ mod tests {
 
     #[test]
     fn count_defined_pt_requires_a_supported_count_and_nonzero_axis() {
-        let lands = CountExpression::BattlefieldPermanents {
-            filter: crate::primitives::BattlefieldPermanentFilter {
+        let lands = CountExpression::Cohort {
+            cohort: Cohort::Battlefield(crate::primitives::BattlefieldPermanentFilter {
                 any_of: None,
                 controllers: crate::primitives::RelativePlayerSet::Controller,
                 exclude_source: false,
@@ -2221,7 +2222,8 @@ mod tests {
                     permanent_types: vec![crate::primitives::PermanentTypeFilter::Land],
                     ..crate::primitives::ObjectFilter::default()
                 }),
-            },
+            }),
+            aggregate: CohortAggregate::Count,
         };
         assert!(CharacteristicDefiningAbility::CountScaledPowerToughness {
             count: lands.clone(),

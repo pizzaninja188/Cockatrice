@@ -11,10 +11,7 @@ use super::{
     TriggerCondition, TriggeredAbilityDef, TypeLineAddition, TypeLineReplacement,
 };
 #[cfg(test)]
-use super::{
-    BattlefieldAggregate, BattlefieldCreatureCountFilter, CreatureEventFilter, GraveyardAggregate,
-    PermanentEventFilter,
-};
+use super::{BattlefieldCreatureCountFilter, CreatureEventFilter, PermanentEventFilter};
 use crate::{
     choice_fallback, AbilityId, AbilityLinkId, ChoiceId, ChoicePresentation, ExiledCohortId,
     ManaCost,
@@ -8501,7 +8498,8 @@ mod issue_187_base_pt_tests {
 mod pupu_ufo_effect_validation_tests {
     use super::*;
     use crate::primitives::{
-        CastOrdinalScope, CastTriggerPlayer, SpellCastFilter, SpellManaSpentComparison,
+        CastOrdinalScope, CastTriggerPlayer, Cohort, CohortAggregate, SpellCastFilter,
+        SpellManaSpentComparison,
     };
 
     fn source_power(amount: Amount) -> SpellEffectKind {
@@ -8575,8 +8573,8 @@ mod pupu_ufo_effect_validation_tests {
 
     #[test]
     fn source_base_power_accepts_any_valid_battlefield_count_filter() {
-        let effect = source_power(Amount::Count(CountExpression::BattlefieldPermanents {
-            filter: BattlefieldPermanentFilter {
+        let effect = source_power(Amount::Count(CountExpression::Cohort {
+            cohort: Cohort::Battlefield(BattlefieldPermanentFilter {
                 any_of: None,
                 controllers: RelativePlayerSet::Opponents,
                 exclude_source: false,
@@ -8584,7 +8582,8 @@ mod pupu_ufo_effect_validation_tests {
                     kind: crate::primitives::TargetKind::Creature,
                     ..crate::primitives::ObjectFilter::default()
                 }),
-            },
+            }),
+            aggregate: CohortAggregate::Count,
         }));
 
         assert!(effect.validate(EffectContext::Ability).is_ok());
@@ -8860,55 +8859,59 @@ mod issue_276_power_damage_tests {
 #[cfg(test)]
 mod issue_158_predicate_tests {
     use super::*;
+    use crate::primitives::{Cohort, CohortAggregate};
 
     #[test]
     fn richer_public_predicates_validate_composable_filters() {
-        let union = GameCondition::BattlefieldAggregate {
-            filter: BattlefieldPermanentFilter {
-                any_of: Some(vec![
-                    BattlefieldPermanentFilter {
-                        any_of: None,
-                        controllers: RelativePlayerSet::Controller,
-                        exclude_source: false,
-                        matching: Box::new(crate::primitives::ObjectFilter {
-                            kind: crate::primitives::TargetKind::AnyPermanent,
-                            permanent_types: vec![crate::primitives::PermanentTypeFilter::Land],
-                            ..crate::primitives::ObjectFilter::default()
-                        }),
-                    },
-                    BattlefieldPermanentFilter {
-                        any_of: None,
-                        controllers: RelativePlayerSet::Controller,
-                        exclude_source: false,
-                        matching: Box::new(crate::primitives::ObjectFilter {
-                            kind: crate::primitives::TargetKind::AnyPermanent,
-                            required_subtypes: vec!["Treefolk".into()],
-                            ..crate::primitives::ObjectFilter::default()
-                        }),
-                    },
-                ]),
-                controllers: RelativePlayerSet::Controller,
-                exclude_source: false,
-                matching: Box::new(crate::primitives::ObjectFilter {
-                    kind: crate::primitives::TargetKind::AnyPermanent,
-                    ..crate::primitives::ObjectFilter::default()
-                }),
-            },
-            aggregate: BattlefieldAggregate::DistinctNames,
+        let union = GameCondition::Quantity {
+            count: CountExpression::battlefield(
+                BattlefieldPermanentFilter {
+                    any_of: Some(vec![
+                        BattlefieldPermanentFilter {
+                            any_of: None,
+                            controllers: RelativePlayerSet::Controller,
+                            exclude_source: false,
+                            matching: Box::new(crate::primitives::ObjectFilter {
+                                kind: crate::primitives::TargetKind::AnyPermanent,
+                                permanent_types: vec![crate::primitives::PermanentTypeFilter::Land],
+                                ..crate::primitives::ObjectFilter::default()
+                            }),
+                        },
+                        BattlefieldPermanentFilter {
+                            any_of: None,
+                            controllers: RelativePlayerSet::Controller,
+                            exclude_source: false,
+                            matching: Box::new(crate::primitives::ObjectFilter {
+                                kind: crate::primitives::TargetKind::AnyPermanent,
+                                required_subtypes: vec!["Treefolk".into()],
+                                ..crate::primitives::ObjectFilter::default()
+                            }),
+                        },
+                    ]),
+                    controllers: RelativePlayerSet::Controller,
+                    exclude_source: false,
+                    matching: Box::new(crate::primitives::ObjectFilter {
+                        kind: crate::primitives::TargetKind::AnyPermanent,
+                        ..crate::primitives::ObjectFilter::default()
+                    }),
+                },
+                CohortAggregate::DistinctNames,
+            ),
             min: Some(7),
             max: None,
-            exclude_observed_object: false,
         };
         assert!(union.validate().is_ok());
 
         let graveyard = GameCondition::Quantity {
-            count: CountExpression::GraveyardCards {
-                owners: RelativePlayerSet::Controller,
-                filter: Some(ZoneCardFilter {
-                    required_subtypes: vec!["Lesson".into()],
-                    ..Default::default()
-                }),
-                aggregate: GraveyardAggregate::CardCount,
+            count: CountExpression::Cohort {
+                cohort: Cohort::Graveyard {
+                    owners: RelativePlayerSet::Controller,
+                    filter: Some(ZoneCardFilter {
+                        required_subtypes: vec!["Lesson".into()],
+                        ..Default::default()
+                    }),
+                },
+                aggregate: CohortAggregate::Count,
             },
             min: Some(1),
             max: None,

@@ -379,7 +379,10 @@ fn dimir_cohort_uses_authoritative_cost_target_and_trigger_shapes() {
     assert!(matches!(
         verge.activated_abilities[1].conditions.as_slice(),
         [GameCondition::Quantity {
-            count: tricerules_cards::primitives::CountExpression::BattlefieldPermanents { .. },
+            count: tricerules_cards::primitives::CountExpression::Cohort {
+                cohort: tricerules_cards::primitives::Cohort::Battlefield(_),
+                aggregate: tricerules_cards::primitives::CohortAggregate::Count
+            },
             min: Some(1),
             ..
         }]
@@ -393,7 +396,7 @@ fn dimir_cohort_uses_authoritative_cost_target_and_trigger_shapes() {
         branches.as_slice(),
         [
             GameCondition::Quantity { count: tricerules_cards::primitives::CountExpression::PermanentsEnteredThisTurn { controllers: tricerules_cards::RelativePlayerSet::All, filter }, min: Some(1), max: None },
-            GameCondition::Quantity { count: tricerules_cards::primitives::CountExpression::BattlefieldPermanents { filter: basic_filter }, min: Some(1), max: None, .. },
+            GameCondition::Quantity { count: tricerules_cards::primitives::CountExpression::Cohort { cohort: tricerules_cards::primitives::Cohort::Battlefield(basic_filter), aggregate: tricerules_cards::primitives::CohortAggregate::Count }, min: Some(1), max: None, .. },
         ] if filter.source_only
             && basic_filter.controllers == tricerules_cards::RelativePlayerSet::Controller
             && basic_filter.matching.permanent_types == [tricerules_cards::primitives::PermanentTypeFilter::Land] && basic_filter.matching.required_supertypes == ["Basic"]
@@ -463,7 +466,10 @@ fn landfall_cohort_uses_authoritative_entry_search_and_combat_shapes() {
         &ba_sing_se.static_abilities[0].definition,
         StaticAbilityDef::EntersTapped {
             condition: Some(GameCondition::Quantity {
-                count: tricerules_cards::primitives::CountExpression::BattlefieldPermanents { .. },
+                count: tricerules_cards::primitives::CountExpression::Cohort {
+                    cohort: tricerules_cards::primitives::Cohort::Battlefield(_),
+                    aggregate: tricerules_cards::primitives::CohortAggregate::Count
+                },
                 max: Some(0),
                 ..
             }),

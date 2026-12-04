@@ -6,10 +6,11 @@
 //! shape.
 
 use tricerules_cards::primitives::{
-    Amount, BattlefieldCreatureCountFilter, BattlefieldPermanentFilter, CardTypeFilter,
-    CountExpression, EffectSubject, HandCardAction, HandCardChooser, HandChoiceVisibility,
-    ObjectFilter, PermanentTypeFilter, PtScale, PtScaleBasis, RelativePlayerSet, SpellEffectKind,
-    TargetController, TargetKind, TargetSchema, TypeLineAddition,
+    Amount, BattlefieldCreatureCountFilter, BattlefieldPermanentFilter, CardTypeFilter, Cohort,
+    CohortAggregate, CountExpression, EffectSubject, HandCardAction, HandCardChooser,
+    HandChoiceVisibility, ObjectFilter, PermanentTypeFilter, PtScale, PtScaleBasis,
+    RelativePlayerSet, SpellEffectKind, TargetController, TargetKind, TargetSchema,
+    TypeLineAddition,
 };
 use tricerules_cards::{CounterKind, Keyword, ModalDef};
 
@@ -215,8 +216,8 @@ fn issue_426_modes_expose_exact_effects_and_target_prompts() {
     assert_eq!(
         collision.modes[0].effects,
         [SpellEffectKind::DamageTarget {
-            amount: Amount::Count(CountExpression::BattlefieldPermanents {
-                filter: BattlefieldPermanentFilter {
+            amount: Amount::Count(CountExpression::Cohort {
+                cohort: Cohort::Battlefield(BattlefieldPermanentFilter {
                     any_of: Some(vec![creature, vehicle]),
                     controllers: RelativePlayerSet::Controller,
                     exclude_source: false,
@@ -224,7 +225,8 @@ fn issue_426_modes_expose_exact_effects_and_target_prompts() {
                         kind: tricerules_cards::primitives::TargetKind::AnyPermanent,
                         ..tricerules_cards::primitives::ObjectFilter::default()
                     }),
-                },
+                }),
+                aggregate: CohortAggregate::Count
             }),
             target: ObjectFilter::default_creature(),
         }]

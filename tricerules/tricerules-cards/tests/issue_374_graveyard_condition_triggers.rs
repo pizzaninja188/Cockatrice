@@ -14,20 +14,23 @@ use tricerules_cards::primitives::{
     StaticAbilityDef, ZoneCardFilter,
 };
 use tricerules_cards::{
-    AbilityPresentation, Amount, CastTriggerPlayer, CountExpression, CounterKind, GameCondition,
-    GraveyardAggregate, Keyword, Layout, RelativePlayerSet, SpellEffectKind, TriggerCondition,
+    AbilityPresentation, Amount, CastTriggerPlayer, Cohort, CohortAggregate, CountExpression,
+    CounterKind, GameCondition, Keyword, Layout, RelativePlayerSet, SpellEffectKind,
+    TriggerCondition,
 };
 
 fn graveyard_gate(
-    aggregate: GraveyardAggregate,
+    aggregate: CohortAggregate,
     filter: Option<ZoneCardFilter>,
     min: u32,
 ) -> GameCondition {
     GameCondition::Quantity {
-        count: CountExpression::GraveyardCards {
-            owners: RelativePlayerSet::Controller,
+        count: CountExpression::Cohort {
+            cohort: Cohort::Graveyard {
+                owners: RelativePlayerSet::Controller,
+                filter,
+            },
             aggregate,
-            filter,
         },
         min: Some(i64::from(min)),
         max: None,
@@ -155,7 +158,7 @@ fn issue_374_trigger_payloads_are_exact() {
     assert_eq!(
         end_step.intervening_if,
         Some(GameCondition::AllOf(vec![
-            graveyard_gate(GraveyardAggregate::CardCount, Some(elf_card_filter()), 1),
+            graveyard_gate(CohortAggregate::Count, Some(elf_card_filter()), 1),
             GameCondition::Quantity {
                 count: CountExpression::SourceCounterCount {
                     counter: CounterKind::MinusOneMinusOne
@@ -206,7 +209,7 @@ fn issue_374_trigger_payloads_are_exact() {
     };
     assert_eq!(
         condition.as_ref(),
-        &graveyard_gate(GraveyardAggregate::CardCount, Some(elf_card_filter()), 1,)
+        &graveyard_gate(CohortAggregate::Count, Some(elf_card_filter()), 1,)
     );
     assert!(yes.yields.is_empty() && no.yields.is_empty());
     let [lose_life, gain_life] = yes.steps.as_slice() else {
@@ -246,11 +249,7 @@ fn issue_374_trigger_payloads_are_exact() {
     );
     assert_eq!(
         attack.intervening_if,
-        Some(graveyard_gate(
-            GraveyardAggregate::DistinctCardTypes,
-            None,
-            4,
-        ))
+        Some(graveyard_gate(CohortAggregate::DistinctCardTypes, None, 4,))
     );
     assert_eq!(
         attack.effect,
@@ -282,7 +281,7 @@ fn issue_374_trigger_payloads_are_exact() {
     assert_eq!(
         attack.intervening_if,
         Some(graveyard_gate(
-            GraveyardAggregate::CardCount,
+            CohortAggregate::Count,
             Some(permanent_card_filter()),
             4,
         ))
@@ -311,7 +310,7 @@ fn issue_374_trigger_payloads_are_exact() {
     assert_eq!(
         dies.intervening_if,
         Some(graveyard_gate(
-            GraveyardAggregate::CardCount,
+            CohortAggregate::Count,
             Some(ZoneCardFilter {
                 required_subtypes: vec!["Lesson".into()],
                 ..ZoneCardFilter::default()

@@ -105,7 +105,10 @@ fn issue_481_registers_both_complete_cards_and_exact_conditional_effects() {
         condition:
             GameCondition::Quantity {
                 count:
-                    tricerules_cards::primitives::CountExpression::BattlefieldPermanents { filter },
+                    tricerules_cards::primitives::CountExpression::Cohort {
+                        cohort: tricerules_cards::primitives::Cohort::Battlefield(filter),
+                        aggregate: tricerules_cards::primitives::CohortAggregate::Count,
+                    },
                 min: Some(1),
                 max: None,
                 ..
@@ -138,7 +141,10 @@ fn issue_481_registers_both_complete_cards_and_exact_conditional_effects() {
         condition:
             GameCondition::Quantity {
                 count:
-                    tricerules_cards::primitives::CountExpression::BattlefieldPermanents { filter },
+                    tricerules_cards::primitives::CountExpression::Cohort {
+                        cohort: tricerules_cards::primitives::Cohort::Battlefield(filter),
+                        aggregate: tricerules_cards::primitives::CohortAggregate::Count,
+                    },
                 min: Some(1),
                 max: None,
                 ..

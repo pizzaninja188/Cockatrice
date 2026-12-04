@@ -5,16 +5,18 @@
 
 use crate::common::permanent_card_filter;
 use tricerules_cards::primitives::{
-    CountExpression, CreatureScopeFilter, EffectContext, GraveyardAggregate,
+    Cohort, CohortAggregate, CountExpression, CreatureScopeFilter, EffectContext,
     PowerToughnessCharacteristic, PtScale, PtScaleBasis, RelativePlayerSet,
 };
 use tricerules_cards::{Amount, CardRegistry, Layout, SpellEffectKind};
 
 fn permanent_card_count() -> Amount {
-    Amount::Count(CountExpression::GraveyardCards {
-        aggregate: GraveyardAggregate::CardCount,
-        owners: RelativePlayerSet::Controller,
-        filter: Some(permanent_card_filter()),
+    Amount::Count(CountExpression::Cohort {
+        cohort: Cohort::Graveyard {
+            owners: RelativePlayerSet::Controller,
+            filter: Some(permanent_card_filter()),
+        },
+        aggregate: CohortAggregate::Count,
     })
 }
 

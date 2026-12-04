@@ -94,19 +94,19 @@ pub enum GameCondition {
         object: ConditionObjectRef,
         filter: Box<ObjectFilter>,
     },
-    /// Compare an aggregate of public battlefield permanents against inclusive bounds. This is
-    /// the shared condition vocabulary for Scholar of Stars (count artifacts), Faerie Miscreant
-    /// (count another permanent by effective name), and the power checks on Ornery Dilophosaur
-    /// and Turret Ogre.
+    /// Count public battlefield permanents other than the exact event-observed object generation
+    /// and compare against inclusive bounds. Valakut, the Molten Pinnacle uses this for its "five
+    /// other Mountains" intervening-if condition. Every other battlefield count or aggregate is a
+    /// [`GameCondition::Quantity`] over a [`super::Cohort`].
     BattlefieldAggregate {
         filter: BattlefieldPermanentFilter,
-        aggregate: BattlefieldAggregate,
+        #[serde(default)]
+        aggregate: super::CohortAggregate,
         #[serde(default)]
         min: Option<u32>,
         #[serde(default)]
         max: Option<u32>,
         /// Exclude the exact event-observed object generation from a trigger-time count.
-        /// Valakut uses this for its "five other Mountains" intervening-if condition.
         #[serde(default)]
         exclude_observed_object: bool,
     },
@@ -281,20 +281,7 @@ impl GameCondition {
                 .fold(LayeredReads::default(), LayeredReads::union),
             Self::BattlefieldAggregate {
                 filter, aggregate, ..
-            } => LayeredReads::battlefield(
-                if filter.reads_power_or_toughness()
-                    || matches!(
-                        aggregate,
-                        BattlefieldAggregate::TotalPower | BattlefieldAggregate::MaximumPower
-                    )
-                {
-                    ReadDepth::Layer7
-                } else if filter.reads_keywords() {
-                    ReadDepth::Layer6
-                } else {
-                    ReadDepth::ThroughLayer5
-                },
-            ),
+            } => super::Cohort::Battlefield(filter.clone()).layered_reads(*aggregate),
             Self::ControlsCreatureTiedForGreatestPower => {
                 LayeredReads::battlefield(ReadDepth::Layer7)
             }
@@ -392,14 +379,14 @@ impl GameCondition {
                 max,
             } => {
                 filter.validate()?;
-                if *exclude_observed_object && *aggregate != BattlefieldAggregate::Count {
+                if !*exclude_observed_object {
                     return Err(
-                        "observed-object exclusion is only defined for battlefield counts".into(),
+                        "bound a battlefield count or aggregate with Quantity over a Cohort; BattlefieldAggregate keeps only trigger-observed exclusion".into(),
                     );
                 }
-                if !*exclude_observed_object && *aggregate != BattlefieldAggregate::DistinctNames {
+                if *aggregate != super::CohortAggregate::Count {
                     return Err(
-                        "bound a battlefield count, power sum or greatest power with Quantity; BattlefieldAggregate keeps only distinct names and trigger-observed exclusion".into(),
+                        "observed-object exclusion is only defined for battlefield counts".into(),
                     );
                 }
                 validate_optional_bounds(min.as_ref(), max.as_ref(), "BattlefieldAggregate")
@@ -408,10 +395,15 @@ impl GameCondition {
                 count.validate_condition_quantity()?;
                 // An empty cohort has no greatest value; only a positive lower bound reads
                 // "a permanent with N or greater" without inventing a maximum of zero.
-                if matches!(count, CountExpression::BattlefieldMaximum { .. })
-                    && !min.is_some_and(|min| min > 0)
+                if matches!(
+                    count,
+                    CountExpression::Cohort {
+                        aggregate: super::CohortAggregate::Maximum(_),
+                        ..
+                    }
+                ) && !min.is_some_and(|min| min > 0)
                 {
-                    return Err("a BattlefieldMaximum condition requires a positive min".into());
+                    return Err("a greatest-value condition requires a positive min".into());
                 }
                 validate_optional_bounds(min.as_ref(), max.as_ref(), "Quantity")
             }
@@ -691,43 +683,6 @@ impl BattlefieldPermanentFilter {
     }
 }
 
-/// Which public number a battlefield condition observes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
-pub enum BattlefieldAggregate {
-    #[default]
-    Count,
-    DistinctNames,
-    TotalPower,
-    MaximumPower,
-}
-
-/// Which public number a graveyard quantity observes. Each aggregate reduces the same owner- and
-/// filter-selected cohort of graveyard cards.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
-pub enum GraveyardAggregate {
-    #[default]
-    CardCount,
-    DistinctCardTypes,
-    /// The greatest value of one characteristic among the cohort's derived characteristics in
-    /// the graveyard; an empty cohort, or a greatest value below zero, is 0 (CR 107.1b). Wick's
-    /// Patrol and Hapatra read the greatest mana value as an amount, and Monstrous War-Leech's
-    /// characteristic-defining P/T reads it statically (CR 202.3). Carrion Grub and Kraven's
-    /// Last Hunt read the greatest power among creature cards: a `*` value there comes from the
-    /// card's characteristic-defining ability (CR 604.3), and a card without that characteristic
-    /// contributes nothing. Power and toughness reads are layer 7, so a CDA cannot use them
-    /// ([`super::LayeredReads::validate_for`]).
-    Maximum {
-        characteristic: ObjectCharacteristic,
-    },
-}
-
-impl GraveyardAggregate {
-    /// Serde helper: the card count is the default and stays implicit in serialized RON.
-    pub fn is_card_count(&self) -> bool {
-        matches!(self, Self::CardCount)
-    }
-}
-
 /// Event-time permanent characteristics retained in turn history.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct PermanentEventFilter {
@@ -943,7 +898,7 @@ mod observed_object_aggregate_tests {
                     ..crate::primitives::ObjectFilter::default()
                 }),
             },
-            aggregate: BattlefieldAggregate::Count,
+            aggregate: CohortAggregate::Count,
             min: Some(5),
             max: None,
             exclude_observed_object,
@@ -971,7 +926,7 @@ mod observed_object_aggregate_tests {
         };
         let invalid_aggregate = GameCondition::BattlefieldAggregate {
             filter,
-            aggregate: BattlefieldAggregate::DistinctNames,
+            aggregate: CohortAggregate::DistinctNames,
             min,
             max,
             exclude_observed_object,

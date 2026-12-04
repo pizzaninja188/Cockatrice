@@ -5,7 +5,7 @@
 //! ability resolves (CR 608.2h).
 
 use tricerules_cards::primitives::{
-    CountExpression, EffectSubject, GraveyardAggregate, InstructionKind, ObjectCharacteristic,
+    Cohort, CohortAggregate, CountExpression, EffectSubject, InstructionKind, ObjectCharacteristic,
     PtScale, PtScaleBasis, RelativePlayerSet, ResolutionReceiptCondition, TargetController,
     TargetKind,
 };
@@ -71,12 +71,12 @@ fn issue_367_wicks_patrol_mills_then_creates_a_performed_gated_scaled_shrink() {
     assert_eq!(filter.controller, TargetController::Opponent);
     assert_eq!(
         *amount,
-        Amount::Count(CountExpression::GraveyardCards {
-            owners: RelativePlayerSet::Controller,
-            filter: None,
-            aggregate: GraveyardAggregate::Maximum {
-                characteristic: ObjectCharacteristic::ManaValue,
+        Amount::Count(CountExpression::Cohort {
+            cohort: Cohort::Graveyard {
+                owners: RelativePlayerSet::Controller,
+                filter: None
             },
+            aggregate: CohortAggregate::Maximum(ObjectCharacteristic::ManaValue)
         })
     );
 }

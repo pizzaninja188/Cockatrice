@@ -13,26 +13,29 @@ use crate::common::draw_discard_program::{
     assert_ability_draw_discard_steps, AuthoredDrawDiscardExpectation, AuthoredDrawDiscardOrder,
 };
 use crate::common::permanent_card_filter;
+use tricerules_cards::primitives::Cohort;
 use tricerules_cards::primitives::{
     CardTypeFilter, CombatRestriction, PlayerRecipient, StaticAbilityDef,
 };
 use tricerules_cards::{
     AbilityCost, AbilityPresentation, AbilitySourceZone, Amount, CastTriggerPlayer,
-    CountExpression, GameCondition, GraveyardAggregate, Keyword, LibraryPartitionKind, ManaCost,
+    CohortAggregate, CountExpression, GameCondition, Keyword, LibraryPartitionKind, ManaCost,
     RelativePlayerSet, SpellEffectKind, TriggerCondition, ZoneCardFilter,
 };
 
 fn graveyard_condition(
-    aggregate: GraveyardAggregate,
+    aggregate: CohortAggregate,
     filter: Option<ZoneCardFilter>,
     min: Option<u32>,
     max: Option<u32>,
 ) -> GameCondition {
     GameCondition::Quantity {
-        count: CountExpression::GraveyardCards {
-            owners: RelativePlayerSet::Controller,
+        count: CountExpression::Cohort {
+            cohort: Cohort::Graveyard {
+                owners: RelativePlayerSet::Controller,
+                filter,
+            },
             aggregate,
-            filter,
         },
         min: min.map(i64::from),
         max: max.map(i64::from),
@@ -354,7 +357,11 @@ fn issue_377_control_clause_payloads_are_exact() {
     };
     assert_eq!(keywords, &[Keyword::Hexproof]);
     let GameCondition::Quantity {
-        count: CountExpression::BattlefieldPermanents { filter },
+        count:
+            CountExpression::Cohort {
+                cohort: Cohort::Battlefield(filter),
+                aggregate: CohortAggregate::Count,
+            },
         min,
         max,
         ..
@@ -409,7 +416,7 @@ fn issue_377_akawalli_authors_three_ordered_static_abilities() {
     assert_eq!(
         condition,
         &graveyard_condition(
-            GraveyardAggregate::CardCount,
+            CohortAggregate::Count,
             Some(permanent_card_filter()),
             Some(4),
             None,
@@ -422,7 +429,7 @@ fn issue_377_akawalli_authors_three_ordered_static_abilities() {
     assert_eq!(
         condition,
         &graveyard_condition(
-            GraveyardAggregate::CardCount,
+            CohortAggregate::Count,
             Some(permanent_card_filter()),
             Some(8),
             None,
@@ -448,7 +455,7 @@ fn issue_377_akawalli_authors_three_ordered_static_abilities() {
     assert_eq!(
         condition,
         &Some(graveyard_condition(
-            GraveyardAggregate::CardCount,
+            CohortAggregate::Count,
             Some(permanent_card_filter()),
             Some(8),
             None,
@@ -474,7 +481,7 @@ fn issue_377_descend_pumps_use_the_permanent_card_filter() {
         assert_eq!(
             condition,
             &graveyard_condition(
-                GraveyardAggregate::CardCount,
+                CohortAggregate::Count,
                 Some(permanent_card_filter()),
                 Some(4),
                 None,
@@ -498,7 +505,7 @@ fn issue_377_descend_pumps_use_the_permanent_card_filter() {
     assert_eq!(
         condition,
         &graveyard_condition(
-            GraveyardAggregate::CardCount,
+            CohortAggregate::Count,
             Some(permanent_card_filter()),
             Some(4),
             None,
@@ -516,7 +523,7 @@ fn issue_377_nonpermanent_graveyard_predicates_keep_printed_filters() {
     assert_eq!(
         condition,
         &graveyard_condition(
-            GraveyardAggregate::CardCount,
+            CohortAggregate::Count,
             Some(ZoneCardFilter {
                 required_subtypes: vec!["Lesson".into()],
                 ..ZoneCardFilter::default()
@@ -536,10 +543,13 @@ fn issue_377_nonpermanent_graveyard_predicates_keep_printed_filters() {
     assert_eq!(keywords, [Keyword::Haste]);
     let GameCondition::Quantity {
         count:
-            CountExpression::GraveyardCards {
-                filter: Some(filter),
-                aggregate: GraveyardAggregate::CardCount,
-                ..
+            CountExpression::Cohort {
+                cohort:
+                    Cohort::Graveyard {
+                        filter: Some(filter),
+                        ..
+                    },
+                aggregate: CohortAggregate::Count,
             },
         min: Some(2),
         max: None,
@@ -561,6 +571,6 @@ fn issue_377_nonpermanent_graveyard_predicates_keep_printed_filters() {
     assert_eq!(keywords, [Keyword::Trample]);
     assert_eq!(
         condition,
-        &graveyard_condition(GraveyardAggregate::DistinctCardTypes, None, Some(4), None,)
+        &graveyard_condition(CohortAggregate::DistinctCardTypes, None, Some(4), None,)
     );
 }

@@ -191,7 +191,10 @@ fn q63_conditional_pump_map_definitions() {
             condition:
                 GameCondition::Quantity {
                     count:
-                        tricerules_cards::primitives::CountExpression::BattlefieldPermanents { filter },
+                        tricerules_cards::primitives::CountExpression::Cohort {
+                            cohort: tricerules_cards::primitives::Cohort::Battlefield(filter),
+                            aggregate: tricerules_cards::primitives::CohortAggregate::Count,
+                        },
                     min,
                     ..
                 },

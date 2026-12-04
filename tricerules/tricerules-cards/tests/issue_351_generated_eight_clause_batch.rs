@@ -338,19 +338,22 @@ fn issue_351_gravblade_heavy_keeps_the_artifact_condition() {
         modifier.definition,
         StaticAbilityDef::ConditionalSelfModifier {
             condition: GameCondition::Quantity {
-                count: tricerules_cards::primitives::CountExpression::BattlefieldPermanents {
-                    filter: BattlefieldPermanentFilter {
-                        any_of: None,
-                        controllers: RelativePlayerSet::Controller,
-                        exclude_source: false,
-                        matching: Box::new(tricerules_cards::primitives::ObjectFilter {
-                            kind: tricerules_cards::primitives::TargetKind::AnyPermanent,
-                            permanent_types: vec![
-                                tricerules_cards::primitives::PermanentTypeFilter::Artifact
-                            ],
-                            ..tricerules_cards::primitives::ObjectFilter::default()
-                        }),
-                    }
+                count: tricerules_cards::primitives::CountExpression::Cohort {
+                    cohort: tricerules_cards::primitives::Cohort::Battlefield(
+                        BattlefieldPermanentFilter {
+                            any_of: None,
+                            controllers: RelativePlayerSet::Controller,
+                            exclude_source: false,
+                            matching: Box::new(tricerules_cards::primitives::ObjectFilter {
+                                kind: tricerules_cards::primitives::TargetKind::AnyPermanent,
+                                permanent_types: vec![
+                                    tricerules_cards::primitives::PermanentTypeFilter::Artifact
+                                ],
+                                ..tricerules_cards::primitives::ObjectFilter::default()
+                            }),
+                        }
+                    ),
+                    aggregate: tricerules_cards::primitives::CohortAggregate::Count
                 },
                 min: Some(1),
                 max: None

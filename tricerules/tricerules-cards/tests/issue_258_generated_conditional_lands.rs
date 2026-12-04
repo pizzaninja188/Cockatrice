@@ -127,8 +127,9 @@ fn issue_258_conditional_lands_preserve_exact_public_predicates() {
                 condition:
                     Some(GameCondition::Quantity {
                         count:
-                            tricerules_cards::primitives::CountExpression::BattlefieldPermanents {
-                                filter,
+                            tricerules_cards::primitives::CountExpression::Cohort {
+                                cohort: tricerules_cards::primitives::Cohort::Battlefield(filter),
+                                aggregate: tricerules_cards::primitives::CohortAggregate::Count,
                             },
                         min: actual_min,
                         max: actual_max,

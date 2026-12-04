@@ -88,7 +88,11 @@ fn tend_the_sprigs_has_the_exact_post_search_land_or_treefolk_program() {
         panic!("Tend checks the post-search battlefield with an instruction-time If");
     };
     let GameCondition::Quantity {
-        count: tricerules_cards::primitives::CountExpression::BattlefieldPermanents { filter },
+        count:
+            tricerules_cards::primitives::CountExpression::Cohort {
+                cohort: tricerules_cards::primitives::Cohort::Battlefield(filter),
+                aggregate: tricerules_cards::primitives::CohortAggregate::Count,
+            },
         min,
         max,
     } = condition.as_ref()

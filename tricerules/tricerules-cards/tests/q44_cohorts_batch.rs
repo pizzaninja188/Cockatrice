@@ -100,7 +100,7 @@ fn q44_verge_lands_maps_definitions() {
         assert!(
             matches!(
                 &second.conditions[0],
-                tricerules_cards::primitives::GameCondition::Quantity { count: tricerules_cards::primitives::CountExpression::BattlefieldPermanents { filter }, .. }
+                tricerules_cards::primitives::GameCondition::Quantity { count: tricerules_cards::primitives::CountExpression::Cohort { cohort: tricerules_cards::primitives::Cohort::Battlefield(filter), aggregate: tricerules_cards::primitives::CohortAggregate::Count }, .. }
                     if filter.controllers == RelativePlayerSet::Controller
                         && filter.any_of.as_ref().is_some_and(|branches| branches.len() == 2)
             ),
@@ -141,7 +141,7 @@ fn q44_tainted_lands_maps_definitions() {
         assert!(
             matches!(
                 &colored.conditions[0],
-                tricerules_cards::primitives::GameCondition::Quantity { count: tricerules_cards::primitives::CountExpression::BattlefieldPermanents { filter }, .. }
+                tricerules_cards::primitives::GameCondition::Quantity { count: tricerules_cards::primitives::CountExpression::Cohort { cohort: tricerules_cards::primitives::Cohort::Battlefield(filter), aggregate: tricerules_cards::primitives::CohortAggregate::Count }, .. }
                     if filter.controllers == RelativePlayerSet::Controller
                         && filter.matching.required_subtypes == ["Swamp"]
             ),
@@ -445,7 +445,7 @@ fn q44_basic_land_pump_maps_definitions() {
             matches!(
                 &static_ability.definition,
                 StaticAbilityDef::ConditionalSelfModifier {
-                    condition: tricerules_cards::primitives::GameCondition::Quantity { count: tricerules_cards::primitives::CountExpression::BattlefieldPermanents { filter }, .. },
+                    condition: tricerules_cards::primitives::GameCondition::Quantity { count: tricerules_cards::primitives::CountExpression::Cohort { cohort: tricerules_cards::primitives::Cohort::Battlefield(filter), aggregate: tricerules_cards::primitives::CohortAggregate::Count }, .. },
                     delta_power,
                     delta_toughness,
                     ..

@@ -1,9 +1,8 @@
+use tricerules_cards::primitives::CohortAggregate;
 use tricerules_cards::primitives::{
     BattlefieldPermanentFilter, MassPlayerSet, ObjectFilter, RelativePlayerSet,
 };
-use tricerules_cards::{
-    Amount, BattlefieldAggregate, Color, Layout, SpellCostModifier, SpellEffectKind,
-};
+use tricerules_cards::{Amount, Color, Layout, SpellCostModifier, SpellEffectKind};
 
 #[test]
 fn creature_board_wipe_cards_have_complete_typed_definitions() {
@@ -79,5 +78,5 @@ fn assert_battlefield_creature_reduction(modifiers: &[SpellCostModifier]) {
             }),
         }
     );
-    assert_eq!(*aggregate, BattlefieldAggregate::Count);
+    assert_eq!(*aggregate, CohortAggregate::Count);
 }

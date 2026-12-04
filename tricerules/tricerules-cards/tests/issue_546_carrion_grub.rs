@@ -4,8 +4,8 @@
 //! power, a characteristic-defining ability included (CR 604.3).
 
 use tricerules_cards::primitives::{
-    CardTypeFilter, CountExpression, GraveyardAggregate, ObjectCharacteristic, RelativePlayerSet,
-    StaticAbilityDef, ZoneCardFilter,
+    CardTypeFilter, Cohort, CohortAggregate, CountExpression, ObjectCharacteristic,
+    RelativePlayerSet, StaticAbilityDef, ZoneCardFilter,
 };
 use tricerules_cards::{Amount, CardRegistry, Layout, SpellEffectKind, TriggerCondition};
 
@@ -27,15 +27,15 @@ fn issue_546_carrion_grub_scales_power_by_the_greatest_graveyard_creature_power(
     assert_eq!(
         static_ability.definition,
         StaticAbilityDef::CountScaledSelfPt {
-            count: CountExpression::GraveyardCards {
-                owners: RelativePlayerSet::Controller,
-                filter: Some(ZoneCardFilter {
-                    card_type: Some(CardTypeFilter::Creature),
-                    ..Default::default()
-                }),
-                aggregate: GraveyardAggregate::Maximum {
-                    characteristic: ObjectCharacteristic::Power,
+            count: CountExpression::Cohort {
+                cohort: Cohort::Graveyard {
+                    owners: RelativePlayerSet::Controller,
+                    filter: Some(ZoneCardFilter {
+                        card_type: Some(CardTypeFilter::Creature),
+                        ..Default::default()
+                    })
                 },
+                aggregate: CohortAggregate::Maximum(ObjectCharacteristic::Power)
             },
             power_per_match: 1,
             toughness_per_match: 0,

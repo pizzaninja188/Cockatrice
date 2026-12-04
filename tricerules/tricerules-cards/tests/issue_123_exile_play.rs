@@ -1,7 +1,7 @@
 use tricerules_cards::primitives::{
-    Amount, CompiledInstructionKind, CompiledProgramCondition, CountExpression, GameCondition,
-    GraveyardAggregate, ObjectFilter, PlayerRecipient, ProgramTargetProjection, RelativePlayerSet,
-    SpellEffectKind, TargetKind,
+    Amount, Cohort, CohortAggregate, CompiledInstructionKind, CompiledProgramCondition,
+    CountExpression, GameCondition, ObjectFilter, PlayerRecipient, ProgramTargetProjection,
+    RelativePlayerSet, SpellEffectKind, TargetKind,
 };
 use tricerules_cards::{EffectContext, ProgramOwnerId, TriggerCondition};
 
@@ -74,10 +74,12 @@ fn impossible_inferno_uses_the_exact_targeted_delirium_program() {
     assert!(matches!(
         condition.as_ref(),
         CompiledProgramCondition::Game(GameCondition::Quantity {
-            count: CountExpression::GraveyardCards {
-                owners: RelativePlayerSet::Controller,
-                filter: None,
-                aggregate: GraveyardAggregate::DistinctCardTypes
+            count: CountExpression::Cohort {
+                cohort: Cohort::Graveyard {
+                    owners: RelativePlayerSet::Controller,
+                    filter: None
+                },
+                aggregate: CohortAggregate::DistinctCardTypes
             },
             min: Some(4),
             max: None

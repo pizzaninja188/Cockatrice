@@ -1,4 +1,7 @@
-use tricerules_cards::{Amount, CountExpression, Keyword, RelativePlayerSet, SpellCostModifier};
+use tricerules_cards::{
+    Amount, Cohort, CohortAggregate, CountExpression, Keyword, ObjectCharacteristic,
+    RelativePlayerSet, SpellCostModifier,
+};
 
 #[test]
 fn ghalta_exact_printed_definition_and_generic_only_current_creature_power_cost() {
@@ -14,7 +17,11 @@ fn ghalta_exact_printed_definition_and_generic_only_current_creature_power_cost(
     assert_eq!(face.keywords, [Keyword::Trample]);
     assert_eq!(face.cost_modifiers.len(), 1);
     let SpellCostModifier::GenericReduction {
-        amount: Amount::Count(CountExpression::BattlefieldPowerSum { filter }),
+        amount:
+            Amount::Count(CountExpression::Cohort {
+                cohort: Cohort::Battlefield(filter),
+                aggregate: CohortAggregate::Sum(ObjectCharacteristic::Power),
+            }),
     } = &face.cost_modifiers[0]
     else {
         panic!("exact generic reduction expression required")

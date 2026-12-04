@@ -1,16 +1,18 @@
 //! Issue #408: Winter, Misanthropic Guide is registered as a complete card whose Delirium gate
 //! and "seven minus" maximum read one graveyard quantity (CR 402.2, 613.11).
 use tricerules_cards::primitives::{
-    CountExpression, GameCondition, GraveyardAggregate, MaximumHandSizeRule, PlayerRecipient,
+    Cohort, CohortAggregate, CountExpression, GameCondition, MaximumHandSizeRule, PlayerRecipient,
     QuantityTerm, RelativePlayerSet, SpellEffectKind, StaticAbilityDef,
 };
 use tricerules_cards::{CastTriggerPlayer, Layout, ManaCost, TriggerCondition};
 
 fn distinct_graveyard_types() -> CountExpression {
-    CountExpression::GraveyardCards {
-        owners: RelativePlayerSet::Controller,
-        filter: None,
-        aggregate: GraveyardAggregate::DistinctCardTypes,
+    CountExpression::Cohort {
+        cohort: Cohort::Graveyard {
+            owners: RelativePlayerSet::Controller,
+            filter: None,
+        },
+        aggregate: CohortAggregate::DistinctCardTypes,
     }
 }
 

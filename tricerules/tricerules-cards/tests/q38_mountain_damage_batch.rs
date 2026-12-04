@@ -1,7 +1,9 @@
 //! Registry conformance for the queue-v38 08-mountain-damage cohort.
 //! Printed identity, costs, typed shape and pinned fingerprints.
 
-use tricerules_cards::primitives::{Amount, CountExpression, SpellEffectKind, TargetKind};
+use tricerules_cards::primitives::{
+    Amount, Cohort, CohortAggregate, CountExpression, SpellEffectKind, TargetKind,
+};
 
 struct Card {
     id: &'static str,
@@ -70,7 +72,7 @@ fn q38_mountain_damage_batch_maps_definitions() {
         assert!(matches!(
             f.spell_effect.as_slice(),
             [SpellEffectKind::DamageTarget { amount: Amount::Count(
-                CountExpression::BattlefieldPermanents { filter }), target }]
+                CountExpression::Cohort { cohort: Cohort::Battlefield(filter), aggregate: CohortAggregate::Count }), target }]
                 if target.kind == TargetKind::Creature
                     && filter.matching.permanent_types == [tricerules_cards::primitives::PermanentTypeFilter::Land]
                     && filter.matching.required_subtypes == ["Mountain"]

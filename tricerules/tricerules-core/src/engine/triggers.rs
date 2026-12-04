@@ -4625,7 +4625,7 @@ mod tests {
                     ..tricerules_card_model::primitives::ObjectFilter::default()
                 }),
             },
-            aggregate: BattlefieldAggregate::Count,
+            aggregate: CohortAggregate::Count,
             min: Some(5),
             max: None,
             exclude_observed_object: true,

@@ -173,7 +173,7 @@ fn issue_465_token_blockers_maps_definitions() {
     assert!(
         matches!(
             condition.as_ref(),
-            GameCondition::Quantity { count: tricerules_cards::primitives::CountExpression::BattlefieldMaximum { filter, .. }, min: Some(4), max: None } if filter.controllers == RelativePlayerSet::Controller
+            GameCondition::Quantity { count: tricerules_cards::primitives::CountExpression::Cohort { cohort: tricerules_cards::primitives::Cohort::Battlefield(filter), aggregate: tricerules_cards::primitives::CohortAggregate::Maximum(_) }, min: Some(4), max: None } if filter.controllers == RelativePlayerSet::Controller
                 && filter.matching.kind == tricerules_cards::primitives::TargetKind::Creature
                 && filter.matching.required_supertypes.is_empty()
                 && filter.matching.token.is_none()

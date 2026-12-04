@@ -1,8 +1,8 @@
 //! Registry conformance for the queue-v41 reuse-only cohorts.
 use tricerules_cards::primitives::{
-    AbilityCost, Amount, CardTypeFilter, EffectSubject, GameCondition, GraveyardAggregate, Keyword,
-    LifeAmount, PermanentTypeFilter, PlayerRecipient, PowerComparison, SearchDestination,
-    SpellEffectKind, SpellKeyword, StaticAbilityDef, TargetKind, TriggerCondition,
+    AbilityCost, Amount, CardTypeFilter, EffectSubject, GameCondition, Keyword, LifeAmount,
+    PermanentTypeFilter, PlayerRecipient, PowerComparison, SearchDestination, SpellEffectKind,
+    SpellKeyword, StaticAbilityDef, TargetKind, TriggerCondition,
 };
 use tricerules_cards::{AbilityPresentation, CardDefinition, Layout};
 
@@ -213,9 +213,9 @@ fn q41_threshold_pump_maps_definitions() {
                 condition:
                     GameCondition::Quantity {
                         count:
-                            tricerules_cards::primitives::CountExpression::GraveyardCards {
-                                aggregate: GraveyardAggregate::CardCount,
-                                ..
+                            tricerules_cards::primitives::CountExpression::Cohort {
+                                cohort: tricerules_cards::primitives::Cohort::Graveyard { .. },
+                                aggregate: tricerules_cards::primitives::CohortAggregate::Count,
                             },
                         min: Some(7),
                         max: None,

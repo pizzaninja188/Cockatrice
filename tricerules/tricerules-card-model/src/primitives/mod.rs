@@ -5,8 +5,10 @@
 
 mod abilities;
 mod amounts;
+mod cohorts;
 mod conditions;
 mod costs;
+mod count_wire;
 mod effects;
 mod keywords;
 mod presentation;
@@ -16,6 +18,7 @@ mod targeting;
 
 pub use abilities::*;
 pub use amounts::*;
+pub use cohorts::*;
 pub use conditions::*;
 pub use costs::*;
 pub use effects::*;

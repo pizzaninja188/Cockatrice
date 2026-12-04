@@ -11,7 +11,7 @@
 
 use crate::common::permanent_card_filter;
 use tricerules_cards::primitives::{
-    BattlefieldCreatureCountFilter, CardTypeFilter, CountExpression, GraveyardAggregate,
+    BattlefieldCreatureCountFilter, CardTypeFilter, Cohort, CohortAggregate, CountExpression,
     ObjectFilter, QuantityTerm, RelativePlayerSet, SpellEffectKind, StaticAbilityDef, TargetKind,
     TypeLineAddition, ZoneCardFilter,
 };
@@ -115,13 +115,15 @@ fn issue_372_xande_payload_and_presentation_are_exact() {
     assert_eq!(
         ability.definition,
         StaticAbilityDef::CountScaledSelfPt {
-            count: CountExpression::GraveyardCards {
-                aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
-                owners: RelativePlayerSet::Controller,
-                filter: Some(ZoneCardFilter {
-                    excluded_card_types: vec![CardTypeFilter::Creature, CardTypeFilter::Land],
-                    ..ZoneCardFilter::default()
-                }),
+            count: CountExpression::Cohort {
+                cohort: Cohort::Graveyard {
+                    owners: RelativePlayerSet::Controller,
+                    filter: Some(ZoneCardFilter {
+                        excluded_card_types: vec![CardTypeFilter::Creature, CardTypeFilter::Land],
+                        ..ZoneCardFilter::default()
+                    })
+                },
+                aggregate: CohortAggregate::Count
             },
             power_per_match: 1,
             toughness_per_match: 1,
@@ -160,10 +162,12 @@ fn issue_372_moon_vigil_payload_and_presentation_are_exact() {
                     },
                     QuantityTerm {
                         coefficient: 1,
-                        quantity: CountExpression::GraveyardCards {
-                            aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
-                            owners: RelativePlayerSet::Controller,
-                            filter: Some(graveyard_creature_card_filter()),
+                        quantity: CountExpression::Cohort {
+                            cohort: Cohort::Graveyard {
+                                owners: RelativePlayerSet::Controller,
+                                filter: Some(graveyard_creature_card_filter())
+                            },
+                            aggregate: CohortAggregate::Count
                         },
                     },
                 ],
@@ -238,10 +242,12 @@ fn issue_372_song_payload_and_presentation_are_exact() {
             set_colors: None,
             delta_power: 0,
             delta_toughness: 0,
-            count: Some(CountExpression::GraveyardCards {
-                aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
-                owners: RelativePlayerSet::Controller,
-                filter: Some(permanent_card_filter()),
+            count: Some(CountExpression::Cohort {
+                cohort: Cohort::Graveyard {
+                    owners: RelativePlayerSet::Controller,
+                    filter: Some(permanent_card_filter())
+                },
+                aggregate: CohortAggregate::Count
             }),
             power_per_match: -1,
             toughness_per_match: 0,
@@ -295,10 +301,12 @@ fn issue_372_exdeath_payload_and_presentation_are_exact() {
     assert_eq!(
         transform.intervening_if,
         Some(tricerules_cards::GameCondition::Quantity {
-            count: tricerules_cards::CountExpression::GraveyardCards {
-                owners: RelativePlayerSet::Controller,
-                filter: Some(permanent_card_filter()),
-                aggregate: GraveyardAggregate::CardCount
+            count: tricerules_cards::CountExpression::Cohort {
+                cohort: tricerules_cards::Cohort::Graveyard {
+                    owners: RelativePlayerSet::Controller,
+                    filter: Some(permanent_card_filter())
+                },
+                aggregate: tricerules_cards::CohortAggregate::Count
             },
             min: Some(6),
             max: None
@@ -322,10 +330,12 @@ fn issue_372_exdeath_payload_and_presentation_are_exact() {
     assert_eq!(
         cda.definition,
         CharacteristicDefiningAbility::CountScaledPowerToughness {
-            count: CountExpression::GraveyardCards {
-                aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
-                owners: RelativePlayerSet::Controller,
-                filter: Some(permanent_card_filter()),
+            count: CountExpression::Cohort {
+                cohort: Cohort::Graveyard {
+                    owners: RelativePlayerSet::Controller,
+                    filter: Some(permanent_card_filter())
+                },
+                aggregate: CohortAggregate::Count
             },
             power_per_match: 1,
             toughness_per_match: 0,

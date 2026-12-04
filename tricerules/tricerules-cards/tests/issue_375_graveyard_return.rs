@@ -9,22 +9,24 @@
 
 use crate::common::permanent_card_filter;
 use tricerules_cards::primitives::{
-    CardTypeFilter, CountExpression, DelayedTokenSacrificeTiming, EffectSubject,
-    GraveyardAggregate, GraveyardDestination, GraveyardFilter, GraveyardOwner, PermanentTypeFilter,
+    CardTypeFilter, Cohort, CohortAggregate, CountExpression, DelayedTokenSacrificeTiming,
+    EffectSubject, GraveyardDestination, GraveyardFilter, GraveyardOwner, PermanentTypeFilter,
     RelativePlayerSet, TargetKind, TargetObjectExclusion, ZoneCardFilter,
 };
 use tricerules_cards::{Amount, GameCondition, Keyword, SpellEffectKind, TriggerCondition};
 
 fn graveyard_gate(
-    aggregate: GraveyardAggregate,
+    aggregate: CohortAggregate,
     filter: Option<ZoneCardFilter>,
     min: u32,
 ) -> GameCondition {
     GameCondition::Quantity {
-        count: CountExpression::GraveyardCards {
-            owners: RelativePlayerSet::Controller,
+        count: CountExpression::Cohort {
+            cohort: Cohort::Graveyard {
+                owners: RelativePlayerSet::Controller,
+                filter,
+            },
             aggregate,
-            filter,
         },
         min: Some(i64::from(min)),
         max: None,
@@ -124,7 +126,7 @@ fn issue_375_coati_payload_is_exact() {
     assert_eq!(
         ability.intervening_if,
         Some(graveyard_gate(
-            GraveyardAggregate::CardCount,
+            CohortAggregate::Count,
             Some(permanent_card_filter()),
             4,
         ))
@@ -166,7 +168,7 @@ fn issue_375_bounce_payloads_are_exact() {
     assert_eq!(
         council_trigger.intervening_if,
         Some(graveyard_gate(
-            GraveyardAggregate::CardCount,
+            CohortAggregate::Count,
             Some(permanent_card_filter()),
             4,
         ))
@@ -205,7 +207,7 @@ fn issue_375_bounce_payloads_are_exact() {
     };
     assert_eq!(
         threshold.intervening_if,
-        Some(graveyard_gate(GraveyardAggregate::CardCount, None, 7)),
+        Some(graveyard_gate(CohortAggregate::Count, None, 7)),
         "the printed threshold counts every card, not only permanents"
     );
     let [SpellEffectKind::ReturnToOwnersHand {
@@ -250,13 +252,15 @@ fn issue_375_avenger_mobilize_payload_and_token_are_exact() {
         mobilize.effect,
         [SpellEffectKind::CreateAttackingTokens {
             token: "warrior_r_1_1".into(),
-            count: Amount::Count(CountExpression::GraveyardCards {
-                aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
-                owners: RelativePlayerSet::Controller,
-                filter: Some(ZoneCardFilter {
-                    card_type: Some(CardTypeFilter::Creature),
-                    ..ZoneCardFilter::default()
-                }),
+            count: Amount::Count(CountExpression::Cohort {
+                cohort: Cohort::Graveyard {
+                    owners: RelativePlayerSet::Controller,
+                    filter: Some(ZoneCardFilter {
+                        card_type: Some(CardTypeFilter::Creature),
+                        ..ZoneCardFilter::default()
+                    })
+                },
+                aggregate: CohortAggregate::Count
             }),
             sacrifice_timing: Some(DelayedTokenSacrificeTiming::NextEndStep),
         }]

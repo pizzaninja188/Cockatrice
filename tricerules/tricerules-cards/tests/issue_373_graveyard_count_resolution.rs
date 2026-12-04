@@ -9,9 +9,10 @@
 
 use crate::common::permanent_card_filter;
 use tricerules_cards::primitives::{
-    ActivationLimit, BattlefieldPermanentFilter, CardTypeFilter, CountExpression, EffectSubject,
-    GameCondition, GraveyardAggregate, LibraryPartitionKind, ObjectFilter, PlayerRecipient,
-    PtScale, PtScaleBasis, RelativePlayerSet, TargetController, TargetKind, ZoneCardFilter,
+    ActivationLimit, BattlefieldPermanentFilter, CardTypeFilter, Cohort, CohortAggregate,
+    CountExpression, EffectSubject, GameCondition, LibraryPartitionKind, ObjectFilter,
+    PlayerRecipient, PtScale, PtScaleBasis, RelativePlayerSet, TargetController, TargetKind,
+    ZoneCardFilter,
 };
 use tricerules_cards::{
     AbilityCost, AbilitySourceZone, ActivationTiming, Amount, CounterKind, Keyword, ManaCost,
@@ -100,10 +101,12 @@ fn issue_373_cloud_of_darkness_scales_the_pump_from_the_graveyard() {
     assert_eq!((scale.power_per_unit, scale.toughness_per_unit), (-1, -1));
     assert_eq!(
         scale.basis,
-        PtScaleBasis::Amount(Amount::Count(CountExpression::GraveyardCards {
-            aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
-            owners: RelativePlayerSet::Controller,
-            filter: Some(permanent_card_filter()),
+        PtScaleBasis::Amount(Amount::Count(CountExpression::Cohort {
+            cohort: Cohort::Graveyard {
+                owners: RelativePlayerSet::Controller,
+                filter: Some(permanent_card_filter())
+            },
+            aggregate: CohortAggregate::Count
         }))
     );
     let EffectSubject::Chosen(target) = subject else {
@@ -134,13 +137,15 @@ fn issue_373_combustion_technique_affine_damage_and_exile_rider() {
                     constant: 2,
                     terms: vec![tricerules_cards::primitives::QuantityTerm {
                         coefficient: 1,
-                        quantity: CountExpression::GraveyardCards {
-                            aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
-                            owners: RelativePlayerSet::Controller,
-                            filter: Some(ZoneCardFilter {
-                                required_subtypes: vec!["Lesson".into()],
-                                ..ZoneCardFilter::default()
-                            }),
+                        quantity: CountExpression::Cohort {
+                            cohort: Cohort::Graveyard {
+                                owners: RelativePlayerSet::Controller,
+                                filter: Some(ZoneCardFilter {
+                                    required_subtypes: vec!["Lesson".into()],
+                                    ..ZoneCardFilter::default()
+                                })
+                            },
+                            aggregate: CohortAggregate::Count
                         },
                     }],
                 }),
@@ -169,10 +174,12 @@ fn issue_373_frantic_firebolt_union_filter_includes_adventure() {
         panic!("Frantic Firebolt must use an affine count");
     };
     assert_eq!(*constant, 2);
-    let CountExpression::GraveyardCards {
-        aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
-        filter: Some(filter),
-        ..
+    let CountExpression::Cohort {
+        cohort: Cohort::Graveyard {
+            filter: Some(filter),
+            ..
+        },
+        aggregate: CohortAggregate::Count,
     } = &terms[0].quantity
     else {
         panic!("Frantic Firebolt must count graveyard cards");
@@ -239,13 +246,15 @@ fn issue_373_gloom_ripper_shares_one_affine_count_between_two_pumps() {
 }
 
 fn second_elf_graveyard_term() -> CountExpression {
-    CountExpression::GraveyardCards {
-        aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
-        owners: RelativePlayerSet::Controller,
-        filter: Some(ZoneCardFilter {
-            required_subtypes: vec!["Elf".into()],
-            ..ZoneCardFilter::default()
-        }),
+    CountExpression::Cohort {
+        cohort: Cohort::Graveyard {
+            owners: RelativePlayerSet::Controller,
+            filter: Some(ZoneCardFilter {
+                required_subtypes: vec!["Elf".into()],
+                ..ZoneCardFilter::default()
+            }),
+        },
+        aggregate: CohortAggregate::Count,
     }
 }
 
@@ -277,10 +286,12 @@ fn issue_373_gran_pulse_ochu_activation_scales_self_pump() {
     assert_eq!((scale.power_per_unit, scale.toughness_per_unit), (1, 1));
     assert_eq!(
         scale.basis,
-        PtScaleBasis::Amount(Amount::Count(CountExpression::GraveyardCards {
-            aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
-            owners: RelativePlayerSet::Controller,
-            filter: Some(permanent_card_filter()),
+        PtScaleBasis::Amount(Amount::Count(CountExpression::Cohort {
+            cohort: Cohort::Graveyard {
+                owners: RelativePlayerSet::Controller,
+                filter: Some(permanent_card_filter())
+            },
+            aggregate: CohortAggregate::Count
         }))
     );
     assert_eq!(
@@ -309,10 +320,12 @@ fn issue_373_malamet_veteran_intervening_if_gates_the_counter() {
     assert_eq!(
         ability.intervening_if,
         Some(GameCondition::Quantity {
-            count: CountExpression::GraveyardCards {
-                owners: RelativePlayerSet::Controller,
-                filter: Some(permanent_card_filter()),
-                aggregate: GraveyardAggregate::CardCount
+            count: CountExpression::Cohort {
+                cohort: Cohort::Graveyard {
+                    owners: RelativePlayerSet::Controller,
+                    filter: Some(permanent_card_filter())
+                },
+                aggregate: CohortAggregate::Count
             },
             min: Some(4),
             max: None
@@ -358,22 +371,24 @@ fn issue_373_ooze_patrol_mills_before_counting_the_graveyard() {
     };
     assert_eq!(
         *count,
-        Amount::Count(CountExpression::GraveyardCards {
-            aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
-            owners: RelativePlayerSet::Controller,
-            filter: Some(ZoneCardFilter {
-                any_of: Some(vec![
-                    ZoneCardFilter {
-                        card_type: Some(CardTypeFilter::Artifact),
-                        ..ZoneCardFilter::default()
-                    },
-                    ZoneCardFilter {
-                        card_type: Some(CardTypeFilter::Creature),
-                        ..ZoneCardFilter::default()
-                    },
-                ]),
-                ..ZoneCardFilter::default()
-            }),
+        Amount::Count(CountExpression::Cohort {
+            cohort: Cohort::Graveyard {
+                owners: RelativePlayerSet::Controller,
+                filter: Some(ZoneCardFilter {
+                    any_of: Some(vec![
+                        ZoneCardFilter {
+                            card_type: Some(CardTypeFilter::Artifact),
+                            ..ZoneCardFilter::default()
+                        },
+                        ZoneCardFilter {
+                            card_type: Some(CardTypeFilter::Creature),
+                            ..ZoneCardFilter::default()
+                        },
+                    ]),
+                    ..ZoneCardFilter::default()
+                })
+            },
+            aggregate: CohortAggregate::Count
         })
     );
     assert_eq!(
@@ -409,10 +424,12 @@ fn issue_373_swallowed_by_leviathan_surveils_before_the_soft_counter() {
     assert!(spell_filter.is_unrestricted());
     assert_eq!(
         *amount,
-        Amount::Count(CountExpression::GraveyardCards {
-            aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
-            owners: RelativePlayerSet::Controller,
-            filter: None,
+        Amount::Count(CountExpression::Cohort {
+            cohort: Cohort::Graveyard {
+                owners: RelativePlayerSet::Controller,
+                filter: None
+            },
+            aggregate: CohortAggregate::Count
         })
     );
     let targeting = face.targeting.as_ref().expect("targeting");
@@ -436,10 +453,12 @@ fn issue_373_thought_shucker_condition_and_once_limit_are_typed() {
     assert_eq!(
         ability.conditions,
         [GameCondition::Quantity {
-            count: CountExpression::GraveyardCards {
-                owners: RelativePlayerSet::Controller,
-                filter: None,
-                aggregate: GraveyardAggregate::CardCount
+            count: CountExpression::Cohort {
+                cohort: Cohort::Graveyard {
+                    owners: RelativePlayerSet::Controller,
+                    filter: None
+                },
+                aggregate: CohortAggregate::Count
             },
             min: Some(7),
             max: None
@@ -481,10 +500,12 @@ fn issue_373_join_the_dead_uses_one_exhaustive_conditional_scale() {
             scale: Some(PtScale {
                 basis: PtScaleBasis::Amount(Amount::Conditional {
                     condition: GameCondition::Quantity {
-                        count: CountExpression::GraveyardCards {
-                            owners: RelativePlayerSet::Controller,
-                            filter: Some(permanent_card_filter()),
-                            aggregate: GraveyardAggregate::CardCount
+                        count: CountExpression::Cohort {
+                            cohort: Cohort::Graveyard {
+                                owners: RelativePlayerSet::Controller,
+                                filter: Some(permanent_card_filter())
+                            },
+                            aggregate: CohortAggregate::Count
                         },
                         min: Some(4),
                         max: None
@@ -520,8 +541,8 @@ fn issue_373_lasyd_prowler_mills_per_land_and_renews_from_the_graveyard() {
     assert_eq!(
         trigger.effect,
         [SpellEffectKind::Mill {
-            count: Amount::Count(CountExpression::BattlefieldPermanents {
-                filter: BattlefieldPermanentFilter {
+            count: Amount::Count(CountExpression::Cohort {
+                cohort: Cohort::Battlefield(BattlefieldPermanentFilter {
                     any_of: None,
                     controllers: RelativePlayerSet::Controller,
                     exclude_source: false,
@@ -532,7 +553,8 @@ fn issue_373_lasyd_prowler_mills_per_land_and_renews_from_the_graveyard() {
                         ],
                         ..tricerules_cards::primitives::ObjectFilter::default()
                     }),
-                },
+                }),
+                aggregate: CohortAggregate::Count
             }),
             who: PlayerRecipient::Controller,
         }]
@@ -576,7 +598,7 @@ fn issue_373_violent_urge_shares_one_group_across_the_pump_and_grants() {
         &face.spell_effect[2],
         SpellEffectKind::Conditional { condition, .. }
             if condition
-                == &GameCondition::Quantity { count: CountExpression::GraveyardCards { owners: RelativePlayerSet::Controller, filter: None, aggregate: GraveyardAggregate::DistinctCardTypes }, min: Some(4), max: None }
+                == &GameCondition::Quantity { count: CountExpression::Cohort { cohort: Cohort::Graveyard { owners: RelativePlayerSet::Controller, filter: None }, aggregate: CohortAggregate::DistinctCardTypes }, min: Some(4), max: None }
     ));
     let targeting = face.targeting.as_ref().expect("one authored group");
     assert_eq!(targeting.groups[0].effect_indices, [0, 1, 2]);
@@ -607,10 +629,12 @@ fn issue_373_beastie_beatdown_authors_conditional_counters_and_power_damage() {
         *count,
         Amount::Conditional {
             condition: GameCondition::Quantity {
-                count: CountExpression::GraveyardCards {
-                    owners: RelativePlayerSet::Controller,
-                    filter: None,
-                    aggregate: GraveyardAggregate::DistinctCardTypes
+                count: CountExpression::Cohort {
+                    cohort: Cohort::Graveyard {
+                        owners: RelativePlayerSet::Controller,
+                        filter: None
+                    },
+                    aggregate: CohortAggregate::DistinctCardTypes
                 },
                 min: Some(4),
                 max: None

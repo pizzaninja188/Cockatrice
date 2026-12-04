@@ -305,8 +305,8 @@ min: Some(n), max: Some(m))` with signed inclusive bounds (at least one): the sa
 vocabulary amounts use, read by the same evaluator. Programs admit any public quantity whose
 player selectors are Controller, Opponents, or All at the root and every nested `any_of` node, for
 example `BattlefieldCreatures`, `BattlefieldPermanents`, `BattlefieldPowerSum`,
-`BattlefieldMaximum` (which needs a positive `min`; an empty cohort has no greatest value) and
-`GraveyardCards`. `TargetedPlayer`, `AffectedPlayer`, `ChosenTarget`, source-relative counts and
+`BattlefieldMaximum` and `GraveyardCards` (any `Maximum` aggregate needs a positive `min`; an
+empty cohort has no greatest value). `TargetedPlayer`, `AffectedPlayer`, `ChosenTarget`, source-relative counts and
 earlier results are unsupported because these conditions do not resolve those bindings.
 A per-player fact that is quantified rather than summed is `ForPlayers(players: <ConditionPlayerSet>,
 quantifier: Any | All, predicate: <PlayerPredicate>)`, for example raid
@@ -317,8 +317,8 @@ HasMoreThanController(metric: LandCount))`. Predicates are `HasEnduringStory`, `
 `HasMoreThanController(metric)`. Only players still in the game are selected (CR 800.4a), each is
 checked on their own, and an empty selection is false for both quantifiers.
 `validate_live()` performs structural validation; the compiler adds no card-shaped filter
-restrictions. `BattlefieldAggregate` keeps only `DistinctNames` and the trigger-only
-`exclude_observed_object` count, which Programs reject. Trade Route Envoy is the reviewed
+restrictions. `BattlefieldAggregate` keeps only the trigger-only `exclude_observed_object` count,
+which Programs reject; distinct names are `Quantity` over a cohort (see "Cohort counts" below). Trade Route Envoy is the reviewed
 creature-count use:
 its mandatory controller `Choose` has one free `Draw(1)` branch and a Source +1/+1-counter
 `Otherwise`. Its live condition determines whether a countered controller creature exists; branch
@@ -519,10 +519,26 @@ declared Commander is sacrificed into a graveyard, the search branch and parent 
 the CR 903.9a state-based action is checked (CR 704.4). If a hand-bound library search finds a
 Commander, its owner makes the CR 903.9b Command-zone-or-Hand choice before movement, then the same
 search continuation completes.
+**Cohort counts.** Battlefield and graveyard counts share one model: `Cohort(cohort, aggregate)`.
+A cohort is `Battlefield(<BattlefieldPermanentFilter>)`, `Graveyard(owners, filter)` or
+`Union([<two or more single-zone cohorts>])`; an aggregate is `Count`, `DistinctNames`,
+`DistinctCardTypes`, `Sum(<characteristic>)` or `Maximum(<characteristic>)`. Write the established
+shorthand whenever one fits — `BattlefieldPermanents(filter)` (Count), `BattlefieldMaximum(filter,
+characteristic)`, `BattlefieldPowerSum(filter)` (Sum(Power)) and `GraveyardCards(owners, filter,
+aggregate)` — and they serialize back unchanged, so review-map typed paths keep those names. Spell
+`Cohort(..)` only for a shape no shorthand covers, such as Ambitious Dragonborn's "greatest power
+among creatures you control and creature cards in your graveyard":
+`Cohort(cohort: Union([Battlefield((controllers: Controller, matching: (kind: Creature))),
+Graveyard(owners: Controller, filter: Some((card_type: Some(Creature))))]), aggregate:
+Maximum(Power))`. Validation admits only pairs a named card uses: battlefield `Count`,
+`DistinctNames`, `Sum(Power)`, `Maximum`; graveyard `Count`, `DistinctCardTypes`, `Maximum`; union
+`Maximum`. A union reads what each member reads, so a static consumer checks it against every zone.
+
 Graveyard thresholds are `Quantity(count: GraveyardCards(owners, filter, aggregate))`. The
 `aggregate` is `CardCount` (the default, omitted in RON), `DistinctCardTypes`, or
 `Maximum(characteristic: ManaValue | Power | Toughness)`: the greatest value in the cohort, 0 for
-an empty cohort or a negative greatest value (CR 107.1b). Wick's Patrol reads mana value; Carrion
+an empty cohort; a negative greatest value stays signed until the consumer's final amount, which
+uses 0 for a negative result (CR 107.1b). Wick's Patrol reads mana value; Carrion
 Grub reads `Power` with a `card_type: Some(Creature)` filter. Every aggregate reads each card's
 derived characteristics in the graveyard: a split card or Room has both halves (CR 709.4, 202.3d), a
 `*` power or toughness comes from the card's characteristic-defining ability (CR 604.3), and a card
@@ -1428,7 +1444,7 @@ Review-map typed paths point at `/faces/N/static_abilities/M/condition`.
 ### Battlefield count and condition filters
 
 `BattlefieldPermanentFilter` (`BattlefieldAggregate`, `BattlefieldPermanents`, `BattlefieldMaximum`,
-`BattlefieldPowerSum`, `BattlefieldCountGenericReduction`) and `BattlefieldCreatureCountFilter`
+`BattlefieldPowerSum`, a `Battlefield` cohort, `BattlefieldCountGenericReduction`) and `BattlefieldCreatureCountFilter`
 (`BattlefieldCreatures`) follow the same split. A bounded condition wraps any of these counts in
 `Quantity`. The wrapper holds only the
 relations: `controllers` (relative to the condition's controller), `exclude_source` ("another", the

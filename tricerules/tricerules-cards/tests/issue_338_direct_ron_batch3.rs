@@ -10,10 +10,10 @@
 //! characteristics).
 
 use tricerules_cards::primitives::{
-    AbilityCost, Amount, CastCostOptionDef, CountExpression, EffectSubject, GameCondition,
-    GraveyardAggregate, ObjectCastCostKind, ObjectFilter, PermanentTypeFilter, PlayerRecipient,
-    RelativePlayerSet, SpellCostModifier, SpellEffectKind, StaticAbilityDef, TargetController,
-    TargetKind,
+    AbilityCost, Amount, CastCostOptionDef, Cohort, CohortAggregate, CountExpression,
+    EffectSubject, GameCondition, ObjectCastCostKind, ObjectFilter, PermanentTypeFilter,
+    PlayerRecipient, RelativePlayerSet, SpellCostModifier, SpellEffectKind, StaticAbilityDef,
+    TargetController, TargetKind,
 };
 use tricerules_cards::Layout;
 
@@ -45,10 +45,12 @@ fn issue_338_direct_ron_batch3_maps_definitions() {
         [SpellCostModifier::ConditionalGenericReduction {
             amount: 2,
             condition: GameCondition::Quantity {
-                count: CountExpression::GraveyardCards {
-                    owners: RelativePlayerSet::Controller,
-                    filter: None,
-                    aggregate: GraveyardAggregate::DistinctCardTypes
+                count: CountExpression::Cohort {
+                    cohort: Cohort::Graveyard {
+                        owners: RelativePlayerSet::Controller,
+                        filter: None
+                    },
+                    aggregate: CohortAggregate::DistinctCardTypes
                 },
                 min: Some(4),
                 max: None

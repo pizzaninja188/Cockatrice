@@ -38,8 +38,9 @@ fn boseiju_exact_identity_maps_printed_mana_and_complete_channel() {
     assert_eq!(cost.to_string(), "{1}{G}");
     let [ActivatedCostModifier::GenericReduction {
         amount:
-            Amount::Count(tricerules_cards::primitives::CountExpression::BattlefieldPermanents {
-                filter,
+            Amount::Count(tricerules_cards::primitives::CountExpression::Cohort {
+                cohort: tricerules_cards::primitives::Cohort::Battlefield(filter),
+                aggregate: tricerules_cards::primitives::CohortAggregate::Count,
             }),
     }] = channel.cost_modifiers.as_slice()
     else {

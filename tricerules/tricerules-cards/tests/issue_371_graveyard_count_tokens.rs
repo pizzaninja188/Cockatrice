@@ -11,12 +11,12 @@ use crate::common::draw_discard_program::{
     assert_ability_draw_discard_steps, AuthoredDrawDiscardExpectation, AuthoredDrawDiscardOrder,
 };
 use tricerules_cards::primitives::{
-    CardProgram, CardTypeFilter, CountExpression, InstructionKind, PlayerRecipient, ZoneCardFilter,
+    CardProgram, CardTypeFilter, Cohort, CohortAggregate, CountExpression, InstructionKind,
+    PlayerRecipient, ZoneCardFilter,
 };
 use tricerules_cards::{
     AbilityCost, AbilityPresentation, AbilitySourceZone, Amount, CastTriggerPlayer, Color,
-    GameCondition, GraveyardAggregate, ManaCost, RelativePlayerSet, SpellCastOrigin,
-    SpellEffectKind, TriggerCondition,
+    GameCondition, ManaCost, RelativePlayerSet, SpellCastOrigin, SpellEffectKind, TriggerCondition,
 };
 
 fn creature_filter() -> ZoneCardFilter {
@@ -40,25 +40,27 @@ fn artifact_or_creature_filter() -> ZoneCardFilter {
 }
 
 fn graveyard_count(filter: ZoneCardFilter) -> Amount {
-    Amount::Count(
-        tricerules_cards::primitives::CountExpression::GraveyardCards {
-            aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
+    Amount::Count(tricerules_cards::primitives::CountExpression::Cohort {
+        cohort: tricerules_cards::primitives::Cohort::Graveyard {
             owners: RelativePlayerSet::Controller,
             filter: Some(filter),
         },
-    )
+        aggregate: tricerules_cards::primitives::CohortAggregate::Count,
+    })
 }
 
 fn graveyard_gate(
-    aggregate: GraveyardAggregate,
+    aggregate: CohortAggregate,
     filter: Option<ZoneCardFilter>,
     min: u32,
 ) -> GameCondition {
     GameCondition::Quantity {
-        count: CountExpression::GraveyardCards {
-            owners: RelativePlayerSet::Controller,
+        count: CountExpression::Cohort {
+            cohort: Cohort::Graveyard {
+                owners: RelativePlayerSet::Controller,
+                filter,
+            },
             aggregate,
-            filter,
         },
         min: Some(i64::from(min)),
         max: None,
@@ -198,10 +200,12 @@ fn issue_364_broodspinner_counts_distinct_card_types_for_its_tokens() {
         ability.effect,
         [create_tokens(
             "insect_bg_1_1_flying",
-            Amount::Count(CountExpression::GraveyardCards {
-                owners: RelativePlayerSet::Controller,
-                filter: None,
-                aggregate: GraveyardAggregate::DistinctCardTypes,
+            Amount::Count(CountExpression::Cohort {
+                cohort: Cohort::Graveyard {
+                    owners: RelativePlayerSet::Controller,
+                    filter: None
+                },
+                aggregate: CohortAggregate::DistinctCardTypes
             }),
             false,
         )]
@@ -279,7 +283,7 @@ fn issue_371_arnim_zola_activation_uses_the_shared_villain_gate() {
     assert_eq!(
         ability.conditions,
         [graveyard_gate(
-            GraveyardAggregate::CardCount,
+            CohortAggregate::Count,
             Some(creature_filter()),
             2,
         )]
@@ -323,10 +327,12 @@ fn issue_371_hydra_troopers_branches_villain_or_mill() {
     assert_eq!(
         condition.as_ref(),
         &GameCondition::Quantity {
-            count: CountExpression::GraveyardCards {
-                owners: RelativePlayerSet::Controller,
-                filter: Some(creature_filter()),
-                aggregate: GraveyardAggregate::CardCount
+            count: CountExpression::Cohort {
+                cohort: Cohort::Graveyard {
+                    owners: RelativePlayerSet::Controller,
+                    filter: Some(creature_filter())
+                },
+                aggregate: CohortAggregate::Count
             },
             min: Some(2),
             max: None
@@ -403,10 +409,12 @@ fn issue_371_kiora_etb_and_threshold_attack_are_exact() {
     assert_eq!(
         attack.intervening_if,
         Some(GameCondition::Quantity {
-            count: CountExpression::GraveyardCards {
-                owners: RelativePlayerSet::Controller,
-                filter: None,
-                aggregate: GraveyardAggregate::CardCount
+            count: CountExpression::Cohort {
+                cohort: Cohort::Graveyard {
+                    owners: RelativePlayerSet::Controller,
+                    filter: None
+                },
+                aggregate: CohortAggregate::Count
             },
             min: Some(7),
             max: None
@@ -691,10 +699,9 @@ fn issue_371_tokens_are_registered_with_exact_characteristics() {
 
     // Guard the shared graveyard filter shape used by the Aatchik recipe against drift.
     let counted = graveyard_count(artifact_or_creature_filter());
-    let Amount::Count(tricerules_cards::primitives::CountExpression::GraveyardCards {
-        aggregate: tricerules_cards::primitives::GraveyardAggregate::CardCount,
-        filter,
-        ..
+    let Amount::Count(tricerules_cards::primitives::CountExpression::Cohort {
+        cohort: tricerules_cards::primitives::Cohort::Graveyard { filter, .. },
+        aggregate: tricerules_cards::primitives::CohortAggregate::Count,
     }) = counted
     else {
         panic!("Aatchik must count graveyard cards");

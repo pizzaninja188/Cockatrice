@@ -216,7 +216,7 @@ fn issue_416_roads_fixture_matches_the_emitted_definition() {
             condition: None,
             definition: StaticAbilityDef::EntersTapped {
                 affected: EntersTappedAffected::Self_,
-                condition: Some(GameCondition::Quantity { count: tricerules_card_model::primitives::CountExpression::BattlefieldPermanents { filter: BattlefieldPermanentFilter {
+                condition: Some(GameCondition::Quantity { count: tricerules_card_model::primitives::CountExpression::Cohort { cohort: tricerules_card_model::primitives::Cohort::Battlefield(BattlefieldPermanentFilter {
                         any_of: Some(vec![
                             BattlefieldPermanentFilter {
                                 any_of: None,
@@ -245,7 +245,7 @@ fn issue_416_roads_fixture_matches_the_emitted_definition() {
                             kind: tricerules_card_model::primitives::TargetKind::AnyPermanent,
                             ..tricerules_card_model::primitives::ObjectFilter::default()
                         }),
-                    } }, min: None, max: Some(0) }),
+                    }), aggregate: tricerules_card_model::primitives::CohortAggregate::Count }, min: None, max: Some(0) }),
                 unless_cost: None,
             },
         }

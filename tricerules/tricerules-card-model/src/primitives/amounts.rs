@@ -6,11 +6,11 @@ use serde::ser::SerializeStructVariant;
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
+super::count_wire::count_expression_enum! {
 /// A typed count; public game-state leaves are shared by [`Amount`] consumers, while
 /// cast-payment colors are restricted to intrinsic entry evaluation. Keeping the counted quantity
 /// separate from the effect lets entry replacements, life gain, damage, P/T modifiers, and token
 /// creation share one authoritative evaluator.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum CountExpression {
     /// Chalice's intrinsic entry reads the number of payments of its linked Multikicker
     /// ability. This is casting history, not the current source's counters or mana value.
@@ -37,30 +37,6 @@ pub enum CountExpression {
     /// Folio of Fancies binds a separate live hand count to each opponent receiving its Mill.
     /// This stays distinct from trigger-captured `CardsInHand(AffectedPlayer)`.
     CardsInHandForRecipient,
-    /// Flow of Knowledge and Gold Rush count derived public permanent cohorts.
-    BattlefieldPermanents { filter: BattlefieldPermanentFilter },
-    /// Chupacabra Echo and Calamitous Cave-In count public graveyard cards; Broodspinner and
-    /// Peer Past the Veil count the distinct card types among them; Wick's Patrol reads their
-    /// greatest mana value and Carrion Grub their greatest power. Every aggregate reads each card's
-    /// derived characteristics in the graveyard. `GameCondition::Quantity` bounds the same query
-    /// for threshold and delirium predicates.
-    GraveyardCards {
-        owners: RelativePlayerSet,
-        #[serde(default)]
-        filter: Option<ZoneCardFilter>,
-        #[serde(default, skip_serializing_if = "GraveyardAggregate::is_card_count")]
-        aggregate: GraveyardAggregate,
-    },
-    /// Repulsive Mutation and Glint Weaver use the greatest power/toughness respectively;
-    /// Sunderflock uses the greatest battlefield mana value.
-    BattlefieldMaximum {
-        filter: BattlefieldPermanentFilter,
-        characteristic: ObjectCharacteristic,
-    },
-    /// Ghalta, Primal Hunger and Volcanic Salvo reduce their generic casting cost by
-    /// the signed total of current creature powers. Negative powers subtract before
-    /// the final amount is clamped; this layer-7 quantity is unsafe for static P/T scaling.
-    BattlefieldPowerSum { filter: BattlefieldPermanentFilter },
     /// Metalwork Colossus reduces its generic casting cost by the total derived mana value
     /// of its controller's noncreature artifacts. This necessary specialized formula has
     /// one demonstrated user; it is not admitted for static P/T scaling.
@@ -183,6 +159,7 @@ pub enum CountExpression {
         aggregation: ProgramBoundResultAggregation,
         card_type: Option<CardTypeFilter>,
     },
+}
 }
 
 /// How deep into the CR 613 layer order a reading goes in one zone. Ordered: a later variant
@@ -316,19 +293,24 @@ impl CountExpression {
                 true
             }
             Self::PermanentsEnteredThisTurn { filter, .. } => filter.reads_source(),
-            Self::Affine { terms, .. } => terms
-                .iter()
-                .any(|term| term.quantity.requires_source_context()),
-            _ => false,
+            _ => self.sub_quantities().any(Self::requires_source_context),
         }
     }
+
+    /// The quantities a combinator reads directly: an affine sum's terms. Empty for a leaf.
+    /// Recursive structural queries walk this instead of naming each combinator.
+    fn sub_quantities(&self) -> impl Iterator<Item = &Self> {
+        let terms: &[QuantityTerm] = match self {
+            Self::Affine { terms, .. } => terms,
+            _ => &[],
+        };
+        terms.iter().map(|term| &term.quantity)
+    }
+
     fn requires_source_counters(&self) -> bool {
         match self {
             Self::SourceCounterCount { .. } | Self::SourceTotalCounterCount => true,
-            Self::Affine { terms, .. } => terms
-                .iter()
-                .any(|term| term.quantity.requires_source_counters()),
-            _ => false,
+            _ => self.sub_quantities().any(Self::requires_source_counters),
         }
     }
     /// Validate a count read while the layer pipeline derives characteristics (CR 613): a
@@ -355,24 +337,19 @@ impl CountExpression {
     /// layers a count reads is [`Self::layered_reads`]'s separate question.
     fn is_static_available(&self) -> bool {
         match self {
-            Self::BattlefieldPermanents { .. }
+            Self::Cohort { .. }
             | Self::BattlefieldCreatures { .. }
-            | Self::GraveyardCards { .. }
             | Self::CardsInHand {
                 players: ConditionPlayerSet::Relative(RelativePlayerSet::Controller),
             } => true,
-            Self::Affine { terms, .. } => {
-                terms.iter().all(|term| term.quantity.is_static_available())
-            }
+            Self::Affine { .. } => self.sub_quantities().all(Self::is_static_available),
             _ => false,
         }
     }
 
-    /// The deepest characteristic layer this count reads in each zone. A battlefield filter on
-    /// keywords reads layer 6 and one on power or toughness reads layer 7, as does an aggregated
-    /// battlefield power. A graveyard power or toughness maximum reads layer 7 of the graveyard
-    /// cards, and through their characteristic-defining abilities (CR 604.3) the battlefield
-    /// through layer 5, which is as far as a CDA's own count may read.
+    /// The deepest characteristic layer this count reads in each zone. A battlefield creature
+    /// filter on keywords reads layer 6 and one on power or toughness layer 7; a cohort reads
+    /// what [`Cohort::layered_reads`] gives for its aggregate.
     pub(crate) fn layered_reads(&self) -> LayeredReads {
         let filter_depth = |reads_keywords: bool, reads_pt: bool| {
             if reads_pt {
@@ -384,28 +361,7 @@ impl CountExpression {
             }
         };
         match self {
-            Self::BattlefieldPermanents { filter } | Self::BattlefieldPowerSum { filter } => {
-                let depth =
-                    filter_depth(filter.reads_keywords(), filter.reads_power_or_toughness());
-                LayeredReads::battlefield(if matches!(self, Self::BattlefieldPowerSum { .. }) {
-                    ReadDepth::Layer7
-                } else {
-                    depth
-                })
-            }
-            Self::BattlefieldMaximum {
-                filter,
-                characteristic,
-            } => {
-                let depth =
-                    filter_depth(filter.reads_keywords(), filter.reads_power_or_toughness());
-                LayeredReads::battlefield(match characteristic {
-                    ObjectCharacteristic::ManaValue => depth,
-                    ObjectCharacteristic::Power | ObjectCharacteristic::Toughness => {
-                        ReadDepth::Layer7
-                    }
-                })
-            }
+            Self::Cohort { cohort, aggregate } => cohort.layered_reads(*aggregate),
             Self::BattlefieldCreatures { filter } => LayeredReads::battlefield(filter_depth(
                 filter.reads_keywords(),
                 filter.reads_power_or_toughness(),
@@ -415,21 +371,9 @@ impl CountExpression {
             | Self::UnlockedRoomDoorCount { .. } => {
                 LayeredReads::battlefield(ReadDepth::ThroughLayer5)
             }
-            Self::GraveyardCards { aggregate, .. } => match aggregate {
-                GraveyardAggregate::Maximum {
-                    characteristic: ObjectCharacteristic::Power | ObjectCharacteristic::Toughness,
-                } => LayeredReads {
-                    battlefield: ReadDepth::ThroughLayer5,
-                    graveyard: ReadDepth::Layer7,
-                },
-                _ => LayeredReads {
-                    battlefield: ReadDepth::None,
-                    graveyard: ReadDepth::ThroughLayer5,
-                },
-            },
-            Self::Affine { terms, .. } => terms
-                .iter()
-                .map(|term| term.quantity.layered_reads())
+            Self::Affine { .. } => self
+                .sub_quantities()
+                .map(Self::layered_reads)
                 .fold(LayeredReads::default(), LayeredReads::union),
             _ => LayeredReads::default(),
         }
@@ -437,6 +381,16 @@ impl CountExpression {
 
     pub(crate) fn validate(&self) -> Result<(), String> {
         self.validate_with_target_power(false, false)
+    }
+
+    /// Whether this quantity reduces battlefield objects to anything beyond a plain count
+    /// (distinct names, a sum or a greatest value). Conditional layer-6/7 effects reject these
+    /// until CR 613.8 dependency ordering is implemented.
+    pub(crate) fn aggregates_battlefield_beyond_count(&self) -> bool {
+        self.any_leaf(|quantity| {
+            matches!(quantity, Self::Cohort { cohort, aggregate }
+                if cohort.reads_battlefield() && *aggregate != CohortAggregate::Count)
+        })
     }
 
     /// A condition quantity is a public game-state reading available whenever the condition is
@@ -473,23 +427,13 @@ impl CountExpression {
             | Self::CardResultCharacteristicSum { .. }
             | Self::ProgramInputCount
             | Self::BoundCardResultCount { .. } => true,
-            Self::Affine { terms, .. } => terms
-                .iter()
-                .any(|term| term.quantity.reads_resolution_only_input()),
-            _ => false,
+            _ => self.sub_quantities().any(Self::reads_resolution_only_input),
         }
     }
 
     /// Whether any player selector in this quantity names a chosen target (a Program binds
     /// targets explicitly, so an implicit reference is unavailable there).
     pub(crate) fn references_targeted_player(&self) -> bool {
-        fn battlefield(filter: &BattlefieldPermanentFilter) -> bool {
-            matches!(filter.controllers, RelativePlayerSet::TargetedPlayer { .. })
-                || filter
-                    .any_of
-                    .as_ref()
-                    .is_some_and(|branches| branches.iter().any(battlefield))
-        }
         let relative = |players: &RelativePlayerSet| {
             matches!(players, RelativePlayerSet::TargetedPlayer { .. })
         };
@@ -499,9 +443,6 @@ impl CountExpression {
         };
         match self {
             Self::PlayersWhoLostLifeThisTurn { players }
-            | Self::GraveyardCards {
-                owners: players, ..
-            }
             | Self::DeclaredAttackers { players, .. }
             | Self::CardsDrawnThisTurn { players }
             | Self::PlayerLifeAggregate { players, .. }
@@ -520,14 +461,9 @@ impl CountExpression {
             Self::SpellsCastThisTurn { players, .. } | Self::CardsInHand { players } => {
                 condition(players)
             }
-            Self::BattlefieldPermanents { filter }
-            | Self::BattlefieldMaximum { filter, .. }
-            | Self::BattlefieldPowerSum { filter } => battlefield(filter),
+            Self::Cohort { cohort, .. } => cohort.references_targeted_player(),
             Self::BattlefieldCreatures { filter } => relative(&filter.controllers),
-            Self::Affine { terms, .. } => terms
-                .iter()
-                .any(|term| term.quantity.references_targeted_player()),
-            _ => false,
+            _ => self.sub_quantities().any(Self::references_targeted_player),
         }
     }
 
@@ -537,10 +473,9 @@ impl CountExpression {
             Self::SpellsCastThisTurn { players, .. } | Self::CardsInHand { players } => {
                 matches!(players, ConditionPlayerSet::ChosenTarget { .. })
             }
-            Self::Affine { terms, .. } => terms
-                .iter()
-                .any(|term| term.quantity.references_chosen_target_player()),
-            _ => false,
+            _ => self
+                .sub_quantities()
+                .any(Self::references_chosen_target_player),
         }
     }
 
@@ -551,10 +486,7 @@ impl CountExpression {
                 matches!(players, ConditionPlayerSet::AffectedPlayer)
             }
             Self::CardsInHandForRecipient => true,
-            Self::Affine { terms, .. } => terms
-                .iter()
-                .any(|term| term.quantity.references_affected_player()),
-            _ => false,
+            _ => self.sub_quantities().any(Self::references_affected_player),
         }
     }
 
@@ -564,12 +496,11 @@ impl CountExpression {
                 group_index,
                 target_index,
             } => references.push((*group_index, *target_index)),
-            Self::Affine { terms, .. } => {
-                for term in terms {
-                    term.quantity.chosen_target_power_references(references);
+            _ => {
+                for quantity in self.sub_quantities() {
+                    quantity.chosen_target_power_references(references);
                 }
             }
-            _ => {}
         }
     }
 
@@ -582,12 +513,7 @@ impl CountExpression {
             Self::CastCostPaymentCount { cost } => cost.validate(),
             Self::SourceCounterCount { counter } => counter.validate(),
             Self::SpellsCastThisTurn { filter, .. } => filter.validate(),
-            Self::BattlefieldPermanents { filter }
-            | Self::BattlefieldMaximum { filter, .. }
-            | Self::BattlefieldPowerSum { filter } => filter.validate(),
-            Self::GraveyardCards { filter, .. } => {
-                filter.as_ref().map_or(Ok(()), ZoneCardFilter::validate)
-            }
+            Self::Cohort { cohort, aggregate } => cohort.validate(*aggregate),
             Self::PlayersWhoLostLifeThisTurn { .. }
             | Self::SourcePower
             | Self::ControlledNoncreatureArtifactManaValueSum
@@ -682,10 +608,7 @@ impl CountExpression {
     fn uses_program_input_count(&self) -> bool {
         match self {
             Self::ProgramInputCount => true,
-            Self::Affine { terms, .. } => terms
-                .iter()
-                .any(|term| term.quantity.uses_program_input_count()),
-            _ => false,
+            _ => self.sub_quantities().any(Self::uses_program_input_count),
         }
     }
 
@@ -696,22 +619,18 @@ impl CountExpression {
             Self::ObjectManaValue {
                 object: ConditionObjectRef::PreviousEffectObject,
             } => true,
-            Self::Affine { terms, .. } => terms
-                .iter()
-                .any(|term| term.quantity.references_previous_effect_object()),
-            _ => false,
+            _ => self
+                .sub_quantities()
+                .any(Self::references_previous_effect_object),
         }
     }
 
     /// Whether this quantity or any affine term satisfies a structural predicate.
     pub(crate) fn any_leaf(&self, predicate: impl Copy + Fn(&Self) -> bool) -> bool {
         predicate(self)
-            || match self {
-                Self::Affine { terms, .. } => {
-                    terms.iter().any(|term| term.quantity.any_leaf(predicate))
-                }
-                _ => false,
-            }
+            || self
+                .sub_quantities()
+                .any(|quantity| quantity.any_leaf(predicate))
     }
 
     /// Visit every exact object reference so a Program can lower its target aliases.
@@ -729,10 +648,9 @@ impl CountExpression {
     pub(crate) fn uses_bound_card_result_count(&self) -> bool {
         match self {
             Self::BoundCardResultCount { .. } => true,
-            Self::Affine { terms, .. } => terms
-                .iter()
-                .any(|term| term.quantity.uses_bound_card_result_count()),
-            _ => false,
+            _ => self
+                .sub_quantities()
+                .any(Self::uses_bound_card_result_count),
         }
     }
 
@@ -742,10 +660,7 @@ impl CountExpression {
             | Self::CardsMatchingResultForAffectedPlayer { filter }
             | Self::MaximumCardsMatchingResult { filter }
             | Self::CardResultCharacteristicSum { filter, .. } => Some(filter),
-            Self::Affine { terms, .. } => terms
-                .iter()
-                .find_map(|term| term.quantity.card_result_filter()),
-            _ => None,
+            _ => self.sub_quantities().find_map(Self::card_result_filter),
         }
     }
 }

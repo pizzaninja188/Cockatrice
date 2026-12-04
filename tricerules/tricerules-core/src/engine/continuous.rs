@@ -2775,8 +2775,8 @@ mod static_permanent_keyword_grant_tests {
             panic!("Witness modifier");
         };
         *condition = Some(GameCondition::Quantity {
-            count: CountExpression::BattlefieldPermanents {
-                filter: BattlefieldPermanentFilter {
+            count: CountExpression::Cohort {
+                cohort: Cohort::Battlefield(BattlefieldPermanentFilter {
                     any_of: None,
                     controllers: RelativePlayerSet::Controller,
                     exclude_source: false,
@@ -2785,7 +2785,8 @@ mod static_permanent_keyword_grant_tests {
                         name: Some("Grizzly Bears".into()),
                         ..tricerules_card_model::primitives::ObjectFilter::default()
                     }),
-                },
+                }),
+                aggregate: CohortAggregate::Count,
             },
             min: Some(1),
             max: None,
