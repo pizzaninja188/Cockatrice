@@ -1,0 +1,12 @@
+family	name	oracle_id	mana_cost	type_line	power_toughness	oracle_lines
+01-convoke-spells	Meeting of Minds	3b91dc3e-46ef-4a68-829f-ef7d79598cf7	{3}{U}	Instant	None/None	2
+01-convoke-spells	Mob	5307a61f-2142-4e12-8329-ceb729f6eb79	{4}{B}	Instant	None/None	2
+01-convoke-spells	Meditation Puzzle	724c29a2-1783-401e-887c-2189afd5a944	{3}{W}{W}	Instant	None/None	2
+01-convoke-spells	Pause for Reflection	a7f266b5-7258-4eaa-b447-66460ec38505	{2}{G}	Instant	None/None	2
+01-convoke-spells	Sundering Vitae	132c8a62-00bc-4b89-b775-099d8909f200	{2}{G}	Instant	None/None	2
+02-tutor-sorceries	Diabolic Tutor	14589b6b-1814-46f9-a364-83cc15dacac2	{2}{B}{B}	Sorcery	None/None	1
+02-tutor-sorceries	Razaketh's Rite	0ab0be8e-d6be-411b-827f-584bb5d03766	{3}{B}{B}	Sorcery	None/None	2
+02-tutor-sorceries	Diabolic Intent	038519b9-bca8-4b27-b5ac-2409595469d0	{1}{B}	Sorcery	None/None	2
+03-destroy-creature-or-planeswalker	Powerstone Fracture	f13baf38-27fc-4c5d-8fee-459eefdb32da	{1}{B}	Sorcery	None/None	2
+03-destroy-creature-or-planeswalker	Annihilating Glare	a75087aa-41bd-4e0f-a118-61b5209356f5	{B}	Sorcery	None/None	2
+03-destroy-creature-or-planeswalker	Spark Harvest	25756e33-25e5-4976-8cce-a39fa2c4b007	{B}	Sorcery	None/None	2

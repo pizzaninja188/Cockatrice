@@ -1,0 +1,23 @@
+// Oracle dad767d4-e7d4-4fe0-8a18-bb434c5268eb; source/rulings checked 2026-11-29 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.41a (affinity for enchantments), CR 601.2f (total-cost determination), CR 202.3
+// (mana value unchanged) and CR 702.9a-b (flying). Byte-for-byte the Brine Giant cost
+// modifier plus a printed keyword. The card is itself an enchantment creature, but the modifier
+// counts its controller's enchantments at cast time, when this card is still on the stack, so it
+// never counts itself (CR 110.1: a spell on the stack is not a permanent). No pinned ruling.
+(
+  id: "sky-blessed_samurai",
+  name: "Sky-Blessed Samurai",
+  face_id: "sky_blessed_samurai",
+  mana_cost: "{6}{W}",
+  types: ["Enchantment", "Creature", "Human", "Samurai"],
+  power: 4,
+  toughness: 4,
+  keywords: [Flying],
+  cost_modifiers: [
+    BattlefieldCountGenericReduction(
+      amount_per_match: 1,
+      filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Enchantment])),
+    ),
+  ],
+)

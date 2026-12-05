@@ -1,0 +1,27 @@
+// Oracle 5ee9940a-0569-45b6-b28c-0ef3914013a9; source/rulings checked 2026-11-30 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.29a-b (basic landcycling is a hand-zone activated ability, paid with the printed mana and
+// discarding the card, that searches for a basic land card), 601.2c (the spell's single target is
+// chosen as it is cast), 701.23a-b (search and reveal) and 701.24 (shuffle).
+// Two independent typed entries: the shipped basic-landcycling hand-zone activated ability and the
+// shipped `DamageTarget(target: Creature)` payload at the printed 6.
+// Basic landcycling is not a `Keyword` variant; it is the activated-ability shape Humpback Whales,
+// Mental Journey, Dismissive Denial, Traumatic Visions and the whole q96 basic-landcycling set use.
+// The card has no pinned ruling; that absence was read from the pinned rulings file rather than
+// assumed. The shared cycling rulings (it is an activated ability, not a spell) are carried by the
+// q96 cycling family and by this family's activation-path assertion.
+(
+  id: "marvelous_melee",
+  name: "Marvelous Melee",
+  face_id: "marvelous_melee",
+  mana_cost: "{4}{R}",
+  types: ["Instant"],
+  spell_effect: [DamageTarget(amount: 6, target: (kind: Creature))],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    source_zone: Hand,
+    costs: [Mana("{2}"), DiscardSelf],
+    effect: [SearchLibrary(filter: Some((card_type: Some(BasicLand))), reveal: true)],
+  )],
+)

@@ -1,0 +1,20 @@
+// Oracle 2d8e1054-654f-42e8-8c29-12c3cf13a3eb; source/rulings checked 2026-11-29 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.41a (affinity for artifacts: this spell costs {1} less to cast for each artifact you
+// control), CR 601.2f (the reduction applies while the spell is on the stack) and CR 202.3
+// (mana value is unchanged by the total cost actually paid). The card has no pinned ruling.
+(
+  id: "myr_enforcer",
+  name: "Myr Enforcer",
+  face_id: "myr_enforcer",
+  mana_cost: "{7}",
+  types: ["Artifact", "Creature", "Myr"],
+  power: 4,
+  toughness: 4,
+  cost_modifiers: [
+    BattlefieldCountGenericReduction(
+      amount_per_match: 1,
+      filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Artifact])),
+    ),
+  ],
+)

@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "17df0fda-d726-4c9d-bf44-6f2e3a347117",
+  "spans": [
+    {
+      "face_id": "angelic_observer",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cost_modifiers/0"
+      ]
+    },
+    {
+      "face_id": "angelic_observer",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellCostModifier::BattlefieldCountGenericReduction",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q96_batch_a::q96_affinity_cards_count_only_their_own_class_you_control",
+      "covers": "actual angelic_observer reduces only for its own counting class that its controller controls"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_affinity_cards_ignore_opponents_permanents",
+      "covers": "actual angelic_observer never counts an opponent's permanents"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_affinity_cards_floor_at_zero_and_keep_every_colored_pip",
+      "covers": "actual angelic_observer floors the reducible generic at zero and keeps every colored pip"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_affinity_cards_leave_opponent_hidden_zones_and_life_untouched",
+      "covers": "actual angelic_observer leaves opponent zones, hand, library and life totals untouched"
+    },
+    {
+      "test": "mechanic_registry::q96_batch_a::q96_affinity_cards_map_definitions_and_their_one_cost_modifier",
+      "covers": "reviewed identity, printed keywords and the single counted generic reduction of angelic_observer"
+    },
+    {
+      "test": "mechanic_registry::q96_batch_a::q96_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for angelic_observer"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

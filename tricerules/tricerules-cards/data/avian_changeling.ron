@@ -1,0 +1,23 @@
+// Oracle 767c1f97-03de-474d-9112-e7521ba3b3f3; source/rulings checked 2026-11-29 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.73a (changeling is a characteristic-defining ability granting every creature type in every
+// zone), CR 205.3m (the creature-type list) and CR 702.9a-b (flying). Two independent typed entries:
+// one CDA and one printed keyword. Copy of the reviewed Gangly Stompling / Chitinous Graspling pair.
+// The card has no pinned ruling.
+(
+  id: "avian_changeling",
+  name: "Avian Changeling",
+  face_id: "avian_changeling",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Shapeshifter"],
+  power: 2,
+  toughness: 2,
+  characteristic_defining_abilities: [
+    (
+      ability_id: "characteristic_01",
+      presentation: OracleLines([1]),
+      definition: Changeling,
+    ),
+  ],
+  keywords: [Flying],
+)

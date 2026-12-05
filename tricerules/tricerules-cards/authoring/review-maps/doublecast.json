@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "946675f5-8998-4f1b-934b-85ffe6e2f002",
+  "spans": [
+    {
+      "face_id": "doublecast",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::CopyNextSpellThisTurn",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q97_batch_a::q97_next_spell_copy_canary_simplest_doublecast_copies_a_targetless_instant_once",
+      "covers": "canary: actual doublecast costs {R}{R}, arms exactly one observer, and makes the next targetless instant resolve twice"
+    },
+    {
+      "test": "scenario q97_batch_a::q97_next_spell_copy_expires_at_cleanup_and_does_not_copy_next_turn",
+      "covers": "actual doublecast's observer expires at cleanup and copies nothing on the following turn"
+    },
+    {
+      "test": "scenario q97_batch_a::q97_next_spell_copy_does_not_copy_an_opponents_spell",
+      "covers": "actual doublecast copies only its controller's next spell, not the opponent's"
+    },
+    {
+      "test": "scenario q97_batch_a::q97_next_spell_copy_leaves_opponent_zones_and_life_untouched",
+      "covers": "actual doublecast leaves the opponent's hand, library, graveyard and life untouched"
+    },
+    {
+      "test": "mechanic_registry::q97_batch_a::q97_next_spell_copy_maps_definitions_and_their_one_payload",
+      "covers": "reviewed identity and the single typed payload of doublecast"
+    },
+    {
+      "test": "mechanic_registry::q97_batch_a::q97_next_spell_copy_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for doublecast"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

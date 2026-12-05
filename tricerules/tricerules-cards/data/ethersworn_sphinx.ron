@@ -1,0 +1,35 @@
+// Oracle 71366469-04ea-4526-bf24-7abc02fdc5ab; source/rulings checked 2026-11-29 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.41a (affinity for artifacts), CR 601.2f (total-cost determination), CR 202.3
+// (mana value unchanged), CR 702.9a-b (flying) and CR 702.85a-c (cascade).
+// Four independent typed entries: one cost modifier, two printed keywords (one spell-side) and the
+// cascade spell ability. Cascade ships in `spell_keywords` on Enlisted Wurm, Kathari Remnant,
+// Shardless Agent and Maelstrom Colossus. The twelve pinned 2021-06-18 rulings:
+//   1. "Affinity can reduce only the generic mana in a spell's total cost. It can't reduce colored
+//      mana requirements."  -> EXERCISED: the canary pays {7}{W}{U} worth of pips for 5 generic.
+//   2. "The cost reduction is set before you pay any of the spell's costs."  -> N/A: this engine
+//      determines and commits the total cost in one transaction.
+//   3. "If there are any additional costs or cost increases that would apply ... apply those before
+//      applying any cost reductions."  -> N/A: no family member has a cost increase.
+//   4. "A spell's mana value is determined only by its mana cost."  -> EXERCISED: the canary reads
+//      the stack spell's mana value as 9 after 7 mana was paid.
+//   5-12. The cascade rulings: exile face up, the last exiled card is the only optional cast, {X} is
+//      0 when cast without paying, and a countered cascade spell still cascades. All resolve through
+//      the shipped `SpecialCastCompletion::Cascade` path exercised by deck_coverage_wildsear.rs.
+(
+  id: "ethersworn_sphinx",
+  name: "Ethersworn Sphinx",
+  face_id: "ethersworn_sphinx",
+  mana_cost: "{7}{W}{U}",
+  types: ["Artifact", "Creature", "Sphinx"],
+  power: 4,
+  toughness: 4,
+  keywords: [Flying],
+  spell_keywords: [Cascade],
+  cost_modifiers: [
+    BattlefieldCountGenericReduction(
+      amount_per_match: 1,
+      filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Artifact])),
+    ),
+  ],
+)

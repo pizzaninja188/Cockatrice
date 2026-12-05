@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "72c4c682-df97-4408-997b-e849f54aba39",
+  "spans": [
+    {
+      "face_id": "seal_from_existence",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "seal_from_existence",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverSelfBecomesTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/1/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::ExileUntilSourceLeaves",
+      "typed_path": "/faces/0/triggered_abilities/1/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::CounterTriggeringStackObjectUnlessPays",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/CounterTriggeringStackObjectUnlessPays"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q93_batch_a::q93_exile_canary_seal_from_existence_ward_three_taxes_an_opponent_spell",
+      "covers": "canary actual seal_from_existence Ward {3} counters an opponent Naturalize when the {3} is declined"
+    },
+    {
+      "test": "mechanic_registry::q93_batch_a::q93_exile_until_leaves_riders_are_the_printed_ones",
+      "covers": "actual seal_from_existence Ward cost is pinned to the printed {3} on the Perform leaf"
+    },
+    {
+      "test": "scenario q93_batch_a::q93_exile_cards_exile_and_return_the_chosen_permanent",
+      "covers": "actual seal_from_existence entry target, linked exile and return of the same permanent"
+    },
+    {
+      "test": "scenario q93_batch_a::q93_exile_cards_reject_land_and_own_permanent_targets",
+      "covers": "actual seal_from_existence rejects a land or its controller's own permanent without exiling"
+    },
+    {
+      "test": "scenario q93_batch_a::q93_exile_cards_do_not_exile_when_the_source_left_before_the_trigger",
+      "covers": "actual seal_from_existence leaves before its entry trigger resolves, per the pinned ruling"
+    },
+    {
+      "test": "scenario q93_batch_a::q93_exile_cards_fizzle_when_the_target_left_before_the_trigger",
+      "covers": "actual seal_from_existence entry trigger is removed when its target has left before resolution"
+    },
+    {
+      "test": "mechanic_registry::q93_batch_a::q93_exile_until_leaves_maps_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of seal_from_existence"
+    },
+    {
+      "test": "mechanic_registry::q93_batch_a::q93_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for seal_from_existence"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

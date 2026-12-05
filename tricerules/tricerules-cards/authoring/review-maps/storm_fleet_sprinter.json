@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "8d244f4a-1d62-4697-81c7-fbc4de874add",
+  "spans": [
+    {
+      "face_id": "storm_fleet_sprinter",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "storm_fleet_sprinter",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::SelfCombatRestriction",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q94_batch_a::q94_unblockable_canary_simplest_storm_fleet_sprinter_cannot_be_blocked",
+      "covers": "canary actual storm_fleet_sprinter printed 2/2 body, published restriction, no legal blocker offered and a declared block rejected"
+    },
+    {
+      "test": "scenario q94_batch_a::q94_unblockable_cards_are_unblockable_and_restrict_only_themselves",
+      "covers": "actual storm_fleet_sprinter restriction is source-only while an ordinary attacker stays blockable"
+    },
+    {
+      "test": "scenario q94_batch_a::q94_unblockable_cards_keep_their_printed_keyword_lines",
+      "covers": "actual storm_fleet_sprinter prints exactly Haste"
+    },
+    {
+      "test": "mechanic_registry::q94_batch_a::q94_unblockable_creatures_map_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of storm_fleet_sprinter"
+    },
+    {
+      "test": "mechanic_registry::q94_batch_a::q94_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for storm_fleet_sprinter"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

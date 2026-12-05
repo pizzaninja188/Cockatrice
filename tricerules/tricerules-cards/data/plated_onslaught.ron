@@ -1,0 +1,30 @@
+// Oracle 1589d90d-411a-4e77-9771-51518b2b224b; source/rulings checked 2026-11-29 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.41a (affinity for artifacts: {1} less per artifact you control), CR 601.2f (the reduction
+// is part of total-cost determination), CR 202.3 (the printed mana value is unchanged) and
+// CR 611.2a / 613.4c (layer-7c pump until end of turn).
+// Two independent typed entries: the shipped affinity counter and the shipped controller-wide
+// one-shot pump. `BattlefieldCountGenericReduction` with `controller: Controller` over a
+// `permanent_types: [Artifact]` predicate is exactly the shape Ethersworn Sphinx, Myr Enforcer and
+// Frogmite ship (all of them artifact creatures); no shipped instant or sorcery carries this
+// predicate in a cost modifier, which is why this card is the first. `PumpAll` with the same
+// controller scope is Inspired Charge at +2/+1; `PumpAll(filter: (controller: YouControl), power: 2,
+// toughness: 1)` is Inspired Charge's payload.
+// The card has no pinned ruling. CR 702.41a's "only the generic mana" restriction and the artifact
+// counting class are both EXERCISED by this family's own scenarios:
+// `q97_team_pump_affinity_members_reduce_only_generic_mana_and_keep_their_mana_value` pays exactly
+// the two white pips after the reduction, and
+// `q97_team_pump_affinity_members_count_only_their_printed_class` places a displaced Cat decoy of
+// the other affinity class on the board so a widened predicate changes the payable total.
+(
+  id: "plated_onslaught",
+  name: "Plated Onslaught",
+  face_id: "plated_onslaught",
+  mana_cost: "{3}{W}{W}",
+  types: ["Instant"],
+  cost_modifiers: [BattlefieldCountGenericReduction(
+    amount_per_match: 1,
+    filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Artifact])),
+  )],
+  spell_effect: [PumpAll(filter: (controller: YouControl), power: 2, toughness: 1)],
+)

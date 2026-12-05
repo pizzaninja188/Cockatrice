@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "3b91dc3e-46ef-4a68-829f-ef7d79598cf7",
+  "spans": [
+    {
+      "face_id": "meeting_of_minds",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "meeting_of_minds",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Convoke",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q100_batch_a::q100_convoke_canary_meeting_of_minds_convokes_and_draws_two",
+      "covers": "canary: actual meeting_of_minds taps a creature to pay generic and draws its printed two"
+    },
+    {
+      "test": "scenario q100_batch_a::q100_convoke_each_member_applies_its_printed_payload",
+      "covers": "actual meeting_of_minds draws exactly two after convoking three creatures"
+    },
+    {
+      "test": "scenario q100_batch_a::q100_convoke_canary_convokes_summoning_sick_creatures",
+      "covers": "actual meeting_of_minds may convoke a creature that entered this turn, which is the printed continuous-control ruling's observable proxy"
+    },
+    {
+      "test": "scenario q100_batch_a::q100_convoke_spells_tap_creatures_to_pay_generic_only",
+      "covers": "actual meeting_of_minds cannot have a colorless convoke contribution pay its blue pip"
+    },
+    {
+      "test": "scenario q100_batch_a::q100_convoke_stale_target_is_rejected_before_the_cost_is_paid",
+      "covers": "actual meeting_of_minds has no target, so its convoke payment is legal while the targeted Mob rejects an already-gone creature"
+    },
+    {
+      "test": "mechanic_registry::q100_batch_a::q100_batch_a_maps_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of meeting_of_minds"
+    },
+    {
+      "test": "mechanic_registry::q100_batch_a::q100_batch_a_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for meeting_of_minds"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

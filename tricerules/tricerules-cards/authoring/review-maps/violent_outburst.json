@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "c0f69063-9079-4e7a-98dc-c29da8171d33",
+  "spans": [
+    {
+      "face_id": "violent_outburst",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_keywords"
+      ]
+    },
+    {
+      "face_id": "violent_outburst",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellKeyword::Cascade",
+      "typed_path": "/faces/0/spell_keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpAll",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q97_batch_b::q97_team_pump_violent_outburst_cascades_into_a_cheaper_spell",
+      "covers": "actual violent_outburst triggers cascade on cast against the printed mana value 3 and still resolves its +1/+0 pump"
+    },
+    {
+      "test": "scenario q97_batch_b::q97_team_pump_every_member_pumps_by_its_printed_values",
+      "covers": "the cohort's printed pump values"
+    },
+    {
+      "test": "mechanic_registry::q97_batch_b::q97_team_pump_maps_the_shared_payload_and_each_printed_rider",
+      "covers": "reviewed identity, the shared PumpAll payload and the printed cascade spell keyword of violent_outburst"
+    },
+    {
+      "test": "mechanic_registry::q97_batch_b::q97_team_pump_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for violent_outburst"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

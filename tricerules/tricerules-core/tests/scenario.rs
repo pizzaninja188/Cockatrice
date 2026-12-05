@@ -2762,3 +2762,78 @@ mod issue_538_depletion_lands;
 mod issue_539_mana_rider_replacement_order;
 #[path = "scenario/issue_540_char_rumbler.rs"]
 mod issue_540_char_rumbler;
+
+#[path = "scenario/q87_batch_a.rs"]
+mod q87_batch_a;
+
+#[path = "scenario/q88_batch_a.rs"]
+mod q88_batch_a;
+
+#[path = "scenario/q89_batch_a.rs"]
+mod q89_batch_a;
+
+#[path = "scenario/q90_batch_a.rs"]
+mod q90_batch_a;
+
+#[path = "scenario/q91_batch_a.rs"]
+mod q91_batch_a;
+
+#[path = "scenario/q92_batch_a.rs"]
+mod q92_batch_a;
+
+#[path = "scenario/q93_batch_a.rs"]
+mod q93_batch_a;
+
+#[path = "scenario/q94_batch_a.rs"]
+mod q94_batch_a;
+
+#[path = "scenario/q95_batch_a.rs"]
+mod q95_batch_a;
+
+#[path = "scenario/q96_batch_a.rs"]
+mod q96_batch_a;
+
+#[path = "scenario/q97_batch_a.rs"]
+mod q97_batch_a;
+
+#[path = "scenario/q97_batch_b.rs"]
+mod q97_batch_b;
+
+#[path = "scenario/q97_batch_c.rs"]
+mod q97_batch_c;
+
+#[path = "scenario/q98_batch_a.rs"]
+mod q98_batch_a;
+
+#[path = "scenario/q98_batch_b.rs"]
+mod q98_batch_b;
+
+#[path = "scenario/q98_batch_c.rs"]
+mod q98_batch_c;
+
+#[path = "scenario/q99_batch_a.rs"]
+mod q99_batch_a;
+
+#[path = "scenario/q99_batch_b.rs"]
+mod q99_batch_b;
+
+#[path = "scenario/q99_batch_c.rs"]
+mod q99_batch_c;
+
+#[path = "scenario/q100_batch_a.rs"]
+mod q100_batch_a;
+
+#[path = "scenario/q100_batch_b.rs"]
+mod q100_batch_b;
+
+#[path = "scenario/q100_batch_c.rs"]
+mod q100_batch_c;
+
+#[path = "scenario/q101_batch_a.rs"]
+mod q101_batch_a;
+
+#[path = "scenario/q101_batch_b.rs"]
+mod q101_batch_b;
+
+#[path = "scenario/q101_batch_c.rs"]
+mod q101_batch_c;

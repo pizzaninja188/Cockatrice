@@ -1,0 +1,27 @@
+// Oracle e39bcfb8-cc45-42ab-a4b6-003f44d6b578; source/rulings checked 2026-12-01 against the
+// pinned Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.41a (affinity for artifacts), 601.2f (the reduction applies while the spell is on the
+// stack), 202.3 (the reduction never changes mana value), 115.1/601.2c (one attacking-or-blocking
+// creature target), 120.3 (damage) and 608.2b (stale sole target). The card has no pinned ruling.
+// The shared affinity entry plus Burning Oil's combat-role damage payload at this card's printed
+// five and white.
+(
+  id: "lens_flare",
+  name: "Lens Flare",
+  face_id: "lens_flare",
+  mana_cost: "{4}{W}",
+  types: ["Instant"],
+  cost_modifiers: [
+    BattlefieldCountGenericReduction(
+      amount_per_match: 1,
+      filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Artifact])),
+    ),
+  ],
+  spell_effect: [DamageTarget(
+    amount: 5,
+    target: (kind: Creature, combat_role: AttackingOrBlocking),
+  )],
+  targeting: Some((groups: [
+    (min: 1, max: 1, prompt: "Choose target attacking or blocking creature", effect_indices: [0]),
+  ])),
+)

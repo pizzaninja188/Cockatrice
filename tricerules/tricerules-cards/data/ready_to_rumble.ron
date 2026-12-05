@@ -1,0 +1,53 @@
+// Oracle 04dd9395-847b-46f7-a669-9b0df89d01ff; source/rulings checked 2026-11-30 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 700.2 (modal choice at cast), 601.2b/601.2c (mode and target announcement), 115.4 (a
+// creature-or-planeswalker target), 120.1/120.3a (damage), 701.8 (destroy) and 307.5 (sorcery
+// timing).
+// Two independent typed entries, both shipped: the two-mode `modal_spell` shape with a
+// creature-or-planeswalker damage mode and an artifact-destruction mode. This is the family's hardest
+// member: sorcery-speed, the highest cost, and a union mode-1 filter at the printed 5.
+// The card has no pinned ruling; that absence was read from the pinned rulings file rather than
+// assumed.
+(
+  id: "ready_to_rumble",
+  name: "Ready to Rumble",
+  face_id: "ready_to_rumble",
+  mana_cost: "{4}{R}",
+  types: ["Sorcery"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 1,
+    modes: [
+      (
+        mode_id: "mode_01",
+        presentation: OracleLines([2]),
+        effects: [DamageTarget(
+          amount: 5,
+          target: (any_of: Some([
+            (kind: Creature),
+            (kind: AnyPermanent, permanent_types: [Planeswalker]),
+          ])),
+        )],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target creature or planeswalker",
+          effect_indices: [0],
+        )])),
+      ),
+      (
+        mode_id: "mode_02",
+        presentation: OracleLines([3]),
+        effects: [Destroy(
+          subject: Chosen((kind: AnyPermanent, permanent_types: [Artifact])),
+        )],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target artifact",
+          effect_indices: [0],
+        )])),
+      ),
+    ],
+  ),
+)

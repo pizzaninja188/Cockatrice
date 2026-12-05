@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "9adc1435-3094-427d-88f8-91d55c5a924d",
+  "spans": [
+    {
+      "face_id": "azorius_knight_arbiter",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "azorius_knight_arbiter",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Vigilance",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::SelfCombatRestriction",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q94_batch_a::q94_unblockable_canary_hardest_azorius_knight_arbiter_keeps_vigilance_and_is_unblockable",
+      "covers": "canary actual azorius_knight-arbiter printed 2/5 body, declared block rejected and vigilance leaving it untapped"
+    },
+    {
+      "test": "scenario q94_batch_a::q94_unblockable_cards_are_unblockable_and_restrict_only_themselves",
+      "covers": "actual azorius_knight-arbiter restriction is source-only while an ordinary attacker stays blockable"
+    },
+    {
+      "test": "scenario q94_batch_a::q94_unblockable_cards_keep_their_printed_keyword_lines",
+      "covers": "actual azorius_knight-arbiter prints exactly Vigilance"
+    },
+    {
+      "test": "mechanic_registry::q94_batch_a::q94_unblockable_creatures_map_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of azorius_knight-arbiter"
+    },
+    {
+      "test": "mechanic_registry::q94_batch_a::q94_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for azorius_knight-arbiter"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

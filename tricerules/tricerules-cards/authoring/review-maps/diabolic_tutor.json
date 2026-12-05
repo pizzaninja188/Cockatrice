@@ -1,0 +1,40 @@
+{
+  "format_version": 1,
+  "oracle_id": "14589b6b-1814-46f9-a364-83cc15dacac2",
+  "spans": [
+    {
+      "face_id": "diabolic_tutor",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_program/body/steps/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::SearchLibrary",
+      "typed_path": "/faces/0/spell_program/body/steps/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q100_batch_b::q100_tutor_canary_diabolic_tutor_finds_any_card_and_shuffles",
+      "covers": "canary: actual diabolic_tutor puts the chosen card (seeded at the library bottom with a different top card) into hand, does not reveal it, and shuffles once"
+    },
+    {
+      "test": "scenario q100_batch_b::q100_tutor_each_member_finds_the_chosen_card",
+      "covers": "actual diabolic_tutor finds the selected card from a stacked library"
+    },
+    {
+      "test": "mechanic_registry::q100_batch_b::q100_batch_b_maps_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of diabolic_tutor"
+    },
+    {
+      "test": "mechanic_registry::q100_batch_b::q100_batch_b_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for diabolic_tutor"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

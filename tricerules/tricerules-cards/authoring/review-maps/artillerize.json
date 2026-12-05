@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "d14a8d90-13c0-4eb0-ab7b-86edb2c7fb96",
+  "spans": [
+    {
+      "face_id": "artillerize",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/additional_costs/0"
+      ]
+    },
+    {
+      "face_id": "artillerize",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AdditionalCost::SacrificePermanent",
+      "typed_path": "/faces/0/additional_costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q99_batch_b::q99_sacrifice_damage_canary_hardest_artillerize_disjunction_and_printed_five",
+      "covers": "canary hardest: actual artillerize pays {3}{R}, accepts both filter branches and deals its printed 5"
+    },
+    {
+      "test": "mechanic_registry::q99_batch_b::q99_sacrifice_damage_maps_definitions_and_their_shared_payload",
+      "covers": "reviewed identity, characteristics and typed definition of artillerize"
+    },
+    {
+      "test": "mechanic_registry::q99_batch_b::q99_sacrifice_damage_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for artillerize"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

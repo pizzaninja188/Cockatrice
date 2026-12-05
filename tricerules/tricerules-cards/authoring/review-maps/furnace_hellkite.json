@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "647980b2-088c-43a4-bdc4-5865f03a4fc4",
+  "spans": [
+    {
+      "face_id": "furnace_hellkite",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cost_modifiers/0"
+      ]
+    },
+    {
+      "face_id": "furnace_hellkite",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "furnace_hellkite",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellCostModifier::BattlefieldCountGenericReduction",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q101_batch_b::q101_affinity_payloads_canary_hardest_furnace_hellkite_keeps_flying_and_pump",
+      "covers": "canary: actual furnace_hellkite casts for its reduced cost, keeps flying and pays its printed pump"
+    },
+    {
+      "test": "scenario q101_batch_b::q101_affinity_payloads_each_member_casts_at_its_printed_full_cost",
+      "covers": "actual furnace_hellkite casts at its printed full cost and lands as a 5/5 flier"
+    },
+    {
+      "test": "scenario q101_batch_b::q101_affinity_payloads_furnace_hellkite_stays_on_the_battlefield_after_a_reduced_cast",
+      "covers": "actual furnace_hellkite leaves hand, resolves to the battlefield and never touches the graveyard"
+    },
+    {
+      "test": "scenario q101_batch_b::q101_affinity_payloads_two_artifacts_pay_the_reduced_printed_total",
+      "covers": "actual furnace_hellkite is castable for its printed two-artifact reduced total"
+    },
+    {
+      "test": "mechanic_registry::q101_batch_b::q101_batch_b_maps_definitions",
+      "covers": "reviewed identity, printed characteristics and typed definition of furnace_hellkite"
+    },
+    {
+      "test": "mechanic_registry::q101_batch_b::q101_batch_b_affinity_reduction_is_per_artifact_and_only_generic",
+      "covers": "the shared affinity modifier is a one-generic-per-artifact reduction for furnace_hellkite"
+    },
+    {
+      "test": "mechanic_registry::q101_batch_b::q101_batch_b_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for furnace_hellkite"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

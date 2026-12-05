@@ -1,0 +1,38 @@
+// Oracle 65f3ebeb-1ca5-4923-b681-032579991c8a; source/rulings checked 2026-11-29 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.33a-e (kicker: an optional additional cost announced as the spell is cast; the spell is
+// "kicked" iff that cost was paid), CR 614.1c/614.12 (the entry replacement) and CR 702.9a-b
+// (flying). The linked `cast_cost_condition` is exactly the Gnarlid Colony pair.
+//
+// Six pinned 2024-11-08 rulings; the load-bearing one is that a permanent put onto the
+// battlefield without being cast cannot be kicked, and that a copy entering as a copy of a
+// permanent is not kicked even if the original was.
+(
+  id: "academy_drake",
+  name: "Academy Drake",
+  face_id: "academy_drake",
+  mana_cost: "{2}{U}",
+  types: ["Creature", "Drake"],
+  power: 2,
+  toughness: 2,
+  keywords: [Flying],
+  cast_cost_groups: [(
+    group_id: "kicker",
+    presentation: OracleLines([1]),
+    options: [Mana(option_id: "kicker", presentation: OracleLines([1]), kind: Kicker, cost: "{4}")],
+  )],
+  static_abilities: [
+    (
+      ability_id: "kicked_counters",
+      presentation: OracleLines([3]),
+      definition: EntersWithCounters(
+        counter: PlusOnePlusOne,
+        amount: 2,
+        cast_cost_condition: Some((
+          group_id: "kicker",
+          option_id: "kicker",
+        )),
+      ),
+    ),
+  ],
+)

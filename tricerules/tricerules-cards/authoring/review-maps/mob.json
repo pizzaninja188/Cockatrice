@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "5307a61f-2142-4e12-8329-ceb729f6eb79",
+  "spans": [
+    {
+      "face_id": "mob",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "mob",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Convoke",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Chosen",
+      "typed_path": "/faces/0/spell_effect/0/Destroy/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q100_batch_a::q100_convoke_spells_keep_mana_value_after_convoking",
+      "covers": "actual mob's stack object keeps printed mana value 5 after four creatures convoke it"
+    },
+    {
+      "test": "scenario q100_batch_a::q100_convoke_each_member_applies_its_printed_payload",
+      "covers": "actual mob destroys its printed creature target after convoking"
+    },
+    {
+      "test": "scenario q100_batch_a::q100_convoke_mob_destroys_only_a_creature_target",
+      "covers": "actual mob rejects a player target and a loyalty-bearing planeswalker target, because its printed target is a creature"
+    },
+    {
+      "test": "mechanic_registry::q100_batch_a::q100_batch_a_maps_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of mob"
+    },
+    {
+      "test": "mechanic_registry::q100_batch_a::q100_batch_a_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for mob"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,72 @@
+{
+  "format_version": 1,
+  "oracle_id": "e7c200a9-4793-44c8-ba8d-6298dc83bbac",
+  "spans": [
+    {
+      "face_id": "stronghold_confessor",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cast_cost_groups/0"
+      ]
+    },
+    {
+      "face_id": "stronghold_confessor",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "stronghold_confessor",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CastCostOptionDef::Mana",
+      "typed_path": "/faces/0/cast_cost_groups/0/options/0"
+    },
+    {
+      "symbol": "Keyword::Menace",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::EntersWithCounters",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q95_batch_a::q95_kicker_cards_take_exactly_two_extra_for_the_same_two_counters",
+      "covers": "actual stronghold_confessor enters with two +1/+1 counters iff its printed kicker fee was paid"
+    },
+    {
+      "test": "scenario q95_batch_a::q95_kicker_cards_reject_the_kicker_fee_when_it_cannot_be_paid",
+      "covers": "actual stronghold_confessor rejects an unpayable kicker announcement and leaves the card in hand"
+    },
+    {
+      "test": "scenario q95_batch_a::q95_kicker_cards_leave_opponents_untouched",
+      "covers": "actual stronghold_confessor leaves the opponent's hand, library and life untouched"
+    },
+    {
+      "test": "mechanic_registry::q95_batch_a::q95_kicker_cards_map_kicker_and_the_linked_entry_replacement",
+      "covers": "reviewed kicker group and linked entry replacement of stronghold_confessor"
+    },
+    {
+      "test": "mechanic_registry::q95_batch_a::q95_kicker_cards_present_every_oracle_line_exactly_once",
+      "covers": "every printed Oracle line of stronghold_confessor is presented exactly once"
+    },
+    {
+      "test": "mechanic_registry::q95_batch_a::q95_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for stronghold_confessor"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

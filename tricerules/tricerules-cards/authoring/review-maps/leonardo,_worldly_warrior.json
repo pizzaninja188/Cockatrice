@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "94dcbcc0-6941-4e8c-8741-4b47ae231eba",
+  "spans": [
+    {
+      "face_id": "leonardo_worldly_warrior",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cost_modifiers/0"
+      ]
+    },
+    {
+      "face_id": "leonardo_worldly_warrior",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellCostModifier::BattlefieldCountGenericReduction",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "Keyword::DoubleStrike",
+      "typed_path": "/faces/0/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q96_batch_a::q96_affinity_cards_count_only_their_own_class_you_control",
+      "covers": "actual leonardo,_worldly_warrior reduces only for its own counting class that its controller controls"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_affinity_cards_ignore_opponents_permanents",
+      "covers": "actual leonardo,_worldly_warrior never counts an opponent's permanents"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_affinity_cards_floor_at_zero_and_keep_every_colored_pip",
+      "covers": "actual leonardo,_worldly_warrior floors the reducible generic at zero and keeps every colored pip"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_affinity_cards_leave_opponent_hidden_zones_and_life_untouched",
+      "covers": "actual leonardo,_worldly_warrior leaves opponent zones, hand, library and life totals untouched"
+    },
+    {
+      "test": "mechanic_registry::q96_batch_a::q96_affinity_cards_map_definitions_and_their_one_cost_modifier",
+      "covers": "reviewed identity, printed keywords and the single counted generic reduction of leonardo,_worldly_warrior"
+    },
+    {
+      "test": "mechanic_registry::q96_batch_a::q96_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for leonardo,_worldly_warrior"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_affinity_creature_counter_counts_every_creature_you_control",
+      "covers": "actual leonardo,_worldly_warrior counts creatures with no subtype predicate and ignores noncreature artifacts and lands"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

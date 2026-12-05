@@ -1,0 +1,36 @@
+// Oracle 3f0a0a15-613a-4864-9309-a340dc4cf94d; source/rulings checked 2026-11-29 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 611.2a / 613.4c (layer-7c pump until end of turn), 702.34a (flashback is a graveyard
+// alternative cost) and 702.34b (the card is exiled instead of going anywhere else).
+// Two independent typed entries: the controller-wide one-shot pump and the printed flashback
+// alternative cost. The pump is Inspired Charge's exact payload with +2/+0; `flashback_cost` is the
+// shipped field on Scorching Missile and the `damage_flashback_batch` cohort.
+// The six pinned 2021-03-19 flashback rulings:
+//   1. "You can cast a spell using flashback even if it was somehow put into your graveyard without
+//      having been cast." -> EXERCISED: the shared flashback scenario moves the card to the
+//      graveyard directly, bypassing the stack, and then casts it.
+//   2. "You must still follow any timing restrictions and permissions ... you can cast a sorcery
+//      using flashback only when you could normally cast a sorcery." -> N/A: this card is an
+//      instant, so an engine that wrongly applied sorcery timing to flashback would still accept
+//      the scenario's cast. An instant cannot distinguish the restriction.
+//   3. "A spell cast using flashback will always be exiled afterward." -> EXERCISED.
+//   4. "If a card with flashback is put into your graveyard during your turn, you can cast it if
+//      it's legal to do so before any other player can take any actions." -> N/A: this engine hands
+//      priority to every player after each resolution, so no test can observe the pre-emptive
+//      window the ruling grants.
+//   5. "To determine the total cost ... the mana value of the spell is determined only by its mana
+//      cost." -> EXERCISED: the flashback cast pays {2}{R} and the stack spell's mana value is 3.
+//   6. "Flashback [cost]" means "You may cast this card from your graveyard by paying [cost] rather
+//      than paying its mana cost." -> EXERCISED by the same cast.
+// The one pinned 2016-06-08 ruling -- "Only creatures you control when Rally the Peasants resolves
+// will be affected" -- is EXERCISED by the shared pump scenario, which reads the affected set after
+// resolution rather than at cast.
+(
+  id: "rally_the_peasants",
+  name: "Rally the Peasants",
+  face_id: "rally_the_peasants",
+  mana_cost: "{2}{W}",
+  flashback_cost: Some("{2}{R}"),
+  types: ["Instant"],
+  spell_effect: [PumpAll(filter: (controller: YouControl), power: 2, toughness: 0)],
+)

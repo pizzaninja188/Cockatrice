@@ -1,0 +1,58 @@
+// Oracle e4534f33-8784-40a5-af1a-0f9975741aa2; source/rulings checked 2026-11-29 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 508.1d (an able creature with "attacks each combat if able" must be declared as an attacker)
+// and 702.35a-d (madness is a hand-active replacement that exiles the discarded card and offers to
+// cast it for its madness cost).
+// Two independent typed entries: the shipped `must_attack_if_able` characteristic and the shipped
+// `StaticAbilityDef::Madness` static. Madness ships on Arrogant Wurm, Fiery Temper, Basking
+// Rootwalla and the whole q73 madness cohort.
+// The ten pinned 2022-12-08 / 2016-07-13 rulings:
+//   1. "If Insatiable Gorgers hasn't been under your control since the turn began, is tapped, or is
+//      affected by a spell or ability that says it can't attack, then it doesn't attack."
+//      -> EXERCISED in part by `q97_must_attack_is_skippable_while_summoning_sick`, which covers the
+//      "hasn't been under your control" half through CR 302.6. The tapped case is carried by the
+//      shipped `attack_haste_batch` coverage of the same characteristic.
+//   2. "Cards are discarded in a Magic game only from a player's hand." -> EXERCISED: the scenario
+//      discards this card from hand.
+//   3. "A card with madness that's discarded counts as having been discarded even though it's put
+//      into exile rather than a graveyard." -> EXERCISED: the scenario observes the exile.
+//   4. "To determine the total cost of a spell ... the mana value of the spell is determined only by
+//      its mana cost." -> NOT EXERCISED: the scenario asserts the printed `{3}{R}` madness cost but
+//      does not read the cast spell's mana value. Carried by the shared cost machinery.
+//   5. "Madness works independently of why you're discarding the card." -> EXERCISED by the shipped
+//      `issue_197_madness_cost_discard_places_trigger_above_the_paid_spell` (cost discard) together
+//      with `issue_197_madness_casts_from_exile_during_trigger_resolution` (effect discard), which
+//      between them show both causes produce the same offer.
+//   6. "If you discard a card with madness while a spell or ability is resolving, it moves
+//      immediately to exile." -> EXERCISED: Mind Rot is resolving when the discard happens.
+//   7. "Casting a spell with madness ignores the timing rules based on the card's card type."
+//      -> EXERCISED: the scenario has the NON-ACTIVE player cast this creature during the active
+//      player's main phase, which is only legal because the madness cast bypasses the ordinary
+//      sorcery-speed gate for creatures.
+//   8. "If you choose not to cast a card with madness when the madness triggered ability resolves,
+//      it's put into your graveyard." -> EXERCISED by the shipped
+//      `issue_197_madness_creature_cast_ignores_normal_timing_and_decline_is_final`, which declines
+//      the offer and asserts the graveyard; not re-run here because this family's scenario casts.
+//   9. "If you discard a card with madness to pay the cost of a spell or activated ability, that
+//      card's madness triggered ability ... will resolve before [that spell/ability]." -> N/A: the
+//      scenario discards to an effect, not to a cost.
+//  10. "A spell cast for its madness cost is put onto the stack like any other spell. ... As it
+//      resolves, it's put onto the battlefield if it's a permanent card." -> EXERCISED: the
+//      scenario asserts the cast creature arrives as a printed 5/3.
+(
+  id: "insatiable_gorgers",
+  name: "Insatiable Gorgers",
+  face_id: "insatiable_gorgers",
+  mana_cost: "{2}{R}{R}",
+  types: ["Creature", "Vampire", "Berserker"],
+  power: 5,
+  toughness: 3,
+  must_attack_if_able: true,
+  static_abilities: [
+    (
+      ability_id: "madness",
+      presentation: OracleLines([2]),
+      definition: Madness(cost: "{3}{R}"),
+    ),
+  ],
+)

@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "537a255c-a77b-4691-9461-68efb1aba7d4",
+  "spans": [
+    {
+      "face_id": "kabuto_moth",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "kabuto_moth",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Chosen",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/PumpTarget/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q92_batch_a::q92_tap_target_pump_canary_simplest_pumps_a_chosen_creature",
+      "covers": "canary actual kabuto_moth tap cost and chosen-creature pump"
+    },
+    {
+      "test": "scenario q92_batch_a::q92_tap_target_pump_cards_need_an_untapped_source",
+      "covers": "actual kabuto_moth is exercised by the shared q92 tap-target scenario"
+    },
+    {
+      "test": "mechanic_registry::q92_batch_a::q92_tap_target_pump_maps_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of kabuto_moth"
+    },
+    {
+      "test": "mechanic_registry::q92_batch_a::q92_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for kabuto_moth"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

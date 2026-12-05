@@ -1,0 +1,23 @@
+// Oracle 1a137a67-4156-45c8-aae9-838f688e12bd; source/rulings checked 2026-11-28 against the
+// pinned Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853
+// (and the refreshed tree bulk 1cee09ee; identical on the identity tuple).
+// CR 702.11a-b (hexproof) and 509.1b (a declaration of blockers is illegal when a blocking
+// restriction is disobeyed); the restriction is source-only and unconditional. Copy of
+// Covert Operative / Mist-Cloaked Herald plus the printed hexproof line.
+(
+  id: "invisible_stalker",
+  name: "Invisible Stalker",
+  face_id: "invisible_stalker",
+  mana_cost: "{1}{U}",
+  types: ["Creature", "Human", "Rogue"],
+  power: 1,
+  toughness: 1,
+  keywords: [Hexproof],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: SelfCombatRestriction(restriction: (cant_be_blocked: true)),
+    ),
+  ],
+)

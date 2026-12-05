@@ -1,0 +1,38 @@
+// Oracle c0f69063-9079-4e7a-98dc-c29da8171d33; source/rulings checked 2026-11-29 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.85a-c (cascade triggers on cast, exiles through the first cheaper nonland, and the last
+// exiled card is the only optional cast), 611.2a / 613.4c (layer-7c pump) and 608.2 (the pump
+// resolves after cascade).
+// Two independent typed entries: the printed cascade spell keyword and the controller-wide pump.
+// Cascade ships in `spell_keywords` on Enlisted Wurm, Kathari Remnant, Shardless Agent,
+// Maelstrom Colossus and Ethersworn Sphinx; the pump is Inspired Charge's payload at +1/+0.
+// Cascade is a spell keyword, so it belongs in `spell_keywords` and not in `keywords`; a card that
+// put it in `keywords` would fail to parse.
+// The nine pinned 2021-06-18 cascade rulings:
+//   1. "Cascade triggers when you cast the spell ... it resolves before that spell." -> EXERCISED:
+//      the shared scenario answers the cascade offer before the pump resolves.
+//   2. "You exile the cards face up." -> EXERCISED: the exiled cards are read from the public zone.
+//   3. "Due to a 2021 rules change ... you stop exiling cards if you exile a nonland card with
+//      lesser mana value, even if you don't cast it." -> EXERCISED by the same offer.
+//   4. "If the card has {X} in its mana cost, you must choose 0." -> N/A: no cohort member can
+//      cascade into an {X} spell in this scenario.
+//   5. "If a spell with cascade is countered, the cascade ability will still resolve normally."
+//      -> N/A: the scenario never counters this spell.
+//   6. "A spell's mana value is determined only by its mana cost." -> EXERCISED: the cascade
+//      comparison uses the printed 3, and the pump assertion reads the printed characteristics.
+//   7. "The mana value of a split card is determined by the combined mana cost of its two halves."
+//      -> N/A: no split card is in the scenario's library window.
+//   8. "When the cascade ability resolves, you must exile cards. The only optional part ... is
+//      whether or not you cast the last one." -> EXERCISED: the offer is declined and the exile
+//      still happened.
+//   9. "If you cast a card 'without paying its mana cost,' you can't choose to cast it for any
+//      alternative costs." -> N/A: the scenario's cascade target has no alternative cost.
+(
+  id: "violent_outburst",
+  name: "Violent Outburst",
+  face_id: "violent_outburst",
+  mana_cost: "{1}{R}{G}",
+  types: ["Instant"],
+  spell_keywords: [Cascade],
+  spell_effect: [PumpAll(filter: (controller: YouControl), power: 1, toughness: 0)],
+)

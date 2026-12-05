@@ -1,0 +1,23 @@
+// Oracle bfdc6bbc-7402-40ae-91be-658afca2f145; source/rulings checked 2026-11-29 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.41a (affinity for Islands: this spell costs {1} less to cast for each Island you
+// control), CR 601.2f (the reduction is part of determining the total cost), CR 202.3 (mana value
+// is unchanged by the total cost paid) and CR 702.9a-b (flying). Two independent typed entries: one
+// cost modifier, one printed keyword. The subtype predicate is the same controller-scoped
+// `required_subtypes` form Tangle Golem and Sapling Nursery already ship. No pinned ruling.
+(
+  id: "spire_golem",
+  name: "Spire Golem",
+  face_id: "spire_golem",
+  mana_cost: "{6}",
+  types: ["Artifact", "Creature", "Golem"],
+  power: 2,
+  toughness: 4,
+  keywords: [Flying],
+  cost_modifiers: [
+    BattlefieldCountGenericReduction(
+      amount_per_match: 1,
+      filter: (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Island"])),
+    ),
+  ],
+)

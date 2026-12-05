@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "8ccd20c7-b7fc-4ab1-a98b-3bbcc2079339",
+  "spans": [
+    {
+      "face_id": "masked_blackguard",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "masked_blackguard",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/PumpTarget/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q92_batch_a::q92_two_mana_self_pump_cards_pump_only_themselves_and_accumulate",
+      "covers": "actual masked_blackguard is exercised by the shared q92 two-mana self-pump scenario"
+    },
+    {
+      "test": "mechanic_registry::q92_batch_a::q92_two_mana_self_pump_maps_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of masked_blackguard"
+    },
+    {
+      "test": "scenario q92_batch_a::q92_two_mana_self_pump_requires_the_printed_symbol",
+      "covers": "the {2}{B} activation is refused by a {B}-only pool and legal once payable"
+    },
+    {
+      "test": "mechanic_registry::q92_batch_a::q92_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for masked_blackguard"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

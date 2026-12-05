@@ -1,0 +1,39 @@
+// Oracle 2e29025e-6954-4fbd-933f-81c2309c704e; source/rulings checked 2026-11-29 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 508.1d (an able creature with "attacks each combat if able" must be declared as an attacker)
+// and 702.29a-b (cycling is a hand-zone activated ability paid with the printed mana and discarding
+// the card, then drawing one card).
+// Two independent typed entries: the shipped `must_attack_if_able` characteristic and the shipped
+// cycling hand-zone ability. Cycling is not a `Keyword` variant; it is the activated-ability shape
+// Lurching Rotbeast, Jungle Weaver and the whole q96 cycling cohort use.
+// The printed cost is `{B/R}`, a hybrid symbol, which is the shipped `ManaCost` form on Ashenmoor
+// Gouger and Cabaretti Initiate. This is the first shipped card to combine a hybrid symbol with
+// `DiscardSelf`, but both leaves are independently shipped and the cost parser is the same one;
+// `q97_must_attack_monstrous_carabid_cycling_accepts_either_hybrid_half` pays one leg with black and
+// one with red so a hard-coded half fails.
+// The one pinned 2008-10-01 ruling:
+//   "Cycling is an activated ability. Effects that interact with activated abilities (such as Stifle
+//   or Rings of Brighthearth) will interact with cycling. Effects that interact with spells (such as
+//   Remove Soul or Faerie Tauntings) will not."
+//   -> EXERCISED in part: the scenario pays the printed symbol and discards the card from hand as an
+//   activation, not as a cast, so the card never becomes a spell. The Stifle/Rings half is N/A
+//   because no cohort scenario has a counter-an-ability effect.
+(
+  id: "monstrous_carabid",
+  name: "Monstrous Carabid",
+  face_id: "monstrous_carabid",
+  mana_cost: "{3}{B}{R}",
+  types: ["Creature", "Insect"],
+  power: 4,
+  toughness: 4,
+  must_attack_if_able: true,
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      source_zone: Hand,
+      costs: [Mana("{B/R}"), DiscardSelf],
+      effect: [Draw(count: 1)],
+    ),
+  ],
+)

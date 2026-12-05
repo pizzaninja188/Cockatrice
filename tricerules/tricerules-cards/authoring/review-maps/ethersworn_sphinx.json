@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "71366469-04ea-4526-bf24-7abc02fdc5ab",
+  "spans": [
+    {
+      "face_id": "ethersworn_sphinx",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cost_modifiers/0"
+      ]
+    },
+    {
+      "face_id": "ethersworn_sphinx",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "ethersworn_sphinx",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/spell_keywords"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellCostModifier::BattlefieldCountGenericReduction",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "SpellKeyword::Cascade",
+      "typed_path": "/faces/0/spell_keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q96_batch_a::q96_affinity_cards_count_only_their_own_class_you_control",
+      "covers": "actual ethersworn_sphinx reduces only for its own counting class that its controller controls"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_affinity_cards_ignore_opponents_permanents",
+      "covers": "actual ethersworn_sphinx never counts an opponent's permanents"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_affinity_cards_floor_at_zero_and_keep_every_colored_pip",
+      "covers": "actual ethersworn_sphinx floors the reducible generic at zero and keeps every colored pip"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_affinity_cards_leave_opponent_hidden_zones_and_life_untouched",
+      "covers": "actual ethersworn_sphinx leaves opponent zones, hand, library and life totals untouched"
+    },
+    {
+      "test": "mechanic_registry::q96_batch_a::q96_affinity_cards_map_definitions_and_their_one_cost_modifier",
+      "covers": "reviewed identity, printed keywords and the single counted generic reduction of ethersworn_sphinx"
+    },
+    {
+      "test": "mechanic_registry::q96_batch_a::q96_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for ethersworn_sphinx"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_affinity_canary_hardest_ethersworn_sphinx_counts_artifacts_keeps_both_pips_and_flies",
+      "covers": "canary hardest ethersworn_sphinx counts only its controller's artifacts, keeps both pips, keeps printed mana value 9, and triggers cascade"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

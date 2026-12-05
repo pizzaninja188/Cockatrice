@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "bfdc6bbc-7402-40ae-91be-658afca2f145",
+  "spans": [
+    {
+      "face_id": "spire_golem",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cost_modifiers/0"
+      ]
+    },
+    {
+      "face_id": "spire_golem",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellCostModifier::BattlefieldCountGenericReduction",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q96_batch_a::q96_affinity_cards_count_only_their_own_class_you_control",
+      "covers": "actual spire_golem reduces only for its own counting class that its controller controls"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_affinity_cards_ignore_opponents_permanents",
+      "covers": "actual spire_golem never counts an opponent's permanents"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_affinity_cards_floor_at_zero_and_keep_every_colored_pip",
+      "covers": "actual spire_golem floors the reducible generic at zero and keeps every colored pip"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_affinity_cards_leave_opponent_hidden_zones_and_life_untouched",
+      "covers": "actual spire_golem leaves opponent zones, hand, library and life totals untouched"
+    },
+    {
+      "test": "mechanic_registry::q96_batch_a::q96_affinity_cards_map_definitions_and_their_one_cost_modifier",
+      "covers": "reviewed identity, printed keywords and the single counted generic reduction of spire_golem"
+    },
+    {
+      "test": "mechanic_registry::q96_batch_a::q96_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for spire_golem"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_affinity_canary_simplest_spire_golem_is_a_printed_cost_artifact_flyer",
+      "covers": "canary actual spire_golem casts for its printed {6} with no Islands and resolves as a 2/4 flyer"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

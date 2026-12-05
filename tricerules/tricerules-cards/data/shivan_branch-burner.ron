@@ -1,0 +1,53 @@
+// Oracle bf7f5e9d-de3d-4a29-af25-f0b56336cecb; source/rulings checked 2026-11-30 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.9a-b (flying), 702.10a-b (haste) and 702.51a-c (convoke taps creatures to pay generic or one
+// mana of a matching colour, after the total cost is calculated, and never changes the mana value).
+// Three independent typed entries: the printed flying and haste keywords on the face, and the printed
+// convoke keyword. `Flying, Haste` is a shipped shape (Brimstone Dragon, Crazed Skirge, Rorix
+// Bladewing, Skyknight Legionnaire, Snare Thopter, Volcanic Dragon, Sprite Dragon and more) and convoke
+// ships in `keywords` on Overwhelm, Appeal to Eirdu, Gather Courage and Arboretum Elemental; the
+// payment engine reads convoke from the face at casting.rs, so a creature face and a spell face take
+// the same path.
+// The six pinned 2024-01-12 convoke rulings:
+//   1. "If a creature you control has a mana ability with {T} in the cost, activating that ability
+//      while casting a spell with convoke will result in the creature being tapped before you pay
+//      the spell's costs. You won't be able to tap it again for convoke." -> NOT EXERCISED by this
+//      family. The behaviour is representable (`issue_499_storage_counter_lands.rs` holds a cast open
+//      across a mana-ability activation), but this family's convoke scenario commits the payment
+//      without an intervening activation. The engine already enforces the rule:
+//      `payment/convoke.rs` requires an untapped creature at commit, so a creature tapped for mana
+//      mid-cast is excluded.
+//   2. "Because convoke isn't an alternative cost, it can be used in conjunction with alternative
+//      costs." -> N/A: this card prints no alternative cost.
+//   3. "You can tap any untapped creature you control to convoke a spell, even one you haven't
+//      controlled continuously since the beginning of your most recent turn." -> NOT EXERCISED by
+//      this family: the fixture's convoke creatures are not marked as having entered this turn and
+//      this registry has no control-since field to assert, so the scenario cannot distinguish a
+//      correct engine from one that wrongly demanded continuous control. The proxy that IS
+//      observable - summoning sickness does not prevent convoking - is asserted by the shared
+//      `issue_145_convoke.rs` cohort.
+//   4. "Tapping a multicolored creature using convoke will pay for {1} or one mana of your choice of
+//      any of that creature's colors." -> NOT EXERCISED by this family: the scenario's convoke
+//      creatures are monocoloured, so the colour choice is not observable here.
+//   5. "When calculating a spell's total cost ... Convoke applies after the total cost is
+//      calculated. Convoke doesn't change a spell's mana cost or mana value." -> EXERCISED in part:
+//      the scenario asserts the stack spell's mana value stays the printed 7 after five creatures
+//      convoked it. The ordering half has nothing to observe on a card with no cost modifier, so
+//      only the mana-value half is claimed.
+//   6. "Tapping an untapped creature that's attacking or blocking to convoke a spell won't cause that
+//      creature to stop attacking or blocking." -> NOT EXERCISED by this family: this is a creature,
+//      so it is cast at sorcery speed in a main phase and cannot be convoked in combat. The behaviour
+//      is representable on an instant and `issue_145_convoke.rs` asserts it there.
+(
+  id: "shivan_branch-burner",
+  name: "Shivan Branch-Burner",
+  face_id: "shivan_branch_burner",
+  mana_cost: "{5}{R}{R}",
+  types: ["Creature", "Dragon"],
+  power: 4,
+  toughness: 4,
+  // The printed reminder puts Convoke on line 1 and "Flying, haste" on line 2. The keyword order in
+  // this list is arbitrary for rules purposes; the review map binds line 1 to `keywords/2` and
+  // line 2 to `keywords/0`,`keywords/1`. Do not "tidy" this order into a map mismatch.
+  keywords: [Flying, Haste, Convoke],
+)

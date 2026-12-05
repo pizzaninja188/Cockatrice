@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "2249001c-08d5-4c0a-86f8-d97519a39f37",
+  "spans": [
+    {
+      "face_id": "stoke_the_flames",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "stoke_the_flames",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Convoke",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q98_batch_a::q98_any_target_damage_canary_hardest_stoke_the_flames_convokes_for_generic_only",
+      "covers": "canary: actual stoke_the_flames pays two generic with convoke and both red pips from the pool, keeps mana value 4, and marks its printed 4"
+    },
+    {
+      "test": "scenario q98_batch_a::q98_any_target_damage_stoke_the_flames_cannot_convoke_its_red_pips",
+      "covers": "actual stoke_the_flames rejects a payment that convokes the generic but cannot pay the two red pips"
+    },
+    {
+      "test": "scenario q98_batch_a::q98_any_target_damage_each_member_damages_a_creature_for_its_printed_amount",
+      "covers": "actual stoke_the_flames marks exactly its printed 4 damage and places no counters"
+    },
+    {
+      "test": "mechanic_registry::q98_batch_a::q98_any_target_damage_maps_definitions_and_their_one_payload",
+      "covers": "reviewed identity, the single any-target damage payload and the convoke keyword of stoke_the_flames"
+    },
+    {
+      "test": "mechanic_registry::q98_batch_a::q98_any_target_damage_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for stoke_the_flames"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

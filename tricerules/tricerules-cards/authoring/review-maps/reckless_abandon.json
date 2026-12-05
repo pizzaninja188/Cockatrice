@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "f24d5187-0f80-4528-bf44-03ae146f3551",
+  "spans": [
+    {
+      "face_id": "reckless_abandon",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/additional_costs/0"
+      ]
+    },
+    {
+      "face_id": "reckless_abandon",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AdditionalCost::SacrificePermanent",
+      "typed_path": "/faces/0/additional_costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q99_batch_b::q99_sacrifice_damage_each_member_deals_its_printed_amount",
+      "covers": "actual reckless_abandon deals its printed 4 to a player at sorcery speed and reports mana value 1"
+    },
+    {
+      "test": "scenario q99_batch_b::q99_sacrifice_damage_canary_collateral_damage_sacrifices_then_damages",
+      "covers": "the shared cast-cost path proves a sacrifice-cost spell is already paid before resolution, which is what the pinned 2013-04-15 ruling states"
+    },
+    {
+      "test": "mechanic_registry::q99_batch_b::q99_sacrifice_damage_maps_definitions_and_their_shared_payload",
+      "covers": "reviewed identity, characteristics and typed definition of reckless_abandon"
+    },
+    {
+      "test": "mechanic_registry::q99_batch_b::q99_sacrifice_damage_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for reckless_abandon"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

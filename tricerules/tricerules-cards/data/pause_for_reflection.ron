@@ -1,0 +1,17 @@
+// Oracle a7f266b5-7258-4eaa-b447-66460ec38505; source/rulings checked 2026-11-30 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.51a-c (convoke), 601.2h (payment order), 614.1a/615.1a (prevention), 611.2a/514.2 (until
+// end of turn) and 608.2 (the prevention is what resolves).
+// Two independent typed entries: the printed Convoke keyword and the shipped untargeted
+// `PreventAllCombatDamageTurn` payload (Fog, Angelsong, Maze of Ith's fog leg).
+// All six generic 2024-01-12 convoke rulings are shared with every member of this family and are
+// dispositioned once in the family record.
+(
+  id: "pause_for_reflection",
+  name: "Pause for Reflection",
+  face_id: "pause_for_reflection",
+  mana_cost: "{2}{G}",
+  types: ["Instant"],
+  keywords: [Convoke],
+  spell_effect: [PreventAllCombatDamageTurn],
+)

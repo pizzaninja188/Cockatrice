@@ -1,0 +1,12 @@
+family	card	oracle_id	name	cost	type_line	pt	layout	commander	registry	map	blocked	excluded	cardsxml	partial	checklist	pin_match	ruling_count	keywords	card_file
+01-convoke-spells	meeting_of_minds	3b91dc3e-46ef-4a68-829f-ef7d79598cf7	Meeting of Minds	{3}{U}	Instant	None/None	normal	legal	False	False	False	False	True	False	 	True	6	Convoke	data/meeting_of_minds.ron
+01-convoke-spells	mob	5307a61f-2142-4e12-8329-ceb729f6eb79	Mob	{4}{B}	Instant	None/None	normal	legal	False	False	False	False	True	False	 	True	6	Convoke	data/mob.ron
+01-convoke-spells	meditation_puzzle	724c29a2-1783-401e-887c-2189afd5a944	Meditation Puzzle	{3}{W}{W}	Instant	None/None	normal	legal	False	False	False	False	True	False	 	True	6	Convoke	data/meditation_puzzle.ron
+01-convoke-spells	pause_for_reflection	a7f266b5-7258-4eaa-b447-66460ec38505	Pause for Reflection	{2}{G}	Instant	None/None	normal	legal	False	False	False	False	True	False	 	True	6	Convoke	data/pause_for_reflection.ron
+01-convoke-spells	sundering_vitae	132c8a62-00bc-4b89-b775-099d8909f200	Sundering Vitae	{2}{G}	Instant	None/None	normal	legal	False	False	False	False	True	False	 	True	6	Convoke	data/sundering_vitae.ron
+02-tutor-sorceries	diabolic_tutor	14589b6b-1814-46f9-a364-83cc15dacac2	Diabolic Tutor	{2}{B}{B}	Sorcery	None/None	normal	legal	False	False	False	False	True	False	 	True	0		data/diabolic_tutor.ron
+02-tutor-sorceries	razakeths_rite	0ab0be8e-d6be-411b-827f-584bb5d03766	Razaketh's Rite	{3}{B}{B}	Sorcery	None/None	normal	legal	False	False	False	False	True	False	 	True	0	Cycling	data/razakeths_rite.ron
+02-tutor-sorceries	diabolic_intent	038519b9-bca8-4b27-b5ac-2409595469d0	Diabolic Intent	{1}{B}	Sorcery	None/None	normal	legal	False	False	False	False	True	False	 	True	5		data/diabolic_intent.ron
+03-destroy-creature-or-planeswalker	powerstone_fracture	f13baf38-27fc-4c5d-8fee-459eefdb32da	Powerstone Fracture	{1}{B}	Sorcery	None/None	normal	legal	False	False	False	False	True	False	 	True	0		data/powerstone_fracture.ron
+03-destroy-creature-or-planeswalker	annihilating_glare	a75087aa-41bd-4e0f-a118-61b5209356f5	Annihilating Glare	{B}	Sorcery	None/None	normal	legal	False	False	False	False	True	False	 	True	0		data/annihilating_glare.ron
+03-destroy-creature-or-planeswalker	spark_harvest	25756e33-25e5-4976-8cce-a39fa2c4b007	Spark Harvest	{B}	Sorcery	None/None	normal	legal	False	False	False	False	True	False	 	True	1		data/spark_harvest.ron

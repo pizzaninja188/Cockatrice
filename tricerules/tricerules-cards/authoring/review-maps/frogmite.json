@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "a927fd33-f183-48d9-b582-55d379d70e13",
+  "spans": [
+    {
+      "face_id": "frogmite",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cost_modifiers/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellCostModifier::BattlefieldCountGenericReduction",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q95_batch_a::q95_affinity_cards_count_only_their_own_class_you_control",
+      "covers": "actual frogmite reduces only for its own counting class that its controller controls"
+    },
+    {
+      "test": "scenario q95_batch_a::q95_affinity_cards_ignore_opponents_permanents",
+      "covers": "actual frogmite never counts an opponent's permanents"
+    },
+    {
+      "test": "scenario q95_batch_a::q95_affinity_cards_floor_at_zero_and_never_require_negative_generic",
+      "covers": "actual frogmite floors the reducible generic at zero and keeps every colored pip"
+    },
+    {
+      "test": "scenario q95_batch_a::q95_affinity_cards_leave_opponent_hidden_zones_and_life_untouched",
+      "covers": "actual frogmite leaves opponent zones, hand, library and life totals untouched"
+    },
+    {
+      "test": "mechanic_registry::q95_batch_a::q95_affinity_cards_map_definitions_and_their_one_cost_modifier",
+      "covers": "reviewed identity and single counted generic reduction of frogmite"
+    },
+    {
+      "test": "mechanic_registry::q95_batch_a::q95_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for frogmite"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

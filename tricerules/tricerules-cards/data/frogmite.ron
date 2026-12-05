@@ -1,0 +1,19 @@
+// Oracle a927fd33-f183-48d9-b582-55d379d70e13; source/rulings checked 2026-11-29 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.41a (affinity for artifacts), CR 601.2f (the reduction applies while the spell is on the
+// stack) and CR 202.3 (the reduction never changes mana value). The card has no pinned ruling.
+(
+  id: "frogmite",
+  name: "Frogmite",
+  face_id: "frogmite",
+  mana_cost: "{4}",
+  types: ["Artifact", "Creature", "Frog"],
+  power: 2,
+  toughness: 2,
+  cost_modifiers: [
+    BattlefieldCountGenericReduction(
+      amount_per_match: 1,
+      filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Artifact])),
+    ),
+  ],
+)

@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "e793ede9-044a-44e9-bc9c-99b0034503eb",
+  "spans": [
+    {
+      "face_id": "oculus",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfDies",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TriggeredAbilityDef::may",
+      "typed_path": "/faces/0/triggered_abilities/0/may"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q93_batch_a::q93_dies_canary_simplest_oculus_draws_when_it_dies",
+      "covers": "canary actual oculus dies trigger, optional branch and the draw"
+    },
+    {
+      "test": "scenario q93_batch_a::q93_dies_cards_may_decline_the_draw",
+      "covers": "actual oculus optional branch may be declined with no draw"
+    },
+    {
+      "test": "scenario q93_batch_a::q93_dies_cards_do_not_trigger_from_exile_or_hand",
+      "covers": "actual oculus does not draw when it leaves the battlefield to exile"
+    },
+    {
+      "test": "mechanic_registry::q93_batch_a::q93_dies_may_draw_maps_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of oculus"
+    },
+    {
+      "test": "mechanic_registry::q93_batch_a::q93_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for oculus"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

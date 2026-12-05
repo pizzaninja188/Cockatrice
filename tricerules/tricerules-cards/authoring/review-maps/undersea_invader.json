@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "ff12dfee-7140-44bd-a62e-5f8ab98e93c6",
+  "spans": [
+    {
+      "face_id": "undersea_invader",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "undersea_invader",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flash",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::EntersTapped",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q95_batch_a::q95_enters_tapped_cards_enter_tapped_and_keep_their_printed_characteristics",
+      "covers": "actual undersea_invader enters tapped and keeps its printed body and keyword"
+    },
+    {
+      "test": "scenario q95_batch_a::q95_enters_tapped_cards_do_not_tap_other_permanents_or_the_opponent",
+      "covers": "the entry replacement on actual undersea_invader is source-only"
+    },
+    {
+      "test": "mechanic_registry::q95_batch_a::q95_enters_tapped_cards_map_the_unconditional_replacement_and_their_keyword",
+      "covers": "reviewed identity, keyword rider and unconditional entry replacement of undersea_invader"
+    },
+    {
+      "test": "mechanic_registry::q95_batch_a::q95_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for undersea_invader"
+    },
+    {
+      "test": "scenario q95_batch_a::q95_enters_tapped_canary_hardest_undersea_invader_is_flash_castable_and_still_enters_tapped",
+      "covers": "actual undersea_invader is cast on the opponent's turn with flash and still enters tapped"
+    },
+    {
+      "test": "scenario q95_batch_a::q95_enters_tapped_cards_untap_during_their_controllers_next_untap_step",
+      "covers": "the entry replacement's tapped status is ordinary tapped status and clears in the untap step"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

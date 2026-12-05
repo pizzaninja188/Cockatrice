@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "cce9bbff-82dc-4b2f-addd-d6715588de20",
+  "spans": [
+    {
+      "face_id": "thoughtcast",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cost_modifiers/0"
+      ]
+    },
+    {
+      "face_id": "thoughtcast",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellCostModifier::BattlefieldCountGenericReduction",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q101_batch_b::q101_affinity_payloads_canary_thoughtcast_reduces_and_draws_two",
+      "covers": "canary: actual thoughtcast casts for its reduced cost and draws its printed two"
+    },
+    {
+      "test": "scenario q101_batch_b::q101_affinity_payloads_reduced_cast_does_not_count_opponent_artifacts",
+      "covers": "actual thoughtcast is not reduced by the opponent's artifacts"
+    },
+    {
+      "test": "scenario q101_batch_b::q101_affinity_payloads_opponent_spells_are_unaffected",
+      "covers": "actual thoughtcast cast by the non-active player is not reduced by the other player's artifacts"
+    },
+    {
+      "test": "scenario q101_batch_b::q101_affinity_payloads_thoughtcast_draws_nothing_when_rejected",
+      "covers": "a rejected thoughtcast draws nothing and fills no graveyard"
+    },
+    {
+      "test": "scenario q101_batch_b::q101_affinity_payloads_two_artifacts_pay_the_reduced_printed_total",
+      "covers": "actual thoughtcast is castable for its printed two-artifact reduced total"
+    },
+    {
+      "test": "mechanic_registry::q101_batch_b::q101_batch_b_maps_definitions",
+      "covers": "reviewed identity, printed characteristics and typed definition of thoughtcast"
+    },
+    {
+      "test": "mechanic_registry::q101_batch_b::q101_batch_b_affinity_reduction_is_per_artifact_and_only_generic",
+      "covers": "the shared affinity modifier is a one-generic-per-artifact reduction for thoughtcast"
+    },
+    {
+      "test": "mechanic_registry::q101_batch_b::q101_batch_b_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for thoughtcast"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

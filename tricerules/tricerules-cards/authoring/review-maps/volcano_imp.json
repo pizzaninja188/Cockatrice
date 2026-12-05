@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "d2b1b4dd-e860-40d8-8e07-1dee5be65bc4",
+  "spans": [
+    {
+      "face_id": "volcano_imp",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "volcano_imp",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywords",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/GrantKeywords/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q93_batch_a::q93_first_strike_cards_require_the_exact_printed_cost",
+      "covers": "actual volcano_imp refuses a black-only pool, leaves the source untapped and grants nothing"
+    },
+    {
+      "test": "scenario q93_batch_a::q93_first_strike_cards_grant_to_the_source_only",
+      "covers": "actual volcano_imp pays exactly {1}{R} and grants first strike to itself only"
+    },
+    {
+      "test": "mechanic_registry::q93_batch_a::q93_first_strike_grant_maps_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of volcano_imp"
+    },
+    {
+      "test": "mechanic_registry::q93_batch_a::q93_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for volcano_imp"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

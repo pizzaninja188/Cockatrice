@@ -1,0 +1,21 @@
+// Oracle 0d060d19-9c8b-4831-a9be-aa2c98b6858a; source/rulings checked 2026-11-29 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.3 (defender: this creature can't attack) and CR 614.1d/614.12 (the enters-tapped
+// replacement applies as the permanent enters). The card has no pinned ruling.
+(
+  id: "custodian_of_the_trove",
+  name: "Custodian of the Trove",
+  face_id: "custodian_of_the_trove",
+  mana_cost: "{3}",
+  types: ["Artifact", "Creature", "Golem"],
+  power: 2,
+  toughness: 5,
+  keywords: [Defender],
+  static_abilities: [
+    (
+      ability_id: "enters_tapped",
+      presentation: OracleLines([2]),
+      definition: EntersTapped(affected: Self_),
+    ),
+  ],
+)

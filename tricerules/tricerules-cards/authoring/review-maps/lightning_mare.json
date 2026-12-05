@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "7c7948c6-5144-4df0-8e33-117710ae00af",
+  "spans": [
+    {
+      "face_id": "lightning_mare",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "lightning_mare",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/1"
+      ]
+    },
+    {
+      "face_id": "lightning_mare",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::SpellCannotBeCountered",
+      "typed_path": "/faces/0/static_abilities/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::SelfCombatRestriction",
+      "typed_path": "/faces/0/static_abilities/1"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q101_batch_a::q101_uncounterable_red_canary_hardest_lightning_mare_keeps_three_printed_abilities",
+      "covers": "canary: actual lightning_mare publishes its colour-declared block restriction and pays its printed pump"
+    },
+    {
+      "test": "mechanic_registry::q101_batch_a::q101_batch_a_lightning_mare_keeps_all_three_printed_entries",
+      "covers": "reviewed identity and all three typed entries of lightning_mare"
+    },
+    {
+      "test": "mechanic_registry::q101_batch_a::q101_batch_a_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for lightning_mare"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

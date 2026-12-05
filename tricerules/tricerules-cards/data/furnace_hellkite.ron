@@ -1,0 +1,32 @@
+// Oracle 647980b2-088c-43a4-bdc4-5865f03a4fc4; source/rulings checked 2026-12-01 against the
+// pinned Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.41a (affinity for artifacts), 601.2f (the reduction applies while the spell is on the
+// stack), 202.3 (the reduction never changes mana value), 702.9a-b (flying),
+// 602.1/602.2 (activation and printed cost) and 611.2a/613.4c (until-end-of-turn pump).
+// The card has no pinned ruling.
+// Two independent typed entries beyond the shared affinity entry: the printed Flying keyword and
+// Nightwing Shade's self pump at this card's printed {R} cost and +1/+0.
+(
+  id: "furnace_hellkite",
+  name: "Furnace Hellkite",
+  face_id: "furnace_hellkite",
+  mana_cost: "{5}{R}{R}",
+  types: ["Artifact", "Creature", "Dragon"],
+  power: 5,
+  toughness: 5,
+  keywords: [Flying],
+  cost_modifiers: [
+    BattlefieldCountGenericReduction(
+      amount_per_match: 1,
+      filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Artifact])),
+    ),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([3]),
+      costs: [Mana("{R}")],
+      effect: [PumpTarget(power: 1, toughness: 0, subject: Source)],
+    ),
+  ],
+)

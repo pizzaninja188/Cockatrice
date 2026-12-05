@@ -1,0 +1,23 @@
+// Oracle 8d244f4a-1d62-4697-81c7-fbc4de874add; source/rulings checked 2026-11-28 against the
+// pinned Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853
+// (and the refreshed tree bulk 1cee09ee; identical on the identity tuple).
+// CR 702.10a-b (haste) and 509.1b (a declaration of blockers is illegal when a blocking
+// restriction is disobeyed); the restriction is source-only and unconditional. Copy of
+// Covert Operative / Mist-Cloaked Herald plus the printed haste line.
+(
+  id: "storm_fleet_sprinter",
+  name: "Storm Fleet Sprinter",
+  face_id: "storm_fleet_sprinter",
+  mana_cost: "{1}{U}{R}",
+  types: ["Creature", "Human", "Pirate"],
+  power: 2,
+  toughness: 2,
+  keywords: [Haste],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: SelfCombatRestriction(restriction: (cant_be_blocked: true)),
+    ),
+  ],
+)

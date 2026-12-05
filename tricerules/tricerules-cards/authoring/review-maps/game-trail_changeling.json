@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "384611fb-aca2-4e2d-9125-44ea034de08b",
+  "spans": [
+    {
+      "face_id": "game_trail_changeling",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/characteristic_defining_abilities/0"
+      ]
+    },
+    {
+      "face_id": "game_trail_changeling",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CharacteristicDefiningAbility::Changeling",
+      "typed_path": "/faces/0/characteristic_defining_abilities/0/definition"
+    },
+    {
+      "symbol": "Keyword::Trample",
+      "typed_path": "/faces/0/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q96_batch_a::q96_changeling_cards_are_every_creature_type_and_keep_their_one_keyword",
+      "covers": "actual game-trail_changeling is every creature type, prints exactly Trample, and does not gain noncreature types"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_changeling_cards_are_illegal_targets_for_a_non_elf_removal_spell",
+      "covers": "actual game-trail_changeling is an Elf for target legality: Eyeblight's Ending cannot target it while resolving against a Bear"
+    },
+    {
+      "test": "scenario q96_batch_a::q96_changeling_cards_leave_opponents_untouched",
+      "covers": "actual game-trail_changeling leaves opponent zones and life totals untouched"
+    },
+    {
+      "test": "mechanic_registry::q96_batch_a::q96_changeling_cards_map_the_cda_and_their_one_keyword",
+      "covers": "reviewed identity, the Changeling CDA and the single printed keyword of game-trail_changeling"
+    },
+    {
+      "test": "mechanic_registry::q96_batch_a::q96_changeling_cards_present_the_changeling_line_exactly_once",
+      "covers": "the Changeling Oracle line of game-trail_changeling is presented exactly once"
+    },
+    {
+      "test": "mechanic_registry::q96_batch_a::q96_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for game-trail_changeling"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

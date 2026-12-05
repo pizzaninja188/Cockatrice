@@ -1,0 +1,40 @@
+// Oracle 946675f5-8998-4f1b-934b-85ffe6e2f002; source/rulings checked 2026-11-29 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 603.7a-b (a delayed triggered ability that triggers later in the turn), 707.10a-d (a copy is
+// put on the stack, is not cast, and its controller may choose new targets) and 707.2 (a copy
+// copies the original's choices, modes and X).
+// One typed entry. `SpellEffectKind::CopyNextSpellThisTurn` is the shipped one-shot observer from
+// Pigment Wrangler // Striking Palette; this card is that payload with nothing else printed.
+// The eight pinned 2018-07-13 rulings, in pinned order:
+//   1. "If you cast one Doublecast after another, you'll copy the second Doublecast. Each resolves,
+//      creating two delayed triggered abilities. The next spell you cast after that will be copied
+//      twice." -> EXERCISED by the shipped `issue_180_preparation` two-observer fixture, which
+//      asserts the same stacking for a different copy source.
+//   2. "You can't choose to pay any additional costs for the copy." -> N/A: no cohort member adds a
+//      cost to the copied spell.
+//   3. "If the spell that's copied has an X whose value was determined as it was cast, the copy has
+//      the same value of X." -> EXERCISED by
+//      `q97_next_spell_copy_the_copy_keeps_the_copied_spells_x`, which copies `blaze` cast with X=2
+//      and asserts the copy's `chosen_x` is also 2.
+//   4. "Doublecast's ability will copy any instant or sorcery spell, not just one with targets."
+//      -> EXERCISED: the canary copies a targetless draw spell.
+//   5. "A copy is created even if the spell that caused Doublecast's ability to trigger has been
+//      countered by the time that ability resolves." -> N/A: this engine resolves the copy trigger
+//      immediately above the copied spell, so the copied spell cannot leave the stack first.
+//   6. "The copy that Doublecast's ability creates is created on the stack, so it's not 'cast.'"
+//      -> EXERCISED: the canary asserts the caster's per-turn spell count rises by exactly one
+//      across a cast that resolves twice.
+//   7. "The copy will have the same targets as the spell it's copying unless you choose new ones."
+//      -> EXERCISED: the copy parks a target choice whose published candidates are the original's
+//      target, and accepting it doubles the damage on that creature.
+//   8. "If the spell that's copied is modal ... the copy will have the same mode or modes."
+//      -> EXERCISED by `q97_next_spell_copy_the_copy_keeps_the_copied_spells_mode`, which copies
+//      `prismari_charm` cast in its damage mode.
+(
+  id: "doublecast",
+  name: "Doublecast",
+  face_id: "doublecast",
+  mana_cost: "{R}{R}",
+  types: ["Sorcery"],
+  spell_effect: [CopyNextSpellThisTurn],
+)

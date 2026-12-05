@@ -1,0 +1,34 @@
+// Oracle 53ec394a-5aaa-4d83-82ec-f00e99902c0d; source/rulings checked 2026-11-29 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.33a-e (kicker), CR 614.1c/614.12 (the entry replacement) and CR 702.9a-b (flying).
+// The kicker fee is a green symbol on a white card, so the printed cost is kept literal rather
+// than inferred from color. Six pinned 2024-11-08 rulings; see academy_drake.ron for the set.
+(
+  id: "shalais_acolyte",
+  name: "Shalai's Acolyte",
+  face_id: "shalais_acolyte",
+  mana_cost: "{4}{W}",
+  types: ["Creature", "Angel"],
+  power: 3,
+  toughness: 4,
+  keywords: [Flying],
+  cast_cost_groups: [(
+    group_id: "kicker",
+    presentation: OracleLines([1]),
+    options: [Mana(option_id: "kicker", presentation: OracleLines([1]), kind: Kicker, cost: "{1}{G}")],
+  )],
+  static_abilities: [
+    (
+      ability_id: "kicked_counters",
+      presentation: OracleLines([3]),
+      definition: EntersWithCounters(
+        counter: PlusOnePlusOne,
+        amount: 2,
+        cast_cost_condition: Some((
+          group_id: "kicker",
+          option_id: "kicker",
+        )),
+      ),
+    ),
+  ],
+)

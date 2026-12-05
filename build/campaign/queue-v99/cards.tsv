@@ -1,0 +1,14 @@
+family	name	oracle_id	mana_cost	type_line	power_toughness	oracle_lines
+01-threshold-creatures	Nimble Mongoose	1059f089-2693-4c89-92c5-39fe49beebb3	{G}	Creature — Mongoose	1/1	2
+01-threshold-creatures	Seton's Scout	7b2a32ca-ef5b-40a5-acf7-aefac1d09e5b	{1}{G}	Creature — Centaur Druid Scout Archer	2/1	2
+01-threshold-creatures	Werebear	96cf3320-c730-4618-8768-28a179f4d9c0	{1}{G}	Creature — Human Bear Druid	1/1	2
+01-threshold-creatures	Nantuko Calmer	d4409b15-b9f8-4bdb-9857-5cd70a0d3193	{2}{G}{G}	Creature — Insect Druid	2/3	2
+02-sacrifice-damage-any-target	Collateral Damage	b89dd47e-0f65-41f0-ad23-cefc61e68978	{R}	Instant		2
+02-sacrifice-damage-any-target	Reckless Abandon	f24d5187-0f80-4528-bf44-03ae146f3551	{R}	Sorcery		2
+02-sacrifice-damage-any-target	Shrapnel Blast	d3c623f3-c7c9-47c0-8096-6dee3267baff	{1}{R}	Instant		2
+02-sacrifice-damage-any-target	Improvised Club	20c705e3-4141-41f8-ad73-bf953f0e1ddd	{1}{R}	Instant		2
+02-sacrifice-damage-any-target	Artillerize	d14a8d90-13c0-4eb0-ab7b-86edb2c7fb96	{3}{R}	Instant		2
+03-modal-damage-destroy-artifact	Molten Blast	5a680186-a84d-400f-9452-76f19bdfafa3	{2}{R}	Instant		3
+03-modal-damage-destroy-artifact	Fiery Intervention	a8cd3a52-1056-4664-ae55-eb0ba3a43a15	{4}{R}	Sorcery		3
+03-modal-damage-destroy-artifact	Ready to Rumble	04dd9395-847b-46f7-a669-9b0df89d01ff	{4}{R}	Sorcery		3
+03-modal-damage-destroy-artifact	Tangletrap	75effdde-0427-4e5a-bd6d-c3118f301520	{1}{G}	Instant		3

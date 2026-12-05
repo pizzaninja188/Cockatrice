@@ -1,0 +1,18 @@
+// Oracle 724c29a2-1783-401e-887c-2189afd5a944; source/rulings checked 2026-11-30 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.51a-c (convoke), 601.2h (payment order), 119.3 (life gain is not damage and uses no
+// target) and 608.2 (what resolves).
+// Two independent typed entries: the printed Convoke keyword and the shipped untargeted
+// `GainLife(amount: 8)` payload (Spring of Eternal Peace and Sunspring Expedition print the same
+// amount; Healing Hands prints the draw rider shape).
+// All six generic 2024-01-12 convoke rulings are shared with every member of this family and are
+// dispositioned once in the family record.
+(
+  id: "meditation_puzzle",
+  name: "Meditation Puzzle",
+  face_id: "meditation_puzzle",
+  mana_cost: "{3}{W}{W}",
+  types: ["Instant"],
+  keywords: [Convoke],
+  spell_effect: [GainLife(amount: 8)],
+)

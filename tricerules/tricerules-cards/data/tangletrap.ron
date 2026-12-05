@@ -1,0 +1,51 @@
+// Oracle 75effdde-0427-4e5a-bd6d-c3118f301520; source/rulings checked 2026-11-30 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 700.2 (modal choice at cast), 601.2b/601.2c (mode and target announcement), 115.1a (a creature
+// target), 115.1a/601.2c (the target filter is checked as targets are chosen) and 608.2b (a target
+// that no longer matches the filter is illegal at resolution), 120.1/120.3a
+// (damage) and 701.8 (destroy).
+// Two independent typed entries, both shipped: the two-mode `modal_spell` shape with a
+// flying-restricted damage mode and an artifact-destruction mode. The flying filter is the shipped
+// `required_keywords: [Flying]` leaf Reckless Air Strike, Aerial Predation and Broken Wings use.
+// The card has no pinned ruling; that absence was read from the pinned rulings file rather than
+// assumed.
+(
+  id: "tangletrap",
+  name: "Tangletrap",
+  face_id: "tangletrap",
+  mana_cost: "{1}{G}",
+  types: ["Instant"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 1,
+    modes: [
+      (
+        mode_id: "mode_01",
+        presentation: OracleLines([2]),
+        effects: [DamageTarget(
+          amount: 5,
+          target: (kind: Creature, required_keywords: [Flying]),
+        )],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target creature with flying",
+          effect_indices: [0],
+        )])),
+      ),
+      (
+        mode_id: "mode_02",
+        presentation: OracleLines([3]),
+        effects: [Destroy(
+          subject: Chosen((kind: AnyPermanent, permanent_types: [Artifact])),
+        )],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target artifact",
+          effect_indices: [0],
+        )])),
+      ),
+    ],
+  ),
+)

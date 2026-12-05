@@ -1,0 +1,17 @@
+// Oracle 57d93683-8739-49ef-856a-5a70f92d8763; source/rulings checked 2026-11-28 against the
+// pinned Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853
+// (and the refreshed tree bulk 1cee09ee; identical on the identity tuple).
+// CR 702.9a-b (flying) and 508.1d (an able must-attack creature must be declared as an
+// attacker). Copy of Tattermunge Maniac / Bloodrock Cyclops
+// (attack_each_combat_batch.rs) plus the printed flying line.
+(
+  id: "urborg_drake",
+  name: "Urborg Drake",
+  face_id: "urborg_drake",
+  mana_cost: "{1}{U}{B}",
+  types: ["Creature", "Drake"],
+  power: 2,
+  toughness: 3,
+  keywords: [Flying],
+  must_attack_if_able: true,
+)

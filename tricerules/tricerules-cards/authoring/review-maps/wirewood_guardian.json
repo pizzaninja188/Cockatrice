@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "61ade140-5b11-4882-82e5-a075fc80b260",
+  "spans": [
+    {
+      "face_id": "wirewood_guardian",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::SearchLibrary",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q101_batch_c::q101_forestcycling_canary_wirewood_guardian_cycles_for_a_forest",
+      "covers": "canary: actual wirewood_guardian forestcycles, finds only a Forest and draws nothing"
+    },
+    {
+      "test": "scenario q101_batch_c::q101_forestcycling_may_fail_to_find",
+      "covers": "actual wirewood_guardian may decline the search and the card stays discarded"
+    },
+    {
+      "test": "scenario q101_batch_c::q101_forestcycling_is_an_activated_ability_not_a_spell",
+      "covers": "actual wirewood_guardian's forestcycling is a hand-zone activated ability on the stack"
+    },
+    {
+      "test": "scenario q101_batch_c::q101_forestcycling_finds_any_land_with_the_forest_subtype",
+      "covers": "actual wirewood_guardian may find a nonbasic land with the Forest land type"
+    },
+    {
+      "test": "scenario q101_batch_c::q101_forestcycling_requires_the_printed_mana_cost",
+      "covers": "actual wirewood_guardian rejects an underfunded activation without discarding itself"
+    },
+    {
+      "test": "mechanic_registry::q101_batch_c::q101_batch_c_maps_definitions",
+      "covers": "reviewed identity, printed characteristics and typed definition of wirewood_guardian"
+    },
+    {
+      "test": "mechanic_registry::q101_batch_c::q101_batch_c_forestcycling_is_not_a_draw",
+      "covers": "no printed ability of wirewood_guardian draws"
+    },
+    {
+      "test": "mechanic_registry::q101_batch_c::q101_batch_c_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for wirewood_guardian"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

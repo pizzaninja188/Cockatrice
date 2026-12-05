@@ -1,0 +1,30 @@
+// Oracle 0ab0be8e-d6be-411b-827f-584bb5d03766; source/rulings checked 2026-11-30 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 701.23a (search), 701.23d (a quantity search must find that many when the library holds one),
+// 701.24a (shuffle), 702.29a-b (cycling is a hand-zone activated ability paid
+// with the printed mana and discarding the card) and 121.1 (draw). No pinned ruling.
+// Two independent typed entries: the shipped unrestricted `SearchLibrary(destination: Hand)` that
+// Diabolic Tutor and Demonic Tutor print, and the shipped cycling shape of Lurching Rotbeast,
+// Jungle Weaver and Savai Triome (hand-zone `activated_abilities` with `Mana` + `DiscardSelf`).
+(
+  id: "razakeths_rite",
+  name: "Razaketh's Rite",
+  face_id: "razakeths_rite",
+  mana_cost: "{3}{B}{B}",
+  types: ["Sorcery"],
+  spell_program: Some((body: (steps: [
+    (id: "search_hand", kind: Perform(SearchLibrary(
+      zones: Fixed([Library]),
+      selection_bounds: Some((min: 1, max: 1)),
+    ))),
+  ]))),
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      source_zone: Hand,
+      costs: [Mana("{B}"), DiscardSelf],
+      effect: [Draw(count: 1)],
+    ),
+  ],
+)

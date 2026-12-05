@@ -1,0 +1,23 @@
+// Oracle 755ab107-0f65-4536-aa4b-8e9d35a9e524; source/rulings checked 2026-11-28 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9a-b (flying), 702.2 (deathtouch), 602.1/602.2 (activation and printed cost),
+// 611.2a/514.2 (the grant ends at cleanup) and 613 layer 6 with 702.7 (first strike).
+// The card has no pinned ruling.
+// Copy of Moorland Inquisitor's self first-strike grant. The printed activation is {2}{R} on a
+// {2}{B} body, so the cost must be read from the printed symbol, not from the card's colour.
+(
+  id: "pestilent_kathari",
+  name: "Pestilent Kathari",
+  face_id: "pestilent_kathari",
+  mana_cost: "{2}{B}",
+  types: ["Creature", "Bird", "Warrior"],
+  power: 1,
+  toughness: 1,
+  keywords: [Flying, Deathtouch],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([3]),
+    costs: [Mana("{2}{R}")],
+    effect: [GrantKeywords(subject: Source, keywords: [FirstStrike])],
+  )],
+)

@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "e39bcfb8-cc45-42ab-a4b6-003f44d6b578",
+  "spans": [
+    {
+      "face_id": "lens_flare",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cost_modifiers/0"
+      ]
+    },
+    {
+      "face_id": "lens_flare",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellCostModifier::BattlefieldCountGenericReduction",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q101_batch_b::q101_affinity_payloads_lens_flare_needs_an_attacking_or_blocking_creature",
+      "covers": "actual lens_flare rejects a creature that is neither attacking nor blocking without spending card or mana"
+    },
+    {
+      "test": "scenario q101_batch_b::q101_affinity_payloads_lens_flare_damages_an_attacking_creature",
+      "covers": "actual lens_flare deals its printed five to a declared attacker"
+    },
+    {
+      "test": "scenario q101_batch_b::q101_affinity_payloads_each_member_casts_at_its_printed_full_cost",
+      "covers": "actual lens_flare casts at its printed full cost"
+    },
+    {
+      "test": "mechanic_registry::q101_batch_b::q101_batch_b_maps_definitions",
+      "covers": "reviewed identity, printed characteristics and typed definition of lens_flare"
+    },
+    {
+      "test": "mechanic_registry::q101_batch_b::q101_batch_b_affinity_reduction_is_per_artifact_and_only_generic",
+      "covers": "the shared affinity modifier is a one-generic-per-artifact reduction for lens_flare"
+    },
+    {
+      "test": "mechanic_registry::q101_batch_b::q101_batch_b_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for lens_flare"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -297,6 +297,46 @@ mod issue_removal_batch;
 mod lifelink_pump_batch;
 #[path = "../mass_shrink_batch.rs"]
 mod mass_shrink_batch;
+#[path = "../q97_batch_a.rs"]
+mod q97_batch_a;
+#[path = "../q97_batch_b.rs"]
+mod q97_batch_b;
+
+#[path = "../q98_batch_a.rs"]
+mod q98_batch_a;
+
+#[path = "../q98_batch_b.rs"]
+mod q98_batch_b;
+
+#[path = "../q98_batch_c.rs"]
+mod q98_batch_c;
+
+#[path = "../q99_batch_a.rs"]
+mod q99_batch_a;
+
+#[path = "../q99_batch_b.rs"]
+mod q99_batch_b;
+
+#[path = "../q99_batch_c.rs"]
+mod q99_batch_c;
+
+#[path = "../q100_batch_a.rs"]
+mod q100_batch_a;
+
+#[path = "../q100_batch_b.rs"]
+mod q100_batch_b;
+
+#[path = "../q100_batch_c.rs"]
+mod q100_batch_c;
+
+#[path = "../q101_batch_a.rs"]
+mod q101_batch_a;
+
+#[path = "../q101_batch_b.rs"]
+mod q101_batch_b;
+
+#[path = "../q101_batch_c.rs"]
+mod q101_batch_c;
 
 #[path = "../damage_any_target_batch.rs"]
 mod damage_any_target_batch;
@@ -1533,3 +1573,33 @@ mod issue_538_depletion_lands;
 mod issue_409_combat_damage_immunity;
 #[path = "../issue_540_char_rumbler.rs"]
 mod issue_540_char_rumbler;
+
+#[path = "../q87_batch_a.rs"]
+mod q87_batch_a;
+
+#[path = "../q88_batch_a.rs"]
+mod q88_batch_a;
+
+#[path = "../q89_batch_a.rs"]
+mod q89_batch_a;
+
+#[path = "../q90_batch_a.rs"]
+mod q90_batch_a;
+
+#[path = "../q91_batch_a.rs"]
+mod q91_batch_a;
+
+#[path = "../q92_batch_a.rs"]
+mod q92_batch_a;
+
+#[path = "../q93_batch_a.rs"]
+mod q93_batch_a;
+
+#[path = "../q94_batch_a.rs"]
+mod q94_batch_a;
+
+#[path = "../q95_batch_a.rs"]
+mod q95_batch_a;
+
+#[path = "../q96_batch_a.rs"]
+mod q96_batch_a;

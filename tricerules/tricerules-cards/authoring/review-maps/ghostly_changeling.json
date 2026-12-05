@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "4e779540-e667-457e-9071-4cbbd777d9a9",
+  "spans": [
+    {
+      "face_id": "ghostly_changeling",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/characteristic_defining_abilities/0"
+      ]
+    },
+    {
+      "face_id": "ghostly_changeling",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CharacteristicDefiningAbility::Changeling",
+      "typed_path": "/faces/0/characteristic_defining_abilities/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/PumpTarget/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q92_batch_a::q92_two_mana_self_pump_canary_hardest_changeling_cda_and_cost",
+      "covers": "canary actual ghostly_changeling printed activation cost and self pump"
+    },
+    {
+      "test": "scenario q92_batch_a::q92_two_mana_self_pump_cards_pump_only_themselves_and_accumulate",
+      "covers": "actual ghostly_changeling is exercised by the shared q92 two-mana self-pump scenario"
+    },
+    {
+      "test": "mechanic_registry::q92_batch_a::q92_two_mana_self_pump_maps_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of ghostly_changeling"
+    },
+    {
+      "test": "mechanic_registry::q92_batch_a::q92_ghostly_changeling_authors_changeling_as_a_cda",
+      "covers": "changeling is a characteristic-defining ability, not a keyword"
+    },
+    {
+      "test": "mechanic_registry::q92_batch_a::q92_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for ghostly_changeling"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

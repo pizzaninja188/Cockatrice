@@ -569,7 +569,7 @@ pub(crate) fn cast_spell_face(
 /// A bag of mana to drop straight into a player's pool for test setup. Mana production is now
 /// engine-owned (CR 605 mana abilities); there is no client command to mint mana, so tests fund
 /// the pool directly (mirroring `conformance.rs::grant_ample_mana`) rather than tapping lands.
-#[derive(Default)]
+#[derive(Clone, Copy, Default)]
 pub(crate) struct ManaGift {
     pub(crate) w: u32,
     pub(crate) u: u32,
@@ -778,6 +778,17 @@ pub(crate) fn hand_index_for_card(e: &GameEngine, player: usize, card_id: &str) 
                 .map(|_| i)
         })
         .unwrap_or_else(|| panic!("missing card {card_id} in hand"))
+}
+
+/// Remove a battlefield permanent the way the engine does, bumping its incarnation so a stale
+/// object reference is genuinely detectable rather than silently still-alive.
+pub(crate) fn move_permanent_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
+    e.state.players[player]
+        .battlefield
+        .retain(|candidate| *candidate != object);
+    e.state.players[player].graveyard.push(object);
+    e.state.objects.get_mut(&object).expect("object").zone = tricerules_core::Zone::Graveyard;
+    *e.state.zone_change_generation.entry(object).or_default() += 1;
 }
 
 pub(crate) fn count_card_id_in_graveyard(e: &GameEngine, player: usize, card_id: &str) -> usize {

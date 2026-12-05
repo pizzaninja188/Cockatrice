@@ -1,0 +1,17 @@
+{
+  "format_version": 1,
+  "oracle_id": "e296581d-01ac-43bf-898c-2edb4c81bcbe",
+  "spans": [
+    {"face_id": "puncture_blast", "start_line": 1, "end_line": 1, "typed_paths": ["/faces/0/keywords/0"]},
+    {"face_id": "puncture_blast", "start_line": 2, "end_line": 2, "typed_paths": ["/faces/0/spell_effect/0"]}
+  ],
+  "primitive_references": [
+    {"symbol": "Keyword::Wither", "typed_path": "/faces/0/keywords/0"},
+    {"symbol": "SpellEffectKind::DamageTarget", "typed_path": "/faces/0/spell_effect/0"}
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {"test": "scenario q98_batch_a::q98_any_target_damage_canary_puncture_blast_wither_places_minus_counters", "covers": "canary: actual puncture_blast's wither converts its printed 3 damage into three -1/-1 counters with no marked damage"}
+  ],
+  "complete_definition_review_confirmed": true
+}

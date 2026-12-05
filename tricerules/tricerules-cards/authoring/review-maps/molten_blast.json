@@ -1,0 +1,84 @@
+{
+  "format_version": 1,
+  "oracle_id": "5a680186-a84d-400f-9452-76f19bdfafa3",
+  "spans": [
+    {
+      "face_id": "molten_blast",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "molten_blast",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "molten_blast",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/modal_spell/modes/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/modal_spell/modes/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q99_batch_c::q99_modal_damage_canary_molten_blast_mode_one_deals_its_printed_two",
+      "covers": "canary: actual molten_blast mode 1 deals its printed 2 and leaves a 6/6 alive"
+    },
+    {
+      "test": "scenario q99_batch_c::q99_modal_damage_canary_molten_blast_mode_two_destroys_an_artifact",
+      "covers": "canary: actual molten_blast mode 2 destroys the target artifact"
+    },
+    {
+      "test": "scenario q99_batch_c::q99_modal_damage_each_member_mode_two_destroys_an_artifact",
+      "covers": "actual molten_blast mode 2 is the shared artifact-destruction mode"
+    },
+    {
+      "test": "scenario q99_batch_c::q99_modal_damage_each_member_mode_one_deals_its_printed_amount",
+      "covers": "actual molten_blast mode 1 deals its printed 2 to a creature"
+    },
+    {
+      "test": "scenario q99_batch_c::q99_modal_damage_indestructible_survives_every_members_mode_two",
+      "covers": "actual molten_blast mode 2 is replaced by indestructible, per CR 701.8"
+    },
+    {
+      "test": "scenario q99_batch_c::q99_modal_damage_cards_fizzle_a_stale_target_without_damaging_anything_else",
+      "covers": "actual molten_blast's mode 1 deals no damage and does not retarget onto another creature or flyer when its only target is gone at resolution"
+    },
+    {
+      "test": "scenario q99_batch_c::q99_modal_damage_mode_two_fizzles_when_the_artifact_is_gone",
+      "covers": "actual molten_blast's mode 2 destroys nothing else when its only artifact target is gone at resolution"
+    },
+    {
+      "test": "mechanic_registry::q99_batch_c::q99_modal_damage_maps_definitions_and_their_two_modes",
+      "covers": "reviewed identity, characteristics and typed definition of molten_blast"
+    },
+    {
+      "test": "mechanic_registry::q99_batch_c::q99_modal_damage_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for molten_blast"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

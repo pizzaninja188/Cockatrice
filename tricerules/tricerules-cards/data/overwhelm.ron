@@ -1,0 +1,38 @@
+// Oracle caeaad5e-2d68-481c-9a35-c2c3b345963d; source/rulings checked 2026-11-29 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.51a-c (convoke taps creatures to pay generic or a matching color), 601.2h (payment order),
+// 611.2a / 613.4c (layer-7c pump until end of turn) and 608.2 (the pump is what resolves).
+// Two independent typed entries: the printed convoke keyword and the controller-wide pump.
+// Convoke ships in `keywords` on Appeal to Eirdu, Gather Courage, Collective Nightmare and
+// Arboretum Elemental; the pump is Inspired Charge's payload at +3/+3.
+// The six pinned 2024-01-12 convoke rulings:
+//   1. "You can tap any untapped creature you control to convoke a spell, even one you haven't
+//      controlled continuously since the beginning of your most recent turn." -> EXERCISED: the
+//      shared scenario taps a creature that entered this turn.
+//   2. "Because convoke isn't an alternative cost, it can be used in conjunction with alternative
+//      costs." -> N/A: this card has no alternative cost.
+//   3. "When calculating a spell's total cost, include any alternative costs, additional costs, or
+//      anything else that increases or reduces the cost to cast the spell before applying
+//      convoke." -> NOT EXERCISED by this family: the card prints no alternative, additional or
+//      reducing cost, so there is no ordering to observe. The three-creature convoke plus the
+//      remaining {2}{G}{G} from the pool is exercised, but it does not distinguish an ordering.
+//   4. "If a creature you control has a mana ability with {T} in the cost, activating that ability
+//      while casting a spell with convoke ... [is a separate action]." -> NOT EXERCISED: the
+//      scenario taps creatures for convoke only, never for mana. The behaviour is representable on
+//      this card and belongs to a future convoke-payment scenario rather than to this family's.
+//   5. "Tapping a multicolored creature using convoke will pay for {1} or one mana of your choice
+//      of any of that creature's colors." -> NOT EXERCISED: every convoke creature in the scenario
+//      is monocolored green, so the colour choice is not observable here.
+//   6. "Tapping an untapped creature that's attacking or blocking to convoke a spell won't cause
+//      that creature to stop attacking or blocking." -> N/A: this is a sorcery, cast in a main
+//      phase with no combat state.
+// Convoke does not change the printed mana value; the registry test asserts it stays 7.
+(
+  id: "overwhelm",
+  name: "Overwhelm",
+  face_id: "overwhelm",
+  mana_cost: "{5}{G}{G}",
+  types: ["Sorcery"],
+  keywords: [Convoke],
+  spell_effect: [PumpAll(filter: (controller: YouControl), power: 3, toughness: 3)],
+)

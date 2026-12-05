@@ -1,0 +1,22 @@
+// Oracle ff12dfee-7140-44bd-a62e-5f8ab98e93c6; source/rulings checked 2026-11-29 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.8a-b (flash lets the spell be cast any time an instant could be) and CR 614.1d/614.12
+// (the enters-tapped replacement applies as the permanent enters). Flash governs *when* the
+// spell may be cast; it does not change the entry replacement. The card has no pinned ruling.
+(
+  id: "undersea_invader",
+  name: "Undersea Invader",
+  face_id: "undersea_invader",
+  mana_cost: "{4}{U}{U}",
+  types: ["Creature", "Giant", "Rogue"],
+  power: 5,
+  toughness: 6,
+  keywords: [Flash],
+  static_abilities: [
+    (
+      ability_id: "enters_tapped",
+      presentation: OracleLines([2]),
+      definition: EntersTapped(affected: Self_),
+    ),
+  ],
+)

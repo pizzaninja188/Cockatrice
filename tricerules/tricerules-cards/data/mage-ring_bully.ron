@@ -1,0 +1,45 @@
+// Oracle a0b4fa95-4c61-40ff-b645-a1dbe8825750; source/rulings checked 2026-11-29 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 508.1d (an able creature with "attacks each combat if able" must be declared as an attacker)
+// and 702.108a-b (prowess triggers once per noncreature spell its controller casts and pumps until
+// cleanup, CR 514.2).
+// Two independent typed entries. Prowess is not a `Keyword` variant in this model, so it is the
+// shipped triggered-ability shape Lightning Visionary and the whole q05/q17 prowess cohort use; the
+// attack requirement is the shipped `must_attack_if_able` characteristic Valley Dasher and
+// Juggernaut use.
+// The four pinned 2015-06-22 rulings:
+//   1. "If, during its controller's declare attackers step, Mage-Ring Bully is tapped or is affected
+//      by a spell or ability that says it can't attack, then Mage-Ring Bully doesn't attack."
+//      -> EXERCISED by `q97_must_attack_is_skippable_while_tapped` (the tapped case) and
+//      `q97_must_attack_is_skippable_while_summoning_sick` (the "otherwise unable" case through
+//      CR 302.6).
+//   2. "Once it triggers, prowess isn't connected to the spell that caused it to trigger. If that
+//      spell is countered, prowess will still resolve." -> N/A: no cohort scenario counters the
+//      triggering spell.
+//   3. "Prowess goes on the stack on top of the spell that caused it to trigger. It will resolve
+//      before that spell." -> NOT EXERCISED by this family: the scenario resolves the whole stack
+//      before observing the body, so a trigger placed below the spell produces the same final power.
+//      The shipped `q92_sky_theater_strix_triggers_through_a_countered_spell` asserts this ordering
+//      for the same prowess primitive.
+//   4. "Any spell you cast that doesn't have the type creature will cause prowess to trigger. If a
+//      spell has multiple types, and one of those types is creature ... casting it won't [trigger]."
+//      -> EXERCISED: the scenario's first leg casts a creature spell and requires NO pump; the
+//      second casts a noncreature spell and requires exactly +1/+1.
+(
+  id: "mage-ring_bully",
+  name: "Mage-Ring Bully",
+  face_id: "mage_ring_bully",
+  mana_cost: "{1}{R}",
+  types: ["Creature", "Human", "Warrior"],
+  power: 2,
+  toughness: 2,
+  must_attack_if_able: true,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WheneverPlayerCastsSpell(caster: Controller, filter: (card_type: Some(Noncreature))),
+      effect: [PumpTarget(power: 1, toughness: 1, subject: Source)],
+    ),
+  ],
+)

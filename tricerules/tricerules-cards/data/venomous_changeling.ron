@@ -1,0 +1,23 @@
+// Oracle f1929f1f-6aa3-4308-bbff-cab03883ac68; source/rulings checked 2026-11-29 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.73a (changeling characteristic-defining ability), CR 205.3m and CR 702.2 (deathtouch).
+// Same two-entry shape as Skeletal Changeling with a static keyword instead of an activation.
+// Deathtouch is observable in combat (CR 702.2b: any damage is lethal), which the shared scenario
+// exercises. The card has no pinned ruling.
+(
+  id: "venomous_changeling",
+  name: "Venomous Changeling",
+  face_id: "venomous_changeling",
+  mana_cost: "{2}{B}",
+  types: ["Creature", "Shapeshifter"],
+  power: 1,
+  toughness: 3,
+  characteristic_defining_abilities: [
+    (
+      ability_id: "characteristic_01",
+      presentation: OracleLines([1]),
+      definition: Changeling,
+    ),
+  ],
+  keywords: [Deathtouch],
+)

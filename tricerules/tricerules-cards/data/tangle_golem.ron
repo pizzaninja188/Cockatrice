@@ -1,0 +1,20 @@
+// Oracle 733c6e30-3c0c-41f0-b1e9-4c2eb76f7b82; source/rulings checked 2026-11-29 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.41a (affinity for Forests: {1} less per Forest you control), CR 601.2f (reduction while
+// the spell is on the stack) and CR 202.3 (mana value unchanged). The subtype predicate is the
+// same controller-scoped `required_subtypes` form Sapling Nursery already ships. No pinned ruling.
+(
+  id: "tangle_golem",
+  name: "Tangle Golem",
+  face_id: "tangle_golem",
+  mana_cost: "{7}",
+  types: ["Artifact", "Creature", "Golem"],
+  power: 5,
+  toughness: 4,
+  cost_modifiers: [
+    BattlefieldCountGenericReduction(
+      amount_per_match: 1,
+      filter: (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Forest"])),
+    ),
+  ],
+)

@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "4c912e9a-21f9-4058-b28c-43f319e35d09",
+  "spans": [
+    {
+      "face_id": "frenzied_devils",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "frenzied_devils",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverPlayerCastsSpell",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellCastFilter.card_type",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger/WheneverPlayerCastsSpell/filter/card_type"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/PumpTarget/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q92_batch_a::q92_noncreature_prowess_cards_ignore_creature_spells",
+      "covers": "actual frenzied_devils is exercised by the shared q92 noncreature-prowess scenario"
+    },
+    {
+      "test": "mechanic_registry::q92_batch_a::q92_noncreature_prowess_maps_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of frenzied_devils"
+    },
+    {
+      "test": "mechanic_registry::q92_batch_a::q92_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for frenzied_devils"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

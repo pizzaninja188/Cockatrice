@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "4ecbaf6a-aa03-45c8-a09e-6c7fc598ab9e",
+  "spans": [
+    {
+      "face_id": "brine_giant",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cost_modifiers/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellCostModifier::BattlefieldCountGenericReduction",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q95_batch_a::q95_affinity_cards_count_only_their_own_class_you_control",
+      "covers": "actual brine_giant reduces only for its own counting class that its controller controls"
+    },
+    {
+      "test": "scenario q95_batch_a::q95_affinity_cards_ignore_opponents_permanents",
+      "covers": "actual brine_giant never counts an opponent's permanents"
+    },
+    {
+      "test": "scenario q95_batch_a::q95_affinity_cards_floor_at_zero_and_never_require_negative_generic",
+      "covers": "actual brine_giant floors the reducible generic at zero and keeps every colored pip"
+    },
+    {
+      "test": "scenario q95_batch_a::q95_affinity_cards_leave_opponent_hidden_zones_and_life_untouched",
+      "covers": "actual brine_giant leaves opponent zones, hand, library and life totals untouched"
+    },
+    {
+      "test": "mechanic_registry::q95_batch_a::q95_affinity_cards_map_definitions_and_their_one_cost_modifier",
+      "covers": "reviewed identity and single counted generic reduction of brine_giant"
+    },
+    {
+      "test": "mechanic_registry::q95_batch_a::q95_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for brine_giant"
+    },
+    {
+      "test": "scenario q95_batch_a::q95_affinity_canary_hardest_brine_giant_counts_only_its_own_enchantments_and_keeps_the_pip",
+      "covers": "actual brine_giant reduces only for its controller's enchantments, keeps the blue pip, and keeps printed mana value 7"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

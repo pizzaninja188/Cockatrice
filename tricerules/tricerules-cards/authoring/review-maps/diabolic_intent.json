@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "038519b9-bca8-4b27-b5ac-2409595469d0",
+  "spans": [
+    {
+      "face_id": "diabolic_intent",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/additional_costs/0"
+      ]
+    },
+    {
+      "face_id": "diabolic_intent",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_program/body/steps/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AdditionalCost::SacrificePermanent",
+      "typed_path": "/faces/0/additional_costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::SearchLibrary",
+      "typed_path": "/faces/0/spell_program/body/steps/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q100_batch_b::q100_tutor_each_member_finds_the_chosen_card",
+      "covers": "actual diabolic_intent finds the selected card after paying its sacrifice"
+    },
+    {
+      "test": "scenario q100_batch_b::q100_tutor_diabolic_intent_requires_exactly_one_sacrifice",
+      "covers": "actual diabolic_intent rejects a cast with no sacrifice and a two-selection payment"
+    },
+    {
+      "test": "scenario q100_batch_b::q100_tutor_diabolic_intent_sacrifice_is_paid_before_the_spell_resolves",
+      "covers": "actual diabolic_intent's sacrificed creature is already in the graveyard while the spell is on the stack"
+    },
+    {
+      "test": "mechanic_registry::q100_batch_b::q100_batch_b_maps_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of diabolic_intent"
+    },
+    {
+      "test": "mechanic_registry::q100_batch_b::q100_batch_b_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for diabolic_intent"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

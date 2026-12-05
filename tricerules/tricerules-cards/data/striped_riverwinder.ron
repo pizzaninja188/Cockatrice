@@ -1,0 +1,25 @@
+// Oracle 725972de-4816-44cf-a2a5-4326c3bc1b4b; source/rulings checked 2026-11-29 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.11a-b (hexproof: this permanent can't be the target of spells or abilities your
+// opponents control) and CR 702.29a-b (cycling). Two independent typed entries. The cycling cost is {U}, not
+// {2}: this is exactly the parameter this family must not normalize away, and the shared scenario
+// table carries the printed cost per card. No pinned ruling.
+(
+  id: "striped_riverwinder",
+  name: "Striped Riverwinder",
+  face_id: "striped_riverwinder",
+  mana_cost: "{6}{U}",
+  types: ["Creature", "Serpent"],
+  power: 5,
+  toughness: 5,
+  keywords: [Hexproof],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      source_zone: Hand,
+      costs: [Mana("{U}"), DiscardSelf],
+      effect: [Draw(count: 1)],
+    ),
+  ],
+)

@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "bd6ce147-c991-40ac-b276-65b630fad8b6",
+  "spans": [
+    {
+      "face_id": "volcanic_fallout",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "volcanic_fallout",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::SpellCannotBeCountered",
+      "typed_path": "/faces/0/static_abilities/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageAll",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamagePlayer",
+      "typed_path": "/faces/0/spell_effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q101_batch_a::q101_uncounterable_red_members_deal_their_printed_damage_through_a_counter",
+      "covers": "actual volcanic_fallout deals exactly its printed two to each creature and causes each player to lose two"
+    },
+    {
+      "test": "scenario q101_batch_a::q101_uncounterable_red_sweep_hits_every_creature_and_both_players",
+      "covers": "actual volcanic_fallout sweeps both creatures and both players and keeps its uncounterable static"
+    },
+    {
+      "test": "mechanic_registry::q101_batch_a::q101_batch_a_maps_definitions",
+      "covers": "reviewed identity, printed characteristics and typed definition of volcanic_fallout"
+    },
+    {
+      "test": "mechanic_registry::q101_batch_a::q101_batch_a_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for volcanic_fallout"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

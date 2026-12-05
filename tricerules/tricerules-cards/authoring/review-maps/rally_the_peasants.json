@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "3f0a0a15-613a-4864-9309-a340dc4cf94d",
+  "spans": [
+    {
+      "face_id": "rally_the_peasants",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "rally_the_peasants",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/flashback_cost"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::PumpAll",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "CardFace::flashback_cost",
+      "typed_path": "/faces/0/flashback_cost"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q97_batch_b::q97_team_pump_rally_the_peasants_flashbacks_and_keeps_its_printed_mana_value",
+      "covers": "actual rally_the_peasants pays the printed {2}{R} flashback cost, keeps printed mana value 3, exiles on the way out, and still pumps +2/+0"
+    },
+    {
+      "test": "scenario q97_batch_b::q97_team_pump_every_member_pumps_by_its_printed_values",
+      "covers": "the cohort's printed pump values"
+    },
+    {
+      "test": "mechanic_registry::q97_batch_b::q97_team_pump_maps_the_shared_payload_and_each_printed_rider",
+      "covers": "reviewed identity, the shared PumpAll payload and the printed flashback cost of rally_the_peasants"
+    },
+    {
+      "test": "mechanic_registry::q97_batch_b::q97_team_pump_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for rally_the_peasants"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

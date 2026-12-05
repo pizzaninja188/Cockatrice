@@ -1,0 +1,27 @@
+// Oracle 499d76c1-97ff-4006-922c-be1684a7754c; source/rulings checked 2026-11-29 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9cbbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.41a (affinity for Cats: {1} less per Cat you control), CR 601.2f (the reduction is part of
+// total-cost determination), CR 202.3 (the printed mana value is unchanged) and CR 611.2a / 613.4c
+// (layer-7c pump until end of turn).
+// Two independent typed entries. The counting class is a creature subtype that is not a land type,
+// which is the same controller-scoped `required_subtypes` form Spire Golem ships for Islands and
+// Angelic Observer ships for Citizens. `PumpAll(filter: (controller: YouControl), power: 2,
+// toughness: 2)` is Righteous Charge's payload.
+// The card has no pinned ruling. CR 702.41a is EXERCISED by this family's own scenarios:
+// `q97_team_pump_affinity_members_reduce_only_generic_mana_and_keep_their_mana_value` pays exactly
+// the two white pips after the two-generic reduction, and
+// `q97_team_pump_affinity_members_count_only_their_printed_class` places a displaced artifact decoy
+// (`bone_saw`) against two Cats, so a predicate widened to "any permanent you control" changes the
+// payable total.
+(
+  id: "claws_out",
+  name: "Claws Out",
+  face_id: "claws_out",
+  mana_cost: "{3}{W}{W}",
+  types: ["Instant"],
+  cost_modifiers: [BattlefieldCountGenericReduction(
+    amount_per_match: 1,
+    filter: (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Cat"])),
+  )],
+  spell_effect: [PumpAll(filter: (controller: YouControl), power: 2, toughness: 2)],
+)

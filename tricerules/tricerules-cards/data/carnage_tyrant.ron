@@ -1,0 +1,23 @@
+// Oracle 8c411f4e-a091-447c-9450-d895b10b4985; source/rulings checked 2026-11-28 against the
+// pinned Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853
+// (and the refreshed tree bulk 1cee09ee; identical on the identity tuple).
+// CR 113.6g (an ability that says a spell can't be countered functions on the stack), 701.6
+// (counter), 702.11a-b (hexproof) and 702.19 (trample). Copy of Terra Stomper's uncounterable
+// static with Trample plus the printed hexproof line.
+(
+  id: "carnage_tyrant",
+  name: "Carnage Tyrant",
+  face_id: "carnage_tyrant",
+  mana_cost: "{4}{G}{G}",
+  types: ["Creature", "Dinosaur"],
+  power: 7,
+  toughness: 6,
+  keywords: [Trample, Hexproof],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: SpellCannotBeCountered,
+    ),
+  ],
+)

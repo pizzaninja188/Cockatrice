@@ -1,0 +1,88 @@
+{
+  "format_version": 1,
+  "oracle_id": "f90b00f6-36e0-4988-9409-57297483a952",
+  "spans": [
+    {
+      "face_id": "cast_out",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "cast_out",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "cast_out",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flash",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::ExileUntilSourceLeaves",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::DiscardSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q93_batch_a::q93_exile_canary_hardest_cast_out_flash_and_cycling",
+      "covers": "canary actual cast_out is cast on the opponent's turn (Flash) and cycles from hand for {W}, discard, draw"
+    },
+    {
+      "test": "scenario q93_batch_a::q93_exile_cards_exile_and_return_the_chosen_permanent",
+      "covers": "actual cast_out entry target, linked exile, and the immediate one-shot return before any priority round"
+    },
+    {
+      "test": "scenario q93_batch_a::q93_exile_cards_reject_land_and_own_permanent_targets",
+      "covers": "actual cast_out rejects a land or its controller's own permanent without exiling"
+    },
+    {
+      "test": "scenario q93_batch_a::q93_exile_cards_do_not_exile_when_the_source_left_before_the_trigger",
+      "covers": "actual cast_out leaves before its entry trigger resolves, per the pinned ruling"
+    },
+    {
+      "test": "scenario q93_batch_a::q93_exile_cards_fizzle_when_the_target_left_before_the_trigger",
+      "covers": "actual cast_out entry trigger is removed when its target has left before resolution"
+    },
+    {
+      "test": "mechanic_registry::q93_batch_a::q93_exile_until_leaves_maps_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of cast_out"
+    },
+    {
+      "test": "mechanic_registry::q93_batch_a::q93_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for cast_out"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,24 @@
+// Oracle 14589b6b-1814-46f9-a364-83cc15dacac2; source/rulings checked 2026-11-30 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 701.23a (search), 701.23d (a search for a quantity must find that many, so failing to
+// find is legal only when the library holds none), 701.23e
+// (the found card is not revealed when the destination is a hidden zone), 701.24a (shuffle) and
+// 608.2 (resolution). No pinned ruling.
+// One stable typed shape, authored exactly as the shipped Demonic Tutor authors it:
+// `SearchLibrary(filter: None, destination: Hand, shuffle: true)`. Mystical Tutor uses the same
+// one-step program form with a filtered top-of-library destination, which is a different card.
+// The unrestricted filter is this card's whole identity: any card in the library qualifies,
+// including the top card.
+(
+  id: "diabolic_tutor",
+  name: "Diabolic Tutor",
+  face_id: "diabolic_tutor",
+  mana_cost: "{2}{B}{B}",
+  types: ["Sorcery"],
+  spell_program: Some((body: (steps: [
+    (id: "search_hand", kind: Perform(SearchLibrary(
+      zones: Fixed([Library]),
+      selection_bounds: Some((min: 1, max: 1)),
+    ))),
+  ]))),
+)

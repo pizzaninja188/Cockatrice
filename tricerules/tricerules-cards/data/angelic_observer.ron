@@ -1,0 +1,23 @@
+// Oracle 17df0fda-d726-4c9d-bf44-6f2e3a347117; source/rulings checked 2026-11-29 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.41a (affinity for Citizens: this spell costs {1} less to cast for each Citizen you
+// control), CR 601.2f (total-cost determination), CR 202.3 (mana value unchanged) and CR 702.9a-b
+// (flying).
+// The counting predicate is a creature subtype that is not a land type, which is the same
+// controller-scoped `required_subtypes` form Tangle Golem ships for Forests. No pinned ruling.
+(
+  id: "angelic_observer",
+  name: "Angelic Observer",
+  face_id: "angelic_observer",
+  mana_cost: "{5}{W}",
+  types: ["Creature", "Angel", "Advisor"],
+  power: 3,
+  toughness: 3,
+  keywords: [Flying],
+  cost_modifiers: [
+    BattlefieldCountGenericReduction(
+      amount_per_match: 1,
+      filter: (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Citizen"])),
+    ),
+  ],
+)

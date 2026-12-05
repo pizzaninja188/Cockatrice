@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "96cf3320-c730-4618-8768-28a179f4d9c0",
+  "spans": [
+    {
+      "face_id": "werebear",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    },
+    {
+      "face_id": "werebear",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::ConditionalSelfModifier",
+      "typed_path": "/faces/0/static_abilities/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q99_batch_a::q99_threshold_werebear_canary_hardest_taps_for_green_and_grows",
+      "covers": "actual werebear taps for exactly one green mana and is 4/4 at seven cards"
+    },
+    {
+      "test": "scenario q99_batch_a::q99_threshold_werebear_needs_seven_controller_cards_before_the_bonus_applies",
+      "covers": "actual werebear counts only its controller's graveyard: six cards is 1/1, twelve opponent cards do not count, and the seventh controller card turns the printed +3/+3 on"
+    },
+    {
+      "test": "mechanic_registry::q99_batch_a::q99_threshold_maps_definitions_and_their_shared_static",
+      "covers": "reviewed identity, characteristics and typed definition of werebear"
+    },
+    {
+      "test": "mechanic_registry::q99_batch_a::q99_threshold_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for werebear"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

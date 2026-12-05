@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "06c3e85c-17d8-44e1-a0f8-07ef3f1624cb",
+  "spans": [
+    {
+      "face_id": "heated_debate",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "heated_debate",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::SpellCannotBeCountered",
+      "typed_path": "/faces/0/static_abilities/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q101_batch_a::q101_uncounterable_red_canary_heated_debate_damages_a_planeswalker_through_a_counter",
+      "covers": "canary: actual heated_debate survives a counter attempt and deals exactly its printed four to a five-loyalty planeswalker, leaving one; the same four is lethal to a four-loyalty walker"
+    },
+    {
+      "test": "scenario q101_batch_a::q101_uncounterable_red_members_deal_their_printed_damage_through_a_counter",
+      "covers": "actual heated_debate deals exactly its printed four after the counter resolves"
+    },
+    {
+      "test": "scenario q101_batch_a::q101_uncounterable_red_blaze_can_hit_a_player_and_debate_cannot",
+      "covers": "actual heated_debate rejects a player target without spending card or mana"
+    },
+    {
+      "test": "scenario q101_batch_a::q101_uncounterable_red_stale_target_still_costs_the_printed_mana",
+      "covers": "actual heated_debate pays its printed cost and fizzles when its only target is gone (CR 608.2b)"
+    },
+    {
+      "test": "mechanic_registry::q101_batch_a::q101_batch_a_maps_definitions",
+      "covers": "reviewed identity, printed characteristics and typed definition of heated_debate"
+    },
+    {
+      "test": "mechanic_registry::q101_batch_a::q101_batch_a_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for heated_debate"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

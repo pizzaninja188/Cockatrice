@@ -1,0 +1,30 @@
+// Oracle 94dcbcc0-6941-4e8c-8741-4b47ae231eba; source/rulings checked 2026-11-29 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 702.41a (affinity for creatures), CR 601.2f (total-cost determination), CR 202.3
+// (mana value unchanged) and CR 702.4 (double strike). The two pinned 2026-01-27 rulings:
+//   1. "To determine the total cost of a spell, start with the mana cost ... add any cost increases,
+//      then apply any cost reductions ... The mana value of the spell remains unchanged."
+//      -> EXERCISED: the shared scenario pays a reduced total for this card, and the family's
+//      mana-value assertion (Ethersworn Sphinx canary) proves the derived mana value does not move.
+//   2. "This card has received an update to its Oracle text. Specifically, its first ability is now
+//      affinity for creatures."  -> CONFIRMED: the pinned 2026-11-26 bulk prints "Affinity for
+//      creatures", and the pinned bulk identity check in queue-v96/prepare.py matches both pins.
+// The type line is `Legendary Creature - Mutant Ninja Turtle`: four subtypes, which the registry
+// test asserts in order.
+(
+  id: "leonardo,_worldly_warrior",
+  name: "Leonardo, Worldly Warrior",
+  face_id: "leonardo_worldly_warrior",
+  mana_cost: "{7}{W}",
+  supertypes: ["Legendary"],
+  types: ["Creature", "Mutant", "Ninja", "Turtle"],
+  power: 5,
+  toughness: 5,
+  keywords: [DoubleStrike],
+  cost_modifiers: [
+    BattlefieldCountGenericReduction(
+      amount_per_match: 1,
+      filter: (controllers: Controller, matching: (kind: Creature)),
+    ),
+  ],
+)

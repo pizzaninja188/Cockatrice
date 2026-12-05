@@ -1,0 +1,27 @@
+// Oracle f24d5187-0f80-4528-bf44-03ae146f3551; source/rulings checked 2026-11-30 against the pinned
+// Scryfall bulk SHA-256 a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853.
+// CR 118.8 and 601.2f-h (additional sacrifice cost paid as part of casting), 701.21 (sacrifice), 115.4
+// ("any target"), 120.1/120.3a (damage) and 307.5 (a sorcery may be cast only in the caster's main
+// phase while the stack is empty).
+// Two independent typed entries: the shipped mandatory `additional_costs: [SacrificePermanent]`
+// and the shipped any-target damage payload at the printed 4. Same shape as Collateral Damage with
+// a different printed amount and card type.
+// Two pinned 2013-04-15 rulings:
+//   "Players can only respond once this spell has been cast and all its costs have been paid. No one
+//    can try to destroy the creature you sacrificed to prevent you from casting this spell."
+//   -> EXERCISED: the cost entry is the identical `additional_costs` shape as Collateral Damage, whose
+//      canary asserts the fodder is already in the graveyard while the spell is on the stack.
+//   "You must sacrifice exactly one creature to cast this spell; you cannot cast it without
+//    sacrificing a creature, and you cannot sacrifice additional creatures."
+//   -> EXERCISED: `q99_sacrifice_damage_cards_require_exactly_one_sacrifice`.
+(
+  id: "reckless_abandon",
+  name: "Reckless Abandon",
+  face_id: "reckless_abandon",
+  mana_cost: "{R}",
+  types: ["Sorcery"],
+  additional_costs: [
+    SacrificePermanent(filter: (kind: Creature, controller: You)),
+  ],
+  spell_effect: [DamageTarget(amount: 4, target: (kind: AnyTarget))],
+)
