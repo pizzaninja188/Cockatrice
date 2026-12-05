@@ -1,0 +1,10 @@
+family	name	oracle_id	mana_cost	type_line	power_toughness	oracle_lines
+01-devoid-exile	Complete Disregard	b0bd842c-d518-42b3-850c-22a70f7f1436	{2}{B}	Instant	None/None	2
+01-devoid-exile	Oblivion Strike	ad3564f5-11f7-456b-8881-4db00a18a2ed	{3}{B}	Sorcery	None/None	2
+01-devoid-exile	Fanged Flames	46515251-2172-4b0a-81ac-4c0120b73360	{1}{R}	Sorcery	None/None	2
+02-raid-counters	Rigging Runner	72b600e3-d671-4279-8ca6-9a3d6e774b53	{R}	Creature — Goblin Pirate	1/1	2
+02-raid-counters	Storm Fleet Aerialist	b128d0cf-77d9-4751-99c6-0f3bc3660318	{1}{U}	Creature — Human Pirate	1/2	2
+02-raid-counters	War-Name Aspirant	448c84f9-712b-4970-8719-2ab9c2a59d20	{1}{R}	Creature — Human Warrior	2/1	2
+03-sac-cost-removal	Fiery Conclusion	91af3c81-615a-4b89-acf2-34c72001ebbd	{1}{R}	Instant	None/None	2
+03-sac-cost-removal	Spontaneous Combustion	0f81064d-01cd-4a61-8aea-2544e4d14b70	{1}{B}{R}	Instant	None/None	2
+03-sac-cost-removal	Launch Party	f713a6b4-bd9c-4bc3-9e00-26ecf16e4a92	{3}{B}	Instant	None/None	2
