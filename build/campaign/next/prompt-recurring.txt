@@ -1,0 +1,69 @@
+You are continuing the ruled-card implementation campaign in /home/ubuntu/Cockatrice on branch `card-campaign`. Act as campaign controller and sole writer. Read AGENTS.md, docs/AUTHORING-WORKFLOW.md, tricerules/AGENTS.md; consult CARD-AUTHORING.md for each family.
+
+START BY READING LIVE STATE — do not trust counts in this prompt.
+- Read `build/campaign/status.tsv`, `build/campaign/blocked.tsv`, `build/campaign/queue-exclusions.txt`, the most recent `build/campaign/queue-v*/selection.md` and `cards.tsv`, and the most recent `build/campaign/next/HANDOFF-*.md`.
+- Every family marked verified is delivered and pushed through the current `card-campaign` head. Reuse evidence; do not re-gate.
+- `blocked.tsv` is authoritative. Read the current rows and their issue links before selecting; do not retry any listed Oracle ID or implement engine changes. Master periodically fixes blockers: after a rebase, re-check rows whose issue is closed and clear the ones whose cards now ship.
+- Worktree must be clean at start. Stay on `card-campaign`; no switch/rebase/amend/force-push. Do not merge master unless explicitly instructed.
+- Use pinned bulk `oracle-cards.jsonl.gz`, SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6, with `build/campaign/source/cards-validation.xml` (36104 cards); do not fetch or switch either. Pinned rulings: `build/campaign/source/rulings.jsonl.gz`, SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+- Reuse `build/campaign/run-final-gate.sh`. The current `scripts/verify.ps1` prunes build evidence older than 14 days by default; do not treat missing old logs as lost delivery evidence.
+- `cargo clean --profile dev` remains the documented disk recovery.
+
+GOAL
+Deliver up to 3 ready families. This campaign now runs on a 200k-context model, so three families is the session budget. Use the latest queue selection first. If fewer than 3 ready families remain after revalidation, expand the queue under a new `build/campaign/queue-vN/` directory. Do not force a count. Do not stop from a guessed context percentage; stop only on an actual compaction, the family cap, or another hard stop below.
+
+Stop after 3 delivered families, two consecutive blocked families, no ready family/budget, an unresolvable failed gate, or the first context compaction. If the session actually compacts, finish the current family or batch and stop; report the compaction. Do not begin a fourth family. If no ready family remains, stop and report the exhausted queue; do not create an empty commit.
+
+REVALIDATE
+- Revalidate every candidate by Oracle ID and printed name against the pinned bulk, live registry, `CARDS.md`, `queue-exclusions.txt` and `blocked.tsv`. Confirm exact Oracle text, cost, type line, layout, Commander legality and presentation shape.
+- Confirm every clause maps to existing typed support and a shipped analogue. Eject on a new semantic contract or ambiguous presentation; record the blocker under the existing issue where one applies.
+- Never select an ID in `blocked.tsv`. If a family contains a blocked ID, split it out and admit only a coherent remainder; no partial card.
+- Staged packets under `build/campaign/next/<family>/staging/` are unverified; check them rather than trusting them.
+
+FAMILY BANDS
+- Simple single-primitive cohorts: 3–10 cards (one static entry replacement, one keyword, one activated mana ability, one simple spell effect).
+- Multi-clause compositions: 3–5 cards.
+- Parameter families: 10–20 cards.
+- Exact-text families: 20–30 cards.
+Use the band that fits the mechanics, not a count target. Group by stable typed shape, not only normalized Oracle text: do not fragment a simple color cycle into two-card remnants, and do not merge different activation costs merely because normalization collapses their symbols.
+
+DELIVER
+For each family:
+1. Canary the simplest card end to end; prove focused red, then focused green. Then canary the hardest card.
+2. Replicate the remaining cards. Each card: exact source/rulings, RON, review map, actual-card scenario with independent expectations, exact counts/destinations/player scope/privacy/stale-target paths.
+3. Run focused tests. Freeze the family; obtain independent read-only review (see REVIEW). Fix material findings; delta review only changed semantics or evidence.
+4. Refresh metadata once; inspect the diff; keep unrelated fingerprint drift out of semantic scope.
+5. Stage only reviewed paths/hunks; inspect the staged diff; commit the family locally.
+6. Do not push until the batch gate passes.
+
+VERIFICATION BATCHES
+Run a cheap per-family preflight: focused tests, formatting, Clippy or focused lint, registry/CardData identity, `git diff --check`.
+Then run the full gate once per batch of 2–3 families. After a batch gate passes, push all families in that batch to `origin/card-campaign` and verify the remote SHA. Record the same batch-gate summary for each family in `status.tsv` and its `family.md`, with a note naming the batch and covered families.
+If a family introduces a new typed contract or shared-test change, gate it individually instead. If a batch gate fails twice, stop rerunning the combined gate: split the batch and diagnose the failing family. Do not push an ungated batch.
+
+POLICY
+- Scope: Commander-legal. No cards outside Commander legality.
+- Ready: exact Oracle/rulings; supported layout; every clause maps to existing typed support; choices/targets/costs/timing checked; presentation mapped; no open dependency.
+- Done: RON, complete map, actual-card tests with independent expectations, independent review approval, gate exit 0. No partial admission.
+- Blocked: eject the card or family; record Oracle ID, missing contract, closest support and blocker in `build/campaign/blocked.tsv`; continue. Do not implement engine changes.
+
+ISSUES
+If a new engine blocker appears, dedupe against open and closed issues, then file one capability-level issue with exact Oracle IDs, the missing contract and acceptance. Link it in `blocked.tsv`. Leave existing blocked rows unchanged; do not file per-card issues or implement engine changes.
+
+PARALLELISM
+- One write lane. While a family is in review or a batch is in the gate, prepare the next family read-only: sources/rulings, analogue search, shallow triage, packet and canaries. Write only under `build/campaign/next`; do not touch data/, maps, tests, fingerprints or CARDS.md; do not run Cargo during the gate.
+- Up to 3 read-only triage workers; no writes, Cargo/tests/builds, metadata refresh, issues or Git.
+- Reviewers may review different frozen families concurrently; bundles frozen and hash-verified, inspection only.
+- Serialize data/, maps, shared tests, fingerprints, refresh, Cargo builds, the gate and Git. Focused tests only in separate worktrees/target dirs; one final gate at a time.
+
+REVIEW
+Review is the campaign's largest wall-clock cost. Follow this exactly.
+- Freeze the whole batch, then dispatch every reviewer for it in ONE assistant message: one reviewer per family, at most three at once, never one call per message. Wait for all of them, then reconcile their verdicts together.
+- Hard cap of two rounds per batch: round 1 (independent review of the frozen bundle) and round 2 (delta review of the fixes). Do not open a third round.
+- If a delta review finds only evidence, wording, attribution or manifest-description problems, accept the findings, fix them, and record them as accepted nits in the family record and handoff. Do not request another review for evidence-only corrections.
+- A third round is allowed only when the delta review identifies a defect that changes card semantics or test expectations, and must be stated in the handoff with that justification.
+- Reviewers must receive the frozen bundle hash and paths, and must be told to report blocking defects only, separating blocking from non-blocking nits.
+- While reviewers run, do not idle: prepare the next batch's read-only work under `build/campaign/next`.
+
+CHECKPOINTS
+Treat the batch as a hard context checkpoint: after the batch push, reload state from disk; do not rely on memory for Oracle text, rulings or expectations. Completion requires up to 3 delivered families, each with review approval and gate exit 0, or a recorded stop condition. Do not claim completion without the gate.
