@@ -167,10 +167,39 @@ fn program_scry_count_fixture(count: u32) -> String {
     )
 }
 
+/// #543: a Program Scry count is a live public quantity. The caster's hand size as the Scry
+/// resolves is one such count; turn history with no creature deaths resolves to zero.
+fn program_scry_live_count_fixture(id: &str, count: &str) -> String {
+    format!(
+        r#"(
+  id: "{id}",
+  name: "{id}",
+  face_id: "{id}",
+  mana_cost: "{{0}}",
+  types: ["Instant"],
+  spell_program: Some((body: (steps: [
+    (id: "scry", bind: [], input: None, kind: Perform(Scry(count: {count}))),
+    (id: "tail_gain_life", bind: [], input: None, kind: Perform(GainLife(amount: 1))),
+  ], yields: []), target_bindings: [])),
+)"#
+    )
+}
+
 fn program_scry_registry() -> &'static CardRegistry {
     let count_fixtures = (0..=3).map(program_scry_count_fixture).collect::<Vec<_>>();
+    let live_fixtures = [
+        program_scry_live_count_fixture(
+            "program_scry_hand_size_fixture",
+            "Count(CardsInHand(players: Relative(Controller)))",
+        ),
+        program_scry_live_count_fixture(
+            "program_scry_creature_deaths_fixture",
+            "Count(CreatureDeathsThisTurn)",
+        ),
+    ];
     let mut cards = count_fixtures
         .iter()
+        .chain(live_fixtures.iter())
         .map(String::as_str)
         .collect::<Vec<_>>();
     cards.extend([
@@ -804,6 +833,61 @@ fn program_scry_fixed_counts_and_library_cohorts_follow_the_choice_table() {
             "Scry uses the submitted order for retained top and bottom cards in case {case_index}"
         );
     }
+}
+
+#[test]
+fn program_scry_live_count_resolves_as_the_instruction_runs() {
+    let card_ids = [
+        "test_scry_creature_a",
+        "test_scry_creature_b",
+        "test_scry_creature_c",
+    ];
+
+    let mut e = program_scry2_engine(7_045);
+    inject_card_into_hand(&mut e, 0, "program_scry_hand_size_fixture");
+    e.state.players[0].library.clear();
+    let library = seat_on_top(&mut e, 0, &card_ids);
+    // The spell leaves the hand when cast, so the resolving count is one less than now.
+    let resolving_hand = e.state.players[0].hand.len() - 1;
+    assert!(resolving_hand > 0, "the caster keeps cards in hand");
+    let looked = resolving_hand.min(library.len());
+    let batch = cast_instant_and_resolve(
+        &mut e,
+        0,
+        "program_scry_hand_size_fixture",
+        ManaGift::default(),
+    );
+    let req = find_resolution_choice(&batch).expect("a positive live count asks");
+    assert_eq!(
+        req.candidate_object_ids,
+        library[..looked],
+        "the Scry looks at as many cards as the caster holds"
+    );
+    assert_eq!((req.min, req.max), (0, looked as u32));
+
+    // CR 701.22b: a count that resolves to zero is no scry; the Program tail runs at once.
+    let mut e = program_scry2_engine(7_046);
+    inject_card_into_hand(&mut e, 0, "program_scry_creature_deaths_fixture");
+    e.state.players[0].library.clear();
+    let library = seat_on_top(&mut e, 0, &card_ids);
+    let life_before = e.state.players[0].life;
+    let batch = cast_instant_and_resolve(
+        &mut e,
+        0,
+        "program_scry_creature_deaths_fixture",
+        ManaGift::default(),
+    );
+    assert!(find_resolution_choice(&batch).is_none());
+    assert!(e.state.pending_resolution.is_none());
+    assert_eq!(
+        e.state.players[0]
+            .library
+            .iter()
+            .copied()
+            .collect::<Vec<_>>(),
+        library
+    );
+    assert_eq!(e.state.players[0].life, life_before + 1);
 }
 
 #[test]

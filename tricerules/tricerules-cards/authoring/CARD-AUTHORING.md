@@ -361,7 +361,8 @@ player-set discard continues if its controller leaves; departed rows and their s
 retired together while the live accepted prefix and its generations remain fixed (CR 101.4, 608.2m,
 800.4a). Observer restoration republishes that same transaction with a fresh prompt ID. This runtime
 hardening does not admit new syntax; spell, optional and alternative-cost departure behavior is
-unchanged. Permanent choosers must be `Controller`; hand-selection counts remain fixed literals.
+unchanged. Permanent choosers must be `Controller`; hand-selection counts follow the live Program
+amount rule below.
 Spell and Ability Programs can author
 `Count(BoundCardResultCount(aggregation: ..., card_type: ...))` when a consumer uses an explicitly
 bound card-result slot. The compiler takes the producer action and
@@ -578,9 +579,11 @@ spell is cast and the Program reads that snapshot when its instruction resolves 
 it does not reevaluate the cast condition. This remains unavailable to ability- or mode-owned
 Programs and to `Choose` requirements. The Final Days uses the snapshot to select its graveyard
 token count or its fixed fallback.
-Program `Draw`, `GainLife`, `Investigate`, `CreateTokens` and `CreateTokenCopies` amounts admit a
-fixed literal or any public quantity under the same Program quantity rule as conditions (also
-inside `Conditional` and `DivideRoundedDown`). A dynamic `CreateTokens` count requires the
+Program `Draw`, `GainLife`, `Investigate`, `CreateTokens`, `CreateTokenCopies`, `Scry`,
+`SelectHandCards`, targeted `PutCounters`, the `DamagePlayer ControllerOfTargetGroup` rider and the
+`CounterTargetSpell` payment share one amount rule: a fixed literal or any public quantity under
+the same Program quantity rule as conditions (also inside `Conditional` and `DivideRoundedDown`).
+A cast-time `X`, `EventCount` or cast-cost amount has no typed Program input there and is rejected. A dynamic `CreateTokens` count requires the
 `Controller` recipient, because "your graveyard" is read relative to the resolving controller.
 Each amount is read when its instruction resolves (CR 608.2h): The Final Days counts creature cards
 in its controller's graveyard after the cast snapshot selects the graveyard branch; Peer Past the
@@ -692,8 +695,8 @@ sacrifice remains successful if a replacement changes its destination (CR 701.21
 existing `sacrificed_objects` receipt remains available to the normal resolver. Gravelgill Scoundrel
 applies the source combat restriction only after its tap-payment branch is paid. These exact shapes
 do not admit other sacrifice subjects, restriction scopes, or restriction fields.
-`Scry` is a resultless Program leaf with a fixed literal count. A fixed count of zero is accepted in
-Programs only; legacy effect lists retain their positive-count rule. The resolving card's controller
+`Scry` is a resultless Program leaf whose count is a live Program amount. A fixed count of zero is
+accepted in Programs only; legacy effect lists retain their positive-count rule. The resolving card's controller
 makes the normal library partition choice: zero does nothing (CR 701.22b), an empty library completes
 without a choice, and multiple retained cards use the normal order choice (CR 701.22a). Scry accepts
 no input result and binds or yields no output. The reviewed owners are Cavern Stomper's Scry 2 entry
@@ -843,9 +846,15 @@ attacked in two combats counts once), and `ForPlayers` with a
 `LifeChangedThisTurn` predicate. These read
 only the condition controller and committed turn history, and are sampled when the instruction
 resolves (CR 608.2c), so Drag the Canal checks for a death after creating its Detective.
-`TargetedPlayer`, `AffectedPlayer` and `ChosenTarget` player sets, the source-relative
-`PermanentsEnteredThisTurn` and `SourceTotalCounterCount`, and the bound-object
-`ObjectManaValue` remain unsupported. Those live-state and turn-history
+`PermanentsEnteredThisTurn` is admitted when its filter does not read the source; the "another",
+source-only and source-chosen-type filters still need a source context and are rejected.
+`ObjectManaValue` is admitted only on a `ChosenTarget` (or a lowered `TargetAlias`) whose group is a
+singleton permanent target, checked against the TargetSchema. It reads the permanent's derived
+mana value, or that generation's last-known battlefield value after an earlier instruction moved
+it; with neither it reads as false in a predicate and as zero in an amount (CR 608.2h).
+`SourceTotalCounterCount` belongs to the ability-only source-condition family beside
+`SourceCounterCount`. `TargetedPlayer`, `AffectedPlayer` and `ChosenTarget` player sets remain
+unsupported. Those live-state and turn-history
 conditions share the same validator in `Choose` requirements and conditional search predicates.
 The ability-only source-condition family described above also applies in `Choose` requirements; it
 does not extend to spell Programs, conditional-search predicates, event conditions, or cross-object
@@ -1352,7 +1361,8 @@ Use that outcome for a subsequent "if you do" instruction. Mandatory discard yie
 do not infer optional payment from a nonempty receipt or an ordinary `UpTo` selection.
 
 `CounterTargetSpell(unless_controller_pays: Some(amount))` exposes one optional typed result only
-when `amount` is a positive fixed literal. Bind it to consume the accepted payment outcome with
+for any live Program amount (a positive literal or a public quantity read as the counter
+resolves). Bind it to consume the accepted payment outcome with
 `IfResult(CounterPayment(result: "payment", outcome: Paid))`; the status type also supports
 `Declined`, `NotOffered` and `ForcedUnpaid`. `Paid` is published only after the payer accepts and the payment
 transaction commits. `Declined` records the accepted decline even when the target spell cannot be

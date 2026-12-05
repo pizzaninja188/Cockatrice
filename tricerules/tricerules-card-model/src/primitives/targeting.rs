@@ -1226,6 +1226,45 @@ fn validate_program_effect_target_references(
         }
         _ => {}
     }
+    for amount in effect.amounts() {
+        validate_amount_target_references(amount, groups)?;
+    }
+    Ok(())
+}
+
+fn validate_amount_target_references(
+    amount: &super::Amount,
+    groups: &[TargetGroupSchema<'_, '_>],
+) -> Result<(), String> {
+    match amount {
+        super::Amount::Count(count) => validate_count_target_references(count, groups),
+        super::Amount::Conditional { condition, .. } => {
+            validate_game_condition_target_references(condition, groups)
+        }
+        super::Amount::DivideRoundedDown { amount, .. } => {
+            validate_amount_target_references(amount, groups)
+        }
+        super::Amount::CastCost(_)
+        | super::Amount::Fixed(_)
+        | super::Amount::X
+        | super::Amount::EventCount => Ok(()),
+    }
+}
+
+/// A quantity's exact object (a target's mana value) reads one declared permanent target.
+fn validate_count_target_references(
+    count: &super::CountExpression,
+    groups: &[TargetGroupSchema<'_, '_>],
+) -> Result<(), String> {
+    for object in count.object_refs() {
+        if let ConditionObjectRef::ChosenTarget {
+            group_index,
+            target_index,
+        } = object
+        {
+            validate_singleton_permanent_target_reference(groups, *group_index, *target_index)?;
+        }
+    }
     Ok(())
 }
 
@@ -1254,6 +1293,9 @@ fn validate_game_condition_target_references(
         } => {
             validate_singleton_creature_target_reference(groups, *group_index, *target_index, true)
         }
+        super::GameCondition::Quantity { count, .. } => {
+            validate_count_target_references(count, groups)
+        }
         super::GameCondition::AllOf(branches) | super::GameCondition::AnyOf(branches) => {
             for branch in branches {
                 validate_game_condition_target_references(branch, groups)?;
@@ -1262,6 +1304,36 @@ fn validate_game_condition_target_references(
         }
         _ => Ok(()),
     }
+}
+
+/// A bound object's mana value is its derived battlefield value, or that generation's last-known
+/// battlefield value once an earlier instruction moved it (CR 608.2h), so the read needs one
+/// optional-or-required singleton permanent target.
+fn validate_singleton_permanent_target_reference(
+    groups: &[TargetGroupSchema<'_, '_>],
+    group_index: u32,
+    target_index: u32,
+) -> Result<(), String> {
+    if target_index != 0 {
+        return Err("chosen object reference requires the first target of its group".into());
+    }
+    let group = groups
+        .get(group_index as usize)
+        .ok_or_else(|| "chosen object reference uses an unknown target group".to_string())?;
+    if group.min > 1
+        || group.max != 1
+        || group.bindings.is_empty()
+        || group
+            .bindings
+            .iter()
+            .any(|binding| !binding.role.is_permanent_only())
+    {
+        return Err(
+            "chosen object reference requires an optional or required singleton permanent target group"
+                .into(),
+        );
+    }
+    Ok(())
 }
 
 fn validate_singleton_creature_target_reference(

@@ -3539,9 +3539,8 @@ impl SpellEffectKind {
     /// are not walked; each helper owns that recursion. This is the single amount vocabulary
     /// that every amount-dependency helper derives from, so a new `Amount` field is added here.
     ///
-    /// Program-only [`Self::SelectHandCards`] is deliberately absent: the Program compiler
-    /// validates its count as a fixed literal itself. [`Self::LoseLife`]'s `LifeAmount` and the
-    /// `count_by_cast_cost` receipts are separate vocabularies with their own validation.
+    /// [`Self::LoseLife`]'s `LifeAmount` and the `count_by_cast_cost` receipts are separate
+    /// vocabularies with their own validation.
     pub(crate) fn amounts(&self) -> impl Iterator<Item = &Amount> {
         let amount = match self {
             Self::DamageTarget { amount, .. }
@@ -3568,6 +3567,7 @@ impl SpellEffectKind {
             | Self::Investigate { count: amount, .. }
             | Self::CreateTokenCopies { count: amount, .. }
             | Self::CreateAttackingTokens { count: amount, .. }
+            | Self::SelectHandCards { count: amount, .. }
             | Self::SetSourceBasePower { amount } => Some(amount),
             Self::PumpTarget { .. } | Self::PumpAll { .. } => {
                 self.pt_scale().and_then(PtScale::amount)

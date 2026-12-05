@@ -9093,7 +9093,7 @@ fn program_scry_allows_fixed_zero_without_widening_legacy_scry_validation() {
 }
 
 #[test]
-fn program_scry_rejects_dynamic_counts_captured_inputs_and_output_bindings() {
+fn program_scry_admits_live_counts_and_rejects_captured_inputs_and_output_bindings() {
     let definition = |body: &str| program_fixture(body);
     let dynamic_count = definition(
         r#"(steps: [(id: "scry", bind: [], input: None, kind: Perform(Scry(count: Count(
@@ -9111,15 +9111,23 @@ fn program_scry_rejects_dynamic_counts_captured_inputs_and_output_bindings() {
             kind: Perform(Scry(count: 1)))], yields: [])"#,
     );
 
-    let Err(dynamic_error) = crate::CardRegistry::from_chunks_and_tokens(&[&dynamic_count], &[])
+    // A public quantity is a live Program amount: it resolves as the Scry runs, and a count that
+    // resolves to zero is the same no-op as a literal zero (CR 701.22b).
+    crate::CardRegistry::from_chunks_and_tokens(&[&dynamic_count], &[]).unwrap_or_else(|error| {
+        panic!("a public-quantity Scry count is a live Program amount: {error}")
+    });
+    let target_count = definition(
+        r#"(steps: [(id: "scry", bind: [], input: None, kind: Perform(Scry(count: Count(
+            CardsInHand(players: ChosenTarget(group_index: 0, target_index: 0))
+        ))))], yields: [])"#,
+    );
+    let Err(target_error) = crate::CardRegistry::from_chunks_and_tokens(&[&target_count], &[])
     else {
-        panic!("a dynamic Scry count must be rejected");
+        panic!("a Scry count that reads an unbound chosen-target player must be rejected");
     };
     assert!(
-        dynamic_error
-            .to_string()
-            .contains("Scry count supports only a fixed literal in spell_program"),
-        "dynamic Scry must fail the fixed-count contract: {dynamic_error}"
+        target_error.to_string().contains("chosen-target player"),
+        "an unbound player read keeps its binding contract: {target_error}"
     );
 
     let Err(captured_error) = crate::CardRegistry::from_chunks_and_tokens(&[&captured_input], &[])
@@ -10808,18 +10816,25 @@ fn program_if_accepts_void_and_rejects_unrelated_turn_history() {
     assert!(yes.steps.is_empty() && yes.yields.is_empty());
     assert!(no.steps.is_empty() && no.yields.is_empty());
 
-    // Relative-player turn history is admitted through the shared validator; source-relative
-    // permanent-entry facts are not.
-    let unrelated_turn_history = program_fixture(
-        r#"(steps: [
+    // Relative-player permanent-entry history is admitted through the shared validator; an entry
+    // filter that reads the source ("another") still needs a source-owned context.
+    let entry_history = |filter: &str| {
+        program_fixture(&format!(
+            r#"(steps: [
             (id: "if", kind: If(
-                condition: Quantity(count: PermanentsEnteredThisTurn(controllers: Controller), min: Some(1)),
+                condition: Quantity(count: PermanentsEnteredThisTurn(controllers: Controller{filter}), min: Some(1)),
                 yes: (steps: [], yields: []),
                 no: (steps: [], yields: []),
             )),
-        ], yields: [])"#,
-    );
-    let error = invalid_program_reason(&unrelated_turn_history);
+        ], yields: [])"#
+        ))
+    };
+    crate::CardRegistry::from_chunks_and_tokens(
+        &[&entry_history(", filter: (permanent_type: Some(Creature))")],
+        &[],
+    )
+    .expect("a source-free permanent-entry count is relative-player turn history");
+    let error = invalid_program_reason(&entry_history(", filter: (exclude_source: true)"));
     assert!(
         error.contains("If condition uses context outside"),
         "a source-relative turn-history condition remains rejected: {error}"
@@ -11197,7 +11212,12 @@ fn program_if_rejects_turn_history_conditions_that_need_bound_context() {
         ),
         (
             "source-relative entry facts",
-            "Quantity(count: PermanentsEnteredThisTurn(controllers: Controller), min: Some(1))",
+            "Quantity(count: PermanentsEnteredThisTurn(controllers: Controller, filter: (source_only: true)), min: Some(1))",
+            unsupported,
+        ),
+        (
+            "the source's total counters on a spell",
+            "Quantity(count: SourceTotalCounterCount, min: Some(1))",
             unsupported,
         ),
         (
@@ -17952,11 +17972,25 @@ fn spell_program_rejects_dynamic_amount_selectors_and_if_contexts() {
             ));
             let reason = invalid_program_reason(&definition);
             assert!(
-                reason.contains("supports only a fixed literal")
-                    || reason.contains("cannot read a trigger player, chosen-target player"),
+                reason.contains("cannot read a trigger player, chosen-target player"),
                 "{label}, {effect}: {reason}"
             );
         }
+    }
+
+    // A public quantity is one live Program amount for every instruction that takes an Amount:
+    // the formerly literal-only hand selection, Scry and counter payment read it at resolution.
+    let public_count = "Count(CardsInHand(players: Relative(Controller)))";
+    for effect in [
+        format!("Draw(count: {public_count})"),
+        format!("Scry(count: {public_count})"),
+        format!("SelectHandCards(count: {public_count}, ordered: true, prompt: \"Choose\")"),
+    ] {
+        let definition = program_fixture(&format!(
+            "(steps: [(id: \"operation\", kind: Perform({effect}))], yields: [])"
+        ));
+        crate::CardRegistry::from_chunks_and_tokens(&[&definition], &[])
+            .unwrap_or_else(|error| panic!("{effect} admits a public live quantity: {error}"));
     }
 
     for (label, condition) in [
@@ -17994,6 +18028,144 @@ fn spell_program_rejects_dynamic_amount_selectors_and_if_contexts() {
     );
     crate::CardRegistry::from_chunks_and_tokens(&[&recursive_controller_condition], &[])
         .expect("recursive controller-only hand/library predicates are in the pilot subset");
+}
+
+#[test]
+fn program_counter_payment_and_target_group_damage_admit_live_amounts() {
+    let counter = |payment: &str| {
+        format!(
+            r#"(id: "live_counter_payment", name: "Live Counter Payment", face_id: "live_counter_payment",
+            mana_cost: "{{1}}{{U}}", types: ["Instant"],
+            spell_program: Some((body: (steps: [
+                (id: "counter_spell", bind: ["counter_payment"], kind: Perform(CounterTargetSpell(
+                    spell_filter: (), unless_controller_pays: Some({payment}),
+                ))),
+            ], yields: []), target_bindings: [
+                (instruction_id: "counter_spell", role: Spell, target_group_index: 0),
+            ])),
+            targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose a target", effect_indices: [])])))"#
+        )
+    };
+    let damage = |amount: &str| {
+        format!(
+            r#"(id: "live_group_damage", name: "Live Group Damage", face_id: "live_group_damage",
+            mana_cost: "{{4}}{{R}}", types: ["Instant"],
+            spell_program: Some((body: (steps: [
+                (id: "damage_target", kind: Perform(DamageTarget(amount: 6, target: (kind: Creature)))),
+                (id: "damage_target_controller", kind: Perform(DamagePlayer(
+                    amount: {amount}, who: ControllerOfTargetGroup(group_index: 0),
+                ))),
+            ], yields: []), target_bindings: [
+                (instruction_id: "damage_target", role: Target, target_group_index: 0),
+            ])),
+            targeting: Some((groups: [(min: 1, max: 1, effect_indices: [])])))"#
+        )
+    };
+    let public_count = "Count(CardsInHand(players: Relative(Controller)))";
+    for definition in [counter(public_count), damage(public_count)] {
+        crate::CardRegistry::from_chunks_and_tokens(&[&definition], &[]).unwrap_or_else(|error| {
+            panic!(
+                "a public quantity is a live Program amount: {error}
+{definition}"
+            )
+        });
+    }
+    let event_count = "Count(CardsInHand(players: AffectedPlayer))";
+    for definition in [counter(event_count), damage(event_count)] {
+        let reason = invalid_program_reason(&definition);
+        assert!(
+            reason.contains("cannot read a trigger player, chosen-target player"),
+            "an unbound trigger player stays rejected: {reason}"
+        );
+    }
+}
+
+/// Tainted Treats as a Program: the destroyed target's mana value is read through its bound
+/// target group, and an exact `ChosenTarget` quantity must name one singleton permanent target.
+#[test]
+fn program_object_reads_are_bound_to_declared_object_targets() {
+    let fixture_as = |target: &str, bind: &str, role: &str, condition: &str, max: u32| {
+        format!(
+            r#"(id: "bound_object_read", name: "Bound Object Read", face_id: "bound_object_read",
+            mana_cost: "{{1}}{{B}}{{G}}", types: ["Instant"],
+            spell_program: Some((body: (steps: [
+                (id: "hit", bind: [{bind}], kind: Perform({target})),
+                (id: "gate", kind: If(
+                    condition: {condition},
+                    yes: (steps: [(id: "food", kind: Perform(CreateTokens(token: "food", count: 1)))], yields: []),
+                    no: (steps: [], yields: []),
+                )),
+            ], yields: []), target_bindings: [
+                (instruction_id: "hit", role: {role}, target_group_index: 0),
+            ])),
+            targeting: Some((groups: [(min: 1, max: {max}, prompt: "Choose a target", effect_indices: [])])))"#
+        )
+    };
+    let fixture = |target: &str, condition: &str, max: u32| {
+        fixture_as(target, "\"destroyed\"", "Subject", condition, max)
+    };
+    let destroy =
+        "Destroy(subject: Chosen((kind: AnyPermanent, permanent_types: [Artifact, Creature])))";
+    let mana_value = |group: u32, index: u32| {
+        format!(
+            "Quantity(count: ObjectManaValue(object: ChosenTarget(group_index: {group}, target_index: {index})), max: Some(4))"
+        )
+    };
+    let food =
+        r#"(id: "food", name: "Food", face_id: "food", types: ["Artifact"], subtypes: ["Food"])"#;
+    let registry =
+        |definition: &str| crate::CardRegistry::from_chunks_and_tokens(&[definition], &[food]);
+
+    registry(&fixture(destroy, &mana_value(0, 0), 1)).unwrap_or_else(|error| {
+        panic!("a bound target's mana value is a Program quantity: {error}")
+    });
+
+    for (label, definition, expected) in [
+        (
+            "an undeclared group",
+            fixture(destroy, &mana_value(1, 0), 1),
+            "chosen object reference uses an unknown target group",
+        ),
+        (
+            "a target index past the group's maximum",
+            fixture(destroy, &mana_value(0, 1), 1),
+            "chosen object reference requires the first target of its group",
+        ),
+        (
+            "a multi-target group",
+            fixture(destroy, &mana_value(0, 0), 2),
+            "singleton permanent target group",
+        ),
+        (
+            "a player target group",
+            fixture_as(
+                "DamageTarget(amount: 2, target: (kind: AnyPlayer))",
+                "",
+                "Target",
+                &mana_value(0, 0),
+                1,
+            ),
+            "singleton permanent target group",
+        ),
+        (
+            "a source object's mana value",
+            fixture(
+                destroy,
+                "Quantity(count: ObjectManaValue(object: Source), max: Some(4))",
+                1,
+            ),
+            "If condition uses context outside",
+        ),
+    ] {
+        let error = match registry(&definition) {
+            Err(error) => error.to_string(),
+            Ok(_) => panic!("{label} was admitted"),
+        };
+        assert!(
+            error.contains(expected),
+            "{label}: expected {expected:?}, got {error}"
+        );
+    }
 }
 
 #[test]
@@ -18962,7 +19134,24 @@ fn spell_program_target_group_damage_rider_rejects_unsupported_contracts() {
         );
     }
 
-    for amount in ["X", "Count(CardsInHand(players: Relative(Controller)))"] {
+    // The rider shares the one live Program amount rule: a public quantity resolves with the
+    // instruction, while a cast-time X has no typed Program input here.
+    assert!(
+        compile(
+            "public_quantity_player_damage_admitted",
+            crate::primitives::EffectContext::Spell,
+            &body(
+                "Count(CardsInHand(players: Relative(Controller)))",
+                "ControllerOfTargetGroup(group_index: 0)",
+                "Creature"
+            ),
+            binding(),
+            &singleton,
+        )
+        .is_ok(),
+        "a public-quantity rider amount is a live Program amount"
+    );
+    for amount in ["X", "Count(CardsInHand(players: AffectedPlayer))"] {
         assert!(
             compile(
                 "nonfixed_player_damage_rejected",
@@ -18976,7 +19165,7 @@ fn spell_program_target_group_damage_rider_rejects_unsupported_contracts() {
                 &singleton,
             )
             .is_err(),
-            "nonfixed DamagePlayer amount {amount} is outside the fixed rider contract"
+            "DamagePlayer amount {amount} is outside the live Program amount rule"
         );
     }
 
@@ -24452,8 +24641,7 @@ fn scaled_pumps_share_one_amount_dependency_path() {
 }
 
 /// One fixture per `SpellEffectKind` variant that carries a resolution `Amount`, with `{A}`
-/// standing for that amount. Program-only `SelectHandCards` is included to pin that the
-/// effect-list helpers leave its count to the Program compiler's fixed-literal rule.
+/// standing for that amount. Program-only `SelectHandCards` shares the same live amount rule.
 pub(crate) const AMOUNT_EFFECT_FIXTURES: &[&str] = &[
     "DamageTarget(amount: {A}, target: (kind: AnyTarget))",
     "DamageAll(amount: {A})",
@@ -24482,7 +24670,7 @@ pub(crate) const AMOUNT_EFFECT_FIXTURES: &[&str] = &[
     "SelectHandCards(count: {A}, ordered: true, prompt: \"Choose\")",
 ];
 
-/// Every fixture variant except program-only `SelectHandCards`: the shared amount vocabulary.
+/// Every fixture variant: the shared amount vocabulary.
 pub(crate) const EFFECT_LIST_AMOUNT_VARIANTS: &[&str] = &[
     "DamageTarget",
     "DamageAll",
@@ -24508,6 +24696,7 @@ pub(crate) const EFFECT_LIST_AMOUNT_VARIANTS: &[&str] = &[
     "SetSourceBasePower",
     "PumpTarget",
     "PumpAll",
+    "SelectHandCards",
 ];
 
 /// The variants of [`AMOUNT_EFFECT_FIXTURES`] whose `amount` makes `observes` hold.

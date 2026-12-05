@@ -630,6 +630,14 @@ impl CountExpression {
                 .any(|quantity| quantity.any_leaf(predicate))
     }
 
+    /// Every exact object reference, so a compiled Program can check each against its targets.
+    pub(crate) fn object_refs(&self) -> Vec<&ConditionObjectRef> {
+        match self {
+            Self::ObjectManaValue { object } => vec![object],
+            _ => self.sub_quantities().flat_map(Self::object_refs).collect(),
+        }
+    }
+
     /// Visit every exact object reference so a Program can lower its target aliases.
     pub(crate) fn object_refs_mut(&mut self) -> Vec<&mut ConditionObjectRef> {
         match self {

@@ -662,3 +662,103 @@ fn issue_159_library_search_rejects_a_stale_slot_candidate_atomically() {
     assert_eq!(engine.state.players[0].library, library_before);
     assert_eq!(engine.state.players[0].life, 20);
 }
+
+/// #543: a Program counter payment is a live public quantity, resolved as the counter resolves.
+/// The fixture demands as much generic mana as its caster holds cards in hand.
+const LIVE_PAYMENT_DIVERT: &str = r#"(
+  id: "live_payment_divert",
+  name: "Live Payment Divert",
+  face_id: "live_payment_divert",
+  mana_cost: "{1}{U}",
+  types: ["Instant"],
+  spell_program: Some((
+    body: (steps: [
+      (id: "counter_spell", bind: ["counter_payment"], kind: Perform(CounterTargetSpell(
+        spell_filter: (),
+        unless_controller_pays: Some(Count(CardsInHand(players: Relative(Controller)))),
+      ))),
+      (id: "create_a_lander_if_paid", kind: IfResult(
+        condition: CounterPayment(result: "counter_payment", outcome: Paid),
+        yes: (steps: [(id: "create_lander", kind: Perform(CreateTokens(
+          token: "lander", count: 1,
+        )))]),
+        no: (),
+      )),
+    ]),
+    target_bindings: [(instruction_id: "counter_spell", role: Spell, target_group_index: 0)],
+  )),
+  targeting: Some((groups: [(
+    min: 1, max: 1, prompt: "Choose a target", effect_indices: [],
+  )])),
+)"#;
+
+#[test]
+fn issue_543_program_counter_payment_resolves_a_live_count() {
+    let registry: &'static tricerules_cards::CardRegistry = Box::leak(Box::new(
+        tricerules_cards::CardRegistry::from_chunks_and_tokens(
+            &[
+                LIVE_PAYMENT_DIVERT,
+                include_str!("../../../tricerules-cards/data/lightning_bolt.ron"),
+                include_str!("../../../tricerules-cards/data/mountain.ron"),
+                include_str!("../../../tricerules-cards/data/island.ron"),
+            ],
+            &[include_str!(
+                "../../../tricerules-cards/data/tokens/lander.ron"
+            )],
+        )
+        .expect("live counter-payment registry is valid"),
+    ));
+    let mut engine = GameEngine::new(
+        registry,
+        543_001,
+        &[0, 1],
+        20,
+        Some(vec![
+            deck_with("mountain", &["lightning_bolt"]),
+            deck_with("island", &["live_payment_divert"]),
+        ]),
+        true,
+    )
+    .unwrap();
+    advance_to_main1_from_game_start(&mut engine);
+    ensure_in_hand(&mut engine, 0, "lightning_bolt");
+    ensure_in_hand(&mut engine, 1, "live_payment_divert");
+    give_mana(
+        &mut engine,
+        0,
+        ManaGift {
+            r: 1,
+            ..Default::default()
+        },
+    );
+    give_mana(
+        &mut engine,
+        1,
+        ManaGift {
+            u: 1,
+            c: 1,
+            ..Default::default()
+        },
+    );
+    let bolt = hand_index_for_card(&engine, 0, "lightning_bolt");
+    engine
+        .apply_scenario_command(0, &cast_spell(bolt, target_player(1)))
+        .unwrap();
+    let bolt_oid = engine.state.stack.last().unwrap().id;
+    engine.apply_scenario_command(0, &pass()).unwrap();
+    let divert = hand_index_for_card(&engine, 1, "live_payment_divert");
+    engine
+        .apply_scenario_command(1, &cast_spell(divert, target_object(bolt_oid)))
+        .unwrap();
+    let caster_hand = engine.state.players[1].hand.len() as u32;
+    assert!(caster_hand > 0, "the counter's caster keeps cards in hand");
+    engine.apply_scenario_command(1, &pass()).unwrap();
+    let parked = engine.apply_scenario_command(0, &pass()).unwrap();
+
+    let choice = find_resolution_choice(&parked).expect("the live counter asks for payment");
+    assert_eq!(choice.deciding_player_id, 0);
+    assert_eq!(
+        choice.generic_mana_cost, caster_hand,
+        "the payment is the caster's hand size as the counter resolves"
+    );
+}

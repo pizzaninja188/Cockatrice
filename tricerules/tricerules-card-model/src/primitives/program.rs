@@ -4,13 +4,16 @@
 //! stable slots and requires every branch to declare the values it yields to its parent.
 //! The initial runner is deliberately narrower than that vocabulary: target groups bind only the
 //! finite authored role signatures compiled below, while the remaining supported instructions
-//! are controller-scoped spell/ability sequences. Draw admits fixed literals and explicitly
-//! bound non-identifying counts from a Program discard result. Private hand-choice amounts remain
-//! fixed literals. Live battlefield creature-count, battlefield aggregate, and graveyard
-//! aggregate conditions share one validated admission path across `If`, `Choose`, and conditional
-//! search predicates. `If` also admits the global `Void` predicate and, on ability programs, a
-//! recursive source-owned condition family built from bounded `SourceCounterCount`, exact live
-//! `ObjectMatches(Source, AnyPermanent)`, and nonempty `AllOf`/`AnyOf` composition. The ability-only
+//! are controller-scoped spell/ability sequences. Ordinary instruction amounts, private
+//! hand-choice counts and counter payments included, share one live rule
+//! (`validate_program_live_amount`): a fixed literal or a public quantity read as the instruction
+//! resolves. Draw also admits explicitly bound non-identifying counts from a Program discard
+//! result. Live battlefield creature-count, battlefield aggregate, and graveyard aggregate
+//! conditions share one validated admission path across `If`, `Choose`, and conditional search
+//! predicates. `If` also admits the global `Void` predicate and, on ability programs, a recursive
+//! source-owned condition family built from bounded `SourceCounterCount` and
+//! `SourceTotalCounterCount`, exact live `ObjectMatches(Source, AnyPermanent)`, and nonempty
+//! `AllOf`/`AnyOf` composition. The ability-only
 //! source family does not extend to spell Programs or conditional-search predicates. `Choose`
 //! separately checks branch applicability before selection, including whether a free draw can
 //! start under the current draw limit; conditional-search predicates remain narrower than `If`.
@@ -4498,10 +4501,10 @@ fn compile_operation(
                 }])
             }
             SpellEffectKind::Scry { count } => {
-                validate_program_amount(count)?;
-                validate_fixed_program_amount("Scry count", count)?;
-                // Legacy Scry rejects a literal zero, but Programs admit it as a resultless no-op.
-                // Keep the ordinary validator for positive counts and preserve its context checks.
+                validate_program_live_amount("Scry count", count)?;
+                // CR 701.22b: scry 0 is no scry event. Legacy Scry rejects a useless literal zero,
+                // but Programs admit it as a resultless no-op, as they do a live count that
+                // resolves to zero. Keep the ordinary validator for every other count.
                 if !matches!(count, Amount::Fixed(0)) {
                     effect.validate(context)?;
                 }
@@ -4939,8 +4942,7 @@ fn compile_operation(
                 prompt,
             } => {
                 count.validate_effect(context)?;
-                validate_program_amount(count)?;
-                validate_fixed_program_amount("SelectHandCards count", count)?;
+                validate_program_live_amount("SelectHandCards count", count)?;
                 if prompt.trim().is_empty() {
                     return Err("SelectHandCards requires a nonempty prompt".into());
                 }
@@ -5285,8 +5287,7 @@ fn compile_operation(
                     );
                 }
                 effect.validate(context)?;
-                validate_program_amount(amount)?;
-                validate_fixed_program_amount("DamagePlayer amount", amount)?;
+                validate_program_live_amount("DamagePlayer amount", amount)?;
                 Ok(Vec::new())
             }
             SpellEffectKind::CounterTargetSpell {
@@ -5302,8 +5303,7 @@ fn compile_operation(
                     );
                 }
                 if let Some(amount) = unless_controller_pays {
-                    validate_program_amount(amount)?;
-                    validate_fixed_program_amount("CounterTargetSpell payment", amount)?;
+                    validate_program_live_amount("CounterTargetSpell payment", amount)?;
                 }
                 Ok(if unless_controller_pays.is_some() {
                     vec![ResultType::CounterPaymentOutcome]
@@ -5531,12 +5531,7 @@ fn compile_operation(
                 if target_group_index.is_none() || target_group_max != Some(1) {
                     return Err("PutCounters requires one required single-target group".into());
                 }
-                if !matches!(count, Amount::Fixed(_)) {
-                    return Err(
-                        "PutCounters in a resolution program supports only a fixed literal count"
-                            .into(),
-                    );
-                }
+                validate_program_live_amount("PutCounters count", count)?;
                 effect.validate(context)?;
                 validate_program_target_filter(filter, "PutCounters target")?;
                 Ok(Vec::new())
@@ -6381,13 +6376,15 @@ fn validate_program_condition(condition: &GameCondition) -> Result<(), String> {
     condition.validate_live()
 }
 
-/// Ability Programs may inspect only a live source permanent and its own bounded counter total.
+/// Ability Programs may inspect only a live source permanent and its own bounded counters, of one
+/// kind (Replicating Ring) or in total (Twenty-Toed Toad).
 /// Restricting every composite leaf to this family keeps these conditions independent of target,
 /// event, and prior-result context.
 fn is_ability_source_condition_family(condition: &GameCondition) -> bool {
     match condition {
         GameCondition::Quantity {
-            count: CountExpression::SourceCounterCount { .. },
+            count:
+                CountExpression::SourceCounterCount { .. } | CountExpression::SourceTotalCounterCount,
             ..
         } => true,
         GameCondition::ObjectMatches {
@@ -6443,13 +6440,13 @@ fn validate_program_quantity(count: &CountExpression, role: &str) -> Result<(), 
         || count.references_observed_object()
         || count.references_chosen_target_player()
         || count.requires_source_context()
-        // Exact bound objects need a TargetSchema binding, and permanent-entry facts stay
-        // source-relative in Programs ("another", source-chosen types) until bound explicitly.
+        // An exact object is read only through a target group: the TargetSchema binds each
+        // `ChosenTarget` a Program condition or amount reads to one declared object target.
         || count.any_leaf(|leaf| {
             matches!(
                 leaf,
-                CountExpression::ObjectManaValue { .. }
-                    | CountExpression::PermanentsEnteredThisTurn { .. }
+                CountExpression::ObjectManaValue { object }
+                    if !matches!(object, ConditionObjectRef::ChosenTarget { .. })
             )
         })
     {
@@ -6531,20 +6528,7 @@ fn validate_program_target_filter(filter: &ObjectFilter, role: &str) -> Result<(
     filter.validate_target_constraints()
 }
 
-/// These instructions keep the literal: a hand selection publishes its upper bound in the compiled
-/// result type, a Program Scry admits a literal zero as a no-op, the target-group damage rider
-/// is a fixed contract, and no card yet exercises a dynamic counter payment.
-fn validate_fixed_program_amount(role: &str, amount: &Amount) -> Result<(), String> {
-    if matches!(amount, Amount::Fixed(_)) {
-        Ok(())
-    } else {
-        Err(format!(
-            "{role} supports only a fixed literal in spell_program"
-        ))
-    }
-}
-
-/// The Program admission rule for an instruction's amount. A literal, a public quantity
+/// The one Program admission rule for an instruction's amount. A literal, a public quantity
 /// (Peer Past the Veil's distinct card types, Sorin's life aggregate, The Final Days' graveyard
 /// count) or a bounded conditional or halved form of one is evaluated by the shared executor as
 /// the instruction resolves. Quantities that read a trigger player, chosen target, source or an
