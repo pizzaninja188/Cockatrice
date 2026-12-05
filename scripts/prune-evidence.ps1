@@ -60,6 +60,24 @@ function Test-ProtectedInput {
         Where-Object { $_.Name -ieq 'routine-inputs.json' } | Select-Object -First 1)
 }
 
+# Tracked campaign history lives under build/campaign (queue-v*/, families/, review/, tools/, and the
+# top-level records). Pruning by age must never delete committed files: they are repository history,
+# not disposable evidence, and removing them dirties the worktree mid-verification.
+function Test-TrackedPath {
+    param([string] $Path)
+    $git = Get-Command git -ErrorAction SilentlyContinue
+    if (-not $git) { return $false }
+    # Resolve the repository that owns this path, so a scratch fixture inside another checkout is not
+    # mistaken for tracked content of the enclosing repository.
+    $top = (& git -C (Split-Path -Parent $Path) rev-parse --show-toplevel 2>$null)
+    if ($LASTEXITCODE -ne 0 -or -not $top) { return $false }
+    $top = $top.Trim()
+    $relative = [IO.Path]::GetRelativePath($top, $Path)
+    if ($relative.StartsWith('..')) { return $false }
+    & git -C $top ls-files --error-unmatch -- $relative 2>$null | Out-Null
+    return ($LASTEXITCODE -eq 0)
+}
+
 function Test-CompletedVerification {
     param([string] $Path)
     $summaryPath = Join-Path $Path 'summary.json'
@@ -119,6 +137,11 @@ foreach ($name in @('campaign', 'verification-logs')) {
             if (Test-ProtectedInput $item.FullName $item.PSIsContainer) {
                 $skipped++
                 if (-not $Quiet) { Write-Output "SKIP protected baseline: $label" }
+                continue
+            }
+            if (Test-TrackedPath $item.FullName) {
+                $skipped++
+                if (-not $Quiet) { Write-Output "SKIP tracked history: $label" }
                 continue
             }
             $isVerificationRun = $item.PSIsContainer -and $item.Name -like 'verify-*'
