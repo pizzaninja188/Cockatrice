@@ -4611,43 +4611,74 @@ mod tests {
         }
         let observed = *mountains.last().unwrap();
         let generation = engine.state.zone_change_generation[&observed];
-        let condition = GameCondition::BattlefieldAggregate {
-            filter: BattlefieldPermanentFilter {
-                any_of: None,
-                controllers: RelativePlayerSet::Controller,
-                exclude_source: false,
-                matching: Box::new(tricerules_card_model::primitives::ObjectFilter {
-                    kind: tricerules_card_model::primitives::TargetKind::AnyPermanent,
-                    permanent_types: vec![
-                        tricerules_card_model::primitives::PermanentTypeFilter::Land,
-                    ],
-                    required_subtypes: vec!["Mountain".into()],
-                    ..tricerules_card_model::primitives::ObjectFilter::default()
-                }),
+        let condition = GameCondition::Quantity {
+            count: CountExpression::Cohort {
+                cohort: tricerules_card_model::Cohort::BattlefieldExcept {
+                    filter: BattlefieldPermanentFilter {
+                        any_of: None,
+                        controllers: RelativePlayerSet::Controller,
+                        exclude_source: false,
+                        matching: Box::new(tricerules_card_model::primitives::ObjectFilter {
+                            kind: tricerules_card_model::primitives::TargetKind::AnyPermanent,
+                            permanent_types: vec![
+                                tricerules_card_model::primitives::PermanentTypeFilter::Land,
+                            ],
+                            required_subtypes: vec!["Mountain".into()],
+                            ..tricerules_card_model::primitives::ObjectFilter::default()
+                        }),
+                    },
+                    except: tricerules_card_model::CohortExcludedObject::ObservedObject,
+                },
+                aggregate: CohortAggregate::Count,
             },
-            aggregate: CohortAggregate::Count,
             min: Some(5),
             max: None,
-            exclude_observed_object: true,
         };
-        let trigger_context = TriggerContext {
+        let observing = |object_id: ObjectId, zone_change_generation: u64| TriggerContext {
             observed_object: Some(TriggerObjectRef {
-                object_id: observed,
-                zone_change_generation: generation,
+                object_id,
+                zone_change_generation,
                 controller_at_event: 0,
             }),
             ..Default::default()
         };
-
-        assert!(
-            !engine.intervening_if_holds_at_generation(
+        let holds = |engine: &GameEngine, trigger_context: Option<&TriggerContext>| {
+            engine.intervening_if_holds_at_generation(
                 observed,
                 0,
                 Some(&condition),
                 None,
-                Some(&trigger_context),
-            ),
+                trigger_context,
+            )
+        };
+
+        assert!(
+            !holds(&engine, Some(&observing(observed, generation))),
             "four Mountains other than the observed entrant do not meet the five-Mountain threshold"
+        );
+
+        let sixth = engine.state.players[0].hand[0];
+        engine.state.objects.get_mut(&sixth).unwrap().card_id = "mountain".into();
+        move_object_to_zone(
+            &mut engine.state,
+            engine.registry,
+            sixth,
+            Zone::Battlefield,
+            None,
+        )
+        .unwrap();
+        let sixth_generation = engine.state.zone_change_generation[&sixth];
+        assert!(
+            holds(&engine, Some(&observing(sixth, sixth_generation))),
+            "five other Mountains meet the threshold"
+        );
+        assert!(
+            holds(&engine, Some(&observing(sixth, sixth_generation + 1))),
+            "a stale observed generation excludes nothing, so six Mountains still count"
+        );
+        assert!(
+            !holds(&engine, None),
+            "a count of other Mountains is undefined without the observed entrant"
         );
     }
 

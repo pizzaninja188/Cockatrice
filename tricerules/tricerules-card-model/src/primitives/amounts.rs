@@ -337,8 +337,8 @@ impl CountExpression {
     /// layers a count reads is [`Self::layered_reads`]'s separate question.
     fn is_static_available(&self) -> bool {
         match self {
-            Self::Cohort { .. }
-            | Self::BattlefieldCreatures { .. }
+            Self::Cohort { cohort, .. } => !cohort.references_observed_object(),
+            Self::BattlefieldCreatures { .. }
             | Self::CardsInHand {
                 players: ConditionPlayerSet::Relative(RelativePlayerSet::Controller),
             } => true,
@@ -477,6 +477,13 @@ impl CountExpression {
                 .sub_quantities()
                 .any(Self::references_chosen_target_player),
         }
+    }
+
+    /// Whether this quantity reads the object bound by a trigger event (CR 603.4).
+    pub fn references_observed_object(&self) -> bool {
+        self.any_leaf(|quantity| {
+            matches!(quantity, Self::Cohort { cohort, .. } if cohort.references_observed_object())
+        })
     }
 
     /// Whether this quantity reads the player bound by a trigger event.
@@ -1012,6 +1019,11 @@ impl Amount {
             Amount::Count(expression) if expression.references_previous_effect_object() => {
                 Err("PreviousEffectObject is available only to an inline Conditional effect".into())
             }
+            // Valakut is the only named user; an amount such as "damage equal to the number of
+            // other Mountains" needs its own card before resolution-time binding is admitted.
+            Amount::Count(expression) if expression.references_observed_object() => Err(
+                "an event-observed count is available only to an intervening-if condition".into(),
+            ),
             Amount::Count(expression) => expression
                 .validate_with_target_power(allow_chosen_target_power, allow_recipient_hand_count),
             Amount::DivideRoundedDown { amount, divisor } => {

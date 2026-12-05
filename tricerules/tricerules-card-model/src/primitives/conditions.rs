@@ -68,16 +68,6 @@ pub enum GameCondition {
         quantifier: PlayerQuantifier,
         predicate: PlayerPredicate,
     },
-    /// Count declared attackers whose event-time creature characteristics match `filter`.
-    AttackersDeclaredThisTurn {
-        players: RelativePlayerSet,
-        #[serde(default)]
-        filter: CreatureEventFilter,
-        #[serde(default)]
-        min: Option<u32>,
-        #[serde(default)]
-        max: Option<u32>,
-    },
     /// Whether the referenced object generation was actually dealt positive damage this turn.
     ObjectWasDealtDamageThisTurn { object: ConditionObjectRef },
     /// Compare the current tapped status of a bound object. Source references use
@@ -94,22 +84,6 @@ pub enum GameCondition {
         object: ConditionObjectRef,
         filter: Box<ObjectFilter>,
     },
-    /// Count public battlefield permanents other than the exact event-observed object generation
-    /// and compare against inclusive bounds. Valakut, the Molten Pinnacle uses this for its "five
-    /// other Mountains" intervening-if condition. Every other battlefield count or aggregate is a
-    /// [`GameCondition::Quantity`] over a [`super::Cohort`].
-    BattlefieldAggregate {
-        filter: BattlefieldPermanentFilter,
-        #[serde(default)]
-        aggregate: super::CohortAggregate,
-        #[serde(default)]
-        min: Option<u32>,
-        #[serde(default)]
-        max: Option<u32>,
-        /// Exclude the exact event-observed object generation from a trigger-time count.
-        #[serde(default)]
-        exclude_observed_object: bool,
-    },
     /// Thickest in the Thicket draws at resolution if its ability controller controls at least
     /// one creature tied for greatest current battlefield creature power. Signed power is
     /// compared before any amount conversion; no creature means false.
@@ -122,7 +96,9 @@ pub enum GameCondition {
     /// Compare one public [`CountExpression`] against signed inclusive bounds. Predicates and
     /// amounts share one quantity vocabulary and one evaluator: threshold and delirium bound
     /// `GraveyardCards` (Broodspinner's token amount reads the same query), so a condition and
-    /// a count over the same game state cannot drift apart.
+    /// a count over the same game state cannot drift apart. Thaumaton Torpedo bounds
+    /// `DeclaredAttackers` ("if you attacked with a Spacecraft this turn"), and Valakut, the
+    /// Molten Pinnacle bounds a [`super::Cohort::BattlefieldExcept`] count of the other Mountains.
     Quantity {
         count: CountExpression,
         #[serde(default)]
@@ -199,11 +175,10 @@ impl GameCondition {
         self.any_node_matches(|condition| {
             matches!(
                 condition,
-                Self::BattlefieldAggregate {
-                    exclude_observed_object: true,
-                    ..
-                } | Self::ObservedObjectNameIsUnique
-                    | Self::TriggerObjectWasNotPutWithThisAbility
+                Self::ObservedObjectNameIsUnique | Self::TriggerObjectWasNotPutWithThisAbility
+            ) || matches!(
+                condition,
+                Self::Quantity { count, .. } if count.references_observed_object()
             )
         })
     }
@@ -279,9 +254,6 @@ impl GameCondition {
                 .iter()
                 .map(Self::layered_reads)
                 .fold(LayeredReads::default(), LayeredReads::union),
-            Self::BattlefieldAggregate {
-                filter, aggregate, ..
-            } => super::Cohort::Battlefield(filter.clone()).layered_reads(*aggregate),
             Self::ControlsCreatureTiedForGreatestPower => {
                 LayeredReads::battlefield(ReadDepth::Layer7)
             }
@@ -358,38 +330,12 @@ impl GameCondition {
             GameCondition::ControlsCreatureTiedForGreatestPower => Ok(()),
             GameCondition::ObservedObjectNameIsUnique => Ok(()),
             GameCondition::ActivePlayer { .. } => Ok(()),
-            GameCondition::AttackersDeclaredThisTurn {
-                filter, min, max, ..
-            } => {
-                filter.validate()?;
-                validate_optional_bounds(min.as_ref(), max.as_ref(), "bounded game condition")
-            }
             GameCondition::ObjectWasDealtDamageThisTurn { object } => {
                 validate_condition_object_reference(object)
             }
             GameCondition::ObjectMatches { object, filter } => {
                 validate_condition_object_reference(object)?;
                 filter.validate_characteristic_constraints()
-            }
-            GameCondition::BattlefieldAggregate {
-                filter,
-                aggregate,
-                exclude_observed_object,
-                min,
-                max,
-            } => {
-                filter.validate()?;
-                if !*exclude_observed_object {
-                    return Err(
-                        "bound a battlefield count or aggregate with Quantity over a Cohort; BattlefieldAggregate keeps only trigger-observed exclusion".into(),
-                    );
-                }
-                if *aggregate != super::CohortAggregate::Count {
-                    return Err(
-                        "observed-object exclusion is only defined for battlefield counts".into(),
-                    );
-                }
-                validate_optional_bounds(min.as_ref(), max.as_ref(), "BattlefieldAggregate")
             }
             GameCondition::Quantity { count, min, max } => {
                 count.validate_condition_quantity()?;
@@ -415,35 +361,6 @@ impl GameCondition {
         match self {
             GameCondition::Quantity { min, max, .. } => matches_optional_bounds(value, *min, *max),
             _ => false,
-        }
-    }
-
-    pub fn matches_value(&self, value: u32) -> bool {
-        match self {
-            GameCondition::AllOf(_)
-            | GameCondition::CaseSolved { .. }
-            | GameCondition::ControllerLibraryEmpty
-            | GameCondition::AnyOf(_)
-            | GameCondition::ForPlayers { .. }
-            | GameCondition::Void
-            | GameCondition::ControllerHasNotActivatedPlaneswalkerLoyaltyThisTurn
-            | GameCondition::CastSnapshot { .. }
-            | GameCondition::CastOrigin { .. }
-            | GameCondition::SelfWasCast
-            | GameCondition::SelfWasBargained
-            | GameCondition::TriggerObjectWasNotPutWithThisAbility
-            | GameCondition::TriggeringSpellManaSpent { .. }
-            | GameCondition::ActivePlayer { .. }
-            | GameCondition::ObjectWasDealtDamageThisTurn { .. }
-            | GameCondition::ObjectTapped { .. }
-            | GameCondition::ObjectMatches { .. }
-            | GameCondition::Quantity { .. } => false,
-            GameCondition::ControlsCreatureTiedForGreatestPower => false,
-            GameCondition::ObservedObjectNameIsUnique => false,
-            GameCondition::AttackersDeclaredThisTurn { min, max, .. }
-            | GameCondition::BattlefieldAggregate { min, max, .. } => {
-                matches_optional_bounds(value, *min, *max)
-            }
         }
     }
 }
@@ -885,56 +802,80 @@ mod hand_size_selector_tests {
 mod observed_object_aggregate_tests {
     use super::*;
 
-    fn count(exclude_observed_object: bool) -> GameCondition {
-        GameCondition::BattlefieldAggregate {
-            filter: BattlefieldPermanentFilter {
-                any_of: None,
-                controllers: RelativePlayerSet::Controller,
-                exclude_source: false,
-                matching: Box::new(crate::primitives::ObjectFilter {
-                    kind: crate::primitives::TargetKind::AnyPermanent,
-                    permanent_types: vec![crate::primitives::PermanentTypeFilter::Land],
-                    required_subtypes: vec!["Mountain".into()],
-                    ..crate::primitives::ObjectFilter::default()
-                }),
+    fn other_mountains(aggregate: CohortAggregate) -> CountExpression {
+        CountExpression::Cohort {
+            cohort: super::super::Cohort::BattlefieldExcept {
+                filter: BattlefieldPermanentFilter {
+                    any_of: None,
+                    controllers: RelativePlayerSet::Controller,
+                    exclude_source: false,
+                    matching: Box::new(crate::primitives::ObjectFilter {
+                        kind: crate::primitives::TargetKind::AnyPermanent,
+                        permanent_types: vec![crate::primitives::PermanentTypeFilter::Land],
+                        required_subtypes: vec!["Mountain".into()],
+                        ..crate::primitives::ObjectFilter::default()
+                    }),
+                },
+                except: super::super::CohortExcludedObject::ObservedObject,
             },
-            aggregate: CohortAggregate::Count,
+            aggregate,
+        }
+    }
+
+    fn at_least_five(count: CountExpression) -> GameCondition {
+        GameCondition::Quantity {
+            count,
             min: Some(5),
             max: None,
-            exclude_observed_object,
         }
     }
 
     #[test]
     fn observed_object_exclusion_is_count_only_and_requires_trigger_context() {
-        let condition = count(true);
+        let condition = at_least_five(other_mountains(CohortAggregate::Count));
+        assert!(condition.requires_observed_object_context());
         assert!(condition.validate_trigger_condition().is_ok());
-        assert!(condition
-            .validate_live()
-            .unwrap_err()
-            .contains("supplying trigger"));
+        for error in [
+            condition.validate_live(),
+            condition.validate_cast_condition(),
+        ] {
+            assert!(error.unwrap_err().contains("supplying trigger"));
+        }
+        let nested = GameCondition::AnyOf(vec![
+            condition.clone(),
+            GameCondition::ControllerLibraryEmpty,
+        ]);
+        assert!(nested.requires_observed_object_context());
 
-        let GameCondition::BattlefieldAggregate {
-            filter,
-            min,
-            max,
-            exclude_observed_object,
-            ..
-        } = condition
-        else {
-            unreachable!();
-        };
-        let invalid_aggregate = GameCondition::BattlefieldAggregate {
-            filter,
-            aggregate: CohortAggregate::DistinctNames,
-            min,
-            max,
-            exclude_observed_object,
-        };
-        assert!(invalid_aggregate
+        assert!(
+            at_least_five(other_mountains(CohortAggregate::DistinctNames))
+                .validate()
+                .unwrap_err()
+                .contains("DistinctNames over a battlefield cohort except one object")
+        );
+    }
+
+    #[test]
+    fn observed_object_counts_are_not_amounts_or_static_counts() {
+        let count = other_mountains(CohortAggregate::Count);
+        assert!(Amount::Count(count.clone())
             .validate()
             .unwrap_err()
-            .contains("only defined for battlefield counts"));
+            .contains("intervening-if"));
+        assert!(count
+            .validate_static_count(super::super::StaticReadConsumer::LayeredEffectCondition)
+            .is_err());
+    }
+
+    #[test]
+    fn observed_object_count_round_trips_through_the_canonical_cohort_spelling() {
+        let condition = at_least_five(other_mountains(CohortAggregate::Count));
+        let text = ron::to_string(&condition).expect("serialize");
+        assert!(text.contains("Cohort(cohort:BattlefieldExcept("), "{text}");
+        assert_eq!(
+            ron::from_str::<GameCondition>(&text).expect("deserialize"),
+            condition
+        );
     }
 
     #[test]

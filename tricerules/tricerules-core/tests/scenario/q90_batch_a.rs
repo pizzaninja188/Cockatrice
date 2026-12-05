@@ -237,7 +237,7 @@ fn q90_planeswalker_land_ignores_an_opponents_planeswalker() {
 /// `conditional_fast_land_ignores_lands_entering_in_the_same_batch`
 /// (`tricerules-core/src/engine/replacement/entry_layers_tests.rs`). Their filters and bounds differ
 /// (`[Land]` with `min: Some(3)` / `max: Some(1)`), but they drive the same
-/// `BattlefieldAggregate` leaf and the same exclusion mechanism through the internal
+/// battlefield `Quantity` count and the same exclusion mechanism through the internal
 /// simultaneous-entry seam, which is not reachable from a scenario test.
 #[test]
 fn q90_planeswalker_land_checks_its_condition_only_at_entry() {
@@ -256,8 +256,8 @@ fn q90_planeswalker_land_checks_its_condition_only_at_entry() {
 
     // A later *PlayLand* in the same turn is refused by the engine's one-land-per-turn rule, so
     // the "reevaluated per entry" half is not observable from this seam. It is asserted by the
-    // shipped entry-replacement scenarios named above, which drive the same BattlefieldAggregate
-    // leaf (with a different filter and bounds) through the internal simultaneous-entry batch.
+    // shipped entry-replacement scenarios named above, which drive the same battlefield Quantity
+    // count (with a different filter and bounds) through the internal simultaneous-entry batch.
 }
 
 #[test]

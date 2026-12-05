@@ -8946,11 +8946,13 @@ mod issue_158_predicate_tests {
                 min: Some(2),
                 max: None,
             },
-            GameCondition::AttackersDeclaredThisTurn {
-                players: RelativePlayerSet::Controller,
-                filter: CreatureEventFilter {
-                    required_subtypes: vec!["Spacecraft".into()],
-                    ..Default::default()
+            GameCondition::Quantity {
+                count: CountExpression::DeclaredAttackers {
+                    players: RelativePlayerSet::Controller,
+                    filter: CreatureEventFilter {
+                        required_subtypes: vec!["Spacecraft".into()],
+                        ..Default::default()
+                    },
                 },
                 min: Some(1),
                 max: None,

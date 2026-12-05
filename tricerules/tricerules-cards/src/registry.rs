@@ -1630,14 +1630,18 @@ mod tests {
                         ability_id: "triggered_01",
                         presentation: Fallback,
                         trigger: {trigger},
-                        intervening_if: Some(BattlefieldAggregate(
-                            filter: (
-                                controllers: Controller,
-                                matching: (kind: AnyPermanent, permanent_types: [Land], required_subtypes: ["Mountain"]),
+                        intervening_if: Some(Quantity(
+                            count: Cohort(
+                                cohort: BattlefieldExcept(
+                                    filter: (
+                                        controllers: Controller,
+                                        matching: (kind: AnyPermanent, permanent_types: [Land], required_subtypes: ["Mountain"]),
+                                    ),
+                                    except: ObservedObject,
                                 ),
-                            aggregate: Count,
+                                aggregate: Count,
+                            ),
                             min: Some(5),
-                            exclude_observed_object: true,
                         )),
                         effect: [GainLife(amount: 1)],
                     )],

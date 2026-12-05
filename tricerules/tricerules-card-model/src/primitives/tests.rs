@@ -11059,7 +11059,7 @@ fn program_if_accepts_turn_history_conditions_for_spell_and_ability_programs() {
         ("raid", "ForPlayers(players: Relative(Controller), quantifier: Any, predicate: AttackedThisTurn)"),
         (
             "three attackers declared",
-            "AttackersDeclaredThisTurn(players: Controller, min: Some(3))",
+            "Quantity(count: DeclaredAttackers(players: Controller), min: Some(3))",
         ),
         (
             "you gained life",
@@ -11231,11 +11231,6 @@ fn program_if_rejects_unsupported_battlefield_condition_contexts() {
     let unsupported = "If condition uses context outside";
     let cases = [
         (
-            "DistinctNames",
-            r#"BattlefieldAggregate(filter: (controllers: Controller), aggregate: DistinctNames, min: Some(1))"#,
-            unsupported,
-        ),
-        (
             "SourceCounterCount",
             r#"Quantity(count: SourceCounterCount(counter: Quest), min: Some(1))"#,
             unsupported,
@@ -11263,9 +11258,9 @@ fn program_if_rejects_unsupported_battlefield_condition_contexts() {
         ),
         (
             "observed object at the root",
-            r#"BattlefieldAggregate(
-                filter: (controllers: Controller), aggregate: Count,
-                min: Some(1), exclude_observed_object: true,
+            r#"Quantity(
+                count: Cohort(cohort: BattlefieldExcept(filter: (controllers: Controller), except: ObservedObject), aggregate: Count),
+                min: Some(1),
             )"#,
             "event-observed condition requires a supplying trigger",
         ),
@@ -11273,9 +11268,9 @@ fn program_if_rejects_unsupported_battlefield_condition_contexts() {
             "observed object inside condition composition",
             r#"AnyOf([
                 ControllerLibraryEmpty,
-                BattlefieldAggregate(
-                    filter: (controllers: Controller), aggregate: Count,
-                    min: Some(1), exclude_observed_object: true,
+                Quantity(
+                    count: Cohort(cohort: BattlefieldExcept(filter: (controllers: Controller), except: ObservedObject), aggregate: Count),
+                    min: Some(1),
                 ),
             ])"#,
             "event-observed condition requires a supplying trigger",
@@ -11284,9 +11279,9 @@ fn program_if_rejects_unsupported_battlefield_condition_contexts() {
             "observed object inside AllOf",
             r#"AllOf([
                 ControllerLibraryEmpty,
-                BattlefieldAggregate(
-                    filter: (controllers: Controller), aggregate: Count,
-                    min: Some(1), exclude_observed_object: true,
+                Quantity(
+                    count: Cohort(cohort: BattlefieldExcept(filter: (controllers: Controller), except: ObservedObject), aggregate: Count),
+                    min: Some(1),
                 ),
             ])"#,
             "event-observed condition requires a supplying trigger",
@@ -11881,10 +11876,9 @@ fn program_if_rejects_unsupported_maximum_power_shapes() {
         ),
         (
             "observed-object exclusion",
-            r#"BattlefieldAggregate(
-                filter: (controllers: Controller, matching: (kind: Creature)),
-                aggregate: MaximumPower, min: Some(4), max: None,
-                exclude_observed_object: true,
+            r#"Quantity(
+                count: Cohort(cohort: BattlefieldExcept(filter: (controllers: Controller, matching: (kind: Creature)), except: ObservedObject), aggregate: Maximum(Power)),
+                min: Some(4), max: None,
             )"#,
         ),
         (

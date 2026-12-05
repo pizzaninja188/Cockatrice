@@ -317,8 +317,11 @@ HasMoreThanController(metric: LandCount))`. Predicates are `HasEnduringStory`, `
 `HasMoreThanController(metric)`. Only players still in the game are selected (CR 800.4a), each is
 checked on their own, and an empty selection is false for both quantifiers.
 `validate_live()` performs structural validation; the compiler adds no card-shaped filter
-restrictions. `BattlefieldAggregate` keeps only the trigger-only `exclude_observed_object` count,
-which Programs reject; distinct names are `Quantity` over a cohort (see "Cohort counts" below). Trade Route Envoy is the reviewed
+restrictions. Every bounded battlefield count is `Quantity` over a cohort, distinct names included
+(see "Cohort counts" below). "Other" relative to a trigger's entering object (Valakut's "five other
+Mountains") is the `BattlefieldExcept(filter: .., except: ObservedObject)` cohort, admitted only with
+`Count` in an intervening-if whose trigger observes a permanent entry; amounts, static readings and
+Programs reject it. Trade Route Envoy is the reviewed
 creature-count use:
 its mandatory controller `Choose` has one free `Draw(1)` branch and a Source +1/+1-counter
 `Otherwise`. Its live condition determines whether a countered controller creature exists; branch
@@ -834,7 +837,8 @@ including controller `CardsInHand`, `CreatureDeathsThisTurn`, `SpellsCastThisTur
 `CardsDrawnThisTurn`, `PermanentCardsEnteredGraveyardThisTurn`, `PermanentsSacrificedThisTurn`,
 `SpellsCastLastTurn`, `CrimesCommittedThisTurn`, `PlayersInGame`, `Devotion`,
 `UnlockedRoomDoorCount` and graveyard and battlefield quantities. It also accepts the remaining
-relative-player turn-history predicates: `AttackersDeclaredThisTurn`, and `ForPlayers` with a
+relative-player turn-history predicates: `Quantity` over `DeclaredAttackers` (one creature that
+attacked in two combats counts once), and `ForPlayers` with a
 `Relative` player set and a `PermanentLeftBattlefieldThisTurn`, `AttackedThisTurn` or
 `LifeChangedThisTurn` predicate. These read
 only the condition controller and committed turn history, and are sampled when the instruction
@@ -1445,8 +1449,8 @@ Review-map typed paths point at `/faces/N/static_abilities/M/condition`.
 
 ### Battlefield count and condition filters
 
-`BattlefieldPermanentFilter` (`BattlefieldAggregate`, `BattlefieldPermanents`, `BattlefieldMaximum`,
-`BattlefieldPowerSum`, a `Battlefield` cohort, `BattlefieldCountGenericReduction`) and `BattlefieldCreatureCountFilter`
+`BattlefieldPermanentFilter` (`BattlefieldPermanents`, `BattlefieldMaximum`,
+`BattlefieldPowerSum`, a `Battlefield` or `BattlefieldExcept` cohort, `BattlefieldCountGenericReduction`) and `BattlefieldCreatureCountFilter`
 (`BattlefieldCreatures`) follow the same split. A bounded condition wraps any of these counts in
 `Quantity`. The wrapper holds only the
 relations: `controllers` (relative to the condition's controller), `exclude_source` ("another", the

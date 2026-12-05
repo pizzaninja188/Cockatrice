@@ -49,12 +49,20 @@
       "typed_path": "/faces/0/triggered_abilities/0/trigger/WheneverPermanentEntersBattlefield/filter/permanent_type"
     },
     {
-      "symbol": "GameCondition::BattlefieldAggregate",
-      "typed_path": "/faces/0/triggered_abilities/0/intervening_if/BattlefieldAggregate"
+      "symbol": "GameCondition::Quantity",
+      "typed_path": "/faces/0/triggered_abilities/0/intervening_if/Quantity"
     },
     {
-      "symbol": "BattlefieldAggregate::Count",
-      "typed_path": "/faces/0/triggered_abilities/0/intervening_if/BattlefieldAggregate/aggregate"
+      "symbol": "Cohort::BattlefieldExcept",
+      "typed_path": "/faces/0/triggered_abilities/0/intervening_if/Quantity/count/Cohort/cohort/BattlefieldExcept"
+    },
+    {
+      "symbol": "CohortExcludedObject::ObservedObject",
+      "typed_path": "/faces/0/triggered_abilities/0/intervening_if/Quantity/count/Cohort/cohort/BattlefieldExcept/except"
+    },
+    {
+      "symbol": "CohortAggregate::Count",
+      "typed_path": "/faces/0/triggered_abilities/0/intervening_if/Quantity/count/Cohort/aggregate"
     },
     {
       "symbol": "SpellEffectKind::DamageTarget",

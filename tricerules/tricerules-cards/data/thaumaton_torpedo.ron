@@ -11,9 +11,8 @@
     costs: [Mana("{6}"), Tap, SacrificeSelf],
     cost_modifiers: [ConditionalGenericReduction(
       amount: 3,
-      condition: AttackersDeclaredThisTurn(
-        players: Controller,
-        filter: (required_subtypes: ["Spacecraft"]),
+      condition: Quantity(
+        count: DeclaredAttackers(players: Controller, filter: (required_subtypes: ["Spacecraft"])),
         min: Some(1),
       ),
     )],

@@ -21,14 +21,18 @@
       controller: Controller,
       filter: (permanent_type: Some(Land), required_subtypes: ["Mountain"]),
     ),
-    intervening_if: Some(BattlefieldAggregate(
-      filter: (
-        controllers: Controller,
-        matching: (kind: AnyPermanent, permanent_types: [Land], required_subtypes: ["Mountain"]),
+    intervening_if: Some(Quantity(
+      count: Cohort(
+        cohort: BattlefieldExcept(
+          filter: (
+            controllers: Controller,
+            matching: (kind: AnyPermanent, permanent_types: [Land], required_subtypes: ["Mountain"]),
+          ),
+          except: ObservedObject,
+        ),
+        aggregate: Count,
       ),
-      aggregate: Count,
       min: Some(5),
-      exclude_observed_object: true,
     )),
     effect: [DamageTarget(amount: 3, target: (kind: AnyTarget))],
     targeting: Some((groups: [(

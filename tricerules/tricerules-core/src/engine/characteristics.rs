@@ -598,7 +598,6 @@ pub(super) fn stack_spell_colors(
 
 fn characteristic_condition_requires_world_view(condition: &GameCondition) -> bool {
     match condition {
-        GameCondition::BattlefieldAggregate { .. } => true,
         GameCondition::Quantity { count, .. } => quantity_reads_battlefield(count),
         GameCondition::AllOf(conditions) | GameCondition::AnyOf(conditions) => conditions
             .iter()
@@ -771,14 +770,16 @@ impl CharacteristicsEvaluator<'_> {
                     self.static_battlefield_characteristics(early_view, oid)
                 })
             }
-            CountExpression::Cohort { cohort, aggregate } => Some(cohort_value(
+            // Registry admission keeps event-observed cohorts out of static readings.
+            CountExpression::Cohort { cohort, aggregate } => cohort_value(
                 self.state,
                 self.registry,
                 cohort,
                 *aggregate,
                 context,
+                None,
                 |oid| self.static_battlefield_characteristics(early_view, oid),
-            )),
+            ),
             CountExpression::Affine { constant, terms } => {
                 let mut total = i64::from(*constant);
                 for term in terms {
@@ -817,14 +818,15 @@ impl CharacteristicsEvaluator<'_> {
                     }
                 };
                 match count {
-                    CountExpression::Cohort { cohort, aggregate } => Some(cohort_value(
+                    CountExpression::Cohort { cohort, aggregate } => cohort_value(
                         self.state,
                         self.registry,
                         cohort,
                         *aggregate,
                         context,
+                        None,
                         characteristics,
-                    )),
+                    ),
                     _ => battlefield_quantity_value(self.state, count, context, characteristics),
                 }
             }
@@ -927,6 +929,9 @@ impl CharacteristicsEvaluator<'_> {
             ))),
             CountExpression::CrimesCommittedThisTurn { players } => Some(i64::from(
                 super::history::crimes_committed_count(self.state, *players, controller),
+            )),
+            CountExpression::DeclaredAttackers { players, filter } => Some(i64::from(
+                super::history::declared_attackers_count(self.state, *players, filter, controller),
             )),
             CountExpression::PermanentsEnteredThisTurn {
                 controllers,
@@ -1796,26 +1801,6 @@ impl CharacteristicsEvaluator<'_> {
                 controller,
                 self.state.active_player_id(),
             ),
-            GameCondition::AttackersDeclaredThisTurn {
-                players, filter, ..
-            } => {
-                let count = self
-                    .state
-                    .turn_history
-                    .current
-                    .declared_attackers
-                    .iter()
-                    .filter(|fact| {
-                        relative_player_set_contains(
-                            self.state,
-                            *players,
-                            controller,
-                            fact.controller,
-                        ) && super::history::creature_event_fact_matches(filter, fact)
-                    })
-                    .count();
-                condition.matches_value(u32::try_from(count).unwrap_or(u32::MAX))
-            }
             GameCondition::ObjectWasDealtDamageThisTurn { .. } => false,
             GameCondition::ObjectTapped { object, tapped } => {
                 if !matches!(object, ConditionObjectRef::Source) {
@@ -1828,8 +1813,7 @@ impl CharacteristicsEvaluator<'_> {
                     .map(|candidate| candidate.tapped)
                     == Some(*tapped)
             }
-            GameCondition::BattlefieldAggregate { .. }
-            | GameCondition::ObservedObjectNameIsUnique => false,
+            GameCondition::ObservedObjectNameIsUnique => false,
             GameCondition::Quantity { count, .. } => {
                 let context = ConditionContext {
                     controller,

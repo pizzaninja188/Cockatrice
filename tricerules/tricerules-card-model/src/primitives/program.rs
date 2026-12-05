@@ -6356,10 +6356,6 @@ fn validate_program_condition(condition: &GameCondition) -> Result<(), String> {
     match condition {
         GameCondition::ControllerLibraryEmpty => {}
         GameCondition::Quantity { count, .. } => validate_program_quantity(count, "condition")?,
-        GameCondition::BattlefieldAggregate {
-            exclude_observed_object: true,
-            ..
-        } => return Err("event-observed condition requires a supplying trigger".into()),
         GameCondition::ObjectMatches {
             object: super::ConditionObjectRef::ChosenTarget { .. },
             filter,
@@ -6368,9 +6364,6 @@ fn validate_program_condition(condition: &GameCondition) -> Result<(), String> {
         }
         // Committed turn history ("if a creature died this turn", raid, descend): these read
         // only the condition controller and the turn record, never a target, event or result.
-        GameCondition::AttackersDeclaredThisTurn { players, .. } => {
-            validate_program_relative_player_set(*players, "turn-history condition")?
-        }
         GameCondition::ForPlayers {
             players: super::ConditionPlayerSet::Relative(players),
             predicate,
@@ -6438,12 +6431,16 @@ fn validate_program_relative_player_set(
 /// A Program has no implicit target, trigger-recipient or result context: those inputs need an
 /// explicit typed binding, so a quantity that reads one is rejected here.
 fn validate_program_quantity(count: &CountExpression, role: &str) -> Result<(), String> {
+    if count.references_observed_object() {
+        return Err("event-observed condition requires a supplying trigger".into());
+    }
     if count.references_targeted_player() {
         return Err(format!(
             "Program {role} quantity cannot use TargetedPlayer without a resolved target-group binding"
         ));
     }
     if count.references_affected_player()
+        || count.references_observed_object()
         || count.references_chosen_target_player()
         || count.requires_source_context()
         // Exact bound objects need a TargetSchema binding, and permanent-entry facts stay

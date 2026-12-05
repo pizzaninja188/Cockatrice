@@ -26,6 +26,22 @@ pub enum Cohort {
     /// and creature cards in your graveyard" (Ambitious Dragonborn, Skanos Dragonheart, Dragon
     /// Man, Reformed Robot).
     Union(Vec<Cohort>),
+    /// Permanents matching a battlefield filter other than one bound object: Valakut, the Molten
+    /// Pinnacle's "five other Mountains" leaves out the Mountain whose entry triggered it. Only the
+    /// exact bound object generation is left out; an unbound reference makes a predicate false
+    /// rather than counting every match.
+    BattlefieldExcept {
+        filter: BattlefieldPermanentFilter,
+        except: CohortExcludedObject,
+    },
+}
+
+/// The one object a [`Cohort::BattlefieldExcept`] leaves out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum CohortExcludedObject {
+    /// The exact object generation observed by the trigger event (CR 603.4): available to an
+    /// intervening-if check and to the triggered ability's resolution, and nowhere else.
+    ObservedObject,
 }
 
 /// The one public number a [`Cohort`] reduces to.
@@ -87,9 +103,33 @@ impl Cohort {
 
     /// Whether any member reads the battlefield.
     pub fn reads_battlefield(&self) -> bool {
-        self.zones()
-            .iter()
-            .any(|member| matches!(member, Self::Battlefield(_)))
+        self.zones().iter().any(|member| {
+            matches!(
+                member,
+                Self::Battlefield(_) | Self::BattlefieldExcept { .. }
+            )
+        })
+    }
+
+    /// Whether this cohort needs the trigger's event-observed object.
+    pub fn references_observed_object(&self) -> bool {
+        self.zones().iter().any(|member| {
+            matches!(
+                member,
+                Self::BattlefieldExcept {
+                    except: CohortExcludedObject::ObservedObject,
+                    ..
+                }
+            )
+        })
+    }
+
+    /// The battlefield filter of a single-zone battlefield member.
+    fn battlefield_filter(&self) -> Option<&BattlefieldPermanentFilter> {
+        match self {
+            Self::Battlefield(filter) | Self::BattlefieldExcept { filter, .. } => Some(filter),
+            Self::Graveyard { .. } | Self::Union(_) => None,
+        }
     }
 
     /// Validate the cohort's shape and filters, and that a named card needs this aggregate over
@@ -105,6 +145,13 @@ impl Cohort {
                     | CohortAggregate::Sum(ObjectCharacteristic::Power)
                     | CohortAggregate::Maximum(_) => Ok(()),
                     other => Err(unadmitted(other, "a battlefield cohort")),
+                }
+            }
+            Self::BattlefieldExcept { filter, .. } => {
+                filter.validate()?;
+                match aggregate {
+                    CohortAggregate::Count => Ok(()),
+                    other => Err(unadmitted(other, "a battlefield cohort except one object")),
                 }
             }
             Self::Graveyard { filter, .. } => {
@@ -126,6 +173,15 @@ impl Cohort {
                 {
                     return Err("a Union cohort's members must be single-zone cohorts".into());
                 }
+                if members
+                    .iter()
+                    .any(|member| matches!(member, Self::BattlefieldExcept { .. }))
+                {
+                    return Err(
+                        "a BattlefieldExcept member of a Union cohort needs a named card before it is admitted"
+                            .into(),
+                    );
+                }
                 if !matches!(aggregate, CohortAggregate::Maximum(_)) {
                     return Err(unadmitted(aggregate, "a Union cohort"));
                 }
@@ -146,15 +202,18 @@ impl Cohort {
         self.zones()
             .iter()
             .map(|member| match member {
-                Self::Battlefield(filter) => LayeredReads::battlefield(
-                    if filter.reads_power_or_toughness() || aggregate.reads_power_or_toughness() {
-                        ReadDepth::Layer7
-                    } else if filter.reads_keywords() {
-                        ReadDepth::Layer6
-                    } else {
-                        ReadDepth::ThroughLayer5
-                    },
-                ),
+                Self::Battlefield(filter) | Self::BattlefieldExcept { filter, .. } => {
+                    LayeredReads::battlefield(
+                        if filter.reads_power_or_toughness() || aggregate.reads_power_or_toughness()
+                        {
+                            ReadDepth::Layer7
+                        } else if filter.reads_keywords() {
+                            ReadDepth::Layer6
+                        } else {
+                            ReadDepth::ThroughLayer5
+                        },
+                    )
+                }
                 Self::Graveyard { .. } if aggregate.reads_power_or_toughness() => LayeredReads {
                     battlefield: ReadDepth::ThroughLayer5,
                     graveyard: ReadDepth::Layer7,
@@ -178,11 +237,10 @@ impl Cohort {
                     .is_some_and(|branches| branches.iter().any(battlefield))
         }
         self.zones().iter().any(|member| match member {
-            Self::Battlefield(filter) => battlefield(filter),
             Self::Graveyard { owners, .. } => {
                 matches!(owners, RelativePlayerSet::TargetedPlayer { .. })
             }
-            Self::Union(_) => false,
+            other => other.battlefield_filter().is_some_and(battlefield),
         })
     }
 }

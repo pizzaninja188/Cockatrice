@@ -21,7 +21,7 @@
       "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/If"
     },
     {
-      "symbol": "GameCondition::BattlefieldAggregate",
+      "symbol": "GameCondition::Quantity",
       "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/If/condition"
     },
     {

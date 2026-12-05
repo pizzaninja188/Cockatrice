@@ -87,28 +87,44 @@ pub(super) fn battlefield_quantity_value(
 /// derived characteristics in the graveyard ([`super::card_predicates::zone_card_characteristics`]):
 /// a split card or Room has both halves (CR 709.4, 202.3d) and a `*` power or toughness comes
 /// from its characteristic-defining ability (CR 604.3). A union reduces every member together.
+///
+/// `observed_object` is the trigger event's exact object generation (CR 603.4), which a
+/// [`Cohort::BattlefieldExcept`] member leaves out. `None` when a member needs it and it is
+/// unbound: a count of "other" permanents has no value without the one it excludes.
 pub(super) fn cohort_value(
     state: &GameState,
     registry: &'static CardRegistry,
     cohort: &Cohort,
     aggregate: CohortAggregate,
     context: ConditionContext<'_>,
+    observed_object: Option<TriggerObjectRef>,
     battlefield_characteristics: impl Fn(ObjectId) -> Option<Characteristics>,
-) -> i64 {
+) -> Option<i64> {
+    let battlefield_members = |filter, except: Option<TriggerObjectRef>| {
+        state
+            .players
+            .iter()
+            .flat_map(|player| player.battlefield.iter().copied())
+            .filter(move |oid| {
+                except.is_none_or(|except| {
+                    *oid != except.object_id
+                        || state.zone_change_generation.get(oid).copied().unwrap_or(0)
+                            != except.zone_change_generation
+                })
+            })
+            .filter_map(|oid| battlefield_characteristics(oid).map(|c| (oid, c)))
+            .filter(move |(oid, c)| battlefield_permanent_matches(state, filter, *oid, c, context))
+            .map(|(_, c)| c)
+            .collect::<Vec<_>>()
+    };
     let mut members = Vec::new();
     for zone in cohort.zones() {
         match zone {
-            Cohort::Battlefield(filter) => members.extend(
-                state
-                    .players
-                    .iter()
-                    .flat_map(|player| player.battlefield.iter().copied())
-                    .filter_map(|oid| battlefield_characteristics(oid).map(|c| (oid, c)))
-                    .filter(|(oid, c)| {
-                        battlefield_permanent_matches(state, filter, *oid, c, context)
-                    })
-                    .map(|(_, c)| c),
-            ),
+            Cohort::Battlefield(filter) => members.extend(battlefield_members(filter, None)),
+            Cohort::BattlefieldExcept {
+                filter,
+                except: tricerules_card_model::CohortExcludedObject::ObservedObject,
+            } => members.extend(battlefield_members(filter, Some(observed_object?))),
             Cohort::Graveyard { owners, filter } => members.extend(graveyard_cohort_members(
                 state,
                 registry,
@@ -121,7 +137,7 @@ pub(super) fn cohort_value(
             Cohort::Union(_) => {}
         }
     }
-    aggregate_characteristics(aggregate, members)
+    Some(aggregate_characteristics(aggregate, members))
 }
 
 /// Reduce a cohort's members' characteristics. Counts are public and clamped to `u32`. A sum or
@@ -706,6 +722,31 @@ fn graveyard_cohort_members<'a>(
         .filter_map(move |oid| {
             super::card_predicates::zone_card_characteristics(state, registry, oid)
         })
+}
+
+/// Creatures declared as attackers this turn by the selected players whose event-time
+/// characteristics matched `filter` (CR 508.1). A creature that attacked in more than one combat
+/// is still one creature that attacked: declarations are counted once per object generation.
+pub(super) fn declared_attackers_count(
+    state: &GameState,
+    players: RelativePlayerSet,
+    filter: &CreatureEventFilter,
+    controller: PlayerId,
+) -> u32 {
+    clamp_public_count(
+        state
+            .turn_history
+            .current
+            .declared_attackers
+            .iter()
+            .filter(|fact| {
+                relative_player_set_contains(state, players, controller, fact.controller)
+                    && creature_event_fact_matches(filter, fact)
+            })
+            .map(|fact| (fact.object_id, fact.zone_change_generation))
+            .collect::<HashSet<_>>()
+            .len(),
+    )
 }
 
 pub(super) fn creature_event_fact_matches(
@@ -1432,26 +1473,6 @@ impl GameEngine {
                 context.controller,
                 self.state.active_player_id(),
             ),
-            GameCondition::AttackersDeclaredThisTurn {
-                players, filter, ..
-            } => {
-                let count = self
-                    .state
-                    .turn_history
-                    .current
-                    .declared_attackers
-                    .iter()
-                    .filter(|fact| {
-                        relative_player_set_contains(
-                            &self.state,
-                            *players,
-                            context.controller,
-                            fact.controller,
-                        ) && creature_event_fact_matches(filter, fact)
-                    })
-                    .count();
-                condition.matches_value(clamp_public_count(count))
-            }
             GameCondition::ObjectWasDealtDamageThisTurn { object } => self
                 .condition_object_identity(object.clone(), context)
                 .is_some_and(|identity| {
@@ -1515,38 +1536,6 @@ impl GameEngine {
                             context.controller,
                         )
                 }),
-            GameCondition::BattlefieldAggregate {
-                filter,
-                aggregate,
-                exclude_observed_object,
-                ..
-            } => {
-                let value = if *exclude_observed_object {
-                    let Some(observed) =
-                        trigger_context.and_then(|trigger| trigger.observed_object)
-                    else {
-                        return false;
-                    };
-                    let matching = self.battlefield_matching_characteristics(filter, context);
-                    let count = matching
-                        .iter()
-                        .filter(|(object_id, _)| {
-                            *object_id != observed.object_id
-                                || self
-                                    .state
-                                    .zone_change_generation
-                                    .get(object_id)
-                                    .copied()
-                                    .unwrap_or(0)
-                                    != observed.zone_change_generation
-                        })
-                        .count();
-                    clamp_public_count(count)
-                } else {
-                    self.battlefield_aggregate_value(filter, *aggregate, context)
-                };
-                condition.matches_value(value)
-            }
             GameCondition::ObservedObjectNameIsUnique => {
                 let Some(observed) = trigger_context.and_then(|trigger| trigger.observed_object)
                 else {
@@ -1672,6 +1661,19 @@ impl GameEngine {
             CountExpression::ObjectManaValue { object } => self
                 .condition_object_mana_value(object, context)
                 .map(i64::from),
+            // CR 603.4: an intervening-if is first checked before the trigger's stack item exists,
+            // so the event's observed object comes from the trigger itself.
+            CountExpression::Cohort { cohort, aggregate } => cohort_value(
+                &self.state,
+                self.registry,
+                cohort,
+                *aggregate,
+                context,
+                trigger_context
+                    .or_else(|| context.stack_item.map(|item| &item.trigger_context))
+                    .and_then(|trigger| trigger.observed_object),
+                |oid| self.characteristics(oid),
+            ),
             _ => Some(self.resolve_quantity(count, AmountContext::from_condition(context))),
         }
     }
@@ -1963,14 +1965,19 @@ impl GameEngine {
                 })
                 .unwrap_or(0)
             }
+            // A resolving triggered ability keeps the object its event observed.
             CountExpression::Cohort { cohort, aggregate } => cohort_value(
                 &self.state,
                 self.registry,
                 cohort,
                 *aggregate,
                 condition_context,
+                context
+                    .stack_item
+                    .and_then(|item| item.trigger_context.observed_object),
                 |oid| self.characteristics(oid),
-            ),
+            )
+            .unwrap_or(0),
             CountExpression::ControlledNoncreatureArtifactManaValueSum => i64::from(
                 self.state
                     .players
@@ -2022,23 +2029,9 @@ impl GameEngine {
             CountExpression::AttachedObjectCounterCount => {
                 unreachable!("registry rejects attached-object counter counts outside attached static modifiers")
             }
-            CountExpression::DeclaredAttackers { players, filter } => self
-                .state
-                .turn_history
-                .current
-                .declared_attackers
-                .iter()
-                .filter(|fact| {
-                    relative_player_set_contains(
-                        &self.state,
-                        *players,
-                        context.controller,
-                        fact.controller,
-                    ) && creature_event_fact_matches(filter, fact)
-                })
-                .map(|fact| (fact.object_id, fact.zone_change_generation))
-                .collect::<HashSet<_>>()
-                .len() as i64,
+            CountExpression::DeclaredAttackers { players, filter } => i64::from(
+                declared_attackers_count(&self.state, *players, filter, context.controller),
+            ),
             CountExpression::Affine { constant, terms } => {
                 terms.iter().fold(*constant as i64, |value, term| {
                     value.saturating_add(
@@ -3608,6 +3601,25 @@ mod tests {
             1,
             "repeat combat does not duplicate one creature"
         );
+        // A condition reads the same quantity: one creature that attacked twice is not two.
+        let condition_context = ConditionContext {
+            controller: context.controller,
+            source_object_id: context.source_object_id,
+            source_zone_change: context.source_zone_change,
+            resolving_spell_id: None,
+            stack_item: None,
+            previous_effect_result: None,
+        };
+        let at_least = |min| GameCondition::Quantity {
+            count: CountExpression::DeclaredAttackers {
+                players: RelativePlayerSet::All,
+                filter: Default::default(),
+            },
+            min: Some(min),
+            max: None,
+        };
+        assert!(engine.condition_holds(&at_least(1), condition_context));
+        assert!(!engine.condition_holds(&at_least(2), condition_context));
         engine.state.turn_history.finish_turn();
         assert_eq!(engine.resolve_amount(&attackers, context), 0);
     }
@@ -4391,11 +4403,13 @@ mod tests {
             context,
         ));
         assert!(engine.condition_holds(
-            &GameCondition::AttackersDeclaredThisTurn {
-                players: RelativePlayerSet::Controller,
-                filter: CreatureEventFilter {
-                    required_subtypes: vec!["Thopter".into()],
-                    ..Default::default()
+            &GameCondition::Quantity {
+                count: CountExpression::DeclaredAttackers {
+                    players: RelativePlayerSet::Controller,
+                    filter: CreatureEventFilter {
+                        required_subtypes: vec!["Thopter".into()],
+                        ..Default::default()
+                    },
                 },
                 min: Some(1),
                 max: None,
@@ -5106,7 +5120,8 @@ mod tests {
             owners,
             filter: filter.cloned(),
         };
-        let value = cohort_value(state, registry, &cohort, aggregate, context, |_| None);
+        let value = cohort_value(state, registry, &cohort, aggregate, context, None, |_| None)
+            .expect("a graveyard cohort binds no observed object");
         u32::try_from(value).expect("graveyard aggregates are nonnegative")
     }
 
