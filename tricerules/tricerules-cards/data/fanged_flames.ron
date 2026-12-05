@@ -1,0 +1,38 @@
+// Oracle 46515251-2172-4b0a-81ac-4c0120b73360; source/rulings checked 2026-12-05 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.114a (devoid CDA; colorless in every zone), 115.1a/601.2c (one target at cast), 120.2/120.3
+// (damage), 614.6 (the death replacement) and 608.2b (a stale sole target fizzles).
+// Two independent typed entries: the face-level `CharacteristicDefiningAbility::Devoid` (Reality
+// Hemorrhage, From Beyond, Emrakul's Messenger) and the shipped damage-plus-turn-scoped-exile pair
+// `DamageTarget(4, Creature|Planeswalker)` + `ExileIfWouldDieThisTurn` under one shared target group
+// (Obliterating Bolt, a card with the identical disjunctive shape).
+// Six pinned 2024-06-07 rulings:
+//   "A card with devoid is just colorless ..." / "Devoid works in all zones ..." -> EXERCISED by the
+//    face-level colorless assertion in the other two members and in this card's registry test.
+//   "The replacement effect of Fanged Flames will exile the target creature or planeswalker if it
+//    would die this turn for any reason, not just due to lethal damage."
+//   -> EXERCISED: `q102_devoid_exile_fanged_flames_exiles_a_creature_that_dies_to_its_own_trigger`
+//      destroys the damaged creature through a separate effect after resolution and requires exile,
+//      so a lethal-damage-only implementation fails.
+//   "If a card loses devoid ..." / "Other cards and abilities can give a card with devoid color ..."
+//    -> NOT EXERCISED: no family scenario changes colors or removes abilities.
+//   The Commander color-identity note restates CR 903.4 and is asserted through the mana-cost colors.
+(
+  id: "fanged_flames",
+  name: "Fanged Flames",
+  face_id: "fanged_flames",
+  mana_cost: "{1}{R}",
+  types: ["Sorcery"],
+  characteristic_defining_abilities: [(
+    ability_id: "devoid",
+    presentation: OracleLines([1]),
+    definition: Devoid,
+  )],
+  spell_effect: [
+    DamageTarget(amount: 4, target: (any_of: Some([(kind: Creature), (kind: AnyPermanent, permanent_types: [Planeswalker])]))),
+    ExileIfWouldDieThisTurn(target: (any_of: Some([(kind: Creature), (kind: AnyPermanent, permanent_types: [Planeswalker])]))),
+  ],
+  targeting: Some((groups: [
+    (min: 1, max: 1, prompt: "Choose target creature or planeswalker", effect_indices: [0, 1]),
+  ])),
+)

@@ -1,0 +1,46 @@
+// Oracle 448c84f9-712b-4970-8719-2ab9c2a59d20; source/rulings checked 2026-12-05 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 614.1c/614.12 (enters with counters), 603.4/508.1 (raid evaluates the whole turn), 122.1a
+// (+1/+1 counter) and 509.1b/613.1g (a declared blocker must satisfy the attacker's restriction,
+// compared against current power).
+// Two independent typed entries: the reviewed raid counter static
+// `EntersWithCounters(counter: PlusOnePlusOne, amount: Conditional(ForPlayers(Controller, Any,
+// AttackedThisTurn), 1, 0))` that Swaggering Corsair ships, and the printed self combat restriction
+// `SelfCombatRestriction(cant_be_blocked_by: [(kind: Creature, power: Some(AtMost(1)))])` — the same
+// primitive Giltgrove Stalker, Enraged Ceratok and Outland Boar ship, at this card's printed
+// threshold of 1.
+// Three pinned rulings:
+//   2024-11-08 "Raid abilities evaluate the entire turn ..." -> EXERCISED by the shared family
+//    scenario that removes the attacker before this creature enters.
+//   2024-11-08 "Raid abilities care only that you attacked with a creature ..." -> EXERCISED: one
+//    attacker yields exactly one counter.
+//   2014-09-20 "Once a creature legally blocks War-Name Aspirant, changing that creature's power to 1
+//    or less won't change or undo that block."
+//   -> EXERCISED: `q102_raid_counters_war_name_aspirant_legal_block_persists_when_the_blocker_shrinks`
+//      blocks with a power-2 creature and then shrinks it to power 1; the block stays legal.
+(
+  id: "war-name_aspirant",
+  name: "War-Name Aspirant",
+  face_id: "war_name_aspirant",
+  mana_cost: "{1}{R}",
+  types: ["Creature", "Human", "Warrior"],
+  power: 2,
+  toughness: 1,
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: EntersWithCounters(
+        counter: PlusOnePlusOne,
+        amount: Conditional(condition: ForPlayers(players: Relative(Controller), quantifier: Any, predicate: AttackedThisTurn), when_true: 1, otherwise: 0),
+      ),
+    ),
+    (
+      ability_id: "static_02",
+      presentation: OracleLines([2]),
+      definition: SelfCombatRestriction(restriction: (
+        cant_be_blocked_by: [(kind: Creature, power: Some(AtMost(1)))],
+      )),
+    ),
+  ],
+)

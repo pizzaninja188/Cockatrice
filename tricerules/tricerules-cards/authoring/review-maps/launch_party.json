@@ -1,0 +1,70 @@
+{
+  "format_version": 1,
+  "oracle_id": "f713a6b4-bd9c-4bc3-9e00-26ecf16e4a92",
+  "spans": [
+    {
+      "face_id": "launch_party",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/additional_costs/0"
+      ]
+    },
+    {
+      "face_id": "launch_party",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1",
+        "/faces/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AdditionalCost::SacrificePermanent",
+      "typed_path": "/faces/0/additional_costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::LoseLife",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "PlayerRecipient::ControllerOfTargetGroup",
+      "typed_path": "/faces/0/spell_effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q102_batch_c::q102_sac_cost_removal_canary_hardest_launch_party_destroys_and_drains",
+      "covers": "canary hardest: actual launch_party destroys the target, drains its controller for exactly two, and does not touch the caster's life"
+    },
+    {
+      "test": "scenario q102_batch_c::q102_sac_cost_removal_each_member_applies_its_printed_payload",
+      "covers": "actual launch_party destroys its target and leaves an untargeted friendly creature alive"
+    },
+    {
+      "test": "scenario q102_batch_c::q102_sac_cost_removal_cards_require_exactly_one_sacrifice",
+      "covers": "actual launch_party rejects a cast with no sacrifice and rejects a second selection"
+    },
+    {
+      "test": "scenario q102_batch_c::q102_sac_cost_removal_launch_party_stale_target_costs_stay_paid_and_no_life_is_lost",
+      "covers": "actual launch_party keeps its paid sacrifice and drains nobody when its only target is gone (CR 608.2b, pinned 2012-10-01)"
+    },
+    {
+      "test": "mechanic_registry::q102_batch_c::q102_sac_cost_removal_maps_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of launch_party"
+    },
+    {
+      "test": "mechanic_registry::q102_batch_c::q102_sac_cost_removal_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for launch_party"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

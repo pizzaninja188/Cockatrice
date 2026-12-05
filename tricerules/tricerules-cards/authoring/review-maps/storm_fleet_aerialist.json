@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "b128d0cf-77d9-4751-99c6-0f3bc3660318",
+  "spans": [
+    {
+      "face_id": "storm_fleet_aerialist",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "storm_fleet_aerialist",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "CounterKind::PlusOnePlusOne",
+      "typed_path": "/faces/0/static_abilities/0/definition/EntersWithCounters/counter"
+    },
+    {
+      "symbol": "StaticAbilityDef::EntersWithCounters",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "GameCondition::ForPlayers(AttackedThisTurn)",
+      "typed_path": "/faces/0/static_abilities/0/definition/EntersWithCounters/amount/Conditional/condition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q102_batch_b::q102_raid_counters_members_apply_the_printed_counter",
+      "covers": "actual storm_fleet_aerialist enters with exactly one +1/+1 counter after an attack, even though the attacker has left"
+    },
+    {
+      "test": "scenario q102_batch_b::q102_raid_counters_without_an_attack_does_not_add_the_counter",
+      "covers": "actual storm_fleet_aerialist gets no counter in a turn with no attack"
+    },
+    {
+      "test": "mechanic_registry::q102_batch_b::q102_raid_counters_maps_definitions",
+      "covers": "reviewed identity, printed characteristics, flying keyword and raid counter static of storm_fleet_aerialist"
+    },
+    {
+      "test": "mechanic_registry::q102_batch_b::q102_raid_counters_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for storm_fleet_aerialist"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

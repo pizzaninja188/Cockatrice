@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "72b600e3-d671-4279-8ca6-9a3d6e774b53",
+  "spans": [
+    {
+      "face_id": "rigging_runner",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "rigging_runner",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::FirstStrike",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "CounterKind::PlusOnePlusOne",
+      "typed_path": "/faces/0/static_abilities/0/definition/EntersWithCounters/counter"
+    },
+    {
+      "symbol": "StaticAbilityDef::EntersWithCounters",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "GameCondition::ForPlayers(AttackedThisTurn)",
+      "typed_path": "/faces/0/static_abilities/0/definition/EntersWithCounters/amount/Conditional/condition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q102_batch_b::q102_raid_counters_canary_rigging_runner_enters_with_a_counter_after_attacking",
+      "covers": "canary simplest: actual rigging_runner enters with exactly one +1/+1 counter after an attack and reads as a 2/2"
+    },
+    {
+      "test": "scenario q102_batch_b::q102_raid_counters_members_apply_the_printed_counter",
+      "covers": "actual rigging_runner still gets its counter when the attacker has left the battlefield"
+    },
+    {
+      "test": "scenario q102_batch_b::q102_raid_counters_without_an_attack_does_not_add_the_counter",
+      "covers": "actual rigging_runner gets no counter in a turn with no attack"
+    },
+    {
+      "test": "scenario q102_batch_b::q102_raid_counters_adds_exactly_one_counter_regardless_of_attacker_count",
+      "covers": "actual rigging_runner gets one counter even after two attackers, so a per-attacker count fails"
+    },
+    {
+      "test": "mechanic_registry::q102_batch_b::q102_raid_counters_maps_definitions",
+      "covers": "reviewed identity, printed characteristics, first strike keyword and raid counter static of rigging_runner"
+    },
+    {
+      "test": "mechanic_registry::q102_batch_b::q102_raid_counters_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for rigging_runner"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

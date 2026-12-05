@@ -1,0 +1,70 @@
+{
+  "format_version": 1,
+  "oracle_id": "46515251-2172-4b0a-81ac-4c0120b73360",
+  "spans": [
+    {
+      "face_id": "fanged_flames",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/characteristic_defining_abilities/0"
+      ]
+    },
+    {
+      "face_id": "fanged_flames",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1",
+        "/faces/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CharacteristicDefiningAbility::Devoid",
+      "typed_path": "/faces/0/characteristic_defining_abilities/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ExileIfWouldDieThisTurn",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q102_batch_a::q102_devoid_exile_canary_hardest_fanged_flames_exiles_a_creature_that_dies_to_its_own_trigger",
+      "covers": "canary hardest: actual fanged_flames marks its printed four and its turn-scoped replacement exiles a creature destroyed later by another spell"
+    },
+    {
+      "test": "scenario q102_batch_a::q102_devoid_exile_each_member_exiles_its_printed_target",
+      "covers": "actual fanged_flames exiles its printed target and never puts it in a graveyard"
+    },
+    {
+      "test": "scenario q102_batch_a::q102_devoid_exile_fanged_flames_accepts_a_planeswalker_and_creature_but_not_a_player",
+      "covers": "actual fanged_flames removes four loyalty from a planeswalker and rejects a player as a target"
+    },
+    {
+      "test": "scenario q102_batch_a::q102_devoid_exile_cards_are_colorless_but_keep_their_color_identity",
+      "covers": "actual fanged_flames is colorless in every zone while its red pip still defines a red color identity"
+    },
+    {
+      "test": "mechanic_registry::q102_batch_a::q102_devoid_exile_maps_definitions",
+      "covers": "reviewed identity, printed characteristics, devoid CDA and the shared creature-or-planeswalker damage/exile definition of fanged_flames"
+    },
+    {
+      "test": "mechanic_registry::q102_batch_a::q102_devoid_exile_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for fanged_flames"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
