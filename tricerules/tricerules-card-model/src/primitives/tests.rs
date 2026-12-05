@@ -9309,17 +9309,41 @@ fn program_reusable_operation_contract() {
         );
     }
 
-    for (label, damage) in [
+    // CR 603.12: a resultless reflexive child is an ordinary reflexive triggered ability; its
+    // effects, explicit targeting and CR 603.4 condition use the shared reflexive validation.
+    for (label, child_metadata, damage) in [
         (
             "existing Sparktongue-style AnyTarget parameter",
+            "",
             "DamageTarget(amount: 3, target: (kind: AnyTarget))",
         ),
         (
             "fixed Creature-filtered damage parameter",
+            "",
             "DamageTarget(amount: 4, target: (kind: Creature))",
         ),
+        (
+            "intervening-if metadata",
+            "intervening_if: Some(ControllerLibraryEmpty), ",
+            "DamageTarget(amount: 3, target: (kind: AnyTarget))",
+        ),
+        (
+            "explicit child target metadata",
+            "targeting: Some((groups: [(min: 1, max: 1, prompt: \"Choose target creature\", effect_indices: [0])])), ",
+            "DamageTarget(amount: 3, target: (kind: AnyTarget))",
+        ),
+        (
+            "dynamic reflexive damage amount",
+            "",
+            "DamageTarget(amount: Conditional(condition: ControllerLibraryEmpty, when_true: 3, otherwise: 4), target: (kind: Creature))",
+        ),
+        (
+            "nested attached-object exclusion resolved from the captured source",
+            "",
+            "DamageTarget(amount: 3, target: (any_of: [(kind: Creature, excluded_objects: [AttachedObject]), (kind: Creature)]))",
+        ),
     ] {
-        reflexive_program("", "", damage)
+        reflexive_program("", child_metadata, damage)
             .unwrap_or_else(|error| panic!("{label} ability Program must compile: {error}"));
     }
 
@@ -9332,39 +9356,11 @@ fn program_reusable_operation_contract() {
             "needs a performed-action receipt",
         ),
         (
-            "intervening-if metadata",
-            "",
-            "intervening_if: Some(ControllerLibraryEmpty), ",
-            "DamageTarget(amount: 3, target: (kind: AnyTarget))",
-            "CreateReflexiveTrigger supports only the approved resultless target shapes",
-        ),
-        (
-            "explicit child target metadata",
-            "",
-            "targeting: Some((groups: [(min: 1, max: 1, prompt: \"Choose target creature\", effect_indices: [0])])), ",
-            "DamageTarget(amount: 3, target: (kind: AnyTarget))",
-            "CreateReflexiveTrigger supports only the approved resultless target shapes",
-        ),
-        (
-            "dynamic reflexive damage amount",
-            "",
-            "",
-            "DamageTarget(amount: Conditional(condition: ControllerLibraryEmpty, when_true: 3, otherwise: 4), target: (kind: Creature))",
-            "CreateReflexiveTrigger DamageTarget supports only a fixed amount",
-        ),
-        (
             "defending-player target context",
             "",
             "",
             "DamageTarget(amount: 3, target: (kind: Creature, controller: DefendingPlayer))",
-            "cannot depend on a defending player outside its typed program inputs",
-        ),
-        (
-            "nested attached-object target context",
-            "",
-            "",
-            "DamageTarget(amount: 3, target: (any_of: [(kind: Creature, excluded_objects: [AttachedObject]), (kind: Creature)]))",
-            "cannot depend on an attached object outside its typed program inputs",
+            "reflexive triggered abilities cannot reference a trigger's defending player",
         ),
     ];
     for (label, when, child_metadata, damage, expected_error) in unsupported_reflexive_shapes {
@@ -12634,36 +12630,56 @@ fn program_admits_only_exact_private_chosen_library_look() {
 }
 
 #[test]
-fn program_accepts_only_supported_resultless_reflexive_trigger_shapes() {
+fn program_resultless_reflexive_trigger_uses_ordinary_reflexive_validation() {
     let body = |effect: &str| {
         format!(
             r#"(steps: [
                 (id: "create_reflexive", bind: [], input: None,
-                 kind: Perform({effect})),
+                 kind: Perform(CreateReflexiveTrigger(ability: (
+                    ability_id: "reflexive_01", presentation: Fallback,
+                    {effect}
+                 )))),
             ], yields: [])"#
         )
     };
-    let sentry = body(
-        r#"CreateReflexiveTrigger(ability: (
-            ability_id: "reflexive_01", presentation: Fallback,
-            effect: [Tap(subject: Chosen((kind: Creature, controller: Opponent)))],
-        ))"#,
-    );
-    let sparktongue = body(
-        r#"CreateReflexiveTrigger(ability: (
-            ability_id: "reflexive_01", presentation: Fallback,
-            effect: [DamageTarget(amount: 3, target: (kind: AnyTarget))],
-        ))"#,
-    );
-    let creature_damage = body(
-        r#"CreateReflexiveTrigger(ability: (
-            ability_id: "reflexive_01", presentation: Fallback,
-            effect: [DamageTarget(amount: 3, target: (kind: Creature))],
-        ))"#,
-    );
-    for card in [&sentry, &sparktongue, &creature_damage] {
-        let compiled = ability_program_fixture("program_reflexive_fixture", card)
-            .expect("the ability-owned resultless reflexive target shape compiles");
+    // CR 603.12: once the paid action is done the reflexive child triggers; any ordinary
+    // reflexive effect list, explicit targeting and CR 603.4 condition is admitted.
+    for (label, child) in [
+        (
+            "Icewrought Sentry tap",
+            "effect: [Tap(subject: Chosen((kind: Creature, controller: Opponent)))],",
+        ),
+        (
+            "Sparktongue Dragon damage",
+            "effect: [DamageTarget(amount: 3, target: (kind: AnyTarget))],",
+        ),
+        ("untargeted draw", "effect: [Draw(count: 1)],"),
+        (
+            "tap a creature you control",
+            "effect: [Tap(subject: Chosen((kind: Creature, controller: You)))],",
+        ),
+        (
+            "targeted pump",
+            "effect: [PumpTarget(power: 2, toughness: 2, subject: Chosen((kind: Creature)))],",
+        ),
+        (
+            "targeted destroy",
+            "effect: [Destroy(subject: Chosen((kind: Creature)))],",
+        ),
+        (
+            "explicit targeting",
+            r#"effect: [DamageTarget(amount: 2, target: (kind: Creature))],
+               targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target creature", effect_indices: [0])])),"#,
+        ),
+        (
+            "intervening if",
+            "effect: [Draw(count: 1)], intervening_if: Some(ControllerLibraryEmpty),",
+        ),
+    ] {
+        let compiled = ability_program_fixture("program_reflexive_fixture", &body(child))
+            .unwrap_or_else(|error| {
+                panic!("{label}: resultless reflexive child must compile: {error}")
+            });
         assert!(matches!(
             &compiled.body.steps[0].kind,
             crate::primitives::CompiledInstructionKind::Perform(effect)
@@ -12671,26 +12687,42 @@ fn program_accepts_only_supported_resultless_reflexive_trigger_shapes() {
         ));
     }
 
-    for unsupported in [
-        r#"CreateReflexiveTrigger(ability: (
-            ability_id: "reflexive_01", presentation: Fallback,
-            effect: [Draw(count: 1)],
-        ))"#,
-        r#"CreateReflexiveTrigger(ability: (
-            ability_id: "reflexive_01", presentation: Fallback,
-            effect: [Tap(subject: Chosen((kind: Creature, controller: You)))],
-        ))"#,
+    // The shared reflexive validator still fails closed on context the child never receives.
+    for (label, child, expected) in [
+        (
+            "defending player",
+            "effect: [Destroy(subject: Chosen((kind: Creature, controller: DefendingPlayer)))],",
+            "reflexive triggered abilities cannot reference a trigger's defending player",
+        ),
+        (
+            "empty effect list",
+            "effect: [],",
+            "reflexive triggered ability requires effects",
+        ),
     ] {
-        let invalid = body(unsupported);
-        let error = ability_program_fixture("program_reflexive_fixture", &invalid)
-            .expect_err("unsupported ability-owned reflexive shape must fail closed");
+        let error = ability_program_fixture("program_reflexive_fixture", &body(child))
+            .expect_err("invalid reflexive child must fail closed");
         assert!(
-            error.contains(
-                "CreateReflexiveTrigger supports only the approved resultless target shapes"
-            ),
-            "unexpected reflexive admission error: {error}"
+            error.contains(expected),
+            "{label}: unexpected error: {error}"
         );
     }
+}
+
+#[test]
+fn reflexive_child_rejects_defending_player_reference_on_every_path() {
+    let ability: super::ReflexiveTriggeredAbilityDef = ron::from_str(
+        r#"(ability_id: "reflexive_01", presentation: Fallback,
+            effect: [DamageTarget(amount: 2, target: (kind: Creature, controller: DefendingPlayer))])"#,
+    )
+    .expect("reflexive child parses");
+    let error = ability
+        .validate_shape()
+        .expect_err("a reflexive child has no trigger-supplied defending player");
+    assert!(
+        error.contains("cannot reference a trigger's defending player"),
+        "unexpected error: {error}"
+    );
 }
 
 #[test]
@@ -12702,9 +12734,14 @@ fn program_reflexive_trigger_rejects_spell_without_source_capture() {
                 effect: [DamageTarget(amount: 3, target: (kind: AnyTarget))],
             ))))], yields: [])"#,
     );
+    let error = crate::CardRegistry::from_chunks_and_tokens(&[&definition], &[]).expect_err(
+        "a spell Program cannot stage a reflexive child without a captured permanent source",
+    );
     assert!(
-        crate::CardRegistry::from_chunks_and_tokens(&[&definition], &[]).is_err(),
-        "a spell Program cannot stage a reflexive child without a captured permanent source"
+        error
+            .to_string()
+            .contains("requires an ability-owned permanent source"),
+        "unexpected error: {error}"
     );
 }
 

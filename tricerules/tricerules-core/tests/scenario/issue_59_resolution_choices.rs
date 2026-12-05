@@ -100,6 +100,13 @@ const REFLEXIVE_PROGRAM_DAMAGE_FIXTURE: &str = r#"(
                 effect: [DamageTarget(amount: 4, target: (kind: Creature, controller: Opponent))],
               )))),
             ], yields: [])),
+          (branch_id: "destroy_opposing_creature",
+            cost: None, requirement: Always, body: (steps: [
+              (id: "create_destroy_reflexive", kind: Perform(CreateReflexiveTrigger(ability: (
+                ability_id: "reflexive_03", presentation: Fallback,
+                effect: [Destroy(subject: Chosen((kind: Creature, controller: Opponent)))],
+              )))),
+            ], yields: [])),
         ],
         otherwise: (steps: [], yields: []),
       )),
@@ -291,6 +298,41 @@ fn ability_program_reflexive_damage_uses_a_fresh_target_and_resumes_its_tail_onc
     assert_eq!(creature.state.players[0].life, 21);
     assert!(creature.state.pending_triggers.is_empty());
     assert!(creature.state.stack.is_empty());
+}
+
+#[test]
+fn ability_program_resultless_reflexive_child_destroys_its_fresh_target() {
+    let mut engine = reflexive_program_engine(5_905);
+    let target = inject_creature_with_stats(&mut engine, 1, "test_six_toughness_creature", 0, 6);
+    open_reflexive_program_choice(&mut engine);
+    engine
+        .apply_scenario_command(0, &select_branch(2))
+        .expect("choose the reflexive destroy branch");
+    assert_eq!(
+        engine.state.players[0].life, 21,
+        "parent tail gains life once"
+    );
+    assert_eq!(engine.state.pending_triggers.len(), 1);
+    engine
+        .apply_scenario_command(
+            0,
+            &RuledCommand {
+                cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
+                    decline: false,
+                    selected_modes: Vec::new(),
+                    targets: target_object(target),
+                })),
+            },
+        )
+        .expect("choose the reflexive destroy target");
+    pass_both_players(&mut engine);
+    assert_eq!(
+        engine.state.objects[&target].zone,
+        tricerules_core::Zone::Graveyard
+    );
+    assert_eq!(engine.state.players[0].life, 21);
+    assert!(engine.state.pending_triggers.is_empty());
+    assert!(engine.state.stack.is_empty());
 }
 
 #[test]

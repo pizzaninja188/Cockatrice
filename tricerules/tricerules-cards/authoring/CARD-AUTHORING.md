@@ -752,14 +752,16 @@ effect-list path only; this Program subset does not widen those forms or the exi
 candidate projection.
 `Proliferate` is an accepted resultless leaf: Ezuri, Stalker of Spheres uses it twice in one
 paid branch, with each instruction retaining its own recipient choice and trigger event.
-`CreateReflexiveTrigger` is accepted as a resultless leaf in an ability-owned Program when its
-reflexive child contains one fixed-amount `DamageTarget` with a valid Program target filter, or the
-existing `Tap` of a chosen opposing creature (Icewrought Sentry). Sparktongue Dragon uses fixed 3
-damage with `AnyTarget`; other fixed amounts and ordinary filters use the same targeting contract.
-A resultless child cannot add a separate `when`, targeting definition, or intervening condition.
-A receipt-gated child (`when: Some(Performed)`) is described under "Bind 'when you do' to a
-performed action". A spell Program cannot create a reflexive child without a captured permanent
-source (CR 603.12a, 120.4b, 616.1e-f).
+`CreateReflexiveTrigger` without `when` is accepted as a resultless leaf in an ability-owned
+Program, typically in a paid branch: paying the branch is the action, so the reflexive ability
+triggers (CR 603.12). Icewrought Sentry taps a chosen opposing creature and Sparktongue Dragon deals
+fixed 3 damage to `AnyTarget`. The child uses ordinary reflexive validation, the same rule as a
+receipt-gated child: any reflexive effect list, explicit `targeting` (chosen as the trigger is put on
+the stack, CR 603.3d) and an `intervening_if` (CR 603.4). The staged child has no trigger event, so
+it cannot reference attack context, a trigger object or a defending player. A receipt-gated child
+(`when: Some(Performed)`) is described under "Bind 'when you do' to a performed action". A spell
+Program cannot create a reflexive child without a captured permanent source (CR 603.12a, 120.4b,
+616.1e-f).
 Program `SearchLibrary` has bounded forms. The retained form uses fixed selection bounds and
 `KeepInLibrary`, and produces a typed `FoundLibraryCohort`. Direct resultless `TopOfLibrary` and
 `Hand` forms use the controller's fixed `Library`, count one, shuffle, no slots, selection
@@ -1912,8 +1914,8 @@ receipt's own type says what was done, so one gate serves every receipt-bearing 
 The producer must be a direct, input-free `Perform` in the same block; resultless siblings may
 intervene, and joined `Choose` outputs or other result types are rejected. Adding another action
 requires its runtime receipt to report completion. The reflexive child uses ordinary reflexive
-validation, so it may carry `targeting` (chosen as the trigger is put on the stack, CR 603.3d) and an
-`intervening_if`. `ProgramInputCount` keeps its existing direct-consumer restriction, and implicit
+validation, shared with the resultless form, so it may carry `targeting` (chosen as the trigger is
+put on the stack, CR 603.3d) and an `intervening_if`, but not a defending-player reference. `ProgramInputCount` keeps its existing direct-consumer restriction, and implicit
 card-result amounts still require a typed input.
 
 A counter receipt follows the named slot across intervening instructions, identifies the exact source

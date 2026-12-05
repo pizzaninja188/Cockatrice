@@ -2662,6 +2662,18 @@ impl ReflexiveTriggeredAbilityDef {
         {
             return Err("reflexive triggered abilities cannot reference attack context".into());
         }
+        // The staged reflexive trigger carries no trigger event, so no defending player exists
+        // for a target filter or recipient to read (it would never match any object).
+        if self
+            .effect
+            .iter()
+            .any(SpellEffectKind::uses_defending_player_reference)
+        {
+            return Err(
+                "reflexive triggered abilities cannot reference a trigger's defending player"
+                    .into(),
+            );
+        }
         if self
             .effect
             .iter()

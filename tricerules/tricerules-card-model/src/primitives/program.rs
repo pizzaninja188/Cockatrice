@@ -2991,14 +2991,29 @@ fn is_performed_action_receipt(result_type: &ResultType) -> bool {
     )
 }
 
-fn validate_performed_program_reflexive_trigger(context: EffectContext) -> Result<(), String> {
+/// CR 603.12: the Program owns only where a reflexive child may be created and what its receipt
+/// gate consumes. The child itself is an ordinary reflexive triggered ability: its effects,
+/// targeting and CR 603.4 condition are validated by `ReflexiveTriggeredAbilityDef`, the same
+/// rule for a resultless child after a paid branch and a `when: Performed` child.
+fn validate_program_reflexive_trigger(
+    effect: &SpellEffectKind,
+    context: EffectContext,
+) -> Result<(), String> {
+    let SpellEffectKind::CreateReflexiveTrigger { when, .. } = effect else {
+        return Err("expected a CreateReflexiveTrigger program leaf".into());
+    };
     if context != EffectContext::Ability {
         return Err(
-            "CreateReflexiveTrigger(when: Performed) requires an ability-owned permanent source"
+            "CreateReflexiveTrigger in a resolution program requires an ability-owned permanent source"
                 .into(),
         );
     }
-    Ok(())
+    match when {
+        // Created unconditionally by the action that precedes it, usually a paid branch.
+        None => Ok(()),
+        // The receipt binding is checked by the caller against the instruction's typed input.
+        Some(super::ResolutionReceiptCondition::Performed) => Ok(()),
+    }
 }
 
 fn previous_effect_card_result_characteristic_sum_filter(
@@ -4793,10 +4808,8 @@ fn compile_operation(
                                 "CreateReflexiveTrigger(when: Performed) needs a performed-action receipt (counter placement, sacrifice or mill): {error}"
                             )
                         })?;
-                    validate_performed_program_reflexive_trigger(context)?;
-                } else {
-                    validate_resultless_program_reflexive_trigger(effect, context)?;
                 }
+                validate_program_reflexive_trigger(effect, context)?;
                 Ok(Vec::new())
             }
             SpellEffectKind::Discard { who, quantity } => {
@@ -5887,56 +5900,6 @@ fn is_token_copy_batch_consumer(effect: &SpellEffectKind) -> bool {
         }
         _ => false,
     }
-}
-
-fn validate_resultless_program_reflexive_trigger(
-    effect: &SpellEffectKind,
-    context: EffectContext,
-) -> Result<(), String> {
-    let SpellEffectKind::CreateReflexiveTrigger { when, ability } = effect else {
-        return Err("expected a CreateReflexiveTrigger program leaf".into());
-    };
-    if context != EffectContext::Ability {
-        return Err(
-            "CreateReflexiveTrigger in a resolution program requires an ability-owned permanent source"
-                .into(),
-        );
-    }
-    if ability.targeting.is_some() || ability.intervening_if.is_some() {
-        return Err(
-            "CreateReflexiveTrigger supports only the approved resultless target shapes".into(),
-        );
-    }
-
-    if when.is_some() {
-        return Err(
-            "CreateReflexiveTrigger with a receipt gate requires when: Performed and a bound performed-action receipt".into(),
-        );
-    }
-
-    let sentry_filter = ObjectFilter {
-        kind: TargetKind::Creature,
-        controller: super::TargetController::Opponent,
-        ..ObjectFilter::default()
-    };
-    if let [SpellEffectKind::Tap {
-        subject: EffectSubject::Chosen(filter),
-    }] = ability.effect.as_slice()
-    {
-        if filter.as_ref() == &sentry_filter {
-            return Ok(());
-        }
-    }
-
-    if let [SpellEffectKind::DamageTarget { amount, target }] = ability.effect.as_slice() {
-        if !matches!(amount, Amount::Fixed(_)) {
-            return Err("CreateReflexiveTrigger DamageTarget supports only a fixed amount".into());
-        }
-        validate_program_target_filter(target, "CreateReflexiveTrigger DamageTarget target")?;
-        return Ok(());
-    }
-
-    Err("CreateReflexiveTrigger supports only the approved resultless target shapes".into())
 }
 
 fn validate_program_controller(recipient: PlayerRecipient, role: &str) -> Result<(), String> {
