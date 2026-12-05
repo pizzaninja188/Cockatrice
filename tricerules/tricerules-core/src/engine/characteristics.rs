@@ -732,7 +732,10 @@ impl CharacteristicsEvaluator<'_> {
     /// layer pipeline. Battlefield counts use pre-layer-7 derived characteristics, so a layer-7
     /// effect cannot recurse into itself; graveyard counts read each card's derived
     /// characteristics in the graveyard, which validation keeps acyclic (CR 604.3, 613.8;
-    /// `LayeredReads::validate_for`). Mirrors `CountExpression::validate_static_count`.
+    /// `LayeredReads::validate_for`). Mirrors `CountExpression::validate_static_count`. A
+    /// type-changing effect's condition is instead evaluated mid-layer-4 against the in-progress
+    /// early view, which is why validation lets it read types: `early_layers.rs` orders those
+    /// effects by dependency.
     fn static_scaling_count(
         &self,
         expression: &CountExpression,
@@ -3148,6 +3151,7 @@ mod tests {
 
     mod devotion_tests;
     mod luxior_tests;
+    mod type_condition_tests;
 
     fn early_layer_type_effect(
         affected: AffectedScope,

@@ -3651,6 +3651,104 @@ pub enum StaticAbilityDef {
 }
 
 impl StaticAbilityDef {
+    /// The CR 613.1 layers this ability's condition gates, for the variants that carry their own
+    /// layered condition ([`GameCondition::validate_layered_effect_reads`]). Rule restrictions,
+    /// untap prohibitions and attack permissions change no characteristic, so a modifier made
+    /// only of those gates nothing. Fields are named exhaustively so a new modifier field cannot
+    /// compile without a layer decision.
+    pub(crate) fn condition_gated_layers(&self) -> Vec<super::CharacteristicLayer> {
+        use super::CharacteristicLayer::{Ability, Color, PowerToughness, Text, Type};
+        let written: &[(bool, super::CharacteristicLayer)] = &match self {
+            Self::AnthemPt { .. } => [(true, PowerToughness)].to_vec(),
+            Self::AnthemKeyword { .. } => [(true, Ability)].to_vec(),
+            Self::ConditionalSelfModifier {
+                condition: _,
+                remove_creature,
+                set_types,
+                add_types,
+                base_power,
+                base_toughness,
+                delta_power,
+                delta_toughness,
+                keywords,
+                activated_abilities,
+                triggered_abilities,
+                can_attack_as_though_without_defender: _,
+            } => [
+                (
+                    *remove_creature || set_types.is_some() || !add_types.is_empty(),
+                    Type,
+                ),
+                (
+                    !keywords.is_empty()
+                        || !activated_abilities.is_empty()
+                        || !triggered_abilities.is_empty(),
+                    Ability,
+                ),
+                (
+                    base_power.is_some()
+                        || base_toughness.is_some()
+                        || *delta_power != 0
+                        || *delta_toughness != 0,
+                    PowerToughness,
+                ),
+            ]
+            .to_vec(),
+            Self::AttachedModifier {
+                condition: _,
+                add_types,
+                set_types,
+                remove_planeswalker,
+                set_name,
+                set_colors,
+                delta_power,
+                delta_toughness,
+                count,
+                power_per_match: _,
+                toughness_per_match: _,
+                set_power,
+                set_toughness,
+                remove_all_abilities,
+                keywords,
+                protections,
+                triggered_abilities,
+                activated_abilities,
+                restriction: _,
+                doesnt_untap_during_untap_step: _,
+                cant_untap: _,
+            } => [
+                (set_name.is_some(), Text),
+                (
+                    !add_types.is_empty() || set_types.is_some() || *remove_planeswalker,
+                    Type,
+                ),
+                (set_colors.is_some(), Color),
+                (
+                    *remove_all_abilities
+                        || !keywords.is_empty()
+                        || !protections.is_empty()
+                        || !triggered_abilities.is_empty()
+                        || !activated_abilities.is_empty(),
+                    Ability,
+                ),
+                (
+                    *delta_power != 0
+                        || *delta_toughness != 0
+                        || count.is_some()
+                        || set_power.is_some()
+                        || set_toughness.is_some(),
+                    PowerToughness,
+                ),
+            ]
+            .to_vec(),
+            _ => Vec::new(),
+        };
+        written
+            .iter()
+            .filter_map(|(writes, layer)| writes.then_some(*layer))
+            .collect()
+    }
+
     /// CR 604.1 / 611.3a: whether this static ability may take an "as long as" condition on its
     /// [`crate::IdentifiedStaticAbility`] wrapper. These are layer-free rules, cost, permission and
     /// trigger-multiplier effects, so the condition is checked once where the active statics are

@@ -162,35 +162,80 @@ pub enum CountExpression {
 }
 }
 
-/// How deep into the CR 613 layer order a reading goes in one zone. Ordered: a later variant
-/// reads everything an earlier one does.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)]
-pub(crate) enum ReadDepth {
-    #[default]
-    None,
-    /// Copy, control, text, type and color (layers 1-5): what the engine's early-layer view and a
-    /// card's printed or CDA-defined types, colors and mana value supply.
-    ThroughLayer5,
-    /// Abilities, including keywords (layer 6).
-    Layer6,
-    /// Power and toughness (layer 7).
-    Layer7,
+/// One CR 613.1 characteristic layer, in application order. Layer 7's sublayers share one value:
+/// every static reading consumer that writes power or toughness is checked identically.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(crate) enum CharacteristicLayer {
+    /// Layer 1: copiable values, including the mana cost that mana value and devotion read.
+    Copy,
+    /// Layer 2: control.
+    Control,
+    /// Layer 3: text, including the name-setting effects the engine applies here.
+    Text,
+    /// Layer 4: card types, subtypes and supertypes.
+    Type,
+    /// Layer 5: color.
+    Color,
+    /// Layer 6: abilities, including keywords.
+    Ability,
+    /// Layer 7: power and toughness.
+    PowerToughness,
 }
 
-/// The characteristic layers one count or condition reads, per zone. Static consumers compare
-/// it with what they themselves change ([`StaticReadConsumer`]) so a characteristic never
-/// depends on its own result (CR 613.8).
+impl CharacteristicLayer {
+    /// Whether the engine orders this layer's effects by CR 613.8 dependency rather than plain
+    /// timestamp. Only layer 4 is: `tricerules-core`'s `early_layers.rs` probes every type
+    /// effect, including whether its condition holds, against the others
+    /// (`apply_dependency_ordered_types`), so a type effect may be gated on a type reading.
+    /// Every other layer applies in timestamp order, where a same-layer reading would see an
+    /// arbitrary partial result.
+    pub(crate) fn is_dependency_ordered(self) -> bool {
+        self == Self::Type
+    }
+
+    /// The last layer the engine has finished when it evaluates a condition gating an effect in
+    /// this layer. Early-layer (1-5) effects see the in-progress early view, so everything
+    /// before their own layer; layer 6 and 7 effects see the finished layer-1-5 snapshot and
+    /// nothing later.
+    fn last_finished_before(self) -> Option<Self> {
+        match self {
+            Self::Copy => None,
+            Self::Control => Some(Self::Copy),
+            Self::Text => Some(Self::Control),
+            Self::Type => Some(Self::Text),
+            Self::Color => Some(Self::Type),
+            Self::Ability | Self::PowerToughness => Some(Self::Color),
+        }
+    }
+
+    fn description(self) -> &'static str {
+        match self {
+            Self::Copy => "copiable values (layer 1)",
+            Self::Control => "control (layer 2)",
+            Self::Text => "text or names (layer 3)",
+            Self::Type => "types (layer 4)",
+            Self::Color => "colors (layer 5)",
+            Self::Ability => "abilities or keywords (layer 6)",
+            Self::PowerToughness => "power or toughness (layer 7)",
+        }
+    }
+}
+
+/// The deepest characteristic layer one count or condition reads, per zone (`None`: no
+/// characteristic at all, as for a plain count of hand cards or of permanents by controller
+/// alone). Static consumers compare it with the layer they themselves write
+/// ([`StaticReadConsumer`]) so a characteristic never depends on its own result (CR 613.8).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) struct LayeredReads {
-    pub(crate) battlefield: ReadDepth,
-    pub(crate) graveyard: ReadDepth,
+    pub(crate) battlefield: Option<CharacteristicLayer>,
+    pub(crate) graveyard: Option<CharacteristicLayer>,
 }
 
 impl LayeredReads {
-    pub(crate) fn battlefield(depth: ReadDepth) -> Self {
+    pub(crate) fn battlefield(layer: Option<CharacteristicLayer>) -> Self {
         Self {
-            battlefield: depth,
-            graveyard: ReadDepth::None,
+            battlefield: layer,
+            graveyard: None,
         }
     }
 
@@ -201,19 +246,33 @@ impl LayeredReads {
         }
     }
 
-    /// The engine evaluates every static reading against a battlefield snapshot through layer 5,
-    /// so a battlefield keyword or P/T read needs CR 613.8 dependency ordering the engine lacks.
+    /// A battlefield reading of layer R gating an effect in layer L is admitted when the engine
+    /// has finished R before it evaluates the condition (R before L, and at most layer 5, the
+    /// snapshot every layer 6/7 condition reads), or when R is L itself and the engine
+    /// dependency-orders L (CR 613.8; only types today, so devotion- or creature-count-gated
+    /// type changes are evaluated correctly).
+    ///
     /// A graveyard P/T read evaluates those cards' CDAs: a battlefield P/T modifier never
     /// changes a graveyard card, but a CDA works in every zone and could read itself, and a
     /// layered-effect condition reaches back into the battlefield layers it gates.
     pub(crate) fn validate_for(self, consumer: StaticReadConsumer) -> Result<(), String> {
-        if self.battlefield > ReadDepth::ThroughLayer5 {
-            return Err(format!(
-                "{} cannot read battlefield keywords, power or toughness until CR 613.8 dependency ordering is implemented",
-                consumer.description()
-            ));
+        let writes = consumer.writes();
+        if let Some(read) = self.battlefield {
+            let why = if read == writes {
+                (!writes.is_dependency_ordered()).then_some("it writes that layer itself")
+            } else {
+                (Some(read) > writes.last_finished_before())
+                    .then_some("that layer is not yet applied when the condition is evaluated")
+            };
+            if let Some(why) = why {
+                return Err(format!(
+                    "{} cannot read battlefield {}: {why}, and reading it needs CR 613.8 dependency ordering, which the engine implements only among type-changing effects (layer 4)",
+                    consumer.description(),
+                    read.description(),
+                ));
+            }
         }
-        if self.graveyard == ReadDepth::Layer7
+        if self.graveyard == Some(CharacteristicLayer::PowerToughness)
             && consumer != StaticReadConsumer::BattlefieldPtModifier
         {
             return Err(format!(
@@ -234,16 +293,27 @@ pub(crate) enum StaticReadConsumer {
     /// battlefield only.
     BattlefieldPtModifier,
     /// The condition of a layered continuous effect (an anthem, a conditional self modifier, or
-    /// an Aura or Equipment modifier), evaluated before the layers it gates.
-    LayeredEffectCondition,
+    /// an Aura or Equipment modifier) gating one layer it writes. An effect writing several
+    /// layers is checked once per layer.
+    LayeredEffectCondition { writes: CharacteristicLayer },
 }
 
 impl StaticReadConsumer {
+    /// The layer this consumer's result is applied in.
+    pub(crate) fn writes(self) -> CharacteristicLayer {
+        match self {
+            Self::CharacteristicDefining | Self::BattlefieldPtModifier => {
+                CharacteristicLayer::PowerToughness
+            }
+            Self::LayeredEffectCondition { writes } => writes,
+        }
+    }
+
     fn description(self) -> &'static str {
         match self {
             Self::CharacteristicDefining => "a characteristic-defining ability",
             Self::BattlefieldPtModifier => "a static P/T modifier",
-            Self::LayeredEffectCondition => "a continuous-effect condition",
+            Self::LayeredEffectCondition { .. } => "a continuous-effect condition",
         }
     }
 }
@@ -347,29 +417,18 @@ impl CountExpression {
         }
     }
 
-    /// The deepest characteristic layer this count reads in each zone. A battlefield creature
-    /// filter on keywords reads layer 6 and one on power or toughness layer 7; a cohort reads
-    /// what [`Cohort::layered_reads`] gives for its aggregate.
+    /// The deepest characteristic layer this count reads in each zone: a battlefield filter's
+    /// [`BattlefieldCreatureCountFilter::read_layer`], or what [`Cohort::layered_reads`] gives
+    /// for its aggregate. Devotion reads mana costs (layer 1) of permanents a player controls
+    /// (layer 2); the artifact mana-value sum and Room door count select by type (layer 4).
     pub(crate) fn layered_reads(&self) -> LayeredReads {
-        let filter_depth = |reads_keywords: bool, reads_pt: bool| {
-            if reads_pt {
-                ReadDepth::Layer7
-            } else if reads_keywords {
-                ReadDepth::Layer6
-            } else {
-                ReadDepth::ThroughLayer5
-            }
-        };
         match self {
             Self::Cohort { cohort, aggregate } => cohort.layered_reads(*aggregate),
-            Self::BattlefieldCreatures { filter } => LayeredReads::battlefield(filter_depth(
-                filter.reads_keywords(),
-                filter.reads_power_or_toughness(),
-            )),
+            Self::BattlefieldCreatures { filter } => LayeredReads::battlefield(filter.read_layer()),
+            Self::Devotion { .. } => LayeredReads::battlefield(Some(CharacteristicLayer::Control)),
             Self::ControlledNoncreatureArtifactManaValueSum
-            | Self::Devotion { .. }
             | Self::UnlockedRoomDoorCount { .. } => {
-                LayeredReads::battlefield(ReadDepth::ThroughLayer5)
+                LayeredReads::battlefield(Some(CharacteristicLayer::Type))
             }
             Self::Affine { .. } => self
                 .sub_quantities()

@@ -616,12 +616,12 @@ mod tests {
             (
                 "static scaling by a keyword creature count",
                 format!("static_abilities: [(ability_id: \"static_01\", presentation: Fallback, definition: CountScaledSelfPt(count: BattlefieldCreatures(filter: {flyers}), power_per_match: 1, toughness_per_match: 0))],"),
-                "static P/T modifier cannot read battlefield keywords",
+                "static P/T modifier cannot read battlefield abilities or keywords (layer 6)",
             ),
             (
                 "static scaling by a power permanent count",
                 format!("static_abilities: [(ability_id: \"static_01\", presentation: Fallback, definition: CountScaledSelfPt(count: BattlefieldPermanents(filter: {big}), power_per_match: 1, toughness_per_match: 0))],"),
-                "static P/T modifier cannot read battlefield keywords",
+                "static P/T modifier cannot read battlefield power or toughness (layer 7)",
             ),
             (
                 "conditional self modifier counting flyers",
@@ -2050,6 +2050,84 @@ mod tests {
                     "{condition}: {error}"
                 );
             }
+        }
+    }
+
+    /// #549: a layered condition is checked against each layer its effect writes. A reading of
+    /// an earlier, finished layer is admitted; a reading of the written layer itself is admitted
+    /// only where the engine dependency-orders that layer (types, CR 613.8a), and a reading of a
+    /// later layer never is. Devotion reads mana costs and control, so the gods stay admitted.
+    #[test]
+    fn issue_549_layered_conditions_are_checked_per_written_layer() {
+        let self_type = |condition: &str| {
+            format!(
+                r#"(id: "gated_type", name: "Gated Type", face_id: "gated_type",
+                mana_cost: "{{G}}", types: ["Creature", "Test"], power: 1, toughness: 1,
+                static_abilities: [(ability_id: "static_01", presentation: Fallback,
+                    definition: ConditionalSelfModifier(condition: {condition}, remove_creature: true))])"#
+            )
+        };
+        let attached = |modifier: &str, condition: &str| {
+            format!(
+                r#"(id: "gated_aura", name: "Gated Aura", face_id: "gated_aura",
+                mana_cost: "{{2}}", types: ["Artifact", "Equipment"],
+                static_abilities: [(ability_id: "static_01", presentation: Fallback,
+                    definition: AttachedModifier(condition: Some({condition}), {modifier}))])"#
+            )
+        };
+        let devotion = "Quantity(count: Devotion(color: Green), max: Some(4))";
+        let creatures = "Quantity(count: BattlefieldCreatures(filter: (controllers: Controller, matching: (kind: Creature))), min: Some(3))";
+        let artifacts = "Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Artifact]))), min: Some(2))";
+        let permanents = "Quantity(count: BattlefieldPermanents(filter: (controllers: Controller)), min: Some(5))";
+        let cheap = "Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, max_mana_value: Some(1)))), min: Some(2))";
+        let red = "Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, is_color: Some(Red)))), min: Some(1))";
+        let names = "Quantity(count: Cohort(cohort: Battlefield((controllers: Controller)), aggregate: DistinctNames), min: Some(3))";
+        let set_name = "set_name: Some(\"Renamed\")";
+        let set_colors = "set_colors: Some([Red])";
+        let add_artifact = "add_types: (card_types: [Artifact])";
+
+        let admitted = [
+            self_type(devotion),
+            self_type(creatures),
+            self_type(artifacts),
+            self_type(permanents),
+            attached(add_artifact, artifacts),
+            attached(set_colors, creatures),
+            attached(set_name, cheap),
+            attached(set_name, permanents),
+        ];
+        for card in &admitted {
+            super::from_chunks(&[card.as_str()])
+                .unwrap_or_else(|error| panic!("{card} must load: {error}"));
+        }
+        let rejected = [
+            (
+                self_type(red),
+                "colors (layer 5): that layer is not yet applied",
+            ),
+            (
+                attached(add_artifact, red),
+                "colors (layer 5): that layer is not yet applied",
+            ),
+            (
+                attached(set_colors, red),
+                "colors (layer 5): it writes that layer itself",
+            ),
+            (
+                attached(set_name, names),
+                "names (layer 3): it writes that layer itself",
+            ),
+            (
+                attached(set_name, creatures),
+                "types (layer 4): that layer is not yet applied",
+            ),
+        ];
+        for (card, expected) in rejected {
+            let error = super::from_chunks(&[card.as_str()])
+                .expect_err(&card)
+                .to_string();
+            assert!(error.contains(expected), "{card}: {error}");
+            assert!(error.contains("CR 613.8 dependency ordering"), "{error}");
         }
     }
 

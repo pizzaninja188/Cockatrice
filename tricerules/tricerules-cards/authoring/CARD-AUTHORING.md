@@ -1476,25 +1476,33 @@ rejects `controller`, `owner` and `excluded_objects` inside `matching`, and the 
 bounds) are rejected. Counts read when an effect resolves or a condition is checked may use any
 predicate, including keywords (Winged Words) and power. Continuous consumers are checked by one
 read-dependency rule (`CountExpression::layered_reads`, `LayeredReads::validate_for`). Each count
-or condition reports how deep into the layer order it reads, per zone. Each static consumer is
-checked against what it changes (CR 613.8):
+or condition reports the deepest CR 613.1 layer it reads, per zone, from exactly what it selects
+on: mana value (layer 1), controller (2), names (3), types including `kind: Creature` (4), colors
+(5), keywords (6), power/toughness (7). Tapped status, counters, combat role, damage history and
+tokenness are not characteristics. Devotion reads mana costs by controller (layer 2). Each static
+consumer is checked against every layer it writes (CR 613.8):
 
-- A battlefield read of keywords (layer 6) or power/toughness (layer 7) is rejected for every static
-  consumer. That covers CDAs, `CountScaledSelfPt` and other static P/T counts, and the conditions of
-  conditional anthems, conditional self modifiers that change a characteristic, and conditional
-  attached characteristics. The engine evaluates all of them against a battlefield snapshot through
-  layer 5.
-- Everything through layer 5 is admitted by those layered-effect conditions: plain creature and
-  permanent counts, distinct names, mana-value aggregates, and the per-player `HasMoreThanController`
-  land and creature comparisons, which count by type and controller. No other rule applies to
-  them. `ControlsCreatureTiedForGreatestPower` reads layer 7 and is rejected under the first rule.
+- A read of layer R gating an effect that writes layer L is admitted when the engine has finished R
+  before it evaluates the condition: R earlier than L, and never past layer 5, the snapshot every
+  layer 6/7 condition reads. It is also admitted when R is L and the engine dependency-orders L.
+  Only layer 4 is: type-changing effects, their conditions included, are ordered by CR 613.8a.
+- So a type change may be gated on devotion (Nylea, Purphoros) or on a count of creatures or
+  artifacts, but not on colors. A color change may read types but not colors, and a name change may
+  read only mana value and control. CDAs, `CountScaledSelfPt` and other static P/T counts, and the
+  conditions of P/T or keyword changes may read everything through layer 5: plain creature and
+  permanent counts, distinct names, mana-value aggregates, and the per-player
+  `HasMoreThanController` land and creature comparisons. Keyword and power reads are rejected,
+  including `ControlsCreatureTiedForGreatestPower`.
+- A modifier is checked once per layer it writes (`StaticAbilityDef::condition_gated_layers`): an
+  attached modifier that sets colors and grants a keyword is checked as a layer-5 and a layer-6
+  writer.
 - A graveyard power/toughness maximum is a layer-7 read of graveyard cards, and through their CDAs
   a battlefield read through layer 5. A battlefield P/T modifier may use it (Carrion Grub), because it
   never changes a graveyard card. A characteristic-defining ability may not, because it works in
   every zone and could read itself (CR 604.3). A layered-effect condition may not either, because
   those CDAs read back into the battlefield layers it gates.
-- A conditional self modifier whose only effect is an attack permission changes no characteristic,
-  so its condition is not constrained (Bristlepack Sentry).
+- A conditional self modifier whose only effect is an attack permission writes no layer, so its
+  condition is not constrained (Bristlepack Sentry).
 
 ### Printed-card filters and graveyard targets
 

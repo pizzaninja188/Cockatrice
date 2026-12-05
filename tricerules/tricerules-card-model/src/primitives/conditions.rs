@@ -248,14 +248,14 @@ impl GameCondition {
     /// battlefield aggregate reads its filter's layers, and layer 7 for total or greatest power;
     /// comparing powers reads layer 7.
     pub(crate) fn layered_reads(&self) -> super::LayeredReads {
-        use super::{LayeredReads, ReadDepth};
+        use super::{CharacteristicLayer, LayeredReads};
         match self {
             Self::AllOf(branches) | Self::AnyOf(branches) => branches
                 .iter()
                 .map(Self::layered_reads)
                 .fold(LayeredReads::default(), LayeredReads::union),
             Self::ControlsCreatureTiedForGreatestPower => {
-                LayeredReads::battlefield(ReadDepth::Layer7)
+                LayeredReads::battlefield(Some(CharacteristicLayer::PowerToughness))
             }
             Self::Quantity { count, .. } => count.layered_reads(),
             Self::ForPlayers { predicate, .. } => predicate.layered_reads(),
@@ -263,11 +263,17 @@ impl GameCondition {
         }
     }
 
-    /// A layered continuous effect's condition is evaluated before the layers it gates, so its
-    /// reads must not depend on them (CR 613.8).
-    pub(crate) fn validate_layered_effect_reads(&self) -> Result<(), String> {
-        self.layered_reads()
-            .validate_for(super::StaticReadConsumer::LayeredEffectCondition)
+    /// A layered continuous effect's condition is evaluated as each layer it writes is applied,
+    /// so its reads must not depend on any of those layers (CR 613.8;
+    /// [`super::LayeredReads::validate_for`]). An effect that writes no layer constrains nothing.
+    pub(crate) fn validate_layered_effect_reads(
+        &self,
+        writes: impl IntoIterator<Item = super::CharacteristicLayer>,
+    ) -> Result<(), String> {
+        let reads = self.layered_reads();
+        writes.into_iter().try_for_each(|writes| {
+            reads.validate_for(super::StaticReadConsumer::LayeredEffectCondition { writes })
+        })
     }
 
     pub(crate) fn validate_cast_snapshot_reference(&self, count: usize) -> Result<(), String> {
@@ -449,7 +455,7 @@ impl PlayerPredicate {
         match self {
             Self::HasMoreThanController {
                 metric: PlayerComparisonMetric::LandCount | PlayerComparisonMetric::CreatureCount,
-            } => super::LayeredReads::battlefield(super::ReadDepth::ThroughLayer5),
+            } => super::LayeredReads::battlefield(Some(super::CharacteristicLayer::Type)),
             _ => super::LayeredReads::default(),
         }
     }
@@ -610,6 +616,26 @@ impl BattlefieldPermanentFilter {
                 .as_ref()
                 .is_some_and(|branches| branches.iter().any(Self::reads_power_or_toughness))
     }
+
+    /// The deepest CR 613.1 layer membership reads: control (layer 2) at least, since every
+    /// filter selects by controller, and whatever `matching` or any branch reads.
+    pub(crate) fn read_layer(&self) -> Option<super::CharacteristicLayer> {
+        let branches = self
+            .any_of
+            .iter()
+            .flatten()
+            .map(Self::read_layer)
+            .max()
+            .flatten();
+        [
+            Some(super::CharacteristicLayer::Control),
+            self.matching.read_layer(),
+            branches,
+        ]
+        .into_iter()
+        .max()
+        .flatten()
+    }
 }
 
 /// Event-time permanent characteristics retained in turn history.
@@ -711,9 +737,9 @@ pub enum ConditionObjectRef {
 /// shared [`ObjectFilter`] vocabulary in `matching`, which must use `kind: Creature`.
 ///
 /// Counts evaluated as an effect resolves or a condition is checked may read derived keywords
-/// (Winged Words) and power. A continuous effect may not depend on a same- or later-layer value:
-/// static count scaling and conditional layer-6/7 effects reject such filters at registry load
-/// until CR 613.8 dependency ordering exists.
+/// (Winged Words) and power. A continuous effect may not depend on a same- or later-layer value
+/// the engine does not dependency-order: static count scaling and layered-effect conditions are
+/// checked per written layer at registry load ([`super::LayeredReads::validate_for`]).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BattlefieldCreatureCountFilter {
@@ -773,6 +799,14 @@ impl BattlefieldCreatureCountFilter {
     /// True when membership depends on current power or toughness (layer 7).
     pub fn reads_power_or_toughness(&self) -> bool {
         self.matching.reads_power_or_toughness()
+    }
+
+    /// The deepest CR 613.1 layer membership reads: at least types (layer 4), since only
+    /// creatures count, and whatever `matching` reads beyond that.
+    pub(crate) fn read_layer(&self) -> Option<super::CharacteristicLayer> {
+        self.matching
+            .read_layer()
+            .max(Some(super::CharacteristicLayer::Type))
     }
 }
 
@@ -875,7 +909,9 @@ mod observed_object_aggregate_tests {
             .unwrap_err()
             .contains("intervening-if"));
         assert!(count
-            .validate_static_count(super::super::StaticReadConsumer::LayeredEffectCondition)
+            .validate_static_count(super::super::StaticReadConsumer::LayeredEffectCondition {
+                writes: super::super::CharacteristicLayer::Type,
+            })
             .is_err());
     }
 

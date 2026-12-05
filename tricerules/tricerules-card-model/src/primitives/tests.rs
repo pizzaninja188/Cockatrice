@@ -24560,9 +24560,7 @@ fn issue_367_graveyard_maximum_mana_value_round_trips_and_is_static_safe() {
 
 #[test]
 fn issue_546_graveyard_power_and_toughness_maxima_validate_per_static_consumer() {
-    use crate::primitives::StaticReadConsumer::{
-        BattlefieldPtModifier, CharacteristicDefining, LayeredEffectCondition,
-    };
+    use crate::primitives::StaticReadConsumer::{BattlefieldPtModifier, CharacteristicDefining};
     for characteristic in ["Power", "Toughness"] {
         let expression: CountExpression = ron::from_str(&format!(
             "GraveyardCards(owners: Controller, filter: Some((card_type: Some(Creature))), aggregate: Maximum(characteristic: {characteristic}))"
@@ -24601,8 +24599,7 @@ fn issue_546_graveyard_power_and_toughness_maxima_validate_per_static_consumer()
         };
         assert!(condition.validate().is_ok());
         assert!(condition
-            .layered_reads()
-            .validate_for(LayeredEffectCondition)
+            .validate_layered_effect_reads([crate::primitives::CharacteristicLayer::PowerToughness])
             .is_err());
     }
     // Battlefield power stays out of every static consumer.
@@ -24837,5 +24834,144 @@ mod issue_367_performed_reflexive {
             reflexive(r#"Some("done")"#)
         );
         assert!(crate::CardRegistry::from_chunks_and_tokens(&[&spell], &[]).is_err());
+    }
+}
+
+/// #549: the admission rule over every (read layer, written layer) pair. A reading is admitted
+/// when its layer is finished before the gated effect's condition is evaluated (earlier than the
+/// written layer, and at most layer 5), or when it is the written layer and that layer is
+/// dependency-ordered (only types).
+#[test]
+fn issue_549_layered_read_admission_matrix() {
+    use crate::primitives::CharacteristicLayer::{
+        self, Ability, Color, Control, Copy, PowerToughness, Text, Type,
+    };
+    use crate::primitives::{LayeredReads, StaticReadConsumer};
+    let layers = [Copy, Control, Text, Type, Color, Ability, PowerToughness];
+    let admitted = |read: CharacteristicLayer, writes: CharacteristicLayer| {
+        read < writes.min(Ability) || (read == writes && writes == Type)
+    };
+    for writes in layers {
+        assert_eq!(
+            LayeredReads::default()
+                .validate_for(StaticReadConsumer::LayeredEffectCondition { writes }),
+            Ok(())
+        );
+        for read in layers {
+            let result = LayeredReads::battlefield(Some(read))
+                .validate_for(StaticReadConsumer::LayeredEffectCondition { writes });
+            assert_eq!(
+                result.is_ok(),
+                admitted(read, writes),
+                "read {read:?} gating {writes:?}: {result:?}"
+            );
+        }
+    }
+    // CDAs and P/T modifiers write layer 7 and so keep the #543 ceiling of layer 5.
+    for consumer in [
+        StaticReadConsumer::CharacteristicDefining,
+        StaticReadConsumer::BattlefieldPtModifier,
+    ] {
+        assert!(LayeredReads::battlefield(Some(Color))
+            .validate_for(consumer)
+            .is_ok());
+        assert!(LayeredReads::battlefield(Some(Ability))
+            .validate_for(consumer)
+            .is_err());
+    }
+}
+
+/// #549: each filter field reports the CR 613.1 layer it reads; status, counters and history
+/// read none, and a disjunction reads its deepest branch.
+#[test]
+fn issue_549_object_filters_report_the_layer_each_field_reads() {
+    use crate::primitives::CharacteristicLayer::{
+        Ability, Color, Control, Copy, PowerToughness, Text, Type,
+    };
+    use crate::primitives::{ObjectFilter, TargetController, TargetKind};
+    let permanent = || ObjectFilter {
+        kind: TargetKind::AnyPermanent,
+        ..ObjectFilter::default()
+    };
+    let cases = [
+        (permanent(), None),
+        (
+            ObjectFilter {
+                tapped: Some(true),
+                requires_any_counter: true,
+                token: Some(true),
+                ..permanent()
+            },
+            None,
+        ),
+        (
+            ObjectFilter {
+                max_mana_value: Some(2),
+                ..permanent()
+            },
+            Some(Copy),
+        ),
+        (
+            ObjectFilter {
+                controller: TargetController::You,
+                ..permanent()
+            },
+            Some(Control),
+        ),
+        (
+            ObjectFilter {
+                name: Some("Plains".into()),
+                ..permanent()
+            },
+            Some(Text),
+        ),
+        (ObjectFilter::default_creature(), Some(Type)),
+        (
+            ObjectFilter {
+                required_subtypes: vec!["Elf".into()],
+                ..permanent()
+            },
+            Some(Type),
+        ),
+        (
+            ObjectFilter {
+                is_color: Some(crate::primitives::Color::Red),
+                ..permanent()
+            },
+            Some(Color),
+        ),
+        (
+            ObjectFilter {
+                required_keywords: vec![crate::primitives::Keyword::Flying],
+                ..permanent()
+            },
+            Some(Ability),
+        ),
+        (
+            ObjectFilter {
+                toughness: Some(crate::primitives::PowerComparison::AtLeast(4)),
+                ..ObjectFilter::default_creature()
+            },
+            Some(PowerToughness),
+        ),
+        (
+            ObjectFilter {
+                any_of: Some(vec![
+                    ObjectFilter {
+                        max_mana_value: Some(2),
+                        ..permanent()
+                    },
+                    ObjectFilter {
+                        is_color: Some(crate::primitives::Color::Red),
+                        ..permanent()
+                    },
+                ]),
+                ..ObjectFilter::default()
+            },
+            Some(Color),
+        ),
+    ];
+    for (filter, expected) in cases {
+        assert_eq!(filter.read_layer(), expected, "{filter:?}");
     }
 }

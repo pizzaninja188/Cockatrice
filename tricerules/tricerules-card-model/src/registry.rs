@@ -1622,7 +1622,7 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                         reason,
                     })?;
                 condition
-                    .validate_layered_effect_reads()
+                    .validate_layered_effect_reads(ability.condition_gated_layers())
                     .map_err(|reason| RegistryError::InvalidCard {
                         id: card.id.clone(),
                         reason,
@@ -1697,25 +1697,13 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                     id: card.id.clone(),
                     reason,
                 })?;
-            // An attack permission alone changes no characteristic, so only a modifier that
-            // gates a layer (types, abilities or P/T) constrains what its condition reads.
-            let gates_a_layer = *remove_creature
-                || set_types.is_some()
-                || !add_types.is_empty()
-                || base_power.is_some()
-                || *delta_power != 0
-                || *delta_toughness != 0
-                || !keywords.is_empty()
-                || !activated_abilities.is_empty()
-                || !triggered_abilities.is_empty();
-            if gates_a_layer {
-                condition
-                    .validate_layered_effect_reads()
-                    .map_err(|reason| RegistryError::InvalidCard {
-                        id: card.id.clone(),
-                        reason,
-                    })?;
-            }
+            // An attack permission alone changes no characteristic, so it gates no layer.
+            condition
+                .validate_layered_effect_reads(ability.condition_gated_layers())
+                .map_err(|reason| RegistryError::InvalidCard {
+                    id: card.id.clone(),
+                    reason,
+                })?;
             if *delta_power == 0
                 && *delta_toughness == 0
                 && set_types.is_none()
@@ -2041,7 +2029,7 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                         reason,
                     })?;
                 condition
-                    .validate_layered_effect_reads()
+                    .validate_layered_effect_reads(ability.condition_gated_layers())
                     .map_err(|reason| RegistryError::InvalidCard {
                         id: card.id.clone(),
                         reason,

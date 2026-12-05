@@ -79,6 +79,23 @@ impl CohortAggregate {
         )
     }
 
+    /// The CR 613.1 layer this aggregate reads beyond membership.
+    fn read_layer(self) -> Option<CharacteristicLayer> {
+        match self {
+            Self::Count => None,
+            Self::DistinctNames => Some(CharacteristicLayer::Text),
+            Self::DistinctCardTypes => Some(CharacteristicLayer::Type),
+            Self::Sum(characteristic) | Self::Maximum(characteristic) => {
+                Some(match characteristic {
+                    ObjectCharacteristic::Power | ObjectCharacteristic::Toughness => {
+                        CharacteristicLayer::PowerToughness
+                    }
+                    ObjectCharacteristic::ManaValue => CharacteristicLayer::Copy,
+                })
+            }
+        }
+    }
+
     fn description(self) -> &'static str {
         match self {
             Self::Count => "Count",
@@ -193,34 +210,27 @@ impl Cohort {
     }
 
     /// The deepest characteristic layer `aggregate` over this cohort reads in each zone. A
-    /// battlefield filter on keywords reads layer 6 and one on power or toughness layer 7, as
-    /// does an aggregated battlefield power or toughness. A graveyard power or toughness reads
-    /// layer 7 of the graveyard cards and, through their characteristic-defining abilities
-    /// (CR 604.3), the battlefield through layer 5, which is as far as a CDA's own count may
-    /// read. A union reads what each member reads.
+    /// battlefield member reads its filter's layer ([`BattlefieldPermanentFilter::read_layer`])
+    /// and what the aggregate reads: power or toughness (layer 7), names (layer 3) or mana value
+    /// (layer 1). A graveyard power or toughness reads layer 7 of the graveyard cards and,
+    /// through their characteristic-defining abilities (CR 604.3), the battlefield through
+    /// layer 5, which is as far as a CDA's own count may read; other graveyard readings are
+    /// reported as layer 5, since only graveyard P/T is policed. A union reads what each member
+    /// reads.
     pub(crate) fn layered_reads(&self, aggregate: CohortAggregate) -> LayeredReads {
         self.zones()
             .iter()
             .map(|member| match member {
                 Self::Battlefield(filter) | Self::BattlefieldExcept { filter, .. } => {
-                    LayeredReads::battlefield(
-                        if filter.reads_power_or_toughness() || aggregate.reads_power_or_toughness()
-                        {
-                            ReadDepth::Layer7
-                        } else if filter.reads_keywords() {
-                            ReadDepth::Layer6
-                        } else {
-                            ReadDepth::ThroughLayer5
-                        },
-                    )
+                    LayeredReads::battlefield(filter.read_layer().max(aggregate.read_layer()))
                 }
                 Self::Graveyard { .. } if aggregate.reads_power_or_toughness() => LayeredReads {
-                    battlefield: ReadDepth::ThroughLayer5,
-                    graveyard: ReadDepth::Layer7,
+                    battlefield: Some(CharacteristicLayer::Color),
+                    graveyard: Some(CharacteristicLayer::PowerToughness),
                 },
                 Self::Graveyard { .. } => LayeredReads {
-                    battlefield: ReadDepth::None,
-                    graveyard: ReadDepth::ThroughLayer5,
+                    battlefield: None,
+                    graveyard: Some(CharacteristicLayer::Color),
                 },
                 Self::Union(_) => LayeredReads::default(),
             })
@@ -415,15 +425,15 @@ mod tests {
         assert_eq!(
             count(DRAGONBORN).layered_reads(),
             LayeredReads {
-                battlefield: ReadDepth::Layer7,
-                graveyard: ReadDepth::Layer7,
+                battlefield: Some(CharacteristicLayer::PowerToughness),
+                graveyard: Some(CharacteristicLayer::PowerToughness),
             }
         );
         assert_eq!(
             count(DRAGON_MAN).layered_reads(),
             LayeredReads {
-                battlefield: ReadDepth::ThroughLayer5,
-                graveyard: ReadDepth::ThroughLayer5,
+                battlefield: Some(CharacteristicLayer::Type),
+                graveyard: Some(CharacteristicLayer::Color),
             }
         );
     }
@@ -439,7 +449,9 @@ mod tests {
         for consumer in [
             StaticReadConsumer::CharacteristicDefining,
             StaticReadConsumer::BattlefieldPtModifier,
-            StaticReadConsumer::LayeredEffectCondition,
+            StaticReadConsumer::LayeredEffectCondition {
+                writes: CharacteristicLayer::Type,
+            },
         ] {
             let error = dragonborn
                 .validate_static_count(consumer)

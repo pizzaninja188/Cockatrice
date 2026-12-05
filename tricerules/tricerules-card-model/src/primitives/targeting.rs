@@ -2552,7 +2552,81 @@ impl ObjectFilter {
     /// True when matching depends on current power or toughness, which are only final after
     /// layer 7. Continuous layer consumers must reject this.
     pub fn reads_power_or_toughness(&self) -> bool {
-        self.any_terminal_filter_matches(|leaf| leaf.power.is_some() || leaf.toughness.is_some())
+        self.read_layer() == Some(super::CharacteristicLayer::PowerToughness)
+    }
+
+    /// The deepest CR 613.1 layer this predicate's matching reads, or `None` when it reads no
+    /// characteristic (tapped status, counters, combat role and history are not characteristics).
+    /// Every leaf field is named so a new field cannot compile without a layer decision.
+    pub(crate) fn read_layer(&self) -> Option<super::CharacteristicLayer> {
+        use super::CharacteristicLayer::{
+            Ability, Color, Control, Copy, PowerToughness, Text, Type,
+        };
+        if let Some(branches) = &self.any_of {
+            return branches.iter().map(Self::read_layer).max().flatten();
+        }
+        let Self {
+            any_of: _,
+            kind,
+            tapped: _,
+            combat_role: _,
+            not_color,
+            is_color,
+            min_colors,
+            max_colors,
+            controller,
+            owner: _,
+            excluded_objects: _,
+            permanent_types,
+            required_subtypes,
+            excluded_subtypes,
+            required_supertypes,
+            excluded_supertypes,
+            name,
+            power,
+            toughness,
+            required_keywords,
+            excluded_keywords,
+            token: _,
+            excluded_permanent_types,
+            min_mana_value,
+            max_mana_value,
+            was_dealt_damage_this_turn: _,
+            dealt_damage_this_turn: _,
+            required_counter: _,
+            requires_any_counter: _,
+        } = self;
+        // Ownership never changes (CR 108.3); counters, damage history and tokenness are not
+        // characteristics.
+        let reads_types = !matches!(
+            kind,
+            TargetKind::AnyPermanent | TargetKind::AnyPlayer | TargetKind::OpponentPlayer
+        ) || !permanent_types.is_empty()
+            || !excluded_permanent_types.is_empty()
+            || !required_subtypes.is_empty()
+            || !excluded_subtypes.is_empty()
+            || !required_supertypes.is_empty()
+            || !excluded_supertypes.is_empty();
+        [
+            (power.is_some() || toughness.is_some(), PowerToughness),
+            (
+                !required_keywords.is_empty() || !excluded_keywords.is_empty(),
+                Ability,
+            ),
+            (
+                not_color.is_some()
+                    || is_color.is_some()
+                    || min_colors.is_some()
+                    || max_colors.is_some(),
+                Color,
+            ),
+            (reads_types, Type),
+            (name.is_some(), Text),
+            (*controller != TargetController::Any, Control),
+            (min_mana_value.is_some() || max_mana_value.is_some(), Copy),
+        ]
+        .into_iter()
+        .find_map(|(reads, layer)| reads.then_some(layer))
     }
 
     /// True when every terminal predicate leaves controller, owner and object exclusions at
