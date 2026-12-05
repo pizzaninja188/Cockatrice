@@ -5,7 +5,7 @@
 Three ready families, nine cards, delivered and pushed on `card-campaign`:
 
 - Commit b134c4e17 (cards) and 4d7398251 (evidence); `origin/card-campaign` head
-  `4d7398251cbe7837473a1a78154a9460e676f0a8`, remote SHA verified.
+  `d5e134d04cf994ae349fce372e90e9c0bb5da64e`, remote SHA verified.
 - Batch gate: `verify-e026ccf0-3269-4493-a8d9-b662b3cdd392` **PASS exit 0** (`-Side Rust -CardData`),
   one consolidated gate on the reviewed tree; all 27 new tests green inside it.
 - Families: `q102-01-devoid-exile` (Complete Disregard, Oblivion Strike, Fanged Flames),
@@ -40,7 +40,7 @@ was needed or opened.
 
 ## State to resume from
 
-- `card-campaign` == `origin/card-campaign` == `4d7398251`; worktree clean.
+- `card-campaign` == `origin/card-campaign` == `d5e134d04`; worktree clean.
 - Queue-v102 is exhausted. The next session expands queue-v103 from the current tree.
 - `blocked.tsv` unchanged this run: #515, #518–#525, #529, #530, #532 remain authoritative.
 - Ready pool before this batch: 435 cards over 380 shapes; all six scan axes returned no exact-shape
