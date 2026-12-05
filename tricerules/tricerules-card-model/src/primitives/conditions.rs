@@ -258,6 +258,7 @@ impl GameCondition {
                 LayeredReads::battlefield(ReadDepth::Layer7)
             }
             Self::Quantity { count, .. } => count.layered_reads(),
+            Self::ForPlayers { predicate, .. } => predicate.layered_reads(),
             _ => LayeredReads::default(),
         }
     }
@@ -440,6 +441,17 @@ impl PlayerPredicate {
                 | Self::PermanentLeftBattlefieldThisTurn
                 | Self::LifeChangedThisTurn { .. }
         )
+    }
+
+    /// Land and creature comparisons count each player's permanents by type and controller
+    /// (layers 2 and 4); life totals, hand sizes and history read no characteristics.
+    pub(crate) fn layered_reads(&self) -> super::LayeredReads {
+        match self {
+            Self::HasMoreThanController {
+                metric: PlayerComparisonMetric::LandCount | PlayerComparisonMetric::CreatureCount,
+            } => super::LayeredReads::battlefield(super::ReadDepth::ThroughLayer5),
+            _ => super::LayeredReads::default(),
+        }
     }
 }
 

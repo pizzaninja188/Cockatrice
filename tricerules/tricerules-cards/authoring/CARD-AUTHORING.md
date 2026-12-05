@@ -1474,6 +1474,10 @@ checked against what it changes (CR 613.8):
   conditional anthems, conditional self modifiers that change a characteristic, and conditional
   attached characteristics. The engine evaluates all of them against a battlefield snapshot through
   layer 5.
+- Everything through layer 5 is admitted by those layered-effect conditions: plain creature and
+  permanent counts, distinct names, mana-value aggregates, and the per-player `HasMoreThanController`
+  land and creature comparisons, which count by type and controller. No other rule applies to
+  them. `ControlsCreatureTiedForGreatestPower` reads layer 7 and is rejected under the first rule.
 - A graveyard power/toughness maximum is a layer-7 read of graveyard cards, and through their CDAs
   a battlefield read through layer 5. A battlefield P/T modifier may use it (Carrion Grub), because it
   never changes a graveyard card. A characteristic-defining ability may not, because it works in

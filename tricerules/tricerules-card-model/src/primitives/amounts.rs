@@ -383,16 +383,6 @@ impl CountExpression {
         self.validate_with_target_power(false, false)
     }
 
-    /// Whether this quantity reduces battlefield objects to anything beyond a plain count
-    /// (distinct names, a sum or a greatest value). Conditional layer-6/7 effects reject these
-    /// until CR 613.8 dependency ordering is implemented.
-    pub(crate) fn aggregates_battlefield_beyond_count(&self) -> bool {
-        self.any_leaf(|quantity| {
-            matches!(quantity, Self::Cohort { cohort, aggregate }
-                if cohort.reads_battlefield() && *aggregate != CohortAggregate::Count)
-        })
-    }
-
     /// A condition quantity is a public game-state reading available whenever the condition is
     /// checked. Result cohorts, Program inputs, cast-payment and entry-only quantities exist only
     /// inside one resolving instruction or entry, so they cannot back a predicate.

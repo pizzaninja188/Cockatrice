@@ -1627,39 +1627,6 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                         id: card.id.clone(),
                         reason,
                     })?;
-                if condition.any_node_matches(|node| {
-                    matches!(node, GameCondition::ControlsCreatureTiedForGreatestPower)
-                        || matches!(
-                            node,
-                            GameCondition::Quantity { count, .. }
-                                if count.aggregates_battlefield_beyond_count()
-                        )
-                }) {
-                    return Err(RegistryError::InvalidCard {
-                        id: card.id.clone(),
-                        reason: "conditional layer-6/7 anthems support only simple battlefield counts until CR 613.8 dependency ordering is implemented".into(),
-                    });
-                }
-                if condition.any_node_matches(|node| {
-                    matches!(
-                        node,
-                        GameCondition::Quantity {
-                            count: crate::primitives::CountExpression::BattlefieldCreatures { .. },
-                            ..
-                        } | GameCondition::ForPlayers {
-                            predicate: crate::primitives::PlayerPredicate::HasMoreThanController {
-                                metric: crate::primitives::PlayerComparisonMetric::LandCount
-                                    | crate::primitives::PlayerComparisonMetric::CreatureCount,
-                            },
-                            ..
-                        }
-                    )
-                }) {
-                    return Err(RegistryError::InvalidCard {
-                        id: card.id.clone(),
-                        reason: "conditional layer-6/7 anthems cannot depend on derived battlefield counts until CR 613.8 dependency ordering is implemented".into(),
-                    });
-                }
             }
         }
         if let StaticAbilityDef::AnthemKeyword { filter, .. } = ability {
@@ -1749,17 +1716,6 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                         reason,
                     })?;
             }
-            if condition.any_node_matches(|node| {
-                matches!(
-                    node,
-                    crate::primitives::GameCondition::ControlsCreatureTiedForGreatestPower
-                )
-            }) {
-                return Err(RegistryError::InvalidCard {
-                    id: card.id.clone(),
-                    reason: "ControlsCreatureTiedForGreatestPower cannot drive characteristic-layer conditions until CR 613.8 dependency ordering is implemented".into(),
-                });
-            }
             if *delta_power == 0
                 && *delta_toughness == 0
                 && set_types.is_none()
@@ -1825,48 +1781,6 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                         id: card.id.clone(),
                         reason,
                     })?;
-            }
-            if (*delta_power != 0
-                || *delta_toughness != 0
-                || !add_types.is_empty()
-                || base_power.is_some()
-                || !keywords.is_empty()
-                || !activated_abilities.is_empty())
-                && condition.any_node_matches(|node| {
-                    matches!(
-                        node,
-                        crate::primitives::GameCondition::ControlsCreatureTiedForGreatestPower
-                    ) || matches!(
-                        node,
-                        crate::primitives::GameCondition::Quantity { count, .. }
-                            if count.aggregates_battlefield_beyond_count()
-                    )
-                })
-            {
-                return Err(RegistryError::InvalidCard {
-                    id: card.id.clone(),
-                    reason: "conditional layer-6/7 modifiers support only simple battlefield counts until CR 613.8 dependency ordering is implemented".into(),
-                });
-            }
-            if condition.any_node_matches(|node| {
-                matches!(
-                    node,
-                    GameCondition::Quantity {
-                        count: crate::primitives::CountExpression::BattlefieldCreatures { .. },
-                        ..
-                    } | GameCondition::ForPlayers {
-                        predicate: crate::primitives::PlayerPredicate::HasMoreThanController {
-                            metric: crate::primitives::PlayerComparisonMetric::LandCount
-                                | crate::primitives::PlayerComparisonMetric::CreatureCount,
-                        },
-                        ..
-                    }
-                )
-            }) {
-                return Err(RegistryError::InvalidCard {
-                    id: card.id.clone(),
-                    reason: "conditional self modifiers cannot depend on derived battlefield counts until CR 613.8 dependency ordering is implemented".into(),
-                });
             }
         }
         if let StaticAbilityDef::CountScaledSelfPt {
@@ -2132,17 +2046,6 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                         id: card.id.clone(),
                         reason,
                     })?;
-                if condition.any_node_matches(|node| {
-                    matches!(
-                        node,
-                        crate::primitives::GameCondition::ControlsCreatureTiedForGreatestPower
-                    )
-                }) {
-                    return Err(RegistryError::InvalidCard {
-                        id: card.id.clone(),
-                        reason: "ControlsCreatureTiedForGreatestPower cannot drive characteristic-layer conditions until CR 613.8 dependency ordering is implemented".into(),
-                    });
-                }
                 if !triggered_abilities.is_empty()
                     || !activated_abilities.is_empty()
                     || !restriction.is_empty()
@@ -2154,30 +2057,6 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                         reason:
                             "conditioned AttachedModifier only supports characteristic modifiers"
                                 .into(),
-                    });
-                }
-                if (*delta_power != 0
-                    || *delta_toughness != 0
-                    || count.is_some()
-                    || set_power.is_some()
-                    || *remove_all_abilities
-                    || !keywords.is_empty()
-                    || !protections.is_empty())
-                    && condition.any_node_matches(|node| {
-                        matches!(
-                            node,
-                            crate::primitives::GameCondition::ControlsCreatureTiedForGreatestPower
-                        ) || matches!(
-                            node,
-                            crate::primitives::GameCondition::Quantity { count, .. }
-                                if count.aggregates_battlefield_beyond_count()
-                        )
-                    })
-                {
-                    return Err(RegistryError::InvalidCard {
-                        id: card.id.clone(),
-                        reason: "power-dependent conditional characteristics require CR 613.8 dependency ordering"
-                            .into(),
                     });
                 }
             }

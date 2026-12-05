@@ -599,6 +599,14 @@ pub(super) fn stack_spell_colors(
 fn characteristic_condition_requires_world_view(condition: &GameCondition) -> bool {
     match condition {
         GameCondition::Quantity { count, .. } => quantity_reads_battlefield(count),
+        GameCondition::ForPlayers {
+            predicate:
+                PlayerPredicate::HasMoreThanController {
+                    metric:
+                        PlayerComparisonMetric::LandCount | PlayerComparisonMetric::CreatureCount,
+                },
+            ..
+        } => true,
         GameCondition::AllOf(conditions) | GameCondition::AnyOf(conditions) => conditions
             .iter()
             .any(characteristic_condition_requires_world_view),
@@ -792,6 +800,24 @@ impl CharacteristicsEvaluator<'_> {
         }
     }
 
+    /// One battlefield object's characteristics as a characteristic condition sees them: the
+    /// queried object's own pre-layer-6 characteristics and the early-layer view for every other
+    /// object. A projected entrant is not yet on the battlefield, so it is never counted.
+    fn static_condition_characteristics(
+        view: Option<&EarlyLayerView>,
+        queried_oid: ObjectId,
+        queried_pre_layer_6: &Characteristics,
+        oid: ObjectId,
+    ) -> Option<Characteristics> {
+        if view.is_some_and(|view| view.projected_entrant == Some(oid)) {
+            None
+        } else if oid == queried_oid {
+            Some(queried_pre_layer_6.clone())
+        } else {
+            Some(view?.objects.get(&oid)?.characteristics.clone())
+        }
+    }
+
     /// Evaluate a characteristic-defining condition's quantity inside the layer pipeline
     /// (CR 613.8). Battlefield counts read the queried object's own pre-layer-6 characteristics
     /// and the early-layer view for every other object, and never count a projected entrant, so
@@ -809,13 +835,12 @@ impl CharacteristicsEvaluator<'_> {
         match count {
             CountExpression::BattlefieldCreatures { .. } | CountExpression::Cohort { .. } => {
                 let characteristics = |oid| {
-                    if view.is_some_and(|view| view.projected_entrant == Some(oid)) {
-                        None
-                    } else if oid == queried_oid {
-                        Some(queried_pre_layer_6.clone())
-                    } else {
-                        Some(view?.objects.get(&oid)?.characteristics.clone())
-                    }
+                    Self::static_condition_characteristics(
+                        view,
+                        queried_oid,
+                        queried_pre_layer_6,
+                        oid,
+                    )
                 };
                 match count {
                     CountExpression::Cohort { cohort, aggregate } => cohort_value(
@@ -972,6 +997,31 @@ impl CharacteristicsEvaluator<'_> {
             }
             _ => self.static_scaling_count(count, context, view),
         }
+    }
+
+    /// How many battlefield permanents of one card type a player controls, as a characteristic
+    /// condition sees them ([`Self::static_condition_characteristics`]).
+    fn static_condition_type_count(
+        &self,
+        player_id: PlayerId,
+        card_type: &str,
+        view: Option<&EarlyLayerView>,
+        queried_oid: ObjectId,
+        queried_pre_layer_6: &Characteristics,
+    ) -> i64 {
+        let count = self
+            .state
+            .players
+            .iter()
+            .flat_map(|player| player.battlefield.iter().copied())
+            .filter_map(|oid| {
+                Self::static_condition_characteristics(view, queried_oid, queried_pre_layer_6, oid)
+            })
+            .filter(|characteristics| {
+                characteristics.controller == player_id && characteristics.has_type(card_type)
+            })
+            .count();
+        i64::from(super::history::clamp_public_count(count))
     }
 
     /// Luxior's exact attached-recipient quantity is intentionally separate from the generic
@@ -1768,11 +1818,26 @@ impl CharacteristicsEvaluator<'_> {
                                 PlayerComparisonMetric::HandSize => {
                                     Some(i64::try_from(player.hand.len()).unwrap_or(i64::MAX))
                                 }
-                                // These need current derived types. Their conditional layer use
-                                // remains rejected by CardRegistry until CR 613.8 dependency
-                                // ordering is modeled.
-                                PlayerComparisonMetric::LandCount
-                                | PlayerComparisonMetric::CreatureCount => None,
+                                // Types and control come from layers 2 and 4, which precede
+                                // every layer a characteristic condition gates (CR 613.8).
+                                PlayerComparisonMetric::LandCount => {
+                                    Some(self.static_condition_type_count(
+                                        player_id,
+                                        "Land",
+                                        view,
+                                        queried_oid,
+                                        queried_pre_layer_6,
+                                    ))
+                                }
+                                PlayerComparisonMetric::CreatureCount => {
+                                    Some(self.static_condition_type_count(
+                                        player_id,
+                                        "Creature",
+                                        view,
+                                        queried_oid,
+                                        queried_pre_layer_6,
+                                    ))
+                                }
                             }
                         },
                     )
@@ -3304,6 +3369,75 @@ mod tests {
                 .timestamp,
             11,
             "level changes do not refresh the static effect timestamp"
+        );
+    }
+
+    /// #543: layer-6/7 effects gated on battlefield type counts read the through-layer-5 view
+    /// (CR 613.8 adds no dependency across layers), both as a creature count and as a
+    /// per-player land or creature comparison.
+    #[test]
+    fn issue_543_layered_conditions_read_earlier_layer_battlefield_counts() {
+        let anthem = r#"(
+            id: "outnumbered_anthem", name: "Outnumbered Anthem", face_id: "outnumbered_anthem",
+            mana_cost: "{W}", types: ["Enchantment"],
+            static_abilities: [(ability_id: "static_01", presentation: Fallback,
+                definition: AnthemPt(filter: (controller: Some(YouControl)),
+                    delta_power: 1, delta_toughness: 0,
+                    condition: Some(ForPlayers(players: Relative(Opponents), quantifier: Any,
+                        predicate: HasMoreThanController(metric: CreatureCount)))))],
+        )"#;
+        let crowd = r#"(
+            id: "crowd_soldier", name: "Crowd Soldier", face_id: "crowd_soldier",
+            mana_cost: "{W}", types: ["Creature", "Soldier"], power: 1, toughness: 1,
+            static_abilities: [(ability_id: "static_01", presentation: Fallback,
+                definition: ConditionalSelfModifier(
+                    condition: Quantity(count: BattlefieldCreatures(filter: (controllers: Controller,
+                        matching: (kind: Creature))), min: Some(3)),
+                    delta_toughness: 2))],
+        )"#;
+        let registry = CardRegistry::from_chunks_and_tokens(
+            &[
+                anthem,
+                crowd,
+                include_str!("../../../tricerules-cards/data/grizzly_bears.ron"),
+            ],
+            &[],
+        )
+        .unwrap();
+        let mut engine = GameEngine::new(
+            tricerules_cards::registry::global(),
+            543_001,
+            &[0, 1],
+            20,
+            None,
+            true,
+        )
+        .unwrap();
+        engine.registry = Box::leak(Box::new(registry));
+        let source = insert_fixture(&mut engine, 0, "outnumbered_anthem", Zone::Battlefield);
+        engine.emit_static_abilities_on_enter(source);
+        let soldier = insert_fixture(&mut engine, 0, "crowd_soldier", Zone::Battlefield);
+        engine.emit_static_abilities_on_enter(soldier);
+
+        // One creature each side: the opponent has no more creatures, and the soldier is alone.
+        insert_fixture(&mut engine, 1, "grizzly_bears", Zone::Battlefield);
+        assert_eq!(engine.effective_power(soldier), Some(1));
+        assert_eq!(engine.effective_toughness(soldier), Some(1));
+
+        insert_fixture(&mut engine, 1, "grizzly_bears", Zone::Battlefield);
+        assert_eq!(
+            engine.effective_power(soldier),
+            Some(2),
+            "an opponent controlling more creatures turns the anthem on"
+        );
+
+        insert_fixture(&mut engine, 0, "grizzly_bears", Zone::Battlefield);
+        insert_fixture(&mut engine, 0, "grizzly_bears", Zone::Battlefield);
+        assert_eq!(engine.effective_power(soldier), Some(1));
+        assert_eq!(
+            engine.effective_toughness(soldier),
+            Some(3),
+            "three creatures you control turn the self modifier on"
         );
     }
 

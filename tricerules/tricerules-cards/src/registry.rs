@@ -626,7 +626,7 @@ mod tests {
             (
                 "conditional self modifier counting flyers",
                 format!("static_abilities: [(ability_id: \"static_01\", presentation: Fallback, definition: ConditionalSelfModifier(condition: Quantity(count: BattlefieldCreatures(filter: {flyers}), min: Some(1)), delta_power: 1, delta_toughness: 1))],"),
-                "",
+                "CR 613.8",
             ),
             (
                 "conditional self modifier counting big permanents",
@@ -1992,6 +1992,65 @@ mod tests {
             RegistryError::InvalidCard { reason, .. }
                 if reason.contains("CR 613.8 dependency ordering")
         ));
+    }
+
+    /// #543: one CR 613.8 rule governs layered-effect conditions. Battlefield reads through layer
+    /// 5 (types, control, names, mana value) are admitted by every layered consumer; keyword and
+    /// power reads are rejected by the same rule wherever they appear.
+    #[test]
+    fn issue_543_layered_conditions_share_one_dependency_rule() {
+        let anthem = |condition: &str| {
+            format!(
+                r#"(id: "gated_anthem", name: "Gated Anthem", face_id: "gated_anthem",
+                mana_cost: "{{W}}", types: ["Enchantment"],
+                static_abilities: [(ability_id: "static_01", presentation: Fallback,
+                    definition: AnthemPt(filter: (controller: Some(YouControl)),
+                        delta_power: 1, delta_toughness: 0, condition: Some({condition})))])"#
+            )
+        };
+        let self_modifier = |condition: &str| {
+            format!(
+                r#"(id: "gated_self", name: "Gated Self", face_id: "gated_self",
+                mana_cost: "{{G}}", types: ["Creature", "Test"], power: 1, toughness: 1,
+                static_abilities: [(ability_id: "static_01", presentation: Fallback,
+                    definition: ConditionalSelfModifier(condition: {condition}, delta_power: 1))])"#
+            )
+        };
+        let attached = |condition: &str| {
+            format!(
+                r#"(id: "gated_equipment", name: "Gated Equipment", face_id: "gated_equipment",
+                mana_cost: "{{2}}", types: ["Artifact", "Equipment"],
+                static_abilities: [(ability_id: "static_01", presentation: Fallback,
+                    definition: AttachedModifier(condition: Some({condition}), delta_power: 1))])"#
+            )
+        };
+        let creatures = "Quantity(count: BattlefieldCreatures(filter: (controllers: Controller, matching: (kind: Creature))), min: Some(3))";
+        let more_lands = "ForPlayers(players: Relative(Opponents), quantifier: Any, predicate: HasMoreThanController(metric: LandCount))";
+        let more_creatures = "ForPlayers(players: Relative(Opponents), quantifier: Any, predicate: HasMoreThanController(metric: CreatureCount))";
+        let names = "Quantity(count: Cohort(cohort: Battlefield((controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Land]))), aggregate: DistinctNames), min: Some(3))";
+        let flyers = "Quantity(count: BattlefieldCreatures(filter: (controllers: Controller, matching: (kind: Creature, required_keywords: [Flying]))), min: Some(1))";
+        let total_power = "Quantity(count: BattlefieldPowerSum(filter: (controllers: Controller, matching: (kind: Creature))), min: Some(8))";
+        for build in [
+            &anthem as &dyn Fn(&str) -> String,
+            &self_modifier,
+            &attached,
+        ] {
+            for condition in [creatures, more_lands, more_creatures, names] {
+                let card = build(condition);
+                super::from_chunks(&[card.as_str()])
+                    .unwrap_or_else(|error| panic!("{condition} must load: {error}"));
+            }
+            for condition in [flyers, total_power] {
+                let card = build(condition);
+                let error = super::from_chunks(&[card.as_str()])
+                    .expect_err(condition)
+                    .to_string();
+                assert!(
+                    error.contains("CR 613.8 dependency ordering"),
+                    "{condition}: {error}"
+                );
+            }
+        }
     }
 
     #[test]
