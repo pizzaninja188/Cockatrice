@@ -1570,3 +1570,13 @@ war-name_aspirant
 fiery_conclusion
 spontaneous_combustion
 launch_party
+subtle_strike
+winterflame
+artful_takedown
+crush_contraband
+signpost_scarecrow
+energy_refractor
+crossroads_candleguide
+arc_runner
+groundbreaker
+spark_trooper

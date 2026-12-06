@@ -1,0 +1,11 @@
+family	name	oracle_id	mana_cost	type_line	power_toughness	oracle_lines
+01-modal-one-or-both	Subtle Strike	08122109-6287-4d78-9242-2da8a25022b0	{1}{B}	Instant	None/None	3
+01-modal-one-or-both	Winterflame	8d3a0b81-1895-47a8-87a3-3e4093cbd951	{1}{U}{R}	Instant	None/None	3
+01-modal-one-or-both	Artful Takedown	edc193bf-2987-4c7b-9cf3-69089ff13764	{2}{U}{B}	Instant	None/None	3
+01-modal-one-or-both	Crush Contraband	ecbc234d-e1d3-4bcc-81d4-fffc2c7ea16a	{3}{W}	Instant	None/None	3
+02-any-color-rocks	Signpost Scarecrow	5b6c6dab-0687-4297-b215-89e699d65681	{4}	Artifact Creature — Scarecrow	2/4	2
+02-any-color-rocks	Energy Refractor	fd9dde4c-bacd-48d8-b4c9-a6a04f0b3338	{2}	Artifact	None/None	2
+02-any-color-rocks	Crossroads Candleguide	1b817184-4965-4186-bfa9-6d9cf198050e	{4}	Artifact Creature — Scarecrow	3/4	2
+03-end-step-elementals	Arc Runner	9bbee1a5-2eb0-4fad-9524-4ad9cc5ca998	{2}{R}	Creature — Elemental Ox	5/1	2
+03-end-step-elementals	Groundbreaker	a14dc46f-b790-458e-8821-0c5646188680	{G}{G}{G}	Creature — Elemental	6/1	2
+03-end-step-elementals	Spark Trooper	3c82389c-7442-4599-89a0-fb2482e727a3	{1}{R}{R}{W}	Creature — Elemental Soldier	6/1	2
