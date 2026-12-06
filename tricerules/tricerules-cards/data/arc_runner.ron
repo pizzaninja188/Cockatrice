@@ -1,0 +1,25 @@
+// Oracle 9bbee1a5-2eb0-4fad-9524-4ad9cc5ca998; source/rulings checked 2026-12-05 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.10a-b (haste), 513.1/603.2b (the beginning-of-end-step trigger is put on the stack and
+// resolves before the step ends) and 701.21a (its controller sacrifices the source). The sacrifice
+// is mandatory: no player chooses whether or when.
+// Two independent typed entries: the printed `Keyword::Haste` and the reviewed end-step sacrifice
+// trigger from Ball Lightning / Glitterfang (`AtBeginningOfEndStep(player: AnyPlayer)` plus
+// `Sacrifice(subject: Source)`).
+// No pinned ruling.
+(
+  id: "arc_runner",
+  name: "Arc Runner",
+  face_id: "arc_runner",
+  mana_cost: "{2}{R}",
+  types: ["Creature", "Elemental", "Ox"],
+  power: 5,
+  toughness: 1,
+  keywords: [Haste],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: AtBeginningOfEndStep(player: AnyPlayer),
+    effect: [Sacrifice(subject: Source)],
+  )],
+)

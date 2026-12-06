@@ -1,0 +1,24 @@
+// Oracle 5b6c6dab-0687-4297-b215-89e699d65681; source/rulings checked 2026-12-05 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.20 (vigilance), 605.1a/605.3b (a targetless mana ability resolves immediately off the
+// stack), 106.1a (one mana of any of the five colors) and 118.3 (the printed {2} is the whole cost,
+// so the source is not tapped).
+// Two independent typed entries: the printed `Keyword::Vigilance` and the reviewed
+// `costs: [Mana("{2}")]` + `ProduceMana` five-color ability from Prismite / Letter of Acceptance.
+// No pinned ruling.
+(
+  id: "signpost_scarecrow",
+  name: "Signpost Scarecrow",
+  face_id: "signpost_scarecrow",
+  mana_cost: "{4}",
+  types: ["Artifact", "Creature", "Scarecrow"],
+  power: 2,
+  toughness: 4,
+  keywords: [Vigilance],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [Mana("{2}")],
+    effect: [ProduceMana(options: [(w: 1), (u: 1), (b: 1), (r: 1), (g: 1)])],
+  )],
+)

@@ -1,0 +1,42 @@
+// Oracle 8d3a0b81-1895-47a8-87a3-3e4093cbd951; source/rulings checked 2026-12-05 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 700.2 (choose one or both), 115.1 (each mode owns its own target group), 701.26 (tap) and
+// 120.3 (the printed 2 damage).
+// One shipped typed shape: the `modal_spell` two-legacy-mode form from Perfect Intimidation, with
+// `Tap` (Djeru's Renunciation, Downpour) and `DamageTarget` (Breath of Fire, Fiery Intervention) as
+// the two payloads.
+// Two pinned 2014-09-20 rulings:
+//   "If you choose both modes, they can each target the same creature or they can target different
+//    creatures." -> EXERCISED: the canary names one 3/3 in both groups, requires the tap, and
+//    requires exactly the printed 2 damage (a 2/2 could not distinguish 2 from 3 damage).
+//   "Winterflame won't affect any target that's illegal as it tries to resolve. ..." -> EXERCISED by
+//    q103_modal_one_or_both_winterflame_keeps_the_damage_mode_when_the_tap_target_leaves, which
+//    casts this card, removes the tap-mode target, and requires the damage mode to still land.
+//   "You choose which mode ... as you're casting the spell. Once this choice is made, it can't be
+//    changed later while the spell is on the stack." -> EXERCISED: every scenario passes the chosen
+//    modes in the cast command; a cast with no modes is never offered.
+(
+  id: "winterflame",
+  name: "Winterflame",
+  face_id: "winterflame",
+  mana_cost: "{1}{U}{R}",
+  types: ["Instant"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 2,
+    modes: [
+      (
+        mode_id: "tap",
+        presentation: OracleLines([2]),
+        effects: [Tap(subject: Chosen((kind: Creature)))],
+        targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+      ),
+      (
+        mode_id: "damage",
+        presentation: OracleLines([3]),
+        effects: [DamageTarget(amount: 2, target: (kind: Creature))],
+        targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+      ),
+    ],
+  ),
+)

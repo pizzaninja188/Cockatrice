@@ -1,0 +1,72 @@
+{
+  "format_version": 1,
+  "oracle_id": "1b817184-4965-4186-bfa9-6d9cf198050e",
+  "spans": [
+    {
+      "face_id": "crossroads_candleguide",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": ["/faces/0/triggered_abilities/0"]
+    },
+    {
+      "face_id": "crossroads_candleguide",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": ["/faces/0/activated_abilities/0"]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::MoveGraveyardCards",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "GraveyardOwner::AnyPlayer",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/MoveGraveyardCards/filter/owner"
+    },
+    {
+      "symbol": "GraveyardDestination::Exile",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/MoveGraveyardCards/destination"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q103_batch_b::q103_any_color_rocks_canary_hardest_crossroads_candleguide_exiles_a_graveyard_card",
+      "covers": "canary hardest: the optional single-card graveyard exile then the shared mana ability"
+    },
+    {
+      "test": "scenario q103_batch_b::q103_any_color_rocks_crossroads_candleguide_may_decline_the_graveyard_target",
+      "covers": "CR 115.1: the up-to-one target may be declined and the permanent still enters"
+    },
+    {
+      "test": "scenario q103_batch_b::q103_any_color_rocks_each_member_produces_one_mana_of_the_printed_cost",
+      "covers": "actual crossroads_candleguide produces one green mana for {2} and credits the activator"
+    },
+    {
+      "test": "mechanic_registry::q103_batch_b::q103_any_color_rocks_riders_are_the_printed_ones",
+      "covers": "the printed optional graveyard exile and its zero-minimum target group"
+    },
+    {
+      "test": "mechanic_registry::q103_batch_b::q103_any_color_rocks_maps_definitions",
+      "covers": "reviewed identity, printed characteristics and five-color mana ability of crossroads_candleguide"
+    },
+    {
+      "test": "mechanic_registry::q103_batch_b::q103_any_color_rocks_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for crossroads_candleguide"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

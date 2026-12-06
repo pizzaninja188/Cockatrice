@@ -1,0 +1,88 @@
+{
+  "format_version": 1,
+  "oracle_id": "8d3a0b81-1895-47a8-87a3-3e4093cbd951",
+  "spans": [
+    {
+      "face_id": "winterflame",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "winterflame",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "winterflame",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Tap",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/1"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q103_batch_a::q103_modal_one_or_both_canary_winterflame_taps_and_damages_one_creature",
+      "covers": "canary simplest: both modes name one creature; the tap lands and exactly the printed 2 damage is marked"
+    },
+    {
+      "test": "scenario q103_batch_a::q103_modal_one_or_both_each_member_offers_exactly_its_two_printed_modes",
+      "covers": "the printed choose-one-or-both modal shape with two single-target modes"
+    },
+    {
+      "test": "scenario q103_batch_a::q103_modal_one_or_both_single_mode_is_legal_and_only_that_mode_resolves",
+      "covers": "the pinned 2014-09-20 ruling that the chosen modes are fixed at cast time"
+    },
+    {
+      "test": "scenario q103_batch_a::q103_modal_one_or_both_winterflame_keeps_the_damage_mode_when_the_tap_target_leaves",
+      "covers": "pinned 2014-09-20 Winterflame ruling: an illegal tap-mode target does not stop the damage mode"
+    },
+    {
+      "test": "mechanic_registry::q103_batch_a::q103_modal_one_or_both_maps_definitions",
+      "covers": "reviewed identity, printed characteristics and modal shape of winterflame"
+    },
+    {
+      "test": "mechanic_registry::q103_batch_a::q103_modal_one_or_both_payloads_are_the_printed_ones",
+      "covers": "the printed tap and 2-damage payloads"
+    },
+    {
+      "test": "mechanic_registry::q103_batch_a::q103_modal_one_or_both_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for winterflame"
+    },
+    {
+      "test": "scenario q103_batch_a::q103_modal_one_or_both_stale_target_in_one_mode_leaves_the_other_mode_resolving",
+      "covers": "the cohort-wide CR 608.2b stale-mode shape, exercised by Crush Contraband"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

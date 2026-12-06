@@ -1,0 +1,24 @@
+// Oracle 3c82389c-7442-4599-89a0-fb2482e727a3; source/rulings checked 2026-12-05 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.19a-b (trample), 702.15a-b (lifelink), 702.10a-b (haste), 513.1/603.2b (the beginning-of-end-step
+// trigger) and 701.21a (its controller sacrifices the source). The sacrifice is mandatory.
+// Two independent typed entries: the printed keyword list and the reviewed end-step sacrifice
+// trigger from Ball Lightning. This is the cohort's hardest member only because it prints three
+// keywords; the trigger is the same single typed shape.
+// No pinned ruling.
+(
+  id: "spark_trooper",
+  name: "Spark Trooper",
+  face_id: "spark_trooper",
+  mana_cost: "{1}{R}{R}{W}",
+  types: ["Creature", "Elemental", "Soldier"],
+  power: 6,
+  toughness: 1,
+  keywords: [Trample, Lifelink, Haste],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: AtBeginningOfEndStep(player: AnyPlayer),
+    effect: [Sacrifice(subject: Source)],
+  )],
+)

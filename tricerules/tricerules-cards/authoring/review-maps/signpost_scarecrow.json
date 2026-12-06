@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "5b6c6dab-0687-4297-b215-89e699d65681",
+  "spans": [
+    {
+      "face_id": "signpost_scarecrow",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": ["/faces/0/keywords"]
+    },
+    {
+      "face_id": "signpost_scarecrow",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": ["/faces/0/activated_abilities/0"]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Vigilance",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "ManaAmount",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/ProduceMana/options"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q103_batch_b::q103_any_color_rocks_canary_energy_refractor_offers_all_five_colors",
+      "covers": "the shared cohort shape: {2} offers each of the five colors and taps nothing"
+    },
+    {
+      "test": "scenario q103_batch_b::q103_any_color_rocks_each_member_produces_one_mana_of_the_printed_cost",
+      "covers": "actual signpost_scarecrow produces one green mana for {2} and credits the activator"
+    },
+    {
+      "test": "scenario q103_batch_b::q103_any_color_rocks_the_ability_is_repeatable_within_one_turn",
+      "covers": "actual signpost_scarecrow activates twice in one turn"
+    },
+    {
+      "test": "scenario q103_batch_b::q103_any_color_rocks_reject_activation_without_the_printed_cost",
+      "covers": "the printed {2} cost is required"
+    },
+    {
+      "test": "mechanic_registry::q103_batch_b::q103_any_color_rocks_maps_definitions",
+      "covers": "reviewed identity, vigilance keyword and five-color mana ability of signpost_scarecrow"
+    },
+    {
+      "test": "mechanic_registry::q103_batch_b::q103_any_color_rocks_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for signpost_scarecrow"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

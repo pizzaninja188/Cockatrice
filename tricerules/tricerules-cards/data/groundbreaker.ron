@@ -1,0 +1,26 @@
+// Oracle a14dc46f-b790-458e-8821-0c5646188680; source/rulings checked 2026-12-05 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.19a-b (trample), 702.10a-b (haste), 513.1/603.2b (the beginning-of-end-step trigger) and 701.21a
+// (its controller sacrifices the source). The sacrifice is mandatory.
+// Two independent typed entries: the printed `Trample` + `Haste` keywords and the reviewed end-step
+// sacrifice trigger from Ball Lightning / Glitterfang.
+// Pinned 2007-02-01 ruling: "The creature is sacrificed at the end of every turn in which it is on
+// the battlefield. There is no choice about what turn to sacrifice it."
+//   -> EXERCISED: `q103_end_step_elementals_the_sacrifice_is_not_optional` puts a second creature
+//      beside the source and requires that only the source leaves; the trigger names its own source.
+(
+  id: "groundbreaker",
+  name: "Groundbreaker",
+  face_id: "groundbreaker",
+  mana_cost: "{G}{G}{G}",
+  types: ["Creature", "Elemental"],
+  power: 6,
+  toughness: 1,
+  keywords: [Trample, Haste],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: AtBeginningOfEndStep(player: AnyPlayer),
+    effect: [Sacrifice(subject: Source)],
+  )],
+)

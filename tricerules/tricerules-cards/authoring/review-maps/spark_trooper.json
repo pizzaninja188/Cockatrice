@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "3c82389c-7442-4599-89a0-fb2482e727a3",
+  "spans": [
+    {
+      "face_id": "spark_trooper",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "spark_trooper",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Trample",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Lifelink",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::AtBeginningOfEndStep",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Sacrifice",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/Sacrifice/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q103_batch_c::q103_end_step_elementals_hardest_spark_trooper_attacks_with_lifelink_trample_and_haste",
+      "covers": "canary hardest: haste on the arrival turn, lethal trample assignment and lifelink life gain"
+    },
+    {
+      "test": "scenario q103_batch_c::q103_end_step_elementals_each_member_is_sacrificed_at_the_end_step",
+      "covers": "actual spark_trooper leaves the battlefield at the end step"
+    },
+    {
+      "test": "scenario q103_batch_c::q103_end_step_elementals_the_sacrifice_triggers_at_an_opponents_end_step",
+      "covers": "CR 513.1a: the trigger fires at every player's end step, not only its controller's"
+    },
+    {
+      "test": "mechanic_registry::q103_batch_c::q103_end_step_elementals_maps_definitions",
+      "covers": "reviewed identity, printed characteristics, its three keywords and the end-step trigger of spark_trooper"
+    },
+    {
+      "test": "mechanic_registry::q103_batch_c::q103_end_step_elementals_cards_are_red_green_and_white_only",
+      "covers": "the printed red and white pips of spark_trooper"
+    },
+    {
+      "test": "mechanic_registry::q103_batch_c::q103_end_step_elementals_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for spark_trooper"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
