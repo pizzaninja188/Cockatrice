@@ -193,18 +193,16 @@ impl CharacteristicLayer {
         self == Self::Type
     }
 
-    /// The last layer the engine has finished when it evaluates a condition gating an effect in
-    /// this layer. Early-layer (1-5) effects see the in-progress early view, so everything
-    /// before their own layer; layer 6 and 7 effects see the finished layer-1-5 snapshot and
-    /// nothing later.
-    fn last_finished_before(self) -> Option<Self> {
+    /// The layer applied immediately before this one.
+    fn previous(self) -> Option<Self> {
         match self {
             Self::Copy => None,
             Self::Control => Some(Self::Copy),
             Self::Text => Some(Self::Control),
             Self::Type => Some(Self::Text),
             Self::Color => Some(Self::Type),
-            Self::Ability | Self::PowerToughness => Some(Self::Color),
+            Self::Ability => Some(Self::Color),
+            Self::PowerToughness => Some(Self::Ability),
         }
     }
 
@@ -261,8 +259,9 @@ impl LayeredReads {
             let why = if read == writes {
                 (!writes.is_dependency_ordered()).then_some("it writes that layer itself")
             } else {
-                (Some(read) > writes.last_finished_before())
-                    .then_some("that layer is not yet applied when the condition is evaluated")
+                (Some(read) > consumer.last_finished_layer()).then_some(
+                    "that layer is not yet applied when the engine evaluates this reading",
+                )
             };
             if let Some(why) = why {
                 return Err(format!(
@@ -296,6 +295,11 @@ pub(crate) enum StaticReadConsumer {
     /// an Aura or Equipment modifier) gating one layer it writes. An effect writing several
     /// layers is checked once per layer.
     LayeredEffectCondition { writes: CharacteristicLayer },
+    /// The recipient scope of a continuous effect applied in `writes` (an anthem, a keyword,
+    /// ability or type grant to matching permanents, a static emblem). A scope is matched
+    /// against each object as it stands when its layer is applied; an effect spanning several
+    /// layers fixes its recipients in its first one (CR 613.6), which is the layer to name.
+    LayeredEffectScope { writes: CharacteristicLayer },
 }
 
 impl StaticReadConsumer {
@@ -305,7 +309,21 @@ impl StaticReadConsumer {
             Self::CharacteristicDefining | Self::BattlefieldPtModifier => {
                 CharacteristicLayer::PowerToughness
             }
-            Self::LayeredEffectCondition { writes } => writes,
+            Self::LayeredEffectCondition { writes } | Self::LayeredEffectScope { writes } => writes,
+        }
+    }
+
+    /// The last layer the engine has finished when it evaluates this reading. Early-layer (1-5)
+    /// effects match scopes and conditions against the in-progress early view, so everything
+    /// before their own layer. Layer 6 and 7 conditions, CDAs and count-scaled modifiers read
+    /// the finished layer-1-5 snapshot. Layer 6 scopes match against that same snapshot, and
+    /// layer 7 scopes against the finished layer-6 result (`tricerules-core`'s
+    /// `ordered_layer_6_effects` / `ordered_layer_7_effects`).
+    fn last_finished_layer(self) -> Option<CharacteristicLayer> {
+        let writes = self.writes();
+        match self {
+            Self::LayeredEffectScope { .. } => writes.previous(),
+            _ => writes.previous().min(Some(CharacteristicLayer::Color)),
         }
     }
 
@@ -314,6 +332,7 @@ impl StaticReadConsumer {
             Self::CharacteristicDefining => "a characteristic-defining ability",
             Self::BattlefieldPtModifier => "a static P/T modifier",
             Self::LayeredEffectCondition { .. } => "a continuous-effect condition",
+            Self::LayeredEffectScope { .. } => "a continuous-effect recipient scope",
         }
     }
 }

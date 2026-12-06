@@ -83,13 +83,19 @@ fn grant_scope_rejects_later_layer_predicates_recursively() {
     for filter in [
         "(kind: AnyPlayer)",
         "(kind: AnyPermanent, tapped: true)",
-        "(kind: Creature, required_keywords: [Flying])",
-        "(kind: Creature, excluded_keywords: [Haste])",
         "(kind: AnyPermanent, controller: DefendingPlayer)",
         "(kind: AnyPermanent, excluded_objects: [AttachedObject])",
         "(any_of: [(kind: Creature), (kind: AnyPermanent, tapped: false)])",
     ] {
-        invalid(filter, CHILD, "earlier-layer scope");
+        invalid(filter, CHILD, "creature or permanent scope");
+    }
+    // A layer-6 grant cannot select by the layer it writes (CR 613.8).
+    for filter in [
+        "(kind: Creature, required_keywords: [Flying])",
+        "(kind: Creature, excluded_keywords: [Haste])",
+        "(any_of: [(kind: Creature), (kind: Creature, power: Some(AtLeast(2)))])",
+    ] {
+        invalid(filter, CHILD, "recipient scope cannot read battlefield");
     }
     let ron = card("(kind: AnyPermanent, excluded_objects: [Source])", CHILD);
     CardRegistry::from_chunks_and_tokens(&[&ron], &[]).unwrap();

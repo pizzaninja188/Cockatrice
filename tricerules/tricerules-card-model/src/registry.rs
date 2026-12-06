@@ -2,11 +2,11 @@ use crate::card_def::{CardDefinition, CardFace, Layout, RawCardDefinition};
 use crate::primitives::{
     program_effect_target_roles, AbilityCost, ActivatedCostModifier, AdditionalCost, Amount,
     CardResultAction, CardResultSource, CastCostGroupDef, CastCostOptionDef,
-    CastCostReceiptCondition, CompiledProgram, EffectContext, FaceChangeAction, GameCondition,
-    MaximumHandSizeRule, ObjectContributionKind, ObjectFilter, ProgramCastPaymentProfile,
-    ProgramRequiredInput, RelativePlayerSet, SpecialActionAffected, SpellEffectKind, SpellKeyword,
-    StaticAbilityDef, TargetController, TargetKind, TargetSchema, TargetingDef, TokenCopySource,
-    TriggerCondition, ZoneCardFilter,
+    CastCostReceiptCondition, CharacteristicLayer, CompiledProgram, EffectContext,
+    FaceChangeAction, GameCondition, MaximumHandSizeRule, ObjectContributionKind, ObjectFilter,
+    ProgramCastPaymentProfile, ProgramRequiredInput, RelativePlayerSet, SpecialActionAffected,
+    SpellEffectKind, SpellKeyword, StaticAbilityDef, TargetController, TargetKind, TargetSchema,
+    TargetingDef, TokenCopySource, TriggerCondition, ZoneCardFilter,
 };
 use crate::token_def::TokenDefinition;
 use crate::{AbilityDefinitionId, ManaSymbol, ProgramOwnerId};
@@ -1338,10 +1338,17 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                     reason,
                 })?;
         }
-        if let StaticAbilityDef::GrantKeywordToPermanents { filter, .. }
-        | StaticAbilityDef::AddTypesToPermanents { filter, .. }
-        | StaticAbilityDef::GrantActivatedAbilityToPermanents { filter, .. } = ability
-        {
+        let permanent_scope = match ability {
+            StaticAbilityDef::GrantKeywordToPermanents { filter, .. }
+            | StaticAbilityDef::GrantActivatedAbilityToPermanents { filter, .. } => {
+                Some((filter, CharacteristicLayer::Ability))
+            }
+            StaticAbilityDef::AddTypesToPermanents { filter, .. } => {
+                Some((filter, CharacteristicLayer::Type))
+            }
+            _ => None,
+        };
+        if let Some((filter, writes)) = permanent_scope {
             filter
                 .validate_characteristic_constraints()
                 .map_err(|reason| RegistryError::InvalidCard {
@@ -1352,19 +1359,21 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                 matches!(leaf.kind, TargetKind::Creature | TargetKind::AnyPermanent)
                     && leaf.controller != crate::primitives::TargetController::DefendingPlayer
                     && leaf.tapped.is_none()
-                    && leaf.power.is_none()
-                    && leaf.toughness.is_none()
-                    && leaf.required_keywords.is_empty()
-                    && leaf.excluded_keywords.is_empty()
                     && leaf.excluded_objects.iter().all(|excluded| {
                         *excluded == crate::primitives::TargetObjectExclusion::Source
                     })
             }) {
                 return Err(RegistryError::InvalidCard {
                     id: card.id.clone(),
-                    reason: "live static permanent effects require a supported earlier-layer scope without tapped, keyword, P/T, defending-player or attached-object constraints".into(),
+                    reason: "live static permanent effects require a creature or permanent scope without tapped, defending-player or attached-object constraints".into(),
                 });
             }
+            filter
+                .validate_layered_scope(writes)
+                .map_err(|reason| RegistryError::InvalidCard {
+                    id: card.id.clone(),
+                    reason,
+                })?;
         }
         if let StaticAbilityDef::GrantActivatedAbilityToPermanents {
             activated_abilities,
@@ -1406,6 +1415,12 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                         .into(),
                 });
             }
+            filter
+                .validate_layered_scope(CharacteristicLayer::Ability)
+                .map_err(|reason| RegistryError::InvalidCard {
+                    id: card.id.clone(),
+                    reason,
+                })?;
             if triggered_abilities.is_empty() {
                 return Err(RegistryError::InvalidCard {
                     id: card.id.clone(),
@@ -1477,10 +1492,6 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                     matches!(leaf.kind, TargetKind::Creature | TargetKind::AnyPermanent)
                         && leaf.controller != crate::primitives::TargetController::DefendingPlayer
                         && leaf.tapped.is_none()
-                        && leaf.power.is_none()
-                        && leaf.toughness.is_none()
-                        && leaf.required_keywords.is_empty()
-                        && leaf.excluded_keywords.is_empty()
                         && leaf.excluded_objects.iter().all(|excluded| {
                             *excluded == crate::primitives::TargetObjectExclusion::Source
                         })
@@ -1488,9 +1499,16 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
             {
                 return Err(RegistryError::InvalidCard {
                     id: card.id.clone(),
-                    reason: "ConditionalPermanentTransformation requires a permanent-only earlier-layer filter without tapped, keyword, P/T, defending-player or attached-object constraints".into(),
+                    reason: "ConditionalPermanentTransformation requires a permanent-only filter without tapped, defending-player or attached-object constraints".into(),
                 });
             }
+            // CR 613.6: the transformation fixes its recipients when its layer-4 part applies.
+            filter
+                .validate_layered_scope(CharacteristicLayer::Type)
+                .map_err(|reason| RegistryError::InvalidCard {
+                    id: card.id.clone(),
+                    reason,
+                })?;
             add_types
                 .validate()
                 .map_err(|reason| RegistryError::InvalidCard {
@@ -1629,18 +1647,24 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                     })?;
             }
         }
-        if let StaticAbilityDef::AnthemKeyword { filter, .. } = ability {
-            if filter.reads_keywords() {
-                return Err(RegistryError::InvalidCard {
-                    id: card.id.clone(),
-                    reason: "AnthemKeyword cannot depend on current keywords until CR 613.8 layer-6 dependency ordering is implemented".into(),
-                });
+        let creature_scope = match ability {
+            StaticAbilityDef::AnthemPt { filter, .. } => {
+                Some((filter, CharacteristicLayer::PowerToughness))
             }
+            StaticAbilityDef::AnthemKeyword { filter, .. } => {
+                Some((filter, CharacteristicLayer::Ability))
+            }
+            _ => None,
+        };
+        if let Some((filter, writes)) = creature_scope {
+            filter
+                .validate_layered_scope(writes)
+                .map_err(|reason| RegistryError::InvalidCard {
+                    id: card.id.clone(),
+                    reason,
+                })?;
         }
-        if let StaticAbilityDef::AnthemPt { filter, .. }
-        | StaticAbilityDef::AnthemKeyword { filter, .. }
-        | StaticAbilityDef::CreatureScopeCombatRestriction { filter, .. } = ability
-        {
+        if let StaticAbilityDef::CreatureScopeCombatRestriction { filter, .. } = ability {
             if filter.reads_power_or_toughness() {
                 return Err(RegistryError::InvalidCard {
                     id: card.id.clone(),

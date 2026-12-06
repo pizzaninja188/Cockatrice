@@ -2839,8 +2839,17 @@ impl CreatureScopeFilter {
         Ok(())
     }
 
-    /// True when membership depends on current keywords. Layer-6 consumers must reject this
-    /// until CR 613.8 dependency ordering exists.
+    /// Admits this scope for a continuous effect applied in `writes`. Every creature scope
+    /// reads types (it selects creatures), and a controller relation reads layer 2; both are
+    /// earlier than any effect a creature scope feeds, so only `matching` can be refused.
+    pub(crate) fn validate_layered_scope(
+        &self,
+        writes: super::CharacteristicLayer,
+    ) -> Result<(), String> {
+        self.matching.validate_layered_scope(writes)
+    }
+
+    /// True when membership depends on current keywords.
     pub fn reads_keywords(&self) -> bool {
         self.matching.reads_keywords()
     }

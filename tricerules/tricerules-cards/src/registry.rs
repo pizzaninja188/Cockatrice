@@ -540,7 +540,12 @@ mod tests {
         )"#;
         let error = super::from_chunks(&[anthem_keyword])
             .expect_err("layer-6 keyword anthem cannot depend on a layer-6 keyword");
-        assert!(error.to_string().contains("CR 613.8 layer-6 dependency"));
+        assert!(
+            error.to_string().contains(
+                "recipient scope cannot read battlefield abilities or keywords (layer 6): it writes that layer itself"
+            ),
+            "unexpected keyword-anthem rejection: {error}"
+        );
 
         let entry_replacement = r#"(
             id: "bad_keyword_entry_replacement",
@@ -583,8 +588,63 @@ mod tests {
             let error = super::from_chunks(&[card.as_str()])
                 .expect_err("continuous scope cannot read layer-7 power or toughness");
             assert!(
-                error.to_string().contains("layer-7 dependency"),
+                error
+                    .to_string()
+                    .contains("recipient scope cannot read battlefield power or toughness (layer 7)"),
                 "unexpected rejection for {definition}: {error}"
+            );
+        }
+    }
+
+    /// Recipient scopes share the per-layer CR 613.8 rule with layered conditions, with one
+    /// difference: the engine matches a layer-7 scope against the finished layer-6 result, so a
+    /// P/T anthem may select by keyword while a P/T condition may not.
+    #[test]
+    fn recipient_scopes_are_checked_against_the_layer_they_apply_in() {
+        let card = |definition: &str| {
+            format!(
+                r#"(
+            id: "layered_scope",
+            name: "Layered Scope",
+            face_id: "layered_scope",
+            mana_cost: "{{W}}",
+            types: ["Enchantment"],
+            static_abilities: [(ability_id: "static_01", presentation: Fallback,
+                definition: {definition})],
+        )"#
+            )
+        };
+        for admitted in [
+            // Layer 7 reads the finished layer 6.
+            "AnthemPt(filter: (matching: (kind: Creature, required_keywords: [Flying])), delta_power: 1, delta_toughness: 1)",
+            // Layer 6 reads finished layer 5.
+            "AnthemKeyword(filter: (matching: (kind: Creature, is_color: Some(White))), keyword: Vigilance)",
+            "GrantKeywordToPermanents(filter: (kind: AnyPermanent, is_color: Some(Blue)), keyword: Indestructible)",
+            // Layer 4 reading types is dependency-ordered (CR 613.8a).
+            "AddTypesToPermanents(filter: (kind: AnyPermanent, permanent_types: [Land]), addition: (card_types: [Artifact]))",
+        ] {
+            super::from_chunks(&[card(admitted).as_str()])
+                .unwrap_or_else(|error| panic!("{admitted} should load: {error}"));
+        }
+        for (rejected, reason) in [
+            (
+                "AddTypesToPermanents(filter: (kind: AnyPermanent, is_color: Some(Blue)), addition: (card_types: [Artifact]))",
+                "cannot read battlefield colors (layer 5): that layer is not yet applied",
+            ),
+            (
+                "GrantKeywordToPermanents(filter: (kind: Creature, required_keywords: [Flying]), keyword: Indestructible)",
+                "cannot read battlefield abilities or keywords (layer 6): it writes that layer itself",
+            ),
+            (
+                "GrantTriggeredAbilityToPermanents(filter: (kind: Creature, required_keywords: [Flying]), triggered_abilities: [(ability_id: \"granted\", presentation: Fallback, trigger: WheneverSelfBecomesTarget(source: SpellOrAbility, source_controller: Opponent), program: Some((body: (steps: [(id: \"ward\", kind: Perform(CounterTriggeringStackObjectUnlessPays(cost: PayLife(amount: 2))))]))))])",
+                "cannot read battlefield abilities or keywords (layer 6): it writes that layer itself",
+            ),
+        ] {
+            let error = super::from_chunks(&[card(rejected).as_str()])
+                .expect_err("scope reads a layer the engine has not settled");
+            assert!(
+                error.to_string().contains(reason),
+                "unexpected rejection for {rejected}: {error}"
             );
         }
     }
@@ -2961,7 +3021,7 @@ mod tests {
     #[test]
     fn issue_174_tokens_preserve_and_validate_static_abilities() {
         let token = r#"(id: "faerie_u_1_1_restricted", name: "Faerie", face_id: "faerie", types: ["Creature", "Faerie"],
-            colors: [Blue], power: 1, toughness: 1, keywords: [Flying],
+            is_color: Some(Blue), power: 1, toughness: 1, keywords: [Flying],
             static_abilities: [(ability_id: "static_01", presentation: Fallback, definition: SelfCombatRestriction(restriction: (
                 cant_block_creatures_matching: [(kind: Creature, excluded_keywords: [Flying])]
             )))])"#;

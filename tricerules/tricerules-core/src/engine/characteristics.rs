@@ -1597,8 +1597,8 @@ impl CharacteristicsEvaluator<'_> {
     }
 
     /// Active layer-6 effects in CR 613.7 timestamp order. The original vector index makes equal
-    /// timestamps deterministic. Their affected scope is evaluated from the layer-5 snapshot;
-    /// current-keyword predicates are rejected for layer-6 users until CR 613.8 ordering exists.
+    /// timestamps deterministic. Their affected scope is evaluated from the layer-5 snapshot, so
+    /// the registry rejects layer-6 scopes that read keywords (`StaticReadConsumer::LayeredEffectScope`).
     fn ordered_layer_6_effects<'a>(
         &'a self,
         oid: ObjectId,

@@ -24879,6 +24879,22 @@ fn issue_549_layered_read_admission_matrix() {
             .validate_for(consumer)
             .is_err());
     }
+    // Recipient scopes are matched against each layer's own input, so a layer-7 scope may
+    // also read the finished layer 6 (a P/T anthem for creatures with flying).
+    let scope_admitted = |read: CharacteristicLayer, writes: CharacteristicLayer| {
+        read < writes || (read == writes && writes == Type)
+    };
+    for writes in layers {
+        for read in layers {
+            let result = LayeredReads::battlefield(Some(read))
+                .validate_for(StaticReadConsumer::LayeredEffectScope { writes });
+            assert_eq!(
+                result.is_ok(),
+                scope_admitted(read, writes),
+                "scope reading {read:?} for {writes:?}: {result:?}"
+            );
+        }
+    }
 }
 
 /// #549: each filter field reports the CR 613.1 layer it reads; status, counters and history

@@ -2541,8 +2541,8 @@ impl ObjectFilter {
         )
     }
 
-    /// True when matching depends on current keywords. Continuous consumers evaluated before or
-    /// within layer 6 must reject this until CR 613.8 dependency ordering exists.
+    /// True when matching depends on current keywords. Continuous consumers decide with
+    /// [`Self::read_layer`] instead, which covers every characteristic.
     pub fn reads_keywords(&self) -> bool {
         self.any_terminal_filter_matches(|leaf| {
             !leaf.required_keywords.is_empty() || !leaf.excluded_keywords.is_empty()
@@ -2553,6 +2553,16 @@ impl ObjectFilter {
     /// layer 7. Continuous layer consumers must reject this.
     pub fn reads_power_or_toughness(&self) -> bool {
         self.read_layer() == Some(super::CharacteristicLayer::PowerToughness)
+    }
+
+    /// Admits this predicate as the recipient scope of a continuous effect applied in `writes`
+    /// (CR 613.8: see [`super::StaticReadConsumer::LayeredEffectScope`]).
+    pub(crate) fn validate_layered_scope(
+        &self,
+        writes: super::CharacteristicLayer,
+    ) -> Result<(), String> {
+        super::LayeredReads::battlefield(self.read_layer())
+            .validate_for(super::StaticReadConsumer::LayeredEffectScope { writes })
     }
 
     /// The deepest CR 613.1 layer this predicate's matching reads, or `None` when it reads no

@@ -1436,9 +1436,9 @@ and must say `kind: Creature`. Example: `(controller: Some(YouControl), exclude_
 creature. A scope is not a target (CR 115). Hexproof, shroud and ward never apply to it, and validation
 rejects the target-relative `controller`, `owner` and `excluded_objects` inside `matching`. Static
 scopes are re-evaluated continuously (CR 611.3a). One-shot scopes are fixed at resolution (CR 611.2c).
-Continuous layer consumers reject predicates that read the same or a later layer: `AnthemKeyword` and
-emblem keyword grants cannot read keywords, and no continuous scope can read power or toughness
-(CR 613.8 dependencies are not implemented). Retired flat fields (`subtype`, `color`,
+Continuous scopes follow the per-layer read rule under "Battlefield count and condition filters"
+below, as scopes: a keyword grant cannot select by keyword, and no continuous scope can select by
+power or toughness. Retired flat fields (`subtype`, `color`,
 `required_keyword`, `name`, `attacking`, counters) are rejected, never ignored.
 
 ### Static "as long as" conditions
@@ -1503,6 +1503,15 @@ consumer is checked against every layer it writes (CR 613.8):
   those CDAs read back into the battlefield layers it gates.
 - A conditional self modifier whose only effect is an attack permission writes no layer, so its
   condition is not constrained (Bristlepack Sentry).
+- Recipient scopes follow the same rule (`ObjectFilter::validate_layered_scope`, consumer
+  `LayeredEffectScope`), with one difference: the engine matches each layer's scopes against that
+  layer's own input, so a layer-7 scope also sees finished layer 6. A P/T anthem may pick creatures
+  with flying. A keyword, ability or trigger grant may read through colors but not keywords. A type
+  grant (`AddTypesToPermanents`) may read types but not colors. An effect spanning several layers
+  fixes its recipients in its first layer (CR 613.6), so `ConditionalPermanentTransformation` is
+  checked as a layer-4 scope. `AnthemPt`, `AnthemKeyword`, `GrantKeywordToPermanents`,
+  `GrantActivatedAbilityToPermanents`, `GrantTriggeredAbilityToPermanents` and static emblem P/T and
+  keyword grants are checked the same way.
 
 ### Printed-card filters and graveyard targets
 
