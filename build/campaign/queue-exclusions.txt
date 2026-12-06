@@ -1580,3 +1580,14 @@ crossroads_candleguide
 arc_runner
 groundbreaker
 spark_trooper
+stone_kavu
+pygmy_pyrosaur
+chartooth_cougar
+tyrant_of_kher_ridges
+viashivan_dragon
+wild_guess
+waste_away
+electric_revelation
+tormentor_exarch
+defiant_ogre
+hooded_assassin
