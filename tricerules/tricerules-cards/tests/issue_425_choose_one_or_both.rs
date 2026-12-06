@@ -113,6 +113,7 @@ fn issue_425_tap_mode_is_bounded_to_one_or_two_creatures() {
             spell_filter: tricerules_cards::primitives::StackSpellFilter::default(),
             unless_controller_pays: None,
             unless_controller_pays_by_cast_cost: None,
+            destination: tricerules_cards::primitives::SpellCardDestination::Graveyard,
         }]
     );
     assert_eq!(

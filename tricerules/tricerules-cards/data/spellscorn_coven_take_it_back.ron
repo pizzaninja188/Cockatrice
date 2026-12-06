@@ -1,0 +1,33 @@
+// Oracle 9357fc7f-c9d0-4ce2-a6dd-0ff1f24bfc56; source and Scryfall rulings checked 2026-12-06.
+// CR 702.9 (flying), 603.6a/701.9 (each opponent discards on entry), 715 (Adventure).
+// Take It Back removes the spell without countering it (ruling 2023-09-01), so it also returns a
+// spell that can't be countered; a returned copy ceases to exist (CR 707.10a, 704.5e).
+(
+  id: "spellscorn_coven_take_it_back",
+  name: "Spellscorn Coven // Take It Back",
+  layout: Adventure,
+  faces: [
+    (
+      name: "Spellscorn Coven",
+      face_id: "spellscorn_coven",
+      mana_cost: "{3}{B}",
+      types: ["Creature", "Faerie", "Warlock"],
+      power: 2,
+      toughness: 3,
+      keywords: [Flying],
+      triggered_abilities: [(
+        ability_id: "triggered_01",
+        presentation: OracleLines([2]),
+        trigger: WhenSelfEntersBattlefield,
+        effect: [Discard(who: EachOpponent, quantity: Exact(1))],
+      )],
+    ),
+    (
+      name: "Take It Back",
+      face_id: "take_it_back",
+      mana_cost: "{2}{U}",
+      types: ["Instant", "Adventure"],
+      spell_effect: [ReturnTargetSpellToOwnersHand()],
+    ),
+  ],
+)

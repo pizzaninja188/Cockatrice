@@ -123,6 +123,7 @@ fn counter_typed_spells_batch_maps_definitions() {
                     spell_filter,
                     unless_controller_pays,
                     unless_controller_pays_by_cast_cost,
+                    destination: tricerules_cards::primitives::SpellCardDestination::Graveyard,
                 }] = f.spell_effect.as_slice()
                 else {
                     panic!("{}: counter target spell", card.id);
@@ -151,6 +152,7 @@ fn counter_typed_spells_batch_maps_definitions() {
                     spell_filter,
                     unless_controller_pays,
                     unless_controller_pays_by_cast_cost,
+                    destination: tricerules_cards::primitives::SpellCardDestination::Graveyard,
                 }] = f.spell_effect.as_slice()
                 else {
                     panic!("{}: counter target spell", card.id);
@@ -179,6 +181,7 @@ fn counter_typed_spells_batch_maps_definitions() {
                     spell_filter,
                     unless_controller_pays,
                     unless_controller_pays_by_cast_cost,
+                    destination: tricerules_cards::primitives::SpellCardDestination::Graveyard,
                 }] = f.spell_effect.as_slice()
                 else {
                     panic!("{}: counter target spell", card.id);
@@ -207,6 +210,7 @@ fn counter_typed_spells_batch_maps_definitions() {
                     spell_filter,
                     unless_controller_pays,
                     unless_controller_pays_by_cast_cost,
+                    destination: tricerules_cards::primitives::SpellCardDestination::Graveyard,
                 }] = f.spell_effect.as_slice()
                 else {
                     panic!("{}: counter target spell", card.id);

@@ -3481,6 +3481,7 @@ mod tests {
             },
             unless_controller_pays: None,
             unless_controller_pays_by_cast_cost: None,
+            destination: crate::primitives::SpellCardDestination::Graveyard,
         };
         let graveyard = SpellEffectKind::MoveGraveyardCards {
             filter: GraveyardFilter::default(),

@@ -696,6 +696,35 @@ pub enum LibraryPlacement {
     OwnerChoiceSecondFromTopOrBottom,
 }
 
+/// Where a spell card goes when an instruction removes it from the stack without resolving it.
+///
+/// A countered spell goes to its owner's graveyard (CR 701.6a) unless the counter's own "If that
+/// spell is countered this way, put it ... instead" text replaces that destination (CR 614.1a):
+/// Dissipate and Void Shatter use `Exile`, Remand `OwnersHand`, Lapse of Certainty and Memory
+/// Lapse `OwnersLibraryTop`, Spell Crumple `OwnersLibraryBottom`. A spell's own leave-the-stack
+/// replacement (flashback, harmonize; CR 702.34a) still exiles it instead of any destination
+/// here, and a copy of a spell ceases to exist wherever it would go (CR 707.10a, 704.5e).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum SpellCardDestination {
+    #[default]
+    Graveyard,
+    Exile,
+    OwnersHand,
+    OwnersLibraryTop,
+    OwnersLibraryBottom,
+}
+
+impl SpellCardDestination {
+    /// Whether moving a card to this destination can involve a choice before the move (the
+    /// CR 903.9b commander replacement applies only to hand and library destinations).
+    pub fn is_owner_hand_or_library(self) -> bool {
+        matches!(
+            self,
+            Self::OwnersHand | Self::OwnersLibraryTop | Self::OwnersLibraryBottom
+        )
+    }
+}
+
 /// How cards left over from a bounded library look are placed on the bottom.
 ///
 /// Brightwood Tracker uses `Random`; Commune with Nature uses `Chosen`. `Random` randomizes only
@@ -1635,6 +1664,19 @@ pub enum SpellEffectKind {
         /// was beheld and `{2}` otherwise. Mutually exclusive with `unless_controller_pays`.
         #[serde(default)]
         unless_controller_pays_by_cast_cost: Option<CastCostConditionalAmount>,
+        /// Where the countered card goes. Only a countered spell moves ("If that spell is
+        /// countered this way"): a spell that can't be countered stays on the stack. The default
+        /// is the owner's graveyard; see [`SpellCardDestination`] for the replacing cards.
+        #[serde(default, skip_serializing_if = "is_default_spell_card_destination")]
+        destination: SpellCardDestination,
+    },
+    /// Return target spell to its owner's hand (Take It Back; Unsubstantiate and Venser, Shaper
+    /// Savant name the same spell half). This removes the spell from the stack without countering
+    /// it (CR 701.6a does not apply), so it also moves a spell that can't be countered. The card
+    /// changes zones under CR 400.7; a copy of a spell ceases to exist (CR 707.10a, 704.5e).
+    ReturnTargetSpellToOwnersHand {
+        #[serde(default)]
+        spell_filter: StackSpellFilter,
     },
     /// CR 113.9 / 701.6: counter target activated or triggered ability on the stack. Stifle,
     /// Disallow, and Tishana's Tidebinder share this rules action. Mana abilities never use the
@@ -4573,6 +4615,7 @@ impl SpellEffectKind {
                 vec![TargetRole::Filtered(target)]
             }
             SpellEffectKind::CounterTargetSpell { spell_filter, .. }
+            | SpellEffectKind::ReturnTargetSpellToOwnersHand { spell_filter }
             | SpellEffectKind::CopyTargetSpell { spell_filter, .. } => {
                 vec![TargetRole::StackSpell(spell_filter)]
             }
@@ -5832,6 +5875,7 @@ impl SpellEffectKind {
             filter.validate()?;
         }
         if let SpellEffectKind::CounterTargetSpell { spell_filter, .. }
+        | SpellEffectKind::ReturnTargetSpellToOwnersHand { spell_filter }
         | SpellEffectKind::CopyTargetSpell { spell_filter, .. } = self
         {
             spell_filter.validate()?;
@@ -7477,6 +7521,21 @@ impl SpellEffectKind {
                 unless_controller_pays_by_cast_cost: Some(_),
                 ..
             } => Err("CounterTargetSpell payment forms are mutually exclusive".into()),
+            // A declined soft-counter payment completes outside this instruction's executor. Only
+            // graveyard and exile destinations finish without a further choice; a hand or
+            // library destination may need a CR 903.9b commander choice there. No printed
+            // soft counter returns or tucks the spell; Syncopate's exile is admitted.
+            SpellEffectKind::CounterTargetSpell {
+                unless_controller_pays,
+                unless_controller_pays_by_cast_cost,
+                destination,
+                ..
+            } if destination.is_owner_hand_or_library()
+                && (unless_controller_pays.is_some()
+                    || unless_controller_pays_by_cast_cost.is_some()) =>
+            {
+                Err("a soft CounterTargetSpell may send the countered spell only to its owner's graveyard or exile".into())
+            }
             SpellEffectKind::CounterTargetSpell {
                 unless_controller_pays_by_cast_cost: Some(conditional),
                 ..
@@ -7996,6 +8055,11 @@ impl SpellEffectKind {
 /// Serde default for `CopyTargetSpell.count` — the overwhelmingly common "make one copy".
 fn one() -> u32 {
     1
+}
+
+/// Keeps ordinary counters' serialized shape (and review-map typed paths) unchanged.
+fn is_default_spell_card_destination(destination: &SpellCardDestination) -> bool {
+    *destination == SpellCardDestination::Graveyard
 }
 
 #[cfg(test)]

@@ -1450,9 +1450,16 @@ impl GameEngine {
         self.refresh_proliferate_replacement_departure(events)?;
         self.refresh_proliferate_departure(events)?;
         self.refresh_counter_placement_departure(events)?;
+        // A spell card waiting in an owner-zone move (Remand's CR 903.9b choice) leaves that
+        // move when concession cleanup exiles it with its departed controller (CR 800.4a).
+        let cohort_removed_objects = stranded_objects
+            .iter()
+            .chain(moved_stack_to_exile.iter())
+            .copied()
+            .collect::<HashSet<_>>();
         self.refresh_battlefield_cohort_move_departure(
             &departed_objects,
-            &stranded_objects,
+            &cohort_removed_objects,
             events,
         )?;
         self.refresh_blight_departure(events)?;

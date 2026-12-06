@@ -1,0 +1,40 @@
+{
+  "format_version": 1,
+  "oracle_id": "1b721ad3-d0f6-4eec-9bf0-f57ea9dfa392",
+  "spans": [
+    {
+      "face_id": "lapse_of_certainty",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::CounterTargetSpell",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellCardDestination::OwnersLibraryTop",
+      "typed_path": "/faces/0/spell_effect/0/CounterTargetSpell/destination"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_356_stack_departures::lapse_of_certainty_puts_the_countered_card_on_top_of_its_owners_library",
+      "covers": "actual lapse_of_certainty puts the countered card on top of its owner's library"
+    },
+    {
+      "test": "mechanic_registry::issue_356_stack_departures::issue_356_counters_map_their_printed_destinations",
+      "covers": "reviewed identity, cost and typed counter destination of lapse_of_certainty"
+    },
+    {
+      "test": "mechanic_registry::issue_356_stack_departures::issue_356_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for lapse_of_certainty"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

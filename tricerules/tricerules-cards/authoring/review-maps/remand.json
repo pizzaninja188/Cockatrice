@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "d71cd08e-3e84-41ff-b9db-9e343c0af6b4",
+  "spans": [
+    {
+      "face_id": "remand",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "remand",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::CounterTargetSpell",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellCardDestination::OwnersHand",
+      "typed_path": "/faces/0/spell_effect/0/CounterTargetSpell/destination"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_356_stack_departures::remand_counters_into_its_owners_hand_and_draws",
+      "covers": "actual remand counters a creature spell into its owner's hand and draws one card"
+    },
+    {
+      "test": "scenario issue_356_stack_departures::remand_cannot_counter_an_uncounterable_spell_but_still_draws",
+      "covers": "actual remand leaves an uncounterable spell to resolve and still draws"
+    },
+    {
+      "test": "scenario issue_356_stack_departures::remand_on_a_flashback_spell_exiles_it",
+      "covers": "actual remand on a flashback spell exiles it instead of returning it"
+    },
+    {
+      "test": "scenario issue_356_stack_departures::remand_skips_a_spell_that_already_left_the_stack_but_still_draws",
+      "covers": "actual remand with a stale target does not resolve and does not draw"
+    },
+    {
+      "test": "scenario issue_356_stack_departures::remanding_a_commander_offers_the_command_zone_first",
+      "covers": "actual remand of a declared commander offers the CR 903.9b command zone before moving it"
+    },
+    {
+      "test": "mechanic_registry::issue_356_stack_departures::issue_356_counters_map_their_printed_destinations",
+      "covers": "reviewed identity, cost and typed counter destination of remand"
+    },
+    {
+      "test": "mechanic_registry::issue_356_stack_departures::issue_356_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for remand"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

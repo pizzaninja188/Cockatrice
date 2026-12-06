@@ -42,6 +42,7 @@ fn check_counter_drain(
         spell_filter,
         unless_controller_pays,
         unless_controller_pays_by_cast_cost,
+        destination: tricerules_cards::primitives::SpellCardDestination::Graveyard,
     } = counter_effect.as_ref()
     else {
         panic!("{id}: the controller receipt comes from a stack-spell counter");

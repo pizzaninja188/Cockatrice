@@ -417,6 +417,7 @@ fn issue_373_swallowed_by_leviathan_surveils_before_the_soft_counter() {
         spell_filter,
         unless_controller_pays: Some(amount),
         unless_controller_pays_by_cast_cost: None,
+        destination: tricerules_cards::primitives::SpellCardDestination::Graveyard,
     } = &face.spell_effect[1]
     else {
         panic!("Swallowed by Leviathan must soft-counter the chosen spell");

@@ -1,0 +1,10 @@
+// Oracle 1b721ad3-d0f6-4eec-9bf0-f57ea9dfa392; source checked 2026-12-06 (no Scryfall rulings).
+// CR 701.6a (counter) with the card's own CR 614.1a top-of-library destination (CR 401.4).
+(
+  id: "lapse_of_certainty",
+  name: "Lapse of Certainty",
+  face_id: "lapse_of_certainty",
+  mana_cost: "{2}{W}",
+  types: ["Instant"],
+  spell_effect: [CounterTargetSpell(destination: OwnersLibraryTop)],
+)

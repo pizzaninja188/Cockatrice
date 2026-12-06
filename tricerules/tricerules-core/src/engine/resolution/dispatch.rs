@@ -225,6 +225,9 @@ pub(super) fn execute_effect(
         effect @ SpellEffectKind::CounterTargetSpell { .. } => {
             stack_ops::counter_target_spell(cx, effect)?
         }
+        effect @ SpellEffectKind::ReturnTargetSpellToOwnersHand { .. } => {
+            stack_ops::return_target_spell_to_owners_hand(cx, effect)?
+        }
         effect @ SpellEffectKind::CounterTargetAbility => {
             stack_ops::counter_target_ability(cx, effect)?
         }

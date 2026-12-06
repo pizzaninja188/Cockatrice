@@ -3,7 +3,7 @@
 use super::*;
 use crate::state::{
     BattlefieldCohortMember, OwnerZoneDestination, PendingBattlefieldCohortMove,
-    PendingBattlefieldCohortMoveStage,
+    PendingBattlefieldCohortMoveStage, StackDeparture,
 };
 
 enum CohortMoveProgress {
@@ -98,7 +98,26 @@ pub(super) fn begin_battlefield_cohort_move(
     cx: &mut EffectCx<'_>,
     object_ids: Vec<ObjectId>,
     destination: OwnerZoneDestination,
+    library_owners: Vec<PlayerId>,
+) -> Result<EffectOutcome, EngineError> {
+    begin_owner_zone_move(
+        cx,
+        object_ids,
+        destination,
+        library_owners,
+        StackDeparture::Removed,
+    )
+}
+
+/// The general owner-zone transaction. A Stack-origin member is a spell card leaving the stack
+/// without resolving (Remand, Take It Back): it stays on the stack while its owner answers any
+/// CR 903.9b commander choice, and leaves only as the batch commits, as `stack_departure` says.
+pub(super) fn begin_owner_zone_move(
+    cx: &mut EffectCx<'_>,
+    object_ids: Vec<ObjectId>,
+    destination: OwnerZoneDestination,
     mut library_owners: Vec<PlayerId>,
+    stack_departure: StackDeparture,
 ) -> Result<EffectOutcome, EngineError> {
     // Current positional instructions name one permanent. A future multi-card positional
     // instruction must first supply its owner's ordering contract (CR 401.4).
@@ -198,6 +217,7 @@ pub(super) fn begin_battlefield_cohort_move(
         next_commander_destination: 0,
         commander_destinations: Vec::new(),
         removed_cohort_ids: Vec::new(),
+        stack_departure,
         stage: None,
     };
 
@@ -220,6 +240,12 @@ fn ref_is_current(engine: &GameEngine, card: &BattlefieldCohortMember) -> bool {
             .objects
             .get(&card.object_id)
             .is_some_and(|object| object.owner == card.owner && object.zone == card.origin)
+        && (card.origin != Zone::Stack
+            || engine
+                .state
+                .stack
+                .iter()
+                .any(|item| item.id == card.object_id))
 }
 
 fn cohort_is_current(engine: &GameEngine, cohort: &[BattlefieldCohortMember]) -> bool {
@@ -523,13 +549,27 @@ fn advance_cohort_move(
     commit_owner_zone_cohort(
         engine,
         events,
-        &plan.cohort,
-        plan.destination,
-        &plan.commander_destinations,
-        &plan.library_owners,
-        &plan.spell_label,
+        OwnerZoneCommit {
+            cohort: &plan.cohort,
+            destination: plan.destination,
+            commander_destinations: &plan.commander_destinations,
+            library_owners: &plan.library_owners,
+            spell_label: &plan.spell_label,
+            stack_departure: plan.stack_departure,
+        },
     )?;
     Ok(CohortMoveProgress::Committed(Box::new(plan.stack.clone())))
+}
+
+/// The settled inputs of one owner-zone move batch.
+pub(super) struct OwnerZoneCommit<'a> {
+    pub(super) cohort: &'a [BattlefieldCohortMember],
+    pub(super) destination: OwnerZoneDestination,
+    /// Exact CR 903.9b destinations chosen before the batch.
+    pub(super) commander_destinations: &'a [(ObjectId, Zone)],
+    pub(super) library_owners: &'a [PlayerId],
+    pub(super) spell_label: &'a str,
+    pub(super) stack_departure: StackDeparture,
 }
 
 /// Commit only after all destination/position choices have completed. Chaos Warp reuses this
@@ -537,16 +577,40 @@ fn advance_cohort_move(
 pub(super) fn commit_owner_zone_cohort(
     engine: &mut GameEngine,
     events: &mut Vec<rv1::RuledEvent>,
-    cohort: &[BattlefieldCohortMember],
-    destination: OwnerZoneDestination,
-    commander_destinations: &[(ObjectId, Zone)],
-    library_owners: &[PlayerId],
-    spell_label: &str,
+    commit: OwnerZoneCommit<'_>,
 ) -> Result<(), EngineError> {
+    let OwnerZoneCommit {
+        cohort,
+        destination,
+        commander_destinations,
+        library_owners,
+        spell_label,
+        stack_departure,
+    } = commit;
     if !cohort_is_current(engine, cohort) {
         return Err(EngineError::ProgramInvariant(
             "owner-zone cohort changed before commitment",
         ));
+    }
+    // A spell card leaves the stack as part of this same move (CR 400.7): retire its stack item
+    // and bookkeeping first, so the batch moves only the card object.
+    for card in cohort.iter().filter(|card| card.origin == Zone::Stack) {
+        let name = object_display_name(&engine.state, engine.registry, card.object_id);
+        super::stack_ops::detach_stack_item(engine, card.object_id).ok_or(
+            EngineError::ProgramInvariant("a Stack-origin cohort member has no stack item"),
+        )?;
+        if stack_departure == StackDeparture::Countered {
+            events.push(rv1::RuledEvent {
+                ev: Some(rv1::ruled_event::Ev::StackObjectCountered(
+                    rv1::StackObjectCountered {
+                        object_id: card.object_id,
+                    },
+                )),
+            });
+            events.push(super::super::events::ev_log(format!(
+                "{spell_label} counters {name}"
+            )));
+        }
     }
     let command_destinations = commander_destinations
         .iter()

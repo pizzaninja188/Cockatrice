@@ -157,6 +157,7 @@ fn issue_344_refute_counters_then_loots() {
                 spell_filter: StackSpellFilter::default(),
                 unless_controller_pays: None,
                 unless_controller_pays_by_cast_cost: None,
+                destination: tricerules_cards::primitives::SpellCardDestination::Graveyard,
             })
     ));
     assert_face_draw_discard_steps(

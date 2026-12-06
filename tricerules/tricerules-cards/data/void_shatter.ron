@@ -1,0 +1,16 @@
+// Oracle 3d9f854e-1ee5-4aa1-a33b-d3ae08f15dd0; source checked 2026-12-06 (no Scryfall rulings).
+// CR 702.114a (devoid CDA, as Reality Hemorrhage) and 701.6a (counter) with the card's own
+// CR 614.1a exile destination, as Dissipate.
+(
+  id: "void_shatter",
+  name: "Void Shatter",
+  face_id: "void_shatter",
+  mana_cost: "{1}{U}{U}",
+  types: ["Instant"],
+  characteristic_defining_abilities: [(
+    ability_id: "devoid",
+    presentation: OracleLines([1]),
+    definition: Devoid,
+  )],
+  spell_effect: [CounterTargetSpell(destination: Exile)],
+)

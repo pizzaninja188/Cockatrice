@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "3d9f854e-1ee5-4aa1-a33b-d3ae08f15dd0",
+  "spans": [
+    {
+      "face_id": "void_shatter",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/characteristic_defining_abilities/0"
+      ]
+    },
+    {
+      "face_id": "void_shatter",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CharacteristicDefiningAbility::Devoid",
+      "typed_path": "/faces/0/characteristic_defining_abilities/0"
+    },
+    {
+      "symbol": "SpellEffectKind::CounterTargetSpell",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellCardDestination::Exile",
+      "typed_path": "/faces/0/spell_effect/0/CounterTargetSpell/destination"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_356_stack_departures::dissipate_and_void_shatter_exile_the_countered_card",
+      "covers": "actual void_shatter counters once and exiles the countered card"
+    },
+    {
+      "test": "scenario issue_356_stack_departures::void_shatter_is_colorless",
+      "covers": "actual void_shatter is colorless through its devoid CDA"
+    },
+    {
+      "test": "mechanic_registry::issue_356_stack_departures::issue_356_counters_map_their_printed_destinations",
+      "covers": "reviewed identity, cost and typed counter destination of void_shatter"
+    },
+    {
+      "test": "mechanic_registry::issue_356_stack_departures::issue_356_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for void_shatter"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1666,6 +1666,7 @@ fn authored_target_role_index(effect: &SpellEffectKind, role: ProgramTargetRole)
             ProgramTargetRole::Target,
         )
         | (SpellEffectKind::CounterTargetSpell { .. }, ProgramTargetRole::Spell)
+        | (SpellEffectKind::ReturnTargetSpellToOwnersHand { .. }, ProgramTargetRole::Spell)
         | (SpellEffectKind::CounterTargetAbility, ProgramTargetRole::StackAbility)
         | (
             SpellEffectKind::CreateTokenCopies {
@@ -5317,6 +5318,10 @@ fn compile_operation(
                         vec![ResultType::TargetedSpellController]
                     }
                 })
+            }
+            SpellEffectKind::ReturnTargetSpellToOwnersHand { .. } => {
+                effect.validate(context)?;
+                Ok(Vec::new())
             }
             SpellEffectKind::ReturnToOwnersHand { subject } => {
                 if matches!(subject, EffectSubject::PreviousEffectObject) {

@@ -37,6 +37,7 @@ fn swan_song_registers_its_exact_spell_filter_and_bird_token() {
         spell_filter,
         unless_controller_pays,
         unless_controller_pays_by_cast_cost,
+        destination: tricerules_cards::primitives::SpellCardDestination::Graveyard,
     } = counter_effect.as_ref()
     else {
         panic!("the controller receipt comes from a stack-spell counter");

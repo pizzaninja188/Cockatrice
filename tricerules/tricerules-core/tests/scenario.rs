@@ -2837,3 +2837,6 @@ mod q101_batch_b;
 
 #[path = "scenario/q101_batch_c.rs"]
 mod q101_batch_c;
+
+#[path = "scenario/issue_356_stack_departures.rs"]
+mod issue_356_stack_departures;

@@ -438,6 +438,7 @@ fn issue_412_etb_modal_creatures_expose_the_triggered_mode_structure() {
             },
             unless_controller_pays: None,
             unless_controller_pays_by_cast_cost: None,
+            destination: tricerules_cards::primitives::SpellCardDestination::Graveyard,
         }]
     );
     assert_modal_schema("fangkeepers_familiar", &fangkeeper);

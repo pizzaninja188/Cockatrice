@@ -1,0 +1,72 @@
+{
+  "format_version": 1,
+  "oracle_id": "9357fc7f-c9d0-4ce2-a6dd-0ff1f24bfc56",
+  "spans": [
+    {
+      "face_id": "spellscorn_coven",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "spellscorn_coven",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "take_it_back",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/1/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Discard",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnTargetSpellToOwnersHand",
+      "typed_path": "/faces/1/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_356_stack_departures::spellscorn_coven_makes_each_opponent_discard_on_entry",
+      "covers": "actual Spellscorn Coven enters and its opponent discards the card they choose"
+    },
+    {
+      "test": "scenario issue_356_stack_departures::take_it_back_returns_a_spell_without_countering_it",
+      "covers": "actual Take It Back returns a spell, including an uncounterable one, without countering it, then goes on an adventure"
+    },
+    {
+      "test": "scenario issue_356_stack_departures::take_it_back_on_a_copy_removes_only_the_copy",
+      "covers": "actual Take It Back on a spell copy removes only the copy, which reaches no hand"
+    },
+    {
+      "test": "mechanic_registry::issue_356_stack_departures::issue_356_spellscorn_coven_take_it_back_maps_both_faces",
+      "covers": "reviewed identity, faces, flying, entry discard and Take It Back return of Spellscorn Coven // Take It Back"
+    },
+    {
+      "test": "mechanic_registry::issue_356_stack_departures::issue_356_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprints for both faces of Spellscorn Coven // Take It Back"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

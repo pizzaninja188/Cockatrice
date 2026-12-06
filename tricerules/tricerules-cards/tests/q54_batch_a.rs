@@ -94,7 +94,7 @@ fn q54_counter_spell_riders_map_definitions() {
     let f = identity("dissolve", "Dissolve", "{1}{U}{U}", &["Instant"]);
     assert_eq!(
         format!("{:?}", f.spell_effect),
-        "[CounterTargetSpell { spell_filter: StackSpellFilter { any_of: None, card_type: None, is_color: None, min_mana_value: None, max_mana_value: None }, unless_controller_pays: None, unless_controller_pays_by_cast_cost: None }, Scry { count: Fixed(1) }]"
+        "[CounterTargetSpell { spell_filter: StackSpellFilter { any_of: None, card_type: None, is_color: None, min_mana_value: None, max_mana_value: None }, unless_controller_pays: None, unless_controller_pays_by_cast_cost: None, destination: Graveyard }, Scry { count: Fixed(1) }]"
     );
 
     let f = identity(

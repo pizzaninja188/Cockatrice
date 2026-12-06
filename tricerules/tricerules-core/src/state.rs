@@ -1610,6 +1610,16 @@ pub(crate) struct BattlefieldCohortMember {
     pub origin: Zone,
 }
 
+/// How an instruction removes a spell from the stack without resolving it. A countered spell
+/// (CR 701.6a) is subject to "can't be countered"; Take It Back's return is not a counter and
+/// moves even such a spell. Owner-zone moves of non-Stack origins ignore this.
+#[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) enum StackDeparture {
+    #[default]
+    Removed,
+    Countered,
+}
+
 /// The owner-zone operation retains its library placement until any owner choice is answered.
 /// Unlike a bare Zone, this cannot accidentally shuffle a fixed-position library return.
 #[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
@@ -1655,6 +1665,8 @@ pub(crate) struct PendingBattlefieldCohortMove {
     pub commander_destinations: Vec<(ObjectId, Zone)>,
     /// Owner-controlled objects explicitly removed during post-concession reconciliation.
     pub removed_cohort_ids: Vec<ObjectId>,
+    /// How a Stack-origin member leaves the stack when the batch commits.
+    pub stack_departure: StackDeparture,
     /// `None` while the internal cursor advances; set only while a choice is parked.
     pub stage: Option<PendingBattlefieldCohortMoveStage>,
 }

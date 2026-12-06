@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "4b2e9aa9-6f91-41de-84b6-e9a89be06a53",
+  "spans": [
+    {
+      "face_id": "dissipate",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::CounterTargetSpell",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellCardDestination::Exile",
+      "typed_path": "/faces/0/spell_effect/0/CounterTargetSpell/destination"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_356_stack_departures::dissipate_and_void_shatter_exile_the_countered_card",
+      "covers": "actual dissipate counters once and exiles the countered card without a graveyard stop"
+    },
+    {
+      "test": "scenario issue_356_stack_departures::dissipate_does_not_exile_an_uncounterable_spell",
+      "covers": "actual dissipate leaves an uncounterable spell to resolve"
+    },
+    {
+      "test": "mechanic_registry::issue_356_stack_departures::issue_356_counters_map_their_printed_destinations",
+      "covers": "reviewed identity, cost and typed counter destination of dissipate"
+    },
+    {
+      "test": "mechanic_registry::issue_356_stack_departures::issue_356_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for dissipate"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1341,11 +1341,14 @@ pub(in crate::engine) fn move_permanent_to_owners_library(
     super::battlefield_returns::commit_owner_zone_cohort(
         engine,
         events,
-        &[card],
-        OwnerZoneDestination::Library(placement),
-        &[],
-        &library_owners,
-        spell_label,
+        super::battlefield_returns::OwnerZoneCommit {
+            cohort: &[card],
+            destination: OwnerZoneDestination::Library(placement),
+            commander_destinations: &[],
+            library_owners: &library_owners,
+            spell_label,
+            stack_departure: crate::state::StackDeparture::Removed,
+        },
     )
 }
 

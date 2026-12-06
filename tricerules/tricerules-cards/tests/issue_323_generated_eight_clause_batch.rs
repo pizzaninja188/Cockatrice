@@ -127,6 +127,7 @@ fn issue_323_itll_quench_ya_counters_unless_two_is_paid() {
             spell_filter: StackSpellFilter::default(),
             unless_controller_pays: Some(Amount::Fixed(2)),
             unless_controller_pays_by_cast_cost: None,
+            destination: tricerules_cards::primitives::SpellCardDestination::Graveyard,
         }]
     );
     assert!(face.targeting.is_none());

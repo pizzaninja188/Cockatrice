@@ -1,4 +1,6 @@
 use super::*;
+use crate::state::{OwnerZoneDestination, StackDeparture};
+use tricerules_card_model::primitives::SpellCardDestination;
 
 pub(super) fn counter_triggering_spell(
     cx: &mut EffectCx<'_>,
@@ -21,6 +23,7 @@ pub(super) fn counter_target_spell(
     let SpellEffectKind::CounterTargetSpell {
         unless_controller_pays,
         unless_controller_pays_by_cast_cost,
+        destination,
         ..
     } = effect
     else {
@@ -144,7 +147,7 @@ pub(super) fn counter_target_spell(
             }
             return Ok(EffectOutcome::Suspended);
         }
-        counter_stack_object(engine, tid, spell_label, events)?;
+        return depart_stack_spell(cx, tid, StackDeparture::Countered, destination);
     } else if unless_controller_pays.is_some() {
         cx.effect_result
             .set(crate::state::ProgramValue::CounterPaymentOutcome(
@@ -342,6 +345,7 @@ mod tests {
                     spell_filter: Default::default(),
                     unless_controller_pays: Some(tricerules_card_model::Amount::Fixed(2)),
                     unless_controller_pays_by_cast_cost: None,
+                    destination: tricerules_card_model::primitives::SpellCardDestination::Graveyard,
                 },
             )
             .expect("resolve fixed-cost counter against stale captured incarnation")
@@ -504,19 +508,22 @@ pub(crate) fn counter_stack_object(
     counter_label: &str,
     events: &mut Vec<rv1::RuledEvent>,
 ) -> Result<Option<StackItem>, EngineError> {
-    let Some(pos) = engine
-        .state
-        .stack
-        .iter()
-        .position(|item| item.id == target_id)
-    else {
-        return Ok(None);
-    };
-    let target = engine.state.stack[pos].clone();
-    let target_name = engine
+    remove_stack_object(
+        engine,
+        target_id,
+        StackDeparture::Countered,
+        Zone::Graveyard,
+        counter_label,
+        events,
+    )
+}
+
+/// The display name of a stack object for departure logs.
+fn stack_object_label(engine: &GameEngine, target: &StackItem) -> String {
+    engine
         .state
         .stack_presentations
-        .get(&target_id)
+        .get(&target.id)
         .and_then(|presentation| presentation.source_label.clone())
         .unwrap_or_else(|| {
             engine
@@ -525,8 +532,12 @@ pub(crate) fn counter_stack_object(
                 .map(|definition| definition.name.as_str())
                 .unwrap_or("spell")
                 .to_owned()
-        });
-    let cannot_be_countered = target.ability_text.is_none()
+        })
+}
+
+/// CR 101.2 / 701.6a: whether a "can't be countered" effect protects this stack object.
+fn stack_object_cannot_be_countered(engine: &GameEngine, target: &StackItem) -> bool {
+    target.ability_text.is_none()
         && engine
             .registry
             .get(&target.card_id)
@@ -536,7 +547,7 @@ pub(crate) fn counter_stack_object(
                     matches!(ability.definition, StaticAbilityDef::SpellCannotBeCountered)
                 })
             })
-        || controller_static_protects_spell(engine, &target)
+        || controller_static_protects_spell(engine, target)
         || engine
             .state
             .players
@@ -552,13 +563,17 @@ pub(crate) fn counter_stack_object(
                             StaticAbilityDef::SpellsAndAbilitiesCannotBeCountered
                         )
                     })
-            });
-    if cannot_be_countered {
-        events.push(ev_log(format!(
-            "{counter_label} cannot counter {target_name}"
-        )));
-        return Ok(None);
-    }
+            })
+}
+
+/// Take one object off the stack and retire every engine record keyed to that stack object.
+/// The card object (if any) is left in `Zone::Stack` for the caller's zone move.
+pub(crate) fn detach_stack_item(engine: &mut GameEngine, target_id: ObjectId) -> Option<StackItem> {
+    let pos = engine
+        .state
+        .stack
+        .iter()
+        .position(|item| item.id == target_id)?;
     let st = engine.state.stack.remove(pos);
     engine.clear_rebound_grant_for_stack_item(&st);
     if let Some(key) = st.trigger_context.memory_jar_cohort {
@@ -583,19 +598,59 @@ pub(crate) fn counter_stack_object(
         }
     }
     engine.state.captured_spell_copies.remove(&target_id);
+    Some(st)
+}
+
+/// Remove one stack object whose card (if it has one) goes to a public zone that needs no
+/// choice: the graveyard or exile. A countered object honours "can't be countered"; an ability
+/// or a copy of a spell leaves no card behind (CR 707.10a). Flashback and harmonize exile the
+/// card instead of any destination (CR 702.34a). Hand and library destinations go through
+/// [`depart_stack_spell`] so the CR 903.9b commander replacement can apply.
+fn remove_stack_object(
+    engine: &mut GameEngine,
+    target_id: ObjectId,
+    departure: StackDeparture,
+    destination: Zone,
+    label: &str,
+    events: &mut Vec<rv1::RuledEvent>,
+) -> Result<Option<StackItem>, EngineError> {
+    debug_assert!(matches!(destination, Zone::Graveyard | Zone::Exile));
+    let Some(target) = engine
+        .state
+        .stack
+        .iter()
+        .find(|item| item.id == target_id)
+        .cloned()
+    else {
+        return Ok(None);
+    };
+    let target_name = stack_object_label(engine, &target);
+    if departure == StackDeparture::Countered && stack_object_cannot_be_countered(engine, &target) {
+        events.push(ev_log(format!("{label} cannot counter {target_name}")));
+        return Ok(None);
+    }
+    let st = detach_stack_item(engine, target_id)
+        .ok_or(EngineError::ProgramInvariant("a found stack item vanished"))?;
     events.push(rv1::RuledEvent {
-        ev: Some(rv1::ruled_event::Ev::StackObjectCountered(
-            rv1::StackObjectCountered {
-                object_id: target_id,
-            },
-        )),
+        ev: Some(match departure {
+            StackDeparture::Countered => {
+                rv1::ruled_event::Ev::StackObjectCountered(rv1::StackObjectCountered {
+                    object_id: target_id,
+                })
+            }
+            StackDeparture::Removed => {
+                rv1::ruled_event::Ev::StackObjectRemoved(rv1::StackObjectRemoved {
+                    object_id: target_id,
+                })
+            }
+        }),
     });
     if st.ability_text.is_none() && !st.is_copy {
         let owner = engine.state.objects.get(&st.id).map(|object| object.owner);
         let destination = if st.cast_method.exiles_on_leave_stack() {
             Zone::Exile
         } else {
-            Zone::Graveyard
+            destination
         };
         move_object_to_zone(&mut engine.state, engine.registry, st.id, destination, None)?;
         if let Some(owner) = owner {
@@ -603,7 +658,7 @@ pub(crate) fn counter_stack_object(
                 &engine.state,
                 st.id,
                 owner,
-                if st.cast_method.exiles_on_leave_stack() {
+                if destination == Zone::Exile {
                     rv1::permanent_moved::Destination::Exile
                 } else {
                     rv1::permanent_moved::Destination::Graveyard
@@ -611,9 +666,110 @@ pub(crate) fn counter_stack_object(
             ));
         }
     }
-    events.push(ev_log(format!("{counter_label} counters {target_name}")));
+    events.push(ev_log(match departure {
+        StackDeparture::Countered => format!("{label} counters {target_name}"),
+        StackDeparture::Removed => format!("{label} removes {target_name} from the stack"),
+    }));
     engine.check_millennium_calendar_state_triggers();
     Ok(Some(st))
+}
+
+/// One authored spell departure: Counterspell, Dissipate, Remand, Lapse of Certainty and Take It
+/// Back share this executor and differ only in `departure` and `destination`. "Can't be
+/// countered" keeps a countered spell on the stack (Remand's ruling: nothing is returned); a
+/// return is not a counter and moves even that spell (Take It Back's ruling).
+pub(super) fn depart_stack_spell(
+    cx: &mut EffectCx<'_>,
+    target_id: ObjectId,
+    departure: StackDeparture,
+    destination: SpellCardDestination,
+) -> Result<EffectOutcome, EngineError> {
+    let Some(target) = cx
+        .engine
+        .state
+        .stack
+        .iter()
+        .find(|item| item.id == target_id)
+        .cloned()
+    else {
+        return Ok(EffectOutcome::Continue);
+    };
+    let owner_zone = match destination {
+        SpellCardDestination::Graveyard => None,
+        SpellCardDestination::Exile => None,
+        SpellCardDestination::OwnersHand => Some(OwnerZoneDestination::Hand),
+        SpellCardDestination::OwnersLibraryTop => {
+            Some(OwnerZoneDestination::Library(LibraryPlacement::Top))
+        }
+        SpellCardDestination::OwnersLibraryBottom => {
+            Some(OwnerZoneDestination::Library(LibraryPlacement::Bottom))
+        }
+    };
+    // A copy or ability has no card to move, and flashback/harmonize exile the card instead of
+    // any destination: none of those reach a hand or library, so none can involve a choice.
+    let has_owner_zone_card = target.ability_text.is_none()
+        && !target.is_copy
+        && !target.cast_method.exiles_on_leave_stack();
+    let Some(owner_zone) = owner_zone.filter(|_| has_owner_zone_card) else {
+        let zone = if destination == SpellCardDestination::Exile {
+            Zone::Exile
+        } else {
+            Zone::Graveyard
+        };
+        // A copy sent to a hand or library would cease to exist there (CR 707.10a, 704.5e);
+        // it leaves the stack without reaching any card zone.
+        remove_stack_object(
+            cx.engine,
+            target_id,
+            departure,
+            zone,
+            cx.spell_label,
+            cx.events,
+        )?;
+        return Ok(EffectOutcome::Continue);
+    };
+    if departure == StackDeparture::Countered
+        && stack_object_cannot_be_countered(cx.engine, &target)
+    {
+        let name = stack_object_label(cx.engine, &target);
+        cx.events
+            .push(ev_log(format!("{} cannot counter {name}", cx.spell_label)));
+        return Ok(EffectOutcome::Continue);
+    }
+    super::battlefield_returns::begin_owner_zone_move(
+        cx,
+        vec![target_id],
+        owner_zone,
+        Vec::new(),
+        departure,
+    )
+}
+
+/// Take It Back: return the exact targeted spell, if that incarnation is still on the stack.
+pub(super) fn return_target_spell_to_owners_hand(
+    cx: &mut EffectCx<'_>,
+    effect: SpellEffectKind,
+) -> Result<EffectOutcome, EngineError> {
+    let SpellEffectKind::ReturnTargetSpellToOwnersHand { .. } = effect else {
+        return Err(EngineError::Illegal("resolution dispatch mismatch"));
+    };
+    let Some(&target_id) = cx.targets.first() else {
+        return Ok(EffectOutcome::Continue);
+    };
+    let matching_target_refs = cx
+        .target_receipts
+        .iter()
+        .filter(|target| target.object_id == target_id)
+        .collect::<Vec<_>>();
+    if !counter_target_refs_are_current(cx.engine, &matching_target_refs) {
+        return Ok(EffectOutcome::Continue);
+    }
+    depart_stack_spell(
+        cx,
+        target_id,
+        StackDeparture::Removed,
+        SpellCardDestination::OwnersHand,
+    )
 }
 
 /// Chimil and Rhythm of the Wild protect spells by their live controller and the spell's

@@ -65,6 +65,7 @@ fn counter_spell_default() -> SpellEffectKind {
         spell_filter: StackSpellFilter::default(),
         unless_controller_pays: None,
         unless_controller_pays_by_cast_cost: None,
+        destination: tricerules_cards::primitives::SpellCardDestination::Graveyard,
     }
 }
 

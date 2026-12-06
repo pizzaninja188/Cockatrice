@@ -5139,14 +5139,85 @@ fn soft_counter_payment_must_be_nonzero() {
         spell_filter: StackSpellFilter::default(),
         unless_controller_pays: Some(Amount::Fixed(0)),
         unless_controller_pays_by_cast_cost: None,
+        destination: crate::primitives::SpellCardDestination::Graveyard,
     };
     assert!(invalid.validate(EffectContext::Spell).is_err());
     let mana_leak_shape = SpellEffectKind::CounterTargetSpell {
         spell_filter: StackSpellFilter::default(),
         unless_controller_pays: Some(Amount::Fixed(3)),
         unless_controller_pays_by_cast_cost: None,
+        destination: crate::primitives::SpellCardDestination::Graveyard,
     };
     assert!(mana_leak_shape.validate(EffectContext::Spell).is_ok());
+}
+
+#[test]
+fn counter_destinations_parse_and_keep_ordinary_counters_unchanged() {
+    use crate::primitives::SpellCardDestination;
+    let ordinary: SpellEffectKind = ron::from_str("CounterTargetSpell()").expect("Counterspell");
+    let SpellEffectKind::CounterTargetSpell { destination, .. } = &ordinary else {
+        unreachable!()
+    };
+    assert_eq!(*destination, SpellCardDestination::Graveyard);
+    // Review-map typed paths read the serde shape: a default destination is not serialized.
+    let serialized = ron::to_string(&ordinary).expect("serialize");
+    assert!(!serialized.contains("destination"), "{serialized}");
+
+    for (text, expected) in [
+        ("Exile", SpellCardDestination::Exile),
+        ("OwnersHand", SpellCardDestination::OwnersHand),
+        ("OwnersLibraryTop", SpellCardDestination::OwnersLibraryTop),
+        (
+            "OwnersLibraryBottom",
+            SpellCardDestination::OwnersLibraryBottom,
+        ),
+    ] {
+        let effect: SpellEffectKind =
+            ron::from_str(&format!("CounterTargetSpell(destination: {text})")).expect(text);
+        assert!(matches!(
+            effect,
+            SpellEffectKind::CounterTargetSpell { destination, .. } if destination == expected
+        ));
+        effect.validate(EffectContext::Spell).expect(text);
+    }
+}
+
+#[test]
+fn soft_counters_may_only_send_the_spell_to_a_choice_free_zone() {
+    // Syncopate's exile is admitted; a hand or library destination would need a CR 903.9b
+    // commander choice inside the declined-payment completion, which no printed card requires.
+    let syncopate: SpellEffectKind =
+        ron::from_str("CounterTargetSpell(unless_controller_pays: Some(2), destination: Exile)")
+            .unwrap();
+    syncopate
+        .validate(EffectContext::Spell)
+        .expect("soft exile");
+    for destination in ["OwnersHand", "OwnersLibraryTop", "OwnersLibraryBottom"] {
+        let effect: SpellEffectKind = ron::from_str(&format!(
+            "CounterTargetSpell(unless_controller_pays: Some(2), destination: {destination})"
+        ))
+        .unwrap();
+        assert!(
+            effect.validate(EffectContext::Spell).is_err(),
+            "{destination}"
+        );
+    }
+}
+
+#[test]
+fn return_target_spell_to_owners_hand_targets_one_stack_spell() {
+    let effect: SpellEffectKind =
+        ron::from_str("ReturnTargetSpellToOwnersHand()").expect("Take It Back");
+    effect.validate(EffectContext::Spell).expect("valid");
+    assert!(matches!(
+        effect.target_roles().as_slice(),
+        [crate::primitives::TargetRole::StackSpell(filter)] if **filter == StackSpellFilter::default()
+    ));
+    let inverted: SpellEffectKind = ron::from_str(
+        "ReturnTargetSpellToOwnersHand(spell_filter: (min_mana_value: Some(4), max_mana_value: Some(2)))",
+    )
+    .unwrap();
+    assert!(inverted.validate(EffectContext::Spell).is_err());
 }
 
 #[test]
@@ -5159,6 +5230,7 @@ fn stack_spell_filter_rejects_inverted_mana_value_bounds() {
         },
         unless_controller_pays: None,
         unless_controller_pays_by_cast_cost: None,
+        destination: crate::primitives::SpellCardDestination::Graveyard,
     };
     assert!(invalid.validate(EffectContext::Spell).is_err());
 }

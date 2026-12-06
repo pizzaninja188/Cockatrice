@@ -988,7 +988,7 @@ choices finish, execution continues at the next instruction in the same program 
 controller has no creature, it records Blight without a creature prompt and continues immediately.
 
 Targetful leaves currently accepted include `DamageTarget` with role `Target`, `CounterTargetSpell`
-with role `Spell`, `CounterTargetAbility` with role `StackAbility`,
+and `ReturnTargetSpellToOwnersHand` with role `Spell`, `CounterTargetAbility` with role `StackAbility`,
 `CreateTokenCopies(Chosen(...))` with role `Source`, and `ReturnToOwnersHand(Chosen(...))` and
 `PutInOwnersLibrary(Chosen(...))` with role `Subject`. Spell and Ability Programs additionally
 admit `PutCounters` with any validated counter kind, a fixed count including zero, and a Creature-only
@@ -1359,6 +1359,15 @@ An empty answer yields `Declined`; too few eligible cards yields `Unpayable` wit
 An exact choice yields `ChosenToPay` independently of replacement destinations or receipt count.
 Use that outcome for a subsequent "if you do" instruction. Mandatory discard yields `Performed`;
 do not infer optional payment from a nonempty receipt or an ordinary `UpTo` selection.
+
+A spell leaving the stack without resolving names its card's destination. `CounterTargetSpell`
+takes `destination: Graveyard` (default; omitted when serialized), `Exile` (Dissipate),
+`OwnersHand` (Remand), `OwnersLibraryTop` (Lapse of Certainty) or `OwnersLibraryBottom` for the
+card's own "if that spell is countered this way" text; an uncounterable spell stays on the stack.
+`ReturnTargetSpellToOwnersHand` (Take It Back) is not a counter and also moves an uncounterable
+spell. Flashback and harmonize still exile the card, a copy ceases to exist, and hand or library
+destinations offer a declared commander's owner the CR 903.9b command zone before the move. A soft
+counter (`unless_controller_pays*`) admits only the graveyard or exile destination.
 
 `CounterTargetSpell(unless_controller_pays: Some(amount))` exposes one optional typed result only
 for any live Program amount (a positive literal or a public quantity read as the counter

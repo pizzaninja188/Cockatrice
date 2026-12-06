@@ -1,0 +1,15 @@
+// Oracle d71cd08e-3e84-41ff-b9db-9e343c0af6b4; source and Scryfall rulings checked 2026-12-06.
+// CR 701.6a (counter) with Remand's own CR 614.1a hand destination. Rulings 2021-03-19: a spell
+// that can't be countered is neither countered nor returned but Remand still draws; a flashback
+// spell is still exiled (CR 702.34a).
+(
+  id: "remand",
+  name: "Remand",
+  face_id: "remand",
+  mana_cost: "{1}{U}",
+  types: ["Instant"],
+  spell_effect: [
+    CounterTargetSpell(destination: OwnersHand),
+    Draw(count: 1),
+  ],
+)

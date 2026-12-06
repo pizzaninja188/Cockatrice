@@ -3236,6 +3236,7 @@ mod tests {
                 spell_filter: StackSpellFilter::default(),
                 unless_controller_pays: Some(Amount::Fixed(4)),
                 unless_controller_pays_by_cast_cost: None,
+                destination: crate::primitives::SpellCardDestination::Graveyard,
             })
         ));
 
@@ -3343,6 +3344,7 @@ mod tests {
                 spell_filter,
                 unless_controller_pays: Some(Amount::Fixed(2)),
                 unless_controller_pays_by_cast_cost: None,
+                destination: crate::primitives::SpellCardDestination::Graveyard,
             } if *spell_filter == StackSpellFilter::default()
         ));
         assert_eq!(counter.outputs.len(), 1);
@@ -3384,6 +3386,7 @@ mod tests {
             spell_filter: StackSpellFilter::default(),
             unless_controller_pays: Some(Amount::Fixed(2)),
             unless_controller_pays_by_cast_cost: None,
+            destination: crate::primitives::SpellCardDestination::Graveyard,
         }];
         let inferred = TargetSchema::compile(&inferred_effects, None)
             .expect("the current legacy single-group schema compiles");
