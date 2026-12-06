@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "a05ab59e-680a-4050-aecb-56ee69dcd13f",
+  "spans": [
+    {
+      "face_id": "wild_guess",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/additional_costs"
+      ]
+    },
+    {
+      "face_id": "wild_guess",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AdditionalCost::DiscardCard",
+      "typed_path": "/faces/0/additional_costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q104_batch_b::q104_discard_additional_canary_wild_guess_discards_then_draws_two",
+      "covers": "canary simplest: the printed discard is a cost and exactly two cards are drawn"
+    },
+    {
+      "test": "scenario q104_batch_b::q104_discard_additional_each_card_requires_the_printed_discard",
+      "covers": "pinned 2012-07-01: the cast is illegal with no other card in hand and takes exactly one discard"
+    },
+    {
+      "test": "scenario q104_batch_b::q104_discard_additional_the_spell_itself_cannot_pay_the_discard",
+      "covers": "the spell cannot discard itself as its own additional cost"
+    },
+    {
+      "test": "mechanic_registry::q104_batch_bc::q104_batch_bc_discard_cohort_maps_the_printed_additional_cost",
+      "covers": "reviewed identity and printed additional cost of wild_guess"
+    },
+    {
+      "test": "mechanic_registry::q104_batch_bc::q104_batch_bc_discard_cohort_payloads_are_the_printed_ones",
+      "covers": "the printed draw-two resolution"
+    },
+    {
+      "test": "mechanic_registry::q104_batch_bc::q104_batch_bc_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for wild_guess"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "db849660-1ad4-4af4-8822-40ba6c0b6d73",
+  "spans": [
+    {
+      "face_id": "defiant_ogre",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "defiant_ogre",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0/modal/modes/0"
+      ]
+    },
+    {
+      "face_id": "defiant_ogre",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0/modal/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/triggered_abilities/0/modal"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/triggered_abilities/0/modal/modes/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/modal/modes/0/effects/0"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/triggered_abilities/0/modal/modes/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/triggered_abilities/0/modal/modes/1/effects/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q104_batch_c::q104_etb_modal_target_only_modes_are_not_selectable_without_a_legal_target",
+      "covers": "pinned 2014-11-24: with no artifact the destroy mode is not selectable and the counter mode resolves"
+    },
+    {
+      "test": "scenario q104_batch_c::q104_etb_modal_defiant_ogre_second_mode_is_legal_when_an_artifact_exists",
+      "covers": "with an artifact present both modes are legal and the chosen artifact mode resolves"
+    },
+    {
+      "test": "mechanic_registry::q104_batch_bc::q104_batch_bc_etb_modal_cohort_payloads_are_the_printed_ones",
+      "covers": "the printed self counter and artifact-only destroy"
+    },
+    {
+      "test": "mechanic_registry::q104_batch_bc::q104_batch_bc_etb_modal_cohort_keeps_the_two_modes_distinct",
+      "covers": "mode 1 is not removal while mode 2 is"
+    },
+    {
+      "test": "mechanic_registry::q104_batch_bc::q104_batch_bc_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for defiant_ogre"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

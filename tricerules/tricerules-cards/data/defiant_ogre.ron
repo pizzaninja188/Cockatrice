@@ -1,0 +1,43 @@
+// Oracle db849660-1ad4-4af4-8822-40ba6c0b6d73; source/rulings checked 2026-12-05 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.3c/700.2b (a triggered "choose one" mode is chosen as the ability is put on the stack),
+// 603.3d (a mode with no legal target cannot be chosen), 608.2c (printed order), 122.1 (the printed
+// +1/+1 counter) and 701.8 (destroy).
+// One shipped typed shape: the Downwind Ambusher triggered modal form. The payloads are Trufflesnout's
+// self +1/+1 counter and Drill Too Deep / Shatter's artifact destruction.
+// Two pinned 2014-11-24 rulings:
+//   "If a mode requires a target and there are no legal targets available, that mode can't be
+//    chosen. You must choose another mode if able."
+//   -> EXERCISED: with no artifact on the battlefield the artifact mode is not selectable, so the
+//      counter mode is forced.
+//   "You choose which mode you're using as you put the ability on the stack, after the creature has
+//    entered the battlefield. Once you've chosen a mode, you can't change that mode even if the
+//    creature leaves the battlefield in response to that ability."
+//   -> EXERCISED per card by q104_etb_modal_defiant_ogre_and_hooded_assassin_cannot_replace_their_mode.
+(
+  id: "defiant_ogre",
+  name: "Defiant Ogre",
+  face_id: "defiant_ogre",
+  mana_cost: "{5}{R}",
+  types: ["Creature", "Ogre", "Warrior"],
+  power: 3,
+  toughness: 5,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1, 2, 3]),
+    trigger: WhenSelfEntersBattlefield,
+    modal: Some((min_modes: 1, max_modes: 1, modes: [
+      (
+        mode_id: "counter",
+        presentation: OracleLines([2]),
+        effects: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source)],
+      ),
+      (
+        mode_id: "destroy_artifact",
+        presentation: OracleLines([3]),
+        effects: [Destroy(subject: Chosen((kind: AnyPermanent, permanent_types: [Artifact])))],
+        targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+      ),
+    ])),
+  )],
+)

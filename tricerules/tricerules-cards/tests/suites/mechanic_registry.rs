@@ -348,10 +348,16 @@ mod q102_batch_b;
 mod q102_batch_c;
 #[path = "../q103_batch_a.rs"]
 mod q103_batch_a;
+
+#[path = "../q104_batch_a.rs"]
+mod q104_batch_a;
+
 #[path = "../q103_batch_b.rs"]
 mod q103_batch_b;
 #[path = "../q103_batch_c.rs"]
 mod q103_batch_c;
+#[path = "../q104_batch_bc.rs"]
+mod q104_batch_bc;
 
 #[path = "../damage_any_target_batch.rs"]
 mod damage_any_target_batch;

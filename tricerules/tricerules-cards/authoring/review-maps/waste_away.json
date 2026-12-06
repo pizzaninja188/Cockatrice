@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "d7f25f7f-3fa2-47ba-be33-ba0b08f26c94",
+  "spans": [
+    {
+      "face_id": "waste_away",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/additional_costs"
+      ]
+    },
+    {
+      "face_id": "waste_away",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting/groups/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AdditionalCost::DiscardCard",
+      "typed_path": "/faces/0/additional_costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q104_batch_b::q104_discard_additional_canary_waste_away_shrinks_one_creature_by_the_printed_amount",
+      "covers": "canary hardest: a 3/6 becomes exactly 0/1 under the printed -5/-5, and a second cast kills a 4/4"
+    },
+    {
+      "test": "scenario q104_batch_b::q104_discard_additional_each_card_requires_the_printed_discard",
+      "covers": "the printed discard is mandatory and takes exactly one card"
+    },
+    {
+      "test": "mechanic_registry::q104_batch_bc::q104_batch_bc_discard_cohort_payloads_are_the_printed_ones",
+      "covers": "the printed -5/-5 and its single mandatory creature target"
+    },
+    {
+      "test": "mechanic_registry::q104_batch_bc::q104_batch_bc_discard_cohort_takes_no_other_printed_cost",
+      "covers": "the only printed extra cost is the discard"
+    },
+    {
+      "test": "mechanic_registry::q104_batch_bc::q104_batch_bc_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for waste_away"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

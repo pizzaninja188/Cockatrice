@@ -1,0 +1,35 @@
+// Oracle ebc52f9a-ba0c-48ed-bb04-ed086efeb060; source/rulings checked 2026-12-05 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.3c/700.2b (a triggered "choose one" mode is chosen as the ability is put on the stack),
+// 608.2c (printed order) and 611.2a/613.4c (the printed until-end-of-turn pumps). No pinned ruling.
+// One shipped typed shape: the Downwind Ambusher triggered modal form,
+// `modal: Some((min_modes: 1, max_modes: 1, modes: [..]))`, with two single-target pump payloads
+// that Karai's Technique and Subtle Strike already ship.
+(
+  id: "tormentor_exarch",
+  name: "Tormentor Exarch",
+  face_id: "tormentor_exarch",
+  mana_cost: "{3}{R}",
+  types: ["Creature", "Phyrexian", "Cleric"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1, 2, 3]),
+    trigger: WhenSelfEntersBattlefield,
+    modal: Some((min_modes: 1, max_modes: 1, modes: [
+      (
+        mode_id: "pump",
+        presentation: OracleLines([2]),
+        effects: [PumpTarget(power: 2, toughness: 0)],
+        targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+      ),
+      (
+        mode_id: "shrink",
+        presentation: OracleLines([3]),
+        effects: [PumpTarget(power: 0, toughness: -2)],
+        targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+      ),
+    ])),
+  )],
+)

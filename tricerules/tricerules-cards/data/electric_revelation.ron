@@ -1,0 +1,25 @@
+// Oracle c92af0f4-e5f1-4731-a781-b2ca360867a7; source/rulings checked 2026-12-05 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 118.8 and 601.2f-h (discarding a card is an additional cost, and it is paid again on the
+// flashback cast), 601.2b (the alternative cost replaces only the mana cost), 121.1 (draw) and
+// 702.34a (flashback casts from the graveyard and exiles the card when the spell leaves the
+// stack). 702.34a itself routes the alternative-cost payment through 601.2b and 601.2f-h, which is
+// why the additional cost applies to the flashback cast too.
+// Two shipped typed entries: Thrill of Possibility's mandatory `additional_costs: [DiscardCard]`
+// with `Draw(count: 2)` (Divination), and Earth Rift / Resentful Revelation's face-level
+// `flashback_cost`.
+// One pinned 2021-09-24 ruling:
+//   "If you cast Electric Revelation using flashback, you must still pay its additional cost of
+//    discarding a card."
+//   -> EXERCISED: the scenario flashbacks the card from the graveyard, requires a discard selection
+//      on that cast, and asserts the spell exiles itself rather than returning to the graveyard.
+(
+  id: "electric_revelation",
+  name: "Electric Revelation",
+  face_id: "electric_revelation",
+  mana_cost: "{2}{R}",
+  flashback_cost: Some("{3}{R}"),
+  types: ["Instant"],
+  additional_costs: [DiscardCard],
+  spell_effect: [Draw(count: 2)],
+)

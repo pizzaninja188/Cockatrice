@@ -1,0 +1,21 @@
+// Oracle a05ab59e-680a-4050-aecb-56ee69dcd13f; source/rulings checked 2026-12-05 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 118.8 and 601.2f-h (discarding a card is an additional cost paid before the spell is on the
+// stack) and 121.1 (draw).
+// One shipped typed shape: Thrill of Possibility's mandatory `additional_costs: [DiscardCard]`
+// with the printed `Draw(count: 2)` payload (Divination).
+// One pinned 2012-07-01 ruling:
+//   "Because discarding a card is an additional cost, you can't cast Wild Guess if you have no
+//    other cards in hand."
+//   -> EXERCISED: the scenario rejects the cast with no discard selection, asserts the spell stays
+//      in hand, the pool and command position are unchanged, and requires exactly one discarded
+//      card.
+(
+  id: "wild_guess",
+  name: "Wild Guess",
+  face_id: "wild_guess",
+  mana_cost: "{R}{R}",
+  types: ["Sorcery"],
+  additional_costs: [DiscardCard],
+  spell_effect: [Draw(count: 2)],
+)
