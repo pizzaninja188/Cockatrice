@@ -345,7 +345,7 @@ fn q97_must_attack_maps_the_printed_requirement_and_each_rider() {
         assert_common_identity(id, case.name, case.mana, case.types, case.mana_value);
         let f = face(id);
         assert!(
-            f.must_attack_if_able,
+            crate::common::has_printed_must_attack(f),
             "{id}: CR 508.1d printed 'attacks each combat if able'"
         );
         assert_eq!(
@@ -365,7 +365,10 @@ fn q97_must_attack_maps_the_printed_requirement_and_each_rider() {
         match case.rider {
             AttackRider::Cycling(cost) => {
                 assert!(f.triggered_abilities.is_empty(), "{id}: no trigger");
-                assert!(f.static_abilities.is_empty(), "{id}: no static ability");
+                assert!(
+                    crate::common::statics_besides_must_attack(f).is_empty(),
+                    "{id}: no static ability"
+                );
                 let [ability] = f.activated_abilities.as_slice() else {
                     panic!("{id}: exactly one activated ability");
                 };
@@ -395,7 +398,10 @@ fn q97_must_attack_maps_the_printed_requirement_and_each_rider() {
             }
             AttackRider::Prowess => {
                 assert!(f.activated_abilities.is_empty(), "{id}: no activation");
-                assert!(f.static_abilities.is_empty(), "{id}: no static ability");
+                assert!(
+                    crate::common::statics_besides_must_attack(f).is_empty(),
+                    "{id}: no static ability"
+                );
                 let [ability] = f.triggered_abilities.as_slice() else {
                     panic!("{id}: exactly one trigger");
                 };
@@ -428,7 +434,7 @@ fn q97_must_attack_maps_the_printed_requirement_and_each_rider() {
             AttackRider::Madness(cost) => {
                 assert!(f.activated_abilities.is_empty(), "{id}: no activation");
                 assert!(f.triggered_abilities.is_empty(), "{id}: no trigger");
-                let [ability] = f.static_abilities.as_slice() else {
+                let [ability] = crate::common::statics_besides_must_attack(f)[..] else {
                     panic!("{id}: exactly one static ability");
                 };
                 assert_eq!(

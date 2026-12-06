@@ -92,11 +92,14 @@ fn attack_each_combat_batch_maps_definitions() {
             "{id} body"
         );
 
-        assert!(f.must_attack_if_able, "{id}");
+        assert!(crate::common::has_printed_must_attack(f), "{id}");
         assert!(f.keywords.is_empty(), "{id}");
         assert!(f.activated_abilities.is_empty(), "{id}");
         assert!(f.triggered_abilities.is_empty(), "{id}");
-        assert!(f.static_abilities.is_empty(), "{id}");
+        assert!(
+            crate::common::statics_besides_must_attack(f).is_empty(),
+            "{id}"
+        );
         assert!(f.spell_effect.is_empty(), "{id}");
         assert!(f.targeting.is_none(), "{id}");
     }

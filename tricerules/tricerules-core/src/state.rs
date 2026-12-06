@@ -770,13 +770,6 @@ pub struct GameObject {
     /// effect: the next time this permanent would be destroyed, instead tap it, remove it from
     /// combat, and clear all damage from it. Shields expire at the cleanup step (like damage).
     pub regeneration_shields: u32,
-    /// CR 508.1d: this creature must be declared as an attacker whenever it is a legal attacker
-    /// ("attacks each combat if able"). Set from card data at object creation; may be overridden
-    /// by continuous effects. Cards: Crazed Goblin, Goblin Brigand.
-    pub must_attack_if_able: bool,
-    /// CR 509.1c: this creature must be declared as a blocker whenever it could legally block
-    /// ("blocks each combat if able"). Set from card data; may be overridden by continuous effects.
-    pub must_block_if_able: bool,
     /// CR 712.4: which face is currently showing on the battlefield. 0 = front (default).
     /// Always 0 for Normal single-face cards; set from `StackItem.face_index` when a multi-face
     /// permanent enters the battlefield (MDFC, Transform, Flip). Engine reads characteristics
@@ -3782,8 +3775,6 @@ pub(crate) struct PendingCopyCandidate {
     pub rollback_copy_revision: u64,
     pub entering_copiable_values: Option<CopiableValues>,
     pub entering_active_copy_occurrence: Option<u64>,
-    pub entering_must_attack_if_able: bool,
-    pub entering_must_block_if_able: bool,
     /// Exact value state beneath this temporary copy effect. For consecutive temporary effects
     /// in one entry event this retains the earliest nonexpiring baseline.
     pub temporary_copy_baseline: Option<TemporaryCopyBaseline>,
@@ -3794,8 +3785,6 @@ pub(crate) struct PendingCopyCandidate {
 pub(crate) struct TemporaryCopyBaseline {
     pub copiable_values: Option<CopiableValues>,
     pub active_copy_occurrence: Option<u64>,
-    pub must_attack_if_able: bool,
-    pub must_block_if_able: bool,
 }
 
 #[derive(serde::Serialize, Debug, Clone)]

@@ -8,5 +8,9 @@
   types: ["Creature", "Ogre", "Berserker"],
   power: 6,
   toughness: 5,
-  must_attack_if_able: true,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SelfCombatRestriction(restriction: (must_attack: true)),
+  )],
 )

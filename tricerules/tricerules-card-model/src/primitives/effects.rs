@@ -480,9 +480,13 @@ fn default_delayed_trigger_subject() -> Option<EffectSubject> {
     Some(EffectSubject::default())
 }
 
-/// CR 509.1b: cumulative rule-changing restrictions, shared by Argothian Sprite, Verdant
-/// Outrider, Rampaging Ceratops and the Faerie created by Into the Fae Court. Filters describe
-/// creatures, not targets; shroud and hexproof do not participate in blocking legality.
+/// CR 508.1c-d / 509.1b-c: the cumulative combat restrictions and requirements a creature is
+/// subject to. Restrictions are shared by Argothian Sprite, Verdant Outrider, Rampaging Ceratops
+/// and the Faerie created by Into the Fae Court; requirements by Juggernaut, Crazed Goblin and
+/// Vinebred Brawler. Every source (printed, granted by an Aura or a resolving spell) reaches
+/// combat legality through this one value, so ability loss (CR 613.1f) removes requirements and
+/// restrictions alike. Filters describe creatures, not targets; shroud and hexproof do not
+/// participate in blocking legality.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct CombatRestriction {
     #[serde(default)]
@@ -500,6 +504,19 @@ pub struct CombatRestriction {
     pub minimum_blockers: Option<u32>,
     #[serde(default)]
     pub maximum_blockers: Option<u32>,
+    /// CR 508.1d requirement: "attacks each combat if able". Its controller's attack declaration
+    /// must obey the maximum number of requirements possible without disobeying a restriction or
+    /// paying an attack cost.
+    #[serde(default)]
+    pub must_attack: bool,
+    /// CR 509.1c requirement: "blocks each combat if able".
+    #[serde(default)]
+    pub must_block: bool,
+    /// CR 509.1c requirement on the defending player while this creature attacks: "must be
+    /// blocked if able". One legal blocker obeys it; additional blockers are optional (Gaea's
+    /// Protector rulings, 2018-04-27). Gaea's Protector, Vinebred Brawler, Irresistible Prey.
+    #[serde(default)]
+    pub must_be_blocked: bool,
 }
 
 impl CombatRestriction {
@@ -542,6 +559,15 @@ impl CombatRestriction {
                 }
             ));
         }
+        if self.must_attack {
+            labels.push("Attacks each combat if able".into());
+        }
+        if self.must_block {
+            labels.push("Blocks each combat if able".into());
+        }
+        if self.must_be_blocked {
+            labels.push("Must be blocked if able".into());
+        }
         let mut unique = Vec::new();
         for label in labels {
             if !unique.contains(&label) {
@@ -559,6 +585,9 @@ impl CombatRestriction {
             && self.cant_block_creatures_matching.is_empty()
             && self.minimum_blockers.is_none()
             && self.maximum_blockers.is_none()
+            && !self.must_attack
+            && !self.must_block
+            && !self.must_be_blocked
     }
 
     pub fn combine(&mut self, other: &Self) {
@@ -579,11 +608,16 @@ impl CombatRestriction {
             .into_iter()
             .chain(other.maximum_blockers)
             .min();
+        self.must_attack |= other.must_attack;
+        self.must_block |= other.must_block;
+        self.must_be_blocked |= other.must_be_blocked;
     }
 
     pub(crate) fn validate(&self) -> Result<(), String> {
         if self.is_empty() {
-            return Err("combat restriction requires at least one restriction".into());
+            return Err(
+                "combat restriction requires at least one restriction or requirement".into(),
+            );
         }
         if self.minimum_blockers == Some(0)
             || self

@@ -293,7 +293,7 @@ fn q94_must_attack_canary_simplest_urborg_drake_must_attack() {
     assert_eq!(e.effective_power(source), Some(2), "printed power");
     assert_eq!(e.effective_toughness(source), Some(3), "printed toughness");
     assert!(
-        e.state.objects[&source].must_attack_if_able,
+        e.effective_combat_restriction(source).must_attack,
         "the printed must-attack characteristic is loaded"
     );
     e.apply_scenario_command(0, &declare_attackers(vec![source]))
@@ -315,7 +315,10 @@ fn q94_must_attack_canary_hardest_reckless_brute_rejects_omission_and_keeps_hast
     let source = move_ready_to_battlefield(&mut e, 0, "reckless_brute");
     assert_eq!(e.effective_power(source), Some(3), "printed power");
     assert_eq!(e.effective_toughness(source), Some(1), "printed toughness");
-    assert!(e.state.objects[&source].must_attack_if_able, "must attack");
+    assert!(
+        e.effective_combat_restriction(source).must_attack,
+        "must attack"
+    );
     assert!(
         e.effective_has_keyword(source, Keyword::Haste),
         "the printed haste line survives"
@@ -355,7 +358,7 @@ fn q94_must_attack_cards_apply_the_printed_body_and_allow_skip_when_unable() {
             case.id
         );
         assert!(
-            e.state.objects[&source].must_attack_if_able,
+            e.effective_combat_restriction(source).must_attack,
             "{}: must attack",
             case.id
         );

@@ -5,7 +5,7 @@
 // cleanup, CR 514.2).
 // Two independent typed entries. Prowess is not a `Keyword` variant in this model, so it is the
 // shipped triggered-ability shape Lightning Visionary and the whole q05/q17 prowess cohort use; the
-// attack requirement is the shipped `must_attack_if_able` characteristic Valley Dasher and
+// attack requirement is the shipped `SelfCombatRestriction(must_attack)` static Valley Dasher and
 // Juggernaut use.
 // The four pinned 2015-06-22 rulings:
 //   1. "If, during its controller's declare attackers step, Mage-Ring Bully is tapped or is affected
@@ -33,7 +33,11 @@
   types: ["Creature", "Human", "Warrior"],
   power: 2,
   toughness: 2,
-  must_attack_if_able: true,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: SelfCombatRestriction(restriction: (must_attack: true)),
+  )],
   triggered_abilities: [
     (
       ability_id: "triggered_01",

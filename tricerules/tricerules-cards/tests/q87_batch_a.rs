@@ -262,7 +262,8 @@ fn q87_combat_counter_maps_definitions() {
         assert_eq!(face.toughness, Some(case.body.1), "{} toughness", case.id);
         assert_eq!(face.keywords, case.keywords, "{} keywords", case.id);
         assert_eq!(
-            face.must_attack_if_able, case.must_attack,
+            crate::common::has_printed_must_attack(face),
+            case.must_attack,
             "{}: printed attack requirement",
             case.id
         );
@@ -273,7 +274,7 @@ fn q87_combat_counter_maps_definitions() {
         );
 
         if case.has_madness {
-            let [static_ability] = face.static_abilities.as_slice() else {
+            let [static_ability] = crate::common::statics_besides_must_attack(face)[..] else {
                 panic!("{}: exactly one static ability", case.id);
             };
             assert_eq!(
@@ -293,7 +294,7 @@ fn q87_combat_counter_maps_definitions() {
             );
         } else {
             assert!(
-                face.static_abilities.is_empty(),
+                crate::common::statics_besides_must_attack(face).is_empty(),
                 "{}: no static ability",
                 case.id
             );

@@ -638,12 +638,7 @@ fn issue_174_competing_must_block_creatures_allow_a_maximal_declaration() {
     let first = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     let second = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     for blocker in [first, second] {
-        engine
-            .state
-            .objects
-            .get_mut(&blocker)
-            .unwrap()
-            .must_block_if_able = true;
+        require_block(&mut engine, blocker);
     }
     advance_main1_to_declare_attackers(&mut engine);
     engine
@@ -1064,12 +1059,7 @@ fn cant_be_blocked_coexists_with_menace_and_must_block_requirements() {
     let menace = inject_creature_on_battlefield(&mut engine, 0, "goblin_trailblazer");
     let ordinary = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let blocker = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
-    engine
-        .state
-        .objects
-        .get_mut(&blocker)
-        .expect("blocker")
-        .must_block_if_able = true;
+    require_block(&mut engine, blocker);
 
     engine
         .apply_scenario_command(0, &activate_ability(smuggler, 0, target_object(menace)))

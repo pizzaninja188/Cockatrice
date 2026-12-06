@@ -88,7 +88,6 @@ fn flier_blocker_batch_maps_definitions() {
         assert!(f.triggered_abilities.is_empty(), "{id}");
         assert!(f.activated_abilities.is_empty(), "{id}");
         assert!(f.protections.is_empty(), "{id}");
-        assert!(!f.must_attack_if_able, "{id}");
         let [ability] = f.static_abilities.as_slice() else {
             panic!("{id}: exactly one static ability");
         };

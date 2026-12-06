@@ -139,12 +139,7 @@ fn crawlspace_maximizes_must_attack_requirements_under_a_cap() {
     for selected in [vec![0, 1], vec![1, 2], vec![0, 2]] {
         let (mut engine, _, attackers) = fixture(50402, &[0, 1]);
         for attacker in &attackers[..3] {
-            engine
-                .state
-                .objects
-                .get_mut(attacker)
-                .unwrap()
-                .must_attack_if_able = true;
+            require_attack(&mut engine, *attacker);
         }
         begin(&mut engine);
         let batch = engine.initial_response_batch();
@@ -280,12 +275,7 @@ fn crawlspace_four_seats_counts_only_the_protected_player_and_follows_controller
 fn crawlspace_unbounded_defender_keeps_every_must_attack_requirement() {
     let (mut engine, _, attackers) = fixture(50411, &[0, 1, 2]);
     for attacker in &attackers[..3] {
-        engine
-            .state
-            .objects
-            .get_mut(attacker)
-            .unwrap()
-            .must_attack_if_able = true;
+        require_attack(&mut engine, *attacker);
     }
     begin(&mut engine);
     let fewer = declare_to(
@@ -312,12 +302,7 @@ fn attack_limit_global_fixture_and_duplicate_minimum_compose_with_requirements()
     let (mut engine, source, attackers) = fixture(50412, &[0, 1]);
     limit_fixture(&mut engine, source, 1, AttackLimitAffected::All);
     for attacker in &attackers[..3] {
-        engine
-            .state
-            .objects
-            .get_mut(attacker)
-            .unwrap()
-            .must_attack_if_able = true;
+        require_attack(&mut engine, *attacker);
     }
     let duplicate = inject_permanent_on_battlefield(&mut engine, 1, "crawlspace");
     limit_fixture(&mut engine, duplicate, 4, AttackLimitAffected::All);
@@ -376,12 +361,7 @@ fn crawlspace_exact_identity_and_presentation_cover_the_complete_card() {
 fn attack_limit_zero_filters_edges_and_requirements_without_creating_a_deadlock() {
     let (mut engine, source, attackers) = fixture(50414, &[0, 1]);
     for attacker in &attackers[..3] {
-        engine
-            .state
-            .objects
-            .get_mut(attacker)
-            .unwrap()
-            .must_attack_if_able = true;
+        require_attack(&mut engine, *attacker);
     }
     begin(&mut engine);
     limit_fixture(
@@ -421,12 +401,7 @@ fn attack_limit_capped_defender_capacities_add() {
         );
     }
     for attacker in &attackers {
-        engine
-            .state
-            .objects
-            .get_mut(attacker)
-            .unwrap()
-            .must_attack_if_able = true;
+        require_attack(&mut engine, *attacker);
     }
     begin(&mut engine);
     assert_eq!(

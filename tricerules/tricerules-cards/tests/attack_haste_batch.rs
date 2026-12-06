@@ -80,12 +80,18 @@ fn attack_haste_batch_maps_definitions() {
             body.map_or((None, None), |(p, t)| (Some(p), Some(t))),
             "{id} body"
         );
-        assert!(f.must_attack_if_able, "{id}: must attack");
+        assert!(
+            crate::common::has_printed_must_attack(f),
+            "{id}: must attack"
+        );
         assert_eq!(f.keywords, [Keyword::Haste], "{id}: haste");
         assert!(f.protections.is_empty(), "{id}");
         assert!(f.activated_abilities.is_empty(), "{id}");
         assert!(f.triggered_abilities.is_empty(), "{id}");
-        assert!(f.static_abilities.is_empty(), "{id}");
+        assert!(
+            crate::common::statics_besides_must_attack(f).is_empty(),
+            "{id}"
+        );
         assert!(f.spell_effect.is_empty(), "{id}");
         assert!(f.targeting.is_none(), "{id}");
     }

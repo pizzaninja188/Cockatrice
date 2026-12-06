@@ -1737,8 +1737,6 @@ fn new_object_from_card(
         counter_timestamps: BTreeMap::new(),
         attached_to: None,
         regeneration_shields: 0,
-        must_attack_if_able: face.must_attack_if_able,
-        must_block_if_able: face.must_block_if_able,
         face_up_index: 0,
         face_down: false,
         phase_status: None,
@@ -2184,30 +2182,8 @@ impl GameEngine {
         else {
             return Ok(false);
         };
-        let new_face_values = (
-            face.power,
-            face.toughness,
-            face.must_attack_if_able,
-            face.must_block_if_able,
-        );
+        let new_face_values = (face.power, face.toughness);
 
-        // Drain static abilities from the old face, then flip, then emit for the new face.
-        self.state.continuous_effects.retain(|e| {
-            let static_from_this = e.source_id == Some(permanent_id)
-                && e.duration
-                    == tricerules_card_model::primitives::EffectDuration::WhileSourceOnBattlefield;
-            !static_from_this
-        });
-        self.state.damage_prevention_effects.retain(|effect| {
-            !(effect.source_id == Some(permanent_id)
-                && effect.duration
-                    == tricerules_card_model::primitives::EffectDuration::WhileSourceOnBattlefield)
-        });
-        self.state.damage_doubling_effects.retain(|effect| {
-            !(effect.source_id == Some(permanent_id)
-                && effect.duration
-                    == tricerules_card_model::primitives::EffectDuration::WhileSourceOnBattlefield)
-        });
         if let Some(o) = self.state.objects.get_mut(&permanent_id) {
             o.face_up_index = new_face;
             if let Some(faces) = &o.token_faces {
@@ -2215,16 +2191,13 @@ impl GameEngine {
             }
             o.power = new_face_values.0;
             o.toughness = new_face_values.1;
-            o.must_attack_if_able = new_face_values.2;
-            o.must_block_if_able = new_face_values.3;
         }
         *self
             .state
             .face_change_generation
             .entry(permanent_id)
             .or_insert(0) += 1;
-        // Refresh source-bound static effects without emitting an ETB game event.
-        self.emit_static_abilities_on_enter(permanent_id);
+        self.refresh_static_abilities(permanent_id);
         events.push(rv1::RuledEvent {
             ev: Some(rv1::ruled_event::Ev::FaceChanged(rv1::FaceChanged {
                 object_id: permanent_id,

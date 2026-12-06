@@ -8,5 +8,9 @@
   types: ["Creature", "Cyclops"],
   power: 3,
   toughness: 3,
-  must_attack_if_able: true,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SelfCombatRestriction(restriction: (must_attack: true)),
+  )],
 )

@@ -335,12 +335,7 @@ fn onakke_attack_requirements_use_untaxed_edges() {
         let (mut engine, _, _walker, attacker) =
             one_tax_fixture(261_027_206 + u64::from(every_edge_taxed));
         // The must-attack flag is synthetic; real Propaganda supplies the player-only tax.
-        engine
-            .state
-            .objects
-            .get_mut(&attacker)
-            .unwrap()
-            .must_attack_if_able = true;
+        require_attack(&mut engine, attacker);
         if every_edge_taxed {
             inject_card_into_hand(&mut engine, 1, "propaganda");
             move_ready_to_battlefield(&mut engine, 1, "propaganda");

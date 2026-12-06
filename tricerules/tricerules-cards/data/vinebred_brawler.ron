@@ -1,0 +1,39 @@
+// Oracle 5fffd840-1e6e-4f5d-b847-802f9a25eb5c; source checked 2026-12-06 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6. The
+// card has no published ruling; the identical Gaea's Protector rulings (2018-04-27) govern line 1.
+// CR 509.1c (blocking requirements are maximized without disobeying restrictions), 508.1m/603.2
+// (the attack trigger) and 611.2c (the +2/+1 lasts until end of turn).
+// Line 2 copies Foot Elite's "another target creature you control" attack trigger with an Elf
+// subtype, following Trystan's Command's creature-kind "target Elf you control".
+(
+  id: "vinebred_brawler",
+  name: "Vinebred Brawler",
+  face_id: "vinebred_brawler",
+  mana_cost: "{2}{G}",
+  types: ["Creature", "Elf", "Berserker"],
+  power: 4,
+  toughness: 2,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SelfCombatRestriction(restriction: (must_be_blocked: true)),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+    effect: [
+      PumpTarget(
+        power: 2,
+        toughness: 1,
+        subject: Chosen((kind: Creature, controller: You, required_subtypes: ["Elf"], excluded_objects: [Source])),
+      ),
+    ],
+    targeting: Some((groups: [(
+      min: 1,
+      max: 1,
+      prompt: "Choose another target Elf you control",
+      effect_indices: [0],
+    )])),
+  )],
+)

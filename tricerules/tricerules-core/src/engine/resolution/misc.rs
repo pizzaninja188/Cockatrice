@@ -110,11 +110,10 @@ pub(super) fn copy_target_artifact_with_mana_value_x(
         .objects
         .get_mut(&source_id)
         .expect("the current source object was checked above");
-    object.must_attack_if_able = values.face.must_attack_if_able;
-    object.must_block_if_able = values.face.must_block_if_able;
     object.copiable_values = Some(values);
     object.copy_revision = object.copy_revision.saturating_add(1);
     object.active_copy_occurrence = Some(object.copy_revision);
+    cx.engine.refresh_static_abilities(source_id);
     cx.events.push(ev_log(format!(
         "{} becomes a copy of {}.",
         cx.spell_label,

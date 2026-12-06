@@ -1,3 +1,7 @@
+// Oracle 4ac9116f-36bc-4d71-b696-d6ee064e1d58; source/rulings checked 2026-12-06 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 508.1d (attack requirement; ruling 2022-12-08: a tapped or newly controlled Juggernaut, or
+// one whose attack has a cost, need not attack) and 509.1b (Walls can't block it).
 (
   id: "juggernaut",
   name: "Juggernaut",
@@ -6,5 +10,18 @@
   types: ["Artifact", "Creature", "Juggernaut"],
   power: 5,
   toughness: 3,
-  must_attack_if_able: true,
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: SelfCombatRestriction(restriction: (must_attack: true)),
+    ),
+    (
+      ability_id: "static_02",
+      presentation: OracleLines([2]),
+      definition: SelfCombatRestriction(restriction: (
+        cant_be_blocked_by: [(kind: Creature, required_subtypes: ["Wall"])],
+      )),
+    ),
+  ],
 )

@@ -176,7 +176,7 @@ fn attack_haste_batch_cards_must_attack_when_able() {
         let mut e = combat_engine(9_302_000 + index as u64, case.id);
         let creature = move_ready_to_battlefield(&mut e, 0, case.id);
         assert!(
-            e.state.objects[&creature].must_attack_if_able,
+            e.effective_combat_restriction(creature).must_attack,
             "{}: the must-attack characteristic is loaded",
             case.id
         );

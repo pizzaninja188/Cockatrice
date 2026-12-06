@@ -1014,3 +1014,64 @@ fn copied_elvish_visionary_etb_ability_triggers_for_cursed_mirrors_controller() 
         hand_size_before_draw + 1
     );
 }
+
+/// CR 707.2 / 613.2: statics come from current copiable values. While Cursed Mirror copies
+/// Juggernaut it carries Juggernaut's printed attack requirement and Wall restriction; when the
+/// temporary copy expires at cleanup, those statics are removed with the copiable values.
+#[test]
+fn cursed_mirror_copy_statics_end_with_the_temporary_copy() {
+    let mut engine = cursed_mirror_engine();
+    let mirror = relocate_to_hand(&mut engine, 0, "cursed_mirror");
+    let target = inject_creature_on_battlefield(&mut engine, 1, "juggernaut");
+    grant_pool(&mut engine, 0);
+    let hand_index = engine.state.players[0]
+        .hand
+        .iter()
+        .position(|object_id| *object_id == mirror)
+        .expect("selected physical Cursed Mirror in hand");
+    engine
+        .apply_scenario_command(0, &cast_spell(hand_index, Vec::new()))
+        .expect("cast Cursed Mirror");
+    pass_both_players(&mut engine);
+    let deciding_player = engine
+        .state
+        .pending_resolution
+        .as_ref()
+        .expect("Cursed Mirror copy-source choice")
+        .deciding_player;
+    engine
+        .apply_scenario_command(deciding_player, &submit_resolution_choice(vec![target]))
+        .expect("copy Juggernaut");
+    let copied = engine.effective_combat_restriction(mirror);
+    assert!(copied.must_attack, "the copied printed requirement applies");
+    assert_eq!(
+        copied.cant_be_blocked_by.len(),
+        1,
+        "the copied Wall restriction applies"
+    );
+
+    engine
+        .apply_scenario_command(0, &primitive_yield())
+        .expect("main phase to beginning of combat");
+    pass_priority_round(&mut engine);
+    assert_eq!(engine.state.turn_step, TurnStep::DeclareAttackers);
+    assert!(
+        engine
+            .apply_scenario_command(0, &declare_attackers(vec![]))
+            .is_err(),
+        "the hasty copy is able to attack, so it must"
+    );
+    engine
+        .apply_scenario_command(0, &declare_attackers(vec![mirror]))
+        .expect("the copy attacks");
+    advance_to_next_turn_instance(&mut engine);
+    assert_eq!(
+        engine.characteristics(mirror).unwrap().names,
+        ["Cursed Mirror"]
+    );
+    assert_eq!(
+        engine.effective_combat_restriction(mirror),
+        tricerules_cards::primitives::CombatRestriction::default(),
+        "the expired copy's statics no longer apply"
+    );
+}

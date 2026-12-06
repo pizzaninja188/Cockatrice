@@ -3,7 +3,7 @@
 // CR 508.1d (an able creature with "attacks each combat if able" must be declared as an attacker)
 // and 702.29a-b (cycling is a hand-zone activated ability paid with the printed mana and discarding
 // the card, then drawing one card).
-// Two independent typed entries: the shipped `must_attack_if_able` characteristic and the shipped
+// Two independent typed entries: the shipped `SelfCombatRestriction(must_attack)` static and the shipped
 // cycling hand-zone ability. Cycling is not a `Keyword` variant; it is the activated-ability shape
 // Lurching Rotbeast, Jungle Weaver and the whole q96 cycling cohort use.
 // The printed cost is `{B/R}`, a hybrid symbol, which is the shipped `ManaCost` form on Ashenmoor
@@ -26,7 +26,11 @@
   types: ["Creature", "Insect"],
   power: 4,
   toughness: 4,
-  must_attack_if_able: true,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SelfCombatRestriction(restriction: (must_attack: true)),
+  )],
   activated_abilities: [
     (
       ability_id: "activated_01",

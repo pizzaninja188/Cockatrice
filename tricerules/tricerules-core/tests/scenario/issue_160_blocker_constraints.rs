@@ -270,12 +270,7 @@ fn maximum_one_plus_menace_makes_blocking_impossible_even_with_requirements() {
     let first = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     let second = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     for blocker in [first, second] {
-        engine
-            .state
-            .objects
-            .get_mut(&blocker)
-            .expect("blocker")
-            .must_block_if_able = true;
+        require_block(&mut engine, blocker);
     }
     engine.state.continuous_effects.push(ContinuousEffect {
         trigger_grant_origin: None,

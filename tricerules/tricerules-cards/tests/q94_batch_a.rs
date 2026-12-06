@@ -173,9 +173,15 @@ fn q94_must_attack_creatures_map_definitions() {
     ] {
         assert_identity(id, name, mana, types, power, toughness);
         let f = face(id);
-        assert!(f.must_attack_if_able, "{id}: must attack");
-        assert!(!f.must_block_if_able, "{id}: no must-block");
-        assert!(f.static_abilities.is_empty(), "{id}: no static ability");
+        assert!(
+            crate::common::has_printed_must_attack(f),
+            "{id}: must attack"
+        );
+        assert_eq!(
+            f.static_abilities.len(),
+            1,
+            "{id}: only the must-attack static"
+        );
         assert!(f.triggered_abilities.is_empty(), "{id}: no triggers");
         assert!(f.activated_abilities.is_empty(), "{id}: no activations");
         match keyword {

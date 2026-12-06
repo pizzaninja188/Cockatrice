@@ -762,14 +762,6 @@ pub struct CardFace {
     /// Characteristic-defining abilities operate in every zone and feed their own CR 613 layer.
     #[serde(default)]
     pub characteristic_defining_abilities: Vec<IdentifiedCharacteristicDefiningAbility>,
-    /// CR 508.1d: "attacks each combat if able". This creature must be declared as an attacker
-    /// whenever it is a legal attacker. Cards: Crazed Goblin, Goblin Brigand, Juggernaut.
-    #[serde(default)]
-    pub must_attack_if_able: bool,
-    /// CR 509.1c: "blocks each combat if able". This creature must be declared as a blocker
-    /// whenever it could legally block an attacking creature.
-    #[serde(default)]
-    pub must_block_if_able: bool,
     /// CR 105.2: an authored color indicator printed to the left of the type line.
     #[serde(default)]
     pub color_indicator: Option<Vec<Color>>,
@@ -1227,10 +1219,6 @@ pub struct RawCardDefinition {
     #[serde(default)]
     pub characteristic_defining_abilities: Vec<IdentifiedCharacteristicDefiningAbility>,
     #[serde(default)]
-    pub must_attack_if_able: bool,
-    #[serde(default)]
-    pub must_block_if_able: bool,
-    #[serde(default)]
     pub color_indicator: Option<Vec<Color>>,
     /// The engine has only the characteristics needed to declare this card as a Commander;
     /// rules behavior is intentionally unavailable until its card implementation is complete.
@@ -1299,8 +1287,6 @@ impl RawCardDefinition {
                 static_abilities: self.static_abilities,
                 class_level_bars: self.class_level_bars,
                 characteristic_defining_abilities: self.characteristic_defining_abilities,
-                must_attack_if_able: self.must_attack_if_able,
-                must_block_if_able: self.must_block_if_able,
                 color_indicator: self.color_indicator,
                 ..Default::default()
             }]
@@ -1480,8 +1466,6 @@ impl CardDefinition {
                         .push(ability.clone());
                 }
             }
-            result.must_attack_if_able |= door.must_attack_if_able;
-            result.must_block_if_able |= door.must_block_if_able;
             if let Some(indicator) = &door.color_indicator {
                 let combined = result.color_indicator.get_or_insert_with(Vec::new);
                 for color in indicator {

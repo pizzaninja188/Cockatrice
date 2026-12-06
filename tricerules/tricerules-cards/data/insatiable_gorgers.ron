@@ -3,7 +3,7 @@
 // CR 508.1d (an able creature with "attacks each combat if able" must be declared as an attacker)
 // and 702.35a-d (madness is a hand-active replacement that exiles the discarded card and offers to
 // cast it for its madness cost).
-// Two independent typed entries: the shipped `must_attack_if_able` characteristic and the shipped
+// Two independent typed entries: the shipped `SelfCombatRestriction(must_attack)` static and the shipped
 // `StaticAbilityDef::Madness` static. Madness ships on Arrogant Wurm, Fiery Temper, Basking
 // Rootwalla and the whole q73 madness cohort.
 // The ten pinned 2022-12-08 / 2016-07-13 rulings:
@@ -47,12 +47,16 @@
   types: ["Creature", "Vampire", "Berserker"],
   power: 5,
   toughness: 3,
-  must_attack_if_able: true,
   static_abilities: [
     (
       ability_id: "madness",
       presentation: OracleLines([2]),
       definition: Madness(cost: "{3}{R}"),
+    ),
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: SelfCombatRestriction(restriction: (must_attack: true)),
     ),
   ],
 )

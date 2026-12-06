@@ -4092,11 +4092,7 @@ fn must_attack_creature_declared_as_attacker_is_legal() {
     advance_to_declare_attackers(&mut e);
     // Inject a must-attack creature (mirrors Crazed Goblin — attacks each combat if able).
     let goblin = inject_creature_on_battlefield(&mut e, 0, "crazed_goblin");
-    e.state
-        .objects
-        .get_mut(&goblin)
-        .unwrap()
-        .must_attack_if_able = true;
+    require_attack(&mut e, goblin);
     // Declaring it as an attacker must succeed.
     e.apply_scenario_command(0, &declare_attackers(vec![goblin]))
         .expect("must-attack creature can be declared as attacker");
@@ -4121,11 +4117,7 @@ fn must_attack_creature_omitted_from_attackers_is_illegal() {
     advance_to_declare_attackers(&mut e);
     // Inject a must-attack creature.
     let goblin = inject_creature_on_battlefield(&mut e, 0, "crazed_goblin");
-    e.state
-        .objects
-        .get_mut(&goblin)
-        .unwrap()
-        .must_attack_if_able = true;
+    require_attack(&mut e, goblin);
     // Tap the grizzly_bears that advance_to_declare_attackers injected so it can't cause noise,
     // but since bears doesn't have must_attack, it doesn't matter — the goblin is the only
     // must-attack creature. Declaring empty attackers must fail.
@@ -4151,11 +4143,7 @@ fn must_attack_creature_with_only_taxed_attack_edge_may_skip() {
     .expect("new");
     advance_to_declare_attackers(&mut e);
     let goblin = inject_creature_on_battlefield(&mut e, 0, "crazed_goblin");
-    e.state
-        .objects
-        .get_mut(&goblin)
-        .unwrap()
-        .must_attack_if_able = true;
+    require_attack(&mut e, goblin);
     inject_permanent_on_battlefield(&mut e, 1, "propaganda");
 
     e.apply_scenario_command(0, &declare_attackers(vec![]))
@@ -4178,11 +4166,8 @@ fn must_attack_creature_summoning_sick_may_skip() {
     advance_to_declare_attackers(&mut e);
     // Inject a must-attack creature that is summoning-sick — it is not a legal attacker.
     let goblin = inject_creature_on_battlefield(&mut e, 0, "crazed_goblin");
-    {
-        let obj = e.state.objects.get_mut(&goblin).unwrap();
-        obj.must_attack_if_able = true;
-        obj.summoning_sick = true;
-    }
+    require_attack(&mut e, goblin);
+    e.state.objects.get_mut(&goblin).unwrap().summoning_sick = true;
     // The grizzly_bears from advance_to_declare_attackers doesn't have must_attack, so
     // declaring no attackers is legal (no eligible must-attack creature exists).
     e.apply_scenario_command(0, &declare_attackers(vec![]))
@@ -4204,11 +4189,8 @@ fn must_attack_creature_tapped_may_skip() {
     advance_to_declare_attackers(&mut e);
     // Inject a must-attack creature that is tapped — it is not a legal attacker.
     let goblin = inject_creature_on_battlefield(&mut e, 0, "crazed_goblin");
-    {
-        let obj = e.state.objects.get_mut(&goblin).unwrap();
-        obj.must_attack_if_able = true;
-        obj.tapped = true;
-    }
+    require_attack(&mut e, goblin);
+    e.state.objects.get_mut(&goblin).unwrap().tapped = true;
     e.apply_scenario_command(0, &declare_attackers(vec![]))
         .expect("tapped must-attack creature does not force an attack");
 }
@@ -4230,11 +4212,7 @@ fn must_block_creature_omitted_from_blockers_is_illegal() {
     let attacker = battlefield_object_for_card(&e, 0, "grizzly_bears");
     // Inject a must-block creature on the defender's side.
     let blocker = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    e.state
-        .objects
-        .get_mut(&blocker)
-        .unwrap()
-        .must_block_if_able = true;
+    require_block(&mut e, blocker);
     e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
         .expect("declare attacker");
     e.apply_scenario_command(0, &pass())
@@ -4273,11 +4251,7 @@ fn legal_actions_surface_required_attacker_to_active_player() {
     inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     // A must-attack creature that is itself a legal attacker (untapped, not summoning-sick).
     let goblin = inject_creature_on_battlefield(&mut e, 0, "crazed_goblin");
-    e.state
-        .objects
-        .get_mut(&goblin)
-        .unwrap()
-        .must_attack_if_able = true;
+    require_attack(&mut e, goblin);
     e.apply_scenario_command(0, &pass())
         .expect("ap pass begin combat");
     let batch = e
@@ -4316,11 +4290,7 @@ fn legal_actions_surface_required_blocker_to_defender() {
     advance_to_declare_attackers(&mut e);
     let attacker = battlefield_object_for_card(&e, 0, "grizzly_bears");
     let blocker = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    e.state
-        .objects
-        .get_mut(&blocker)
-        .unwrap()
-        .must_block_if_able = true;
+    require_block(&mut e, blocker);
     e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
         .expect("declare attacker");
     e.apply_scenario_command(0, &pass())

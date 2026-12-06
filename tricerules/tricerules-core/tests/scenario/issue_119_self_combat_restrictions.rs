@@ -70,16 +70,11 @@ fn vampire_soulcaller_cannot_block() {
         .apply_scenario_command(0, &put_ready_on_battlefield(1, "Vampire Soulcaller"))
         .expect("put Vampire Soulcaller onto the battlefield");
     let soulcaller = battlefield_object_for_card(&engine, 1, "vampire_soulcaller");
-    engine
-        .state
-        .objects
-        .get_mut(&soulcaller)
-        .expect("Soulcaller")
-        .must_block_if_able = true;
+    require_block(&mut engine, soulcaller);
     assert_eq!(
         zone_view_rules_annotation_labels(&mut engine, 1, soulcaller),
-        vec!["Can't block"],
-        "the public battlefield view reports the restriction"
+        vec!["Can't block", "Blocks each combat if able"],
+        "the public battlefield view reports the restriction and the unobeyable requirement"
     );
     let attacker = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
 

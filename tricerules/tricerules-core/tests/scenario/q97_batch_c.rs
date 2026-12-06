@@ -94,7 +94,7 @@ fn q97_must_attack_canary_simplest_mage_ring_bully_must_attack_and_keeps_prowess
         "printed toughness"
     );
     assert!(
-        e.state.objects[&source].must_attack_if_able,
+        e.effective_combat_restriction(source).must_attack,
         "CR 508.1d: the printed requirement is loaded"
     );
     assert!(
@@ -257,7 +257,7 @@ fn q97_must_attack_every_member_applies_the_printed_requirement() {
             case.id
         );
         assert!(
-            e.state.objects[&source].must_attack_if_able,
+            e.effective_combat_restriction(source).must_attack,
             "{}: the printed must-attack characteristic",
             case.id
         );

@@ -74,7 +74,7 @@ fn attack_each_combat_batch_cards_apply_the_printed_effect() {
             case.id
         );
         assert!(
-            e.state.objects[&source].must_attack_if_able,
+            e.effective_combat_restriction(source).must_attack,
             "{}: the printed must-attack characteristic is loaded",
             case.id
         );
@@ -98,7 +98,11 @@ fn attack_each_combat_batch_cards_reject_omitting_an_able_attacker() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(8_031_000 + index as u64, case.id);
         let source = move_ready_to_battlefield(&mut e, 0, case.id);
-        assert!(e.state.objects[&source].must_attack_if_able, "{}", case.id);
+        assert!(
+            e.effective_combat_restriction(source).must_attack,
+            "{}",
+            case.id
+        );
         assert!(
             e.apply_scenario_command(0, &declare_attackers(vec![]))
                 .is_err(),

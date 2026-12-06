@@ -368,7 +368,7 @@ fn gardens_copy_carries_the_target_combat_requirements() {
         .expect("X equals Juggernaut's mana value");
     resolve_one(&mut engine);
 
-    assert!(engine.state.objects[&gardens].must_attack_if_able);
+    assert!(engine.effective_combat_restriction(gardens).must_attack);
     assert!(engine.characteristics(gardens).unwrap().is_creature());
 }
 

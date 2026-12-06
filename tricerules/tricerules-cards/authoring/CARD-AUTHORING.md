@@ -2045,6 +2045,20 @@ Do not put combat restrictions on a conditioned `AttachedModifier`; conditions t
 to characteristic modifiers. Add a separate typed restriction primitive if a future mechanic
 needs a conditional combat rule.
 
+The same value carries combat *requirements* (CR 508.1d, 509.1c): `must_attack` ("attacks each
+combat if able"), `must_block` ("blocks each combat if able") and `must_be_blocked` ("must be
+blocked if able"). Author printed requirements as statics, never as face fields, so ability loss
+and copy effects treat them like every other ability. Crazed Goblin and Fear of Being Hunted:
+
+```ron
+SelfCombatRestriction(restriction: (must_attack: true))
+SelfCombatRestriction(restriction: (must_be_blocked: true))
+```
+
+Attack and block declarations must obey the maximum number of requirements possible without
+disobeying a restriction or paying a cost; the engine's declaration solvers count blocker and
+attacker requirements together.
+
 ## 7. Keep card behavior data-driven
 
 Do not add card-specific Rust resolution handlers. Describe behavior with supported

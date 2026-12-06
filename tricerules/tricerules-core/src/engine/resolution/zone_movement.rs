@@ -266,12 +266,7 @@ pub(in crate::engine) fn prepare_zone_move(
                 .and_then(|object| registry.get(&object.card_id))
                 .map(|definition| {
                     let face = definition.primary_face();
-                    (
-                        face.power,
-                        face.toughness,
-                        face.must_attack_if_able,
-                        face.must_block_if_able,
-                    )
+                    (face.power, face.toughness)
                 })
         })
         .flatten();
@@ -507,11 +502,9 @@ pub(in crate::engine) fn commit_zone_move(
             o.copiable_values = None;
             o.copy_revision = 0;
             o.active_copy_occurrence = None;
-            if let Some((power, toughness, must_attack, must_block)) = front_face_values {
+            if let Some((power, toughness)) = front_face_values {
                 o.power = power;
                 o.toughness = toughness;
-                o.must_attack_if_able = must_attack;
-                o.must_block_if_able = must_block;
             }
             let generation = state
                 .zone_change_generation

@@ -2572,14 +2572,10 @@ impl GameEngine {
             object.copiable_values.clone(),
             object.copy_revision,
             object.active_copy_occurrence,
-            object.must_attack_if_able,
-            object.must_block_if_able,
         );
         object.copiable_values = Some(values.clone());
         object.copy_revision = object.copy_revision.saturating_add(1);
         object.active_copy_occurrence = Some(object.copy_revision);
-        object.must_attack_if_able = values.face.must_attack_if_able;
-        object.must_block_if_able = values.face.must_block_if_able;
 
         let mut candidates = if filter.is_player() {
             self.state
@@ -2624,8 +2620,6 @@ impl GameEngine {
             object.copiable_values = saved.0;
             object.copy_revision = saved.1;
             object.active_copy_occurrence = saved.2;
-            object.must_attack_if_able = saved.3;
-            object.must_block_if_able = saved.4;
         }
         candidates
     }
@@ -4693,8 +4687,6 @@ impl GameEngine {
                     .unwrap_or_else(|| crate::state::TemporaryCopyBaseline {
                         copiable_values: entering.copiable_values.clone(),
                         active_copy_occurrence: entering.active_copy_occurrence,
-                        must_attack_if_able: entering.must_attack_if_able,
-                        must_block_if_able: entering.must_block_if_able,
                     })
             });
             let candidate = PendingCopyCandidate {
@@ -4718,14 +4710,6 @@ impl GameEngine {
                 entering_active_copy_occurrence: previous_copy
                     .map_or(entering.active_copy_occurrence, |candidate| {
                         candidate.entering_active_copy_occurrence
-                    }),
-                entering_must_attack_if_able: previous_copy
-                    .map_or(entering.must_attack_if_able, |candidate| {
-                        candidate.entering_must_attack_if_able
-                    }),
-                entering_must_block_if_able: previous_copy
-                    .map_or(entering.must_block_if_able, |candidate| {
-                        candidate.entering_must_block_if_able
                     }),
                 temporary_copy_baseline,
                 values,
@@ -4778,8 +4762,6 @@ impl GameEngine {
         let Some(object) = self.state.objects.get_mut(&object_id) else {
             return Err(EngineError::Illegal("entering copy object is stale"));
         };
-        object.must_attack_if_able = candidate.values.face.must_attack_if_able;
-        object.must_block_if_able = candidate.values.face.must_block_if_able;
         object.copiable_values = Some(candidate.values.clone());
         object.copy_revision = object.copy_revision.saturating_add(1);
         object.active_copy_occurrence = Some(object.copy_revision);
@@ -4808,8 +4790,6 @@ impl GameEngine {
         object.copiable_values = candidate.entering_copiable_values.clone();
         object.copy_revision = candidate.rollback_copy_revision;
         object.active_copy_occurrence = candidate.entering_active_copy_occurrence;
-        object.must_attack_if_able = candidate.entering_must_attack_if_able;
-        object.must_block_if_able = candidate.entering_must_block_if_able;
         Ok(())
     }
 

@@ -7,14 +7,14 @@
       "start_line": 1,
       "end_line": 1,
       "typed_paths": [
-        "/faces/0/must_attack_if_able"
+        "/faces/0/static_abilities/0"
       ]
     }
   ],
   "primitive_references": [
     {
-      "symbol": "must_attack_if_able",
-      "typed_path": "/faces/0/must_attack_if_able"
+      "symbol": "StaticAbilityDef::SelfCombatRestriction",
+      "typed_path": "/faces/0/static_abilities/0/definition"
     }
   ],
   "tokens": [],

@@ -1,0 +1,22 @@
+// Oracle a23293cf-4352-4ce6-8a68-3b30f908e137; source checked 2026-12-06 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6. The
+// card has no published ruling; the identical Gaea's Protector rulings (2018-04-27) apply: one
+// blocker obeys the requirement, other creatures are free, and no blocker is required when none
+// can legally block it.
+// CR 702.10b (haste) and 509.1c (the defending player maximizes the blocking requirements obeyed
+// without disobeying a restriction).
+(
+  id: "fear_of_being_hunted",
+  name: "Fear of Being Hunted",
+  face_id: "fear_of_being_hunted",
+  mana_cost: "{1}{R}{R}",
+  types: ["Enchantment", "Creature", "Nightmare"],
+  power: 4,
+  toughness: 2,
+  keywords: [Haste],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: SelfCombatRestriction(restriction: (must_be_blocked: true)),
+  )],
+)

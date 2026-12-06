@@ -182,7 +182,6 @@ fn convoke_batch_maps_definitions() {
         assert!(f.activated_abilities.is_empty(), "{id}");
         assert!(f.triggered_abilities.is_empty(), "{id}");
         assert!(f.static_abilities.is_empty(), "{id}");
-        assert!(!f.must_attack_if_able, "{id}");
     }
 }
 

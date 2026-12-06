@@ -500,7 +500,7 @@ fn q87_combat_counter_cards_add_one_counter_and_publish_their_rider() {
         }
         if case.must_attack {
             assert!(
-                e.state.objects[&attacker].must_attack_if_able,
+                e.effective_combat_restriction(attacker).must_attack,
                 "{}: printed 'attacks each combat if able'",
                 case.id
             );

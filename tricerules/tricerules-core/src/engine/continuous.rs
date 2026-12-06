@@ -963,6 +963,25 @@ impl GameEngine {
     /// CR 604.3 / 611.3: when a permanent with static anthem abilities enters the battlefield,
     /// push the corresponding `WhileSourceOnBattlefield` continuous effects. The LTB drain in
     /// `move_object_to_zone` removes them when the source leaves.
+    /// Rebuild a battlefield permanent's source-bound static effects after its effective face
+    /// changes without a zone change: transform or flip (CR 712.9), or new copiable values from
+    /// becoming a copy or a copy effect ending (CR 707.2, 613.2). No ETB event is emitted.
+    pub(super) fn refresh_static_abilities(&mut self, permanent_id: ObjectId) {
+        let from_this = |source_id: Option<ObjectId>, duration: &EffectDuration| {
+            source_id == Some(permanent_id) && *duration == EffectDuration::WhileSourceOnBattlefield
+        };
+        self.state
+            .continuous_effects
+            .retain(|effect| !from_this(effect.source_id, &effect.duration));
+        self.state
+            .damage_prevention_effects
+            .retain(|effect| !from_this(effect.source_id, &effect.duration));
+        self.state
+            .damage_doubling_effects
+            .retain(|effect| !from_this(effect.source_id, &effect.duration));
+        self.emit_static_abilities_on_enter(permanent_id);
+    }
+
     pub(super) fn emit_static_abilities_on_enter(&mut self, object_id: ObjectId) {
         let Some(object) = self.state.objects.get(&object_id) else {
             return;
@@ -1985,6 +2004,7 @@ impl GameEngine {
         let effects = std::mem::take(&mut self.state.active_temporary_copies);
         let mut remaining = Vec::with_capacity(effects.len());
         let mut changed = false;
+        let mut restored = Vec::new();
         for effect in effects {
             let current_generation = self
                 .state
@@ -2012,12 +2032,14 @@ impl GameEngine {
             }
             object.copiable_values = effect.baseline.copiable_values;
             object.active_copy_occurrence = effect.baseline.active_copy_occurrence;
-            object.must_attack_if_able = effect.baseline.must_attack_if_able;
-            object.must_block_if_able = effect.baseline.must_block_if_able;
             object.copy_revision = object.copy_revision.saturating_add(1);
+            restored.push(effect.object_id);
             changed = true;
         }
         self.state.active_temporary_copies = remaining;
+        for object_id in restored {
+            self.refresh_static_abilities(object_id);
+        }
         changed
     }
 
@@ -2300,8 +2322,6 @@ mod issue_461_activation_prohibition_tests {
             counter_timestamps: BTreeMap::new(),
             attached_to,
             regeneration_shields: 0,
-            must_attack_if_able: false,
-            must_block_if_able: false,
             face_up_index: 0,
             face_down: false,
             phase_status: None,
@@ -3266,8 +3286,6 @@ mod issue_499_effect_counter_replacement_tests {
             counter_timestamps: BTreeMap::new(),
             attached_to: None,
             regeneration_shields: 0,
-            must_attack_if_able: false,
-            must_block_if_able: false,
             face_up_index: 0,
             face_down: false,
             phase_status: None,

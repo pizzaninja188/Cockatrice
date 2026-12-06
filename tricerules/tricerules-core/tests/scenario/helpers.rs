@@ -1107,8 +1107,6 @@ pub(crate) fn inject_creature_on_battlefield(
             counter_timestamps: std::collections::BTreeMap::new(),
             attached_to: None,
             regeneration_shields: 0,
-            must_attack_if_able: false,
-            must_block_if_able: false,
             face_up_index: 0,
             face_down: false,
         },
@@ -1156,8 +1154,6 @@ pub(crate) fn inject_permanent_on_battlefield(
             counter_timestamps: std::collections::BTreeMap::new(),
             attached_to: None,
             regeneration_shields: 0,
-            must_attack_if_able: false,
-            must_block_if_able: false,
             face_up_index: 0,
             face_down: false,
         },
@@ -1199,8 +1195,6 @@ pub(crate) fn inject_card_into_hand(e: &mut GameEngine, player: usize, card_id: 
             counter_timestamps: std::collections::BTreeMap::new(),
             attached_to: None,
             regeneration_shields: 0,
-            must_attack_if_able: false,
-            must_block_if_able: false,
             face_up_index: 0,
             face_down: false,
         },
@@ -1241,8 +1235,6 @@ pub(crate) fn inject_library_card(e: &mut GameEngine, player: usize, card_id: &s
             counter_timestamps: std::collections::BTreeMap::new(),
             attached_to: None,
             regeneration_shields: 0,
-            must_attack_if_able: false,
-            must_block_if_able: false,
             face_up_index: 0,
             face_down: false,
         },
@@ -1290,8 +1282,6 @@ pub(crate) fn inject_creature_under_foreign_control(
             counter_timestamps: std::collections::BTreeMap::new(),
             attached_to: None,
             regeneration_shields: 0,
-            must_attack_if_able: false,
-            must_block_if_able: false,
             face_up_index: 0,
             face_down: false,
         },
@@ -1335,8 +1325,6 @@ pub(crate) fn inject_graveyard_card(e: &mut GameEngine, player: usize, card_id: 
             counter_timestamps: std::collections::BTreeMap::new(),
             attached_to: None,
             regeneration_shields: 0,
-            must_attack_if_able: false,
-            must_block_if_able: false,
             face_up_index: 0,
             face_down: false,
         },
@@ -1561,8 +1549,6 @@ pub(crate) fn inject_creature_with_stats(
             counter_timestamps: std::collections::BTreeMap::new(),
             attached_to: None,
             regeneration_shields: 0,
-            must_attack_if_able: false,
-            must_block_if_able: false,
             face_up_index: 0,
             face_down: false,
         },
@@ -1992,4 +1978,50 @@ pub(crate) fn assert_top_stack_engine_text(e: &GameEngine, expected: &str) {
         .expect("primary presentation");
     assert_eq!(presentation.fallback_text, expected);
     assert!(presentation.oracle_spans.is_empty());
+}
+
+/// Impose a CR 508.1d / 509.1c combat requirement on one creature as an indefinite rules
+/// effect, read through the same combined [`tricerules_cards::primitives::CombatRestriction`] as printed
+/// and granted requirements.
+pub(crate) fn impose_combat_restriction(
+    engine: &mut GameEngine,
+    oid: u32,
+    restriction: tricerules_cards::primitives::CombatRestriction,
+) {
+    engine
+        .state
+        .continuous_effects
+        .push(tricerules_core::ContinuousEffect {
+            trigger_grant_origin: None,
+            source_id: None,
+            affected: tricerules_core::AffectedScope::Single(oid),
+            kind: tricerules_cards::ContinuousEffectKind::CombatRestriction(restriction),
+            condition: None,
+            duration: tricerules_cards::EffectDuration::Indefinite,
+            timestamp: engine.state.command_index,
+        });
+}
+
+/// CR 508.1d: "attacks each combat if able".
+pub(crate) fn require_attack(engine: &mut GameEngine, oid: u32) {
+    impose_combat_restriction(
+        engine,
+        oid,
+        tricerules_cards::primitives::CombatRestriction {
+            must_attack: true,
+            ..Default::default()
+        },
+    );
+}
+
+/// CR 509.1c: "blocks each combat if able".
+pub(crate) fn require_block(engine: &mut GameEngine, oid: u32) {
+    impose_combat_restriction(
+        engine,
+        oid,
+        tricerules_cards::primitives::CombatRestriction {
+            must_block: true,
+            ..Default::default()
+        },
+    );
 }

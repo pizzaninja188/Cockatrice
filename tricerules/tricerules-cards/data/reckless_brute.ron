@@ -4,7 +4,7 @@
 // CR 702.10a-b (haste) and 508.1d (an able must-attack creature must be declared as an
 // attacker). The pinned 2012-07-01 ruling confirms the creature attacks only if it is able
 // as the declare attackers step begins, and that a cost associated with attacking is never
-// forced — both are the engine's existing must_attack_if_able contract. Copy of
+// forced — both are the engine's existing `must_attack` requirement contract. Copy of
 // Tattermunge Maniac / Bloodrock Cyclops plus the printed haste line.
 (
   id: "reckless_brute",
@@ -15,5 +15,9 @@
   power: 3,
   toughness: 1,
   keywords: [Haste],
-  must_attack_if_able: true,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: SelfCombatRestriction(restriction: (must_attack: true)),
+  )],
 )

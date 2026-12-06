@@ -902,11 +902,7 @@ fn pacifism_restriction_overrides_must_attack() {
     .expect("new");
     advance_to_main1_from_game_start(&mut e);
     let goblin = inject_creature_on_battlefield(&mut e, 0, "crazed_goblin");
-    e.state
-        .objects
-        .get_mut(&goblin)
-        .expect("goblin")
-        .must_attack_if_able = true;
+    require_attack(&mut e, goblin);
     let pacifism = cast_and_resolve_aura(
         &mut e,
         "pacifism",
@@ -918,8 +914,8 @@ fn pacifism_restriction_overrides_must_attack() {
     );
     assert_eq!(
         zone_view_rules_annotation_labels(&mut e, 0, goblin),
-        vec!["Can't attack", "Can't block"],
-        "Pacifism's two combat restrictions are visible on the enchanted creature"
+        vec!["Can't attack", "Can't block", "Attacks each combat if able"],
+        "Pacifism's two combat restrictions and the overridden requirement are visible"
     );
     let legal_bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
 
@@ -948,9 +944,10 @@ fn pacifism_restriction_overrides_must_attack() {
         .expect("a Pacified must-attack creature is not able and may be omitted");
 
     e.state.objects.get_mut(&pacifism).expect("Pacifism").zone = tricerules_core::Zone::Graveyard;
-    assert!(
-        zone_view_rules_annotation_labels(&mut e, 0, goblin).is_empty(),
-        "the restriction labels disappear with their source"
+    assert_eq!(
+        zone_view_rules_annotation_labels(&mut e, 0, goblin),
+        vec!["Attacks each combat if able"],
+        "Pacifism's restriction labels disappear with their source; the requirement stays"
     );
 }
 

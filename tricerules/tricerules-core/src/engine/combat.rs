@@ -1343,7 +1343,9 @@ impl GameEngine {
                 && self.effective_has_keyword(attacker_id, tricerules_card_model::Keyword::Trample))
     }
 
-    fn combat_restrictions(&self, oid: ObjectId) -> CombatRestriction {
+    /// The combined combat restrictions and requirements currently applying to `oid`
+    /// (CR 508.1c-d, 509.1b-c): the one value attack and block legality read.
+    pub fn effective_combat_restriction(&self, oid: ObjectId) -> CombatRestriction {
         let Some(characteristics) = self.characteristics(oid) else {
             return CombatRestriction::default();
         };
@@ -1422,7 +1424,7 @@ impl GameEngine {
         {
             return Some("creature has defender");
         }
-        if self.combat_restrictions(oid).cant_attack {
+        if self.effective_combat_restriction(oid).cant_attack {
             return Some("creature cannot attack");
         }
         if object.summoning_sick
@@ -1813,9 +1815,10 @@ impl GameEngine {
                     }
                 })
                 .collect(),
-            must_block: blockers
+            must_block: blockers.iter().map(|(_, _, r)| r.must_block).collect(),
+            must_be_blocked: attackers
                 .iter()
-                .map(|(oid, _, _)| self.state.objects[oid].must_block_if_able)
+                .map(|(_, _, r)| r.must_be_blocked)
                 .collect(),
         }
     }
@@ -1944,8 +1947,8 @@ impl GameEngine {
     }
 
     /// CR 508.1d: the active player's eligible must-attack requirement pool this combat —
-    /// untapped, not summoning-sick (unless Haste), non-Defender creatures with `must_attack_if_able`,
-    /// when a defending player exists to attack. Single source of truth shared by `set_attackers`
+    /// legal attackers whose combined [`CombatRestriction`] carries `must_attack`, when a
+    /// defending player exists to attack. Single source of truth shared by `set_attackers`
     /// enforcement and the client-facing `LegalActions` gate. Restrictions may prevent the whole
     /// pool from attacking; minimum_attack_requirement_count gives the achievable maximum.
     pub(super) fn attack_requirement_ids(&self) -> Vec<ObjectId> {
@@ -1965,16 +1968,9 @@ impl GameEngine {
             return out;
         };
         for &oid in &self.state.players[ap_idx].battlefield {
-            let Some(obj) = self.state.objects.get(&oid) else {
-                continue;
-            };
-            if !obj.must_attack_if_able {
-                continue;
+            if eligible.contains(&oid) && self.effective_combat_restriction(oid).must_attack {
+                out.push(oid);
             }
-            if !eligible.contains(&oid) {
-                continue;
-            }
-            out.push(oid);
         }
         out
     }
@@ -2427,13 +2423,22 @@ impl GameEngine {
                 return Err(EngineError::Illegal("Illegal blocks."));
             }
         }
-        let satisfied = graph
-            .blockers
+        let declaration: Vec<_> = pairs
             .iter()
-            .zip(&graph.must_block)
-            .filter(|(oid, must)| **must && seen_blockers.contains(oid))
-            .count();
-        if satisfied != graph.maximum_requirements() {
+            .filter_map(|pair| {
+                Some((
+                    graph
+                        .blockers
+                        .iter()
+                        .position(|oid| *oid == pair.blocker_id)?,
+                    graph
+                        .attackers
+                        .iter()
+                        .position(|oid| *oid == pair.attacker_id)?,
+                ))
+            })
+            .collect();
+        if graph.requirements_obeyed(&declaration) != graph.maximum_requirements() {
             return Err(EngineError::Illegal(
                 "block declaration must satisfy the maximum possible blocking requirements",
             ));
