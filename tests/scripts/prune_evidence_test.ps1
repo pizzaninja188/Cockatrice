@@ -98,6 +98,47 @@ try {
     Assert-True ($LASTEXITCODE -eq 0) 'Disabled retention failed.'
     Assert-True (Test-Path -LiteralPath $disabled) 'Disabled retention removed an item.'
 
+    # Delivery records are force-added under the ignored build directory. However old they are,
+    # retention must leave tracked files in place and prune only their untracked neighbours.
+    $checkout = Join-Path $root 'checkout'
+    $trackedBuild = Join-Path $checkout 'build'
+    $trackedCampaign = Join-Path $trackedBuild 'campaign'
+    New-Item -ItemType Directory -Path $trackedCampaign -Force | Out-Null
+    & git -C $checkout init --quiet
+    Assert-True ($LASTEXITCODE -eq 0) 'git init failed.'
+    Set-Content -LiteralPath (Join-Path $checkout '.gitignore') -Value 'build*'
+
+    $trackedReport = Join-Path $trackedCampaign 'final-report.md'
+    $trackedQueue = Join-Path $trackedCampaign 'queue-v50'
+    $trackedQueueFile = Join-Path $trackedQueue 'queue.tsv'
+    $untrackedQueueFile = Join-Path $trackedQueue 'scratch.log'
+    $trackedOnlyDir = Join-Path $trackedCampaign 'families'
+    $trackedOnlyFile = Join-Path $trackedOnlyDir 'family.tsv'
+    $untrackedDir = Join-Path $trackedCampaign 'queue-scratch'
+    $untrackedDirFile = Join-Path $untrackedDir 'run.log'
+    foreach ($path in @($trackedReport, $trackedQueueFile, $untrackedQueueFile, $trackedOnlyFile, $untrackedDirFile)) {
+        New-EvidenceFile $path
+    }
+    & git -C $checkout add -f -- build/campaign/final-report.md build/campaign/queue-v50/queue.tsv build/campaign/families/family.tsv
+    Assert-True ($LASTEXITCODE -eq 0) 'git add failed.'
+    Get-ChildItem -LiteralPath $trackedCampaign -Force | ForEach-Object { Set-OldTimestamp $_.FullName }
+
+    $dryRun = (& $pruner -Days 14 -BuildRoot $trackedBuild) -join "`n"
+    Assert-True ($LASTEXITCODE -eq 0) 'Tracked dry run failed.'
+    Assert-True ($dryRun -match 'SKIP tracked evidence: campaign[\\/]final-report\.md') 'A tracked file was not reported as kept.'
+    Assert-True ($dryRun -match 'SKIP tracked evidence: campaign[\\/]families') 'A directory of tracked files was not reported as kept.'
+    Assert-True ($dryRun -match 'WOULD PRUNE campaign[\\/]queue-v50') 'Untracked files beside tracked ones were not offered for pruning.'
+
+    & $pruner -Days 14 -BuildRoot $trackedBuild -Apply -Quiet
+    Assert-True ($LASTEXITCODE -eq 0) 'Tracked prune run failed.'
+    Assert-True (Test-Path -LiteralPath $trackedReport) 'A tracked campaign report was removed.'
+    Assert-True (Test-Path -LiteralPath $trackedQueueFile) 'A tracked file inside an expired directory was removed.'
+    Assert-True (Test-Path -LiteralPath $trackedOnlyFile) 'A directory of tracked files was removed.'
+    Assert-True (-not (Test-Path -LiteralPath $untrackedQueueFile)) 'An untracked file beside tracked evidence was not removed.'
+    Assert-True (-not (Test-Path -LiteralPath $untrackedDir)) 'An expired untracked directory was not removed.'
+    $status = (& git -C $checkout diff --name-status -- build) -join "`n"
+    Assert-True (-not $status) "Pruning changed tracked files: $status"
+
     Write-Output 'PASS evidence retention'
 }
 finally {
