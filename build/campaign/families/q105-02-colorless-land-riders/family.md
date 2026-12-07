@@ -12,7 +12,7 @@ one printed rider in a different zone or with a different cost.
 | Band | simple cohort (3–10) |
 | Queue | `build/campaign/queue-v105/` |
 | Batch gate | **`verify-e0670cd1-5cc8-4110-bc7e-8bfce4c2ff4a` PASS (exit 0)** on the frozen r3 tree, covering 01-modal-restricted-destroy, 02-colorless-land-riders and 03-payload-then-draw (one consolidated gate for the batch, 12 cards) |
-| Status | **verified** — independent review approved (see the review section), batch gate exit 0 |
+| Status | **verified** — independent review approved (see the review section), batch gate exit 0, pushed at `32d7f046d` (remote `32d7f046d92eba7f75c43d4d9333aaa513df0b99`) |
 
 ## Cards
 
