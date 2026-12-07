@@ -1614,3 +1614,16 @@ duskshell_crawler
 guardian_gladewalker
 iron_bully
 duskwatch_hunter
+aerial_boost
+boggart_ram-gang
+captured_sunlight
+crowds_favor
+deny_reality
+ephemeral_shields
+forceful_denial
+juvenile_gloomwidow
+natural_reclamation
+oonas_gatewarden
+rustrazor_butcher
+scatter_the_seeds
+unmake_the_graves
