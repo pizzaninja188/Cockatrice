@@ -1,0 +1,35 @@
+// Oracle 9c8007ac-4b3d-4444-93e9-f583185e5d81; source/rulings checked 2026-12-06 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 605.1a/605.3b (mana ability), 702.29a-b (cycling is a hand-zone activated ability paid with the
+// printed mana and discarding this card, then drawing one card) and 118.3.
+// One shipped typed shape: the reviewed `costs: [Tap]` + `ProduceMana(options: [(c: 1)])` colorless
+// mana ability from Saltcrusted Steppe and Talisman of Progress. Its rider is Lay Waste's and Yoked
+// Plowbeast's `{2}` cycling ability.
+// Pinned 2008-10-01 ruling: "Cycling is an activated ability. Effects that interact with activated
+// abilities (such as Stifle or Rings of Brighthearth) will interact with cycling. Effects that
+// interact with spells (such as Remove Soul or Faerie Tauntings) will not." -> EXERCISED by
+// `q105_colorless_lands_canary_blasted_landscape_cycles_as_an_ability_not_a_spell`, which requires
+// the card to move to the graveyard as a cost, the spell-cast count to stay unchanged, and exactly
+// one activated ability on the stack.
+(
+  id: "blasted_landscape",
+  name: "Blasted Landscape",
+  face_id: "blasted_landscape",
+  mana_cost: "",
+  types: ["Land"],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([1]),
+      costs: [Tap],
+      effect: [ProduceMana(options: [(c: 1)])],
+    ),
+    (
+      ability_id: "activated_02",
+      presentation: OracleLines([2]),
+      source_zone: Hand,
+      costs: [Mana("{2}"), DiscardSelf],
+      effect: [Draw(count: 1)],
+    ),
+  ],
+)

@@ -1,0 +1,12 @@
+ready 435 | groups>=3 1
+====================================================================================================
+8 clauses=1
+    * protection from
+    - Guardian of the Guildpact      | 20822aa7-5f84-442d-add3-b56167e6eb38 | {3}{W}       | Creature — Spirit                  | 2/3 | kw=Protection
+    - Warren-Scourge Elf             | 64368768-77b9-4f78-adb7-951ca71dfb28 | {1}{G}       | Creature — Elf Warrior             | 1/1 | kw=Protection
+    - Knights of Thorn               | 6d8e1a97-67bf-4260-888c-c10c498b98d8 | {3}{W}       | Creature — Human Knight            | 2/2 | kw=Protection;Banding
+    - Shoreline Raider               | 79dcc432-e8f5-4f2b-bff8-5ae964714666 | {2}{U}       | Creature — Merfolk                 | 2/2 | kw=Protection
+    - Kitsune Riftwalker             | 87e44296-6c79-4065-aa54-33e508293a79 | {1}{W}{W}    | Creature — Fox Wizard              | 2/1 | kw=Protection
+    - Nath's Buffoon                 | da404c9c-3fb0-418c-947f-f42d6aff6899 | {1}{B}       | Creature — Goblin Rogue            | 1/1 | kw=Protection
+    - Enemy of the Guildpact         | e5cf7b75-b59b-4cac-bfd2-13e452457d74 | {4}{B}       | Creature — Spirit                  | 4/2 | kw=Protection
+    - Midnight Duelist               | e8e2e1e9-13a6-4cfd-b9ed-2080e984844d | {W}          | Creature — Human Soldier           | 1/2 | kw=Protection

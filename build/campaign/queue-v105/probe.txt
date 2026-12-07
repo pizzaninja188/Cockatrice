@@ -1,0 +1,186 @@
+====================================================================================================
+Auntie's Sentence | 406e6db7-6e31-44b9-a793-57ee10688f71 | {1}{B} | Sorcery | layout=normal | commander=legal
+  oracle: Choose one — || • Target opponent reveals their hand. You choose a nonland permanent card from it. That player discards that card. || • Target creature gets -2/-2 until end of turn.
+  * Choose one -
+      analogues: ['Drill Too Deep', 'Ready to Rumble', 'Heritage Reclamation', "Rydia's Return"]
+  * • Target opponent reveals their hand. You choose a nonland permanent card from it. That player discards that card.
+      analogues: ['Dai Li Indoctrination']
+  * • Target creature gets -2/-2 until end of turn.
+      analogues: ['Subtle Strike', "Karai's Technique", 'Tormentor Exarch', 'Artful Takedown']
+====================================================================================================
+Dromar's Charm | e9950393-8458-4132-9dc7-01246282a41a | {W}{U}{B} | Instant | layout=normal | commander=legal
+  oracle: Choose one — || • You gain 5 life. || • Counter target spell. || • Target creature gets -2/-2 until end of turn.
+  * Choose one -
+      analogues: ['Drill Too Deep', 'Ready to Rumble', 'Heritage Reclamation', "Rydia's Return"]
+  * • You gain 5 life.
+      analogues: ['Apothecary Stomper', 'Glorious Sunrise', 'Trufflesnout']
+  * • Counter target spell.
+      analogues: ['Amazing Acrobatics', 'Twist Reality', 'Spellgyre', 'Cryptic Command']
+  * • Target creature gets -2/-2 until end of turn.
+      analogues: ['Subtle Strike', "Karai's Technique", 'Tormentor Exarch', 'Artful Takedown']
+====================================================================================================
+Grixis Charm | 387ae7be-1cb5-4ae8-bb63-edf4941945a9 | {U}{B}{R} | Instant | layout=normal | commander=legal
+  oracle: Choose one — || • Return target permanent to its owner's hand. || • Target creature gets -4/-4 until end of turn. || • Creatures you control get +2/+0 until end of turn.
+  * Choose one -
+      analogues: ['Drill Too Deep', 'Ready to Rumble', 'Heritage Reclamation', "Rydia's Return"]
+  * • Return target permanent to its owner's hand.
+      analogues: ['Cryptic Command']
+  * • Target creature gets -4/-4 until end of turn.
+      analogues: ['Subtle Strike', "Karai's Technique", 'Tormentor Exarch', 'Artful Takedown']
+  * • Creatures you control get +2/+0 until end of turn.
+      analogues: ["Rydia's Return", "Thorin's Last Stand", 'Goblin Surprise', 'Family Reunion']
+====================================================================================================
+Umezawa's Charm | 7cfd7606-1dab-4627-ba42-37d6e375f9f1 | {1}{B} | Instant | layout=normal | commander=legal
+  oracle: Choose one — || • Target creature gets +2/+2 until end of turn. || • Target creature gets -1/-1 until end of turn. || • You gain 2 life.
+  * Choose one -
+      analogues: ['Drill Too Deep', 'Ready to Rumble', 'Heritage Reclamation', "Rydia's Return"]
+  * • Target creature gets +2/+2 until end of turn.
+      analogues: ["Sarkhan's Resolve", "Karai's Technique", 'Tormentor Exarch']
+  * • Target creature gets -1/-1 until end of turn.
+      analogues: ['Subtle Strike', "Karai's Technique", 'Tormentor Exarch', 'Artful Takedown']
+  * • You gain 2 life.
+      analogues: ['Apothecary Stomper', 'Glorious Sunrise', 'Trufflesnout']
+====================================================================================================
+Healing Hands | 3cc48835-3ac0-4774-b380-f9b21d2dc974 | {2}{W} | Sorcery | layout=normal | commander=legal
+  oracle: Target player gains 4 life. || Draw a card.
+  * Target player gains 4 life.
+      analogues: ['Soothing Balm', "Heroes' Reunion", 'Sylvan Bounty', 'Natural Spring']
+  * Draw a card.
+      analogues: ['Instill Infection', 'Drag Under', 'Roadside Blowout', 'Lace with Moonglove']
+====================================================================================================
+Recover | f4361602-63da-430b-adbb-36d74e987aa6 | {2}{B} | Sorcery | layout=normal | commander=legal
+  oracle: Return target creature card from your graveyard to your hand. || Draw a card.
+  * Return target creature card from your graveyard to your hand.
+      analogues: ['Morgue Theft', 'Wildwood Rebirth', 'Reaping the Graves', 'Raise Dead']
+  * Draw a card.
+      analogues: ['Instill Infection', 'Drag Under', 'Roadside Blowout', 'Lace with Moonglove']
+====================================================================================================
+Leave in the Dust | 7bb843b6-c55b-4796-b1a7-2fff7b05c276 | {3}{U} | Instant | layout=normal | commander=legal
+  oracle: Return target nonland permanent to its owner's hand. || Draw a card.
+  * Return target nonland permanent to its owner's hand.
+      analogues: ['Void Snare', 'Eject', 'Disperse']
+  * Draw a card.
+      analogues: ['Instill Infection', 'Drag Under', 'Roadside Blowout', 'Lace with Moonglove']
+====================================================================================================
+True Love's Kiss | 9506aba2-5e1d-48c5-ace8-4beb824ad8af | {2}{W}{W} | Instant | layout=normal | commander=legal
+  oracle: Exile target artifact or enchantment. || Draw a card.
+  * Exile target artifact or enchantment.
+      analogues: ['Revoke Existence', 'Fade into Antiquity', "Ironwright's Cleansing", 'Fate Forgotten']
+  * Draw a card.
+      analogues: ['Instill Infection', 'Drag Under', 'Roadside Blowout', 'Lace with Moonglove']
+====================================================================================================
+Urborg Uprising | 882d3be7-1c0f-4d2b-8f2e-32369488ef82 | {4}{B} | Sorcery | layout=normal | commander=legal
+  oracle: Return up to two target creature cards from your graveyard to your hand. || Draw a card.
+  * Return up to two target creature cards from your graveyard to your hand.
+      analogues: ['Morbid Plunder', 'Fight On!', 'March of the Returned', 'Soul Salvage']
+  * Draw a card.
+      analogues: ['Instill Infection', 'Drag Under', 'Roadside Blowout', 'Lace with Moonglove']
+====================================================================================================
+Tranquil Path | a9595011-8ddb-403a-ba35-5a79d346557e | {4}{G} | Sorcery | layout=normal | commander=legal
+  oracle: Destroy all enchantments. || Draw a card.
+  * Destroy all enchantments.
+      analogues: ['Cleanfall', 'Tempest of Light', 'Back to Nature', 'Hush']
+  * Draw a card.
+      analogues: ['Instill Infection', 'Drag Under', 'Roadside Blowout', 'Lace with Moonglove']
+====================================================================================================
+Crushing Canopy | 618cd1bc-4422-441b-906f-1a209277be93 | {2}{G} | Instant | layout=normal | commander=legal
+  oracle: Choose one — || • Destroy target creature with flying. || • Destroy target enchantment.
+  * Choose one -
+      analogues: ['Drill Too Deep', 'Ready to Rumble', 'Heritage Reclamation', "Rydia's Return"]
+  * • Destroy target creature with flying.
+      analogues: ["Sarkhan's Resolve", 'Unforgiving Aim', 'Warg Tactics', 'Pawpatch Formation']
+  * • Destroy target enchantment.
+      analogues: ["Fangkeeper's Familiar", 'Heritage Reclamation', 'Keep Out', 'Coordinated Maneuver']
+====================================================================================================
+Crushing Vines | aebe0ba5-70b2-406b-b53b-03b12a95c2c2 | {2}{G} | Instant | layout=normal | commander=legal
+  oracle: Choose one — || • Destroy target creature with flying. || • Destroy target artifact.
+  * Choose one -
+      analogues: ['Drill Too Deep', 'Ready to Rumble', 'Heritage Reclamation', "Rydia's Return"]
+  * • Destroy target creature with flying.
+      analogues: ["Sarkhan's Resolve", 'Unforgiving Aim', 'Warg Tactics', 'Pawpatch Formation']
+  * • Destroy target artifact.
+      analogues: ['Drill Too Deep', 'Ready to Rumble', 'Heritage Reclamation', 'Collision Course']
+====================================================================================================
+Destroy Evil | b75e667a-1ceb-445a-acf4-ae1fd2dae9e7 | {1}{W} | Instant | layout=normal | commander=legal
+  oracle: Choose one — || • Destroy target creature with toughness 4 or greater. || • Destroy target enchantment.
+  * Choose one -
+      analogues: ['Drill Too Deep', 'Ready to Rumble', 'Heritage Reclamation', "Rydia's Return"]
+  * • Destroy target creature with toughness 4 or greater.
+      analogues: ['Valorous Stance']
+  * • Destroy target enchantment.
+      analogues: ["Fangkeeper's Familiar", 'Heritage Reclamation', 'Keep Out', 'Coordinated Maneuver']
+====================================================================================================
+Command Decision | 1c4afb0d-6d6e-4d21-9fe0-5621cd2fd27c | {1}{W} | Sorcery | layout=normal | commander=legal
+  oracle: Choose one — || • Destroy target creature with power 4 or greater. || • Draw a card.
+  * Choose one -
+      analogues: ['Drill Too Deep', 'Ready to Rumble', 'Heritage Reclamation', "Rydia's Return"]
+  * • Destroy target creature with power 4 or greater.
+      analogues: ['Spectacular Tactics', 'Stone by Sunlight', 'Moment of Valor', "Sandbenders' Storm"]
+  * • Draw a card.
+      analogues: ['Coliseum Behemoth', 'Cryptic Command', 'Monument to Endurance']
+====================================================================================================
+Defend the Campus | 274c2781-f40a-49b4-a039-669739beaab6 | {3}{W} | Instant | layout=normal | commander=legal
+  oracle: Choose one — || • Creatures you control get +1/+1 until end of turn. || • Destroy target creature with power 4 or greater.
+  * Choose one -
+      analogues: ['Drill Too Deep', 'Ready to Rumble', 'Heritage Reclamation', "Rydia's Return"]
+  * • Creatures you control get +1/+1 until end of turn.
+      analogues: ["Rydia's Return", "Thorin's Last Stand", 'Goblin Surprise', 'Family Reunion']
+  * • Destroy target creature with power 4 or greater.
+      analogues: ['Spectacular Tactics', 'Stone by Sunlight', 'Moment of Valor', "Sandbenders' Storm"]
+====================================================================================================
+Fortify | 52ea24d4-d33d-40fc-8ffc-09ae625b908f | {2}{W} | Instant | layout=normal | commander=legal
+  oracle: Choose one — || • Creatures you control get +2/+0 until end of turn. || • Creatures you control get +0/+2 until end of turn.
+  * Choose one -
+      analogues: ['Drill Too Deep', 'Ready to Rumble', 'Heritage Reclamation', "Rydia's Return"]
+  * • Creatures you control get +2/+0 until end of turn.
+      analogues: ["Rydia's Return", "Thorin's Last Stand", 'Goblin Surprise', 'Family Reunion']
+  * • Creatures you control get +0/+2 until end of turn.
+      analogues: ["Rydia's Return", "Thorin's Last Stand", 'Goblin Surprise', 'Family Reunion']
+====================================================================================================
+Light of Hope | 5b6f655b-1518-4ab1-8765-3f549819ef3b | {W} | Instant | layout=normal | commander=legal
+  oracle: Choose one — || • You gain 4 life. || • Destroy target enchantment. || • Put a +1/+1 counter on target creature.
+  * Choose one -
+      analogues: ['Drill Too Deep', 'Ready to Rumble', 'Heritage Reclamation', "Rydia's Return"]
+  * • You gain 4 life.
+      analogues: ['Apothecary Stomper', 'Glorious Sunrise', 'Trufflesnout']
+  * • Destroy target enchantment.
+      analogues: ["Fangkeeper's Familiar", 'Heritage Reclamation', 'Keep Out', 'Coordinated Maneuver']
+  * • Put a +1/+1 counter on target creature.
+      analogues: ['Subtle Strike', 'Go Nuts!', 'Azula Always Lies']
+====================================================================================================
+Professor's Warning | e3c8e552-d315-486d-a176-813b3a300174 | {B} | Instant | layout=normal | commander=legal
+  oracle: Choose one — || • Put a +1/+1 counter on target creature. || • Target creature gains indestructible until end of turn. (Damage and effects that say "destroy" don't destroy it.)
+  * Choose one -
+      analogues: ['Drill Too Deep', 'Ready to Rumble', 'Heritage Reclamation', "Rydia's Return"]
+  * • Put a +1/+1 counter on target creature.
+      analogues: ['Subtle Strike', 'Go Nuts!', 'Azula Always Lies']
+  * • Target creature gains indestructible until end of turn.
+      analogues: ['Valorous Stance']
+====================================================================================================
+Archaeological Dig | cf438848-da86-4db6-b3b8-4dd8570be3b8 |  | Land | layout=normal | commander=legal
+  oracle: {T}: Add {C}. || {T}, Sacrifice this land: Add one mana of any color.
+  * {T}: Add {C}.
+      analogues: ['Talisman of Progress', 'Saltcrusted Steppe', 'Tainted Isle', 'The Mycosynth Gardens']
+  * {T}, Sacrifice this land: Add one mana of any color.
+      analogues: ['Timberland Ruins', 'Abandoned Outpost', 'Ravaged Highlands', 'Bog Wreckage']
+====================================================================================================
+Holdout Settlement | e6b77545-de5c-4f4a-b7ea-83498fb33ba8 |  | Land | layout=normal | commander=legal
+  oracle: {T}: Add {C}. ({C} represents colorless mana.) || {T}, Tap an untapped creature you control: Add one mana of any color.
+  * {T}: Add {C}.
+      analogues: ['Talisman of Progress', 'Saltcrusted Steppe', 'Tainted Isle', 'The Mycosynth Gardens']
+  * {T}, Tap an untapped creature you control: Add one mana of any color.
+      analogues: ['Loam Dryad', 'Saruli Caretaker', 'Scene of the Crime', 'Springleaf Drum']
+====================================================================================================
+Survivors' Encampment | 152e7e91-4eda-4e72-a9fb-bd5cb2e68239 |  | Land — Desert | layout=normal | commander=legal
+  oracle: {T}: Add {C}. || {T}, Tap an untapped creature you control: Add one mana of any color.
+  * {T}: Add {C}.
+      analogues: ['Talisman of Progress', 'Saltcrusted Steppe', 'Tainted Isle', 'The Mycosynth Gardens']
+  * {T}, Tap an untapped creature you control: Add one mana of any color.
+      analogues: ['Loam Dryad', 'Saruli Caretaker', 'Scene of the Crime', 'Springleaf Drum']
+====================================================================================================
+Blasted Landscape | 9c8007ac-4b3d-4444-93e9-f583185e5d81 |  | Land | layout=normal | commander=legal
+  oracle: {T}: Add {C}. || Cycling {2} ({2}, Discard this card: Draw a card.)
+  * {T}: Add {C}.
+      analogues: ['Talisman of Progress', 'Saltcrusted Steppe', 'Tainted Isle', 'The Mycosynth Gardens']
+  * Cycling {2}
+      analogues: ['Lay Waste', 'Gallant Strike', 'Shefet Archfiend', 'Yoked Plowbeast']

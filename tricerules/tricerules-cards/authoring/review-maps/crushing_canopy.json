@@ -1,0 +1,96 @@
+{
+  "format_version": 1,
+  "oracle_id": "618cd1bc-4422-441b-906f-1a209277be93",
+  "spans": [
+    {
+      "face_id": "crushing_canopy",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "crushing_canopy",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "crushing_canopy",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "ObjectFilter.required_keywords",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0/Destroy/subject"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/0/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    },
+    {
+      "symbol": "ObjectFilter.permanent_types",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0/Destroy/subject"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/1/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q105_batch_a::q105_modal_restricted_canary_crushing_canopy_destroys_a_flyer",
+      "covers": "canary simplest: mode 1 destroys a real printed flying creature and leaves a grounded control untouched"
+    },
+    {
+      "test": "scenario q105_batch_a::q105_modal_restricted_each_member_destroys_its_printed_mode_one_filter",
+      "covers": "actual crushing_canopy mode 1 destroys its printed flying target"
+    },
+    {
+      "test": "scenario q105_batch_a::q105_modal_restricted_each_member_destroys_its_printed_mode_two_type",
+      "covers": "actual crushing_canopy mode 2 destroys the target enchantment and leaves an artifact"
+    },
+    {
+      "test": "scenario q105_batch_a::q105_modal_restricted_mode_one_rejects_the_wrong_characteristics",
+      "covers": "actual crushing_canopy rejects a grounded creature as a mode-1 target"
+    },
+    {
+      "test": "scenario q105_batch_a::q105_modal_restricted_mode_one_fizzles_when_its_only_target_is_gone",
+      "covers": "actual crushing_canopy mode 1 fizzles a stale target and never retargets or falls through"
+    },
+    {
+      "test": "scenario q105_batch_a::q105_modal_restricted_regeneration_shield_replaces_the_destroy",
+      "covers": "actual crushing_canopy destroy is replaced by a regeneration shield"
+    },
+    {
+      "test": "mechanic_registry::q105_batch::q105_modal_restricted_modes_are_the_printed_ones",
+      "covers": "both typed modes of crushing_canopy: mode count, per-mode filters and targeting"
+    },
+    {
+      "test": "mechanic_registry::q105_batch::q105_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for crushing_canopy"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

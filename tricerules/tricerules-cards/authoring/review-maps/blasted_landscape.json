@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "9c8007ac-4b3d-4444-93e9-f583185e5d81",
+  "spans": [
+    {
+      "face_id": "blasted_landscape",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    },
+    {
+      "face_id": "blasted_landscape",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "ManaAmount.c",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/ProduceMana/options/0/c"
+    },
+    {
+      "symbol": "AbilitySourceZone::Hand",
+      "typed_path": "/faces/0/activated_abilities/1/source_zone"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/1/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::DiscardSelf",
+      "typed_path": "/faces/0/activated_abilities/1/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q105_batch_b::q105_colorless_lands_canary_blasted_landscape_cycles_as_an_ability_not_a_spell",
+      "covers": "canary simplest: cycling is an activated ability, discards as a cost and draws one"
+    },
+    {
+      "test": "scenario q105_batch_b::q105_colorless_lands_each_member_produces_its_printed_colorless_mana",
+      "covers": "actual blasted_landscape produces exactly one colorless mana"
+    },
+    {
+      "test": "scenario q105_batch_b::q105_colorless_lands_each_rider_produces_or_draws_its_printed_result",
+      "covers": "actual blasted_landscape cycles from hand for one draw"
+    },
+    {
+      "test": "mechanic_registry::q105_batch::q105_colorless_lands_each_rider_is_the_printed_one",
+      "covers": "the printed {2} cycling hand-zone ability"
+    },
+    {
+      "test": "mechanic_registry::q105_batch::q105_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for blasted_landscape"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

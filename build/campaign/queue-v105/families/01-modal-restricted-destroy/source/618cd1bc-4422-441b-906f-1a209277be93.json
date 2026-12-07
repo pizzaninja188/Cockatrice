@@ -1,0 +1,139 @@
+{
+  "arena_id": 79004,
+  "artist": "Svetlin Velinov",
+  "artist_ids": [
+    "ffd063ae-c097-4f26-b2e6-b1e2137708bc"
+  ],
+  "booster": true,
+  "border_color": "black",
+  "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+  "cardmarket_id": 583573,
+  "cmc": 3.0,
+  "collector_number": "194",
+  "color_identity": [
+    "G"
+  ],
+  "colors": [
+    "G"
+  ],
+  "digital": false,
+  "edhrec_rank": 15741,
+  "finishes": [
+    "nonfoil",
+    "foil"
+  ],
+  "flavor_text": "\"The forests of this world are unafraid to assert themselves.\"\n—Wrenn",
+  "foil": true,
+  "frame": "2015",
+  "full_art": false,
+  "game_changer": false,
+  "games": [
+    "arena",
+    "paper",
+    "mtgo"
+  ],
+  "highres_image": true,
+  "id": "eae67d98-5167-442b-8586-0b2bcb0c56eb",
+  "illustration_id": "a477afb0-0e42-4a1f-80d4-21e7f6e80160",
+  "image_status": "highres_scan",
+  "image_updated_at": "2026-07-13T06:40:14Z",
+  "image_uris": {
+    "art": "https://cards.scryfall.io/art/front/e/a/eae67d98-5167-442b-8586-0b2bcb0c56eb.webp?1783924814",
+    "art_crop": "https://cards.scryfall.io/art_crop/front/e/a/eae67d98-5167-442b-8586-0b2bcb0c56eb.jpg?1783924814",
+    "border_crop": "https://cards.scryfall.io/border_crop/front/e/a/eae67d98-5167-442b-8586-0b2bcb0c56eb.jpg?1783924814",
+    "crop": "https://cards.scryfall.io/crop/front/e/a/eae67d98-5167-442b-8586-0b2bcb0c56eb.webp?1783924814",
+    "display": "https://cards.scryfall.io/display/front/e/a/eae67d98-5167-442b-8586-0b2bcb0c56eb.webp?1783924814",
+    "grid": "https://cards.scryfall.io/grid/front/e/a/eae67d98-5167-442b-8586-0b2bcb0c56eb.webp?1783924814",
+    "jpeg": "https://cards.scryfall.io/normal/front/e/a/eae67d98-5167-442b-8586-0b2bcb0c56eb.jpg?1783924814",
+    "large": "https://cards.scryfall.io/large/front/e/a/eae67d98-5167-442b-8586-0b2bcb0c56eb.jpg?1783924814",
+    "normal": "https://cards.scryfall.io/normal/front/e/a/eae67d98-5167-442b-8586-0b2bcb0c56eb.jpg?1783924814",
+    "png": "https://cards.scryfall.io/png/front/e/a/eae67d98-5167-442b-8586-0b2bcb0c56eb.png?1783924814",
+    "small": "https://cards.scryfall.io/small/front/e/a/eae67d98-5167-442b-8586-0b2bcb0c56eb.jpg?1783924814",
+    "thumb": "https://cards.scryfall.io/thumb/front/e/a/eae67d98-5167-442b-8586-0b2bcb0c56eb.webp?1783924814"
+  },
+  "keywords": [],
+  "lang": "en",
+  "layout": "normal",
+  "legalities": {
+    "alchemy": "not_legal",
+    "brawl": "legal",
+    "commander": "legal",
+    "competitivebrawl": "legal",
+    "duel": "legal",
+    "future": "not_legal",
+    "gladiator": "legal",
+    "historic": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "oldschool": "not_legal",
+    "pauper": "legal",
+    "paupercommander": "legal",
+    "penny": "legal",
+    "pioneer": "legal",
+    "predh": "not_legal",
+    "premodern": "not_legal",
+    "standard": "not_legal",
+    "standardbrawl": "not_legal",
+    "timeless": "legal",
+    "tlr": "legal",
+    "vintage": "legal"
+  },
+  "mana_cost": "{2}{G}",
+  "mtgo_id": 94740,
+  "multiverse_ids": [
+    541056
+  ],
+  "name": "Crushing Canopy",
+  "nonfoil": true,
+  "object": "card",
+  "oracle_id": "618cd1bc-4422-441b-906f-1a209277be93",
+  "oracle_text": "Choose one —\n• Destroy target creature with flying.\n• Destroy target enchantment.",
+  "oversized": false,
+  "penny_rank": 10174,
+  "preview": {
+    "previewed_at": "2021-11-05",
+    "source": "Wizards of the Coast",
+    "source_uri": "https://magic.wizards.com/en/articles/archive/card-image-gallery/innistrad-crimson-vow"
+  },
+  "prices": {
+    "eur": "0.04",
+    "eur_foil": "0.06",
+    "tix": "0.04",
+    "usd": "0.06",
+    "usd_etched": null,
+    "usd_foil": "0.32"
+  },
+  "prints_search_uri": "https://api.scryfall.com/cards/search?order=released&q=oracleid%3A618cd1bc-4422-441b-906f-1a209277be93&unique=prints",
+  "promo": false,
+  "purchase_uris": {
+    "cardhoarder": "https://www.cardhoarder.com/cards/94740?affiliate_id=scryfall&ref=card-profile&utm_campaign=affiliate&utm_medium=card&utm_source=scryfall",
+    "cardmarket": "https://www.cardmarket.com/en/Magic/Products?idProduct=583573&referrer=scryfall&utm_campaign=card_prices&utm_medium=text&utm_source=scryfall",
+    "tcgplayer": "https://partner.tcgplayer.com/c/4931599/1830156/21018?subId1=api&u=https%3A%2F%2Fwww.tcgplayer.com%2Fproduct%2F253767%3Fpage%3D1"
+  },
+  "rarity": "common",
+  "related_uris": {
+    "edhrec": "https://edhrec.com/route/?cc=Crushing+Canopy",
+    "gatherer": "https://gatherer.wizards.com/Pages/Card/Details.aspx?multiverseid=541056&printed=false",
+    "tcgplayer_infinite_articles": "https://partner.tcgplayer.com/c/4931599/1830156/21018?subId1=api&trafcat=tcgplayer.com%2Fsearch%2Farticles&u=https%3A%2F%2Fwww.tcgplayer.com%2Fsearch%2Farticles%3FproductLineName%3Dmagic%26q%3DCrushing%2BCanopy",
+    "tcgplayer_infinite_decks": "https://partner.tcgplayer.com/c/4931599/1830156/21018?subId1=api&trafcat=tcgplayer.com%2Fsearch%2Fdecks&u=https%3A%2F%2Fwww.tcgplayer.com%2Fsearch%2Fdecks%3FproductLineName%3Dmagic%26q%3DCrushing%2BCanopy"
+  },
+  "released_at": "2021-11-19",
+  "reprint": true,
+  "reserved": false,
+  "rulings_uri": "https://api.scryfall.com/cards/eae67d98-5167-442b-8586-0b2bcb0c56eb/rulings",
+  "scryfall_set_uri": "https://scryfall.com/sets/vow?utm_source=api",
+  "scryfall_uri": "https://scryfall.com/card/vow/194/crushing-canopy?utm_source=api",
+  "set": "vow",
+  "set_id": "8144b676-569f-4716-8005-bc8f0778f3fa",
+  "set_name": "Innistrad: Crimson Vow",
+  "set_search_uri": "https://api.scryfall.com/cards/search?order=set&q=e%3Avow&unique=prints",
+  "set_type": "expansion",
+  "set_uri": "https://api.scryfall.com/sets/8144b676-569f-4716-8005-bc8f0778f3fa",
+  "story_spotlight": false,
+  "tcgplayer_id": 253767,
+  "textless": false,
+  "type_line": "Instant",
+  "uri": "https://api.scryfall.com/cards/eae67d98-5167-442b-8586-0b2bcb0c56eb",
+  "variation": false
+}

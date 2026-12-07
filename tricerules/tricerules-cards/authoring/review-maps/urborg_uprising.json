@@ -1,0 +1,65 @@
+{
+  "format_version": 1,
+  "oracle_id": "882d3be7-1c0f-4d2b-8f2e-32369488ef82",
+  "spans": [
+    {
+      "face_id": "urborg_uprising",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "urborg_uprising",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::MoveGraveyardCards",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q105_batch_c::q105_payload_then_draw_each_member_performs_its_printed_payload",
+      "covers": "actual urborg_uprising returns its two chosen creature cards and then draws"
+    },
+    {
+      "test": "scenario q105_batch_c::q105_payload_then_draw_urborg_uprising_accepts_zero_or_one_target_and_still_draws",
+      "covers": "pinned 2022-12-08 ruling 2: a zero-target cast still resolves and draws"
+    },
+    {
+      "test": "scenario q105_batch_c::q105_payload_then_draw_urborg_uprising_skips_the_draw_when_every_chosen_target_is_illegal",
+      "covers": "pinned 2022-12-08 ruling 1: one chosen target removed before resolution suppresses the draw"
+    },
+    {
+      "test": "scenario q105_batch_c::q105_payload_then_draw_urborg_uprising_returns_its_chosen_target_of_two_available",
+      "covers": "the printed up-to-two: a one-target cast returns that card and draws"
+    },
+    {
+      "test": "mechanic_registry::q105_batch::q105_payload_then_draw_composition_is_payload_then_draw",
+      "covers": "reviewed identity and the payload-then-draw composition of urborg_uprising"
+    },
+    {
+      "test": "mechanic_registry::q105_batch::q105_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for urborg_uprising"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

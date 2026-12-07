@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "cf438848-da86-4db6-b3b8-4dd8570be3b8",
+  "spans": [
+    {
+      "face_id": "archaeological_dig",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    },
+    {
+      "face_id": "archaeological_dig",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "ManaAmount.c",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/ProduceMana/options/0/c"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/1/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::SacrificeSelf",
+      "typed_path": "/faces/0/activated_abilities/1/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q105_batch_b::q105_colorless_lands_each_member_produces_its_printed_colorless_mana",
+      "covers": "actual archaeological_dig prints the shared {T}: Add {C} mana ability and produces exactly one colorless mana"
+    },
+    {
+      "test": "scenario q105_batch_b::q105_colorless_lands_each_rider_produces_or_draws_its_printed_result",
+      "covers": "actual archaeological_dig sacrifices itself for one chosen color"
+    },
+    {
+      "test": "mechanic_registry::q105_batch::q105_colorless_lands_share_the_printed_colorless_mana_ability",
+      "covers": "the shared {T}: Add {C} colorless mana ability (costs, effect, battlefield-only zone)"
+    },
+    {
+      "test": "mechanic_registry::q105_batch::q105_colorless_lands_each_rider_is_the_printed_one",
+      "covers": "the printed tap-and-sacrifice any-color rider"
+    },
+    {
+      "test": "mechanic_registry::q105_batch::q105_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for archaeological_dig"
+    },
+    {
+      "test": "mechanic_registry::q105_batch::q105_batch_commander_color_identity_is_the_printed_one",
+      "covers": "CR 903.4 color identity of archaeological_dig (colorless, no colored symbol)"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

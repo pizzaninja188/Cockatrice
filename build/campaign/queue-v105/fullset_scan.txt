@@ -1,0 +1,2 @@
+ready 446 | groups>=3 1
+wrote /home/ubuntu/Cockatrice/build/campaign/queue-v104/fullset-groups.txt

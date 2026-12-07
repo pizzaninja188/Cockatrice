@@ -1,0 +1,26 @@
+// Oracle 3cc48835-3ac0-4774-b380-f9b21d2dc974; source/rulings checked 2026-12-06 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 119.3 (life gain), 115.1 (target player), 121.1 (draw), 608.2b (a stale sole target removes the
+// spell, so the draw does not happen) and 608.2c (printed order).
+// One shipped typed composition: Soothing Balm's `TargetPlayerGainsLife` at effect index 0 plus
+// Divination's `Draw(count: 1)` at index 1, with one targeting group naming only effect 0, exactly
+// Eject's shipped `payload + Draw` shape.
+// The card has no pinned ruling; that absence was read from the pinned rulings file rather than
+// assumed. Its target-then-draw order is exercised by this family's shared scenario.
+(
+  id: "healing_hands",
+  name: "Healing Hands",
+  face_id: "healing_hands",
+  mana_cost: "{2}{W}",
+  types: ["Sorcery"],
+  spell_effect: [
+    TargetPlayerGainsLife(amount: 4, target: (kind: AnyPlayer)),
+    Draw(count: 1),
+  ],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose target player",
+    effect_indices: [0],
+  )])),
+)

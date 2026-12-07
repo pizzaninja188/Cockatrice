@@ -1591,3 +1591,15 @@ electric_revelation
 tormentor_exarch
 defiant_ogre
 hooded_assassin
+crushing_canopy
+crushing_vines
+destroy_evil
+archaeological_dig
+blasted_landscape
+holdout_settlement
+survivors_encampment
+healing_hands
+recover
+leave_in_the_dust
+true_loves_kiss
+urborg_uprising

@@ -1,0 +1,61 @@
+{
+  "format_version": 1,
+  "oracle_id": "7bb843b6-c55b-4796-b1a7-2fff7b05c276",
+  "spans": [
+    {
+      "face_id": "leave_in_the_dust",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "leave_in_the_dust",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::ReturnToOwnersHand",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q105_batch_c::q105_payload_then_draw_canary_leave_in_the_dust_skips_the_draw_when_the_target_leaves",
+      "covers": "canary: the pinned ruling, a stale sole target suppresses the draw"
+    },
+    {
+      "test": "scenario q105_batch_c::q105_payload_then_draw_each_member_performs_its_printed_payload",
+      "covers": "actual leave_in_the_dust bounces a nonland permanent and then draws"
+    },
+    {
+      "test": "scenario q105_batch_c::q105_payload_then_draw_leave_in_the_dust_rejects_a_land",
+      "covers": "actual leave_in_the_dust rejects a land"
+    },
+    {
+      "test": "mechanic_registry::q105_batch::q105_payload_then_draw_composition_is_payload_then_draw",
+      "covers": "reviewed identity and the payload-then-draw composition of leave_in_the_dust"
+    },
+    {
+      "test": "mechanic_registry::q105_batch::q105_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for leave_in_the_dust"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

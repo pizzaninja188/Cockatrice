@@ -1,0 +1,42 @@
+// Oracle e6b77545-de5c-4f4a-b7ea-83498fb33ba8; source/rulings checked 2026-12-06 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 605.1a (mana ability), 701.26a (the tap payment), 602.1a/602.2 (activation and printed cost),
+// 106.1a (the five any-color options) and 302.6 (summoning sickness on the source only).
+// One shipped typed shape: the reviewed `costs: [Tap]` + `ProduceMana(options: [(c: 1)])` colorless
+// mana ability from Saltcrusted Steppe and Talisman of Progress. Its rider is the reviewed
+// `TapPermanents(constraint: ExactCount(1), filter: (kind: Creature, controller: You),
+// exclude_source: true)` + any-color `ProduceMana` from Loam Dryad, Saruli Caretaker and Springleaf
+// Drum.
+// Pinned 2016-01-22 ruling: "To activate the last ability, you may tap any untapped creature you
+// control, including one you haven't controlled continuously since the beginning of your most recent
+// turn. (Note that tapping the creature doesn't use {T} [the tap symbol].)" -> EXERCISED by
+// `q105_colorless_lands_canary_holdout_settlement_taps_a_creature_with_summoning_sickness`, which
+// taps a creature that entered this turn and requires the mana.
+(
+  id: "holdout_settlement",
+  name: "Holdout Settlement",
+  face_id: "holdout_settlement",
+  mana_cost: "",
+  types: ["Land"],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([1]),
+      costs: [Tap],
+      effect: [ProduceMana(options: [(c: 1)])],
+    ),
+    (
+      ability_id: "activated_02",
+      presentation: OracleLines([2]),
+      costs: [
+        Tap,
+        TapPermanents(
+          constraint: ExactCount(1),
+          filter: (kind: Creature, controller: You),
+          exclude_source: true,
+        ),
+      ],
+      effect: [ProduceMana(options: [(w: 1), (u: 1), (b: 1), (r: 1), (g: 1)])],
+    ),
+  ],
+)

@@ -1,0 +1,50 @@
+// Oracle 152e7e91-4eda-4e72-a9fb-bd5cb2e68239; source/rulings checked 2026-12-06 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 605.1a (mana ability), 701.26a (the tap payment), 602.1a/602.2 (activation and printed cost),
+// 106.1a (the five any-color options), 205.3i (Desert is a land subtype with no intrinsic ability)
+// and 302.6 (summoning sickness on the source only).
+// One shipped typed shape: the reviewed `costs: [Tap]` + `ProduceMana(options: [(c: 1)])` colorless
+// mana ability from Saltcrusted Steppe and Talisman of Progress. Its rider is the reviewed
+// `TapPermanents(constraint: ExactCount(1), ...)` + any-color `ProduceMana` from Loam Dryad and
+// Springleaf Drum.
+// Pinned rulings, both dispositioned:
+//   1. 2017-04-18: "Desert is a land subtype with no special meaning. It doesn't grant the land an
+//      intrinsic mana ability." -> EXERCISED in both halves. The subtype half is observed at runtime
+//      by `q105_colorless_lands_desert_subtype_is_printed_but_grants_no_mana`, which reads the
+//      engine's derived type line and requires the Desert subtype, and structurally by
+//      `q105_colorless_lands_maps_definitions`. The no-intrinsic-mana half is observed by
+//      `q105_colorless_lands_each_member_produces_its_printed_colorless_mana`: the pool is zero
+//      before activation and exactly one colorless mana comes from the printed {T} ability.
+//   2. 2017-07-14: "To activate the last ability, you may tap any untapped creature you control,
+//      including one you haven't controlled continuously since the beginning of your most recent
+//      turn." -> EXERCISED by
+//      `q105_colorless_lands_canary_holdout_settlement_taps_a_creature_with_summoning_sickness`,
+//      which shares this card's second ability byte for byte.
+(
+  id: "survivors_encampment",
+  name: "Survivors' Encampment",
+  face_id: "survivors_encampment",
+  mana_cost: "",
+  types: ["Land", "Desert"],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([1]),
+      costs: [Tap],
+      effect: [ProduceMana(options: [(c: 1)])],
+    ),
+    (
+      ability_id: "activated_02",
+      presentation: OracleLines([2]),
+      costs: [
+        Tap,
+        TapPermanents(
+          constraint: ExactCount(1),
+          filter: (kind: Creature, controller: You),
+          exclude_source: true,
+        ),
+      ],
+      effect: [ProduceMana(options: [(w: 1), (u: 1), (b: 1), (r: 1), (g: 1)])],
+    ),
+  ],
+)
