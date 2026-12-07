@@ -1,0 +1,44 @@
+// Oracle e54ad5a1-e79d-42db-a3e9-5caecae62c9f; source/rulings checked 2026-12-06 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (the entry trigger), 115.1 (target), 122.1 (counters), 613.4c (layer-7c P/T) and
+// 702.19a-b (trample).
+// One shipped typed shape: the entry trigger `PutCounters(PlusOnePlusOne, 1, Chosen(Creature))` that
+// Bond Beetle ships, paired with the Pridemalkin `AnthemKeyword` scoped to
+// `required_counter: Some(PlusOnePlusOne)` and filtered to `controller: YouControl`. The trigger's
+// target is chosen once from any controller and rechecked at resolution (CR 608.2b); only the
+// anthem is scoped to creatures you control, and its scope is reevaluated continuously, so a
+// creature that loses its counter also loses trample.
+// No pinned ruling. The card is the family's only two-entry member and its hardest path: the anthem
+// reads a counter placed by the trigger, and the anthem's scope is `YouControl`.
+(
+  id: "duskshell_crawler",
+  name: "Duskshell Crawler",
+  face_id: "duskshell_crawler",
+  mana_cost: "{1}{G}",
+  types: ["Creature", "Insect"],
+  power: 0,
+  toughness: 3,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [PutCounters(
+        counter: PlusOnePlusOne,
+        count: 1,
+        subject: Chosen((kind: Creature)),
+      )],
+      targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: AnthemKeyword(
+        filter: (controller: YouControl, matching: (kind: Creature, required_counter: Some(PlusOnePlusOne))),
+        keyword: Trample,
+      ),
+    ),
+  ],
+)

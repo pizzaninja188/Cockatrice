@@ -1,0 +1,69 @@
+{
+  "format_version": 1,
+  "oracle_id": "10f0e797-3887-4c2b-9cff-80f110b952e1",
+  "spans": [
+    {
+      "face_id": "lawmages_binding",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "lawmages_binding",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "lawmages_binding",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/0",
+        "/faces/0/static_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flash",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::ProhibitActivatedAbilitiesOfAttachedPermanent",
+      "typed_path": "/faces/0/static_abilities/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q106_batch_a::q106_flash_aura_lock_canary_lawmages_binding_prohibits_attack_and_block",
+      "covers": "canary hardest: the printed attack and block prohibition rejects a real declaration"
+    },
+    {
+      "test": "scenario q106_batch_a::q106_flash_aura_lock_lawmages_binding_does_not_remove_a_blocker",
+      "covers": "pinned 2019-01-25: an already-declared blocker stays in combat"
+    },
+    {
+      "test": "mechanic_registry::q106_batch::q106_auras_carry_exactly_their_printed_attached_rider",
+      "covers": "one printed line maps to the attack/block restriction and the activation prohibition"
+    },
+    {
+      "test": "mechanic_registry::q106_batch::q106_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

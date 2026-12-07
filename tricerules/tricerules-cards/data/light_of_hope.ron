@@ -1,0 +1,57 @@
+// Oracle 5b6f655b-1518-4ab1-8765-3f549819ef3b; source/rulings checked 2026-12-06 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 700.2 (modes are chosen as the spell is cast and recorded), 601.2b/601.2c (mode and target
+// announcement), 115.1a/601.2c (each mode owns its own target group), 608.2b (an illegal sole
+// target means the spell does not resolve), 701.8 (destroy) and 122.1 (counters).
+// One shipped typed shape: the one-mode `modal_spell` form Cryptic Command and Quandrix Charm use,
+// with exactly three modes and one shipped effect per mode. The modes are the shipped untargeted
+// `GainLife`, the Demystify single-type enchantment `Destroy` and a `+1/+1` counter on a target.
+// No pinned ruling. The card is the family's only `{W}` member with a targeted counter mode, so the
+// scenario asserts that the counter mode and the destroy mode each target separately and that
+// choosing the life mode requires no target at all.
+(
+  id: "light_of_hope",
+  name: "Light of Hope",
+  face_id: "light_of_hope",
+  mana_cost: "{W}",
+  types: ["Instant"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 1,
+    modes: [
+      (
+        mode_id: "mode_01",
+        presentation: OracleLines([2]),
+        effects: [GainLife(amount: 4)],
+      ),
+      (
+        mode_id: "mode_02",
+        presentation: OracleLines([3]),
+        effects: [Destroy(
+          subject: Chosen((kind: AnyPermanent, permanent_types: [Enchantment])),
+        )],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target enchantment",
+          effect_indices: [0],
+        )])),
+      ),
+      (
+        mode_id: "mode_03",
+        presentation: OracleLines([4]),
+        effects: [PutCounters(
+          counter: PlusOnePlusOne,
+          count: 1,
+          subject: Chosen((kind: Creature)),
+        )],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target creature",
+          effect_indices: [0],
+        )])),
+      ),
+    ],
+  ),
+)

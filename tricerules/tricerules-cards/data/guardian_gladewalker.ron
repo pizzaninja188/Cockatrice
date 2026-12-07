@@ -1,0 +1,55 @@
+// Oracle 03a3f54e-9289-4d99-beab-bfa0988a050e; source/rulings checked 2026-12-06 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.73a (changeling is a characteristic-defining ability and functions in every zone),
+// 205.3m (the creature-type list), 603.6a (the entry trigger), 115.1 (target) and 122.1 (counters).
+// One shipped typed shape: the entry trigger `PutCounters(PlusOnePlusOne, 1, Chosen(Creature))` that
+// Bond Beetle ships, plus the `Changeling` characteristic-defining ability Woodland Changeling ships.
+// Pinned 2021-02-05 rulings.
+//   (a) Losing all abilities does not remove the creature types, because changeling applies before
+//       ability removal.
+//       -> N/A as a card-specific path: no admitted effect in this batch removes abilities. The
+//          engine's own `ability_removal_keeps_changeling_types_but_face_down_values_do_not`
+//          regression covers this layer ordering for the shared `Changeling` CDA.
+//   (b) The printed Shapeshifter subtype is only flavor; a changeling creature is also every other
+//       creature type.
+//       -> EXERCISED by `q106_etb_counter_grow_guardian_gladewalker_has_changeling`, which asserts
+//          the printed type line is Creature — Shapeshifter while the entered permanent reports
+//          `all_creature_types`.
+//   (c) A type-changing effect leaves only the new type and overwrites the changeling result.
+//       -> N/A as a card-specific path: no admitted effect in this batch changes a creature type.
+//          The engine's own `changeling_is_a_layer_4_cda_and_type_setting_overwrites_it` regression
+//          covers the layer interaction.
+//   (d) Changeling is a characteristic-defining ability that functions in all zones, not only on the
+//       battlefield.
+//       -> EXERCISED for the printed shape by the registry assertion that this line is a
+//          `characteristic_defining_ability` entry; the all-zones behaviour itself is existing tested
+//          engine behaviour (`changeling_keyword_batch`, which reads changeling in every zone).
+(
+  id: "guardian_gladewalker",
+  name: "Guardian Gladewalker",
+  face_id: "guardian_gladewalker",
+  mana_cost: "{1}{G}",
+  types: ["Creature", "Shapeshifter"],
+  power: 1,
+  toughness: 1,
+  characteristic_defining_abilities: [
+    (
+      ability_id: "characteristic_01",
+      presentation: OracleLines([1]),
+      definition: Changeling,
+    ),
+  ],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [PutCounters(
+        counter: PlusOnePlusOne,
+        count: 1,
+        subject: Chosen((kind: Creature)),
+      )],
+      targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+    ),
+  ],
+)

@@ -1,0 +1,84 @@
+{
+  "format_version": 1,
+  "oracle_id": "e9950393-8458-4132-9dc7-01246282a41a",
+  "spans": [
+    {
+      "face_id": "dromars_charm",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "dromars_charm",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "dromars_charm",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    },
+    {
+      "face_id": "dromars_charm",
+      "start_line": 4,
+      "end_line": 4,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/2"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "SpellEffectKind::CounterTargetSpell",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/modal_spell/modes/2/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/2/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q106_batch_a::q106_three_mode_charms_canary_dromars_charm_counters_a_real_spell",
+      "covers": "actual Dromar's Charm mode 2 counters a real spell and the unchosen modes never happen"
+    },
+    {
+      "test": "scenario q106_batch_a::q106_three_mode_charms_each_pump_mode_uses_its_printed_numbers",
+      "covers": "actual Dromar's Charm mode 3 is the printed -2/-2"
+    },
+    {
+      "test": "scenario q106_batch_a::q106_three_mode_charms_each_gain_life_mode_is_the_printed_amount",
+      "covers": "actual Dromar's Charm mode 1 gains the printed 5 life"
+    },
+    {
+      "test": "mechanic_registry::q106_batch::q106_charms_have_exactly_three_printed_modes",
+      "covers": "all three typed modes with the printed targeting shape"
+    },
+    {
+      "test": "mechanic_registry::q106_batch::q106_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "ab4887e6-f71b-462d-9243-9ebe54da98f4",
+  "spans": [
+    {
+      "face_id": "maggot_therapy",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "maggot_therapy",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "maggot_therapy",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flash",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q106_batch_a::q106_flash_aura_lock_maggot_therapy_kills_a_one_toughness_creature",
+      "covers": "the printed -2 toughness is lethal to a real 1/1 through state-based actions"
+    },
+    {
+      "test": "scenario q106_batch_a::q106_flash_aura_lock_the_pump_is_attached_not_global",
+      "covers": "actual maggot_therapy applies +2/-2 to the attached creature only"
+    },
+    {
+      "test": "mechanic_registry::q106_batch::q106_auras_carry_exactly_their_printed_attached_rider",
+      "covers": "the printed +2/-2 is one attached modifier"
+    },
+    {
+      "test": "mechanic_registry::q106_batch::q106_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

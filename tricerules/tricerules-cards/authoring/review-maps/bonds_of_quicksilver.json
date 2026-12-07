@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "03ce87f1-cdda-4121-8c0a-988642053055",
+  "spans": [
+    {
+      "face_id": "bonds_of_quicksilver",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "bonds_of_quicksilver",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "bonds_of_quicksilver",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flash",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q106_batch_a::q106_flash_aura_lock_canary_bonds_of_quicksilver_locks_an_untapped_creature",
+      "covers": "canary simplest: the Aura may enchant an untapped creature and then locks its untap step"
+    },
+    {
+      "test": "scenario q106_batch_a::q106_flash_aura_lock_each_aura_resolves_and_attaches_at_instant_speed",
+      "covers": "actual bonds_of_quicksilver resolves and attaches at instant speed"
+    },
+    {
+      "test": "mechanic_registry::q106_batch::q106_auras_carry_exactly_their_printed_attached_rider",
+      "covers": "the printed untap lock is the only attached modifier"
+    },
+    {
+      "test": "mechanic_registry::q106_batch::q106_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

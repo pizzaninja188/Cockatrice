@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "6283e5ca-9924-478b-89a5-36924accb9aa",
+  "spans": [
+    {
+      "face_id": "duskwatch_hunter",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "duskwatch_hunter",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    },
+    {
+      "symbol": "StaticAbilityDef::SelfCombatRestriction",
+      "typed_path": "/faces/0/static_abilities/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q106_batch_a::q106_etb_counter_grow_duskwatch_hunter_rejects_token_blockers",
+      "covers": "actual duskwatch_hunter rejects a token blocker and admits a nontoken one"
+    },
+    {
+      "test": "scenario q106_batch_a::q106_etb_counter_grow_canary_shared_trigger_places_exactly_one_counter",
+      "covers": "the shared entry trigger places exactly one +1/+1 counter"
+    },
+    {
+      "test": "mechanic_registry::q106_batch::q106_growers_carry_only_their_printed_riders",
+      "covers": "the printed restriction names token creatures and maps to line 1"
+    },
+    {
+      "test": "mechanic_registry::q106_batch::q106_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

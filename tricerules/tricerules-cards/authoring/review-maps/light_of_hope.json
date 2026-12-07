@@ -1,0 +1,88 @@
+{
+  "format_version": 1,
+  "oracle_id": "5b6f655b-1518-4ab1-8765-3f549819ef3b",
+  "spans": [
+    {
+      "face_id": "light_of_hope",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "light_of_hope",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "light_of_hope",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    },
+    {
+      "face_id": "light_of_hope",
+      "start_line": 4,
+      "end_line": 4,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/2"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/1/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/modal_spell/modes/2/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/2/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q106_batch_a::q106_three_mode_charms_canary_light_of_hope_needs_no_target_for_its_life_mode",
+      "covers": "canary: the untargeted life mode resolves with no target while other modes stay inert"
+    },
+    {
+      "test": "scenario q106_batch_a::q106_three_mode_charms_light_of_hope_destroys_only_an_enchantment",
+      "covers": "actual mode 2 destroys exactly an enchantment and rejects an artifact"
+    },
+    {
+      "test": "scenario q106_batch_a::q106_three_mode_charms_light_of_hope_counter_mode_places_one_counter",
+      "covers": "actual mode 3 places exactly one +1/+1 counter"
+    },
+    {
+      "test": "mechanic_registry::q106_batch::q106_charms_have_exactly_three_printed_modes",
+      "covers": "all three typed modes with the printed targeting shape"
+    },
+    {
+      "test": "mechanic_registry::q106_batch::q106_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,84 @@
+{
+  "format_version": 1,
+  "oracle_id": "7cfd7606-1dab-4627-ba42-37d6e375f9f1",
+  "spans": [
+    {
+      "face_id": "umezawas_charm",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "umezawas_charm",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "umezawas_charm",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    },
+    {
+      "face_id": "umezawas_charm",
+      "start_line": 4,
+      "end_line": 4,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/2"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/0/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/1/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/modal_spell/modes/2/effects/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q106_batch_a::q106_three_mode_charms_each_pump_mode_uses_its_printed_numbers",
+      "covers": "actual Umezawa's Charm modes 1 and 2 are the printed +2/+2 and -1/-1"
+    },
+    {
+      "test": "scenario q106_batch_a::q106_three_mode_charms_each_gain_life_mode_is_the_printed_amount",
+      "covers": "actual Umezawa's Charm mode 3 gains the printed 2 life"
+    },
+    {
+      "test": "mechanic_registry::q106_batch::q106_charms_have_exactly_three_printed_modes",
+      "covers": "all three typed modes with the printed targeting shape"
+    },
+    {
+      "test": "mechanic_registry::q106_batch::q106_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

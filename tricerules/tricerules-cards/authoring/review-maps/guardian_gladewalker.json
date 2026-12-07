@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "03a3f54e-9289-4d99-beab-bfa0988a050e",
+  "spans": [
+    {
+      "face_id": "guardian_gladewalker",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/characteristic_defining_abilities/0"
+      ]
+    },
+    {
+      "face_id": "guardian_gladewalker",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    },
+    {
+      "symbol": "CharacteristicDefiningAbility::Changeling",
+      "typed_path": "/faces/0/characteristic_defining_abilities/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q106_batch_a::q106_etb_counter_grow_guardian_gladewalker_has_changeling",
+      "covers": "actual guardian_gladewalker is every creature type and still places its counter"
+    },
+    {
+      "test": "scenario q106_batch_a::q106_etb_counter_grow_canary_shared_trigger_places_exactly_one_counter",
+      "covers": "the shared entry trigger places exactly one +1/+1 counter"
+    },
+    {
+      "test": "mechanic_registry::q106_batch::q106_growers_carry_only_their_printed_riders",
+      "covers": "the printed Changeling CDA maps to the first printed line"
+    },
+    {
+      "test": "mechanic_registry::q106_batch::q106_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
