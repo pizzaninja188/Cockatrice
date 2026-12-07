@@ -1603,3 +1603,14 @@ recover
 leave_in_the_dust
 true_loves_kiss
 urborg_uprising
+bonds_of_quicksilver
+lawmages_binding
+maggot_therapy
+dromars_charm
+grixis_charm
+umezawas_charm
+light_of_hope
+duskshell_crawler
+guardian_gladewalker
+iron_bully
+duskwatch_hunter

@@ -1,0 +1,12 @@
+family	name	oracle_id	mana_cost	type_line	power_toughness	oracle_lines
+01-flash-aura-lock	Bonds of Quicksilver	03ce87f1-cdda-4121-8c0a-988642053055	{3}{U}	Enchantment — Aura	None/None	3
+01-flash-aura-lock	Lawmage's Binding	10f0e797-3887-4c2b-9cff-80f110b952e1	{1}{W}{U}	Enchantment — Aura	None/None	3
+01-flash-aura-lock	Maggot Therapy	ab4887e6-f71b-462d-9243-9ebe54da98f4	{2}{B}	Enchantment — Aura	None/None	3
+02-three-mode-charms	Dromar's Charm	e9950393-8458-4132-9dc7-01246282a41a	{W}{U}{B}	Instant	None/None	4
+02-three-mode-charms	Grixis Charm	387ae7be-1cb5-4ae8-bb63-edf4941945a9	{U}{B}{R}	Instant	None/None	4
+02-three-mode-charms	Umezawa's Charm	7cfd7606-1dab-4627-ba42-37d6e375f9f1	{1}{B}	Instant	None/None	4
+02-three-mode-charms	Light of Hope	5b6f655b-1518-4ab1-8765-3f549819ef3b	{W}	Instant	None/None	4
+03-etb-counter-grow	Duskshell Crawler	e54ad5a1-e79d-42db-a3e9-5caecae62c9f	{1}{G}	Creature — Insect	0/3	2
+03-etb-counter-grow	Guardian Gladewalker	03a3f54e-9289-4d99-beab-bfa0988a050e	{1}{G}	Creature — Shapeshifter	1/1	2
+03-etb-counter-grow	Iron Bully	7d78155c-c63f-48a3-86e5-12b80400d8de	{3}	Artifact Creature — Golem	1/1	2
+03-etb-counter-grow	Duskwatch Hunter	6283e5ca-9924-478b-89a5-36924accb9aa	{2}{B/G}	Creature — Wolf	3/1	2
