@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "d9b99c58-8e2e-496c-8288-eda934f49162",
+  "spans": [
+    {
+      "face_id": "unmake_the_graves",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "unmake_the_graves",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Convoke",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "SpellEffectKind::MoveGraveyardCards",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q107_batch_a::q107_convoke_unmake_the_graves_accepts_zero_one_or_two_targets",
+      "covers": "the printed up-to-two target group admits zero, one and two and rejects a non-creature card"
+    },
+    {
+      "test": "scenario q107_batch_a::q107_convoke_each_member_applies_its_printed_payload",
+      "covers": "the member and the dedicated scenario assert zero, one and two targets, both cards returning, and the creature-card-only filter"
+    },
+    {
+      "test": "mechanic_registry::q107_batch::q107_convoke_cards_map_definitions_and_share_convoke",
+      "covers": "the registry test asserts the hand destination and the `min: 0, max: 2` target group"
+    },
+    {
+      "test": "mechanic_registry::q107_batch::q107_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "the fingerprint guard pins the normalized Oracle text"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

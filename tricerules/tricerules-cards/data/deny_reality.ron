@@ -1,0 +1,24 @@
+// Oracle f9e31993-bfe1-46fb-8a32-418e97f9cfe1; source/rulings checked 2026-12-07 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.85a-c (cascade), 115.1 (one permanent target) and 608.2b (a spell whose only target is
+// gone by resolution does nothing).
+// Two independent typed entries: the printed cascade spell keyword and the shipped
+// `ReturnToOwnersHand(Chosen(AnyPermanent))` payload Boomerang and Temporal Fissure ship.
+// Cascade belongs in `spell_keywords`, not `keywords`.
+// The nine pinned 2021-06-18 cascade rulings are dispositioned once in Forceful Denial's RON for
+// this family. No card-specific ruling changes the printed behavior.
+(
+  id: "deny_reality",
+  name: "Deny Reality",
+  face_id: "deny_reality",
+  mana_cost: "{3}{U}{B}",
+  types: ["Sorcery"],
+  spell_keywords: [Cascade],
+  spell_effect: [ReturnToOwnersHand(subject: Chosen((kind: AnyPermanent)))],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose target permanent",
+    effect_indices: [0],
+  )])),
+)

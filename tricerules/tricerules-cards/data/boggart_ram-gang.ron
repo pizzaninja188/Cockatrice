@@ -1,0 +1,16 @@
+// Oracle 30d2437a-87c9-4f88-8fb8-b686d6522677; source/rulings checked 2026-12-07 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.80a (wither replaces damage marked on a creature with that many -1/-1 counters) and
+// 702.10a-c (haste: this creature can attack and use {T} abilities the turn it enters).
+// The whole printed rules text is two keyword lines, exactly the Sickle Ripper / Wildslayer Elves
+// shape with a second printed keyword. No card-specific ruling exists in the pinned rulings file.
+(
+  id: "boggart_ram-gang",
+  name: "Boggart Ram-Gang",
+  face_id: "boggart_ram_gang",
+  mana_cost: "{R/G}{R/G}{R/G}",
+  types: ["Creature", "Goblin", "Warrior"],
+  power: 3,
+  toughness: 3,
+  keywords: [Haste, Wither],
+)

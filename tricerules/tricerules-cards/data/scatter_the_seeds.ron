@@ -1,0 +1,17 @@
+// Oracle c17d5153-cc74-4fbb-9d75-f7ee7b557b0a; source/rulings checked 2026-12-07 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.51a-c (convoke), 601.2h (payment order), 111.1-111.2 (token creation and ownership) and
+// 608.2c (one instruction creates all three simultaneously).
+// Two independent typed entries: the printed Convoke keyword and the shipped
+// `CreateTokens(saproling_g_1_1, 3)` payload Spore Swarm ships at the same count.
+// The six pinned 2024-01-12 convoke rulings are dispositioned once in the family record. No
+// card-specific ruling changes the printed behavior.
+(
+  id: "scatter_the_seeds",
+  name: "Scatter the Seeds",
+  face_id: "scatter_the_seeds",
+  mana_cost: "{3}{G}{G}",
+  types: ["Instant"],
+  keywords: [Convoke],
+  spell_effect: [CreateTokens(token: "saproling_g_1_1", count: 3)],
+)

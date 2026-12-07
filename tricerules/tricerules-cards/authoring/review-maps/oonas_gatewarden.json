@@ -1,0 +1,65 @@
+{
+  "format_version": 1,
+  "oracle_id": "439f7ac8-19f0-4227-82a7-48294adc2114",
+  "spans": [
+    {
+      "face_id": "oonas_gatewarden",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0",
+        "/faces/0/keywords/1"
+      ]
+    },
+    {
+      "face_id": "oonas_gatewarden",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords/2"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Defender",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords/1"
+    },
+    {
+      "symbol": "Keyword::Wither",
+      "typed_path": "/faces/0/keywords/2"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q107_batch_a::q107_wither_oonas_gatewarden_blocks_and_withers",
+      "covers": "the card's wither damage is asserted while blocking, because defender forbids attacking; the attacking-member loops explicitly skip this card and that exemption is recorded here rather than claimed as coverage"
+    },
+    {
+      "test": "scenario q107_batch_a::q107_wither_canary_cards_enter_with_printed_bodies_and_keywords",
+      "covers": "the family canary asserts the printed body and every printed keyword; the comma-joined first line carries defender and flying, and the second line carries wither"
+    },
+    {
+      "test": "scenario q107_batch_a::q107_wither_oonas_gatewarden_pairs_defender_and_flying_on_one_printed_line",
+      "covers": "the comma-joined line yields two independent keywords and defender independently forbids attacking"
+    },
+    {
+      "test": "scenario q107_batch_a::q107_wither_oonas_gatewarden_blocks_and_withers",
+      "covers": "the defender blocks and its damage is placed as -1/-1 counters"
+    },
+    {
+      "test": "mechanic_registry::q107_batch::q107_wither_cards_map_definitions_and_carry_only_printed_keywords",
+      "covers": "the registry test asserts the face keyword set equals the printed set exactly and that the card carries no other ability"
+    },
+    {
+      "test": "mechanic_registry::q107_batch::q107_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "the fingerprint guard pins the normalized Oracle text"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

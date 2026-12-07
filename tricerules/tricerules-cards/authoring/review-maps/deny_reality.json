@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "f9e31993-bfe1-46fb-8a32-418e97f9cfe1",
+  "spans": [
+    {
+      "face_id": "deny_reality",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_keywords/0"
+      ]
+    },
+    {
+      "face_id": "deny_reality",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellKeyword::Cascade",
+      "typed_path": "/faces/0/spell_keywords/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnToOwnersHand",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q107_batch_a::q107_cascade_canary_each_member_triggers_cascade_with_its_printed_mana_value",
+      "covers": "the family canary asserts the cascade trigger compares against the printed mana value 5"
+    },
+    {
+      "test": "scenario q107_batch_a::q107_cascade_each_member_applies_its_printed_payload",
+      "covers": "the member asserts the printed permanent target returns to its owner's hand"
+    },
+    {
+      "test": "mechanic_registry::q107_batch::q107_cascade_cards_map_definitions_and_share_cascade",
+      "covers": "the registry test asserts the target filter is any permanent"
+    },
+    {
+      "test": "mechanic_registry::q107_batch::q107_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "the fingerprint guard pins the normalized Oracle text"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

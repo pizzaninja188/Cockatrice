@@ -1,0 +1,53 @@
+{
+  "format_version": 1,
+  "oracle_id": "d7fa5c42-7cd5-42e7-a42e-724c1a3df96a",
+  "spans": [
+    {
+      "face_id": "aerial_boost",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "aerial_boost",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Convoke",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywords",
+      "typed_path": "/faces/0/spell_effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q107_batch_a::q107_convoke_each_member_applies_its_printed_payload",
+      "covers": "the member asserts the printed +2/+2 and the flying grant from the printed numbers"
+    },
+    {
+      "test": "mechanic_registry::q107_batch::q107_convoke_cards_map_definitions_and_share_convoke",
+      "covers": "the registry test asserts the face keyword list is exactly Convoke and pins the pump values and granted keyword"
+    },
+    {
+      "test": "mechanic_registry::q107_batch::q107_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "the fingerprint guard pins the normalized Oracle text"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

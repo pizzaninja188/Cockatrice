@@ -1,0 +1,16 @@
+// Oracle 58fd5a3c-83ca-4f6a-99db-21d5e03f2345; source/rulings checked 2026-12-07 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.80a (wither replaces damage marked on a creature with that many -1/-1 counters) and
+// 702.7a-b (first strike: this creature assigns combat damage in the first combat damage step).
+// The whole printed rules text is two keyword lines, exactly the Sickle Ripper / Wildslayer Elves
+// shape with a second printed keyword. No card-specific ruling exists in the pinned rulings file.
+(
+  id: "rustrazor_butcher",
+  name: "Rustrazor Butcher",
+  face_id: "rustrazor_butcher",
+  mana_cost: "{1}{R}",
+  types: ["Creature", "Goblin", "Warrior"],
+  power: 1,
+  toughness: 2,
+  keywords: [FirstStrike, Wither],
+)

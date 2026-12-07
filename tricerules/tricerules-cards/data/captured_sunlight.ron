@@ -1,0 +1,17 @@
+// Oracle 937cb494-7dcb-4a40-b1e0-6e6b31f5c8a6; source/rulings checked 2026-12-07 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.85a-c (cascade) and 119.3 (life gain is not damage).
+// Two independent typed entries: the printed cascade spell keyword and the shipped
+// `GainLife(4)` payload Warleader's Helix already ships at the same amount for its controller.
+// Cascade belongs in `spell_keywords`, not `keywords`.
+// The nine pinned 2021-06-18 cascade rulings are dispositioned once in Forceful Denial's RON for
+// this family. No card-specific ruling changes the printed behavior.
+(
+  id: "captured_sunlight",
+  name: "Captured Sunlight",
+  face_id: "captured_sunlight",
+  mana_cost: "{2}{G}{W}",
+  types: ["Sorcery"],
+  spell_keywords: [Cascade],
+  spell_effect: [GainLife(amount: 4)],
+)

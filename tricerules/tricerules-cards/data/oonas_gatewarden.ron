@@ -1,0 +1,17 @@
+// Oracle 439f7ac8-19f0-4227-82a7-48294adc2114; source/rulings checked 2026-12-07 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.3a-b (defender: this creature can't attack), 702.9a-b (flying) and 702.80a (wither).
+// The printed text is two lines: "Defender, flying" is one line holding two keywords, and
+// "Wither" is the second line. Both keywords on the joined line are independent printed keywords,
+// which is the shape this family's scan needed to see. No card-specific ruling exists in the
+// pinned rulings file.
+(
+  id: "oonas_gatewarden",
+  name: "Oona's Gatewarden",
+  face_id: "oonas_gatewarden",
+  mana_cost: "{U/B}",
+  types: ["Creature", "Faerie", "Soldier"],
+  power: 2,
+  toughness: 1,
+  keywords: [Defender, Flying, Wither],
+)

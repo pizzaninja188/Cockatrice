@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "937cb494-7dcb-4a40-b1e0-6e6b31f5c8a6",
+  "spans": [
+    {
+      "face_id": "captured_sunlight",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_keywords/0"
+      ]
+    },
+    {
+      "face_id": "captured_sunlight",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellKeyword::Cascade",
+      "typed_path": "/faces/0/spell_keywords/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q107_batch_a::q107_cascade_canary_each_member_triggers_cascade_with_its_printed_mana_value",
+      "covers": "the family canary asserts the cascade trigger compares against the printed mana value 4"
+    },
+    {
+      "test": "scenario q107_batch_a::q107_cascade_each_member_applies_its_printed_payload",
+      "covers": "the member asserts exactly the printed four life (CR 119.3)"
+    },
+    {
+      "test": "mechanic_registry::q107_batch::q107_cascade_cards_map_definitions_and_share_cascade",
+      "covers": "the registry test asserts one GainLife payload at the printed amount"
+    },
+    {
+      "test": "mechanic_registry::q107_batch::q107_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "the fingerprint guard pins the normalized Oracle text"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

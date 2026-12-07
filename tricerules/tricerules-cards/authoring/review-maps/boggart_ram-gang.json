@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "30d2437a-87c9-4f88-8fb8-b686d6522677",
+  "spans": [
+    {
+      "face_id": "boggart_ram_gang",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "boggart_ram_gang",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "Keyword::Wither",
+      "typed_path": "/faces/0/keywords/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q107_batch_a::q107_wither_canary_cards_enter_with_printed_bodies_and_keywords",
+      "covers": "the family canary asserts the printed body and every printed keyword; the printed Haste keyword is on the first line and Wither on the second"
+    },
+    {
+      "test": "scenario q107_batch_a::q107_wither_each_member_places_minus_counters_instead_of_damage",
+      "covers": "the member asserts combat damage becomes -1/-1 counters and never marked damage (CR 702.80a)"
+    },
+    {
+      "test": "scenario q107_batch_a::q107_wither_each_member_deals_normal_damage_to_players",
+      "covers": "the member asserts unblocked damage to a player is ordinary life loss"
+    },
+    {
+      "test": "mechanic_registry::q107_batch::q107_wither_cards_map_definitions_and_carry_only_printed_keywords",
+      "covers": "the registry test asserts the face keyword set equals the printed set exactly and that the card carries no other ability"
+    },
+    {
+      "test": "mechanic_registry::q107_batch::q107_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "the fingerprint guard pins the normalized Oracle text"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
