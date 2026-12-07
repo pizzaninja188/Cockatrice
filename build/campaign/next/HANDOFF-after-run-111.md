@@ -7,8 +7,11 @@ Three ready families, eleven cards, delivered on `card-campaign`:
 - Families: `q106-01-flash-aura-lock` (Bonds of Quicksilver, Lawmage's Binding, Maggot Therapy),
   `q106-02-three-mode-charms` (Dromar's Charm, Grixis Charm, Umezawa's Charm, Light of Hope),
   `q106-03-etb-counter-grow` (Duskshell Crawler, Guardian Gladewalker, Iron Bully, Duskwatch Hunter).
-- Commit `d9057f836` (cards, tests, maps, fingerprints, checklist); `origin/card-campaign` head is
-  `d9057f836bab449ba4a78578176e156e52fe263c`, verified with `git ls-remote`.
+- Code commit `d9057f836` (cards, tests, maps, fingerprints, checklist), then evidence commits
+  `9e7d997ce` and `7ae80e42f`; all three are on `origin/card-campaign`, verified with
+  `git ls-remote` after each push.
+- Later evidence-only commits may advance the branch tip; `d9057f836` is the reviewed product commit
+  and the gate ran on its bytes.
 - Batch gate: `verify-4aecb64d-e6eb-46f4-85f1-e318bd551000` **PASS exit 0**, one consolidated
   queue-v106 run (`-Side Rust -CardData -CardsXml build/campaign/source/cards-validation.xml`) on
   the frozen final tree, all three families, eleven cards.
