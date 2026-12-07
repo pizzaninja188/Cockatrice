@@ -14,7 +14,7 @@ bullet targets.
 | Queue | `build/campaign/queue-v106/` |
 | Batch gate | **`verify-4aecb64d-e6eb-46f4-85f1-e318bd551000` PASS (exit 0)** — one consolidated queue-v106 gate on the frozen final tree, covering all three families (11 cards), with `-Side Rust -CardData -CardsXml build/campaign/source/cards-validation.xml` |
 | Reviewed product | r2 reviewed bytes, product digest `5f5c4870…`; post-nit final bytes, product digest `24621bff3d5dadcb7ab1a13d2b3f26db63d04a9aa4d51c839eb0383a48d5a909`, manifest `6c02282f…` |
-| Status | **verified** — independent review approved, batch gate exit 0, committed on `card-campaign` |
+| Status | **verified** — independent review approved, batch gate exit 0, cards `d9057f836` and evidence `9e7d997ce`, pushed to `origin/card-campaign` at `9e7d997ce4769b4d99b2a930260d6461835c8788` |
 
 ## Cards
 
