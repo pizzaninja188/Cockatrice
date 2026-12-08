@@ -1532,7 +1532,9 @@ impl GameEngine {
                 .map(Vec::as_slice)
                 .unwrap_or(&[]);
             if blockers.is_empty() {
-                if attacker_participates {
+                // CR 510.1c: a blocked creature with no creature left blocking it assigns no
+                // combat damage, unless trample assigns it all to the defender (CR 702.19d).
+                if attacker_participates && (has_trample || !combat.is_blocked(attacker)) {
                     if let Some(recipient) = self.combat_defender_recipient(combat, attacker) {
                         push(self, attacker, recipient, attacker_power);
                     }

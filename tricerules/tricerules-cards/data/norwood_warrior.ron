@@ -1,0 +1,22 @@
+// Oracle b3ae1481-9fa7-45dd-bbf5-de2d815c4227; checked 2026-12-08 against the pinned Scryfall oracle_cards snapshot
+// 27bf3214-1271-490b-bdfe-c0be6c23d02e. Scryfall has no rulings.
+// Copy of Cave Tiger with the once-per-combat trigger: CR 509.3c (one occurrence however many
+// creatures block it), 509.1h (it stays blocked if its blockers leave), 611.2a/514.2 (until end
+// of turn) and 613.4c (layer-7c self pump).
+(
+  id: "norwood_warrior",
+  name: "Norwood Warrior",
+  face_id: "norwood_warrior",
+  mana_cost: "{2}{G}",
+  types: ["Creature", "Elf", "Warrior"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WheneverSelfBecomesBlocked,
+      effect: [PumpTarget(power: 1, toughness: 1, subject: Source)],
+    ),
+  ],
+)

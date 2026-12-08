@@ -2140,6 +2140,20 @@ impl GameEngine {
                     }
                 }
 
+                // CR 509.3c: "becomes blocked" is one occurrence per attacker this declaration
+                // turned from unblocked to blocked, however many edges name it.
+                for source in sources {
+                    if !edges
+                        .iter()
+                        .any(|edge| edge.attacker.object_id == source.object_id)
+                    {
+                        continue;
+                    }
+                    out.extend(self.matching_snapshot_abilities(source, |condition| {
+                        *condition == TriggerCondition::WheneverSelfBecomesBlocked
+                    }));
+                }
+
                 if let Some(combat) = self.state.combat.as_ref() {
                     for source in sources {
                         let attacking_players: BTreeSet<PlayerId> = combat

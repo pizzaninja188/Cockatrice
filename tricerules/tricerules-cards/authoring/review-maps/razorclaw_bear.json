@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "3ee07899-e6d6-4dcf-8596-4d2420690d7c",
+  "spans": [
+    {
+      "face_id": "razorclaw_bear",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverSelfBecomesBlocked",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_518_becomes_blocked_pump::issue_518_cards_pump_once_when_blocked_by_one_creature",
+      "covers": "actual card triggers once when one creature blocks it and gets its printed bonus; the blocker is unaffected"
+    },
+    {
+      "test": "scenario issue_518_becomes_blocked_pump::issue_518_cards_trigger_once_however_many_creatures_block",
+      "covers": "actual card triggers once (CR 509.3c) when two creatures block it, beside Cave Tiger's per-blocker trigger (CR 509.3d) firing twice"
+    },
+    {
+      "test": "scenario issue_518_becomes_blocked_pump::issue_518_cards_do_not_trigger_when_unblocked_or_blocking",
+      "covers": "actual card does not trigger when it attacks unblocked while another attacker is blocked"
+    },
+    {
+      "test": "scenario issue_518_becomes_blocked_pump::issue_518_trigger_resolves_and_attacker_stays_blocked_after_its_blocker_leaves",
+      "covers": "actual card's trigger resolves after its only blocker dies, and the still-blocked creature deals no combat damage (CR 509.1h, 510.1c)"
+    },
+    {
+      "test": "batch_registry::issue_518_batch::issue_518_batch_maps_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of razorclaw_bear"
+    },
+    {
+      "test": "batch_registry::issue_518_batch::issue_518_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for razorclaw_bear"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

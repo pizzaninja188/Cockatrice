@@ -812,6 +812,8 @@ mod issue_485_run_away_together;
 mod issue_507_replicating_ring_program;
 #[path = "scenario/issue_515_combat_roles.rs"]
 mod issue_515_combat_roles;
+#[path = "scenario/issue_518_becomes_blocked_pump.rs"]
+mod issue_518_becomes_blocked_pump;
 #[path = "scenario/issue_522_granted_regenerate_auras.rs"]
 mod issue_522_granted_regenerate_auras;
 #[path = "scenario/issue_523_regenerate_spell.rs"]

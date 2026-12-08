@@ -1103,6 +1103,12 @@ pub enum TriggerCondition {
         #[serde(default)]
         attacker: CreatureEventFilter,
     },
+    /// CR 509.3c: whenever this creature becomes blocked. One occurrence per combat, when this
+    /// attacking creature changes from unblocked to blocked, however many creatures block it
+    /// (Deeproot Warrior, Slashing Tiger). It supplies no `TriggerObject`: no single blocker is
+    /// the event's object. Distinct from `WheneverSelfBecomesBlockedByCreature` because the
+    /// trigger event itself differs (an effect that blocks the creature would trigger only this).
+    WheneverSelfBecomesBlocked,
     /// CR 509.3d: whenever this creature becomes blocked by a creature matching `blocker`. One
     /// occurrence is created for each blocking creature (Gloom Sower, Engulfing Slagwurm).
     WheneverSelfBecomesBlockedByCreature {

@@ -4526,6 +4526,12 @@ impl CombatState {
         self.blocking.contains(&id)
     }
 
+    /// CR 509.1h: whether attacker `id` is a blocked creature. It stays blocked after every
+    /// creature blocking it leaves combat, so this is not "has a blocker".
+    pub fn is_blocked(&self, id: ObjectId) -> bool {
+        self.blockers.contains_key(&id)
+    }
+
     /// Every attacking or blocking creature still in combat (CR 506.4 removal candidates).
     pub fn participants(&self) -> impl Iterator<Item = ObjectId> + '_ {
         self.attacking.iter().chain(&self.blocking).copied()

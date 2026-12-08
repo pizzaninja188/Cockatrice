@@ -1,0 +1,22 @@
+// Oracle 2af1930c-a5f2-4e7e-910f-e84458b051ac; checked 2026-12-08 against the pinned Scryfall oracle_cards snapshot
+// 27bf3214-1271-490b-bdfe-c0be6c23d02e. Scryfall has one ruling: it triggers only once if multiple creatures block it.
+// Copy of Cave Tiger with the once-per-combat trigger: CR 509.3c (one occurrence however many
+// creatures block it), 509.1h (it stays blocked if its blockers leave), 611.2a/514.2 (until end
+// of turn) and 613.4c (layer-7c self pump).
+(
+  id: "deeproot_warrior",
+  name: "Deeproot Warrior",
+  face_id: "deeproot_warrior",
+  mana_cost: "{1}{G}",
+  types: ["Creature", "Merfolk", "Warrior"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WheneverSelfBecomesBlocked,
+      effect: [PumpTarget(power: 1, toughness: 1, subject: Source)],
+    ),
+  ],
+)

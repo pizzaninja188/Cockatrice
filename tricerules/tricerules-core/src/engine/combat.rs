@@ -2870,8 +2870,9 @@ impl GameEngine {
 
             if blockers.is_empty() {
                 // Unblocked: deal full power to defending player — only if the attacker assigns
-                // damage this pass (CR 510.4).
-                if attacker_participates {
+                // damage this pass (CR 510.4). CR 510.1c: a blocked creature whose blockers all
+                // left assigns none, unless trample assigns it all to the defender (CR 702.19d).
+                if attacker_participates && (att_has_trample || !c.is_blocked(att)) {
                     let Some(recipient) = self.combat_defender_recipient(c, att) else {
                         continue;
                     };
