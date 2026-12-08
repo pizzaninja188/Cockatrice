@@ -1,0 +1,54 @@
+ready 383 | pure-keyword cards 18 | distinct sets 17
+
+==============================================================================================================
+2 members | cascade || haste
+  - Bloodbraid Elf                   | 3f0c9466-5ab9-4205-a84f-b4b27b5a678e | {2}{R}{G}        | Creature — Elf Berserker           | 3/2
+  - Boarding Party                   | ef69ce86-48ae-4d90-8e29-051583671321 | {5}{R}           | Creature — Human Pirate            | 6/3
+==============================================================================================================
+1 members | cascade || flying
+  - Heralds of Tzeentch              | c4ecfc13-a335-42bb-92db-133998b2af5d | {4}{U}           | Creature — Demon                   | 3/3
+==============================================================================================================
+1 members | cascade || reach || trample
+  - Annoyed Altisaur                 | a8135179-51ef-454e-98ff-69137440339f | {5}{G}{G}        | Creature — Dinosaur                | 6/5
+==============================================================================================================
+1 members | cycling || first strike || haste
+  - Macetail Hystrodon               | 2f1e2742-d7df-4893-abc8-cb927c500569 | {6}{R}           | Creature — Beast                   | 4/4
+==============================================================================================================
+1 members | cycling || flying || vigilance
+  - Winged Shepherd                  | e18c93bc-2073-4bb6-83b4-c5c70f2d8a82 | {5}{W}           | Creature — Angel                   | 3/3
+==============================================================================================================
+1 members | defender || flying || wither
+  - Oona's Gatewarden                | 439f7ac8-19f0-4227-82a7-48294adc2114 | {U/B}            | Creature — Faerie Soldier          | 2/1
+==============================================================================================================
+1 members | devoid || trample
+  - Vestige of Emrakul               | 55187899-c445-48e9-80b9-235eaf42f803 | {3}{R}           | Creature — Eldrazi Drone           | 3/4
+==============================================================================================================
+1 members | first strike || wither
+  - Rustrazor Butcher                | 58fd5a3c-83ca-4f6a-99db-21d5e03f2345 | {1}{R}           | Creature — Goblin Warrior          | 1/2
+==============================================================================================================
+1 members | flash || indestructible || vigilance
+  - Darksteel Sentinel               | b91c8946-591b-4c0d-a37e-36803df40db7 | {6}              | Artifact Creature — Golem          | 3/3
+==============================================================================================================
+1 members | flash || protection from
+  - Needlebug                        | 2d5fba80-c84f-4f84-84e4-9c797ac244fc | {4}              | Artifact Creature — Insect         | 2/2
+==============================================================================================================
+1 members | flying || indestructible
+  - Darksteel Gargoyle               | 73010421-374f-458e-aa88-248ef8ae4f8b | {7}              | Artifact Creature — Gargoyle       | 3/3
+==============================================================================================================
+1 members | flying || menace
+  - Wind Spirit                      | d4c22b68-c4cb-447a-97df-431e2f1e31f2 | {4}{U}           | Creature — Elemental Spirit        | 3/2
+==============================================================================================================
+1 members | flying || ward
+  - Waterfall Aerialist              | 736026b2-84d4-4452-ae0d-5d1b0af0a400 | {3}{U}           | Creature — Djinn Wizard            | 3/1
+==============================================================================================================
+1 members | haste || wither
+  - Boggart Ram-Gang                 | 30d2437a-87c9-4f88-8fb8-b686d6522677 | {R/G}{R/G}{R/G}  | Creature — Goblin Warrior          | 3/3
+==============================================================================================================
+1 members | indestructible
+  - Darksteel Relic                  | 2bda1fb1-528c-4e66-89f1-bb1a85e9181e | {0}              | Artifact                           | None/None
+==============================================================================================================
+1 members | protection from || reach
+  - Tel-Jilad Archers                | 939203ec-3de4-44d8-932e-63a32e5f2d47 | {4}{G}           | Creature — Elf Archer              | 2/4
+==============================================================================================================
+1 members | reach || wither
+  - Juvenile Gloomwidow              | d2546d25-07cd-4830-ba66-34bdbf8a245c | {G}{G}           | Creature — Spider                  | 1/3

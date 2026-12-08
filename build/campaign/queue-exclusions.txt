@@ -1627,3 +1627,12 @@ oonas_gatewarden
 rustrazor_butcher
 scatter_the_seeds
 unmake_the_graves
+beneath_the_sands
+floodwaters
+greater_sandwurm
+deathbellow_raider
+impetuous_sunchaser
+kuldotha_ringleader
+darksteel_relic
+darksteel_gargoyle
+darksteel_sentinel
