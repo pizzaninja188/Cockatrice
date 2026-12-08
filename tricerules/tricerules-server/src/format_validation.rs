@@ -13,6 +13,16 @@ pub enum Legality {
     Illegal,
     Unknown,
 }
+/// What the rules engine implements under one deck name.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EngineCard<'a> {
+    Unsupported,
+    /// Implemented; `oracle_id` is the definition's pinned Oracle identity, present when another
+    /// game card shares the name, and then the only catalogue record the name may denote.
+    Supported {
+        oracle_id: Option<&'a str>,
+    },
+}
 #[derive(Default, Clone, Debug)]
 pub struct Deck {
     pub mainboard: Vec<String>,
@@ -72,12 +82,18 @@ fn compatible(a: &Card, b: &Card) -> bool {
             || matches!(right, Partner::Doctor) && b.legendary && b.creature && a.doctor
     })
 }
-pub fn validate(
+pub fn validate<'a>(
     catalog: &Catalog,
     format: Format,
     deck: &Deck,
-    implemented: impl Fn(&str) -> bool,
+    engine: impl Fn(&str) -> EngineCard<'a>,
 ) -> Report {
+    let find = |name: &str| match engine(name) {
+        EngineCard::Supported {
+            oracle_id: Some(pin),
+        } => catalog.find_pinned(name, pin),
+        _ => catalog.find(name),
+    };
     let mut report = Report {
         legality: Legality::Legal,
         engine_supported: true,
@@ -164,7 +180,7 @@ pub fn validate(
     let mut union = BTreeSet::new();
     let mut commanders = vec![];
     for name in &deck.commanders {
-        if let Some((_, card)) = catalog.find(name) {
+        if let Some((_, card)) = find(name) {
             union.extend(card.colors.iter().cloned());
             commanders.push(card);
         }
@@ -221,10 +237,10 @@ pub fn validate(
             *section_counts.entry(name).or_default() += 1;
         }
         for (name, quantity) in section_counts {
-            if !implemented(name) {
+            if engine(name) == EngineCard::Unsupported {
                 unsupported.insert(name.trim().to_owned());
             }
-            let Some((id, card)) = catalog.find(name) else {
+            let Some((id, card)) = find(name) else {
                 report.issue(
                     "unknown_card",
                     section,

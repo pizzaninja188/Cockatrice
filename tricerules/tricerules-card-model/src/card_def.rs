@@ -1141,6 +1141,10 @@ pub struct RawCardDefinition {
     /// (e.g. `"Fire // Ice"`) that `cards.xml` stores and decks reference; the slug invariant
     /// (`id == slugify(name)`) keys off it. Per-face names live in [`CardFace::name`].
     pub name: String,
+    /// External Oracle identity pin, required only where [`Self::name`] alone does not select
+    /// one external game record. See [`crate::OracleId`].
+    #[serde(default)]
+    pub oracle_id: Option<crate::OracleId>,
     /// Stable identity for the flat face of a normal-layout card.
     #[serde(default)]
     pub face_id: CardFaceId,
@@ -1232,6 +1236,9 @@ impl RawCardDefinition {
     /// authoring mistake the schema itself cannot express (registry load turns it into
     /// `RegistryError::InvalidCard`).
     pub fn into_definition(self) -> Result<CardDefinition, String> {
+        if let Some(oracle_id) = &self.oracle_id {
+            oracle_id.validate()?;
+        }
         let multiface_layout = self.layout != Layout::Normal;
         if multiface_layout && self.faces.is_empty() {
             return Err(format!(
@@ -1296,6 +1303,7 @@ impl RawCardDefinition {
         Ok(CardDefinition {
             id: self.id,
             name: self.name,
+            oracle_id: self.oracle_id,
             layout: self.layout,
             faces,
             commander_setup_only: self.commander_setup_only,
@@ -1312,6 +1320,8 @@ pub struct CardDefinition {
     /// (e.g. `"Fire // Ice"`) that `cards.xml` stores and decks reference; the slug invariant
     /// (`id == slugify(name)`) keys off it. Per-face names live in [`CardFace::name`].
     pub name: String,
+    /// The pinned external Oracle identity, when the name is shared by another game record.
+    pub oracle_id: Option<crate::OracleId>,
     /// Physical layout (CR 709/710/712/715).
     pub layout: Layout,
     /// Only usable as a declared Commander for identity/setup. Reject from mainboards until the
@@ -1839,6 +1849,7 @@ mod tests {
         CardDefinition {
             id: "test_card".to_owned(),
             name: "Test Card".to_owned(),
+            oracle_id: None,
             layout,
             faces,
             commander_setup_only: false,

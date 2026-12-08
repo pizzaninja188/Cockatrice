@@ -1,6 +1,6 @@
 //! IPC conversion and authoritative admission; the construction validator remains pure.
 use crate::format_runtime::{self, Snapshot};
-use crate::format_validation::{self, Deck, Format, Legality};
+use crate::format_validation::{self, Deck, EngineCard, Format, Legality};
 use tricerules_proto::{self as rv1, commander_setup, IpcResponse};
 
 pub fn format(raw: i32) -> Option<Format> {
@@ -55,9 +55,7 @@ pub fn validate(raw: i32, row: &rv1::PlayerDeck, snapshot: Option<&Snapshot>) ->
         report.engine_supported = report.unsupported_card_names.is_empty();
     }
     if let (Some(format), Ok(input), Some(snapshot)) = (format(raw), input.as_ref(), snapshot) {
-        let result = format_validation::validate(&snapshot.catalog, format, input, |name| {
-            registry.id_for_name(name).is_some()
-        });
+        let result = format_validation::validate(&snapshot.catalog, format, input, engine_card);
         report.legality = match result.legality {
             Legality::Legal => rv1::DeckLegality::Legal,
             Legality::Illegal => rv1::DeckLegality::Illegal,
@@ -128,6 +126,17 @@ pub fn validate(raw: i32, row: &rv1::PlayerDeck, snapshot: Option<&Snapshot>) ->
         missing_card_names: report.unsupported_card_names.clone(),
         deck_validation: Some(report),
         ..Default::default()
+    }
+}
+/// The engine's implementation of one deck name, with the definition's pinned Oracle identity
+/// so a name shared by another game card still selects exactly the implemented card.
+fn engine_card(name: &str) -> EngineCard<'static> {
+    let registry = tricerules_cards::registry::global();
+    match registry.id_for_name(name).and_then(|id| registry.get(id)) {
+        Some(definition) => EngineCard::Supported {
+            oracle_id: definition.oracle_id.as_ref().map(|id| id.as_str()),
+        },
+        None => EngineCard::Unsupported,
     }
 }
 /// Return setup life and the pinned source. Replay never re-evaluates historical bans.
@@ -235,6 +244,20 @@ mod tests {
             }),
             ..Default::default()
         }
+    }
+    #[test]
+    fn engine_cards_carry_the_definition_oracle_pin() {
+        assert_eq!(
+            engine_card("Red Herring"),
+            EngineCard::Supported {
+                oracle_id: Some("f0ee45b5-697b-48f8-b1a6-cb3ae75e4a29")
+            }
+        );
+        assert_eq!(
+            engine_card("Forest"),
+            EngineCard::Supported { oracle_id: None }
+        );
+        assert_eq!(engine_card("Not A Real Card"), EngineCard::Unsupported);
     }
     #[test]
     fn format_admission_reports_support_even_when_catalogue_is_unavailable() {

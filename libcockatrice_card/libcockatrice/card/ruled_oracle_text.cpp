@@ -31,18 +31,27 @@ QString RuledOracleText::textSha256(const QString &text)
         QCryptographicHash::hash(normalizedText(text).toUtf8(), QCryptographicHash::Sha256).toHex());
 }
 
+bool RuledOracleText::contains(const QString &cardName, const QString &faceName, const QString &normalized) const
+{
+    for (const auto &face : faces) {
+        if (face.cardName == cardName && face.faceName == faceName && face.oracleText == normalized) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void RuledOracleText::addFace(const QString &cardName, const QString &faceName, const QString &text)
 {
     if (cardName.isEmpty() || faceName.isEmpty()) {
         return;
     }
-    for (auto &face : faces) {
-        if (face.cardName == cardName && face.faceName == faceName) {
-            face.oracleText = normalizedText(text);
-            return;
-        }
+    // Two game cards can share an Oracle name (Red Herring and its playtest card). Keep each
+    // distinct text; the engine's fingerprint selects the identity it implements.
+    const QString normalized = normalizedText(text);
+    if (!contains(cardName, faceName, normalized)) {
+        faces.append({cardName, faceName, normalized});
     }
-    faces.append({cardName, faceName, normalizedText(text)});
 }
 
 void RuledOracleText::readXml(QXmlStreamReader &xml)
@@ -59,9 +68,6 @@ void RuledOracleText::readXml(QXmlStreamReader &xml)
         const QString faceName = xml.attributes().value("face-name").toString();
         QString text;
         bool hasText = false;
-        for (const auto &face : faces) {
-            invalid |= face.cardName == cardName && face.faceName == faceName;
-        }
         while (xml.readNextStartElement()) {
             if (xml.name() == QLatin1String("text") && !hasText) {
                 text = xml.readElementText();
@@ -72,6 +78,8 @@ void RuledOracleText::readXml(QXmlStreamReader &xml)
             }
         }
         invalid |= !hasText || cardName.isEmpty() || faceName.isEmpty();
+        // The writer never repeats a face text, so an exact duplicate marks a corrupt block.
+        invalid |= contains(cardName, faceName, normalizedText(text));
         addFace(cardName, faceName, text);
     }
     if (invalid || xml.hasError()) {
@@ -126,17 +134,21 @@ RuledOracleText::inspectFace(const QString &cardName, const QString &faceName, c
     if (!fingerprint.match(sha256).hasMatch()) {
         return {{}, FaceStatus::InvalidFingerprint, {}};
     }
+    QStringList loadedSha256;
     for (const auto &face : faces) {
         if (face.cardName == cardName && face.faceName == faceName) {
             const QString actualSha256 = textSha256(face.oracleText);
-            if (actualSha256 != sha256.toLower()) {
-                return {{}, FaceStatus::FingerprintMismatch, actualSha256};
+            if (actualSha256 == sha256.toLower()) {
+                return {face.oracleText, face.oracleText.isEmpty() ? FaceStatus::EmptyText : FaceStatus::Matched,
+                        actualSha256};
             }
-            return {face.oracleText, face.oracleText.isEmpty() ? FaceStatus::EmptyText : FaceStatus::Matched,
-                    actualSha256};
+            loadedSha256.append(actualSha256);
         }
     }
-    return {{}, FaceStatus::MissingFace, {}};
+    if (loadedSha256.isEmpty()) {
+        return {{}, FaceStatus::MissingFace, {}};
+    }
+    return {{}, FaceStatus::FingerprintMismatch, loadedSha256.join(QStringLiteral(", "))};
 }
 
 QString

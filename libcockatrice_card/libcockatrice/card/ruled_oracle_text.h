@@ -15,7 +15,9 @@ struct RuledOracleTextFace
     QString oracleText;
 };
 
-/// Exact external faces, separate from the combined text used for ordinary card display.
+/// Exact external faces, separate from the combined text used for ordinary card display. A
+/// card/face name may carry several texts when distinct Oracle cards share the name; lookups
+/// select the one whose normalized fingerprint the engine supplies.
 class RuledOracleText
 {
 public:
@@ -44,6 +46,7 @@ public:
     QString compatibleFaceText(const QString &cardName, const QString &faceName, const QString &sha256) const;
 
 private:
+    bool contains(const QString &cardName, const QString &faceName, const QString &normalized) const;
     QList<RuledOracleTextFace> faces;
 };
 

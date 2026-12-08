@@ -315,6 +315,53 @@ pub fn external_oracle_lines(text: &str) -> Vec<String> {
         .collect()
 }
 
+/// The printing-independent external (Scryfall) Oracle identity a card definition implements.
+///
+/// Names are labels, not identities: two game cards can share an Oracle name (Red Herring and
+/// its Mystery Booster playtest card; Pick Your Poison likewise). A definition pins this id
+/// when its name alone does not select one external record, and every name-keyed external
+/// lookup (presentation sources, format legality) then accepts only the pinned record.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct OracleId(String);
+
+impl OracleId {
+    pub fn new(value: impl Into<String>) -> Result<Self, String> {
+        let id = Self(value.into());
+        id.validate()?;
+        Ok(id)
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    /// Scryfall Oracle ids are lowercase hyphenated UUIDs (8-4-4-4-12 hex digits).
+    pub(crate) fn validate(&self) -> Result<(), String> {
+        let groups = self.0.split('-').collect::<Vec<_>>();
+        let canonical = groups.iter().map(|group| group.len()).eq([8, 4, 4, 4, 12])
+            && groups.iter().all(|group| {
+                group
+                    .chars()
+                    .all(|c| c.is_ascii_digit() || matches!(c, 'a'..='f'))
+            });
+        if canonical {
+            Ok(())
+        } else {
+            Err(format!(
+                "oracle id '{}' must be a lowercase hyphenated UUID",
+                self.0
+            ))
+        }
+    }
+}
+
+impl fmt::Display for OracleId {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.0.fmt(formatter)
+    }
+}
+
 /// Whether an external (Scryfall) record layout is a display-only identity rather than a game
 /// card. Tokens, emblems, art-series cards and Jumpstart/Mystery Booster front cards can share a
 /// name with a real card (Ajani's Pridemate, Drowned) while carrying different text, so
@@ -399,6 +446,23 @@ mod tests {
             "",
         ] {
             assert!(!is_non_game_layout(layout), "{layout}");
+        }
+    }
+
+    #[test]
+    fn oracle_ids_are_canonical_lowercase_uuids() {
+        let id = OracleId::new("f0ee45b5-697b-48f8-b1a6-cb3ae75e4a29").expect("canonical");
+        assert_eq!(id.as_str(), "f0ee45b5-697b-48f8-b1a6-cb3ae75e4a29");
+        for invalid in [
+            "",
+            "red_herring",
+            "F0EE45B5-697B-48F8-B1A6-CB3AE75E4A29",
+            "f0ee45b5697b48f8b1a6cb3ae75e4a29",
+            "f0ee45b5-697b-48f8-b1a6-cb3ae75e4a2",
+            "f0ee45b5-697b-48f8-b1a6-cb3ae75e4a29-",
+            "g0ee45b5-697b-48f8-b1a6-cb3ae75e4a29",
+        ] {
+            assert!(OracleId::new(invalid).is_err(), "{invalid:?}");
         }
     }
 

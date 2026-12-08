@@ -207,37 +207,82 @@ pub fn source_presentation_card(card: &Value) -> Option<SourcePresentationCard> 
 #[derive(Debug, Default)]
 pub struct PresentationSources {
     pub cards: HashMap<String, SourcePresentationCard>,
-    /// Card ids whose same-name records disagree, with every layout that contributed. These fail
-    /// closed (no fingerprint) and the audit names the layouts so a new display-only layout is
-    /// diagnosed directly.
-    pub ambiguous: BTreeMap<String, BTreeSet<String>>,
-    layouts: HashMap<String, BTreeSet<String>>,
+    /// Card ids whose same-name game records disagree. These fail closed (no fingerprint) and
+    /// the audit names every contributing layout and Oracle id, so the author can either pin
+    /// the definition's `oracle_id` or diagnose a new display-only layout directly.
+    pub ambiguous: BTreeMap<String, AmbiguousSource>,
+    seen: HashMap<String, AmbiguousSource>,
+    pinned_found: BTreeSet<String>,
+}
+
+/// Every game record that contributed to one card id's name-keyed source lookup.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct AmbiguousSource {
+    pub layouts: BTreeSet<String>,
+    pub oracle_ids: BTreeSet<String>,
 }
 
 impl PresentationSources {
-    pub fn add(&mut self, card_id: &str, card: &Value) {
+    /// Record one external record found under `card_id`'s name. With an Oracle-id `pin`, a
+    /// same-name record of another identity is a different card and is ignored outright.
+    pub fn add(&mut self, card_id: &str, pin: Option<&crate::OracleId>, card: &Value) {
+        let oracle_id = str_field(card, "oracle_id");
+        if pin.is_some_and(|pin| pin.as_str() != oracle_id) {
+            return;
+        }
         let Some(source) = source_presentation_card(card) else {
             return;
         };
+        if pin.is_some() {
+            self.pinned_found.insert(card_id.to_string());
+        }
         let layout = match str_field(card, "layout") {
             "" => "unknown",
             layout => layout,
         };
-        let layouts = self.layouts.entry(card_id.to_string()).or_default();
-        layouts.insert(layout.to_string());
+        let seen = self.seen.entry(card_id.to_string()).or_default();
+        seen.layouts.insert(layout.to_string());
+        if !oracle_id.is_empty() {
+            seen.oracle_ids.insert(oracle_id.to_string());
+        }
         if let Some(ambiguous) = self.ambiguous.get_mut(card_id) {
-            ambiguous.insert(layout.to_string());
+            *ambiguous = seen.clone();
             return;
         }
         match self.cards.get(card_id) {
             Some(existing) if existing != &source => {
                 self.cards.remove(card_id);
-                self.ambiguous.insert(card_id.to_string(), layouts.clone());
+                self.ambiguous.insert(card_id.to_string(), seen.clone());
             }
             None => {
                 self.cards.insert(card_id.to_string(), source);
             }
             _ => {}
+        }
+    }
+
+    /// Fail when a definition pins an Oracle id that no same-name game record carries: the pin
+    /// is stale or mistyped, and silently fingerprinting nothing would hide that.
+    fn check_pins(&self, registry: &CardRegistry) -> Result<(), String> {
+        let missing = registry
+            .definitions()
+            .filter_map(|definition| {
+                let pin = definition.oracle_id.as_ref()?;
+                (!self.pinned_found.contains(&definition.id)).then(|| {
+                    format!(
+                        "{}: pinned oracle_id {pin} is not a game record named {:?}",
+                        definition.id, definition.name
+                    )
+                })
+            })
+            .collect::<Vec<_>>();
+        if missing.is_empty() {
+            Ok(())
+        } else {
+            Err(format!(
+                "pinned Oracle identities are absent from the pinned input:\n{}",
+                missing.join("\n")
+            ))
         }
     }
 }
@@ -249,10 +294,14 @@ pub fn collect_presentation_sources(
     let mut sources = PresentationSources::default();
     for_each_gzipped_jsonl(input, |card| {
         if let Some(card_id) = registry.id_for_name(str_field(&card, "name")) {
-            sources.add(card_id, &card);
+            let pin = registry
+                .get(card_id)
+                .and_then(|definition| definition.oracle_id.as_ref());
+            sources.add(card_id, pin, &card);
         }
         true
     })?;
+    sources.check_pins(registry)?;
     Ok(sources)
 }
 
@@ -575,20 +624,20 @@ mod tests {
         assert!(source_presentation_card(&token).is_none());
         let mut sources = PresentationSources::default();
         let card = json!({"name":"Shared Name", "layout":"normal", "oracle_text":"Card"});
-        sources.add("shared_name", &card);
-        sources.add("shared_name", &token);
-        sources.add("shared_name", &card);
+        sources.add("shared_name", None, &card);
+        sources.add("shared_name", None, &token);
+        sources.add("shared_name", None, &card);
         assert!(sources.cards.contains_key("shared_name"));
         assert!(sources.ambiguous.is_empty());
         let other = json!({"name":"Shared Name", "layout":"saga", "oracle_text":"Other"});
-        sources.add("shared_name", &other);
+        sources.add("shared_name", None, &other);
         assert!(!sources.cards.contains_key("shared_name"));
         assert_eq!(
-            sources.ambiguous["shared_name"],
+            sources.ambiguous["shared_name"].layouts,
             BTreeSet::from(["normal".to_string(), "saga".to_string()])
         );
         // A later identical record cannot resurrect a failed-closed source.
-        sources.add("shared_name", &card);
+        sources.add("shared_name", None, &card);
         assert!(!sources.cards.contains_key("shared_name"));
     }
 
@@ -609,7 +658,7 @@ mod tests {
         for order in [[&drowned, &front], [&front, &drowned]] {
             let mut sources = PresentationSources::default();
             for record in order {
-                sources.add("drowned", record);
+                sources.add("drowned", None, record);
             }
             assert!(sources.ambiguous.is_empty());
             assert_eq!(sources.cards["drowned"], expected);
@@ -618,5 +667,81 @@ mod tests {
                 normalized_oracle_text_sha256("{B}: Regenerate this creature.")
             );
         }
+    }
+
+    fn red_herring_records() -> (Value, Value) {
+        // Pinned Oracle f0ee45b5-697b-48f8-b1a6-cb3ae75e4a29 (Murders at Karlov Manor) and the
+        // Mystery Booster 2 playtest card 0e99efaf-6402-44c5-ae8b-1f5bb1b68333 share the name.
+        let real = json!({
+            "oracle_id":"f0ee45b5-697b-48f8-b1a6-cb3ae75e4a29", "name":"Red Herring",
+            "layout":"normal",
+            "oracle_text":"Haste\nThis creature attacks each combat if able.\n\
+                {2}, Sacrifice this creature: Draw a card."
+        });
+        let playtest = json!({
+            "oracle_id":"0e99efaf-6402-44c5-ae8b-1f5bb1b68333", "name":"Red Herring",
+            "layout":"normal", "oracle_text":"{1}{U}: Exchange Red Herring from your hand."
+        });
+        (real, playtest)
+    }
+
+    #[test]
+    fn same_name_game_records_fail_closed_unless_the_definition_pins_its_oracle_id() {
+        let (real, playtest) = red_herring_records();
+        let mut unpinned = PresentationSources::default();
+        unpinned.add("red_herring", None, &real);
+        unpinned.add("red_herring", None, &playtest);
+        assert!(!unpinned.cards.contains_key("red_herring"));
+        assert_eq!(
+            unpinned.ambiguous["red_herring"].oracle_ids,
+            BTreeSet::from([
+                "0e99efaf-6402-44c5-ae8b-1f5bb1b68333".to_string(),
+                "f0ee45b5-697b-48f8-b1a6-cb3ae75e4a29".to_string()
+            ]),
+            "the diagnostic names every identity an author can pin"
+        );
+
+        let pin = crate::OracleId::new("f0ee45b5-697b-48f8-b1a6-cb3ae75e4a29").unwrap();
+        let expected = source_presentation_card(&real).unwrap();
+        for order in [[&real, &playtest], [&playtest, &real]] {
+            let mut sources = PresentationSources::default();
+            for record in order {
+                sources.add("red_herring", Some(&pin), record);
+            }
+            assert!(sources.ambiguous.is_empty());
+            assert_eq!(sources.cards["red_herring"], expected);
+            assert!(sources.pinned_found.contains("red_herring"));
+        }
+    }
+
+    #[test]
+    fn a_pin_without_a_same_name_game_record_is_an_error() {
+        let registry = CardRegistry::from_chunks_and_tokens(
+            &[
+                r#"(id: "red_herring", name: "Red Herring", face_id: "red_herring",
+                oracle_id: "f0ee45b5-697b-48f8-b1a6-cb3ae75e4a29",
+                mana_cost: "{1}{R}", types: ["Creature"], power: 2, toughness: 2)"#,
+            ],
+            &[],
+        )
+        .expect("pinned fixture registry");
+        let (real, playtest) = red_herring_records();
+        let mut sources = PresentationSources::default();
+        let pin = registry.get("red_herring").unwrap().oracle_id.as_ref();
+        sources.add("red_herring", pin, &playtest);
+        let error = sources.check_pins(&registry).unwrap_err();
+        assert!(
+            error.contains("red_herring: pinned oracle_id f0ee45b5-697b-48f8-b1a6-cb3ae75e4a29"),
+            "{error}"
+        );
+        // A display-only record carrying the pinned id does not satisfy the pin either.
+        let mut token = real.clone();
+        token["layout"] = json!("token");
+        sources.add("red_herring", pin, &token);
+        assert!(sources.check_pins(&registry).is_err());
+        sources.add("red_herring", pin, &real);
+        sources
+            .check_pins(&registry)
+            .expect("the pinned game record was seen");
     }
 }

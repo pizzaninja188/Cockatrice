@@ -21,7 +21,8 @@ pub use identity::{
     ability_fallback, choice_fallback, external_oracle_lines, is_non_game_layout, mode_fallback,
     resolve_external_presentation, select_oracle_spans, AbilityDefinitionId, AbilityId,
     AbilityLinkId, AbilityPresentation, CardFaceDefinitionId, CardFaceId, ChoiceId,
-    ChoicePresentation, ExiledCohortId, IdentifiedAbility, ModeId, OracleTextSpan, ProgramOwnerId,
+    ChoicePresentation, ExiledCohortId, IdentifiedAbility, ModeId, OracleId, OracleTextSpan,
+    ProgramOwnerId,
 };
 pub use mana::{ColorPip, ManaCost, ManaSymbol};
 pub use oracle_fragment::{resolve_oracle_fragment, FragmentError, OracleFragmentPart};

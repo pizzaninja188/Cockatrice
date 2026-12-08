@@ -1606,3 +1606,6 @@ mod q96_batch_a;
 
 #[path = "../issue_356_stack_departures.rs"]
 mod issue_356_stack_departures;
+
+#[path = "../issue_349_red_herring.rs"]
+mod issue_349_red_herring;

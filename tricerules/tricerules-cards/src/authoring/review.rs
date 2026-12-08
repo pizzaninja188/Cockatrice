@@ -292,6 +292,14 @@ fn validate_identity(definition: &CardDefinition, source: &Value) -> Result<(), 
             source_name
         ));
     }
+    if let Some(pin) = &definition.oracle_id {
+        let source_id = str_field(source, "oracle_id").trim();
+        if pin.as_str() != source_id {
+            return Err(format!(
+                "draft pins oracle_id {pin} but the review source is {source_id}"
+            ));
+        }
+    }
     let expected_layout = source_layout(source).ok_or_else(|| {
         format!(
             "unsupported source layout {:?}",
@@ -1579,6 +1587,59 @@ mod tests {
         )
         .unwrap_err();
         assert!(mismatch.contains("layout") || mismatch.contains("face"));
+    }
+
+    #[test]
+    fn a_pinned_draft_accepts_only_its_own_oracle_identity() {
+        let pinned = "0b5a6c8e-0d1f-4b8f-9b9a-2d0c4c2f1a11";
+        let other = "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f";
+        let draft = format!(
+            "(id: \"shared_insight\", name: \"Shared Insight\", face_id: \"shared_insight\", \
+             oracle_id: {pinned:?}, mana_cost: \"{{2}}{{U}}\", types: [\"Sorcery\"], \
+             spell_effect: [Draw(count: 1)])"
+        );
+        let review = |oracle_id: &str| {
+            serde_json::to_string(&json!({
+                "format_version": 1,
+                "oracle_id": oracle_id,
+                "spans": [{"face_id": "shared_insight", "start_line": 1, "end_line": 1,
+                    "typed_paths": ["/faces/0/spell_effect/0"]}],
+                "primitive_references": [{"symbol": "SpellEffectKind::Draw",
+                    "typed_path": "/faces/0/spell_effect/0"}],
+                "tokens": [],
+                "semantic_fixtures": [{"test": "scenario direct_ron", "covers": "draws"}],
+                "complete_definition_review_confirmed": true
+            }))
+            .unwrap()
+        };
+        let sources = || {
+            vec![
+                source(pinned, "Shared Insight", "Draw a card."),
+                source(other, "Shared Insight", "Draw two cards."),
+            ]
+        };
+        let error = build_packet(
+            sources(),
+            Path::new("draft.ron"),
+            &draft,
+            &review(other),
+            "fixture",
+            false,
+        )
+        .unwrap_err();
+        assert!(
+            error.contains(&format!("draft pins oracle_id {pinned}")),
+            "{error}"
+        );
+        build_packet(
+            sources(),
+            Path::new("draft.ron"),
+            &draft,
+            &review(pinned),
+            "fixture",
+            false,
+        )
+        .expect("the pinned identity reviews");
     }
 
     #[test]

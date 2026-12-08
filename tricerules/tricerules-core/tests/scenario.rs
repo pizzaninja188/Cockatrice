@@ -384,6 +384,8 @@ mod composite_activated_costs;
 mod conditional_characteristics;
 #[path = "scenario/issue_331_must_be_blocked.rs"]
 mod issue_331_must_be_blocked;
+#[path = "scenario/issue_349_red_herring.rs"]
+mod issue_349_red_herring;
 
 #[path = "scenario/conditional_spell_costs.rs"]
 mod conditional_spell_costs;

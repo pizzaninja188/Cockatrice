@@ -205,6 +205,10 @@ Every `<face card-name="..." face-name="...">` contains a `<text>` element; thes
 identities survive the importer's combined display entries for split and Adventure cards and
 its separate entries for transform/MDFC faces. The existing card-level `<text>` remains the
 ordinary display text. Source URL/version remain in the database's existing `<info>` block.
+Names are not identities: when two Oracle cards share a name (Red Herring and its playtest card),
+the block keeps one `<face>` per distinct text, and lookup selects the text whose fingerprint the
+engine supplies. The engine fingerprints the record its definition pins with `oracle_id`, and
+format legality resolves the shared name through the same pin.
 
 `CardInfo` owns a `RuledOracleText` object, and the XML reader, writer, and card clone preserve it.
 `RuledPresentationResolver` queries the currently loaded database through `RuledClientHost`,

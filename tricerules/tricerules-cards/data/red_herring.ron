@@ -1,0 +1,33 @@
+// Oracle f0ee45b5-697b-48f8-b1a6-cb3ae75e4a29 (Murders at Karlov Manor); source/rulings checked
+// 2026-12-08 against the pinned Scryfall bulk SHA-256
+// 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6. The Mystery Booster 2
+// playtest card 0e99efaf-6402-44c5-ae8b-1f5bb1b68333 shares the name, so the identity is pinned.
+// CR 702.10a-b (haste), 508.1d (an able must-attack creature is declared as an attacker; the
+// 2024-02-02 ruling: a tapped Red Herring, or one whose attack has a cost, need not attack),
+// 602.2 / 118.3 / 701.21a (activation, costs paid on activation, sacrificing as a cost) and
+// 121.1 (draw). Copy of Reckless Brute's haste and must-attack lines plus Brass Secretary's
+// printed "{2}, Sacrifice this creature: Draw a card." Clue is only an artifact subtype here:
+// a nontoken Clue has no intrinsic ability (CR 205.3g, 111.10f), so the printed line is the
+// whole sacrifice ability.
+(
+  id: "red_herring",
+  name: "Red Herring",
+  oracle_id: "f0ee45b5-697b-48f8-b1a6-cb3ae75e4a29",
+  face_id: "red_herring",
+  mana_cost: "{1}{R}",
+  types: ["Artifact", "Creature", "Clue", "Fish"],
+  power: 2,
+  toughness: 2,
+  keywords: [Haste],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: SelfCombatRestriction(restriction: (must_attack: true)),
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([3]),
+    costs: [Mana("{2}"), SacrificeSelf],
+    effect: [Draw(count: 1)],
+  )],
+)

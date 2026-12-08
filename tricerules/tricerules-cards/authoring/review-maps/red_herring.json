@@ -1,0 +1,72 @@
+{
+  "format_version": 1,
+  "oracle_id": "f0ee45b5-697b-48f8-b1a6-cb3ae75e4a29",
+  "spans": [
+    {
+      "face_id": "red_herring",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "red_herring",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "red_herring",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::SelfCombatRestriction",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "AbilityCost::SacrificeSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_349_red_herring::issue_349_red_herring_must_attack_the_turn_it_arrives_because_it_has_haste",
+      "covers": "actual red_herring printed 2/2 body, haste making it able on arrival, rejected omission preserving state, and the legal declaration"
+    },
+    {
+      "test": "scenario issue_349_red_herring::issue_349_a_tapped_red_herring_need_not_attack",
+      "covers": "the 2024-02-02 ruling: a tapped red_herring is unable, so the empty declaration is legal"
+    },
+    {
+      "test": "scenario issue_349_red_herring::issue_349_red_herring_sacrifices_itself_for_exactly_two_to_draw_one",
+      "covers": "actual red_herring rejects {1}, then pays exactly {2} and sacrifices itself on activation and draws one"
+    },
+    {
+      "test": "mechanic_registry::issue_349_red_herring::issue_349_red_herring_maps_its_printed_lines_and_pins_its_oracle_identity",
+      "covers": "reviewed identity, pinned Oracle id, characteristics and typed definition of red_herring"
+    },
+    {
+      "test": "mechanic_registry::issue_349_red_herring::issue_349_red_herring_fingerprints_the_pinned_identity_not_the_playtest_card",
+      "covers": "pinned normalized Oracle text fingerprint for red_herring"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

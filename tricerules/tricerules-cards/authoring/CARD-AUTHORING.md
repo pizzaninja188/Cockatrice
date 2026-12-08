@@ -142,7 +142,11 @@ For a hand-authored card:
 1. Copy `mana_cost` verbatim in Scryfall brace syntax.
 2. Represent the exact faces, type line, supertypes, subtypes, colors, and printed numeric
    characteristics.
-3. Set the whole-card `id` to `slugify(name)` and give every face stable identity.
+3. Set the whole-card `id` to `slugify(name)` and give every face stable identity. When another
+   game record shares the name (Red Herring and its Mystery Booster 2 playtest card), also set
+   `oracle_id` to the implemented card's Scryfall Oracle id. Presentation sources, format
+   legality and the client's exact-face lookup then select only that identity; a stale pin fails
+   metadata collection, and review rejects a map for another identity. Leave it out otherwise.
 4. Express mechanics with typed costs, filters, targeting, conditions, abilities, and ordered
    effects. Do not encode rules in comments, labels, or presentation fields.
 5. Add the `.ron` anywhere under `tricerules-cards/data/`; `build.rs` discovers it automatically.
@@ -1764,7 +1768,7 @@ suggestion; the tool never applies mappings. Review the mechanics and current Or
 accepting a suggestion. Index validation cannot prove that a line describes the correct ability.
 
 The audit rejects unresolved fallback, missing source
-faces, empty/out-of-range/duplicate/descending line indices, unresolvable or ambiguous fragment
+faces (a name shared by two game records reports both Oracle ids until the definition pins one), empty/out-of-range/duplicate/descending line indices, unresolvable or ambiguous fragment
 selectors, and malformed, duplicate, stale or unneeded (generated-label) exceptions. After changing a
 node, update or remove its exception and rerun the check.
 

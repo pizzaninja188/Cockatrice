@@ -7,7 +7,7 @@
 use super::normalize_name;
 #[cfg(test)]
 use super::source::source_presentation_card;
-use super::source::{collect_ron_files, PresentationSources};
+use super::source::{collect_ron_files, AmbiguousSource, PresentationSources};
 use crate::card_def::RawCardDefinition;
 use crate::{
     duplicate_face_presentation_paths, visit_face_presentations, AbilityPresentation,
@@ -213,18 +213,26 @@ fn report_node(
     }
 }
 
-fn missing_face_line(token: bool, ambiguous_layouts: Option<&BTreeSet<String>>) -> String {
+fn missing_face_line(token: bool, ambiguous: Option<&AmbiguousSource>) -> String {
     if token {
         return "  Token template: normal-card Oracle fingerprints do not bind token variants.\n"
             .into();
     }
-    match ambiguous_layouts {
-        Some(layouts) => {
-            let layouts = layouts.iter().map(String::as_str).collect::<Vec<_>>();
+    match ambiguous {
+        Some(ambiguous) => {
+            let join = |values: &BTreeSet<String>| {
+                values
+                    .iter()
+                    .map(String::as_str)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            };
             format!(
                 "  MISSING FACE DATA: ambiguous source; same-name records disagree \
-                 (layouts: {}).\n",
-                layouts.join(", ")
+                 (layouts: {}; oracle ids: {}). Pin the definition's `oracle_id` to the \
+                 implemented card.\n",
+                join(&ambiguous.layouts),
+                join(&ambiguous.oracle_ids)
             )
         }
         None => "  MISSING FACE DATA: no exact unambiguous face in the pinned input.\n".into(),
@@ -450,13 +458,20 @@ mod tests {
 
     #[test]
     fn missing_face_line_names_ambiguous_layouts() {
-        let layouts = BTreeSet::from(["normal".to_string(), "saga".to_string()]);
+        let layouts = AmbiguousSource {
+            layouts: BTreeSet::from(["normal".to_string(), "saga".to_string()]),
+            oracle_ids: BTreeSet::from(["a".to_string(), "b".to_string()]),
+        };
         let line = missing_face_line(false, Some(&layouts));
         assert!(
             line.contains("MISSING FACE DATA: ambiguous source"),
             "{line}"
         );
-        assert!(line.contains("(layouts: normal, saga)"), "{line}");
+        assert!(
+            line.contains("(layouts: normal, saga; oracle ids: a, b)"),
+            "{line}"
+        );
+        assert!(line.contains("Pin the definition's `oracle_id`"), "{line}");
         assert!(missing_face_line(false, None).contains("no exact unambiguous face"));
         assert!(missing_face_line(true, Some(&layouts)).contains("Token template"));
     }

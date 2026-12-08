@@ -42,7 +42,9 @@ pub struct Catalog {
     pub hash: String,
     pub source_date: String,
     pub cards: HashMap<String, Card>,
-    names: HashMap<String, Option<String>>,
+    /// Every game-record Oracle id carrying each normalized name or face alias. A name shared by
+    /// two game cards (Red Herring and its playtest card) resolves only through an engine pin.
+    names: HashMap<String, Vec<String>>,
 }
 pub fn normalize(name: &str) -> String {
     name.trim().to_lowercase()
@@ -121,9 +123,19 @@ impl Catalog {
         }
         catalog.finish()
     }
+    /// The one game card a name denotes; `None` when absent or shared by several identities.
     pub fn find(&self, name: &str) -> Option<(&str, &Card)> {
-        let id = self.names.get(&normalize(name))?.as_deref()?;
-        Some((id, self.cards.get(id)?))
+        match self.names.get(&normalize(name))?.as_slice() {
+            [id] => Some((id.as_str(), self.cards.get(id)?)),
+            _ => None,
+        }
+    }
+    /// The card with Oracle id `oracle_id`, only when it carries `name`: a pinned engine
+    /// definition selects its identity among same-name records and never accepts another.
+    pub fn find_pinned(&self, name: &str, oracle_id: &str) -> Option<(&str, &Card)> {
+        let candidates = self.names.get(&normalize(name))?;
+        let id = candidates.iter().find(|id| id.as_str() == oracle_id)?;
+        Some((id.as_str(), self.cards.get(id)?))
     }
     fn insert(&mut self, record: Value) -> Result<(), String> {
         // Display-only records (tokens, emblems, art cards, front cards) share names with real
@@ -285,14 +297,9 @@ impl Catalog {
             if key.is_empty() {
                 continue;
             }
-            match self.names.get(&key) {
-                None => {
-                    self.names.insert(key, Some(id.clone()));
-                }
-                Some(Some(previous)) if previous == &id => {}
-                _ => {
-                    self.names.insert(key, None);
-                }
+            let candidates = self.names.entry(key).or_default();
+            if !candidates.contains(&id) {
+                candidates.push(id.clone());
             }
         }
         self.cards.insert(id, card);

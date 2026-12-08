@@ -1,6 +1,8 @@
 use crate::format_catalog::Catalog;
-use crate::format_validation::{validate, Deck, Format, Legality};
+use crate::format_validation::{validate, Deck, EngineCard, Format, Legality};
 use serde_json::{json, Value};
+
+const SUPPORTED: EngineCard<'static> = EngineCard::Supported { oracle_id: None };
 
 fn card(name: &str, types: &str, identity: &[&str], text: &str) -> Value {
     json!({"oracle_id":name,"name":name,"type_line":types,"color_identity":identity,
@@ -62,20 +64,20 @@ fn tabletop_legality_is_independent_of_the_representative_printing() {
     let mut d = commander();
     d.mainboard[0] = "Lotus Petal".into();
     d.mainboard[1] = "Memory Jar".into();
-    let report = validate(&c, Format::Commander, &d, |_| true);
+    let report = validate(&c, Format::Commander, &d, |_| SUPPORTED);
     assert_eq!(report.legality, Legality::Legal, "{:?}", report.problems);
     assert!(report.engine_supported);
 
     d.mainboard[2] = "Digital-only card".into();
     assert_eq!(
-        validate(&c, Format::Commander, &d, |_| true).legality,
+        validate(&c, Format::Commander, &d, |_| SUPPORTED).legality,
         Legality::Illegal
     );
 
     let mut d = standard();
     d.mainboard[0] = "Lotus Petal".into();
     assert_eq!(
-        validate(&c, Format::Standard, &d, |_| true).legality,
+        validate(&c, Format::Standard, &d, |_| SUPPORTED).legality,
         Legality::Illegal
     );
 }
@@ -84,29 +86,31 @@ fn tabletop_legality_is_independent_of_the_representative_printing() {
 fn standard_counts_main_and_side_together_and_distinguishes_support() {
     let c = catalog(records());
     assert_eq!(
-        validate(&c, Format::Standard, &standard(), |_| true).legality,
+        validate(&c, Format::Standard, &standard(), |_| SUPPORTED).legality,
         Legality::Legal
     );
     let mut d = standard();
     d.mainboard.truncate(59);
     assert_eq!(
-        validate(&c, Format::Standard, &d, |_| true).legality,
+        validate(&c, Format::Standard, &d, |_| SUPPORTED).legality,
         Legality::Illegal
     );
     d = standard();
     d.mainboard[0..4].fill("Bear".into());
     d.sideboard.push("Bear".into());
-    assert!(validate(&c, Format::Standard, &d, |_| true)
+    assert!(validate(&c, Format::Standard, &d, |_| SUPPORTED)
         .problems
         .iter()
         .any(|p| p.code == "copy_limit"));
     d = standard();
     d.sideboard = vec!["Island".into(); 16];
     assert_eq!(
-        validate(&c, Format::Standard, &d, |_| true).legality,
+        validate(&c, Format::Standard, &d, |_| SUPPORTED).legality,
         Legality::Illegal
     );
-    let r = validate(&c, Format::Standard, &standard(), |_| false);
+    let r = validate(&c, Format::Standard, &standard(), |_| {
+        EngineCard::Unsupported
+    });
     assert_eq!(r.legality, Legality::Legal);
     assert!(!r.engine_supported);
 }
@@ -116,20 +120,20 @@ fn banned_unknown_and_format_mismatch_are_not_successes() {
     rows[0]["legalities"]["standard"] = json!("banned");
     let c = catalog(rows);
     assert_eq!(
-        validate(&c, Format::Standard, &standard(), |_| true).legality,
+        validate(&c, Format::Standard, &standard(), |_| SUPPORTED).legality,
         Legality::Illegal
     );
     let c = catalog(records());
     let mut d = standard();
     d.mainboard[0] = "missing".into();
     assert_eq!(
-        validate(&c, Format::Standard, &d, |_| true).legality,
+        validate(&c, Format::Standard, &d, |_| SUPPORTED).legality,
         Legality::Unknown
     );
     d = standard();
     d.commanders.push("Green Commander".into());
     assert_eq!(
-        validate(&c, Format::Standard, &d, |_| true).legality,
+        validate(&c, Format::Standard, &d, |_| SUPPORTED).legality,
         Legality::Illegal
     );
 }
@@ -137,36 +141,36 @@ fn banned_unknown_and_format_mismatch_are_not_successes() {
 fn commander_counts_declarations_and_checks_singletons_identity_and_land_types() {
     let c = catalog(records());
     assert_eq!(
-        validate(&c, Format::Commander, &commander(), |_| true).legality,
+        validate(&c, Format::Commander, &commander(), |_| SUPPORTED).legality,
         Legality::Legal
     );
     let mut d = commander();
     d.mainboard[0] = "Island".into();
-    assert!(validate(&c, Format::Commander, &d, |_| true)
+    assert!(validate(&c, Format::Commander, &d, |_| SUPPORTED)
         .problems
         .iter()
         .any(|p| p.code == "basic_land_identity"));
     d = commander();
     d.mainboard[0..2].fill("Bear".into());
-    assert!(validate(&c, Format::Commander, &d, |_| true)
+    assert!(validate(&c, Format::Commander, &d, |_| SUPPORTED)
         .problems
         .iter()
         .any(|p| p.code == "copy_limit"));
     d = commander();
     d.mainboard[0] = "Blue Commander".into();
-    assert!(validate(&c, Format::Commander, &d, |_| true)
+    assert!(validate(&c, Format::Commander, &d, |_| SUPPORTED)
         .problems
         .iter()
         .any(|p| p.code == "color_identity"));
     d = commander();
     d.sideboard.push("Forest".into());
     assert_eq!(
-        validate(&c, Format::Commander, &d, |_| true).legality,
+        validate(&c, Format::Commander, &d, |_| SUPPORTED).legality,
         Legality::Illegal
     );
     d = commander();
     d.commanders = vec!["Bear".into()];
-    assert!(validate(&c, Format::Commander, &d, |_| true)
+    assert!(validate(&c, Format::Commander, &d, |_| SUPPORTED)
         .problems
         .iter()
         .any(|p| p.code == "commander_eligibility"));
@@ -178,35 +182,35 @@ fn pair_permissions_are_typed_and_never_inferred_from_two_legendary_cards() {
     d.commanders.push("Blue Commander".into());
     let c = catalog(records());
     assert_eq!(
-        validate(&c, Format::Commander, &d, |_| true).legality,
+        validate(&c, Format::Commander, &d, |_| SUPPORTED).legality,
         Legality::Illegal
     );
     let mut rows = records();
     rows[2]["oracle_text"] = json!("Partner");
     rows[3]["oracle_text"] = json!("Partner");
     assert_eq!(
-        validate(&catalog(rows), Format::Commander, &d, |_| true).legality,
+        validate(&catalog(rows), Format::Commander, &d, |_| SUPPORTED).legality,
         Legality::Legal
     );
     let mut rows = records();
     rows[2]["oracle_text"] = json!("Partner—Friends forever");
     rows[3]["oracle_text"] = json!("Partner");
     assert_eq!(
-        validate(&catalog(rows), Format::Commander, &d, |_| true).legality,
+        validate(&catalog(rows), Format::Commander, &d, |_| SUPPORTED).legality,
         Legality::Illegal
     );
     let mut rows = records();
     rows[2]["oracle_text"] = json!("Partner with Blue Commander");
     rows[3]["oracle_text"] = json!("Partner with Green Commander");
     assert_eq!(
-        validate(&catalog(rows), Format::Commander, &d, |_| true).legality,
+        validate(&catalog(rows), Format::Commander, &d, |_| SUPPORTED).legality,
         Legality::Legal
     );
     let mut rows = records();
     rows[2]["oracle_text"] = json!("Choose a Background");
     rows[3]["type_line"] = json!("Legendary Enchantment — Background");
     assert_eq!(
-        validate(&catalog(rows), Format::Commander, &d, |_| true).legality,
+        validate(&catalog(rows), Format::Commander, &d, |_| SUPPORTED).legality,
         Legality::Legal
     );
 }
@@ -216,13 +220,19 @@ fn printed_commander_exceptions_and_unknown_pregame_choices_are_explicit() {
     rows[2]["type_line"] = json!("Legendary Planeswalker — Test");
     rows[2]["oracle_text"] = json!("Green Commander can be your commander.");
     assert_eq!(
-        validate(&catalog(rows), Format::Commander, &commander(), |_| true).legality,
+        validate(&catalog(rows), Format::Commander, &commander(), |_| {
+            SUPPORTED
+        })
+        .legality,
         Legality::Legal
     );
     let mut rows = records();
     rows[2]["oracle_text"] = json!("Choose a color before the game begins.");
     assert_eq!(
-        validate(&catalog(rows), Format::Commander, &commander(), |_| true).legality,
+        validate(&catalog(rows), Format::Commander, &commander(), |_| {
+            SUPPORTED
+        })
+        .legality,
         Legality::Unknown
     );
 }
@@ -232,18 +242,18 @@ fn printed_copy_exceptions_do_not_relax_other_cards() {
     let mut d = standard();
     d.mainboard = vec!["Rat Colony".into(); 60];
     assert_eq!(
-        validate(&c, Format::Standard, &d, |_| true).legality,
+        validate(&c, Format::Standard, &d, |_| SUPPORTED).legality,
         Legality::Legal
     );
     d = standard();
     d.mainboard[0..9].fill("Nazgûl".into());
     assert_eq!(
-        validate(&c, Format::Standard, &d, |_| true).legality,
+        validate(&c, Format::Standard, &d, |_| SUPPORTED).legality,
         Legality::Legal
     );
     d.sideboard.push("Nazgûl".into());
     assert_eq!(
-        validate(&c, Format::Standard, &d, |_| true).legality,
+        validate(&c, Format::Standard, &d, |_| SUPPORTED).legality,
         Legality::Illegal
     );
 }
@@ -312,13 +322,13 @@ fn multi_face_aliases_share_copy_limits_and_all_face_identity() {
     let mut d = standard();
     d.mainboard[0..4].fill("Green Face".into());
     d.sideboard.push("Blue Face".into());
-    assert!(validate(&c, Format::Standard, &d, |_| true)
+    assert!(validate(&c, Format::Standard, &d, |_| SUPPORTED)
         .problems
         .iter()
         .any(|p| p.code == "copy_limit"));
     d = commander();
     d.mainboard[0] = "Green Face".into();
-    assert!(validate(&c, Format::Commander, &d, |_| true)
+    assert!(validate(&c, Format::Commander, &d, |_| SUPPORTED)
         .problems
         .iter()
         .any(|p| p.code == "color_identity"));
@@ -333,7 +343,7 @@ fn doctor_pair_and_spacecraft_eligibility_follow_construction_characteristics() 
     rows[2]["type_line"] = json!("Legendary Creature — Time Lord Doctor");
     rows[3]["oracle_text"] = json!("Doctor's companion");
     assert_eq!(
-        validate(&catalog(rows), Format::Commander, &d, |_| true).legality,
+        validate(&catalog(rows), Format::Commander, &d, |_| SUPPORTED).legality,
         Legality::Legal
     );
     let mut rows = records();
@@ -343,7 +353,7 @@ fn doctor_pair_and_spacecraft_eligibility_follow_construction_characteristics() 
             &catalog(rows.clone()),
             Format::Commander,
             &commander(),
-            |_| true
+            |_| SUPPORTED
         )
         .legality,
         Legality::Illegal
@@ -351,7 +361,10 @@ fn doctor_pair_and_spacecraft_eligibility_follow_construction_characteristics() 
     rows[2]["power"] = json!("6");
     rows[2]["toughness"] = json!("6");
     assert_eq!(
-        validate(&catalog(rows), Format::Commander, &commander(), |_| true).legality,
+        validate(&catalog(rows), Format::Commander, &commander(), |_| {
+            SUPPORTED
+        })
+        .legality,
         Legality::Legal
     );
 }
@@ -361,7 +374,10 @@ fn legendary_vehicles_and_partner_permissions_have_distinct_eligibility_rules() 
     let mut rows = records();
     rows[2]["type_line"] = json!("Legendary Artifact — Vehicle");
     assert_eq!(
-        validate(&catalog(rows), Format::Commander, &commander(), |_| true).legality,
+        validate(&catalog(rows), Format::Commander, &commander(), |_| {
+            SUPPORTED
+        })
+        .legality,
         Legality::Legal
     );
     let mut rows = records();
@@ -371,14 +387,75 @@ fn legendary_vehicles_and_partner_permissions_have_distinct_eligibility_rules() 
     rows[3]["oracle_text"] = json!("Partner");
     let c = catalog(rows);
     assert_eq!(
-        validate(&c, Format::Commander, &commander(), |_| true).legality,
+        validate(&c, Format::Commander, &commander(), |_| SUPPORTED).legality,
         Legality::Illegal
     );
     let mut d = commander();
     d.mainboard.pop();
     d.commanders.push("Blue Commander".into());
     assert_eq!(
-        validate(&c, Format::Commander, &d, |_| true).legality,
+        validate(&c, Format::Commander, &d, |_| SUPPORTED).legality,
         Legality::Legal
+    );
+}
+
+#[test]
+fn a_name_shared_by_two_game_cards_resolves_only_through_the_engine_pin() {
+    // Red Herring (Oracle f0ee45b5-697b-48f8-b1a6-cb3ae75e4a29, Standard-legal) shares its name
+    // with a Mystery Booster 2 playtest card (Oracle 0e99efaf-6402-44c5-ae8b-1f5bb1b68333).
+    const REAL: &str = "f0ee45b5-697b-48f8-b1a6-cb3ae75e4a29";
+    const PLAYTEST: &str = "0e99efaf-6402-44c5-ae8b-1f5bb1b68333";
+    let mut real = card(
+        "Red Herring",
+        "Artifact Creature — Clue Fish",
+        &["R"],
+        "Haste",
+    );
+    real["oracle_id"] = json!(REAL);
+    let mut playtest = card(
+        "Red Herring",
+        "Creature — Fish",
+        &["R"],
+        "{1}{U}: Exchange.",
+    );
+    playtest["oracle_id"] = json!(PLAYTEST);
+    playtest["legalities"] = json!({"standard":"not_legal","commander":"not_legal"});
+    let mut rows = records();
+    rows.extend([playtest, real]);
+    let c = catalog(rows);
+    assert!(
+        c.find("Red Herring").is_none(),
+        "an unpinned shared name fails closed"
+    );
+    assert_eq!(
+        c.find_pinned("red herring", REAL).map(|(id, _)| id),
+        Some(REAL)
+    );
+    assert!(
+        c.find_pinned("Forest", REAL).is_none(),
+        "a pin never crosses names"
+    );
+
+    let mut d = standard();
+    d.mainboard.truncate(56);
+    d.mainboard.extend(vec!["Red Herring".to_string(); 4]);
+    let unpinned = validate(&c, Format::Standard, &d, |_| SUPPORTED);
+    assert_eq!(unpinned.legality, Legality::Unknown);
+    assert!(unpinned
+        .problems
+        .iter()
+        .any(|p| p.code == "unknown_card" && p.card_name == "Red Herring"));
+    let pinned = |pin: &'static str| {
+        move |name: &str| EngineCard::Supported {
+            oracle_id: (name == "Red Herring").then_some(pin),
+        }
+    };
+    let report = validate(&c, Format::Standard, &d, pinned(REAL));
+    assert_eq!(report.legality, Legality::Legal, "{:?}", report.problems);
+    let playtest = validate(&c, Format::Standard, &d, pinned(PLAYTEST));
+    assert_eq!(
+        playtest.legality,
+        Legality::Illegal,
+        "the pinned playtest identity is judged by its own legality"
     );
 }
