@@ -1,0 +1,26 @@
+// Oracle bad2385b-6981-46fa-a012-d3992c3bc118; source/rulings checked 2026-12-07 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 611.3/613.1f: the active-player condition is reevaluated continuously, so the granted flying
+// applies on exactly the controller's own turn. CR 702.9 (flying).
+// No pinned ruling.
+// One shipped typed entry: the exact `ConditionalSelfModifier(condition: ActivePlayer(players:
+// Controller), keywords: [Flying])` that Daggersail Aeronaut ships.
+(
+  id: "hookblade_veteran",
+  name: "Hookblade Veteran",
+  face_id: "hookblade_veteran",
+  mana_cost: "{U}",
+  types: ["Creature", "Human", "Assassin"],
+  power: 1,
+  toughness: 2,
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: ConditionalSelfModifier(
+        condition: ActivePlayer(players: Controller),
+        keywords: [Flying],
+      ),
+    ),
+  ],
+)

@@ -1,0 +1,25 @@
+// Oracle b2e31c0f-8914-4a18-bc05-44efb7e0f18c; source/rulings checked 2026-12-07 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9 (flying) and 603.6a (enters-the-battlefield trigger); 111.1 (tokens).
+// No pinned ruling.
+// Two printed lines, two independent typed entries: the `Flying` keyword and the single
+// `WhenSelfEntersBattlefield` → `CreateTokens` entry trigger that Aviation Pioneer ships with this
+// exact `thopter_c_1_1_flying` token.
+(
+  id: "aspiring_aeronaut",
+  name: "Aspiring Aeronaut",
+  face_id: "aspiring_aeronaut",
+  mana_cost: "{3}{U}",
+  types: ["Creature", "Human", "Artificer"],
+  power: 1,
+  toughness: 2,
+  keywords: [Flying],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [CreateTokens(token: "thopter_c_1_1_flying", count: 1)],
+    ),
+  ],
+)

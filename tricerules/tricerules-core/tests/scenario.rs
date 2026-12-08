@@ -2877,6 +2877,15 @@ mod q108_batch_b;
 #[path = "scenario/q108_batch_c.rs"]
 mod q108_batch_c;
 
+#[path = "scenario/q109_batch_a.rs"]
+mod q109_batch_a;
+
+#[path = "scenario/q109_batch_b.rs"]
+mod q109_batch_b;
+
+#[path = "scenario/q109_batch_c.rs"]
+mod q109_batch_c;
+
 #[path = "scenario/q104_batch_b.rs"]
 mod q104_batch_b;
 

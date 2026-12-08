@@ -1,0 +1,58 @@
+{
+  "format_version": 1,
+  "oracle_id": "81b15ed1-7069-4f8b-96b9-f6d67298afef",
+  "spans": [
+    {
+      "face_id": "voice_of_the_provinces",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "voice_of_the_provinces",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [
+    "human_w_1_1"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "mechanic_registry::q109_batch::q109_etb_token_riders_map_one_entry_trigger_that_creates_the_printed_token",
+      "covers": "actual voice_of_the_provinces: exactly one self-entry trigger whose whole effect is one printed token"
+    },
+    {
+      "test": "scenario q109_batch_b::q109_etb_token_riders_cast_with_exact_printed_characteristics",
+      "covers": "actual voice_of_the_provinces: exact printed cost debit, body and keyword set"
+    },
+    {
+      "test": "scenario q109_batch_b::q109_etb_token_riders_create_exactly_one_printed_token",
+      "covers": "actual voice_of_the_provinces: the registered token's own name, types, color and power/toughness"
+    },
+    {
+      "test": "mechanic_registry::q109_batch::q109_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

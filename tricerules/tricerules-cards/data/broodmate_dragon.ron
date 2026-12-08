@@ -1,0 +1,25 @@
+// Oracle 86529f12-6f0f-4b0d-96f1-785474f6763a; source/rulings checked 2026-12-07 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9 (flying) and 603.6a (enters-the-battlefield trigger); 111.1 (tokens).
+// No pinned ruling.
+// Two printed lines, two independent typed entries: the `Flying` keyword and the single
+// `WhenSelfEntersBattlefield` → `CreateTokens` entry trigger Aviation Pioneer ships, here with the
+// registered 4/4 red `dragon_r_4_4_flying` token that Dragon Trainer creates.
+(
+  id: "broodmate_dragon",
+  name: "Broodmate Dragon",
+  face_id: "broodmate_dragon",
+  mana_cost: "{3}{B}{R}{G}",
+  types: ["Creature", "Dragon"],
+  power: 4,
+  toughness: 4,
+  keywords: [Flying],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [CreateTokens(token: "dragon_r_4_4_flying", count: 1)],
+    ),
+  ],
+)

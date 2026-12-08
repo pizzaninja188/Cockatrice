@@ -1,0 +1,72 @@
+{
+  "format_version": 1,
+  "oracle_id": "e5b11e43-fc7c-4cea-a44a-8af3f124e29e",
+  "spans": [
+    {
+      "face_id": "woodlot_crawler",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/evasions/0"
+      ]
+    },
+    {
+      "face_id": "woodlot_crawler",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/protections"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Evasion::Landwalk",
+      "typed_path": "/faces/0/evasions/0"
+    },
+    {
+      "symbol": "ProtectionQuality::Color",
+      "typed_path": "/faces/0/protections"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q109_batch_a::q109_protection_riders_cast_with_exact_printed_characteristics",
+      "covers": "actual woodlot_crawler: exact printed cost debit, body, protection quality and rider"
+    },
+    {
+      "test": "scenario q109_batch_a::q109_protection_riders_landwalk_needs_the_named_land_subtype",
+      "covers": "actual woodlot_crawler: the printed landwalk subtype is required for the unblockable half"
+    },
+    {
+      "test": "scenario q109_batch_a::q109_protection_riders_allow_damage_from_other_qualities",
+      "covers": "actual woodlot_crawler: a source that is not of the protected quality still damages it"
+    },
+    {
+      "test": "scenario q109_batch_a::q109_protection_riders_allow_a_neutral_blocker",
+      "covers": "actual woodlot_crawler: a neutral creature may still block it"
+    },
+    {
+      "test": "scenario q109_batch_a::q109_protection_riders_reject_targeting_by_the_protected_quality",
+      "covers": "actual woodlot_crawler: a source of the protected quality cannot target it, with a neutral-target control"
+    },
+    {
+      "test": "scenario q109_batch_a::q109_protection_riders_cannot_be_blocked_by_the_protected_quality",
+      "covers": "actual woodlot_crawler: a source of the protected quality is neither offered nor accepted as a blocker"
+    },
+    {
+      "test": "scenario q109_batch_a::q109_protection_riders_prevent_damage_from_the_protected_quality",
+      "covers": "actual woodlot_crawler: combat damage from the protected quality is prevented"
+    },
+    {
+      "test": "mechanic_registry::q109_batch::q109_protection_riders_map_definitions_and_print_exactly_their_protection_line",
+      "covers": "reviewed identity, printed characteristics and the single typed protection quality"
+    },
+    {
+      "test": "mechanic_registry::q109_batch::q109_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

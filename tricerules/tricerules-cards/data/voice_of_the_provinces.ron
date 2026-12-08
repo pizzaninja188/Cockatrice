@@ -1,0 +1,25 @@
+// Oracle 81b15ed1-7069-4f8b-96b9-f6d67298afef; source/rulings checked 2026-12-07 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9 (flying) and 603.6a (enters-the-battlefield trigger); 111.1 (tokens).
+// No pinned ruling.
+// Two printed lines, two independent typed entries: the `Flying` keyword and the single
+// `WhenSelfEntersBattlefield` → `CreateTokens` entry trigger Aviation Pioneer ships, here with the
+// registered `human_w_1_1` token that Clarion Cathars creates.
+(
+  id: "voice_of_the_provinces",
+  name: "Voice of the Provinces",
+  face_id: "voice_of_the_provinces",
+  mana_cost: "{4}{W}{W}",
+  types: ["Creature", "Angel"],
+  power: 3,
+  toughness: 3,
+  keywords: [Flying],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [CreateTokens(token: "human_w_1_1", count: 1)],
+    ),
+  ],
+)

@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "4fc7c7a0-bfff-4833-a0d0-a38dc29e9dfb",
+  "spans": [
+    {
+      "face_id": "skilled_battlecarver",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "skilled_battlecarver",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::ConditionalSelfModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "GameCondition::ActivePlayer",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/condition"
+    },
+    {
+      "symbol": "Keyword::FirstStrike",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/keywords"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "mechanic_registry::q109_batch::q109_during_your_turn_cards_map_the_active_player_condition",
+      "covers": "actual skilled_battlecarver: the shared ActivePlayer(Controller) condition with the printed modifier"
+    },
+    {
+      "test": "scenario q109_batch_c::q109_during_your_turn_cards_cast_with_exact_printed_characteristics",
+      "covers": "actual skilled_battlecarver: exact printed cost debit and the on-turn effective characteristics"
+    },
+    {
+      "test": "scenario q109_batch_c::q109_during_your_turn_skilled_battlecarver_pump_is_exact",
+      "covers": "actual skilled_battlecarver: the printed {1}{R} pump adds exactly +1/+0 and expires at cleanup"
+    },
+    {
+      "test": "scenario q109_batch_c::q109_during_your_turn_modifiers_end_on_the_opponents_turn",
+      "covers": "actual skilled_battlecarver: the modifier is inactive on the opponent's turn"
+    },
+    {
+      "test": "mechanic_registry::q109_batch::q109_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

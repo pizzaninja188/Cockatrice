@@ -1,0 +1,33 @@
+// Oracle 4bc0bdd5-32da-46df-b624-29a709efc676; source/rulings checked 2026-12-07 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 611.3/613.1f (the active-player condition is reevaluated continuously), 613.4c (layer 7c P/T)
+// and 702.35a-c (madness discards into exile and casts from there). The nine pinned 2022-12-08
+// madness rulings are dispositioned in alchemists_greeting.ron; this card asserts only the printed
+// static's cost.
+// Two printed lines, two independent typed entries: the exact `ConditionalSelfModifier` Daggersail
+// Aeronaut ships (here `+2/+0`) and the `Madness(cost)` static Arrogant Wurm ships.
+(
+  id: "skophos_reaver",
+  name: "Skophos Reaver",
+  face_id: "skophos_reaver",
+  mana_cost: "{2}{R}",
+  types: ["Creature", "Minotaur", "Warrior"],
+  power: 2,
+  toughness: 3,
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: ConditionalSelfModifier(
+        condition: ActivePlayer(players: Controller),
+        delta_power: 2,
+        delta_toughness: 0,
+      ),
+    ),
+    (
+      ability_id: "madness",
+      presentation: OracleLines([2]),
+      definition: Madness(cost: "{1}{R}"),
+    ),
+  ],
+)

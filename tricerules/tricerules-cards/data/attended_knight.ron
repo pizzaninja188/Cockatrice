@@ -1,0 +1,24 @@
+// Oracle b3eb8f65-5eba-42a9-a1b4-4f37b14d03d9; source/rulings checked 2026-12-07 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.7 (first strike) and 603.6a (enters-the-battlefield trigger); 111.1 (tokens).
+// No pinned ruling.
+// Two printed lines, two independent typed entries: the `FirstStrike` keyword and the single
+// `WhenSelfEntersBattlefield` → `CreateTokens` entry trigger Aviation Pioneer ships.
+(
+  id: "attended_knight",
+  name: "Attended Knight",
+  face_id: "attended_knight",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Human", "Knight"],
+  power: 2,
+  toughness: 2,
+  keywords: [FirstStrike],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [CreateTokens(token: "soldier_w_1_1", count: 1)],
+    ),
+  ],
+)
