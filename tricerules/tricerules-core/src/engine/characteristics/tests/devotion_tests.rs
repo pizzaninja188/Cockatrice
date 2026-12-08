@@ -581,6 +581,7 @@ fn devotion_combat_with_defender(
         attacking: vec![attacker],
         attack_assignments: HashMap::from([(attacker, assignment)]),
         blockers: blocker_map.clone(),
+        blocking: blockers.clone(),
         damage_assignments: HashMap::from([(
             attacker,
             blockers.iter().map(|id| (*id, 2)).collect(),

@@ -1,0 +1,41 @@
+{
+  "format_version": 1,
+  "oracle_id": "bc2bf46f-2c9b-4f85-b8d6-d13a3b64436d",
+  "spans": [
+    {
+      "face_id": "righteous_blow",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_515_combat_roles::issue_515_cards_damage_attacking_or_blocking_creatures",
+      "covers": "2 damage is dealt to a target attacking or blocking creature; a creature that is neither is not a legal target"
+    },
+    {
+      "test": "batch_registry::issue_515_batch::issue_515_batch_maps_definitions",
+      "covers": "reviewed identity, characteristics and effects of righteous_blow"
+    },
+    {
+      "test": "batch_registry::issue_515_batch::issue_515_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for righteous_blow"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

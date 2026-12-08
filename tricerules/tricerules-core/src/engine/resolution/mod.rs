@@ -11714,6 +11714,7 @@ mod attached_subject_tests {
                 },
             )]),
             blockers: HashMap::new(),
+            blocking: Vec::new(),
             damage_assignments: HashMap::new(),
             trample_player_damage: HashMap::new(),
             damage_assignment_needed: false,

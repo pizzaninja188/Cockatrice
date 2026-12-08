@@ -1435,6 +1435,7 @@ struct LinkedExileCharacteristicSnapshot {
 #[derive(Clone, PartialEq, Eq)]
 struct BattlefieldCombatSnapshot {
     attacking: Vec<ObjectId>,
+    blocking: Vec<ObjectId>,
     blockers: Vec<(ObjectId, Vec<ObjectId>)>,
     first_strike_damage_done: bool,
 }

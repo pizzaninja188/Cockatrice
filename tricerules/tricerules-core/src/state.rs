@@ -4460,11 +4460,19 @@ pub struct CombatAttackAssignment {
 
 #[derive(serde::Serialize, Debug, Clone)]
 pub struct CombatState {
+    /// Every attacking creature still in combat (CR 508.1k). An attacker keeps this role after
+    /// the player, planeswalker or battle it attacked leaves (CR 506.4c, 800.4e).
     pub attacking: Vec<ObjectId>,
     /// One generation-bound defender designation for every attacking creature (CR 508.1b).
     pub attack_assignments: HashMap<ObjectId, CombatAttackAssignment>,
-    /// Maps each attacker to all creatures blocking it (may be multiple — CR 509.1h).
+    /// Maps each attacker to all creatures currently blocking it (may be multiple — CR 509.1h).
+    /// An attacker's key stays after its last blocker leaves: the key is the "blocked" status.
+    /// Write through [`CombatState::record_block`] so `blocking` stays in step.
     pub blockers: HashMap<ObjectId, Vec<ObjectId>>,
+    /// Every blocking creature still in combat, in declaration order (CR 509.1g). This is the
+    /// role, not the relation: a blocker stays blocking after every attacker it blocked leaves
+    /// combat, until it is itself removed from combat or the combat phase ends.
+    pub blocking: Vec<ObjectId>,
     /// Explicit combat damage from each multiply-blocked (or trample) attacker to its blockers;
     /// populated when the active player submits `AssignCombatDamage` for that attacker.
     pub damage_assignments: HashMap<ObjectId, Vec<(ObjectId, u32)>>,
@@ -4495,6 +4503,33 @@ pub struct CombatState {
     /// for the rest of combat; the engine uses it to gate the regular-step participation rule
     /// and the `first_strike_step_pending` per-player-view flag.
     pub first_strike_damage_done: bool,
+}
+
+impl CombatState {
+    /// CR 509.1g-h: `attacker` becomes blocked and `blocker` becomes a blocking creature. A
+    /// creature declared to block several attackers is one blocking creature.
+    pub fn record_block(&mut self, attacker: ObjectId, blocker: ObjectId) {
+        self.blockers.entry(attacker).or_default().push(blocker);
+        if !self.blocking.contains(&blocker) {
+            self.blocking.push(blocker);
+        }
+    }
+
+    /// Forget every block relation and blocking role (a fresh or re-declared combat).
+    pub fn clear_blocks(&mut self) {
+        self.blockers.clear();
+        self.blocking.clear();
+    }
+
+    /// CR 509.1g: whether `id` is a blocking creature in this combat.
+    pub fn is_blocking(&self, id: ObjectId) -> bool {
+        self.blocking.contains(&id)
+    }
+
+    /// Every attacking or blocking creature still in combat (CR 506.4 removal candidates).
+    pub fn participants(&self) -> impl Iterator<Item = ObjectId> + '_ {
+        self.attacking.iter().chain(&self.blocking).copied()
+    }
 }
 
 /// A still-rewindable mana ability the priority player just activated (CR 605). Recorded only for

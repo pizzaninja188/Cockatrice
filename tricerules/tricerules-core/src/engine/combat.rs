@@ -996,7 +996,9 @@ impl GameEngine {
     }
 
     /// CR 506.4: removal is permanent for this combat, even if a later instruction restores
-    /// Creature. Keep empty blocker groups: their attackers remain blocked (CR 509.1h).
+    /// Creature. Keep empty blocker groups: their attackers remain blocked (CR 509.1h). A removed
+    /// attacker takes only its block relation with it: its blockers remain blocking creatures
+    /// (CR 509.1g) and, blocking nothing, assign no combat damage (CR 510.1c).
     pub(super) fn remove_combat_participants(
         &mut self,
         ids: &[ObjectId],
@@ -1008,18 +1010,13 @@ impl GameEngine {
         let removed: BTreeSet<_> = ids
             .iter()
             .copied()
-            .filter(|id| {
-                combat.attacking.contains(id)
-                    || combat
-                        .blockers
-                        .values()
-                        .any(|blockers| blockers.contains(id))
-            })
+            .filter(|id| combat.attacking.contains(id) || combat.is_blocking(*id))
             .collect();
         if removed.is_empty() {
             return;
         }
         combat.attacking.retain(|id| !removed.contains(id));
+        combat.blocking.retain(|id| !removed.contains(id));
         combat
             .attack_assignments
             .retain(|id, _| !removed.contains(id));
@@ -1076,12 +1073,7 @@ impl GameEngine {
         let Some(combat) = self.state.combat.as_ref() else {
             return;
         };
-        let participants: BTreeSet<_> = combat
-            .attacking
-            .iter()
-            .chain(combat.blockers.values().flatten())
-            .copied()
-            .collect();
+        let participants: BTreeSet<_> = combat.participants().collect();
         let removed: Vec<_> = participants
             .into_iter()
             .filter(|id| {
@@ -1308,10 +1300,12 @@ impl GameEngine {
     ) -> Option<DamageRecipient> {
         let assignment = combat.attack_assignments.get(&attacker)?;
         match assignment.defender {
+            // CR 800.4e: combat damage isn't assigned to a player who has left the game; the
+            // attacker itself stays in combat.
             CombatDefenderTarget::Player(player) => self
                 .state
                 .player_idx(player)
-                .is_some()
+                .is_some_and(|index| !self.state.players[index].has_lost)
                 .then_some(DamageRecipient::Player(player)),
             CombatDefenderTarget::Permanent(permanent) => {
                 let generation = self
@@ -2100,7 +2094,7 @@ impl GameEngine {
         if let Some(combat) = self.state.combat.as_mut() {
             combat.attacking = attacking_ids.clone();
             combat.attack_assignments = committed_engine_assignments;
-            combat.blockers.clear();
+            combat.clear_blocks();
             combat.damage_assignments.clear();
             combat.trample_player_damage.clear();
             combat.damage_assignment_needed = false;
@@ -2116,6 +2110,7 @@ impl GameEngine {
                 attacking: attacking_ids.clone(),
                 attack_assignments: committed_engine_assignments,
                 blockers: HashMap::new(),
+                blocking: Vec::new(),
                 damage_assignments: HashMap::new(),
                 trample_player_damage: HashMap::new(),
                 damage_assignment_needed: false,
@@ -2449,7 +2444,9 @@ impl GameEngine {
             self.attacker_needs_explicit_damage_assignment(*atk_id, blks.len())
         });
         if let Some(c) = self.state.combat.as_mut() {
-            c.blockers.extend(attacker_to_blockers);
+            for pair in pairs {
+                c.record_block(pair.attacker_id, pair.blocker_id);
+            }
             c.damage_assignments.clear();
             c.trample_player_damage.clear();
             c.damage_assignment_needed |= damage_assignment_needed;
@@ -3313,12 +3310,10 @@ pub(super) fn is_attacking(state: &GameState, oid: ObjectId) -> bool {
 
 /// CR 509.1g: true if `oid` is currently a blocker in the active combat.
 pub(super) fn is_blocking(state: &GameState, oid: ObjectId) -> bool {
-    state.combat.as_ref().is_some_and(|combat| {
-        combat
-            .blockers
-            .values()
-            .any(|blockers| blockers.contains(&oid))
-    })
+    state
+        .combat
+        .as_ref()
+        .is_some_and(|combat| combat.is_blocking(oid))
 }
 
 /// CR 508/509: true if `oid` is currently an attacker or a blocker in the active combat.
@@ -3401,6 +3396,7 @@ mod attack_group_tests {
             attacking: Vec::new(),
             attack_assignments: HashMap::new(),
             blockers: HashMap::new(),
+            blocking: Vec::new(),
             damage_assignments: HashMap::new(),
             trample_player_damage: HashMap::new(),
             damage_assignment_needed: false,
@@ -3476,6 +3472,7 @@ mod attack_group_tests {
             attacking: Vec::new(),
             attack_assignments: HashMap::new(),
             blockers: HashMap::new(),
+            blocking: Vec::new(),
             damage_assignments: HashMap::new(),
             trample_player_damage: HashMap::new(),
             damage_assignment_needed: false,
@@ -3566,8 +3563,7 @@ mod attack_group_tests {
             .combat
             .as_mut()
             .expect("combat")
-            .blockers
-            .insert(attackers[0], vec![blocker]);
+            .record_block(attackers[0], blocker);
 
         move_object_to_zone(
             &mut engine.state,

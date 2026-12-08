@@ -6169,6 +6169,7 @@ mod tests {
             .into_iter()
             .collect(),
             blockers: [(201, vec![300])].into_iter().collect(),
+            blocking: vec![300],
             damage_assignments: HashMap::new(),
             trample_player_damage: HashMap::new(),
             damage_assignment_needed: false,
@@ -6192,8 +6193,8 @@ mod tests {
         assert_eq!(triggers[0].trigger_context.defending_player, Some(0));
 
         let combat = engine.state.combat.as_mut().unwrap();
-        combat.blockers.insert(200, vec![301]);
-        combat.blockers.insert(202, vec![302]);
+        combat.record_block(200, 301);
+        combat.record_block(202, 302);
         assert!(
             engine
                 .collect_triggers(&event, std::slice::from_ref(&source))
@@ -7273,6 +7274,7 @@ mod tests {
             attacking,
             attack_assignments,
             blockers: std::collections::HashMap::new(),
+            blocking: Vec::new(),
             damage_assignments: std::collections::HashMap::new(),
             trample_player_damage: std::collections::HashMap::new(),
             damage_assignment_needed: false,
@@ -7782,6 +7784,7 @@ mod tests {
                 },
             )]),
             blockers: std::collections::HashMap::new(),
+            blocking: Vec::new(),
             damage_assignments: std::collections::HashMap::new(),
             trample_player_damage: std::collections::HashMap::new(),
             damage_assignment_needed: false,

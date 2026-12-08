@@ -1,0 +1,14 @@
+// Oracle 41ed9b02-5926-4af0-bcee-7f41bbb3fdd6; checked 2026-12-07 against the pinned Scryfall oracle_cards snapshot
+// 27bf3214-1271-490b-bdfe-c0be6c23d02e. Copy of Cosmium Blast's combat-role damage with the
+// printed amount. CR 115.1/601.2c (attacking or blocking creature target), 120.3 (damage),
+// 509.1g/506.4 (a blocker stays blocking after its attacker leaves combat, #515) and 608.2b (a
+// target that stops attacking or blocking makes the spell fizzle).
+(
+  id: "sandblast",
+  name: "Sandblast",
+  face_id: "sandblast",
+  mana_cost: "{2}{W}",
+  types: ["Instant"],
+  spell_effect: [DamageTarget(amount: 5, target: (kind: Creature, combat_role: AttackingOrBlocking))],
+  targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target attacking or blocking creature", effect_indices: [0])])),
+)

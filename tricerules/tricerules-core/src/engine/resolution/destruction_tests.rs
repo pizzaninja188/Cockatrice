@@ -414,6 +414,7 @@ fn issue_196_regeneration_removes_combat_participants_before_logging() {
                 attacking: vec![attacker],
                 attack_assignments: HashMap::new(),
                 blockers: HashMap::from([(attacker, vec![blocker])]),
+                blocking: vec![blocker],
                 damage_assignments: HashMap::new(),
                 trample_player_damage: HashMap::new(),
                 damage_assignment_needed: false,

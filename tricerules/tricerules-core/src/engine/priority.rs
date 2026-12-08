@@ -932,64 +932,21 @@ impl GameEngine {
                 .into_iter()
                 .map(|exiled| ImmediateObserverAction::ReturnExiledObject { exiled }),
         );
-        let mut removed_from_combat = Vec::new();
-        if let Some(combat) = self.state.combat.as_mut() {
-            let removed_attackers: HashSet<ObjectId> = combat
-                .attacking
-                .iter()
-                .copied()
-                .filter(|id| {
-                    owned.contains(id)
-                        || combat
-                            .attack_assignments
-                            .get(id)
-                            .is_some_and(|assignment| assignment.defending_player == player)
-                })
-                .collect();
-            removed_from_combat.extend(removed_attackers.iter().copied());
-            combat
-                .attacking
-                .retain(|id| !removed_attackers.contains(id));
-            combat
-                .attack_assignments
-                .retain(|id, _| !removed_attackers.contains(id));
-            combat
-                .blockers
-                .retain(|id, _| !removed_attackers.contains(id));
-            for blockers in combat.blockers.values_mut() {
-                for id in blockers.iter().copied().filter(|id| owned.contains(id)) {
-                    removed_from_combat.push(id);
-                }
-                blockers.retain(|id| !owned.contains(id));
-            }
-            combat
-                .damage_assignments
-                .retain(|id, _| !removed_attackers.contains(id));
-            combat
-                .trample_player_damage
-                .retain(|id, _| !removed_attackers.contains(id));
-            combat
-                .first_strike_attackers
-                .retain(|id| !removed_attackers.contains(id));
-            combat.first_strike_blockers.retain(|id, blockers| {
-                if removed_attackers.contains(id) {
-                    return false;
-                }
-                blockers.retain(|blocker| !owned.contains(blocker));
-                true
-            });
-        }
-        removed_from_combat.sort_unstable();
-        removed_from_combat.dedup();
-        if !removed_from_combat.is_empty() {
-            events.push(rv1::RuledEvent {
-                ev: Some(rv1::ruled_event::Ev::RemovedFromCombat(
-                    rv1::CreaturesRemovedFromCombat {
-                        object_ids: removed_from_combat,
-                    },
-                )),
-            });
-        }
+        // CR 800.4a: the departing player's own objects leave combat with them. Nothing else is
+        // removed: an attacker keeps attacking a departed player (its damage is not assigned,
+        // CR 800.4e), and blockers keep blocking after their attackers leave (CR 509.1g).
+        let departing_participants: Vec<_> = self
+            .state
+            .combat
+            .as_ref()
+            .map(|combat| {
+                combat
+                    .participants()
+                    .filter(|id| owned.contains(id))
+                    .collect()
+            })
+            .unwrap_or_default();
+        self.remove_combat_participants(&departing_participants, events);
         for participant in &mut self.state.players {
             participant.library.retain(|id| !owned.contains(id));
             participant.hand.retain(|id| !owned.contains(id));
@@ -1839,6 +1796,7 @@ impl GameEngine {
                         attacking: vec![],
                         attack_assignments: HashMap::new(),
                         blockers: HashMap::new(),
+                        blocking: Vec::new(),
                         damage_assignments: HashMap::new(),
                         trample_player_damage: HashMap::new(),
                         damage_assignment_needed: false,
@@ -1867,7 +1825,7 @@ impl GameEngine {
                     // Auto-declare empty blockers; active player gets priority in DeclareBlockers.
                     let blocking_players = self.blocking_player_ids();
                     if let Some(c) = self.state.combat.as_mut() {
-                        c.blockers.clear();
+                        c.clear_blocks();
                         c.damage_assignments.clear();
                         c.damage_assignment_needed = false;
                         c.assign_combat_damage_phase = false;

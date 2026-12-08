@@ -501,6 +501,7 @@ fn combat(
         blockers: blocker
             .map(|id| std::collections::HashMap::from([(attacker, vec![id])]))
             .unwrap_or_default(),
+        blocking: blocker.into_iter().collect(),
         damage_assignments: std::collections::HashMap::new(),
         trample_player_damage: std::collections::HashMap::new(),
         damage_assignment_needed: false,

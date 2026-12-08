@@ -1145,6 +1145,7 @@ impl GameEngine {
                 blockers.sort_by_key(|(attacker, _)| *attacker);
                 BattlefieldCombatSnapshot {
                     attacking: combat.attacking.clone(),
+                    blocking: combat.blocking.clone(),
                     blockers,
                     first_strike_damage_done: combat.first_strike_damage_done,
                 }

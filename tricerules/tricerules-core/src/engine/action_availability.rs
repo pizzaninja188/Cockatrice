@@ -1074,6 +1074,7 @@ mod tests {
             attacking: vec![],
             attack_assignments: HashMap::new(),
             blockers: HashMap::new(),
+            blocking: Vec::new(),
             damage_assignments: HashMap::new(),
             trample_player_damage: HashMap::new(),
             damage_assignment_needed: true,

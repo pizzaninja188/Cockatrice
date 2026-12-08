@@ -3713,6 +3713,7 @@ mod tests {
                 (second, assignment(second)),
             ]),
             blockers: HashMap::new(),
+            blocking: Vec::new(),
             damage_assignments: HashMap::new(),
             trample_player_damage: HashMap::new(),
             damage_assignment_needed: false,
@@ -4024,6 +4025,7 @@ mod tests {
             attacking: vec![attacker, unrelated],
             attack_assignments: assignments,
             blockers: HashMap::from([(attacker, vec![blocker])]),
+            blocking: vec![blocker],
             damage_assignments: HashMap::new(),
             trample_player_damage: HashMap::new(),
             damage_assignment_needed: false,
@@ -4066,7 +4068,7 @@ mod tests {
         let object = engine.state.objects.get_mut(&departing_blocker).unwrap();
         object.zone = Zone::Battlefield;
         object.controller = 1;
-        combat.blockers.insert(unrelated, vec![departing_blocker]);
+        combat.record_block(unrelated, departing_blocker);
         let combat = combat.clone();
         engine.state.add_damage_prevention_shield(unrelated, 1);
         engine.state.add_damage_prevention_shield(unrelated, 1);
