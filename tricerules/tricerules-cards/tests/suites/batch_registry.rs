@@ -11,6 +11,8 @@ mod issue_431_earthbend_cohort;
 mod issue_440_remove_all_counters;
 #[path = "../issue_515_batch.rs"]
 mod issue_515_batch;
+#[path = "../issue_530_batch.rs"]
+mod issue_530_batch;
 #[path = "../issue_combat_tricks_batch.rs"]
 mod issue_combat_tricks_batch;
 #[path = "../issue_dies_batch.rs"]

@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "0c017406-7fc3-4701-93ec-ddb02044c12a",
+  "spans": [
+    {
+      "face_id": "piety",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::PumpAll",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "CreatureScopeFilter.matching.combat_role",
+      "typed_path": "/faces/0/spell_effect/0/PumpAll/filter/matching/combat_role"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_530_blocking_pump::issue_530_cards_pump_only_blocking_creatures_until_end_of_turn",
+      "covers": "actual card gives its printed bonus only to creatures blocking as it resolves, not to attackers or nonblocking creatures of either player, and the bonus ends at cleanup"
+    },
+    {
+      "test": "scenario issue_530_blocking_pump::issue_530_creature_that_stops_blocking_before_resolution_is_not_pumped",
+      "covers": "the blocking-role scope shared by the cohort excludes a blocker removed from combat before resolution"
+    },
+    {
+      "test": "scenario issue_530_blocking_pump::issue_530_cast_before_blocks_does_not_pump_later_blockers",
+      "covers": "the blocking-role scope shared by the cohort is fixed at resolution and does not acquire later blockers"
+    },
+    {
+      "test": "batch_registry::issue_530_batch::issue_530_batch_maps_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of piety"
+    },
+    {
+      "test": "batch_registry::issue_530_batch::issue_530_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for piety"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

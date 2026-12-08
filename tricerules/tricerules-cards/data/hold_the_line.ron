@@ -1,0 +1,15 @@
+// Oracle 1ff55bbd-cde2-4fe9-a129-16790831d665; checked 2026-12-08 against the pinned Scryfall oracle_cards snapshot
+// 27bf3214-1271-490b-bdfe-c0be6c23d02e (no rulings). Copy of Trumpet Blast with the blocking role
+// and printed bonus. CR 509.1g/506.4 (a creature is blocking until removed from combat),
+// 611.2c (the affected set is the creatures blocking as this resolves), 613.4c (layer-7c pump)
+// and 514.2 (the bonus ends at cleanup).
+(
+  id: "hold_the_line",
+  name: "Hold the Line",
+  face_id: "hold_the_line",
+  mana_cost: "{1}{W}{W}",
+  types: ["Instant"],
+  spell_effect: [
+    PumpAll(filter: (matching: (kind: Creature, combat_role: Some(Blocking))), power: 7, toughness: 7),
+  ],
+)

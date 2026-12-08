@@ -1,0 +1,15 @@
+// Oracle 274f8860-c8c3-4aeb-ba87-94a5139397d8; checked 2026-12-08 against the pinned Scryfall oracle_cards snapshot
+// 27bf3214-1271-490b-bdfe-c0be6c23d02e (no rulings). Copy of Trumpet Blast with the blocking role
+// and printed bonus. CR 509.1g/506.4 (a creature is blocking until removed from combat),
+// 611.2c (the affected set is the creatures blocking as this resolves), 613.4c (layer-7c pump)
+// and 514.2 (the bonus ends at cleanup).
+(
+  id: "rally",
+  name: "Rally",
+  face_id: "rally",
+  mana_cost: "{W}{W}",
+  types: ["Instant"],
+  spell_effect: [
+    PumpAll(filter: (matching: (kind: Creature, combat_role: Some(Blocking))), power: 1, toughness: 1),
+  ],
+)
