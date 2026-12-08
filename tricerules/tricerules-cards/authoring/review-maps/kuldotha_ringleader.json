@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "dff72513-b67a-4732-a8fc-269cbf21ae99",
+  "spans": [
+    {
+      "face_id": "kuldotha_ringleader",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "kuldotha_ringleader",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/must_attack_if_able"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverSelfAttacks",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpAll",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "must_attack_if_able",
+      "typed_path": "/faces/0/must_attack_if_able"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q108_batch_c::q108_kuldotha_ringleader_battle_cry_pumps_only_other_attackers",
+      "covers": "actual kuldotha_ringleader pumps each other attacker by +1/+0 and excludes itself"
+    },
+    {
+      "test": "scenario q108_batch_c::q108_must_attack_cards_must_be_declared_when_able",
+      "covers": "the printed must-attack requirement is enforced"
+    },
+    {
+      "test": "scenario q108_batch_c::q108_must_attack_cards_may_be_skipped_while_unable",
+      "covers": "a tapped must-attack creature need not attack"
+    },
+    {
+      "test": "mechanic_registry::q108_batch::q108_must_attack_cards_keep_only_their_printed_riders",
+      "covers": "battle cry is one attack trigger, not a Keyword"
+    },
+    {
+      "test": "mechanic_registry::q108_batch::q108_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

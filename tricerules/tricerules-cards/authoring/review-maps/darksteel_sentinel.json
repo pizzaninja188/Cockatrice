@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "b91c8946-591b-4c0d-a37e-36803df40db7",
+  "spans": [
+    {
+      "face_id": "darksteel_sentinel",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "darksteel_sentinel",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords/1"
+      ]
+    },
+    {
+      "face_id": "darksteel_sentinel",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/keywords/2"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flash",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "Keyword::Vigilance",
+      "typed_path": "/faces/0/keywords/1"
+    },
+    {
+      "symbol": "Keyword::Indestructible",
+      "typed_path": "/faces/0/keywords/2"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q108_batch_a::q108_darksteel_sentinel_can_be_cast_as_an_instant_on_the_opponents_turn",
+      "covers": "actual darksteel_sentinel casts on the opponent's turn, which sorcery timing would forbid"
+    },
+    {
+      "test": "scenario q108_batch_a::q108_darksteel_sentinel_is_untapped_after_attacking",
+      "covers": "CR 702.20b: the vigilance attacker is declared, attacks, and stays untapped"
+    },
+    {
+      "test": "scenario q108_batch_a::q108_indestructible_artifacts_survive_destroy_effects",
+      "covers": "actual darksteel_sentinel survives a destroy effect"
+    },
+    {
+      "test": "mechanic_registry::q108_batch::q108_indestructible_artifacts_map_definitions_and_print_only_keyword_lines",
+      "covers": "reviewed identity, keyword set and printed body"
+    },
+    {
+      "test": "mechanic_registry::q108_batch::q108_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

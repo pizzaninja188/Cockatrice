@@ -1,0 +1,16 @@
+// Oracle 73010421-374f-458e-aa88-248ef8ae4f8b; source/rulings checked 2026-12-07 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9 (flying) and 702.12/702.12b: an indestructible permanent is not destroyed by lethal
+// damage or by "destroy" effects. No pinned ruling.
+// A keyword-only artifact creature: two printed lines, each exactly one keyword, matching the
+// reviewed `keywords` shape of Ashen Monstrosity (haste) and Silverbluff Bridge (indestructible).
+(
+  id: "darksteel_gargoyle",
+  name: "Darksteel Gargoyle",
+  face_id: "darksteel_gargoyle",
+  mana_cost: "{7}",
+  types: ["Artifact", "Creature", "Gargoyle"],
+  power: 3,
+  toughness: 3,
+  keywords: [Flying, Indestructible],
+)

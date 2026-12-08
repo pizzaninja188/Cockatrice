@@ -1,0 +1,24 @@
+// Oracle 7f240b1f-fb7b-49a3-bcaf-6348956d2a38; source/rulings checked 2026-12-07 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9 (flying), 702.10 (haste) and 508.1d (must attack). The two pinned 2014-02-01 rulings:
+//   1. "You choose which player or planeswalker Impetuous Sunchaser attacks." -> N/A: two-player
+//      fixture, exactly one legal defender.
+//   2. "Impetuous Sunchaser attacks only if it's able to do so as the declare attackers step
+//      begins. If, at that time, it's tapped or affected by a spell or ability that says it can't
+//      attack, then it doesn't attack. If there's a cost associated with having it attack, you're
+//      not forced to pay that cost. If that cost isn't paid, Impetuous Sunchaser won't attack."
+//      -> EXERCISED by the tapped-creature case.
+// The printed first line, "Flying, haste", is one Oracle line holding two independent keywords. It
+// maps to two `/faces/0/keywords/<n>` references, the same shape Oona's Gatewarden shipped in
+// queue-v107.
+(
+  id: "impetuous_sunchaser",
+  name: "Impetuous Sunchaser",
+  face_id: "impetuous_sunchaser",
+  mana_cost: "{1}{R}",
+  types: ["Creature", "Human", "Soldier"],
+  power: 1,
+  toughness: 1,
+  keywords: [Flying, Haste],
+  must_attack_if_able: true,
+)

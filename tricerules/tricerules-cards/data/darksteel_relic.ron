@@ -1,0 +1,13 @@
+// Oracle 2bda1fb1-528c-4e66-89f1-bb1a85e9181e; source/rulings checked 2026-12-07 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.12 and 702.12b: an indestructible permanent is not destroyed by lethal damage or by
+// "destroy" effects; this artifact is not a creature, so only the destroy half can apply.
+// No pinned ruling.
+(
+  id: "darksteel_relic",
+  name: "Darksteel Relic",
+  face_id: "darksteel_relic",
+  mana_cost: "{0}",
+  types: ["Artifact"],
+  keywords: [Indestructible],
+)

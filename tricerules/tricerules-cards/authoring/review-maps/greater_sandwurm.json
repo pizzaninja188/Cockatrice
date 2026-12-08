@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "d1dfed64-6e88-44c2-b479-9a2d072e4be7",
+  "spans": [
+    {
+      "face_id": "greater_sandwurm",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "greater_sandwurm",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::SelfCombatRestriction",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "AbilitySourceZone::Hand",
+      "typed_path": "/faces/0/activated_abilities/0/source_zone"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::DiscardSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q108_batch_b::q108_greater_sandwurm_cannot_be_blocked_by_power_two_or_less",
+      "covers": "actual greater_sandwurm rejects a power-2 blocker and accepts a power-3 blocker"
+    },
+    {
+      "test": "scenario q108_batch_b::q108_greater_sandwurm_stays_blocked_after_the_blocker_shrinks",
+      "covers": "the pinned 2020-04-17 ruling: a legal block is not undone when a layer-7b effect shrinks the blocker below the printed power bound"
+    },
+    {
+      "test": "scenario q108_batch_b::q108_cycling_spells_cycle_for_two_discard_and_draw_one",
+      "covers": "actual greater_sandwurm cycles for {2}, discards as a cost and draws exactly one"
+    },
+    {
+      "test": "mechanic_registry::q108_batch::q108_cycling_spells_keep_their_own_payload_and_never_list_cycling_as_a_keyword",
+      "covers": "reviewed identity, printed body, blocking restriction and cycling ability"
+    },
+    {
+      "test": "mechanic_registry::q108_batch::q108_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

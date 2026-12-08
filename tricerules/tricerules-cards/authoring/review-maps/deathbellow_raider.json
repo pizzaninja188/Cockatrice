@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "3b14e7ea-e01c-421d-acd2-0b70436ca6aa",
+  "spans": [
+    {
+      "face_id": "deathbellow_raider",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/must_attack_if_able"
+      ]
+    },
+    {
+      "face_id": "deathbellow_raider",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "must_attack_if_able",
+      "typed_path": "/faces/0/must_attack_if_able"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Regenerate",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q108_batch_c::q108_deathbellow_raider_regenerates_for_two_black",
+      "covers": "actual deathbellow_raider pays {2}{B}, installs a shield and survives a destroy"
+    },
+    {
+      "test": "scenario q108_batch_c::q108_must_attack_cards_must_be_declared_when_able",
+      "covers": "the printed must-attack requirement is enforced"
+    },
+    {
+      "test": "scenario q108_batch_c::q108_must_attack_cards_may_be_skipped_while_unable",
+      "covers": "a tapped must-attack creature need not attack"
+    },
+    {
+      "test": "mechanic_registry::q108_batch::q108_must_attack_cards_map_definitions_and_carry_the_printed_characteristic",
+      "covers": "reviewed identity, body and must-attack characteristic"
+    },
+    {
+      "test": "mechanic_registry::q108_batch::q108_must_attack_cards_keep_only_their_printed_riders",
+      "covers": "the printed regenerate rider and no other ability"
+    },
+    {
+      "test": "mechanic_registry::q108_batch::q108_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

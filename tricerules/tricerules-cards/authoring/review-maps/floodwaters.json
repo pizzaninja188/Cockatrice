@@ -1,0 +1,73 @@
+{
+  "format_version": 1,
+  "oracle_id": "e89cce0e-4fd7-40fa-8a55-b07d72826956",
+  "spans": [
+    {
+      "face_id": "floodwaters",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "floodwaters",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::ReturnToOwnersHand",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    },
+    {
+      "symbol": "AbilitySourceZone::Hand",
+      "typed_path": "/faces/0/activated_abilities/0/source_zone"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::DiscardSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q108_batch_b::q108_floodwaters_bounces_up_to_two_creatures_and_zero_is_legal",
+      "covers": "actual floodwaters returns zero or two chosen creatures and never forces a target"
+    },
+    {
+      "test": "scenario q108_batch_b::q108_cycling_spells_cycle_for_two_discard_and_draw_one",
+      "covers": "actual floodwaters cycles for {2}, discards as a cost and draws exactly one"
+    },
+    {
+      "test": "scenario q108_batch_b::q108_cycling_spells_reject_cycling_outside_the_hand",
+      "covers": "the shared cycling-only-from-hand illegal path"
+    },
+    {
+      "test": "mechanic_registry::q108_batch::q108_cycling_spells_map_definitions_and_share_the_printed_cycling_two",
+      "covers": "reviewed identity, printed cycling cost, bounce payload and the 0..2 target group"
+    },
+    {
+      "test": "mechanic_registry::q108_batch::q108_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

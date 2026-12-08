@@ -1,0 +1,40 @@
+// Oracle d1dfed64-6e88-44c2-b479-9a2d072e4be7; source/rulings checked 2026-12-07 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 509.1b (a declared blocker must satisfy the attacker's restriction) and 613.1g/613.4 (the
+// power comparison uses current characteristics). CR 702.29a-b: cycling is a hand-zone activated
+// ability paid with {2} and discarding this card, then drawing one card.
+// The pinned 2020-04-17 ruling -- "Once a creature with power 3 or greater has blocked Greater
+// Sandwurm, changing the power of the blocking creature won't cause Greater Sandwurm to become
+// unblocked" -- is EXERCISED by the blocker-power scenario, which shrinks a legal 3-power blocker
+// to power 2 (below the printed bound) with a layer-7b effect after a legal block and requires the
+// block to stand.
+// Two independent typed entries: the shipped `SelfCombatRestriction(cant_be_blocked_by ...)`
+// static (Enraged Ceratok / Cavern Stomper ship the same `AtMost(2)` power restriction) and the
+// shipped Cycling {2} hand ability.
+(
+  id: "greater_sandwurm",
+  name: "Greater Sandwurm",
+  face_id: "greater_sandwurm",
+  mana_cost: "{5}{G}{G}",
+  types: ["Creature", "Wurm"],
+  power: 7,
+  toughness: 7,
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: SelfCombatRestriction(restriction: (
+        cant_be_blocked_by: [(kind: Creature, power: Some(AtMost(2)))],
+      )),
+    ),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      source_zone: Hand,
+      costs: [Mana("{2}"), DiscardSelf],
+      effect: [Draw(count: 1)],
+    ),
+  ],
+)

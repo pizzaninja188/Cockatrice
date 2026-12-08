@@ -1,0 +1,27 @@
+// Oracle dff72513-b67a-4732-a8fc-269cbf21ae99; source/rulings checked 2026-12-07 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.91 (battle cry) and 508.1d (must attack); the printed reminder text restates the trigger.
+// No pinned ruling.
+// Two independent typed entries: the shipped battle-cry attack trigger (Accorder Paladin, Goblin
+// Wardriver, Loxodon Partisan all authorize the identical `WheneverSelfAttacks` plus
+// `PumpAll(exclude_self, attacking, +1/+0)` shape) and the shipped `must_attack_if_able`
+// characteristic. Battle cry is a triggered ability here, not a `Keyword`, because the engine models
+// its trigger through `triggered_abilities` and never lists it in `keywords`.
+(
+  id: "kuldotha_ringleader",
+  name: "Kuldotha Ringleader",
+  face_id: "kuldotha_ringleader",
+  mana_cost: "{4}{R}",
+  types: ["Creature", "Giant", "Berserker"],
+  power: 4,
+  toughness: 4,
+  must_attack_if_able: true,
+  triggered_abilities: [
+    (
+      ability_id: "battle_cry",
+      presentation: OracleLines([1]),
+      trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+      effect: [PumpAll(filter: (exclude_self: true, matching: (kind: Creature, combat_role: Some(Attacking))), power: 1, toughness: 0)],
+    ),
+  ],
+)
