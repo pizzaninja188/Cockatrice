@@ -775,6 +775,20 @@ impl ActivatedAbilityDef {
             .iter()
             .filter(|effect| matches!(effect, SpellEffectKind::PutAbilitySourceOntoBattlefield))
             .count();
+        if self.program.as_ref().is_some_and(|program| {
+            program_performs_any(program, &|effect| {
+                matches!(
+                    effect,
+                    SpellEffectKind::PutAbilitySourceOntoBattlefield
+                        | SpellEffectKind::PutAbilitySourceOntoBattlefieldTappedAndAttacking
+                )
+            })
+        }) {
+            return Err(
+                "activated ability-source battlefield entry must be a flat effect paired with its cost"
+                    .into(),
+            );
+        }
         if return_tapped_creature_count > 1 {
             return Err("activated ability may return only one tapped creature".into());
         }
@@ -1580,6 +1594,23 @@ impl TriggerCondition {
         )
     }
 
+    /// Whether this condition can be observed by a card in its owner's graveyard (CR 113.6k).
+    /// These are the event families the engine matches against graveyard trigger sources:
+    /// phase and step beginnings (CR 603.2b; Flamewake and Darklight Phoenix) and committed
+    /// crimes (CR 700.13; Forsaken Miner). Self, attachment and zone-change conditions describe
+    /// a permanent, so they never function from a graveyard.
+    pub(crate) fn observable_from_graveyard(&self) -> bool {
+        matches!(
+            self,
+            Self::AtBeginningOfUpkeep { .. }
+                | Self::AtBeginningOfDrawStep { .. }
+                | Self::AtBeginningOfCombat { .. }
+                | Self::AtBeginningOfSecondMainPhase { .. }
+                | Self::AtBeginningOfEndStep { .. }
+                | Self::WheneverPlayerCommitsCrime { .. }
+        )
+    }
+
     /// Whether a matching attack event supplies an event-time defending player.
     pub(crate) fn supplies_defending_player(&self) -> bool {
         matches!(
@@ -1995,6 +2026,13 @@ pub struct TriggeredAbilityDef {
     /// None is unlimited; zero is invalid. If a lifetime limit is also present, both apply.
     #[serde(default)]
     pub max_triggers_per_turn: Option<u32>,
+    /// CR 113.6 / 113.6k / 113.6m: the zone this triggered ability functions from. An ability
+    /// that returns "this card from your graveyard" functions only while its card is in its
+    /// owner's graveyard; Flamewake Phoenix, Darklight Phoenix and Forsaken Miner observe
+    /// their trigger events from there. Omitted for the battlefield, so existing definitions
+    /// keep their serialized shape.
+    #[serde(default, skip_serializing_if = "AbilitySourceZone::is_battlefield")]
+    pub source_zone: AbilitySourceZone,
 }
 
 impl TriggeredAbilityDef {
@@ -2122,7 +2160,9 @@ impl TriggeredAbilityDef {
     }
 
     /// A resolving grant has no stable ability-definition owner in the registry. Reject both a
-    /// direct program and a program attached to any exact modal sibling.
+    /// direct program and a program attached to any exact modal sibling. Created, granted and
+    /// delayed abilities also have no printed card zone to function from (CR 113.6), so they
+    /// keep the battlefield default.
     pub(crate) fn reject_unowned_authored_program(&self) -> Result<(), String> {
         if self.program.is_some()
             || self
@@ -2132,11 +2172,71 @@ impl TriggeredAbilityDef {
         {
             return Err("resolving-created abilities cannot use authored programs".into());
         }
+        self.require_printed_battlefield_zone()
+    }
+
+    /// Only a printed ability names the zone it functions from.
+    pub(crate) fn require_printed_battlefield_zone(&self) -> Result<(), String> {
+        if !self.source_zone.is_battlefield() {
+            return Err("only a printed triggered ability can function from a graveyard".into());
+        }
         Ok(())
     }
 
     pub(crate) fn validate_shape(&self) -> Result<(), String> {
         self.validate_shape_with_token_copy_cohort_exile(false)
+    }
+
+    /// Whether any resolution path of this ability satisfies `predicate`: its flat effects,
+    /// each modal mode's effects and Program, and its own Program.
+    fn any_resolution_effect(&self, predicate: &dyn Fn(&SpellEffectKind) -> bool) -> bool {
+        self.effect.iter().any(predicate)
+            || self
+                .program
+                .as_ref()
+                .is_some_and(|program| program_performs_any(program, predicate))
+            || self.modal.as_ref().is_some_and(|modal| {
+                modal.modes.iter().any(|mode| {
+                    mode.effects.iter().any(predicate)
+                        || mode
+                            .program
+                            .as_ref()
+                            .is_some_and(|program| program_performs_any(program, predicate))
+                })
+            })
+    }
+
+    /// CR 113.6 / 113.6k / 113.6m: where this ability functions. A graveyard ability observes
+    /// only event families the engine matches against graveyard sources, and only a
+    /// non-battlefield ability can put its own source onto the battlefield.
+    fn validate_source_zone(&self) -> Result<(), String> {
+        let enters_source = self.any_resolution_effect(&|effect| {
+            matches!(effect, SpellEffectKind::PutAbilitySourceOntoBattlefield)
+        });
+        match self.source_zone {
+            AbilitySourceZone::Battlefield if enters_source => Err(
+                "ability-source battlefield entry requires a graveyard triggered ability".into(),
+            ),
+            AbilitySourceZone::Battlefield => Ok(()),
+            AbilitySourceZone::Hand => {
+                Err("triggered abilities do not yet function from a hand source".into())
+            }
+            AbilitySourceZone::Graveyard => {
+                if !self.trigger.observable_from_graveyard() {
+                    return Err(
+                        "a graveyard triggered ability requires a phase-beginning or crime trigger"
+                            .into(),
+                    );
+                }
+                if self.triggers_only_once || self.max_triggers_per_turn.is_some() {
+                    return Err(
+                        "trigger limits are tracked per battlefield object, not per graveyard card"
+                            .into(),
+                    );
+                }
+                Ok(())
+            }
+        }
     }
 
     pub(crate) fn is_delayed_phase_out_child(&self) -> bool {
@@ -2194,6 +2294,7 @@ impl TriggeredAbilityDef {
         }
         self.trigger.validate()?;
         self.validate_trigger_limit()?;
+        self.validate_source_zone()?;
         self.ability_id.validate()?;
         self.presentation.validate()?;
         if self
@@ -2528,33 +2629,42 @@ impl TriggeredAbilityDef {
 }
 
 fn program_requires_attack_trigger(program: &crate::CardProgram) -> bool {
-    fn block_requires_attack_trigger(block: &crate::primitives::AuthoredBlock) -> bool {
+    program_performs_any(program, &SpellEffectKind::requires_attack_trigger)
+}
+
+/// Whether any instruction the Program can perform, in any branch, satisfies `predicate`.
+fn program_performs_any(
+    program: &crate::CardProgram,
+    predicate: &dyn Fn(&SpellEffectKind) -> bool,
+) -> bool {
+    fn block_performs_any(
+        block: &crate::primitives::AuthoredBlock,
+        predicate: &dyn Fn(&SpellEffectKind) -> bool,
+    ) -> bool {
         block
             .steps
             .iter()
             .any(|instruction| match &instruction.kind {
-                crate::primitives::InstructionKind::Perform(effect) => {
-                    effect.requires_attack_trigger()
-                }
+                crate::primitives::InstructionKind::Perform(effect) => predicate(effect),
                 crate::primitives::InstructionKind::If { yes, no, .. }
                 | crate::primitives::InstructionKind::IfResult { yes, no, .. } => {
-                    block_requires_attack_trigger(yes) || block_requires_attack_trigger(no)
+                    block_performs_any(yes, predicate) || block_performs_any(no, predicate)
                 }
                 crate::primitives::InstructionKind::Choose {
                     branches,
                     otherwise,
                     ..
                 } => {
-                    block_requires_attack_trigger(otherwise)
+                    block_performs_any(otherwise, predicate)
                         || branches
                             .iter()
-                            .any(|branch| block_requires_attack_trigger(&branch.body))
+                            .any(|branch| block_performs_any(&branch.body, predicate))
                 }
                 crate::primitives::InstructionKind::DrawCountChoice { .. } => false,
                 crate::primitives::InstructionKind::ImportCastPayment => false,
             })
     }
-    block_requires_attack_trigger(&program.body)
+    block_performs_any(&program.body, predicate)
 }
 
 fn contains_activated_reveal_receipt_effect(effect: &SpellEffectKind) -> bool {
@@ -3055,13 +3165,21 @@ pub enum TargetingCostAction {
     SpellsAndActivatedAbilities,
 }
 
-/// Zone containing the object whose printed activated ability is being activated (CR 113.6).
+/// Zone an object's printed activated or triggered ability functions from (CR 113.6). An
+/// activated ability is activated from this zone; a triggered ability observes its trigger
+/// events only while its source is here.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum AbilitySourceZone {
     #[default]
     Battlefield,
     Hand,
     Graveyard,
+}
+
+impl AbilitySourceZone {
+    pub fn is_battlefield(&self) -> bool {
+        *self == Self::Battlefield
+    }
 }
 
 /// Engine special actions that a static ability may prohibit. This is deliberately distinct
@@ -3888,6 +4006,7 @@ mod combat_damage_trigger_cardinality_tests {
             intervening_if: None,
             triggers_only_once: false,
             max_triggers_per_turn: None,
+            source_zone: Default::default(),
         };
         assert!(ability
             .validate_shape()
@@ -3928,6 +4047,7 @@ mod triggered_program_receipt_context_tests {
             intervening_if: None,
             triggers_only_once: false,
             max_triggers_per_turn: None,
+            source_zone: Default::default(),
         }
     }
 
@@ -4058,6 +4178,7 @@ mod activated_x_exile_all_owner_tests {
             intervening_if: None,
             triggers_only_once: false,
             max_triggers_per_turn: None,
+            source_zone: Default::default(),
         }
     }
 

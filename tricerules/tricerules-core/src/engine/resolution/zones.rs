@@ -4670,7 +4670,13 @@ pub(super) fn put_ability_source_onto_battlefield(
     let Some(object) = cx.engine.state.objects.get(&source_id) else {
         return Ok(EffectOutcome::Continue);
     };
-    if object.zone != Zone::Hand || current_generation != cx.top.source_zone_change {
+    // CR 113.6m / 400.7: only the exact object still in the zone its ability functions from.
+    // An unchanged generation means it never left the zone it was in when the ability was
+    // activated or triggered; validation admits only hand and graveyard ability zones.
+    let from_zone = object.zone;
+    if !matches!(from_zone, Zone::Hand | Zone::Graveyard)
+        || current_generation != cx.top.source_zone_change
+    {
         return Ok(EffectOutcome::Continue);
     }
 
@@ -4686,7 +4692,7 @@ pub(super) fn put_ability_source_onto_battlefield(
             owner,
             spell_label: cx.spell_label.to_string(),
             object_label: object_label.clone(),
-            from_zone: Zone::Hand,
+            from_zone,
             triggered_return_generation: None,
         },
         cx.events,

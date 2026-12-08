@@ -1,0 +1,70 @@
+{
+  "format_version": 1,
+  "oracle_id": "d37e0127-6f68-438e-8b9e-a71bb3c34733",
+  "spans": [
+    {
+      "face_id": "forsaken_miner",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "forsaken_miner",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/source_zone",
+        "/faces/0/triggered_abilities/0/trigger",
+        "/faces/0/triggered_abilities/0/program/body/steps/0",
+        "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose",
+        "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0",
+        "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/body/steps/0/kind/Perform"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::SelfCombatRestriction",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "AbilitySourceZone::Graveyard",
+      "typed_path": "/faces/0/triggered_abilities/0/source_zone"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverPlayerCommitsCrime",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "InstructionKind::Choose",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose"
+    },
+    {
+      "symbol": "ResolutionCost::Mana",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/cost"
+    },
+    {
+      "symbol": "SpellEffectKind::PutAbilitySourceOntoBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/body/steps/0/kind/Perform"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario graveyard_functioning_triggers::forsaken_miner_returns_for_black_when_its_owner_commits_a_crime",
+      "covers": "actual forsaken_miner triggers from its owner's graveyard on that player's crime, pays exactly {B} on resolution, returns unable to block, and the crime spell still resolves"
+    },
+    {
+      "test": "scenario graveyard_functioning_triggers::forsaken_miner_ignores_non_crimes_opponents_and_other_zones",
+      "covers": "own targets are not crimes, an opponent's crime does not count, and the 2024-04-12 ruling: it must be in the graveyard as the crime is committed"
+    },
+    {
+      "test": "mechanic_registry::graveyard_functioning_triggers::forsaken_miner_maps_its_printed_lines",
+      "covers": "reviewed identity, characteristics and typed definition of forsaken_miner"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

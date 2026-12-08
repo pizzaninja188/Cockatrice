@@ -1112,6 +1112,7 @@ pub(super) fn earthbend(
                 intervening_if: None,
                 max_triggers_per_turn: None,
                 triggers_only_once: false,
+                source_zone: Default::default(),
             }),
         },
     )?;

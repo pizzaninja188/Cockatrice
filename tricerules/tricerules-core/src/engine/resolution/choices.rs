@@ -2379,6 +2379,7 @@ pub(super) fn create_reflexive_trigger(
                     intervening_if: ability.intervening_if,
                     max_triggers_per_turn: None,
                     triggers_only_once: false,
+                    source_zone: Default::default(),
                 },
                 ability_text,
                 presentation,

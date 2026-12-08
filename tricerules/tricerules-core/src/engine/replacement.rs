@@ -4092,6 +4092,7 @@ impl GameEngine {
                     intervening_if: None,
                     max_triggers_per_turn: None,
                     triggers_only_once: false,
+                    source_zone: Default::default(),
                 };
                 let mut ability_text = ability.fallback_text(&card_name);
                 if observed_objects.len() == 1 {

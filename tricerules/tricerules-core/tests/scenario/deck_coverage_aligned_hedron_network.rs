@@ -388,6 +388,7 @@ fn aligned_hedron_network_owner_concession_returns_survivors_before_publication(
                     intervening_if: None,
                     max_triggers_per_turn: None,
                     triggers_only_once: false,
+                    source_zone: Default::default(),
                 },
             })),
         });

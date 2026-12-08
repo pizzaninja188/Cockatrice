@@ -1,0 +1,69 @@
+{
+  "format_version": 1,
+  "oracle_id": "e4b51c2d-7e56-435b-89d6-85e33df65879",
+  "spans": [
+    {
+      "face_id": "darklight_phoenix",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0",
+        "/faces/0/keywords/1"
+      ]
+    },
+    {
+      "face_id": "darklight_phoenix",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/source_zone",
+        "/faces/0/triggered_abilities/0/trigger",
+        "/faces/0/triggered_abilities/0/intervening_if",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/keywords/1"
+    },
+    {
+      "symbol": "AbilitySourceZone::Graveyard",
+      "typed_path": "/faces/0/triggered_abilities/0/source_zone"
+    },
+    {
+      "symbol": "TriggerCondition::AtBeginningOfCombat",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "CountExpression::CreatureDeathsThisTurn",
+      "typed_path": "/faces/0/triggered_abilities/0/intervening_if/Quantity/count"
+    },
+    {
+      "symbol": "SpellEffectKind::PutAbilitySourceOntoBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario graveyard_functioning_triggers::darklight_returns_without_payment_after_two_creature_deaths",
+      "covers": "two actual darklight_phoenix cards each trigger after two creature deaths and return without payment as 3/2 flyers with haste"
+    },
+    {
+      "test": "scenario graveyard_functioning_triggers::darklight_needs_two_deaths_this_turn",
+      "covers": "one creature death this turn does not trigger it"
+    },
+    {
+      "test": "mechanic_registry::graveyard_functioning_triggers::darklight_phoenix_maps_its_printed_lines",
+      "covers": "reviewed identity, characteristics and typed definition of darklight_phoenix"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

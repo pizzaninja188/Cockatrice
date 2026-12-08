@@ -1,0 +1,104 @@
+{
+  "format_version": 1,
+  "oracle_id": "9e43805d-3576-47d4-9331-524869ab99d0",
+  "spans": [
+    {
+      "face_id": "flamewake_phoenix",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0",
+        "/faces/0/keywords/1"
+      ]
+    },
+    {
+      "face_id": "flamewake_phoenix",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "flamewake_phoenix",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/source_zone",
+        "/faces/0/triggered_abilities/0/trigger",
+        "/faces/0/triggered_abilities/0/intervening_if",
+        "/faces/0/triggered_abilities/0/program/body/steps/0",
+        "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose",
+        "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0",
+        "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/body/steps/0/kind/Perform"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/keywords/1"
+    },
+    {
+      "symbol": "StaticAbilityDef::SelfCombatRestriction",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "AbilitySourceZone::Graveyard",
+      "typed_path": "/faces/0/triggered_abilities/0/source_zone"
+    },
+    {
+      "symbol": "TriggerCondition::AtBeginningOfCombat",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "CountExpression::BattlefieldMaximum",
+      "typed_path": "/faces/0/triggered_abilities/0/intervening_if/Quantity/count"
+    },
+    {
+      "symbol": "InstructionKind::Choose",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose"
+    },
+    {
+      "symbol": "ResolutionCost::Mana",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/cost"
+    },
+    {
+      "symbol": "SpellEffectKind::PutAbilitySourceOntoBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/body/steps/0/kind/Perform"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario graveyard_functioning_triggers::flamewake_pays_red_to_return_from_the_graveyard_then_must_attack",
+      "covers": "actual flamewake_phoenix triggers from its owner's graveyard at that player's beginning of combat with a 4-power creature, pays exactly {R}, returns as a new object with flying and haste, and must attack"
+    },
+    {
+      "test": "scenario graveyard_functioning_triggers::flamewake_declining_or_lacking_red_leaves_it_in_the_graveyard",
+      "covers": "declining the optional {R} or lacking red mana leaves it in the graveyard"
+    },
+    {
+      "test": "scenario graveyard_functioning_triggers::flamewake_ferocious_is_checked_when_it_triggers_and_on_resolution",
+      "covers": "no trigger without a 4-power creature you control; the 2024-11-08 ruling: losing it before resolution offers no payment"
+    },
+    {
+      "test": "scenario graveyard_functioning_triggers::flamewake_does_nothing_once_the_card_has_left_its_graveyard",
+      "covers": "CR 400.7: a card that left and returned to the graveyard is a new object and is not returned"
+    },
+    {
+      "test": "scenario graveyard_functioning_triggers::flamewake_triggers_only_from_its_graveyard_on_its_owners_turn",
+      "covers": "CR 113.6m: no trigger from the battlefield or hand, nor on an opponent's turn"
+    },
+    {
+      "test": "mechanic_registry::graveyard_functioning_triggers::flamewake_phoenix_maps_its_printed_lines",
+      "covers": "reviewed identity, characteristics and typed definition of flamewake_phoenix"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -127,6 +127,15 @@ reusable typed effect over a card-specific path. `TargetKind::Self_` binds the s
 targeting under CR 115 and is invalid in spell effects; do not treat every effect subject as a
 chosen target.
 
+Activated and triggered abilities share `source_zone` (CR 113.6), defaulting to `Battlefield`. A
+printed triggered ability that returns "this card from your graveyard" uses `source_zone: Graveyard`
+(CR 113.6k/m): it observes its trigger only while the card is in its owner's graveyard, its owner
+controls it (CR 108.4a), and the battlefield copy never fires it. Graveyard triggers admit
+phase-beginning and crime conditions and reject trigger limits. `PutAbilitySourceOntoBattlefield`
+returns the exact source if it has not changed zones since it triggered (CR 400.7), as a flat effect
+or in a `Choose` payment branch. Flamewake Phoenix, Darklight Phoenix and Forsaken Miner are the
+shipped examples. Granted, delayed and emblem abilities keep the battlefield default.
+
 The [selected implementation examples](capabilities/README.md) are an optional navigation aid,
 not a capability inventory or required research step. Use an entry when it helps find an analogue;
 if it provides only a loose match, continue directly to definitions and tests. Ordinary authoring

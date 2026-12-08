@@ -525,6 +525,7 @@ impl GameEngine {
             intervening_if: None,
             max_triggers_per_turn: None,
             triggers_only_once: false,
+            source_zone: Default::default(),
         };
         let face_index = object.face_up_index;
         let card_id = object.card_id.clone();
@@ -814,15 +815,20 @@ impl GameEngine {
         let _memo = self.read_memo_scope();
         // A tap event is matched against its own action's observer snapshot. Only other events
         // read the current board, so a mana tap alone skips the O(board) snapshot.
-        let post_event_sources = if events
+        let tap_events_only = events
             .iter()
-            .all(|event| matches!(event, GameEvent::BecameTapped { .. }))
-        {
+            .all(|event| matches!(event, GameEvent::BecameTapped { .. }));
+        let post_event_sources = if tap_events_only {
             Vec::new()
         } else {
             self.battlefield_sources_apnap()
         };
         let mut sources = post_event_sources.clone();
+        // Graveyard abilities observe only the event families admitted by
+        // `TriggerCondition::observable_from_graveyard`, all matched against this list.
+        if !tap_events_only {
+            sources.extend(self.graveyard_trigger_sources_apnap());
+        }
         // Zone-leaving sources are no longer in the battlefield index. Their event-local snapshot
         // supplies the identity/controller needed for LKI trigger matching (CR 603.6/603.10).
         for source in events.iter().filter_map(|event| match event {
@@ -1364,6 +1370,35 @@ impl GameEngine {
             for &source_id in &self.state.players[pi].battlefield {
                 if let Some(source) = self.trigger_source_snapshot_where(source_id, observers_only)
                 {
+                    sources.push(source);
+                }
+            }
+        }
+        sources
+    }
+
+    /// Cards in graveyards with a printed triggered ability that functions there (CR 113.6k /
+    /// 113.6m), in APNAP order (CR 603.3b). Each snapshot holds only those graveyard abilities;
+    /// cards without one are skipped before any snapshot is built.
+    pub(super) fn graveyard_trigger_sources_apnap(&self) -> Vec<TriggerSourceSnapshot> {
+        let mut ordered: Vec<usize> = (0..self.state.players.len()).collect();
+        ordered.sort_by_key(|&i| self.state.apnap_rank(self.state.players[i].id));
+        let mut sources = Vec::new();
+        for pi in ordered {
+            for &source_id in &self.state.players[pi].graveyard {
+                let functions_here = self.effective_face(source_id).is_some_and(|face| {
+                    face.triggered_abilities
+                        .iter()
+                        .any(|ability| ability.source_zone == AbilitySourceZone::Graveyard)
+                });
+                if !functions_here {
+                    continue;
+                }
+                if let Some(source) = self.trigger_source_snapshot_functioning_in(
+                    source_id,
+                    true,
+                    AbilitySourceZone::Graveyard,
+                ) {
                     sources.push(source);
                 }
             }
@@ -2764,6 +2799,8 @@ impl GameEngine {
         let abilities = self.effective_triggered_abilities(source_id, card_id, face_index);
         abilities
             .into_iter()
+            // Self zone-change triggers look back to, or ahead into, the battlefield.
+            .filter(|(_, ta, _)| ta.source_zone.is_battlefield())
             .filter(|(_, ta, _)| filter(&ta.trigger))
             // CR 603.4, first of the two checks: an intervening-"if" clause that is false as the
             // ability would go on the stack means it never triggers at all.
@@ -2866,22 +2903,43 @@ impl GameEngine {
         source_id: ObjectId,
         observers_only: bool,
     ) -> Option<TriggerSourceSnapshot> {
+        self.trigger_source_snapshot_functioning_in(
+            source_id,
+            observers_only,
+            AbilitySourceZone::Battlefield,
+        )
+    }
+
+    /// A trigger-source snapshot holding only the abilities that function from `zone`
+    /// (CR 113.6). A permanent's snapshot never carries its graveyard abilities, and a graveyard
+    /// card's snapshot carries only those, controlled by its owner (CR 108.4a / 603.3a).
+    fn trigger_source_snapshot_functioning_in(
+        &self,
+        source_id: ObjectId,
+        observers_only: bool,
+        zone: AbilitySourceZone,
+    ) -> Option<TriggerSourceSnapshot> {
         let object = self.state.objects.get(&source_id)?;
         let (card_id, face_index) = self
             .effective_card_identity(source_id)
             .map(|(card_id, face_index)| (card_id.to_string(), face_index))
             .unwrap_or_else(|| (object.card_id.clone(), object.face_up_index));
-        let triggered_abilities =
+        let mut triggered_abilities =
             self.effective_triggered_abilities(source_id, &card_id, face_index);
+        triggered_abilities.retain(|(_, ability, _)| ability.source_zone == zone);
         if observers_only && triggered_abilities.is_empty() {
             return None;
         }
         super::read_memo::count_probe(super::read_memo::Probe::TriggerSourceSnapshot);
         let characteristics = self.characteristics(source_id);
-        let controller = characteristics
-            .as_ref()
-            .map(|characteristics| characteristics.controller)
-            .unwrap_or(object.controller);
+        let controller = if zone.is_battlefield() {
+            characteristics
+                .as_ref()
+                .map(|characteristics| characteristics.controller)
+                .unwrap_or(object.controller)
+        } else {
+            object.owner
+        };
         let zone_change_generation = self
             .state
             .zone_change_generation
@@ -5930,6 +5988,7 @@ mod tests {
                     intervening_if: None,
                     max_triggers_per_turn: None,
                     triggers_only_once: false,
+                    source_zone: Default::default(),
                 },
                 test_ability_origin(0),
             )],
@@ -6051,6 +6110,7 @@ mod tests {
                     intervening_if: None,
                     max_triggers_per_turn: None,
                     triggers_only_once: false,
+                    source_zone: Default::default(),
                 },
                 test_ability_origin(0),
             )],
@@ -6153,6 +6213,7 @@ mod tests {
                     intervening_if: None,
                     max_triggers_per_turn: None,
                     triggers_only_once: false,
+                    source_zone: Default::default(),
                 },
                 test_ability_origin(0),
             )],

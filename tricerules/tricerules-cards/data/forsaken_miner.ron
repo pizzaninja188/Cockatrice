@@ -1,0 +1,43 @@
+// Oracle d37e0127-6f68-438e-8b9e-a71bb3c34733; source/rulings checked 2026-12-08 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 509.1b (can't block is a blocking restriction), 700.13 (committing a crime), 113.6k/113.6m
+// (the return ability functions only from the graveyard; the 2024-04-12 ruling: it triggers
+// only if the Miner is in the graveyard as the crime is committed) and 400.7. The 2024-04-12
+// ruling: {B} is chosen while the ability resolves. Hardbristle Bandit supplies the crime
+// trigger; Flameshadow Conjuring the optional payment.
+(
+  id: "forsaken_miner",
+  name: "Forsaken Miner",
+  face_id: "forsaken_miner",
+  mana_cost: "{B}",
+  types: ["Creature", "Skeleton", "Rogue"],
+  power: 2,
+  toughness: 2,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SelfCombatRestriction(restriction: (cant_block: true)),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    source_zone: Graveyard,
+    trigger: WheneverPlayerCommitsCrime(player: Controller),
+    program: Some((body: (steps: [
+      (id: "pay_or_pass", kind: Choose(
+        choice: "pay_or_pass",
+        chooser: Controller,
+        optional: true,
+        branches: [(
+          branch_id: "pay_black",
+          presentation: OracleLines([2]),
+          cost: Mana("{B}"),
+          body: (steps: [
+            (id: "return_source", kind: Perform(PutAbilitySourceOntoBattlefield)),
+          ]),
+        )],
+        otherwise: (),
+      )),
+    ]))),
+  )],
+)

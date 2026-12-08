@@ -797,6 +797,7 @@ impl GameEngine {
             intervening_if: None,
             max_triggers_per_turn: None,
             triggers_only_once: false,
+            source_zone: Default::default(),
         };
         let presentation = super::presentation::presentation_ref(
             self.registry,

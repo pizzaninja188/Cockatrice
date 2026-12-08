@@ -4401,6 +4401,7 @@ fn trigger_object_copy_is_trigger_context_scoped() {
         intervening_if: None,
         triggers_only_once: false,
         max_triggers_per_turn: None,
+        source_zone: Default::default(),
     };
     assert!(ability
         .validate_shape()
@@ -6812,6 +6813,7 @@ fn opponent_land_mana_is_restricted_to_the_tap_activated_ability_shape() {
         intervening_if: None,
         triggers_only_once: false,
         max_triggers_per_turn: None,
+        source_zone: Default::default(),
     };
     assert!(triggered.validate_shape().is_err());
 }
@@ -6914,6 +6916,7 @@ fn source_counter_scaled_mana_rejects_triggered_and_reflexive_appearances() {
         intervening_if: None,
         triggers_only_once: false,
         max_triggers_per_turn: None,
+        source_zone: Default::default(),
     };
     assert!(triggered
         .validate_shape()

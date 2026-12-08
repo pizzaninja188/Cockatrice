@@ -1,0 +1,52 @@
+// Oracle 9e43805d-3576-47d4-9331-524869ab99d0; source/rulings checked 2026-12-08 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9 (flying), 702.10 (haste), 508.1d (must attack; the 2024-11-08 ruling: a Phoenix that
+// can't attack, or whose attack has a cost, doesn't), 113.6k/113.6m (the last ability functions
+// only from the graveyard), 603.2b (beginning of combat), 603.4 (intervening-if checked when it
+// would trigger and again on resolution; the 2024-11-08 ruling: if it fails on resolution there
+// is no chance to pay {R}) and 400.7 (a card that left the graveyard is a new object).
+// Ferocious is copied from Fanatic of Rhonas; the optional payment from Flameshadow Conjuring.
+(
+  id: "flamewake_phoenix",
+  name: "Flamewake Phoenix",
+  face_id: "flamewake_phoenix",
+  mana_cost: "{1}{R}{R}",
+  types: ["Creature", "Phoenix"],
+  power: 2,
+  toughness: 2,
+  keywords: [Flying, Haste],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: SelfCombatRestriction(restriction: (must_attack: true)),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    source_zone: Graveyard,
+    trigger: AtBeginningOfCombat(player: Controller),
+    intervening_if: Some(Quantity(
+      count: BattlefieldMaximum(
+        filter: (controllers: Controller, matching: (kind: Creature)),
+        characteristic: Power,
+      ),
+      min: Some(4),
+    )),
+    program: Some((body: (steps: [
+      (id: "pay_or_pass", kind: Choose(
+        choice: "pay_or_pass",
+        chooser: Controller,
+        optional: true,
+        branches: [(
+          branch_id: "pay_red",
+          presentation: OracleLines([3]),
+          cost: Mana("{R}"),
+          body: (steps: [
+            (id: "return_source", kind: Perform(PutAbilitySourceOntoBattlefield)),
+          ]),
+        )],
+        otherwise: (),
+      )),
+    ]))),
+  )],
+)

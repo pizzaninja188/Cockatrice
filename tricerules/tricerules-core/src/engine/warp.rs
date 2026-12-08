@@ -49,6 +49,7 @@ impl GameEngine {
             intervening_if: None,
             triggers_only_once: false,
             max_triggers_per_turn: None,
+            source_zone: Default::default(),
         };
         let ability_text = ability.fallback_text(&card_name);
         let presentation = stack_child_presentation_ref(

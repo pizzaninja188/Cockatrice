@@ -4074,6 +4074,12 @@ fn compile_operation(
             SpellEffectKind::CounterTargetAbility => Err(
                 "CounterTargetAbility in a resolution program requires a spell or ability owner".into(),
             ),
+            // CR 113.6m: the owning triggered ability's validation admits this leaf only from a
+            // graveyard source zone; activated Programs reject it (their entry pairs with a cost).
+            SpellEffectKind::PutAbilitySourceOntoBattlefield if context == EffectContext::Ability => {
+                effect.validate(context)?;
+                Ok(Vec::new())
+            }
             SpellEffectKind::RevealTopCardToHand if context == EffectContext::Ability => {
                 effect.validate(context)?;
                 Ok(vec![ResultType::RevealedCardReceipt])

@@ -1951,6 +1951,7 @@ mod sba_tests {
             intervening_if: None,
             triggers_only_once: false,
             max_triggers_per_turn: None,
+            source_zone: Default::default(),
         };
         engine.state.add_triggered_ability_grant(ContinuousEffect {
             trigger_grant_origin: None,

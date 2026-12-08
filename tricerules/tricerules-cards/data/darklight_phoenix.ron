@@ -1,0 +1,25 @@
+// Oracle e4b51c2d-7e56-435b-89d6-85e33df65879; source checked 2026-12-08 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// The card has no published ruling. CR 702.9 (flying), 702.10 (haste), 113.6k/113.6m (the
+// return ability functions only from the graveyard), 603.2b (beginning of combat), 603.4
+// (intervening-if checked when it would trigger and again on resolution), 700.4 (died = put
+// into a graveyard from the battlefield; any player's creatures count, the Phoenix included)
+// and 400.7. The death count is Bloodcrazed Paladin's CreatureDeathsThisTurn watcher.
+(
+  id: "darklight_phoenix",
+  name: "Darklight Phoenix",
+  face_id: "darklight_phoenix",
+  mana_cost: "{3}{B}",
+  types: ["Creature", "Phoenix"],
+  power: 3,
+  toughness: 2,
+  keywords: [Flying, Haste],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    source_zone: Graveyard,
+    trigger: AtBeginningOfCombat(player: Controller),
+    intervening_if: Some(Quantity(count: CreatureDeathsThisTurn, min: Some(2))),
+    effect: [PutAbilitySourceOntoBattlefield],
+  )],
+)

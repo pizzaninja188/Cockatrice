@@ -1287,8 +1287,11 @@ pub enum SpellEffectKind {
     /// attacking the defender inherited from its returned-attacker cost. Kaito and Ninja of the
     /// Deep Hours exercise the shared Ninjutsu resolution action.
     PutAbilitySourceOntoBattlefieldTappedAndAttacking,
-    /// Put this hand-activated land's exact source object onto the battlefield through ordinary
-    /// entry replacement and trigger processing. Urban Retreat is the first consumer.
+    /// CR 113.6m / 400.7: put this ability's exact source object onto the battlefield from the
+    /// non-battlefield zone the ability functions in, through ordinary entry replacement and
+    /// trigger processing. Nothing happens if the source has changed zones since the ability
+    /// was activated or triggered. Urban Retreat enters from its hand-activated ability;
+    /// Flamewake Phoenix, Darklight Phoenix and Forsaken Miner return from the graveyard.
     PutAbilitySourceOntoBattlefield,
     /// Optionally put a permanent card from the resolving ability controller's hand onto the
     /// battlefield. PuPu UFO narrows the private choice to lands; Kodama of the East Tree adds an
@@ -5721,7 +5724,7 @@ impl SpellEffectKind {
                 | SpellEffectKind::PutAbilitySourceOntoBattlefield
         ) && context != EffectContext::Ability
         {
-            return Err("ability-source battlefield entry requires an activated ability".into());
+            return Err("ability-source battlefield entry requires an ability".into());
         }
         if let SpellEffectKind::CreateStaticEmblem {
             emblem_id,
@@ -8639,6 +8642,7 @@ mod pupu_ufo_effect_validation_tests {
             intervening_if: None,
             triggers_only_once: false,
             max_triggers_per_turn: None,
+            source_zone: Default::default(),
         }
     }
 
@@ -8742,6 +8746,7 @@ mod pupu_ufo_effect_validation_tests {
             intervening_if: None,
             triggers_only_once: false,
             max_triggers_per_turn: None,
+            source_zone: Default::default(),
         };
         assert!(triggered(TriggerCondition::WhenSelfEntersBattlefield)
             .validate_shape()
