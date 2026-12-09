@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "86e88219-0f8e-405d-8439-c3b4acf11330",
+  "spans": [
+    {
+      "face_id": "emblem_of_the_warmind",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "emblem_of_the_warmind",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AnthemKeyword",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/static_abilities/0/definition/AnthemKeyword/keyword"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q112_batch_a::q112_team_haste_emblem_haste_is_independent_of_the_enchanted_creature",
+      "covers": "the 2007-05-01 ruling: the anthem grants haste to each creature its controller controls, not only to the enchanted creature"
+    },
+    {
+      "test": "scenario q112_batch_a::q112_team_haste_each_member_grants_haste",
+      "covers": "emblem_of_the_warmind grants haste to every creature its controller controls and not to an opponent's creature"
+    },
+    {
+      "test": "mechanic_registry::q112_batch_a::q112_team_haste_maps_definitions",
+      "covers": "controller-wide haste anthem and the printed permanent rider shape of emblem_of_the_warmind"
+    },
+    {
+      "test": "mechanic_registry::q112_batch_a::q112_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for emblem_of_the_warmind"
+    },
+    {
+      "test": "mechanic_registry::q112_batch_a::q112_batch_identities_and_mana_values_match_the_pinned_bulk",
+      "covers": "pinned identity, cost, mana value, types, supertypes and body for emblem_of_the_warmind"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

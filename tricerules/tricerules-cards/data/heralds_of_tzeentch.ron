@@ -1,0 +1,17 @@
+// Oracle c4ecfc13-a335-42bb-92db-133998b2af5d; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9 (flying) and 702.85a-c (cascade). The nine pinned 2022-10-07 cascade rulings, including
+// the two-set note about granting cascade to the next spell, are dispositioned in the family
+// record; none changes this card's printed behavior.
+// Two independent printed entries: the battlefield Flying keyword and the Cascade spell keyword.
+(
+  id: "heralds_of_tzeentch",
+  name: "Heralds of Tzeentch",
+  face_id: "heralds_of_tzeentch",
+  mana_cost: "{4}{U}",
+  types: ["Creature", "Demon"],
+  power: 3,
+  toughness: 3,
+  keywords: [Flying],
+  spell_keywords: [Cascade],
+)

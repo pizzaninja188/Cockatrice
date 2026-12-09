@@ -1,0 +1,16 @@
+// Oracle ef69ce86-48ae-4d90-8e29-051583671321; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.10a-b (haste) and 702.85a-c (cascade). The nine pinned 2021-06-18 cascade rulings are
+// dispositioned in the family record; none changes the printed behavior.
+// Two independent printed entries: the battlefield Haste keyword and the Cascade spell keyword.
+(
+  id: "boarding_party",
+  name: "Boarding Party",
+  face_id: "boarding_party",
+  mana_cost: "{5}{R}",
+  types: ["Creature", "Human", "Pirate"],
+  power: 6,
+  toughness: 3,
+  keywords: [Haste],
+  spell_keywords: [Cascade],
+)

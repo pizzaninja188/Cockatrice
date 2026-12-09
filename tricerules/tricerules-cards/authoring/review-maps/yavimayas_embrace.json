@@ -1,0 +1,72 @@
+{
+  "format_version": 1,
+  "oracle_id": "d5cb0370-a6f0-40c0-8b8f-553fca23778d",
+  "spans": [
+    {
+      "face_id": "yavimayas_embrace",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "yavimayas_embrace",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "yavimayas_embrace",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::ControlsAttached",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/1/definition"
+    },
+    {
+      "symbol": "Keyword::Trample",
+      "typed_path": "/faces/0/static_abilities/1/definition/AttachedModifier/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q112_batch_a::q112_aura_trample_yavimayas_embrace_controls_and_restores",
+      "covers": "hardest: the printed +2/+2 and trample plus control of the enchanted creature, with control restored when the Aura leaves"
+    },
+    {
+      "test": "scenario q112_batch_a::q112_aura_trample_each_member_pumps_and_grants_trample",
+      "covers": "yavimayas_embrace applies exactly its printed +2/+2 and trample to the enchanted creature"
+    },
+    {
+      "test": "mechanic_registry::q112_batch_a::q112_aura_trample_maps_definitions",
+      "covers": "Aura attach target, attached pump and trample, and the printed rider shape of yavimayas_embrace"
+    },
+    {
+      "test": "mechanic_registry::q112_batch_a::q112_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for yavimayas_embrace"
+    },
+    {
+      "test": "mechanic_registry::q112_batch_a::q112_batch_identities_and_mana_values_match_the_pinned_bulk",
+      "covers": "pinned identity, cost, mana value, types, supertypes and body for yavimayas_embrace"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

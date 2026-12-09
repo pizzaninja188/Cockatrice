@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "e23d6f3b-0e18-423b-943b-15db7837255b",
+  "spans": [
+    {
+      "face_id": "fires_of_yavimaya",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "fires_of_yavimaya",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::AnthemKeyword",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/static_abilities/0/definition/AnthemKeyword/keyword"
+    },
+    {
+      "symbol": "AbilityCost::SacrificeSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Chosen",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/PumpTarget/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q112_batch_a::q112_team_haste_fires_sacrifice_pump",
+      "covers": "the printed sacrifice cost, exactly one +2/+2 target pump, the Aura-free enchantment's departure and the until-end-of-turn expiry"
+    },
+    {
+      "test": "scenario q112_batch_a::q112_team_haste_each_member_grants_haste",
+      "covers": "fires_of_yavimaya grants haste to every creature its controller controls and not to an opponent's creature"
+    },
+    {
+      "test": "mechanic_registry::q112_batch_a::q112_team_haste_maps_definitions",
+      "covers": "controller-wide haste anthem and the printed permanent rider shape of fires_of_yavimaya"
+    },
+    {
+      "test": "mechanic_registry::q112_batch_a::q112_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for fires_of_yavimaya"
+    },
+    {
+      "test": "mechanic_registry::q112_batch_a::q112_batch_identities_and_mana_values_match_the_pinned_bulk",
+      "covers": "pinned identity, cost, mana value, types, supertypes and body for fires_of_yavimaya"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

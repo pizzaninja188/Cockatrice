@@ -1,0 +1,23 @@
+// Oracle add02a36-8811-438b-a8e1-f5c8a8146b4e; source/rulings checked 2026-12-09 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 604.1/611.3a (continuous static ability), 613.1f (layer 6 keyword grant), 702.10a-b (haste) and
+// 109.5. No card-specific ruling. The static ability's controller is the creature's controller, so
+// Samut grants haste to itself as well as to each other creature that player controls.
+// One printed entry: the controller-wide haste anthem.
+(
+  id: "samut,_hazorets_champion",
+  name: "Samut, Hazoret's Champion",
+  face_id: "samut_hazorets_champion",
+  mana_cost: "{1}{R}",
+  supertypes: ["Legendary"],
+  types: ["Creature", "Human", "Warrior", "Cleric"],
+  power: 2,
+  toughness: 2,
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: AnthemKeyword(filter: (controller: YouControl), keyword: Haste),
+    ),
+  ],
+)

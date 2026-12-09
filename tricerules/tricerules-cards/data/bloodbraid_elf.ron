@@ -1,0 +1,17 @@
+// Oracle 3f0c9466-5ab9-4205-a84f-b4b27b5a678e; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.10a-b (haste) and 702.85a-c (cascade: cast trigger, exile through the first cheaper
+// nonland, optional free cast, bottom the rest). The nine pinned 2021-06-18 cascade rulings are
+// dispositioned in the family record; none changes the printed behavior.
+// Two independent printed entries: the battlefield Haste keyword and the Cascade spell keyword.
+(
+  id: "bloodbraid_elf",
+  name: "Bloodbraid Elf",
+  face_id: "bloodbraid_elf",
+  mana_cost: "{2}{R}{G}",
+  types: ["Creature", "Elf", "Berserker"],
+  power: 3,
+  toughness: 2,
+  keywords: [Haste],
+  spell_keywords: [Cascade],
+)
