@@ -116,7 +116,7 @@ added the three family rows and checklist flips, no unrelated drift.
 0 failed** across 21 test suites, including CardData, the dependency boundary, all five package
 format checks, all-target Clippy and the full Rust suite. This is the queue-v116 consolidated gate
 covering `01-dies-trigger-riders..03-artifact-entry-draw` (12 cards). No engine, protobuf, relay or
-client file changed.
+client file changed. Product commit `9b078273b`; remote `9b078273b90893d29ccb8d8628911a5ea2bb41cc`.
 
 ## Independent review
 
