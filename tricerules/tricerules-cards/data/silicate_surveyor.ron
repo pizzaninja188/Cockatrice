@@ -1,0 +1,32 @@
+// Oracle 1b248ef5-ec57-481d-b47a-357d3867054f; source/rulings checked 2026-12-08 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.17a-c (reach), 603.6a (entry trigger), 406/701.18 (an exiled card is public and may be
+// played for as long as the permission lasts) and 611.2a/514.2 (the permission expires at the end
+// of the controller's next turn).
+// One pinned 2026-10-07 ruling:
+//   "You pay all costs and follow all timing rules for cards played this way. For example, if the
+//    exiled card is a land card, you may play it only during your main phase while the stack is
+//    empty and only if you have an available land play remaining."
+//   -> EXERCISED by q111_reach_silicate_surveyor_exiles_the_top_card_with_a_play_permission, which
+//      asserts the permission scope and expiry, and by the shared land-timing refusal (the engine
+//      only offers the play in a main phase with an available land play).
+// Two independent typed entries: the printed `Reach` keyword of Canopy Spider and Alania's
+// Pathmaker / Gundabad Opportunist's reviewed `ExileTopWithPlayPermission` entry trigger.
+(
+  id: "silicate_surveyor",
+  name: "Silicate Surveyor",
+  face_id: "silicate_surveyor",
+  mana_cost: "{4}{R}",
+  types: ["Creature", "Tholian", "Scout"],
+  power: 4,
+  toughness: 4,
+  keywords: [Reach],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [ExileTopWithPlayPermission(player: Controller)],
+    ),
+  ],
+)

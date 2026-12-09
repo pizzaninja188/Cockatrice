@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "1cfa9f7d-ef1f-4907-aeb1-15c0df33fccc",
+  "spans": [
+    {
+      "face_id": "baleful_ammit",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "baleful_ammit",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Lifelink",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q111_batch_a::q111_lifelink_riders_print_lifelink_and_their_bodies",
+      "covers": "actual baleful_ammit: the printed Lifelink keyword alone and the printed 4/3 body"
+    },
+    {
+      "test": "scenario q111_batch_a::q111_lifelink_baleful_ammit_places_its_printed_counter_on_a_creature_you_control",
+      "covers": "actual baleful_ammit: the entry trigger puts exactly one -1/-1 counter on the chosen creature you control and not on itself"
+    },
+    {
+      "test": "scenario q111_batch_a::q111_lifelink_baleful_ammit_rejects_a_creature_you_do_not_control",
+      "covers": "actual baleful_ammit: an opponent's creature is an illegal trigger target and gets no counter"
+    },
+    {
+      "test": "scenario q111_batch_a::q111_lifelink_baleful_ammit_lifelink_gains_its_printed_damage",
+      "covers": "actual baleful_ammit: CR 702.15b, its 4 combat damage gains its controller 4 life"
+    },
+    {
+      "test": "mechanic_registry::q111_batch_a::q111_lifelink_riders_carry_their_printed_rider_shapes",
+      "covers": "baleful_ammit: the one-counter payload, its -1/-1 kind and the single required target group"
+    },
+    {
+      "test": "mechanic_registry::q111_batch_a::q111_keyword_riders_map_definitions_and_one_independent_rider",
+      "covers": "baleful_ammit: exact identity, the printed keyword and exactly one trigger rider"
+    },
+    {
+      "test": "mechanic_registry::q111_batch_a::q111_batch_a_fingerprints_match_the_pinned_oracle_text",
+      "covers": "baleful_ammit: pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

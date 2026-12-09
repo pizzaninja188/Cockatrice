@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "682cbf2a-2723-4590-ae52-7c5d8b2573cf",
+  "spans": [
+    {
+      "face_id": "beloved_princess",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "beloved_princess",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Lifelink",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::SelfCombatRestriction",
+      "typed_path": "/faces/0/static_abilities/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q111_batch_a::q111_lifelink_riders_print_lifelink_and_their_bodies",
+      "covers": "actual beloved_princess: the printed Lifelink keyword alone and the printed 1/1 body"
+    },
+    {
+      "test": "scenario q111_batch_a::q111_lifelink_beloved_princess_blocks_only_below_the_printed_threshold",
+      "covers": "actual beloved_princess: a 2-power creature may block, a 3-power creature is neither offered nor accepted"
+    },
+    {
+      "test": "scenario q111_batch_a::q111_lifelink_beloved_princess_a_legal_block_survives_a_later_power_change",
+      "covers": "actual beloved_princess and its pinned 2019-10-04 ruling: growing the blocker after the block does not undo it"
+    },
+    {
+      "test": "mechanic_registry::q111_batch_a::q111_lifelink_riders_carry_their_printed_rider_shapes",
+      "covers": "beloved_princess: the one-filter evasion restriction"
+    },
+    {
+      "test": "mechanic_registry::q111_batch_a::q111_keyword_riders_map_definitions_and_one_independent_rider",
+      "covers": "beloved_princess: exact identity, the printed keyword and exactly one static rider"
+    },
+    {
+      "test": "mechanic_registry::q111_batch_a::q111_batch_a_fingerprints_match_the_pinned_oracle_text",
+      "covers": "beloved_princess: pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

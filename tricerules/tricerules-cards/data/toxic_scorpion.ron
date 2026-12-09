@@ -1,0 +1,36 @@
+// Oracle 612ea70d-f4f2-4909-a025-218161ae1059; source/rulings checked 2026-12-08 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.2a-f (deathtouch), 603.6a (entry trigger), 115.1/115.3 (one other creature you control)
+// and 611.2a/514.2 (the grant lasts until end of turn).
+// No pinned ruling.
+// Two independent typed entries: the printed `Deathtouch` keyword of Ambush Viper and the reviewed
+// Blooming Stinger entry trigger granting deathtouch to another creature you control.
+(
+  id: "toxic_scorpion",
+  name: "Toxic Scorpion",
+  face_id: "toxic_scorpion",
+  mana_cost: "{1}{G}",
+  types: ["Creature", "Scorpion"],
+  power: 1,
+  toughness: 1,
+  keywords: [Deathtouch],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [
+        GrantKeywords(
+          subject: Chosen((kind: Creature, controller: You, excluded_objects: [Source])),
+          keywords: [Deathtouch],
+        ),
+      ],
+      targeting: Some((groups: [(
+        min: 1,
+        max: 1,
+        prompt: "Choose another target creature you control",
+        effect_indices: [0],
+      )])),
+    ),
+  ],
+)

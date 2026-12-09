@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "4da49285-e577-487f-9997-ba49f2b5753e",
+  "spans": [
+    {
+      "face_id": "haradrim_spearmaster",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "haradrim_spearmaster",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Reach",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TriggerCondition::AtBeginningOfCombat",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q111_batch_a::q111_reach_riders_print_reach_and_their_bodies",
+      "covers": "actual haradrim_spearmaster: the printed Reach keyword alone and the printed 2/3 body"
+    },
+    {
+      "test": "scenario q111_batch_a::q111_reach_haradrim_spearmaster_pumps_another_creature_at_the_beginning_of_combat",
+      "covers": "actual haradrim_spearmaster: the beginning-of-combat trigger offers only another creature you control, pumps +1/+0 and expires at cleanup"
+    },
+    {
+      "test": "mechanic_registry::q111_batch_a::q111_reach_riders_carry_their_printed_rider_shapes",
+      "covers": "haradrim_spearmaster: the beginning-of-combat +1/+0 chosen-subject pump"
+    },
+    {
+      "test": "mechanic_registry::q111_batch_a::q111_keyword_riders_map_definitions_and_one_independent_rider",
+      "covers": "haradrim_spearmaster: exact identity, the printed keyword and exactly one trigger rider"
+    },
+    {
+      "test": "mechanic_registry::q111_batch_a::q111_batch_a_fingerprints_match_the_pinned_oracle_text",
+      "covers": "haradrim_spearmaster: pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

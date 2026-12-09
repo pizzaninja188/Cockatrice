@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "612ea70d-f4f2-4909-a025-218161ae1059",
+  "spans": [
+    {
+      "face_id": "toxic_scorpion",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "toxic_scorpion",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Deathtouch",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywords",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q111_batch_a::q111_deathtouch_riders_print_deathtouch_and_their_bodies",
+      "covers": "actual toxic_scorpion: the printed Deathtouch keyword alone and the printed 1/1 body"
+    },
+    {
+      "test": "scenario q111_batch_a::q111_deathtouch_toxic_scorpion_grants_deathtouch_to_another_creature_until_cleanup",
+      "covers": "actual toxic_scorpion: the entry grant lands on another creature you control, rejects the source and an opponent's creature, and expires at cleanup"
+    },
+    {
+      "test": "mechanic_registry::q111_batch_a::q111_deathtouch_riders_carry_their_printed_rider_shapes",
+      "covers": "toxic_scorpion: the chosen-subject deathtouch grant"
+    },
+    {
+      "test": "mechanic_registry::q111_batch_a::q111_keyword_riders_map_definitions_and_one_independent_rider",
+      "covers": "toxic_scorpion: exact identity, the printed keyword and exactly one trigger rider"
+    },
+    {
+      "test": "mechanic_registry::q111_batch_a::q111_batch_a_fingerprints_match_the_pinned_oracle_text",
+      "covers": "toxic_scorpion: pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,29 @@
+// Oracle 1cfa9f7d-ef1f-4907-aeb1-15c0df33fccc; source/rulings checked 2026-12-08 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.15a-b (lifelink: damage causes its controller to gain that much life) and 603.6a with
+// 115.1/122.1 (the entry trigger chooses one creature you control and places the printed counter).
+// No pinned ruling.
+// Two independent typed entries: the printed `Lifelink` keyword of Child of Night and the reviewed
+// Ornery Kudu entry trigger that puts one -1/-1 counter on a target creature you control.
+(
+  id: "baleful_ammit",
+  name: "Baleful Ammit",
+  face_id: "baleful_ammit",
+  mana_cost: "{2}{B}",
+  types: ["Creature", "Crocodile", "Demon"],
+  power: 4,
+  toughness: 3,
+  keywords: [Lifelink],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [PutCounters(counter: MinusOneMinusOne, count: 1, subject: Chosen((kind: Creature, controller: You)))],
+    targeting: Some((groups: [(
+      min: 1,
+      max: 1,
+      prompt: "Choose target creature you control",
+      effect_indices: [0],
+    )])),
+  )],
+)

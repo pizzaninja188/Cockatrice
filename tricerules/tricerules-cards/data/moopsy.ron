@@ -1,0 +1,25 @@
+// Oracle 89b9efc8-d1cd-4b2a-acf3-4f0dd1629167; source/rulings checked 2026-12-08 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.2a-f (deathtouch) and 602.1/602.2 with 611.2a/514.2 (activation, its mana cost, and the
+// until-end-of-turn keyword grant).
+// No pinned ruling.
+// Two independent typed entries: the printed `Deathtouch` keyword of Ambush Viper and Frog Butler's
+// reviewed `{2}: This creature gains reach until end of turn` self grant.
+(
+  id: "moopsy",
+  name: "Moopsy",
+  face_id: "moopsy",
+  mana_cost: "{G}",
+  types: ["Creature", "Beast"],
+  power: 1,
+  toughness: 1,
+  keywords: [Deathtouch],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{2}")],
+      effect: [GrantKeywords(subject: Source, keywords: [Reach])],
+    ),
+  ],
+)
