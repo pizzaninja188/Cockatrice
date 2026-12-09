@@ -1081,6 +1081,11 @@ pub enum TriggerCondition {
         min_attackers: Option<u32>,
         #[serde(default)]
         max_attackers: Option<u32>,
+        /// "Whenever you attack with one or more Rats": the attacker bounds count only the
+        /// declared attackers matching this filter (Persistent Marshstalker; Rat and Ninja
+        /// "attack with one or more" templates). Omitted when every attacker counts.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        attacker_filter: Option<super::PermanentEventFilter>,
     },
     /// One trigger for an opponent's complete attack group against this source's controller.
     /// Ever-Watching Threshold checks at declaration and also includes that player's
@@ -1478,8 +1483,15 @@ impl TriggerCondition {
             }
             Self::WheneverCardsLeaveGraveyard { filter, .. } => filter.validate(),
             Self::WheneverControllerAttacks {
+                attacker_filter: Some(filter),
+                ..
+            } if filter.reads_source() => Err(
+                "WheneverControllerAttacks attacker_filter cannot read its source object".into(),
+            ),
+            Self::WheneverControllerAttacks {
                 min_attackers,
                 max_attackers,
+                ..
             } if min_attackers
                 .as_ref()
                 .zip(max_attackers.as_ref())
@@ -1487,6 +1499,10 @@ impl TriggerCondition {
             {
                 Err("WheneverControllerAttacks min_attackers cannot exceed max_attackers".into())
             }
+            Self::WheneverControllerAttacks {
+                attacker_filter: Some(filter),
+                ..
+            } => filter.validate(),
             Self::WheneverOpponentAttackGroup {
                 timing: AttackGroupTriggerTiming::AttackersDeclared,
                 destination: AttackGroupDestination::Controller,
@@ -1543,6 +1559,7 @@ impl TriggerCondition {
                 | Self::WheneverControllerAttacks {
                     min_attackers: Some(1),
                     max_attackers: Some(1),
+                    attacker_filter: None,
                 }
                 | Self::WheneverSelfBecomesTarget { .. }
                 | Self::WheneverPermanentBecomesTarget { .. }
@@ -1596,9 +1613,10 @@ impl TriggerCondition {
 
     /// Whether this condition can be observed by a card in its owner's graveyard (CR 113.6k).
     /// These are the event families the engine matches against graveyard trigger sources:
-    /// phase and step beginnings (CR 603.2b; Flamewake and Darklight Phoenix) and committed
-    /// crimes (CR 700.13; Forsaken Miner). Self, attachment and zone-change conditions describe
-    /// a permanent, so they never function from a graveyard.
+    /// phase and step beginnings (CR 603.2b; Flamewake and Darklight Phoenix), committed
+    /// crimes (CR 700.13; Forsaken Miner) and the controller's attack declaration (CR 508.1m;
+    /// Persistent Marshstalker). Self, attachment and zone-change conditions describe a
+    /// permanent, so they never function from a graveyard.
     pub(crate) fn observable_from_graveyard(&self) -> bool {
         matches!(
             self,
@@ -1608,6 +1626,7 @@ impl TriggerCondition {
                 | Self::AtBeginningOfSecondMainPhase { .. }
                 | Self::AtBeginningOfEndStep { .. }
                 | Self::WheneverPlayerCommitsCrime { .. }
+                | Self::WheneverControllerAttacks { .. }
         )
     }
 
@@ -2211,7 +2230,11 @@ impl TriggeredAbilityDef {
     /// non-battlefield ability can put its own source onto the battlefield.
     fn validate_source_zone(&self) -> Result<(), String> {
         let enters_source = self.any_resolution_effect(&|effect| {
-            matches!(effect, SpellEffectKind::PutAbilitySourceOntoBattlefield)
+            matches!(
+                effect,
+                SpellEffectKind::PutAbilitySourceOntoBattlefield
+                    | SpellEffectKind::PutAbilitySourceOntoBattlefieldTappedAndAttacking
+            )
         });
         match self.source_zone {
             AbilitySourceZone::Battlefield if enters_source => Err(
@@ -2224,7 +2247,7 @@ impl TriggeredAbilityDef {
             AbilitySourceZone::Graveyard => {
                 if !self.trigger.observable_from_graveyard() {
                     return Err(
-                        "a graveyard triggered ability requires a phase-beginning or crime trigger"
+                        "a graveyard triggered ability requires a phase-beginning, crime or controller-attack trigger"
                             .into(),
                     );
                 }

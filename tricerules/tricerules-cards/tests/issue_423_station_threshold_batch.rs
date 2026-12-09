@@ -278,6 +278,7 @@ fn issue_423_dawnsire_striation_grants_the_threshold_attack_trigger() {
         TriggerCondition::WheneverControllerAttacks {
             min_attackers: None,
             max_attackers: None,
+            attacker_filter: None,
         }
     );
     assert_eq!(

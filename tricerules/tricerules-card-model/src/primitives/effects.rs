@@ -1283,9 +1283,11 @@ pub enum SpellEffectKind {
         modifier: ResolvingPermanentModifier,
         duration: ResolvingEffectDuration,
     },
-    /// Move this activated ability's exact hand-zone source onto the battlefield tapped and
-    /// attacking the defender inherited from its returned-attacker cost. Kaito and Ninja of the
-    /// Deep Hours exercise the shared Ninjutsu resolution action.
+    /// CR 508.4 / 400.7: move this ability's exact source object onto the battlefield tapped and
+    /// attacking. A Ninjutsu activation (Kaito, Ninja of the Deep Hours) enters from the hand
+    /// attacking the defender inherited from its returned-attacker cost. A graveyard triggered
+    /// ability (Persistent Marshstalker) has no such cost, so its controller chooses the player,
+    /// planeswalker or battle as it enters. Nothing happens if the source has changed zones.
     PutAbilitySourceOntoBattlefieldTappedAndAttacking,
     /// CR 113.6m / 400.7: put this ability's exact source object onto the battlefield from the
     /// non-battlefield zone the ability functions in, through ordinary entry replacement and

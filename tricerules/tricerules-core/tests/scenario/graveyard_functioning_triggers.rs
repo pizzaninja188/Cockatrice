@@ -11,18 +11,26 @@
 //! CR 108.4a / 603.3a: a graveyard card's owner controls its triggered ability. Forsaken
 //! Miner's 2024-04-12 rulings: it must be in the graveyard as the crime is committed, and {B}
 //! is chosen on resolution.
+//!
+//! Persistent Marshstalker (#396, Oracle 77eb76cf-a361-44e0-aeee-e8ef4b695799): threshold is an
+//! unfiltered count of its owner's graveyard, itself included. Its 2024-07-26 rulings: as it
+//! returns its controller chooses which player, planeswalker or battle it attacks (CR 508.4),
+//! and it was never declared as an attacker.
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::primitives::Keyword;
+use tricerules_core::state::CombatDefenderTarget;
 use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, ChoiceKind, ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice,
+    ruled_command::Cmd, ChoiceKind, CombatDefenderOption, DeclareAttackers,
+    ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice, TargetRefKind,
 };
 
 const FLAMEWAKE: &str = "flamewake_phoenix";
 const DARKLIGHT: &str = "darklight_phoenix";
 const MINER: &str = "forsaken_miner";
+const MARSHSTALKER: &str = "persistent_marshstalker";
 
 fn engine(seed: u64) -> GameEngine {
     let mut e = GameEngine::new(
@@ -411,4 +419,294 @@ fn forsaken_miner_ignores_non_crimes_opponents_and_other_zones() {
         )
         .expect("crime with the Miner on the battlefield");
     assert_eq!(battlefield.state.stack.len(), 1);
+}
+
+/// Player 0 owns a Rat on the battlefield and a Marshstalker plus `others` more cards in the
+/// graveyard. Returns (engine, Rat, Marshstalker).
+fn marshstalker_setup(seed: u64, attacker: &str, others: usize) -> (GameEngine, u32, u32) {
+    let mut e = engine(seed);
+    let rat = inject_creature_on_battlefield(&mut e, 0, attacker);
+    let stalker = inject_graveyard_card(&mut e, 0, MARSHSTALKER);
+    for _ in 0..others {
+        inject_graveyard_card(&mut e, 0, "mountain");
+    }
+    (e, rat, stalker)
+}
+
+fn enter_declare_attackers(e: &mut GameEngine) {
+    enter_beginning_of_combat(e);
+    e.apply_scenario_command(0, &pass())
+        .expect("active player passes");
+    e.apply_scenario_command(1, &pass())
+        .expect("beginning of combat ends");
+    assert_eq!(e.state.turn_step, TurnStep::DeclareAttackers);
+}
+
+/// Declare `attackers`, each attacking player 1 directly.
+fn attack_player(e: &mut GameEngine, attackers: &[u32]) -> RuledEventBatch {
+    let legal = e.initial_response_batch().legal_by_player[&0]
+        .legal_attack_assignments
+        .clone();
+    let assignments = attackers
+        .iter()
+        .map(|attacker| {
+            legal
+                .iter()
+                .find(|assignment| {
+                    assignment.attacker_object_id == *attacker
+                        && assignment
+                            .defender
+                            .as_ref()
+                            .is_some_and(|defender| defender.kind == TargetRefKind::Player as i32)
+                })
+                .cloned()
+                .expect("may attack player 1")
+        })
+        .collect();
+    e.apply_scenario_command(
+        0,
+        &RuledCommand {
+            cmd: Some(Cmd::DeclareAttackers(DeclareAttackers { assignments })),
+        },
+    )
+    .expect("declare attackers")
+}
+
+fn black_and_two(e: &mut GameEngine) {
+    give_mana(
+        e,
+        0,
+        ManaGift {
+            b: 1,
+            c: 2,
+            ..Default::default()
+        },
+    );
+}
+
+fn assert_attacking(e: &GameEngine, object: u32, defender: CombatDefenderTarget) {
+    let combat = e.state.combat.as_ref().expect("combat");
+    assert!(combat.attacking.contains(&object), "it is attacking");
+    let assignment = combat.attack_assignments[&object];
+    assert_eq!(assignment.defender, defender);
+    assert_eq!(assignment.defending_player, 1);
+    assert_eq!(assignment.attacker.object_id, object);
+    assert_eq!(
+        assignment.attacker.zone_change_generation,
+        generation(e, object)
+    );
+}
+
+#[test]
+fn marshstalker_pays_to_return_tapped_and_attacking_at_exactly_seven_cards() {
+    // Itself plus six others: seven, the inclusive threshold.
+    let (mut e, rat, stalker) = marshstalker_setup(396_000_001, "innocuous_rat", 6);
+    let old_generation = generation(&e, stalker);
+    enter_declare_attackers(&mut e);
+    attack_player(&mut e, &[rat]);
+    assert_graveyard_trigger_on_stack(&e, stalker, 0);
+    pass_until_resolution_choice(&mut e);
+    assert_eq!(
+        e.state
+            .pending_resolution
+            .as_ref()
+            .unwrap()
+            .presentation
+            .choice_kind,
+        ChoiceKind::ResolutionBranch
+    );
+
+    black_and_two(&mut e);
+    let batch = pay_branch(&mut e).expect("pay {2}{B}");
+    assert!(e.state.stack.is_empty() && e.state.pending_resolution.is_none());
+    let pool = e.state.players[0].mana_pool.unrestricted();
+    assert_eq!(
+        (pool.black, pool.colorless),
+        (0, 0),
+        "exactly {{2}}{{B}} was spent"
+    );
+    assert_eq!(e.state.objects[&stalker].zone, Zone::Battlefield);
+    assert!(e.state.players[0].battlefield.contains(&stalker));
+    assert_eq!(generation(&e, stalker), old_generation + 1, "CR 400.7");
+    assert!(e.state.objects[&stalker].tapped, "enters tapped");
+    // With one player to attack, that is the only choice (CR 508.4).
+    assert_attacking(&e, stalker, CombatDefenderTarget::Player(1));
+    assert!(batch.events.iter().any(|event| matches!(
+        &event.ev,
+        Some(Ev::AttackersAdded(added))
+            if added.assignments.iter().any(|a| a.attacker_object_id == stalker)
+    )));
+    // The Rat is still attacking, and the returned Marshstalker counts it (+1/+0).
+    assert!(e.state.combat.as_ref().unwrap().attacking.contains(&rat));
+    assert_eq!(e.effective_power(stalker), Some(4));
+    assert_eq!(e.effective_toughness(stalker), Some(1));
+}
+
+#[test]
+fn marshstalker_declined_or_unpaid_stays_in_the_graveyard() {
+    let (mut e, rat, stalker) = marshstalker_setup(396_000_002, "innocuous_rat", 6);
+    enter_declare_attackers(&mut e);
+    attack_player(&mut e, &[rat]);
+    pass_until_resolution_choice(&mut e);
+    black_and_two(&mut e);
+    e.apply_scenario_command(0, &decision(ResolutionChoiceDecision::Decline))
+        .expect("decline the optional {2}{B}");
+    assert!(e.state.stack.is_empty() && e.state.pending_resolution.is_none());
+    assert_eq!(e.state.objects[&stalker].zone, Zone::Graveyard);
+    assert!(!e
+        .state
+        .combat
+        .as_ref()
+        .unwrap()
+        .attacking
+        .contains(&stalker));
+    assert_eq!(e.state.players[0].mana_pool.unrestricted().black, 1);
+
+    let (mut broke, rat, stalker) = marshstalker_setup(396_000_003, "innocuous_rat", 6);
+    enter_declare_attackers(&mut broke);
+    attack_player(&mut broke, &[rat]);
+    pass_until_resolution_choice(&mut broke);
+    give_mana(
+        &mut broke,
+        0,
+        ManaGift {
+            b: 1,
+            c: 1,
+            ..Default::default()
+        },
+    );
+    assert!(
+        pay_branch(&mut broke).is_err(),
+        "{{2}}{{B}} needs three mana"
+    );
+    assert_eq!(broke.state.objects[&stalker].zone, Zone::Graveyard);
+    assert!(broke.state.pending_resolution.is_some());
+}
+
+#[test]
+fn marshstalker_needs_threshold_a_rat_attack_and_to_be_in_the_graveyard() {
+    // Six cards, itself included: below threshold, so it never triggers (CR 603.4).
+    let (mut six, rat, stalker) = marshstalker_setup(396_000_004, "innocuous_rat", 5);
+    enter_declare_attackers(&mut six);
+    attack_player(&mut six, &[rat]);
+    assert!(six.state.stack.is_empty() && six.state.pending_triggers.is_empty());
+    assert_eq!(six.state.objects[&stalker].zone, Zone::Graveyard);
+
+    // A non-Rat attack doesn't count.
+    let (mut bear, attacker, _) = marshstalker_setup(396_000_005, "grizzly_bears", 6);
+    enter_declare_attackers(&mut bear);
+    attack_player(&mut bear, &[attacker]);
+    assert!(bear.state.stack.is_empty() && bear.state.pending_triggers.is_empty());
+
+    // A Bear and a Rat together are "one or more Rats": one trigger.
+    let (mut mixed, rat, stalker) = marshstalker_setup(396_000_006, "innocuous_rat", 6);
+    let bear = inject_creature_on_battlefield(&mut mixed, 0, "grizzly_bears");
+    enter_declare_attackers(&mut mixed);
+    attack_player(&mut mixed, &[bear, rat]);
+    assert_graveyard_trigger_on_stack(&mixed, stalker, 0);
+
+    // On the battlefield, its graveyard ability doesn't function, even as an attacking Rat.
+    let mut e = engine(396_000_007);
+    let on_battlefield = inject_creature_on_battlefield(&mut e, 0, MARSHSTALKER);
+    for _ in 0..7 {
+        inject_graveyard_card(&mut e, 0, "mountain");
+    }
+    enter_declare_attackers(&mut e);
+    attack_player(&mut e, &[on_battlefield]);
+    assert!(e.state.stack.is_empty() && e.state.pending_triggers.is_empty());
+
+    // The intervening-if is rechecked on resolution: no payment is offered at six cards.
+    let (mut lost, rat, stalker) = marshstalker_setup(396_000_008, "innocuous_rat", 6);
+    enter_declare_attackers(&mut lost);
+    attack_player(&mut lost, &[rat]);
+    assert_graveyard_trigger_on_stack(&lost, stalker, 0);
+    let milled = *lost.state.players[0]
+        .graveyard
+        .iter()
+        .find(|id| **id != stalker)
+        .unwrap();
+    lost.state.players[0].graveyard.retain(|id| *id != milled);
+    lost.state.players[0].exile.push(milled);
+    lost.state.objects.get_mut(&milled).unwrap().zone = Zone::Exile;
+    black_and_two(&mut lost);
+    pass_priority_round(&mut lost);
+    assert!(lost.state.pending_resolution.is_none(), "no payment prompt");
+    assert!(lost.state.stack.is_empty());
+    assert_eq!(lost.state.objects[&stalker].zone, Zone::Graveyard);
+}
+
+#[test]
+fn marshstalker_chooses_what_it_attacks_as_it_returns() {
+    let (mut e, rat, stalker) = marshstalker_setup(396_000_009, "innocuous_rat", 6);
+    let jace = inject_permanent_on_battlefield(&mut e, 1, "jace_beleren");
+    e.state
+        .objects
+        .get_mut(&jace)
+        .unwrap()
+        .set_counter(tricerules_cards::CounterKind::Loyalty, 3);
+    enter_declare_attackers(&mut e);
+    attack_player(&mut e, &[rat]);
+    pass_until_resolution_choice(&mut e);
+    black_and_two(&mut e);
+    let batch = pay_branch(&mut e).expect("pay {2}{B}");
+    let options = batch
+        .events
+        .iter()
+        .find_map(|event| match &event.ev {
+            Some(Ev::ResolutionChoiceRequired(choice)) => {
+                assert_eq!(
+                    choice.choice_kind,
+                    ChoiceKind::AttackingTokenDefender as i32
+                );
+                assert_eq!(choice.deciding_player_id, 0);
+                assert_eq!((choice.min, choice.max), (1, 1));
+                Some(choice.combat_defender_options.clone())
+            }
+            _ => None,
+        })
+        .expect("CR 508.4 defender choice");
+    assert_eq!(options.len(), 2, "player 1 or Jace");
+    assert_eq!(e.state.objects[&stalker].zone, Zone::Graveyard, "not yet");
+    let jace_option = options
+        .iter()
+        .find(|option| {
+            option
+                .defender
+                .as_ref()
+                .is_some_and(|d| d.object_id == jace)
+        })
+        .cloned()
+        .expect("Jace option");
+
+    let submit = |option: CombatDefenderOption| RuledCommand {
+        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
+            resolution_prompt_id: 0,
+            chosen_combat_defender: Some(option),
+            ..Default::default()
+        })),
+    };
+    let mut stale = jace_option;
+    stale.defender_zone_change_generation += 1;
+    assert!(e.apply_scenario_command(0, &submit(stale)).is_err());
+    assert!(
+        e.state.pending_resolution.is_some(),
+        "rejection keeps the prompt"
+    );
+    assert_eq!(e.state.objects[&stalker].zone, Zone::Graveyard);
+
+    // The 2024-07-26 ruling: it needn't attack what the Rat attacks.
+    e.apply_scenario_command(0, &submit(jace_option))
+        .expect("attack Jace");
+    assert!(e.state.stack.is_empty() && e.state.pending_resolution.is_none());
+    assert_eq!(e.state.objects[&stalker].zone, Zone::Battlefield);
+    assert!(e.state.objects[&stalker].tapped);
+    let combat = e.state.combat.as_ref().unwrap();
+    assert!(matches!(
+        combat.attack_assignments[&stalker].defender,
+        CombatDefenderTarget::Permanent(defender) if defender.object_id == jace
+    ));
+    assert!(matches!(
+        combat.attack_assignments[&rat].defender,
+        CombatDefenderTarget::Player(1)
+    ));
 }

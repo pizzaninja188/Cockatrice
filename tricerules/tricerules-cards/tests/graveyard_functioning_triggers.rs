@@ -1,11 +1,13 @@
 //! Registry conformance for triggered abilities that function from their owner's graveyard
 //! (CR 113.6k / 113.6m): Flamewake Phoenix (#349, Oracle 9e43805d-3576-47d4-9331-524869ab99d0),
 //! Darklight Phoenix (Oracle e4b51c2d-7e56-435b-89d6-85e33df65879) and Forsaken Miner (Oracle
-//! d37e0127-6f68-438e-8b9e-a71bb3c34733). Expectations are the printed Oracle values.
+//! d37e0127-6f68-438e-8b9e-a71bb3c34733) and Persistent Marshstalker (#396, Oracle
+//! 77eb76cf-a361-44e0-aeee-e8ef4b695799). Expectations are the printed Oracle values.
 
 use tricerules_cards::primitives::{
     AbilitySourceZone, CastTriggerPlayer, CombatRestriction, GameCondition, InstructionKind,
-    Keyword, ResolutionCost, SpellEffectKind, StaticAbilityDef, TriggerCondition,
+    Keyword, PermanentEventFilter, PermanentTypeFilter, ResolutionCost, SpellEffectKind,
+    StaticAbilityDef, TriggerCondition,
 };
 use tricerules_cards::{AbilityPresentation, CardFace, CardRegistry, Layout, ManaCost};
 
@@ -33,6 +35,19 @@ fn graveyard_trigger(face: &CardFace) -> &tricerules_cards::primitives::Triggere
 fn assert_optional_payment_returns_source(
     trigger: &tricerules_cards::primitives::TriggeredAbilityDef,
     cost: &str,
+) {
+    assert_optional_payment_performs(
+        trigger,
+        cost,
+        SpellEffectKind::PutAbilitySourceOntoBattlefield,
+    );
+}
+
+/// "You may pay {cost}. If you do, [entry]" where the paid branch performs only `entry`.
+fn assert_optional_payment_performs(
+    trigger: &tricerules_cards::primitives::TriggeredAbilityDef,
+    cost: &str,
+    entry_effect: SpellEffectKind,
 ) {
     assert!(trigger.effect.is_empty());
     let program = trigger.program.as_ref().expect("payment program");
@@ -63,7 +78,7 @@ fn assert_optional_payment_returns_source(
     assert!(matches!(
         &entry.kind,
         InstructionKind::Perform(effect)
-            if **effect == SpellEffectKind::PutAbilitySourceOntoBattlefield
+            if **effect == entry_effect
     ));
 }
 
@@ -188,6 +203,58 @@ fn forsaken_miner_maps_its_printed_lines() {
 }
 
 #[test]
+fn persistent_marshstalker_maps_its_printed_lines() {
+    let face = face("persistent_marshstalker");
+    assert_eq!(face.name, "Persistent Marshstalker");
+    assert_eq!(face.mana_cost.to_string(), "{1}{B}");
+    assert_eq!(face.types, ["Creature", "Rat", "Berserker"]);
+    assert_eq!((face.power, face.toughness), (Some(3), Some(1)));
+    assert!(face.keywords.is_empty());
+    let [rat_pump] = face.static_abilities.as_slice() else {
+        panic!("exactly the per-other-Rat static");
+    };
+    assert_eq!(
+        rat_pump.definition,
+        ron::from_str::<StaticAbilityDef>(
+            "CountScaledSelfPt(count: BattlefieldCreatures(filter: (controllers: Controller,              exclude_source: true, matching: (kind: Creature, required_subtypes: [\"Rat\"]))),              power_per_match: 1, toughness_per_match: 0)"
+        )
+        .expect("+1/+0 for each other Rat you control"),
+        "line 1"
+    );
+    let trigger = graveyard_trigger(face);
+    assert_eq!(
+        trigger.presentation,
+        AbilityPresentation::OracleLines(vec![2])
+    );
+    assert_eq!(
+        trigger.trigger,
+        TriggerCondition::WheneverControllerAttacks {
+            min_attackers: Some(1),
+            max_attackers: None,
+            attacker_filter: Some(PermanentEventFilter {
+                permanent_type: Some(PermanentTypeFilter::Creature),
+                required_subtypes: vec!["Rat".into()],
+                ..Default::default()
+            }),
+        },
+        "whenever you attack with one or more Rats"
+    );
+    assert_eq!(
+        trigger.intervening_if,
+        Some(
+            ron::from_str("Quantity(count: GraveyardCards(owners: Controller), min: Some(7))")
+                .expect("threshold: seven or more cards in your graveyard")
+        )
+    );
+    assert_optional_payment_performs(
+        trigger,
+        "{2}{B}",
+        SpellEffectKind::PutAbilitySourceOntoBattlefieldTappedAndAttacking,
+    );
+    assert!(face.activated_abilities.is_empty() && face.spell_effect.is_empty());
+}
+
+#[test]
 fn battlefield_triggers_keep_their_serialized_shape() {
     // Review maps read typed paths from the serialized faces: the default zone is omitted.
     let registry = tricerules_cards::registry::global();
@@ -197,6 +264,9 @@ fn battlefield_triggers_keep_their_serialized_shape() {
     };
     assert!(!trigger("hardbristle_bandit").contains("source_zone"));
     assert!(trigger("forsaken_miner").contains("source_zone:Graveyard"));
+    // An unfiltered attack trigger keeps its shape; the Rat filter is written only when present.
+    assert!(!trigger("battlesong_berserker").contains("attacker_filter"));
+    assert!(trigger("persistent_marshstalker").contains("attacker_filter:Some"));
 }
 
 fn probe(triggered: &str) -> Result<(), String> {
@@ -215,6 +285,12 @@ const PAY_TO_RETURN: &str = r#"program: Some((body: (steps: [(id: "pay", kind: C
     presentation: OracleLines([1]), cost: Mana("{B}"), body: (steps: [(id: "r",
     kind: Perform(PutAbilitySourceOntoBattlefield))]))], otherwise: ()))])))"#;
 
+const ATTACKING_RETURN: &str = "effect: [PutAbilitySourceOntoBattlefieldTappedAndAttacking]";
+const PAY_TO_RETURN_ATTACKING: &str = r#"program: Some((body: (steps: [(id: "pay", kind: Choose(
+    choice: "pay", chooser: Controller, optional: true, branches: [(branch_id: "b",
+    presentation: OracleLines([1]), cost: Mana("{B}"), body: (steps: [(id: "r",
+    kind: Perform(PutAbilitySourceOntoBattlefieldTappedAndAttacking))]))], otherwise: ()))])))"#;
+
 fn trigger(zone: &str, trigger: &str, rest: &str) -> String {
     format!(
         r#"triggered_abilities: [(ability_id: "t", presentation: Fallback,
@@ -229,10 +305,27 @@ fn graveyard_trigger_definitions_are_admitted_only_in_their_supported_shape() {
         "AtBeginningOfUpkeep()",
         "AtBeginningOfEndStep()",
         "WheneverPlayerCommitsCrime()",
+        "WheneverControllerAttacks(min_attackers: Some(1))",
+        "WheneverControllerAttacks(min_attackers: Some(1), attacker_filter: Some((required_subtypes: [\"Rat\"])))",
     ] {
         probe(&trigger("Graveyard", condition, RETURN)).expect(condition);
         probe(&trigger("Graveyard", condition, PAY_TO_RETURN)).expect(condition);
     }
+    // CR 508.4: a graveyard card may return tapped and attacking (Persistent Marshstalker).
+    for body in [ATTACKING_RETURN, PAY_TO_RETURN_ATTACKING] {
+        probe(&trigger(
+            "Graveyard",
+            "WheneverControllerAttacks(min_attackers: Some(1))",
+            body,
+        ))
+        .expect(body);
+    }
+    // The tapped-attacking entry stays a Ninjutsu cost pairing for activated abilities.
+    let activated = r#"activated_abilities: [(ability_id: "a", presentation: Fallback,
+        source_zone: Graveyard, costs: [Mana("{B}")],
+        effect: [PutAbilitySourceOntoBattlefieldTappedAndAttacking])]"#;
+    let error = probe(activated).unwrap_err();
+    assert!(error.contains("return-unblocked-attacker"), "{error}");
 
     // Self and zone-change conditions describe a permanent (CR 113.6).
     for condition in [
@@ -242,13 +335,18 @@ fn graveyard_trigger_definitions_are_admitted_only_in_their_supported_shape() {
     ] {
         let error = probe(&trigger("Graveyard", condition, RETURN)).unwrap_err();
         assert!(
-            error.contains("phase-beginning or crime"),
+            error.contains("phase-beginning, crime or controller-attack"),
             "{condition}: {error}"
         );
     }
     // Only a non-battlefield ability can put its own source onto the battlefield.
     for body in [RETURN, PAY_TO_RETURN] {
         let error = probe(&trigger("Battlefield", "AtBeginningOfCombat()", body)).unwrap_err();
+        assert!(error.contains("graveyard triggered ability"), "{error}");
+    }
+    for body in [ATTACKING_RETURN, PAY_TO_RETURN_ATTACKING] {
+        let error =
+            probe(&trigger("Battlefield", "WheneverControllerAttacks()", body)).unwrap_err();
         assert!(error.contains("graveyard triggered ability"), "{error}");
     }
     let error = probe(&trigger("Hand", "AtBeginningOfCombat()", RETURN)).unwrap_err();

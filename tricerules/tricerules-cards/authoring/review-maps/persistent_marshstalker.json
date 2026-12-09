@@ -1,0 +1,84 @@
+{
+  "format_version": 1,
+  "oracle_id": "77eb76cf-a361-44e0-aeee-e8ef4b695799",
+  "spans": [
+    {
+      "face_id": "persistent_marshstalker",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "persistent_marshstalker",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/source_zone",
+        "/faces/0/triggered_abilities/0/trigger",
+        "/faces/0/triggered_abilities/0/trigger/WheneverControllerAttacks/attacker_filter",
+        "/faces/0/triggered_abilities/0/intervening_if",
+        "/faces/0/triggered_abilities/0/program/body/steps/0",
+        "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose",
+        "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0",
+        "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/body/steps/0/kind/Perform"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::CountScaledSelfPt",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "AbilitySourceZone::Graveyard",
+      "typed_path": "/faces/0/triggered_abilities/0/source_zone"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverControllerAttacks",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "GameCondition::Quantity",
+      "typed_path": "/faces/0/triggered_abilities/0/intervening_if"
+    },
+    {
+      "symbol": "InstructionKind::Choose",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose"
+    },
+    {
+      "symbol": "ResolutionCost::Mana",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/cost"
+    },
+    {
+      "symbol": "SpellEffectKind::PutAbilitySourceOntoBattlefieldTappedAndAttacking",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/body/steps/0/kind/Perform"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario graveyard_functioning_triggers::marshstalker_pays_to_return_tapped_and_attacking_at_exactly_seven_cards",
+      "covers": "actual persistent_marshstalker triggers from its owner's graveyard when a Rat attacks at exactly seven graveyard cards (itself included), pays exactly {2}{B}, returns as a new object tapped and attacking the only defender, and counts the other attacking Rat for +1/+0"
+    },
+    {
+      "test": "scenario graveyard_functioning_triggers::marshstalker_declined_or_unpaid_stays_in_the_graveyard",
+      "covers": "declining the optional {2}{B} or lacking mana leaves it in the graveyard and out of combat"
+    },
+    {
+      "test": "scenario graveyard_functioning_triggers::marshstalker_needs_threshold_a_rat_attack_and_to_be_in_the_graveyard",
+      "covers": "six cards never trigger, a non-Rat attack does not count, a mixed attack triggers once, the battlefield copy does not trigger, and the threshold is rechecked on resolution"
+    },
+    {
+      "test": "scenario graveyard_functioning_triggers::marshstalker_chooses_what_it_attacks_as_it_returns",
+      "covers": "the 2024-07-26 ruling and CR 508.4: with several defenders its controller chooses a planeswalker the Rat isn't attacking; a stale choice is rejected and keeps the prompt"
+    },
+    {
+      "test": "mechanic_registry::graveyard_functioning_triggers::persistent_marshstalker_maps_its_printed_lines",
+      "covers": "reviewed identity, characteristics and typed definition of persistent_marshstalker"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

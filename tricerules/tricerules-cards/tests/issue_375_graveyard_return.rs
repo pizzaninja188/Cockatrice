@@ -89,12 +89,12 @@ fn issue_375_registers_the_four_completed_identities() {
 }
 
 #[test]
-fn issue_375_excludes_the_eleven_blocked_identities() {
+fn issue_375_excludes_the_ten_blocked_identities() {
+    // Persistent Marshstalker was unblocked by #396 and now ships.
     let registry = tricerules_cards::registry::global();
     for name in [
         "Brilliance Unleashed",
         "Emet-Selch, Unsundered // Hades, Sorcerer of Eld",
-        "Persistent Marshstalker",
         "Kaya, Spirits' Justice",
         "Likeness Looter",
         "Matzalantli, the Great Door // The Core",

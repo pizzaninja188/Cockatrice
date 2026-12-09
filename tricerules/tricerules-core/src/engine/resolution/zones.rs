@@ -4587,9 +4587,6 @@ pub(super) fn put_ability_source_onto_battlefield_tapped_and_attacking(
     let Some(source_id) = cx.top.source_permanent_id else {
         return Ok(EffectOutcome::Continue);
     };
-    let Some(assignment) = cx.top.returned_attacker_assignment else {
-        return Ok(EffectOutcome::Continue);
-    };
     let current_generation = cx
         .engine
         .state
@@ -4600,53 +4597,86 @@ pub(super) fn put_ability_source_onto_battlefield_tapped_and_attacking(
     let Some(object) = cx.engine.state.objects.get(&source_id) else {
         return Ok(EffectOutcome::Continue);
     };
-    if object.zone != Zone::Hand || current_generation != cx.top.source_zone_change {
+    // CR 400.7: only the exact object still in the zone its ability functions from. Ninjutsu
+    // enters from the hand with the defender its cost captured; a graveyard trigger has none.
+    if current_generation != cx.top.source_zone_change {
         return Ok(EffectOutcome::Continue);
     }
-
-    let owner = object.owner;
-    let object_label = object_display_name(&cx.engine.state, cx.engine.registry, source_id);
-    match cx.engine.begin_battlefield_entry(
-        cx.top.clone(),
-        BattlefieldEntryEvent {
-            face_index: cx.top.face_index,
-            tapped: true,
-            ..BattlefieldEntryEvent::new(source_id, cx.controller, cx.engine.player_life_snapshot())
-        },
-        BattlefieldEntryCompletion::Ninjutsu {
-            owner,
-            object_label: object_label.clone(),
-            assignment,
-        },
+    let assignment = match (object.zone, cx.top.returned_attacker_assignment) {
+        (Zone::Hand, Some(assignment)) => Some(assignment),
+        (Zone::Graveyard, None) => {
+            // CR 508.4: its controller chooses the player, planeswalker or battle it attacks
+            // as it enters, independently of the attack that triggered the ability (the
+            // Persistent Marshstalker ruling of 2024-07-26). Outside a declared-attacker
+            // combat, or with no legal defender, it enters but never attacks (cf. CR 508.4a, 508.4b).
+            let in_combat = cx
+                .engine
+                .state
+                .combat
+                .as_ref()
+                .is_some_and(|combat| combat.attackers_declared);
+            let options = if in_combat {
+                cx.engine.legal_combat_defender_options()
+            } else {
+                Vec::new()
+            };
+            match options.as_slice() {
+                [] => None,
+                [option] => Some(
+                    cx.engine
+                        .returned_attacker_assignment_for(source_id, option)?,
+                ),
+                _ => {
+                    let object_label =
+                        object_display_name(&cx.engine.state, cx.engine.registry, source_id);
+                    let prompt = format!(
+                        "Choose what {object_label} enters attacking ({}).",
+                        cx.spell_label
+                    );
+                    cx.events.push(
+                        super::super::custom_resolution::ability_source_defender_choice_event(
+                            cx.controller,
+                            cx.top.id,
+                            &prompt,
+                            options.clone(),
+                        ),
+                    );
+                    cx.engine.state.pending_resolution = Some(PendingResolution::new_choice(
+                        cx.controller,
+                        PendingResolutionPresentation {
+                            source_object_id: cx.top.id,
+                            candidates: Vec::new(),
+                            min: 1,
+                            max: 1,
+                            ordered: false,
+                            prompt,
+                            choice_kind: rv1::ChoiceKind::AttackingTokenDefender,
+                            unique_names: false,
+                        },
+                        ResolutionContinuation::AbilitySourceAttackDefender {
+                            stack: cx.parked_stack(),
+                            current_options: options,
+                        },
+                    ));
+                    return Ok(EffectOutcome::Suspended);
+                }
+            }
+        }
+        _ => return Ok(EffectOutcome::Continue),
+    };
+    let item = cx.top.clone();
+    let controller = cx.controller;
+    let spell_label = cx.spell_label.to_string();
+    if cx.engine.enter_ability_source_tapped_and_attacking(
+        &item,
+        controller,
+        &spell_label,
+        assignment,
         cx.events,
     )? {
-        super::super::replacement::BattlefieldEntryProgress::Parked => Ok(EffectOutcome::Suspended),
-        super::super::replacement::BattlefieldEntryProgress::Skipped(entry) => {
-            cx.engine.restore_skipped_battlefield_entry(&entry)?;
-            Ok(EffectOutcome::Continue)
-        }
-        super::super::replacement::BattlefieldEntryProgress::Ready(entry) => {
-            let entry = *entry;
-            cx.engine.commit_battlefield_entry(entry, None, cx.events)?;
-            cx.events.push(ev_log(format!(
-                "{} puts {object_label} onto the battlefield tapped and attacking.",
-                cx.spell_label
-            )));
-            cx.events.push(permanent_moved_event(
-                &cx.engine.state,
-                source_id,
-                owner,
-                rv1::permanent_moved::Destination::Battlefield,
-            ));
-            if let Some(assignment) = cx.engine.add_returned_attacker(source_id, assignment) {
-                cx.events.push(rv1::RuledEvent {
-                    ev: Some(rv1::ruled_event::Ev::AttackersAdded(rv1::AttackersAdded {
-                        assignments: vec![assignment],
-                    })),
-                });
-            }
-            Ok(EffectOutcome::Continue)
-        }
+        Ok(EffectOutcome::Suspended)
+    } else {
+        Ok(EffectOutcome::Continue)
     }
 }
 

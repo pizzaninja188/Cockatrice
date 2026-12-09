@@ -2524,6 +2524,12 @@ pub enum ResolutionContinuation {
         current_options: Vec<tricerules_proto::ruled::v1::CombatDefenderOption>,
         delayed_sacrifice: Option<DelayedTokenSacrificeTiming>,
     },
+    /// CR 508.4: the player, planeswalker or battle a returning ability source (Persistent
+    /// Marshstalker) enters attacking, chosen by its controller among several legal options.
+    AbilitySourceAttackDefender {
+        stack: ParkedStackResolution,
+        current_options: Vec<tricerules_proto::ruled::v1::CombatDefenderOption>,
+    },
     /// Kaya's one optional legendary spell during this exact resolving parent.
     LegendarySpellCast {
         stack: ParkedStackResolution,
@@ -2798,7 +2804,8 @@ impl ResolutionContinuation {
             | Self::SagaReadAhead { stack, .. }
             | Self::DamageReplacement { stack, .. }
             | Self::BattleProtector { stack }
-            | Self::AttackingTokenDefenders { stack, .. } => Some(stack),
+            | Self::AttackingTokenDefenders { stack, .. }
+            | Self::AbilitySourceAttackDefender { stack, .. } => Some(stack),
             Self::BattlefieldCohortMove { pending } => Some(&pending.stack),
             Self::EquipmentReceiptAttach { attachment } => Some(&attachment.stack),
             Self::ManifestDreadGraveyardOrder { order } => Some(&order.stack),
@@ -2876,7 +2883,8 @@ impl ResolutionContinuation {
             | Self::SagaReadAhead { stack, .. }
             | Self::DamageReplacement { stack, .. }
             | Self::BattleProtector { stack }
-            | Self::AttackingTokenDefenders { stack, .. } => Some(stack),
+            | Self::AttackingTokenDefenders { stack, .. }
+            | Self::AbilitySourceAttackDefender { stack, .. } => Some(stack),
             Self::BattlefieldCohortMove { pending } => Some(&mut pending.stack),
             Self::EquipmentReceiptAttach { attachment } => Some(&mut attachment.stack),
             Self::ManifestDreadGraveyardOrder { order } => Some(&mut order.stack),

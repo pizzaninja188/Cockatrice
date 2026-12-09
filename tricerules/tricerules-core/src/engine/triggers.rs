@@ -2060,12 +2060,30 @@ impl GameEngine {
                         let TriggerCondition::WheneverControllerAttacks {
                             min_attackers,
                             max_attackers,
+                            attacker_filter,
                         } = condition
                         else {
                             return false;
                         };
-                        min_attackers.is_none_or(|minimum| attacker_count >= minimum)
-                            && max_attackers.is_none_or(|maximum| attacker_count <= maximum)
+                        // "Attack with one or more Rats" counts only the matching attackers,
+                        // read as they were declared (CR 508.1m).
+                        let count = match attacker_filter {
+                            None => attacker_count,
+                            Some(filter) => u32::try_from(
+                                attacks
+                                    .iter()
+                                    .filter(|attack| {
+                                        self.event_object_fact(attack.attacker.object_id)
+                                            .is_some_and(|fact| {
+                                                self.event_filter_matches(filter, &fact, source)
+                                            })
+                                    })
+                                    .count(),
+                            )
+                            .unwrap_or(u32::MAX),
+                        };
+                        min_attackers.is_none_or(|minimum| count >= minimum)
+                            && max_attackers.is_none_or(|maximum| count <= maximum)
                     });
                     if let [attack] = attacks.as_slice() {
                         for trigger in &mut matching {

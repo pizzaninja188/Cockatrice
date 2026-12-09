@@ -283,7 +283,8 @@ fn issue_163_uses_generic_target_modal_and_trigger_shapes() {
         boggart.triggered_abilities[0].trigger,
         TriggerCondition::WheneverControllerAttacks {
             min_attackers: None,
-            max_attackers: None
+            max_attackers: None,
+            attacker_filter: None,
         }
     ));
     assert!(

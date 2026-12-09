@@ -1,0 +1,56 @@
+// Oracle 77eb76cf-a361-44e0-aeee-e8ef4b695799; source/rulings checked 2026-12-08 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and the card's live rulings (two, both 2024-07-26).
+// CR 613.4c (the +1/+0 per other Rat is a live layer-7 self-modifier), 207.2c (Threshold is an
+// ability word), 113.6k/113.6m (the last ability functions only from the graveyard), 603.4
+// (intervening-if checked when it would trigger and again on resolution), 508.4 (the 2024-07-26
+// ruling: as it returns you choose which player, planeswalker or battle it attacks, not
+// necessarily the one your Rats attack; it was never declared as an attacker, so "whenever ...
+// attacks" abilities don't trigger) and 400.7 (a card that left the graveyard is a new object).
+// The static is copied from Boneclub Berserker; the threshold count from Nimble Mongoose; the
+// optional payment from Forsaken Miner. "Whenever you attack with one or more Rats" is the
+// controller's attack cohort with at least one attacking Rat.
+(
+  id: "persistent_marshstalker",
+  name: "Persistent Marshstalker",
+  face_id: "persistent_marshstalker",
+  mana_cost: "{1}{B}",
+  types: ["Creature", "Rat", "Berserker"],
+  power: 3,
+  toughness: 1,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: CountScaledSelfPt(
+      count: BattlefieldCreatures(filter: (controllers: Controller, exclude_source: true, matching: (kind: Creature, required_subtypes: ["Rat"]))),
+      power_per_match: 1,
+      toughness_per_match: 0,
+    ),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    source_zone: Graveyard,
+    trigger: WheneverControllerAttacks(
+      min_attackers: Some(1),
+      attacker_filter: Some((permanent_type: Some(Creature), required_subtypes: ["Rat"])),
+    ),
+    intervening_if: Some(Quantity(count: GraveyardCards(owners: Controller), min: Some(7))),
+    program: Some((body: (steps: [
+      (id: "pay_or_pass", kind: Choose(
+        choice: "pay_or_pass",
+        chooser: Controller,
+        optional: true,
+        branches: [(
+          branch_id: "pay_two_black",
+          presentation: OracleLines([2]),
+          cost: Mana("{2}{B}"),
+          body: (steps: [
+            (id: "return_source", kind: Perform(PutAbilitySourceOntoBattlefieldTappedAndAttacking)),
+          ]),
+        )],
+        otherwise: (),
+      )),
+    ]))),
+  )],
+)
