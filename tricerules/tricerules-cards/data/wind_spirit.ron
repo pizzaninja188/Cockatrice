@@ -1,0 +1,14 @@
+// Oracle d4c22b68-c4cb-447a-97df-431e2f1e31f2; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9a-b (flying) and 702.111a-b (menace). The pinned record has no card-specific ruling.
+// Two shipped static keyword entries with no other rules text.
+(
+  id: "wind_spirit",
+  name: "Wind Spirit",
+  face_id: "wind_spirit",
+  mana_cost: "{4}{U}",
+  types: ["Creature", "Elemental", "Spirit"],
+  power: 3,
+  toughness: 2,
+  keywords: [Flying, Menace],
+)

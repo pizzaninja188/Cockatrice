@@ -1,0 +1,21 @@
+// Oracle 26b077df-7a05-459a-b5ff-bf27767bb519; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 508.3a/603.2c (attack trigger), 102.1 (the controller is not its own opponent) and
+// 119.3 (each opponent loses one life). The pinned record has no card-specific ruling.
+// One shipped typed entry: Pulse Tracker's attack trigger with the seat-generic EachOpponent
+// recipient.
+(
+  id: "vicious_conquistador",
+  name: "Vicious Conquistador",
+  face_id: "vicious_conquistador",
+  mana_cost: "{B}",
+  types: ["Creature", "Vampire", "Soldier"],
+  power: 1,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+    effect: [LoseLife(amount: Fixed(1), who: EachOpponent)],
+  )],
+)

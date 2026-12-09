@@ -1,0 +1,22 @@
+// Oracle 8ac23863-0aa7-41bc-b9b7-c5f0566172cf; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 508.3a/603.2c (attack trigger), 701.25a-b (surveil) and 611.2/608.2c (the private choice
+// resolves in printed order). Pinned 2024-01-12 ruling: the controller performs the printed
+// actions in sequence; the surveil is this trigger's only instruction.
+// One shipped typed entry: Appendage Amalgam's attack surveil.
+(
+  id: "nightveil_sprite",
+  name: "Nightveil Sprite",
+  face_id: "nightveil_sprite",
+  mana_cost: "{1}{U}",
+  types: ["Creature", "Faerie", "Rogue"],
+  power: 1,
+  toughness: 2,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+    effect: [LibraryPartition(count: 1, top_min: 0, top_max: None, kind: Surveil)],
+  )],
+)

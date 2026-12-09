@@ -1,0 +1,23 @@
+// Oracle e18c93bc-2073-4bb6-83b4-c5c70f2d8a82; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9a-b (flying), 702.20a-b (vigilance) and 702.29a-b (cycling is a hand-zone activated
+// ability paid with {W} and this card, then drawing one). The pinned record has no ruling.
+// Three shipped typed entries with no other rules text: the two static keywords and the cycling
+// hand ability Monstrous Carabid ships.
+(
+  id: "winged_shepherd",
+  name: "Winged Shepherd",
+  face_id: "winged_shepherd",
+  mana_cost: "{5}{W}",
+  types: ["Creature", "Angel"],
+  power: 3,
+  toughness: 3,
+  keywords: [Flying, Vigilance],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    source_zone: Hand,
+    costs: [Mana("{W}"), DiscardSelf],
+    effect: [Draw(count: 1)],
+  )],
+)

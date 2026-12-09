@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "736026b2-84d4-4452-ae0d-5d1b0af0a400",
+  "spans": [
+    {
+      "face_id": "waterfall_aerialist",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "waterfall_aerialist",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverSelfBecomesTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::CounterTriggeringStackObjectUnlessPays",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/CounterTriggeringStackObjectUnlessPays"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q115_batch_a::q115_keyword_ward_declining_counters_the_spell",
+      "covers": "actual waterfall_aerialist clause coverage"
+    },
+    {
+      "test": "scenario q115_batch_a::q115_keyword_ward_paying_two_lets_the_spell_resolve",
+      "covers": "actual waterfall_aerialist clause coverage"
+    },
+    {
+      "test": "mechanic_registry::q115_batch_a::q115_keyword_maps_printed_static_keywords_cycling_devoid_and_ward",
+      "covers": "actual waterfall_aerialist clause coverage"
+    },
+    {
+      "test": "mechanic_registry::q115_batch_a::q115_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "actual waterfall_aerialist clause coverage"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

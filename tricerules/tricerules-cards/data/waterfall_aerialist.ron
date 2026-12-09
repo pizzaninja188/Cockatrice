@@ -1,0 +1,28 @@
+// Oracle 736026b2-84d4-4452-ae0d-5d1b0af0a400; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9a-b (flying) and 702.21a-c (ward: the targeting player pays {2} or the spell is
+// countered). Pinned 2021-04-16 ruling: a spell targeting multiple warded permanents triggers each
+// ward separately. That multi-permanent branch is N/A here because this is a single-target trigger
+// on one permanent; the shared Ward engine's separate-payment behavior is covered by its existing
+// cohort. The single-trigger pay/decline paths are exercised by this family.
+// Two independent shipped typed entries: Flying and Rimeshield Frost Giant's Ward {2}.
+(
+  id: "waterfall_aerialist",
+  name: "Waterfall Aerialist",
+  face_id: "waterfall_aerialist",
+  mana_cost: "{3}{U}",
+  types: ["Creature", "Djinn", "Wizard"],
+  power: 3,
+  toughness: 1,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverSelfBecomesTarget(source: SpellOrAbility, source_controller: Opponent),
+    program: Some((
+      body: (
+        steps: [(id: "ward", kind: Perform(CounterTriggeringStackObjectUnlessPays(cost: Mana("{2}"))))],
+      ),
+    )),
+  )],
+)
