@@ -1,0 +1,18 @@
+   Compiling tricerules-cards v0.1.0 (/home/ubuntu/Cockatrice/tricerules/tricerules-cards)
+    Finished `test` profile [optimized + debuginfo] target(s) in 13.60s
+     Running tests/suites/mechanic_registry.rs (target/debug/deps/mechanic_registry-375ff5bddc36cc7b)
+
+running 10 tests
+test q110_batch_a::q110_typecycling_riders_use_four_distinct_land_subtypes ... ok
+test q110_batch_a::q110_typecycling_riders_map_definitions_and_print_exactly_one_typecycling_line ... ok
+test q110_batch_b::q110_flashback_sorceries_are_one_family_of_three_payload_shapes ... ok
+test q110_batch_b::q110_flashback_sorceries_map_definitions_and_print_both_costs ... ok
+test q110_batch_a::q110_batch_fingerprints_match_the_pinned_oracle_text ... ok
+test q110_batch_b::q110_batch_b_fingerprints_match_the_pinned_oracle_text ... ok
+test q110_batch_b::q110_flashback_sorceries_own_their_printed_payloads ... ok
+test q110_batch_c::q110_defender_activations_are_one_family_of_three_activation_shapes ... ok
+test q110_batch_c::q110_defender_activations_map_definitions_and_print_defender_plus_one_activation ... ok
+test q110_batch_c::q110_batch_c_fingerprints_match_the_pinned_oracle_text ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 1651 filtered out; finished in 0.21s
+

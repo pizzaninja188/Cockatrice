@@ -1,0 +1,12 @@
+family	name	oracle_id	mana_cost	type_line	power_toughness	oracle_lines
+01-typecycling-riders	Noble Templar	e7079969-8d88-4f18-a872-2661bed6ff74	{5}{W}	Creature — Human Cleric Soldier	3/6	2
+01-typecycling-riders	Shoreline Ranger	606fbf99-d3e3-4131-b991-3cb71c003834	{5}{U}	Creature — Bird Soldier Ranger	3/4	2
+01-typecycling-riders	Furnace Host Charger	fea60c45-cc36-4dd1-8475-23a9361e370d	{5}{R}	Creature — Phyrexian Giant	5/5	2
+01-typecycling-riders	Twisted Abomination	139af10d-a3e5-4ade-b876-87324e6c8017	{5}{B}	Creature — Zombie Mutant	5/3	2
+02-flashback-sorceries	Abandon the Post	5404c6a5-399d-4237-b03c-41b6a1b79050	{1}{R}	Sorcery	None/None	2
+02-flashback-sorceries	Nightbird's Clutches	d12b875c-0056-4a57-a7ff-09c73d00f8cc	{1}{R}	Sorcery	None/None	2
+02-flashback-sorceries	Scour All Possibilities	3fb9f0d9-6514-4005-b65a-7929f7c4df06	{1}{U}	Sorcery	None/None	2
+02-flashback-sorceries	Shattered Perception	9853d789-b048-4cba-a64d-db2694ca9173	{2}{R}	Sorcery	None/None	2
+03-defender-activations	Shire Scarecrow	4b9f6a6e-c168-4732-b454-2272d56636da	{2}	Artifact Creature — Scarecrow	0/3	2
+03-defender-activations	Suspicious Bookcase	ca611c90-7753-43dd-af91-81694d004eeb	{2}	Artifact Creature — Wall	0/4	2
+03-defender-activations	Battle Rampart	ec187304-4c05-44da-8ad5-7c56f6b05212	{2}{R}	Creature — Wall	1/3	2

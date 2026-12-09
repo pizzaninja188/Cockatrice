@@ -1,0 +1,85 @@
+   Compiling tricerules-cards v0.1.0 (/home/ubuntu/Cockatrice/tricerules/tricerules-cards)
+    Finished `test` profile [optimized + debuginfo] target(s) in 13.63s
+     Running tests/suites/mechanic_registry.rs (target/debug/deps/mechanic_registry-375ff5bddc36cc7b)
+
+running 10 tests
+test q110_batch_a::q110_batch_fingerprints_match_the_pinned_oracle_text ... FAILED
+test q110_batch_a::q110_typecycling_riders_map_definitions_and_print_exactly_one_typecycling_line ... FAILED
+test q110_batch_b::q110_batch_b_fingerprints_match_the_pinned_oracle_text ... FAILED
+test q110_batch_a::q110_typecycling_riders_use_four_distinct_land_subtypes ... FAILED
+test q110_batch_b::q110_flashback_sorceries_map_definitions_and_print_both_costs ... FAILED
+test q110_batch_b::q110_flashback_sorceries_own_their_printed_payloads ... FAILED
+test q110_batch_b::q110_flashback_sorceries_are_one_family_of_three_payload_shapes ... FAILED
+test q110_batch_c::q110_batch_c_fingerprints_match_the_pinned_oracle_text ... FAILED
+test q110_batch_c::q110_defender_activations_are_one_family_of_three_activation_shapes ... FAILED
+test q110_batch_c::q110_defender_activations_map_definitions_and_print_defender_plus_one_activation ... FAILED
+
+failures:
+
+---- q110_batch_a::q110_batch_fingerprints_match_the_pinned_oracle_text stdout ----
+
+thread 'q110_batch_a::q110_batch_fingerprints_match_the_pinned_oracle_text' (4132253) panicked at tricerules-cards/tests/suites/../q110_batch_a.rs:268:9:
+noble_templar: the fingerprint row must describe an implemented card
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- q110_batch_a::q110_typecycling_riders_map_definitions_and_print_exactly_one_typecycling_line stdout ----
+
+thread 'q110_batch_a::q110_typecycling_riders_map_definitions_and_print_exactly_one_typecycling_line' (4132254) panicked at tricerules-cards/tests/suites/../q110_batch_a.rs:31:28:
+noble_templar: missing from the registry
+
+---- q110_batch_b::q110_batch_b_fingerprints_match_the_pinned_oracle_text stdout ----
+
+thread 'q110_batch_b::q110_batch_b_fingerprints_match_the_pinned_oracle_text' (4132256) panicked at tricerules-cards/tests/suites/../q110_batch_b.rs:316:9:
+abandon_the_post: the fingerprint row must describe an implemented card
+
+---- q110_batch_a::q110_typecycling_riders_use_four_distinct_land_subtypes stdout ----
+
+thread 'q110_batch_a::q110_typecycling_riders_use_four_distinct_land_subtypes' (4132255) panicked at tricerules-cards/tests/suites/../q110_batch_a.rs:31:28:
+twisted_abomination: missing from the registry
+
+---- q110_batch_b::q110_flashback_sorceries_map_definitions_and_print_both_costs stdout ----
+
+thread 'q110_batch_b::q110_flashback_sorceries_map_definitions_and_print_both_costs' (4132258) panicked at tricerules-cards/tests/suites/../q110_batch_b.rs:29:28:
+abandon_the_post: missing from the registry
+
+---- q110_batch_b::q110_flashback_sorceries_own_their_printed_payloads stdout ----
+
+thread 'q110_batch_b::q110_flashback_sorceries_own_their_printed_payloads' (4132259) panicked at tricerules-cards/tests/suites/../q110_batch_b.rs:29:28:
+abandon_the_post: missing from the registry
+
+---- q110_batch_b::q110_flashback_sorceries_are_one_family_of_three_payload_shapes stdout ----
+
+thread 'q110_batch_b::q110_flashback_sorceries_are_one_family_of_three_payload_shapes' (4132257) panicked at tricerules-cards/tests/suites/../q110_batch_b.rs:29:28:
+abandon_the_post: missing from the registry
+
+---- q110_batch_c::q110_batch_c_fingerprints_match_the_pinned_oracle_text stdout ----
+
+thread 'q110_batch_c::q110_batch_c_fingerprints_match_the_pinned_oracle_text' (4132260) panicked at tricerules-cards/tests/suites/../q110_batch_c.rs:392:9:
+shire_scarecrow: the fingerprint row must describe an implemented card
+
+---- q110_batch_c::q110_defender_activations_are_one_family_of_three_activation_shapes stdout ----
+
+thread 'q110_batch_c::q110_defender_activations_are_one_family_of_three_activation_shapes' (4132261) panicked at tricerules-cards/tests/suites/../q110_batch_c.rs:32:28:
+shire_scarecrow: missing from the registry
+
+---- q110_batch_c::q110_defender_activations_map_definitions_and_print_defender_plus_one_activation stdout ----
+
+thread 'q110_batch_c::q110_defender_activations_map_definitions_and_print_defender_plus_one_activation' (4132262) panicked at tricerules-cards/tests/suites/../q110_batch_c.rs:32:28:
+shire_scarecrow: missing from the registry
+
+
+failures:
+    q110_batch_a::q110_batch_fingerprints_match_the_pinned_oracle_text
+    q110_batch_a::q110_typecycling_riders_map_definitions_and_print_exactly_one_typecycling_line
+    q110_batch_a::q110_typecycling_riders_use_four_distinct_land_subtypes
+    q110_batch_b::q110_batch_b_fingerprints_match_the_pinned_oracle_text
+    q110_batch_b::q110_flashback_sorceries_are_one_family_of_three_payload_shapes
+    q110_batch_b::q110_flashback_sorceries_map_definitions_and_print_both_costs
+    q110_batch_b::q110_flashback_sorceries_own_their_printed_payloads
+    q110_batch_c::q110_batch_c_fingerprints_match_the_pinned_oracle_text
+    q110_batch_c::q110_defender_activations_are_one_family_of_three_activation_shapes
+    q110_batch_c::q110_defender_activations_map_definitions_and_print_defender_plus_one_activation
+
+test result: FAILED. 0 passed; 10 failed; 0 ignored; 0 measured; 1651 filtered out; finished in 0.20s
+
+error: test failed, to rerun pass `-p tricerules-cards --test mechanic_registry`
