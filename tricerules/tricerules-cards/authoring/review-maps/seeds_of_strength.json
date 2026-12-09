@@ -1,0 +1,69 @@
+{
+  "format_version": 1,
+  "oracle_id": "dd3d4d96-1e88-49e1-8276-7f62c22ad91a",
+  "spans": [
+    {
+      "face_id": "seeds_of_strength",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "seeds_of_strength",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1"
+      ]
+    },
+    {
+      "face_id": "seeds_of_strength",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/spell_effect/2",
+        "/faces/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/spell_effect/2"
+    },
+    {
+      "symbol": "TargetGroupDef",
+      "typed_path": "/faces/0/targeting/groups/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q116_batch_a::q116_pump_seeds_of_strength_splits_three_instances",
+      "covers": "actual card applies its printed pump instances"
+    },
+    {
+      "test": "mechanic_registry::q116_batch_a::q116_pump_maps_one_independent_target_group_per_printed_instance",
+      "covers": "one independent target group per printed instance"
+    },
+    {
+      "test": "mechanic_registry::q116_batch_a::q116_batch_identities_and_mana_values_match_the_pinned_bulk",
+      "covers": "printed identity and characteristics of seeds_of_strength"
+    },
+    {
+      "test": "mechanic_registry::q116_batch_a::q116_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for seeds_of_strength"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

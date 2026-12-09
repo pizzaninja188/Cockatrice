@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "e8aa12f8-8922-41ed-8cdb-219c9e4b9e36",
+  "spans": [
+    {
+      "face_id": "martial_glory",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "martial_glory",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1",
+        "/faces/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "TargetGroupDef",
+      "typed_path": "/faces/0/targeting/groups/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q116_batch_a::q116_pump_canary_simplest_martial_glory_uses_two_independent_targets",
+      "covers": "actual card applies its printed pump instances"
+    },
+    {
+      "test": "mechanic_registry::q116_batch_a::q116_pump_maps_one_independent_target_group_per_printed_instance",
+      "covers": "one independent target group per printed instance"
+    },
+    {
+      "test": "mechanic_registry::q116_batch_a::q116_batch_identities_and_mana_values_match_the_pinned_bulk",
+      "covers": "printed identity and characteristics of martial_glory"
+    },
+    {
+      "test": "mechanic_registry::q116_batch_a::q116_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for martial_glory"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

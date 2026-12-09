@@ -1,0 +1,19 @@
+// Oracle f74095aa-232f-432e-a899-86e9463ab5be; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.10a (a dies trigger looks back in time) and 111.1 (the printed Thopter token). One shipped
+// typed entry: Thopter Mechanic's dies-token trigger. No pinned ruling.
+(
+  id: "filigree_crawler",
+  name: "Filigree Crawler",
+  face_id: "filigree_crawler",
+  mana_cost: "{4}",
+  types: ["Artifact", "Creature", "Insect"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfDies,
+    effect: [CreateTokens(token: "thopter_c_1_1_flying", count: 1)],
+  )],
+)

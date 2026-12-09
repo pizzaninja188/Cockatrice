@@ -1,0 +1,65 @@
+{
+  "format_version": 1,
+  "oracle_id": "7aad0a80-cf7b-4224-8e72-d611e0be3383",
+  "spans": [
+    {
+      "face_id": "wicked_reward",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cast_cost_groups/0"
+      ]
+    },
+    {
+      "face_id": "wicked_reward",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CastCostGroupDef",
+      "typed_path": "/faces/0/cast_cost_groups/0"
+    },
+    {
+      "symbol": "CastCostOptionDef::SacrificePermanent",
+      "typed_path": "/faces/0/cast_cost_groups/0/options/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetGroupDef",
+      "typed_path": "/faces/0/targeting/groups/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q116_batch_a::q116_pump_wicked_reward_requires_and_sacrifices_exactly_one_creature",
+      "covers": "the mandatory sacrifice is paid and the target receives +4/+2"
+    },
+    {
+      "test": "scenario q116_batch_a::q116_pump_wicked_reward_cannot_cast_without_a_creature",
+      "covers": "casting without a legal sacrifice is rejected without changing state"
+    },
+    {
+      "test": "mechanic_registry::q116_batch_a::q116_pump_maps_one_independent_target_group_per_printed_instance",
+      "covers": "one independent target group for the printed pump"
+    },
+    {
+      "test": "mechanic_registry::q116_batch_a::q116_batch_identities_and_mana_values_match_the_pinned_bulk",
+      "covers": "printed identity and characteristics of wicked_reward"
+    },
+    {
+      "test": "mechanic_registry::q116_batch_a::q116_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for wicked_reward"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

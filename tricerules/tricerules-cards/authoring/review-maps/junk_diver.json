@@ -1,0 +1,80 @@
+{
+  "format_version": 1,
+  "oracle_id": "08c595da-9305-42a9-b72f-5ccc546edc01",
+  "spans": [
+    {
+      "face_id": "junk_diver",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "junk_diver",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfDies",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::MoveGraveyardCards",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetObjectExclusion::Source",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/MoveGraveyardCards/filter/excluded_objects/0"
+    },
+    {
+      "symbol": "GraveyardDestination::Hand",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/MoveGraveyardCards/destination"
+    },
+    {
+      "symbol": "TargetGroupDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting/groups/0"
+    },
+    {
+      "symbol": "GraveyardOwner::Controller",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/MoveGraveyardCards/filter/owner"
+    },
+    {
+      "symbol": "ZoneCardFilter.card_type",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/MoveGraveyardCards/filter/card/card_type"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q116_batch_a::q116_dies_canary_hardest_junk_diver_returns_another_artifact_card",
+      "covers": "actual Junk Diver target scope, source exclusion, return destination and Flying"
+    },
+    {
+      "test": "scenario q116_batch_a::q116_dies_junk_diver_stale_target_returns_nothing",
+      "covers": "a stale graveyard target returns nothing"
+    },
+    {
+      "test": "mechanic_registry::q116_batch_a::q116_dies_maps_the_shared_trigger_and_each_printed_rider",
+      "covers": "shared dies trigger and printed rider mapping"
+    },
+    {
+      "test": "mechanic_registry::q116_batch_a::q116_batch_identities_and_mana_values_match_the_pinned_bulk",
+      "covers": "printed identity and characteristics of junk_diver"
+    },
+    {
+      "test": "mechanic_registry::q116_batch_a::q116_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for junk_diver"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

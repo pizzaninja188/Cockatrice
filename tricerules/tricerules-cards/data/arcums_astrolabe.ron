@@ -1,0 +1,27 @@
+// Oracle ec463bde-dadf-4044-8e41-71338fd4d62f; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 107.4h ({S} is paid with one mana from a snow source), 205.4g (snow supertype), 603.6a (the
+// entry trigger), 121.1 (draw), 605.1a/605.3b (the untargeted activated mana ability) and 118.3
+// (tap cost). Two shipped typed entries: Energy Refractor's entry draw and any-color mana ability,
+// with the reviewed `{S}` cost contract from Chilling Shade. The reminder line is not an ability
+// and is not mapped. No pinned ruling.
+(
+  id: "arcums_astrolabe",
+  name: "Arcum's Astrolabe",
+  face_id: "arcums_astrolabe",
+  mana_cost: "{S}",
+  types: ["Artifact"],
+  supertypes: ["Snow"],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [Draw(count: 1)],
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([3]),
+    costs: [Mana("{1}"), Tap],
+    effect: [ProduceMana(options: [(w: 1), (u: 1), (b: 1), (r: 1), (g: 1)])],
+  )],
+)

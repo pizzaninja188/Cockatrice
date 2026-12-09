@@ -1,0 +1,20 @@
+// Oracle e186cc6f-8c11-4475-a704-0b4c3a9eade9; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.10a (a dies trigger looks back in time), 701.16a (investigate) and 111.10f (a Clue token).
+// One shipped typed entry: Cold Case Cracker's dies-investigate trigger. No pinned ruling changes
+// this card's resolution; the three Clue rulings are general token facts exercised by the Clue suite.
+(
+  id: "byway_courier",
+  name: "Byway Courier",
+  face_id: "byway_courier",
+  mana_cost: "{2}{G}",
+  types: ["Creature", "Human", "Scout"],
+  power: 3,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfDies,
+    effect: [Investigate(count: 1)],
+  )],
+)
