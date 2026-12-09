@@ -11,7 +11,8 @@ Three Auras whose shared typed entry is a negative `AttachedModifier`, each with
 | Band | multi-clause composition (3–5) |
 | Queue | `build/campaign/queue-v113/` |
 | Batch | queue-v113, one consolidated gate covering families 01–03 (12 cards) |
-| Status | frozen for independent review |
+| Gate | `verify-8eadd2ce-24a4-400a-9ffa-845e16db9dc6` exit 0; 12,804 tests passed, 0 failed |
+| Status | **verified** — round 1 approved; batch gate exit 0 |
 
 ## Cards
 
@@ -117,7 +118,7 @@ evidence. Accepted non-blocking nits, fixed without a semantic change:
 - Ancestral Vengeance's map no longer cites the each-member loop, which does not cover it; the
   family record now counts seven scenarios and its CR list is corrected.
 
-No delta review was requested for these comment, map-description and record corrections.
+No delta review was requested for these comment, map-description and record corrections. The final post-nit bundle is `16a439aedd0747cdbe1b46c5bfb0ac011e04938b342da664ac5d1ac006fc8a26`.
 
 ## MTG applicability
 
