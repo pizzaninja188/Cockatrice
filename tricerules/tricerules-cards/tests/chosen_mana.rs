@@ -1,6 +1,7 @@
 //! Registry conformance for mana chosen while a spell or stack ability resolves: Chromatic
 //! Sphere (an activated ability that draws, so not a mana ability under the November 6, 2026
-//! CR 605.1a) and Manamorphose (an instant, CR 605.5b). Each fingerprint is SHA-256 of the exact
+//! CR 605.1a), Manamorphose (an instant, CR 605.5b) and Traitorous Greed (a Threaten whose
+//! last instruction adds two mana of any one color). Each fingerprint is SHA-256 of the exact
 //! pinned normalized Oracle text.
 
 use tricerules_cards::primitives::{
@@ -8,7 +9,7 @@ use tricerules_cards::primitives::{
 };
 use tricerules_cards::{AbilityPresentation, Layout, ManaAmount, ManaCost};
 
-const FINGERPRINTS: [(&str, &str, &str); 2] = [
+const FINGERPRINTS: [(&str, &str, &str); 3] = [
     (
         "chromatic_sphere",
         "Chromatic Sphere",
@@ -18,6 +19,11 @@ const FINGERPRINTS: [(&str, &str, &str); 2] = [
         "manamorphose",
         "Manamorphose",
         "a277364a1c209d447283b4b41220a1d7b543a65c1b7b87d3a1a2e5f095941b30",
+    ),
+    (
+        "traitorous_greed",
+        "Traitorous Greed",
+        "6b1d6f4d290adf3fb7251925c86089decdb4b4f1135a775e0589d5dfca9d32bb",
     ),
 ];
 
@@ -131,6 +137,54 @@ fn chosen_mana_maps_manamorphose() {
     );
     assert_eq!(*retention, ManaRetention::EndOfStep);
     assert!(draw_one(draw));
+}
+
+#[test]
+fn chosen_mana_maps_traitorous_greed() {
+    use tricerules_cards::primitives::{EffectSubject, TargetKind};
+    use tricerules_cards::{GainControlDuration, Keyword};
+
+    let registry = tricerules_cards::registry::global();
+    let definition = registry.get("traitorous_greed").expect("registered");
+    assert_eq!(definition.layout, Layout::Normal);
+    assert_eq!(
+        registry.id_for_name("Traitorous Greed"),
+        Some("traitorous_greed")
+    );
+    let f = definition.primary_face();
+    assert_eq!(f.name, "Traitorous Greed");
+    assert_eq!(f.mana_cost.to_string(), "{3}{R}");
+    assert_eq!(f.types, ["Sorcery"]);
+    assert!(f.targeting.is_none(), "the default single creature target");
+    assert!(f.activated_abilities.is_empty() && f.triggered_abilities.is_empty());
+
+    let [SpellEffectKind::GainControl { duration, .. }, SpellEffectKind::Untap {
+        subject: EffectSubject::Chosen(untap_filter),
+    }, SpellEffectKind::GrantKeywords {
+        subject: EffectSubject::Chosen(grant_filter),
+        keywords,
+    }, SpellEffectKind::AddChosenMana { options, retention }] = f.spell_effect.as_slice()
+    else {
+        panic!(
+            "threaten, then two mana of any one color: {:?}",
+            f.spell_effect
+        );
+    };
+    assert_eq!(*duration, GainControlDuration::UntilEndOfTurn);
+    assert_eq!(untap_filter.kind, TargetKind::Creature);
+    assert_eq!(grant_filter.kind, TargetKind::Creature);
+    assert_eq!(keywords, &[Keyword::Haste]);
+    assert_eq!(
+        options,
+        &[
+            amount([2, 0, 0, 0, 0]),
+            amount([0, 2, 0, 0, 0]),
+            amount([0, 0, 2, 0, 0]),
+            amount([0, 0, 0, 2, 0]),
+            amount([0, 0, 0, 0, 2]),
+        ]
+    );
+    assert_eq!(*retention, ManaRetention::EndOfStep);
 }
 
 #[test]

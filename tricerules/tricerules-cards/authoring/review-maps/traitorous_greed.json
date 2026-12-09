@@ -1,0 +1,63 @@
+{
+  "format_version": 1,
+  "oracle_id": "344cdec9-60b3-42ec-a3d5-41ee1d4f7c6c",
+  "spans": [
+    {
+      "face_id": "traitorous_greed",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1",
+        "/faces/0/spell_effect/2",
+        "/faces/0/spell_effect/3"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::GainControl",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Untap",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywords",
+      "typed_path": "/faces/0/spell_effect/2"
+    },
+    {
+      "symbol": "SpellEffectKind::AddChosenMana",
+      "typed_path": "/faces/0/spell_effect/3"
+    },
+    {
+      "symbol": "ManaRetention",
+      "typed_path": "/faces/0/spell_effect/3/AddChosenMana/retention"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario chosen_mana::traitorous_greed_steals_untaps_and_hastes_then_adds_two_of_the_chosen_color",
+      "covers": "actual traitorous_greed takes an opponent's tapped creature, untaps it and grants haste before offering the five colors; each choice adds exactly two mana of that color; control and haste end with the turn"
+    },
+    {
+      "test": "scenario chosen_mana::traitorous_greed_can_target_its_casters_own_untapped_creature",
+      "covers": "the 2020-06-23 ruling that an untapped or already-controlled creature is a legal target"
+    },
+    {
+      "test": "scenario chosen_mana::traitorous_greed_adds_no_mana_when_its_target_becomes_illegal",
+      "covers": "the 2020-06-23 ruling that an illegal sole target means no resolution and no mana"
+    },
+    {
+      "test": "mechanic_registry::chosen_mana::chosen_mana_maps_traitorous_greed",
+      "covers": "reviewed identity, characteristics and typed definition of traitorous_greed"
+    },
+    {
+      "test": "mechanic_registry::chosen_mana::chosen_mana_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for traitorous_greed"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

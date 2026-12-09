@@ -1,0 +1,23 @@
+// Oracle 344cdec9-60b3-42ec-a3d5-41ee1d4f7c6c; text checked 2026-12-09 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// 2020-06-23 rulings: any creature is legal (untapped or already controlled); control does not
+// take attached Auras or Equipment; an illegal sole target means the spell does not resolve and
+// adds no mana. CR 608.2b, 611.2a, 701.26 (untap), 702.10 (haste), then 608.2 (the color is
+// chosen on resolution, after the control change) and 500.4 (the mana empties at end of step).
+// The control change is threaten's; the mana is a five-option AddChosenMana.
+(
+  id: "traitorous_greed",
+  name: "Traitorous Greed",
+  face_id: "traitorous_greed",
+  mana_cost: "{3}{R}",
+  types: ["Sorcery"],
+  spell_effect: [
+    GainControl(duration: UntilEndOfTurn),
+    Untap(subject: Chosen((kind: Creature))),
+    GrantKeywords(subject: Chosen((kind: Creature)), keywords: [Haste]),
+    AddChosenMana(
+      options: [(w: 2), (u: 2), (b: 2), (r: 2), (g: 2)],
+      retention: EndOfStep,
+    ),
+  ],
+)
