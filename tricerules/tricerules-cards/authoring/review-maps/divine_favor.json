@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "bffa18c3-642c-4239-b425-238599007976",
+  "spans": [
+    {
+      "face_id": "divine_favor",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "divine_favor",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "divine_favor",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q113_batch_a::q113_aura_pump_canary_simplest_divine_favor",
+      "covers": "the actual card gains exactly 3 life on entry and applies +1/+3"
+    },
+    {
+      "test": "scenario q113_batch_a::q113_aura_pump_fizzled_divine_favor_gains_no_life",
+      "covers": "a stale Aura target moves the card from the stack and gains no life"
+    },
+    {
+      "test": "mechanic_registry::q113_batch_a::q113_aura_pump_maps_definitions",
+      "covers": "Aura attach, entry life gain and +1/+3 modifier"
+    },
+    {
+      "test": "mechanic_registry::q113_batch_a::q113_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

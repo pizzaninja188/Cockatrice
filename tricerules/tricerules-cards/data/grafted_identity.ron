@@ -1,0 +1,24 @@
+// Oracle e4fb97b5-0d4a-4c9a-bd51-42ff723b5854; source/rulings checked 2026-12-09 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 118.8 and 601.2f-h (the creature is sacrificed as an additional cost before the spell resolves),
+// 303.4a (Aura attach), 613.1b (control-changing layer), 613.4c (layer-7c P/T modifier) and 704.5m.
+// No card-specific ruling.
+// Three independent typed entries: Artillerize's mandatory creature-sacrifice cost, Control Magic's
+// control rider and the printed +1/+1 attached pump.
+(
+  id: "grafted_identity",
+  name: "Grafted Identity",
+  face_id: "grafted_identity",
+  mana_cost: "{2}{U}{U}",
+  types: ["Enchantment", "Aura"],
+  additional_costs: [SacrificePermanent(filter: (kind: Creature, controller: You))],
+  spell_effect: [AuraAttach()],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([3]), definition: ControlsAttached),
+    (
+      ability_id: "static_02",
+      presentation: OracleLines([4]),
+      definition: AttachedModifier(delta_power: 1, delta_toughness: 1),
+    ),
+  ],
+)

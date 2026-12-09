@@ -1,0 +1,27 @@
+// Oracle 12654457-3aae-4046-a976-8e41c3f78927; source/rulings checked 2026-12-09 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (enters trigger), 702.9a-b (flying), 115.1/115.3 (target creature) and 608.2b (stale
+// target). The pinned 2012-05-01 ruling confirms the ability is mandatory and must target Mist Raven
+// itself when it is the only creature; CR 608.2b governs a stale target.
+// Two independent typed entries: Aether Adept's mandatory entry bounce and the printed Flying.
+(
+  id: "mist_raven",
+  name: "Mist Raven",
+  face_id: "mist_raven",
+  mana_cost: "{2}{U}{U}",
+  types: ["Creature", "Bird"],
+  power: 2,
+  toughness: 2,
+  keywords: [Flying],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [ReturnToOwnersHand(subject: Chosen((kind: Creature)))],
+      targeting: Some((groups: [
+        (min: 1, max: 1, prompt: "Choose target creature", effect_indices: [0]),
+      ])),
+    ),
+  ],
+)

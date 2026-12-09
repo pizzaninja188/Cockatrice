@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "b400700c-1d82-4721-a166-56f88ba6ad19",
+  "spans": [
+    {
+      "face_id": "academy_journeymage",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cost_modifiers/0"
+      ]
+    },
+    {
+      "face_id": "academy_journeymage",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CostModifier::ConditionalGenericReduction",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnToOwnersHand",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q113_batch_a::q113_bounce_academy_journeymage_costs_one_less_with_a_wizard",
+      "covers": "the actual card costs {3}{U} with one or more Wizards and the full {4}{U} without one; a second Wizard does not reduce it further"
+    },
+    {
+      "test": "scenario q113_batch_a::q113_bounce_opponent_only_members_reject_your_creature",
+      "covers": "the actual card rejects a creature you control as a cast target"
+    },
+    {
+      "test": "mechanic_registry::q113_batch_a::q113_bounce_maps_definitions",
+      "covers": "Wizard-conditional reduction and opponent-scoped entry bounce"
+    },
+    {
+      "test": "mechanic_registry::q113_batch_a::q113_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

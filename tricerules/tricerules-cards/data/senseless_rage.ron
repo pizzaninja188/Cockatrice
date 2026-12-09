@@ -1,0 +1,22 @@
+// Oracle 5036fe35-43c6-45af-99d5-7b79ebcfc406; source/rulings checked 2026-12-09 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 303.4a (Aura attach), 613.4c (layer-7c P/T modifier), 702.35a-d (madness: discard into exile,
+// then cast for the madness cost or put into the graveyard) and 704.5m.
+// Two independent typed entries: the printed +2/+2 attached modifier and Arrogant Wurm's Madness
+// static at the printed {1}{R}; the Aura resolves and attaches through the normal permanent path.
+(
+  id: "senseless_rage",
+  name: "Senseless Rage",
+  face_id: "senseless_rage",
+  mana_cost: "{1}{R}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: AttachedModifier(delta_power: 2, delta_toughness: 2),
+    ),
+    (ability_id: "static_02", presentation: OracleLines([3]), definition: Madness(cost: "{1}{R}")),
+  ],
+)

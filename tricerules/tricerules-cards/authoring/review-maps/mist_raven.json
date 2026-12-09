@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "12654457-3aae-4046-a976-8e41c3f78927",
+  "spans": [
+    {
+      "face_id": "mist_raven",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "mist_raven",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnToOwnersHand",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q113_batch_a::q113_bounce_canary_simplest_mist_raven",
+      "covers": "the actual card enters, bounces exactly one creature and keeps its 2/2 flying body"
+    },
+    {
+      "test": "scenario q113_batch_a::q113_bounce_mist_raven_mandatory_self_target",
+      "covers": "the 2012-05-01 ruling: the mandatory ability may and must target the Raven itself when it is the only creature"
+    },
+    {
+      "test": "scenario q113_batch_a::q113_bounce_stale_target_fizzles",
+      "covers": "a target removed before resolution is not returned and the Raven remains"
+    },
+    {
+      "test": "mechanic_registry::q113_batch_a::q113_bounce_maps_definitions",
+      "covers": "Flying and the mandatory entry bounce"
+    },
+    {
+      "test": "mechanic_registry::q113_batch_a::q113_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,31 @@
+// Oracle f4a2d9eb-7f2b-4ee6-b38e-cf6e3a837b49; source/rulings checked 2026-12-09 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 303.4a (Aura attach), 613.4c (layer-7c P/T modifier), 602.5a-d (activated ability) and 400.7
+// (the graveyard card is returned by its own identity). One pinned ruling confirms the ability
+// functions only while the card is in the graveyard.
+// Two independent typed entries: Bestial Bloodline's exact {4}{G} graveyard self-return and the
+// printed +1/+1 attached pump.
+(
+  id: "vineweft",
+  name: "Vineweft",
+  face_id: "vineweft",
+  mana_cost: "{G}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([3]),
+      source_zone: Graveyard,
+      costs: [Mana("{4}{G}")],
+      effect: [ReturnToOwnersHand(subject: Source)],
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: AttachedModifier(delta_power: 1, delta_toughness: 1),
+    ),
+  ],
+)

@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "321c4586-d27e-45ae-ba1f-3efea334a697",
+  "spans": [
+    {
+      "face_id": "ancestral_vengeance",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "ancestral_vengeance",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "ancestral_vengeance",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q113_batch_a::q113_negative_aura_ancestral_vengeance_puts_the_counter",
+      "covers": "the actual card puts exactly one +1/+1 counter on the chosen creature you control and applies -1/-1 to the enchanted creature"
+    },
+    {
+      "test": "scenario q113_batch_a::q113_negative_aura_ancestral_vengeance_kills_a_one_toughness_creature",
+      "covers": "the 2014-11-24 ruling: a toughness-0 enchanted creature and the Aura go to the graveyard while the entry counter still applies"
+    },
+    {
+      "test": "mechanic_registry::q113_batch_a::q113_negative_aura_maps_definitions",
+      "covers": "Aura attach, entry counter and -1/-1 modifier"
+    },
+    {
+      "test": "mechanic_registry::q113_batch_a::q113_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

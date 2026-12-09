@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "76f52fad-8db2-42f0-8e12-f4341e4c8680",
+  "spans": [
+    {
+      "face_id": "interstellar_effigy",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnToOwnersHand",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q113_batch_a::q113_bounce_each_member_bounces_the_legal_creature",
+      "covers": "every actual member bounces its legal creature target"
+    },
+    {
+      "test": "scenario q113_batch_a::q113_bounce_opponent_only_members_reject_your_creature",
+      "covers": "the actual card rejects a creature you control as a cast target"
+    },
+    {
+      "test": "mechanic_registry::q113_batch_a::q113_bounce_maps_definitions",
+      "covers": "opponent-scoped entry bounce and printed body"
+    },
+    {
+      "test": "mechanic_registry::q113_batch_a::q113_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

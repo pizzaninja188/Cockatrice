@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "620d7146-b5b3-487c-a24b-f36b10f48df4",
+  "spans": [
+    {
+      "face_id": "angler_drake",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "angler_drake",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnToOwnersHand",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q113_batch_a::q113_bounce_angler_drake_may_decline",
+      "covers": "the actual card offers the optional bounce and declining leaves the creature in place"
+    },
+    {
+      "test": "scenario q113_batch_a::q113_bounce_each_member_bounces_the_legal_creature",
+      "covers": "every actual member bounces its legal creature target"
+    },
+    {
+      "test": "mechanic_registry::q113_batch_a::q113_bounce_maps_definitions",
+      "covers": "Flying and the optional any-creature entry bounce"
+    },
+    {
+      "test": "mechanic_registry::q113_batch_a::q113_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
