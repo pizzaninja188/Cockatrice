@@ -505,6 +505,7 @@ pub(super) fn execute_effect(
             misc::produce_mana(cx, effect)?
         }
         effect @ SpellEffectKind::AddMana { .. } => misc::add_mana(cx, effect)?,
+        effect @ SpellEffectKind::AddChosenMana { .. } => misc::add_chosen_mana(cx, effect)?,
         effect @ SpellEffectKind::MayBehold { .. } => choices::may_behold(cx, effect)?,
         effect @ SpellEffectKind::SearchLibrary { .. } => zones::search_library(cx, effect)?,
         SpellEffectKind::RevealCohort => library_cohorts::reveal_cohort(cx)?,

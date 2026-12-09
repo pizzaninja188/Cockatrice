@@ -6795,6 +6795,75 @@ fn library_moving_mana_output_uses_the_stack_and_rejects_mana_ability_outputs() 
     }
 }
 
+/// `AddChosenMana` is the stack counterpart of multi-option mana: Chromatic Sphere's five single
+/// colors, Manamorphose's fifteen two-mana combinations and "two mana of any one color".
+#[test]
+fn chosen_stack_mana_validates_its_options_and_describes_them() {
+    let effect = |options: &str| -> SpellEffectKind {
+        ron::Options::default()
+            .with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME)
+            .from_str(&format!(
+                "AddChosenMana(options: {options}, retention: EndOfStep)"
+            ))
+            .unwrap_or_else(|error| panic!("parse: {error} in {options}"))
+    };
+    let text = |effect: &SpellEffectKind| {
+        super::presentation::simple_effects(std::slice::from_ref(effect)).expect("described")
+    };
+
+    let any_color = effect("[(w: 1), (u: 1), (b: 1), (r: 1), (g: 1)]");
+    any_color.validate(EffectContext::Ability).unwrap();
+    any_color.validate(EffectContext::Spell).unwrap();
+    assert!(any_color.could_add_mana_to_pool());
+    assert!(!any_color.contains_mana_ability_output());
+    assert_eq!(text(&any_color), "Add one mana of any color.");
+
+    let combinations = effect(
+        "[(w: 2), (w: 1, u: 1), (w: 1, b: 1), (w: 1, r: 1), (w: 1, g: 1), (u: 2), (u: 1, b: 1),          (u: 1, r: 1), (u: 1, g: 1), (b: 2), (b: 1, r: 1), (b: 1, g: 1), (r: 2), (r: 1, g: 1), (g: 2)]",
+    );
+    combinations.validate(EffectContext::Spell).unwrap();
+    assert_eq!(
+        text(&combinations),
+        "Add two mana in any combination of colors."
+    );
+
+    let one_color = effect("[(w: 2), (u: 2), (b: 2), (r: 2), (g: 2)]");
+    assert_eq!(text(&one_color), "Add two mana of any one color.");
+    assert_eq!(
+        text(&effect("[(u: 1), (r: 1)]")),
+        "Add {U} or {R}.",
+        "a partial set lists its options"
+    );
+
+    for (options, why) in [
+        ("[(g: 1)]", "one option is a fixed AddMana"),
+        ("[]", "an empty offer adds nothing"),
+        ("[(g: 1), ()]", "every option adds mana"),
+        ("[(g: 1), (g: 1)]", "options are distinct"),
+    ] {
+        assert!(
+            effect(options).validate(EffectContext::Spell).is_err(),
+            "{why}"
+        );
+    }
+
+    let mut sphere = mana_then_controller_damage_ability();
+    sphere.costs = vec![
+        super::AbilityCost::Mana(ManaCost::parse("{1}").unwrap()),
+        super::AbilityCost::Tap,
+        super::AbilityCost::SacrificeSelf,
+    ];
+    sphere.effect = vec![
+        any_color,
+        SpellEffectKind::Draw {
+            who: super::PlayerRecipient::Controller,
+            count: super::Amount::Fixed(1),
+        },
+    ];
+    assert!(!sphere.is_mana_ability(), "a stack ability (CR 605.1a)");
+    sphere.validate_shape().expect("Chromatic Sphere's shape");
+}
+
 fn source_counter_scaled_mana_effect() -> SpellEffectKind {
     SpellEffectKind::ProduceManaPerSourceCounter {
         counter: CounterKind::Charge,

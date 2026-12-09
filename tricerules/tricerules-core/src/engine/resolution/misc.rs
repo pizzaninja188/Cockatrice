@@ -1415,6 +1415,53 @@ pub(super) fn add_mana(
     let SpellEffectKind::AddMana { amount, retention } = effect else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
+    add_mana_to_controller(cx, amount, retention)
+}
+
+/// CR 608.2: the controller chooses one offered bag of mana as this spell or stack ability
+/// resolves. The first dispatch parks a labeled branch per option; the resumed dispatch reads
+/// the stored index and adds exactly that option before later instructions (such as a draw) run.
+pub(super) fn add_chosen_mana(
+    cx: &mut EffectCx<'_>,
+    effect: SpellEffectKind,
+) -> Result<EffectOutcome, EngineError> {
+    use tricerules_card_model::primitives::{ResolutionBranchDef, ResolutionCost};
+    let SpellEffectKind::AddChosenMana { options, retention } = effect else {
+        return Err(EngineError::Illegal("resolution dispatch mismatch"));
+    };
+    if let Some(choice) = cx
+        .top
+        .resolution_branch_choices
+        .get(&cx.effect_index)
+        .copied()
+        .flatten()
+    {
+        let amount = *options
+            .get(choice)
+            .ok_or(EngineError::Illegal("mana choice became stale"))?;
+        return add_mana_to_controller(cx, amount, retention);
+    }
+    let branches = options
+        .iter()
+        .enumerate()
+        .map(|(index, amount)| ResolutionBranchDef {
+            branch_id: tricerules_card_model::ChoiceId::new(format!("mana_option_{index}"))
+                .expect("indexed mana option ids are valid"),
+            presentation: tricerules_card_model::ChoicePresentation::Generated,
+            runtime_fallback: Some(format!("Add {}.", amount.symbol_text())),
+            cost: ResolutionCost::None,
+            requirement: Default::default(),
+            effects: Vec::new(),
+        })
+        .collect();
+    super::choices::park_resolution_branches(cx, false, branches)
+}
+
+fn add_mana_to_controller(
+    cx: &mut EffectCx<'_>,
+    amount: tricerules_card_model::ManaAmount,
+    retention: tricerules_card_model::primitives::ManaRetention,
+) -> Result<EffectOutcome, EngineError> {
     let Some(player_idx) = cx.engine.state.player_idx(cx.top.controller) else {
         return Err(EngineError::UnknownPlayer(cx.top.controller));
     };

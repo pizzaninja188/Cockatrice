@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "2e03e44a-9fff-4490-859f-b42e89e8563a",
+  "spans": [
+    {
+      "face_id": "chromatic_sphere",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "AbilityCost::SacrificeSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/2"
+    },
+    {
+      "symbol": "SpellEffectKind::AddChosenMana",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "ManaRetention",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/AddChosenMana/retention"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/0/effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario chosen_mana::chromatic_sphere_uses_the_stack_then_adds_the_chosen_color_before_drawing",
+      "covers": "actual chromatic_sphere pays {1}, taps and sacrifices on activation, uses the stack, offers the five colors to its controller on resolution, adds exactly the chosen color, then draws one card"
+    },
+    {
+      "test": "scenario chosen_mana::chromatic_sphere_rejects_a_non_chooser_or_unoffered_answer_without_changing_state",
+      "covers": "the opponent, an unoffered index and a decline are rejected while the color offer stays open"
+    },
+    {
+      "test": "scenario chosen_mana::chromatic_sphere_mana_empties_at_the_end_of_the_step",
+      "covers": "the chosen mana empties when the step ends"
+    },
+    {
+      "test": "mechanic_registry::chosen_mana::chosen_mana_maps_chromatic_sphere",
+      "covers": "reviewed identity, characteristics and typed stack-ability definition of chromatic_sphere"
+    },
+    {
+      "test": "mechanic_registry::chosen_mana::chosen_mana_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for chromatic_sphere"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

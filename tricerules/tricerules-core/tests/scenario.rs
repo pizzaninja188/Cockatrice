@@ -2855,3 +2855,6 @@ mod issue_356_stack_departures;
 
 #[path = "scenario/odyssey_eggs.rs"]
 mod odyssey_eggs;
+
+#[path = "scenario/chosen_mana.rs"]
+mod chosen_mana;

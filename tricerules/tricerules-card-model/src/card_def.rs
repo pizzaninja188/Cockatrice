@@ -1793,6 +1793,9 @@ fn push_effect_mana_colors(collected: &mut Vec<Color>, effect: &SpellEffectKind)
         SpellEffectKind::AddMana { amount, .. } => {
             push_mana_output_colors(collected, std::slice::from_ref(amount));
         }
+        SpellEffectKind::AddChosenMana { options, .. } => {
+            push_mana_output_colors(collected, options);
+        }
         SpellEffectKind::Conditional { effect, .. }
         | SpellEffectKind::ConditionalCastCost { effect, .. } => {
             push_effect_mana_colors(collected, effect);

@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "89c83a6d-f6c8-4984-a888-0db62dfb93b1",
+  "spans": [
+    {
+      "face_id": "manamorphose",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "manamorphose",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AddChosenMana",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "ManaRetention",
+      "typed_path": "/faces/0/spell_effect/0/AddChosenMana/retention"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario chosen_mana::manamorphose_adds_the_chosen_combination_then_draws",
+      "covers": "actual manamorphose, cast with either hybrid color, offers all fifteen two-mana color combinations, adds exactly the chosen one before drawing one card"
+    },
+    {
+      "test": "scenario chosen_mana::manamorphose_cannot_be_cast_without_red_or_green",
+      "covers": "an underfunded cast that cannot pay {R/G} is rejected without spending mana"
+    },
+    {
+      "test": "mechanic_registry::chosen_mana::chosen_mana_maps_manamorphose",
+      "covers": "reviewed identity, characteristics and typed definition of manamorphose"
+    },
+    {
+      "test": "mechanic_registry::chosen_mana::chosen_mana_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for manamorphose"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

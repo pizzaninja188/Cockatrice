@@ -2548,6 +2548,14 @@ pub enum SpellEffectKind {
         amount: ManaAmount,
         retention: ManaRetention,
     },
+    /// Add one of `options` while this spell or non-mana ability resolves, chosen by its
+    /// controller at that time (CR 608.2). The stack counterpart of a multi-option
+    /// [`ProduceMana`](Self::ProduceMana): Chromatic Sphere offers one mana of each color and
+    /// Manamorphose offers every two-mana color combination. Each option is a complete bag.
+    AddChosenMana {
+        options: Vec<ManaAmount>,
+        retention: ManaRetention,
+    },
     /// CR 701.4: optionally behold one matching permanent you control or matching card from your
     /// hand while resolving. Elven Passage and Sarkhan, Dragon Ascendant share this shape.
     MayBehold {
@@ -3122,6 +3130,31 @@ pub struct ManaAmount {
     pub g: u32,
     #[serde(default, skip_serializing_if = "is_zero_u32")]
     pub c: u32,
+}
+
+impl ManaAmount {
+    /// Brace symbols in WUBRGC order, such as `{U}{B}`. Display only.
+    pub fn symbol_text(&self) -> String {
+        [
+            (self.w, "W"),
+            (self.u, "U"),
+            (self.b, "B"),
+            (self.r, "R"),
+            (self.g, "G"),
+            (self.c, "C"),
+        ]
+        .into_iter()
+        .filter(|(count, _)| *count != 0)
+        .map(|(count, symbol)| {
+            // Keep descriptions bounded even for a synthetic ability with a large mana amount.
+            if count <= 5 {
+                format!("{{{symbol}}}").repeat(count as usize)
+            } else {
+                format!("{count} {{{symbol}}}")
+            }
+        })
+        .collect()
+    }
 }
 
 fn is_zero_u32(value: &u32) -> bool {
@@ -4780,6 +4813,7 @@ impl SpellEffectKind {
             | SpellEffectKind::ProduceManaPerSourceCounter { .. }
             | SpellEffectKind::ProduceSplitManaFromRemovedStorageCounters { .. }
             | SpellEffectKind::AddMana { .. }
+            | SpellEffectKind::AddChosenMana { .. }
             | SpellEffectKind::GiveControlOfSourceToAttackingPlayer
             | SpellEffectKind::MayBehold { .. }
             | SpellEffectKind::SearchLibrary { .. }
@@ -4981,6 +5015,7 @@ impl SpellEffectKind {
     pub(crate) fn could_add_mana_to_pool(&self) -> bool {
         match self {
             Self::AddMana { .. }
+            | Self::AddChosenMana { .. }
             | Self::ProduceMana { .. }
             | Self::ProduceManaFromOpponentLands { .. }
             | Self::ProduceManaPerSourceCounter { .. }
@@ -7574,6 +7609,26 @@ impl SpellEffectKind {
                     .all(|count| count == 0) =>
             {
                 Err("AddMana requires at least one mana".into())
+            }
+            SpellEffectKind::AddChosenMana { options, .. } => {
+                if options.len() < 2 {
+                    return Err("AddChosenMana requires at least two options; use AddMana for a fixed amount".into());
+                }
+                if options.iter().any(|amount| {
+                    [amount.w, amount.u, amount.b, amount.r, amount.g, amount.c]
+                        .into_iter()
+                        .all(|count| count == 0)
+                }) {
+                    return Err("every AddChosenMana option must add at least one mana".into());
+                }
+                if options
+                    .iter()
+                    .enumerate()
+                    .any(|(index, amount)| options[..index].contains(amount))
+                {
+                    return Err("AddChosenMana options must be distinct".into());
+                }
+                Ok(())
             }
             SpellEffectKind::CounterTargetSpell {
                 unless_controller_pays: Some(_),

@@ -1,0 +1,36 @@
+// Oracle 89c83a6d-f6c8-4984-a888-0db62dfb93b1; source/rulings checked 2026-12-08 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and the card's live ruling (2020-08-07: the colors are chosen before the card is drawn).
+// CR 605.5b (a spell is never a mana ability), 608.2 (the combination is chosen on resolution:
+// one of the fifteen two-mana color multisets), 107.4e ({R/G} hybrid), 121.1 (draw) and 500.4
+// (unused mana empties at the end of the step).
+(
+  id: "manamorphose",
+  name: "Manamorphose",
+  face_id: "manamorphose",
+  mana_cost: "{1}{R/G}",
+  types: ["Instant"],
+  spell_effect: [
+    AddChosenMana(
+      options: [
+        (w: 2),
+        (w: 1, u: 1),
+        (w: 1, b: 1),
+        (w: 1, r: 1),
+        (w: 1, g: 1),
+        (u: 2),
+        (u: 1, b: 1),
+        (u: 1, r: 1),
+        (u: 1, g: 1),
+        (b: 2),
+        (b: 1, r: 1),
+        (b: 1, g: 1),
+        (r: 2),
+        (r: 1, g: 1),
+        (g: 2),
+      ],
+      retention: EndOfStep,
+    ),
+    Draw(count: 1),
+  ],
+)
