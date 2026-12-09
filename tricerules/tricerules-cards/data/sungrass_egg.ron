@@ -1,0 +1,19 @@
+// Oracle 80a49a1b-a202-4c14-b093-dc76eb0f42c7; source/rulings checked 2026-12-08 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 605.1a (November 6, 2026): drawing moves a card from a library, so this is not a mana
+// ability; it uses the stack (CR 602.2, 608.2) and its mana is AddMana, which empties at the end
+// of the step (CR 500.4). The 2008-08-01 ruling calling it a mana ability predates that update.
+// CR 118.3 and 701.21a (tap and sacrifice costs), 121.1 (draw).
+(
+  id: "sungrass_egg",
+  name: "Sungrass Egg",
+  face_id: "sungrass_egg",
+  mana_cost: "{1}",
+  types: ["Artifact"],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([1]),
+    costs: [Mana("{2}"), Tap, SacrificeSelf],
+    effect: [AddMana(amount: (g: 1, w: 1), retention: EndOfStep), Draw(count: 1)],
+  )],
+)

@@ -1,0 +1,19 @@
+// Oracle 1c4b6543-777e-4c3b-a9fb-5b7210d458d5; source/rulings checked 2026-12-08 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 605.1a (November 6, 2026): drawing moves a card from a library, so this is not a mana
+// ability; it uses the stack (CR 602.2, 608.2) and its mana is AddMana, which empties at the end
+// of the step (CR 500.4). The 2008-08-01 ruling calling it a mana ability predates that update.
+// CR 118.3 and 701.21a (tap and sacrifice costs), 121.1 (draw).
+(
+  id: "skycloud_egg",
+  name: "Skycloud Egg",
+  face_id: "skycloud_egg",
+  mana_cost: "{1}",
+  types: ["Artifact"],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([1]),
+    costs: [Mana("{2}"), Tap, SacrificeSelf],
+    effect: [AddMana(amount: (w: 1, u: 1), retention: EndOfStep), Draw(count: 1)],
+  )],
+)

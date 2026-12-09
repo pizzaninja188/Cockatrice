@@ -91,8 +91,9 @@ fn counter_payment_filter_has_context_free_controller(filter: &ObjectFilter) -> 
 
 /// Cost to activate an activated ability (CR 602). Shared by every activated ability,
 /// including mana abilities: an ability is classified as a mana ability (CR 605.1a) by its
-/// *effect* being [`SpellEffectKind::ProduceMana`], not by its cost — so a `{T}` land, a
-/// `{1}, {T}` filter land, and a sacrifice-for-mana rock all use these same cost kinds.
+/// *effect* being [`SpellEffectKind::ProduceMana`], so a `{T}` land, a `{1}, {T}` filter land,
+/// and a sacrifice-for-mana rock all use these same cost kinds. The one cost-side criterion is
+/// [`AbilityCost::moves_library_card`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AbilityCost {
     /// CR 107.1b: announce X and remove exactly X Storage counters from this land as an
@@ -189,6 +190,34 @@ pub enum AbilityCost {
 }
 
 impl AbilityCost {
+    /// CR 605.1a: an ability whose cost moves a card to or from a library is not a mana
+    /// ability. No current cost does; the exhaustive match makes each new cost kind decide.
+    pub fn moves_library_card(&self) -> bool {
+        match self {
+            Self::RemoveXStorageCountersFromSource
+            | Self::RemoveCounters { .. }
+            | Self::RemoveCountersFromPermanents { .. }
+            | Self::Blight { .. }
+            | Self::PayLife { .. }
+            | Self::PayCommanderColorIdentityLife
+            | Self::ReturnUnblockedAttacker
+            | Self::ReturnTappedCreature
+            | Self::Loyalty(_)
+            | Self::LoyaltyX
+            | Self::Tap
+            | Self::TapPermanents { .. }
+            | Self::Mana(_)
+            | Self::Waterbend(_)
+            | Self::Discard
+            | Self::DiscardCard { .. }
+            | Self::DiscardSelf
+            | Self::ExileSelf
+            | Self::SacrificeSelf
+            | Self::SacrificePermanent { .. }
+            | Self::ExileGraveyardCards { .. } => false,
+        }
+    }
+
     pub(crate) fn validate(&self) -> Result<(), String> {
         match self {
             Self::RemoveXStorageCountersFromSource => Ok(()),

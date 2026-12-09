@@ -4818,6 +4818,26 @@ impl SpellEffectKind {
             .any(TargetRole::targets_an_object)
     }
 
+    /// CR 605.3b: the `ProduceMana` family is output only a mana ability's immediate resolution
+    /// adds. Stack resolution never executes it, so a spell or stack ability uses
+    /// [`AddMana`](Self::AddMana) (Dark Ritual, the Odyssey Eggs). This walks the wrappers that
+    /// execute inside the same ability; nested abilities validate their own classification.
+    pub(crate) fn contains_mana_ability_output(&self) -> bool {
+        match self {
+            Self::ProduceMana { .. }
+            | Self::ProduceManaFromOpponentLands { .. }
+            | Self::ProduceManaPerSourceCounter { .. }
+            | Self::ProduceSplitManaFromRemovedStorageCounters { .. } => true,
+            Self::Conditional { effect, .. } | Self::ConditionalCastCost { effect, .. } => {
+                effect.contains_mana_ability_output()
+            }
+            Self::MayBehold { if_beheld, .. } => {
+                if_beheld.iter().any(Self::contains_mana_ability_output)
+            }
+            _ => false,
+        }
+    }
+
     /// Detect this mana effect anywhere in an effect tree so ability validation can enforce its
     /// single supported top-level shape instead of accepting a nested no-op.
     pub(crate) fn contains_source_counter_scaled_mana(&self) -> bool {

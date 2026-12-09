@@ -6748,6 +6748,53 @@ fn depletion_mana_riders_stay_mana_abilities_in_printed_order() {
     }
 }
 
+/// CR 605.1a (November 6, 2026): an ability whose cost or effect moves a card to or from a
+/// library is not a mana ability, so the Odyssey Eggs' "Add {U}{B}. Draw a card." uses the stack
+/// and adds its mana with the stack-resolving `AddMana`. A mana-ability-only output in such an
+/// ability would never execute, so validation rejects it instead of admitting a silent no-op.
+#[test]
+fn library_moving_mana_output_uses_the_stack_and_rejects_mana_ability_outputs() {
+    let egg = |effects: &str| {
+        let mut ability = mana_then_controller_damage_ability();
+        ability.costs = vec![
+            super::AbilityCost::Mana(ManaCost::parse("{2}").unwrap()),
+            super::AbilityCost::Tap,
+            super::AbilityCost::SacrificeSelf,
+        ];
+        ability.effect = ron::Options::default()
+            .with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME)
+            .from_str(effects)
+            .unwrap_or_else(|error| panic!("egg effects parse: {error} in {effects}"));
+        ability
+    };
+
+    let stack_egg = egg("[AddMana(amount: (u: 1, b: 1), retention: EndOfStep), Draw(count: 1)]");
+    assert!(!stack_egg.is_mana_ability());
+    stack_egg
+        .validate_shape()
+        .expect("a stack ability adds mana through AddMana");
+
+    for (effects, why) in [
+        (
+            "[ProduceMana(options: [(u: 1, b: 1)]), Draw(count: 1)]",
+            "drawing moves a card from a library, so this is not a mana ability",
+        ),
+        (
+            r#"[ProduceMana(options: [(g: 1)], restriction: Some((restriction_id: "restriction_01", cast_spell: [(card_type: Some(InstantOrSorcery))]))), DamagePlayer(amount: 1, who: Controller)]"#,
+            "restricted output has no rider path, so the composite is a stack ability",
+        ),
+        (
+            "[Draw(count: 1), Conditional(condition: Quantity(count: SourceCounterCount(counter: Charge), min: Some(1)), effect: ProduceMana(options: [(c: 1)]))]",
+            "nested mana-ability output in a stack ability is rejected too",
+        ),
+    ] {
+        let ability = egg(effects);
+        assert!(!ability.is_mana_ability(), "{why}");
+        let error = ability.validate_shape().expect_err(why);
+        assert!(error.contains("AddMana"), "{why}: {error}");
+    }
+}
+
 fn source_counter_scaled_mana_effect() -> SpellEffectKind {
     SpellEffectKind::ProduceManaPerSourceCounter {
         counter: CounterKind::Charge,

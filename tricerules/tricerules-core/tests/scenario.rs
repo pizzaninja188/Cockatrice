@@ -2852,3 +2852,6 @@ mod q101_batch_c;
 
 #[path = "scenario/issue_356_stack_departures.rs"]
 mod issue_356_stack_departures;
+
+#[path = "scenario/odyssey_eggs.rs"]
+mod odyssey_eggs;

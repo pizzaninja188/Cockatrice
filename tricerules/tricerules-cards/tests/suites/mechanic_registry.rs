@@ -1611,3 +1611,5 @@ mod issue_356_stack_departures;
 mod graveyard_functioning_triggers;
 #[path = "../issue_349_red_herring.rs"]
 mod issue_349_red_herring;
+#[path = "../odyssey_eggs.rs"]
+mod odyssey_eggs;

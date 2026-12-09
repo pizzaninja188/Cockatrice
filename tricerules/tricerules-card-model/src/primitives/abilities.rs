@@ -13,7 +13,9 @@ use serde::{Deserialize, Serialize};
 /// One instruction that follows a mana ability's production (CR 605.1a). A mana ability has no
 /// stack item (CR 605.3b), so the engine resolves these typed riders directly, in printed order,
 /// immediately after adding the mana. The vocabulary is closed: any other trailing instruction
-/// makes the ability an ordinary stack ability.
+/// makes the ability an ordinary stack ability. A rider must never move a card to or from a
+/// library: since the November 2026 CR 605.1a update, "Draw a card" (Chromatic Sphere, the
+/// Odyssey Eggs) makes the ability a stack ability that adds mana with `AddMana`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ManaAbilityRider {
     /// Painlands such as Adarkar Wastes and Shivan Reef: "This land deals 1 damage to you."
@@ -251,10 +253,14 @@ impl ActivatedAbilityDef {
         }
         crate::ability_fallback(face_name, "activated ability", ability_path)
     }
-    /// CR 605.1a: supported mana abilities produce mana, don't target, and aren't loyalty
-    /// abilities. The only composite effect admitted is unrestricted mana followed by the typed
+    /// CR 605.1a: supported mana abilities produce mana, don't target, aren't loyalty
+    /// abilities, and neither their cost nor their effect moves a card to or from a library.
+    /// The only composite effect admitted is unrestricted mana followed by the typed
     /// [`ManaAbilityRider`] list, which the engine resolves immediately after adding the mana.
     pub fn mana_options(&self) -> Option<&Vec<ManaAmount>> {
+        if self.costs.iter().any(AbilityCost::moves_library_card) {
+            return None;
+        }
         if let Some(options) = self.commander_color_identity_mana_output() {
             return Some(options);
         }
@@ -725,6 +731,20 @@ impl ActivatedAbilityDef {
         {
             return Err(
                 "RemoveXStorageCountersFromSource and storage-counter split mana must appear together as the sole direct output of a battlefield ability with a {1} cost"
+                    .into(),
+            );
+        }
+        if !self.is_mana_ability()
+            && (self
+                .effect
+                .iter()
+                .any(SpellEffectKind::contains_mana_ability_output)
+                || self.program.as_ref().is_some_and(|program| {
+                    program_performs_any(program, &SpellEffectKind::contains_mana_ability_output)
+                }))
+        {
+            return Err(
+                "this activated ability is not a mana ability (CR 605.1a), so it resolves on the stack and must add mana with AddMana instead of a ProduceMana output"
                     .into(),
             );
         }
@@ -2427,6 +2447,18 @@ impl TriggeredAbilityDef {
                 .into(),
             );
         }
+        if effects
+            .iter()
+            .any(|effect| effect.contains_mana_ability_output())
+            || self.program.as_ref().is_some_and(|program| {
+                program_performs_any(program, &SpellEffectKind::contains_mana_ability_output)
+            })
+        {
+            return Err(
+                "triggered abilities resolve on the stack and add mana with AddMana; ProduceMana outputs belong to activated mana abilities (CR 605.1a, 605.3b)"
+                    .into(),
+            );
+        }
         let has_target = self.targeting.is_some()
             || effects.iter().any(|effect| effect.needs_target())
             || self.modal.as_ref().is_some_and(|modal| {
@@ -2839,6 +2871,16 @@ impl ReflexiveTriggeredAbilityDef {
         {
             return Err(
                 "storage-counter split mana is supported only by its exact battlefield activated ability"
+                    .into(),
+            );
+        }
+        if self
+            .effect
+            .iter()
+            .any(SpellEffectKind::contains_mana_ability_output)
+        {
+            return Err(
+                "triggered abilities resolve on the stack and add mana with AddMana; ProduceMana outputs belong to activated mana abilities (CR 605.1a, 605.3b)"
                     .into(),
             );
         }

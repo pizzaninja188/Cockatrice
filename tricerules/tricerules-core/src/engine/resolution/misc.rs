@@ -1389,6 +1389,9 @@ pub(super) fn damage_cant_be_prevented_this_turn(
     Ok(EffectOutcome::Continue)
 }
 
+/// CR 605.3b: mana-ability output is added by the immediate mana-ability path, never by stack
+/// resolution. Card validation rejects it in every stack-resolving ability, so reaching this
+/// arm is an engine invariant failure rather than an ability that silently adds nothing.
 pub(super) fn produce_mana(
     _cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
@@ -1400,7 +1403,9 @@ pub(super) fn produce_mana(
     else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
-    Ok(EffectOutcome::Continue)
+    Err(EngineError::Illegal(
+        "mana-ability output reached stack resolution; stack abilities add mana with AddMana",
+    ))
 }
 
 pub(super) fn add_mana(

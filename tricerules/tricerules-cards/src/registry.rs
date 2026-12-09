@@ -2593,22 +2593,25 @@ mod tests {
         ));
     }
 
-    /// A many-effect ability is *not* a mana ability (CR 605.1a) even if one of its effects
-    /// produces mana: the fast no-stack path is reserved for the sole-effect case.
+    /// A many-effect ability outside the typed rider vocabulary is *not* a mana ability
+    /// (CR 605.1a), so it resolves on the stack. Its mana must use the stack-resolving
+    /// `AddMana`; a `ProduceMana` output there would never execute and fails to load.
     #[test]
     fn mana_options_requires_produce_mana_to_be_the_only_effect() {
-        let card = r#"(
+        let card = |first_effect: &str| {
+            format!(
+                r#"(
             id: "impure_mana",
             name: "Impure Mana",
             face_id: "impure_mana",
-            mana_cost: "{1}",
+            mana_cost: "{{1}}",
             types: ["Artifact"],
             activated_abilities: [
                 (
                     ability_id: "activated_01",
                     presentation: Fallback,
                     costs: [Tap],
-                    effect: [ProduceMana(options: [(c: 1)]), LoseLife(amount: Fixed(1))],
+                    effect: [{first_effect}, LoseLife(amount: Fixed(1))],
                 ),
                 (
                     ability_id: "activated_02",
@@ -2617,11 +2620,46 @@ mod tests {
                     effect: [ProduceMana(options: [(c: 1)])],
                 ),
             ],
-        )"#;
-        let reg = super::from_chunks(&[card]).expect("card loads");
+        )"#
+            )
+        };
+        let rejected = super::from_chunks(&[&card("ProduceMana(options: [(c: 1)])")])
+            .expect_err("a stack ability cannot carry mana-ability output");
+        assert!(rejected.to_string().contains("AddMana"), "{rejected}");
+
+        let reg = super::from_chunks(&[&card("AddMana(amount: (c: 1), retention: EndOfStep)")])
+            .expect("card loads");
         let face = reg.get("impure_mana").unwrap().primary_face();
         assert!(face.activated_abilities[0].mana_options().is_none());
         assert!(face.activated_abilities[1].mana_options().is_some());
+    }
+
+    /// Triggered abilities here always use the stack (CR 605.1b/605.4a immediate triggered mana
+    /// abilities are not modeled), so mana-ability output in one would never execute.
+    #[test]
+    fn triggered_abilities_add_mana_only_with_add_mana() {
+        let card = |effect: &str| {
+            format!(
+                r#"(
+            id: "triggered_mana",
+            name: "Triggered Mana",
+            face_id: "triggered_mana",
+            mana_cost: "{{1}}",
+            types: ["Artifact"],
+            triggered_abilities: [(
+                ability_id: "triggered_01",
+                presentation: Fallback,
+                trigger: WhenSelfEntersBattlefield,
+                effect: [{effect}],
+            )],
+        )"#
+            )
+        };
+        let rejected = super::from_chunks(&[&card("ProduceMana(options: [(g: 1)])")])
+            .expect_err("a stack trigger cannot carry mana-ability output");
+        assert!(rejected.to_string().contains("AddMana"), "{rejected}");
+        super::from_chunks(&[&card("AddMana(amount: (g: 1), retention: EndOfStep)")])
+            .expect("a stack trigger adds mana with AddMana");
     }
 
     /// A self-pump trigger (the replacement for the old `TriggeredEffect::PumpSelf`) loads,

@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "1c4b6543-777e-4c3b-a9fb-5b7210d458d5",
+  "spans": [
+    {
+      "face_id": "skycloud_egg",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "AbilityCost::SacrificeSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/2"
+    },
+    {
+      "symbol": "SpellEffectKind::AddMana",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "ManaAmount",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/AddMana/amount"
+    },
+    {
+      "symbol": "ManaRetention",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/AddMana/retention"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/0/effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario odyssey_eggs::odyssey_eggs_use_the_stack_then_add_their_two_colors_and_draw",
+      "covers": "actual skycloud_egg pays its costs on activation, uses the stack, then adds exactly its two printed colors and draws one card"
+    },
+    {
+      "test": "scenario odyssey_eggs::odyssey_eggs_reject_activation_without_two_mana_or_while_tapped",
+      "covers": "actual skycloud_egg rejects an underfunded or tapped activation without spending mana or moving the Egg"
+    },
+    {
+      "test": "scenario odyssey_eggs::odyssey_egg_mana_empties_at_the_end_of_the_step",
+      "covers": "the shared AddMana EndOfStep retention empties the Egg's unused mana when the step ends"
+    },
+    {
+      "test": "mechanic_registry::odyssey_eggs::odyssey_eggs_map_definitions",
+      "covers": "reviewed identity, characteristics and typed stack-ability definition of skycloud_egg"
+    },
+    {
+      "test": "mechanic_registry::odyssey_eggs::odyssey_eggs_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for skycloud_egg"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
