@@ -12,7 +12,7 @@ additional printed battlefield keywords and no separate spell payload.
 | Band | multi-clause composition (3–5) |
 | Queue | `build/campaign/queue-v112/` |
 | Batch | queue-v112, one consolidated gate covering families 01–03 (10 cards) |
-| Status | **reviewed** — round 1 + delta round 2 evidence fixes accepted, pending batch gate |
+| Status | **verified** — round 1 + delta round 2 evidence fixes accepted, batch gate exit 0 |
 
 ## Cards
 
@@ -137,4 +137,17 @@ rows** and **10 checklist flips** in `CARDS.md`, with no unrelated drift.
 
 ## Batch gate
 
-Pending the queue-v112 consolidated gate on the frozen, reviewed tree.
+`build/campaign/run-final-gate.sh` (`scripts/verify.ps1 -Side Rust -CardData -CardsXml
+build/campaign/source/cards-validation.xml`) ran **once for the whole queue-v112 batch** on the
+final reviewed bytes:
+
+- Gate `verify-9038c47a-ec4a-42ef-912f-d688a7fa2b65`, **Status Pass, ExitCode 0**.
+- Batch `queue-v112` consolidated: this family plus the other two queue-v112 families, 10 cards.
+- Verification environment, `git diff --check`, CardData, the card-data dependency boundary, five
+  package format checks, `cargo clippy --all-targets -- -D warnings` and the full Rust suite.
+- **12,777 tests passed, 0 failed**, including all 18 `q112_batch_a` test names (13 scenario tests
+  and 5 registry tests).
+- `scripts/check-card-evidence.ps1` also passed: 3,837 direct-RON review maps and their executable
+  test references.
+- Product commit `c1bb6a38a`; remote `c1bb6a38a41bf0e7b43f3b206276894f5298535b`.
+- No engine, protobuf, relay or client file changed.
