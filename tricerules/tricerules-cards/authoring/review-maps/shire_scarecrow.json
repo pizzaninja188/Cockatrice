@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "4b9f6a6e-c168-4732-b454-2272d56636da",
+  "spans": [
+    {
+      "face_id": "shire_scarecrow",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "shire_scarecrow",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Defender",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "ActivationLimit::PerTurn",
+      "typed_path": "/faces/0/activated_abilities/0/activation_limit"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q110_batch_c::q110_defender_activations_print_defender_and_one_activation",
+      "covers": "actual shire_scarecrow: the printed Defender keyword plus exactly one battlefield activation"
+    },
+    {
+      "test": "scenario q110_batch_c::q110_defender_activations_cannot_attack",
+      "covers": "actual shire_scarecrow: CR 702.3b rejects it as an attacker while a nondefender is accepted"
+    },
+    {
+      "test": "scenario q110_batch_c::q110_defender_activations_shire_scarecrow_produces_one_any_color_mana_once_per_turn",
+      "covers": "actual shire_scarecrow: the {1} activation adds exactly one offered color without the stack and the printed once-per-turn limit rejects the second activation"
+    },
+    {
+      "test": "mechanic_registry::q110_batch_c::q110_defender_activations_map_definitions_and_print_defender_plus_one_activation",
+      "covers": "exact identity, the {{1}} mana cost, the five-option producer and the printed limit"
+    },
+    {
+      "test": "mechanic_registry::q110_batch_c::q110_batch_c_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "scenario q110_batch_c::q110_defender_activations_shire_scarecrow_limit_resets_on_the_next_turn",
+      "covers": "actual shire_scarecrow: the printed limit rejects a second same-turn activation and accepts one on the next turn"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

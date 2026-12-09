@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "fea60c45-cc36-4dd1-8475-23a9361e370d",
+  "spans": [
+    {
+      "face_id": "furnace_host_charger",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": ["/faces/0/keywords"]
+    },
+    {
+      "face_id": "furnace_host_charger",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": ["/faces/0/activated_abilities/0"]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "AbilitySourceZone::Hand",
+      "typed_path": "/faces/0/activated_abilities/0/source_zone"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::DiscardSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::SearchLibrary",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "ZoneCardFilter.required_subtypes",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/SearchLibrary/filter/required_subtypes/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q110_batch_a::q110_typecycling_riders_cast_with_exact_printed_characteristics",
+      "covers": "actual furnace_host_charger: exact printed cost debit and printed type line and body"
+    },
+    {
+      "test": "scenario q110_batch_a::q110_typecycling_riders_cycle_for_the_exact_subtype_and_never_draw",
+      "covers": "actual furnace_host_charger: the hand-zone {2} plus discard search offers every Mountain, including Blood Crypt, and never draws"
+    },
+    {
+      "test": "scenario q110_batch_a::q110_typecycling_riders_keep_their_printed_riders_separate",
+      "covers": "actual furnace_host_charger: the haste keyword and the hand-zone search are separate entries"
+    },
+    {
+      "test": "mechanic_registry::q110_batch_a::q110_typecycling_riders_map_definitions_and_print_exactly_one_typecycling_line",
+      "covers": "exact identity, both costs, hand source zone and the typed Mountain subtype search"
+    },
+    {
+      "test": "mechanic_registry::q110_batch_a::q110_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
