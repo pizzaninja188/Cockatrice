@@ -1,0 +1,25 @@
+// Oracle f1a3153c-0200-4ff2-b7d5-48d23920bb3c; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 303.4a (Aura attach), 613.1f (layer-6 keyword grant), 702.18 (shroud) and 704.5m (unattached
+// Aura cleanup). Pinned 2004-10-04 ruling: the Aura's own shroud applies only once it is on the
+// battlefield, so it can be targeted while on the stack and not while it is on the battlefield ->
+// EXERCISED by `q114_aura_own_shroud_does_not_apply_on_the_stack` and
+// `q114_aura_own_shroud_blocks_targeting_on_battlefield`.
+// Two independent shipped typed entries: Alexi's Cloak's AttachedModifier shroud grant on the
+// enchanted creature and a face-level Shroud keyword on the Aura itself, at the printed {1}{U}.
+(
+  id: "diplomatic_immunity",
+  name: "Diplomatic Immunity",
+  face_id: "diplomatic_immunity",
+  mana_cost: "{1}{U}",
+  types: ["Enchantment", "Aura"],
+  keywords: [Shroud],
+  spell_effect: [AuraAttach()],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([3]),
+      definition: AttachedModifier(keywords: [Shroud]),
+    ),
+  ],
+)

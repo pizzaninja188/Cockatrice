@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "093a20e5-ff14-41c7-b16c-1f745ddf6942",
+  "spans": [
+    {
+      "face_id": "robe_of_mirrors",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "robe_of_mirrors",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "Keyword::Shroud",
+      "typed_path": "/faces/0/static_abilities/0/definition/AttachedModifier/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q114_batch_a::q114_aura_shroud_prevents_targeting",
+      "covers": "the enchanted creature cannot be targeted while the Aura is attached"
+    },
+    {
+      "test": "scenario q114_batch_a::q114_aura_keyword_grants_match_printed_text",
+      "covers": "the actual card grants shroud to its enchanted creature"
+    },
+    {
+      "test": "mechanic_registry::q114_batch_a::q114_aura_maps_definitions",
+      "covers": "Aura attach and the attached shroud grant"
+    },
+    {
+      "test": "mechanic_registry::q114_batch_a::q114_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

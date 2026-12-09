@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "efb11270-4b5a-4c52-862f-1d24c6b95d73",
+  "spans": [
+    {
+      "face_id": "lotus_eye_mystics",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "lotus_eye_mystics",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverPlayerCastsSpell",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/1/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::MoveGraveyardCards",
+      "typed_path": "/faces/0/triggered_abilities/1/effect/0"
+    },
+    {
+      "symbol": "GraveyardDestination::Hand",
+      "typed_path": "/faces/0/triggered_abilities/1/effect/0/MoveGraveyardCards/destination"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q114_batch_a::q114_prowess_etb_returns_enchantment",
+      "covers": "the actual card returns exactly one enchantment card from the graveyard to its owner's hand"
+    },
+    {
+      "test": "scenario q114_batch_a::q114_prowess_each_member_has_the_shared_trigger",
+      "covers": "the actual card carries the shared prowess trigger, which sits above the noncreature spell and pumps once"
+    },
+    {
+      "test": "mechanic_registry::q114_batch_a::q114_prowess_maps_definitions",
+      "covers": "the prowess trigger and the ETB enchantment return"
+    },
+    {
+      "test": "mechanic_registry::q114_batch_a::q114_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

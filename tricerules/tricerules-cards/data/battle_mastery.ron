@@ -1,0 +1,23 @@
+// Oracle a06c7c1a-8534-40fb-8bb8-59f8f2530567; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 303.4a (Aura attach), 613.1f (layer-6 keyword grant), 702.4 (double strike) and 704.5m
+// (unattached Aura cleanup). Pinned 2014-07-18 ruling: a creature that loses double strike after
+// the first-strike damage step does not deal damage in the regular step -> N/A because this card
+// only grants the keyword and the family does not remove it mid-combat.
+// One shipped typed composition: Twinblade Blessing's AttachedModifier double-strike grant, at the
+// printed {2}{W}, with no additional rider.
+(
+  id: "battle_mastery",
+  name: "Battle Mastery",
+  face_id: "battle_mastery",
+  mana_cost: "{2}{W}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: AttachedModifier(keywords: [DoubleStrike]),
+    ),
+  ],
+)

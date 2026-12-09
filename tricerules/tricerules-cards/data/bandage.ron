@@ -1,0 +1,25 @@
+// Oracle c664df64-0103-462b-a0f8-c483b152974a; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 614.1a/615.1 (prevention shield), 611.2a/514.2 (until end of turn), 115.1 (any target),
+// 121.1 (draw) and 608.2b (a stale sole target removes the spell, so the draw does not happen).
+// Pinned 2007-07-15 ruling: the card is drawn when Bandage resolves, not when damage is prevented
+// -> EXERCISED by the canary, which draws before any damage event and then asserts the one shield.
+// One shipped typed composition: Hold at Bay's PreventNextDamage payload at effect index 0 plus
+// Opt's Draw(count: 1) at index 1, with the targeting group naming only effect 0.
+(
+  id: "bandage",
+  name: "Bandage",
+  face_id: "bandage",
+  mana_cost: "{W}",
+  types: ["Instant"],
+  spell_effect: [
+    PreventNextDamage(amount: 1, target: (kind: AnyTarget)),
+    Draw(count: 1),
+  ],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose any target",
+    effect_indices: [0],
+  )])),
+)

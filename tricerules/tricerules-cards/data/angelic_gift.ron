@@ -1,0 +1,31 @@
+// Oracle e5e04968-d9b7-4bd5-b826-be9502360cd3; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 303.4a (Aura attach), 603.6a (enters trigger), 121.1 (draw), 613.1f (layer-6 keyword grant)
+// and 704.5m (unattached Aura cleanup). Pinned 2020-11-10 ruling: an illegal target stops the Aura
+// from resolving or entering, so its enters-the-battlefield ability does not trigger -> EXERCISED
+// by the family's fizzled-target scenario.
+// One shipped typed composition: Cartouche of Knowledge's AuraAttach plus entry Draw at effect
+// index 0, and Flight's AttachedModifier flying grant, at the printed {1}{W}.
+(
+  id: "angelic_gift",
+  name: "Angelic Gift",
+  face_id: "angelic_gift",
+  mana_cost: "{1}{W}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [Draw(count: 1)],
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([3]),
+      definition: AttachedModifier(keywords: [Flying]),
+    ),
+  ],
+)

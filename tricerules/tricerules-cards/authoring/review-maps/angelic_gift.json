@@ -1,0 +1,72 @@
+{
+  "format_version": 1,
+  "oracle_id": "e5e04968-d9b7-4bd5-b826-be9502360cd3",
+  "spans": [
+    {
+      "face_id": "angelic_gift",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "angelic_gift",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "angelic_gift",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/static_abilities/0/definition/AttachedModifier/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q114_batch_a::q114_aura_canary_angelic_gift_draws_and_grants_flying",
+      "covers": "the actual card draws exactly one card on entry and grants flying to the enchanted creature"
+    },
+    {
+      "test": "scenario q114_batch_a::q114_aura_stale_target_does_not_enter_or_draw",
+      "covers": "a stale Aura target prevents entry and the entry draw"
+    },
+    {
+      "test": "mechanic_registry::q114_batch_a::q114_aura_maps_definitions",
+      "covers": "Aura attach, entry draw and the flying grant"
+    },
+    {
+      "test": "mechanic_registry::q114_batch_a::q114_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

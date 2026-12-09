@@ -1,0 +1,32 @@
+// Oracle efb11270-4b5a-4c52-862f-1d24c6b95d73; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.108a-b (prowess triggers once per noncreature spell), 603.6a (enters trigger), 115.1d
+// (one graveyard-card target) and 608.2b (a stale target). Pinned 2014-11-24 prowess rulings: the
+// trigger fires once for a noncreature spell and resolves above it -> EXERCISED by the shared
+// each-member scenario; the multitype/countered clauses are N/A because no family scenario plays a
+// multitype spell or counters the triggering spell.
+// Two shipped typed entries: Monastery Swiftspear's prowess trigger and Monk Idealist's entry
+// return of one enchantment card from the graveyard, at the printed {3}{W} body 3/2.
+(
+  id: "lotus-eye_mystics",
+  name: "Lotus-Eye Mystics",
+  face_id: "lotus_eye_mystics",
+  mana_cost: "{3}{W}",
+  types: ["Creature", "Human", "Monk"],
+  power: 3,
+  toughness: 2,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WheneverPlayerCastsSpell(caster: Controller, filter: (card_type: Some(Noncreature))),
+      effect: [PumpTarget(power: 1, toughness: 1, subject: Source)],
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [MoveGraveyardCards(filter: (card: Some((card_type: Some(Enchantment)))), destination: Hand)],
+    ),
+  ],
+)

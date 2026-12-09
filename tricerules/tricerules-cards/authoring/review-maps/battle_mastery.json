@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "a06c7c1a-8534-40fb-8bb8-59f8f2530567",
+  "spans": [
+    {
+      "face_id": "battle_mastery",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "battle_mastery",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "Keyword::DoubleStrike",
+      "typed_path": "/faces/0/static_abilities/0/definition/AttachedModifier/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q114_batch_a::q114_aura_keyword_grants_match_printed_text",
+      "covers": "the actual card grants double strike to its enchanted creature"
+    },
+    {
+      "test": "scenario q114_batch_a::q114_aura_grants_end_when_the_aura_leaves",
+      "covers": "the double-strike grant ends when the Aura leaves the battlefield"
+    },
+    {
+      "test": "mechanic_registry::q114_batch_a::q114_aura_maps_definitions",
+      "covers": "Aura attach and the double-strike grant"
+    },
+    {
+      "test": "mechanic_registry::q114_batch_a::q114_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

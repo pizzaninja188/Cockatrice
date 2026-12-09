@@ -1,0 +1,18 @@
+// Oracle a9595011-8ddb-403a-ba35-5a79d346557e; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 701.8 (destroy), 608.2 (resolution), 121.1 (draw) and 608.2c (printed order). The card has no
+// pinned ruling.
+// One shipped typed composition: Back to Nature's DestroyAll enchantment sweep at effect index 0
+// plus Opt's Draw(count: 1) at index 1, at the printed {4}{G}. The sweep is untargeted, so
+// the draw is unconditional once the spell resolves.
+(
+  id: "tranquil_path",
+  name: "Tranquil Path",
+  face_id: "tranquil_path",
+  mana_cost: "{4}{G}",
+  types: ["Sorcery"],
+  spell_effect: [
+    DestroyAll(kind: (kind: AnyPermanent, permanent_types: [Enchantment])),
+    Draw(count: 1),
+  ],
+)
