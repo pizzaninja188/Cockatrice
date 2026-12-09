@@ -1,0 +1,92 @@
+{
+  "format_version": 1,
+  "oracle_id": "cbdbf18f-0180-4ade-a79e-1e644dd42d6f",
+  "spans": [
+    {
+      "face_id": "rip_apart",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "rip_apart",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "rip_apart",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/0/targeting"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/1/targeting"
+    },
+    {
+      "symbol": "ObjectFilter",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0/DamageTarget/target"
+    },
+    {
+      "symbol": "PermanentTypeFilter::Artifact",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0/Destroy/subject/Chosen/permanent_types"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q117_batch_a::q117_modal_canary_simplest_healing_leaves_life_mode_targets_a_player",
+      "covers": "family canary: each chosen mode resolves alone"
+    },
+    {
+      "test": "scenario q117_batch_a::q117_modal_rip_apart_damage_mode_hits_a_creature_and_destroy_mode_hits_an_enchantment",
+      "covers": "both printed modes hit their own legal target class"
+    },
+    {
+      "test": "mechanic_registry::q117_batch_a::q117_modal_commands_map_two_one_line_modes",
+      "covers": "both printed modes map with separate targeting"
+    },
+    {
+      "test": "mechanic_registry::q117_batch_a::q117_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "scenario q117_batch_a::q117_modal_rip_apart_kills_a_planeswalker",
+      "covers": "the creature-or-planeswalker damage branch removes the last loyalty"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

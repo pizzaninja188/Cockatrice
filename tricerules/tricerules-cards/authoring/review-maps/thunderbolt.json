@@ -1,0 +1,96 @@
+{
+  "format_version": 1,
+  "oracle_id": "6ffae2fa-511a-45bf-93c4-5d53c85324f5",
+  "spans": [
+    {
+      "face_id": "thunderbolt",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "thunderbolt",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "thunderbolt",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/0/targeting"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/1"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/1/targeting"
+    },
+    {
+      "symbol": "ObjectFilter",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0/DamageTarget/target"
+    },
+    {
+      "symbol": "ObjectFilter.required_keywords",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0/DamageTarget/target/required_keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q117_batch_a::q117_modal_canary_hardest_thunderbolt_damages_a_player_or_planeswalker_target",
+      "covers": "canary hardest: the player-or-planeswalker mode deals the printed 3 damage"
+    },
+    {
+      "test": "scenario q117_batch_a::q117_modal_thunderbolt_flying_mode_requires_a_flying_creature",
+      "covers": "mode 2 kills the 4/4 flier and rejects a ground creature"
+    },
+    {
+      "test": "mechanic_registry::q117_batch_a::q117_modal_commands_map_two_one_line_modes",
+      "covers": "both printed modes map with separate targeting"
+    },
+    {
+      "test": "mechanic_registry::q117_batch_a::q117_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "scenario q117_batch_a::q117_modal_thunderbolt_damages_a_planeswalker",
+      "covers": "the player-or-planeswalker branch removes planeswalker loyalty"
+    },
+    {
+      "test": "scenario q117_batch_a::q117_modal_each_mode_rejects_an_out_of_class_target",
+      "covers": "the player-or-planeswalker mode rejects a creature"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

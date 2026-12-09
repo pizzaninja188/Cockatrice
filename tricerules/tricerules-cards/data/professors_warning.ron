@@ -1,0 +1,46 @@
+// Oracle e3c8e552-d315-486d-a176-813b3a300174; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 700.2 (the mode is chosen as the spell is cast), 601.2b/601.2c (mode and target announcement),
+// 115.1 (one target group per mode), 122.1 (counters), 702.12b (indestructible) and 608.2b (stale
+// target).
+// Two shipped typed modes: Light of Hope's +1/+1 counter and Valorous Stance's indestructible
+// grant. No pinned ruling.
+(
+  id: "professors_warning",
+  name: "Professor's Warning",
+  face_id: "professors_warning",
+  mana_cost: "{B}",
+  types: ["Instant"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 1,
+    modes: [
+      (
+        mode_id: "counter",
+        presentation: OracleLines([2]),
+        effects: [PutCounters(
+          counter: PlusOnePlusOne,
+          count: 1,
+          subject: Chosen((kind: Creature)),
+        )],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target creature",
+          effect_indices: [0],
+        )])),
+      ),
+      (
+        mode_id: "indestructible",
+        presentation: OracleLines([3]),
+        effects: [GrantKeywords(keywords: [Indestructible])],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target creature",
+          effect_indices: [0],
+        )])),
+      ),
+    ],
+  ),
+)

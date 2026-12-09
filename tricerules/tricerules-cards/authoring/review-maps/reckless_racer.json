@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "d9a09e7f-6bef-4e75-b5c7-cea20a69cf02",
+  "spans": [
+    {
+      "face_id": "reckless_racer",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "reckless_racer",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::FirstStrike",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverSelfBecomesTapped",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "Program",
+      "typed_path": "/faces/0/triggered_abilities/0/program"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q117_batch_a::q117_tapped_canary_hardest_reckless_racer_optional_discard_draws_one",
+      "covers": "canary hardest: the optional discard branch draws one"
+    },
+    {
+      "test": "scenario q117_batch_a::q117_tapped_reckless_racer_can_decline_the_optional_discard",
+      "covers": "declining the optional discard draws nothing"
+    },
+    {
+      "test": "mechanic_registry::q117_batch_a::q117_becomes_tapped_maps_the_shared_trigger_and_each_rider",
+      "covers": "shared trigger, program and keyword"
+    },
+    {
+      "test": "mechanic_registry::q117_batch_a::q117_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "scenario q117_batch_a::q117_tapped_reckless_racer_already_tapped_does_not_trigger_again",
+      "covers": "the pinned ruling: a second tap on an already tapped Racer creates no trigger"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

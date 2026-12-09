@@ -1,0 +1,40 @@
+{
+  "format_version": 1,
+  "oracle_id": "3f8f0ce9-d2ce-45cc-9fbf-0e2819b07a3e",
+  "spans": [
+    {
+      "face_id": "kor_celebrant",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverPermanentEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q117_batch_a::q117_lifegain_kor_celebrant_counts_itself_and_your_other_creatures",
+      "covers": "the trigger includes its own entry and excludes opponents"
+    },
+    {
+      "test": "mechanic_registry::q117_batch_a::q117_entry_lifegain_maps_each_printed_trigger",
+      "covers": "shared trigger and include-source scope"
+    },
+    {
+      "test": "mechanic_registry::q117_batch_a::q117_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

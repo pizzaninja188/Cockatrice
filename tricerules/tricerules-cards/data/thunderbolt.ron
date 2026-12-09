@@ -1,0 +1,51 @@
+// Oracle 6ffae2fa-511a-45bf-93c4-5d53c85324f5; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 700.2 (the mode is chosen as the spell is cast), 601.2b/601.2c (mode and target announcement),
+// 115.1 (one target per mode), 306.1/120.3c (a planeswalker target loses loyalty), 120.3 (damage), 702.9a-b
+// (flying) and 608.2b (stale target).
+// Two shipped typed modes: Flame Jet/Lava Spike's player-or-planeswalker damage and Glorious
+// Decay/Reckless Air Strike's flying-creature damage. No pinned ruling.
+(
+  id: "thunderbolt",
+  name: "Thunderbolt",
+  face_id: "thunderbolt",
+  mana_cost: "{1}{R}",
+  types: ["Instant"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 1,
+    modes: [
+      (
+        mode_id: "player_or_planeswalker",
+        presentation: OracleLines([2]),
+        effects: [DamageTarget(
+          amount: 3,
+          target: (any_of: Some([
+            (kind: AnyPlayer),
+            (kind: AnyPermanent, permanent_types: [Planeswalker]),
+          ])),
+        )],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target player or planeswalker",
+          effect_indices: [0],
+        )])),
+      ),
+      (
+        mode_id: "flying_creature",
+        presentation: OracleLines([3]),
+        effects: [DamageTarget(
+          amount: 4,
+          target: (kind: Creature, required_keywords: [Flying]),
+        )],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target creature with flying",
+          effect_indices: [0],
+        )])),
+      ),
+    ],
+  ),
+)

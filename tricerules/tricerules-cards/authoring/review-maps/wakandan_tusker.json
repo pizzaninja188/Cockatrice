@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "9e8ffb63-1a7b-4ebe-839d-d5192522db65",
+  "spans": [
+    {
+      "face_id": "wakandan_tusker",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverSelfBecomesTapped",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Scry",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q117_batch_a::q117_tapped_wakandan_tusker_gains_one_life_and_scries_one",
+      "covers": "the printed life and scry both resolve"
+    },
+    {
+      "test": "mechanic_registry::q117_batch_a::q117_becomes_tapped_maps_the_shared_trigger_and_each_rider",
+      "covers": "shared trigger and rider"
+    },
+    {
+      "test": "mechanic_registry::q117_batch_a::q117_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

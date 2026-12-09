@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "6ca2a89e-7032-4864-b4e9-66f3178f90ab",
+  "spans": [
+    {
+      "face_id": "essence_warden",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverPermanentEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q117_batch_a::q117_lifegain_canary_simplest_essence_warden_triggers_for_each_simultaneous_other_creature",
+      "covers": "canary: three simultaneous other creatures trigger three times"
+    },
+    {
+      "test": "scenario q117_batch_a::q117_lifegain_essence_warden_enters_with_other_creatures_in_one_event",
+      "covers": "the Warden itself enters with two other creatures in one event and triggers once per other creature"
+    },
+    {
+      "test": "scenario q117_batch_a::q117_lifegain_essence_warden_own_entry_does_not_trigger",
+      "covers": "the source is excluded"
+    },
+    {
+      "test": "scenario q117_batch_a::q117_lifegain_essence_warden_counts_opposing_creatures_too",
+      "covers": "the trigger is any player, not only the controller"
+    },
+    {
+      "test": "mechanic_registry::q117_batch_a::q117_entry_lifegain_maps_each_printed_trigger",
+      "covers": "shared trigger and source scope"
+    },
+    {
+      "test": "mechanic_registry::q117_batch_a::q117_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
