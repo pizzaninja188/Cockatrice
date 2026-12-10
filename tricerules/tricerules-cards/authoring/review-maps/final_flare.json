@@ -1,0 +1,72 @@
+{
+  "format_version": 1,
+  "oracle_id": "34f9a03e-ca95-4d3e-9e63-7297b5513481",
+  "spans": [
+    {
+      "face_id": "final_flare",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/additional_costs/0"
+      ]
+    },
+    {
+      "face_id": "final_flare",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AdditionalCost::SacrificePermanent",
+      "typed_path": "/faces/0/additional_costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q122_batch_a::q122_sac_cost_enchantment_creature_branch_deals_exactly_five_and_survives_five",
+      "covers": "actual final_flare sacrifices an enchantment creature and deals exactly the printed five with no bonus"
+    },
+    {
+      "test": "scenario q122_batch_a::q122_sac_cost_each_member_applies_its_printed_payload",
+      "covers": "actual final_flare sacrifices a creature and deals the printed five to its target"
+    },
+    {
+      "test": "scenario q122_batch_a::q122_sac_cost_final_flare_stale_target_keeps_the_cost_paid_and_deals_nothing",
+      "covers": "actual final_flare keeps the paid sacrifice when its only target is gone (CR 608.2b)"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_sac_cost_cards_map_their_printed_sacrifice_cost_and_payload",
+      "covers": "reviewed disjunctive sacrifice filter and DamageTarget payload"
+    },
+    {
+      "test": "scenario q122_batch_a::q122_sac_cost_final_flare_accepts_a_noncreature_enchantment",
+      "covers": "actual final_flare accepts a noncreature enchantment branch"
+    },
+    {
+      "test": "scenario q122_batch_a::q122_sac_cost_final_flare_rejects_no_sacrifice_and_an_artifact",
+      "covers": "actual final_flare rejects no sacrifice and an artifact sacrifice"
+    },
+    {
+      "test": "scenario q122_batch_a::q122_sac_cost_exactly_one_selection_rejects_a_second_fodder",
+      "covers": "actual final_flare rejects a second sacrifice selection"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "b828251c-86a9-454f-9852-d0876d0f5153",
+  "spans": [
+    {
+      "face_id": "wizards_retort",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cost_modifiers/0"
+      ]
+    },
+    {
+      "face_id": "wizards_retort",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellCostModifier::ConditionalGenericReduction",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "CountExpression::BattlefieldPermanents",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "SpellEffectKind::CounterTargetSpell",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q122_batch_a::q122_cost_reduction_wizards_retort_needs_a_live_wizard",
+      "covers": "actual wizards_retort pays the reduced cost with a live Wizard, counters the spell, and rejects the unreduced cost without one"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_cost_reduction_cards_map_their_printed_reduction_and_body",
+      "covers": "reviewed Wizard-presence reduction and counter payload"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

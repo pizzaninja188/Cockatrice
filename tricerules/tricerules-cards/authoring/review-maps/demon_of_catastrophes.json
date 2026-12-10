@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "2e0b838d-c858-4aa5-999e-c4ef9d29571b",
+  "spans": [
+    {
+      "face_id": "demon_of_catastrophes",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/additional_costs/0"
+      ]
+    },
+    {
+      "face_id": "demon_of_catastrophes",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AdditionalCost::SacrificePermanent",
+      "typed_path": "/faces/0/additional_costs/0"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Trample",
+      "typed_path": "/faces/0/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q122_batch_a::q122_sac_cost_hardest_demon_of_catastrophes_requires_a_creature_and_lands_six_six",
+      "covers": "canary hardest: actual demon_of_catastrophes requires the sacrifice and lands a 6/6 flying trample"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_sac_cost_cards_map_their_printed_sacrifice_cost_and_payload",
+      "covers": "reviewed sacrifice cost, keyword pair and creature body"
+    },
+    {
+      "test": "scenario q122_batch_a::q122_sac_cost_exactly_one_selection_rejects_a_second_fodder",
+      "covers": "actual demon_of_catastrophes rejects a second sacrifice selection"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

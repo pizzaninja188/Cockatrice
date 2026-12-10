@@ -1,0 +1,25 @@
+// Oracle 0b67dff0-5bb7-44fe-a72b-d3b1a6c0ee72; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 118.8 and 601.2f-h (sacrifice is an additional cost paid before casting), 701.21 (sacrifice),
+// 106.1a and 106.4 (mana added to the pool) and 500.5 (unused mana empties at the end of the step).
+// Two independent typed entries: the shipped mandatory `additional_costs: [SacrificePermanent]`
+// (Launch Party, Demon of Catastrophes) and the shipped `AddMana` spell shape at the printed
+// three red (Pyretic Ritual, Seething Song).
+// Two pinned 2013-04-15 rulings:
+//   "You must sacrifice exactly one creature to cast this spell; you cannot cast it without
+//    sacrificing a creature, and you cannot sacrifice additional creatures."
+//   -> EXERCISED: `q122_sac_cost_canary_simplest_infernal_plunge_adds_three_red` pays exactly
+//      one sacrifice, and `q122_sac_cost_exactly_one_selection_rejects_a_second_fodder` rejects
+//      a second selection.
+//   "Players can only respond once this spell has been cast and all its costs have been paid."
+//   -> EXERCISED: the canary asserts the sacrificed creature is already in the graveyard while
+//      the sorcery is on the stack.
+(
+  id: "infernal_plunge",
+  name: "Infernal Plunge",
+  face_id: "infernal_plunge",
+  mana_cost: "{R}",
+  types: ["Sorcery"],
+  additional_costs: [SacrificePermanent(filter: (kind: Creature, controller: You))],
+  spell_effect: [AddMana(amount: (r: 3), retention: EndOfStep)],
+)

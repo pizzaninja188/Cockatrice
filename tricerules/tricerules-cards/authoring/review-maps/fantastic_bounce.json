@@ -1,0 +1,73 @@
+{
+  "format_version": 1,
+  "oracle_id": "71d09e00-e526-4899-beb3-0ee6d9b87f44",
+  "spans": [
+    {
+      "face_id": "fantastic_bounce",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cost_modifiers/0"
+      ]
+    },
+    {
+      "face_id": "fantastic_bounce",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "fantastic_bounce",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellCostModifier::TargetMatchGenericReduction",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "TargetMatchFilter::Battlefield",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnToOwnersHand",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q122_batch_a::q122_cost_reduction_fantastic_bounce_checks_the_announced_target",
+      "covers": "actual fantastic_bounce reduces only for a tapped creature target, bounces it, and draws exactly one"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_cost_reduction_cards_map_their_printed_reduction_and_body",
+      "covers": "reviewed target-dependent reduction, bounce and draw"
+    },
+    {
+      "test": "scenario q122_batch_a::q122_cost_reduction_fantastic_bounce_stale_target_fizzles_without_bounce_or_draw",
+      "covers": "actual fantastic_bounce keeps the paid cost and neither bounces nor draws when its only target is gone (CR 608.2b)"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

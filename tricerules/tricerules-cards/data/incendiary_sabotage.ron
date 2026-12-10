@@ -1,0 +1,20 @@
+// Oracle 28da6443-4acc-4f1c-a54f-9153286f18c4; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 118.8 and 601.2f-h (sacrifice is an additional cost paid before casting), 701.21 (sacrifice),
+// 120.2b/120.3e (the spell is the damage source and damage is marked on each creature) and
+// 704.5g (lethal damage destroys as a state-based action).
+// Two independent typed entries: the shipped mandatory `additional_costs: [SacrificePermanent]` with
+// the printed artifact filter (Kuldotha Rebirth) and the shipped untargeted `DamageAll` sweep at the
+// printed 3 (Spontaneous Combustion, Pyroclasm). The sacrificed artifact is already gone when the
+// sweep is dealt.
+(
+  id: "incendiary_sabotage",
+  name: "Incendiary Sabotage",
+  face_id: "incendiary_sabotage",
+  mana_cost: "{2}{R}{R}",
+  types: ["Instant"],
+  additional_costs: [
+    SacrificePermanent(filter: (kind: AnyPermanent, controller: You, permanent_types: [Artifact])),
+  ],
+  spell_effect: [DamageAll(amount: 3, kind: (kind: Creature))],
+)

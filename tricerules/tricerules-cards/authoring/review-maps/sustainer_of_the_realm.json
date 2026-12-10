@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "2c99d52d-f909-4494-aeee-937ae779fd4a",
+  "spans": [
+    {
+      "face_id": "sustainer_of_the_realm",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "sustainer_of_the_realm",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverSelfBlocksCreature",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q122_batch_a::q122_combat_pump_canary_simplest_sustainer_of_the_realm",
+      "covers": "canary simplest: actual sustainer_of_the_realm blocks once for exactly +0/+2 with printed flying, and the pump expires at end of turn"
+    },
+    {
+      "test": "scenario q122_batch_a::q122_combat_pump_cards_do_not_pump_off_combat",
+      "covers": "actual sustainer_of_the_realm does not pump without a block"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_combat_pump_cards_map_their_printed_trigger_and_pump",
+      "covers": "reviewed block trigger, pump and flying"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

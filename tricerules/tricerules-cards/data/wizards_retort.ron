@@ -1,0 +1,33 @@
+// Oracle b828251c-86a9-454f-9852-d0876d0f5153; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 109.2 and 205.3m (a subtype description without "card" or a named zone means a permanent with
+// that subtype on the battlefield, so a noncreature Wizard counts), 601.2f (the one-time generic
+// reduction is locked once the spell is announced) and 701.6 (counter target spell).
+// Two independent typed entries: the shipped `ConditionalGenericReduction` with the
+// `BattlefieldPermanents` subtype count (Visions of Villainy) and the shipped unrestricted
+// `CounterTargetSpell(spell_filter: ())` shape (Counterspell, Dissolve). The condition is
+// permanent-scoped, not creature-scoped.
+// One pinned 2018-04-27 ruling:
+//   "Once you announce that you're casting Wizard's Retort, no player may take other actions until
+//    the spell's been paid for. Notably, players can't try to raise the spell's cost by removing
+//    your Wizards."
+//   -> PARTIAL: `q122_cost_reduction_wizards_retort_needs_a_live_wizard` pays the reduced cost
+//      while the caster controls a Wizard, requires the full cost without one, and proves an
+//      opponent's Wizard does not reduce the caster's spell. The engine locks the total cost at
+//      announcement and admits only the caster's mana actions while a cast is pending; the
+//      scenario does not separately stage an opponent action between begin and commit.
+(
+  id: "wizards_retort",
+  name: "Wizard's Retort",
+  face_id: "wizards_retort",
+  mana_cost: "{1}{U}{U}",
+  types: ["Instant"],
+  cost_modifiers: [ConditionalGenericReduction(
+    amount: 1,
+    condition: Quantity(count: BattlefieldPermanents(filter: (
+      controllers: Controller,
+      matching: (kind: AnyPermanent, required_subtypes: ["Wizard"]),
+    )), min: Some(1)),
+  )],
+  spell_effect: [CounterTargetSpell(spell_filter: ())],
+)

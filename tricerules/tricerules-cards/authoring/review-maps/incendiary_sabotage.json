@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "28da6443-4acc-4f1c-a54f-9153286f18c4",
+  "spans": [
+    {
+      "face_id": "incendiary_sabotage",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/additional_costs/0"
+      ]
+    },
+    {
+      "face_id": "incendiary_sabotage",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AdditionalCost::SacrificePermanent",
+      "typed_path": "/faces/0/additional_costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageAll",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q122_batch_a::q122_sac_cost_each_member_applies_its_printed_payload",
+      "covers": "actual incendiary_sabotage sacrifices an artifact before the untargeted three-damage sweep hits both sides"
+    },
+    {
+      "test": "scenario q122_batch_a::q122_sac_cost_members_reject_the_wrong_permanent_kind",
+      "covers": "actual incendiary_sabotage rejects a creature as its artifact sacrifice"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_sac_cost_cards_map_their_printed_sacrifice_cost_and_payload",
+      "covers": "reviewed artifact cost and DamageAll payload"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,27 @@
+// Oracle 2edf106d-f504-430e-ad9c-50fc95b0ad9c; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 601.2f (the one-time generic reduction is locked while determining the total cost) and
+// 702.9 and 702.2 (flying and deathtouch are printed keywords).
+// Two independent typed entries: the shipped `ConditionalGenericReduction` with the
+// `CreatureDeathsThisTurn` condition (Purple Worm, Dreaded Bat-Cloud) and the shipped keyword pair
+// on a vanilla body. No new typed contract.
+// One pinned 2020-08-07 ruling:
+//   "In a multiplayer game, a player may lose the game at the same time that their creatures die.
+//    If so, Bone Picker's cost reduction applies."
+//   -> PARTIAL: `q122_cost_reduction_canary_simplest_bone_picker_needs_a_death_this_turn` proves
+//      the committed current-turn death count; a simultaneous player-loss event is not created in
+//      the two-player fixture.
+(
+  id: "bone_picker",
+  name: "Bone Picker",
+  face_id: "bone_picker",
+  mana_cost: "{3}{B}",
+  types: ["Creature", "Bird"],
+  power: 3,
+  toughness: 2,
+  keywords: [Flying, Deathtouch],
+  cost_modifiers: [ConditionalGenericReduction(
+    amount: 3,
+    condition: Quantity(count: CreatureDeathsThisTurn, min: Some(1)),
+  )],
+)

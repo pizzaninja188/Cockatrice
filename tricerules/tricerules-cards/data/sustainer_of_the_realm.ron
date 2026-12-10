@@ -1,0 +1,28 @@
+// Oracle 2c99d52d-f909-4494-aeee-937ae779fd4a; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 509.3a (whenever this creature blocks), 611.2a and 514.2 (until-end-of-turn duration),
+// 613.4c (layer 7c self pump) and 702.9a-b (flying).
+// Two independent typed entries: the shipped `WheneverSelfBlocksCreature` self-pump (Royal Trooper,
+// Folk of An-Havva) and the printed Flying keyword.
+// One pinned 2004-10-04 ruling:
+//   "It gets the bonus only once, not once per creature it blocks."
+//   -> N/A (engine scope): a blocker may block only one attacker (CR 509.1a) and the engine does
+//      not model effects that add blockers, so the ruling's one-blocker-blocks-multiple-attackers
+//      case is unreachable. `q122_combat_pump_canary_simplest_sustainer_of_the_realm` proves the
+//      reachable single-relationship trigger fires exactly once at +0/+2.
+(
+  id: "sustainer_of_the_realm",
+  name: "Sustainer of the Realm",
+  face_id: "sustainer_of_the_realm",
+  mana_cost: "{2}{W}{W}",
+  types: ["Creature", "Angel"],
+  power: 2,
+  toughness: 3,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverSelfBlocksCreature(attacker: ()),
+    effect: [PumpTarget(power: 0, toughness: 2, subject: Source)],
+  )],
+)

@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "0f26c04a-9bf7-4cbd-a95f-73ee4a3b1af1",
+  "spans": [
+    {
+      "face_id": "cryptic_serpent",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cost_modifiers/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellCostModifier::GenericReduction",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "CountExpression::Cohort",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q122_batch_a::q122_cost_reduction_hardest_cryptic_serpent_counts_instant_and_sorcery_cards",
+      "covers": "canary hardest: actual cryptic_serpent counts instant and sorcery cards, never reduces below {U}{U}, and keeps mana value 7"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_cost_reduction_cards_map_their_printed_reduction_and_body",
+      "covers": "reviewed graveyard-cohort reduction"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
