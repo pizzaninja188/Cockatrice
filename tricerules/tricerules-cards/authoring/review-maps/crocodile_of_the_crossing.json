@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "e5e31d27-3907-4c65-a988-a754f217e061",
+  "spans": [
+    {
+      "face_id": "crocodile_of_the_crossing",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "crocodile_of_the_crossing",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q119_batch_a::q119_haste_crocodile_puts_a_minus_counter_on_target_creature_you_control",
+      "covers": "actual Crocodile of the Crossing rejects an opponent's creature as target and puts one -1/-1 counter on a creature its controller controls"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

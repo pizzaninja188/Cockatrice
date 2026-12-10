@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "a877820f-8999-4dfe-a50d-09f63c885ce3",
+  "spans": [
+    {
+      "face_id": "spock_logical_choice",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "spock_logical_choice",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Vigilance",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q119_batch_a::q119_vigilance_canary_spock_taps_to_draw",
+      "covers": "actual Spock, Logical Choice taps at activation and draws exactly one card on resolution"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

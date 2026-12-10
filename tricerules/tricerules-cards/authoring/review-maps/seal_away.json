@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "c8909015-ea49-47cb-8d37-653904f965bb",
+  "spans": [
+    {
+      "face_id": "seal_away",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "seal_away",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flash",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::ExileUntilSourceLeaves",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q119_batch_a::q119_flash_seal_away_linked_exile_returns_the_card_when_it_leaves",
+      "covers": "actual Seal Away rejects untapped targets and tapped creatures its controller controls, exiles a tapped opposing creature, returns it when Seal Away leaves, and does not exile it when Seal Away leaves before the trigger resolves"
+    },
+    {
+      "test": "scenario q119_batch_a::q119_flash_seal_away_does_not_exile_when_it_leaves_before_its_trigger_resolves",
+      "covers": "actual Seal Away does not exile its target when it is destroyed while the entry trigger is on the stack (pinned 2018-04-27 ruling)"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

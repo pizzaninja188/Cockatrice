@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "0edd4894-0df0-4a4e-8a96-d20360ea81c7",
+  "spans": [
+    {
+      "face_id": "akroan_phalanx",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "akroan_phalanx",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Vigilance",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpAll",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q119_batch_a::q119_vigilance_akroan_phalanx_pumps_the_team_for_its_printed_cost",
+      "covers": "actual Akroan Phalanx spends exactly {2}{R}, pumps the source and every creature its controller controls (not opponents), and the pump expires at cleanup"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

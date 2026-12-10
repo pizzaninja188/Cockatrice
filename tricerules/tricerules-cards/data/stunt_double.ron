@@ -1,0 +1,24 @@
+// Oracle a7ff1b64-8eab-4309-892c-17a619cd302e; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.8a (flash), 706.2/706.3 (copy effects take the printed copiable values), 706.4
+// (copied characteristics) and 704.5f (a 0/0 with no other toughness bonus is put into its
+// owner's graveyard). Pinned 2016-08-23 rulings: copying a token copies its original stated
+// characteristics and is not a token; X in a copied cost is 0; entry abilities of the copied
+// creature trigger; tapped/counter/Aura/Equipment state is not copied; a simultaneous entrant
+// cannot be chosen; declining the copy leaves a 0/0 that dies.
+// Copy of Clone's reviewed EntersAsCopy replacement plus Flash.
+(
+  id: "stunt_double",
+  name: "Stunt Double",
+  face_id: "stunt_double",
+  mana_cost: "{3}{U}",
+  types: ["Creature", "Shapeshifter"],
+  power: 0,
+  toughness: 0,
+  keywords: [Flash],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: EntersAsCopy(filter: (kind: Creature)),
+  )],
+)

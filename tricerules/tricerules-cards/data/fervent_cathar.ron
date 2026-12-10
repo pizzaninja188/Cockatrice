@@ -1,0 +1,25 @@
+// Oracle 94bcae2f-86a6-4d38-b8e1-5ebf69dc7cbc; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.10a-b (haste), 603.6a (entry trigger), 509.1b (an already-declared block is unaffected),
+// 611.2a (until-end-of-turn restriction) and 514.2 (cleanup expiry). Pinned 2016-06-08 ruling:
+// the target can't block any creature this turn, not merely Fervent Cathar.
+// Copy of Crossway Vampire's reviewed entry block restriction plus Haste.
+(
+  id: "fervent_cathar",
+  name: "Fervent Cathar",
+  face_id: "fervent_cathar",
+  mana_cost: "{2}{R}",
+  types: ["Creature", "Human", "Knight"],
+  power: 2,
+  toughness: 1,
+  keywords: [Haste],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [ApplyCombatRestriction(
+      scope: Chosen((kind: Creature)),
+      restriction: (cant_block: true),
+    )],
+  )],
+)

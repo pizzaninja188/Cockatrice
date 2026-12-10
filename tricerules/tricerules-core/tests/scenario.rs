@@ -2930,3 +2930,6 @@ mod q117_batch_a;
 
 #[path = "scenario/q118_batch_a.rs"]
 mod q118_batch_a;
+
+#[path = "scenario/q119_batch_a.rs"]
+mod q119_batch_a;

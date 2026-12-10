@@ -1,0 +1,20 @@
+// Oracle 6ec9f9a9-9e66-4d81-ae22-dc0de596acd5; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.10a-b (haste) and 509.1a (a creature with a can't-block restriction is not a legal
+// blocker). No pinned ruling. Copy of Aesthir Glider's reviewed self block restriction plus the
+// printed Haste keyword.
+(
+  id: "iron-barb_hellion",
+  name: "Iron-Barb Hellion",
+  face_id: "iron_barb_hellion",
+  mana_cost: "{5}{R}",
+  types: ["Creature", "Hellion", "Beast"],
+  power: 5,
+  toughness: 4,
+  keywords: [Haste],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: SelfCombatRestriction(restriction: (cant_block: true)),
+  )],
+)

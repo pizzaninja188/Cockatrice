@@ -1,0 +1,40 @@
+{
+  "format_version": 1,
+  "oracle_id": "139fb542-89fd-4b9e-87e6-ec925bcca93a",
+  "spans": [
+    {
+      "face_id": "faithful_watchdog",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "faithful_watchdog",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Vigilance",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::EntersWithCounters",
+      "typed_path": "/faces/0/static_abilities/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q119_batch_a::q119_vigilance_faithful_watchdog_enters_with_three_counters",
+      "covers": "actual Faithful Watchdog enters with exactly three +1/+1 counters (3/3)"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

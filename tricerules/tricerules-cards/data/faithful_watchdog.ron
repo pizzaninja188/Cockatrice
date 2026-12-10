@@ -1,0 +1,20 @@
+// Oracle 139fb542-89fd-4b9e-87e6-ec925bcca93a; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.20a-b (vigilance), 614.1c/614.12 (the enters-with replacement applies as the creature
+// enters) and 122.1 (counters). No pinned ruling. Copy of Threefold Thunderhulk's reviewed
+// three-counter entry replacement plus the printed Vigilance keyword.
+(
+  id: "faithful_watchdog",
+  name: "Faithful Watchdog",
+  face_id: "faithful_watchdog",
+  mana_cost: "{G}{W}",
+  types: ["Creature", "Dog"],
+  power: 0,
+  toughness: 0,
+  keywords: [Vigilance],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: EntersWithCounters(counter: PlusOnePlusOne, amount: 3),
+  )],
+)
