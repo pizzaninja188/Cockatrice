@@ -1,0 +1,30 @@
+// Oracle c786a0aa-d86f-42c3-a7ea-5cb6ab72b5ec; Oracle text and rulings fetched from Scryfall 2026-12-09.
+// 2026-01-27 rulings: the returned permanent is a new object; an exiled token does not return.
+// CR 513.1 (your end step), 603.3d (up to one target), 400.7, 111.8 and 608.2b. With no target
+// chosen the ability resolves and does nothing.
+(
+  id: "teleportation_circle",
+  name: "Teleportation Circle",
+  face_id: "teleportation_circle",
+  mana_cost: "{3}{W}",
+  types: ["Enchantment"],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: AtBeginningOfEndStep(),
+    targeting: Some((groups: [(
+      min: 0, max: 1, prompt: "Choose up to one target artifact or creature you control",
+      effect_indices: [],
+    )])),
+    program: Some((body: (steps: [
+      (id: "exile", bind: ["exiled"],
+        kind: Perform(Exile(subject: Chosen(
+          (kind: AnyPermanent, controller: You, permanent_types: [Artifact, Creature]),
+        )))),
+      (id: "return", input: Some("exiled"),
+        kind: Perform(ReturnTriggeredCard(reference: PreviousEffectObject, from: [Exile]))),
+    ]), target_bindings: [
+      (instruction_id: "exile", role: Subject, target_group_index: 0),
+    ])),
+  )],
+)

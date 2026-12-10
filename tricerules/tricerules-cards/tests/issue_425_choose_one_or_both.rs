@@ -2,8 +2,9 @@
 //!
 //! Every generated identity must expose its exact printed mana cost, types, and two-mode
 //! `Choose one or both —` structure (CR 700.2). Modal-only bullets never leak into ordinary
-//! `spell_effect` slots, and the three cohort cards whose printed modes lack shipped vocabulary
-//! stay unregistered. Perfect Intimidation shipped later with #440.
+//! `spell_effect` slots, and the two cohort cards whose printed modes lack shipped vocabulary
+//! stay unregistered. Perfect Intimidation shipped later with #440, and Go Ninja Go with #439's
+//! blink (covered by `blink.rs`).
 
 use tricerules_cards::primitives::{
     Amount, CardTypeFilter, EffectSubject, GraveyardDestination, GraveyardFilter, ObjectFilter,
@@ -96,7 +97,7 @@ fn issue_425_registers_the_six_choose_both_identities() {
         );
     }
 
-    for excluded in ["choreographed_sparks", "expose_the_culprit", "go_ninja_go"] {
+    for excluded in ["choreographed_sparks", "expose_the_culprit"] {
         assert!(
             registry.get(excluded).is_none(),
             "{excluded} must stay unregistered while a printed mode lacks shipped vocabulary"

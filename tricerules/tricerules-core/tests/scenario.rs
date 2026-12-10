@@ -2858,3 +2858,6 @@ mod odyssey_eggs;
 
 #[path = "scenario/chosen_mana.rs"]
 mod chosen_mana;
+
+#[path = "scenario/blink.rs"]
+mod blink;

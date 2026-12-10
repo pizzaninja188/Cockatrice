@@ -1,0 +1,25 @@
+// Oracle a3ec6b5d-08ec-4ae0-b1db-c4b87a1849c7; Oracle text and rulings fetched from Scryfall 2026-12-09.
+// 2022-12-08 rulings: the returned card is a new object (Auras fall off, Equipment stays
+// unattached, counters are gone); an exiled token ceases to exist and does not return.
+// 2021-03-19 flashback rulings: the card is always exiled after a flashback cast.
+// CR 400.7 (new object), 111.8 (a token can't return), 608.2b (illegal sole target), 702.34
+// (flashback). The return consumes the exact incarnation the Exile instruction published.
+(
+  id: "momentary_blink",
+  name: "Momentary Blink",
+  face_id: "momentary_blink",
+  mana_cost: "{1}{W}",
+  flashback_cost: Some("{3}{U}"),
+  types: ["Instant"],
+  spell_program: Some((body: (steps: [
+    (id: "exile", bind: ["exiled"],
+      kind: Perform(Exile(subject: Chosen((kind: Creature, controller: You))))),
+    (id: "return", input: Some("exiled"),
+      kind: Perform(ReturnTriggeredCard(reference: PreviousEffectObject, from: [Exile]))),
+  ]), target_bindings: [
+    (instruction_id: "exile", role: Subject, target_group_index: 0),
+  ])),
+  targeting: Some((groups: [(
+    min: 1, max: 1, prompt: "Choose target creature you control", effect_indices: [],
+  )])),
+)

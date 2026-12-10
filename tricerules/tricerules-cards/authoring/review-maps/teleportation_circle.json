@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "c786a0aa-d86f-42c3-a7ea-5cb6ab72b5ec",
+  "spans": [
+    {
+      "face_id": "teleportation_circle",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::AtBeginningOfEndStep",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Exile",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/Exile"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnTriggeredCard",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/1/kind/Perform/ReturnTriggeredCard"
+    },
+    {
+      "symbol": "TriggeredCardReference::PreviousEffectObject",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/1/kind/Perform/ReturnTriggeredCard/reference"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario blink::teleportation_circle_blinks_up_to_one_artifact_or_creature_at_your_end_step",
+      "covers": "actual teleportation_circle blinks the chosen artifact creature at your end step and leaves the other creature alone"
+    },
+    {
+      "test": "scenario blink::teleportation_circle_with_no_target_does_nothing",
+      "covers": "choosing zero targets for up to one resolves with no movement"
+    },
+    {
+      "test": "mechanic_registry::blink::teleportation_circle_blinks_up_to_one_artifact_or_creature_at_your_end_step",
+      "covers": "reviewed identity, end-step trigger, 0..1 target group and blink Program of teleportation_circle"
+    },
+    {
+      "test": "mechanic_registry::blink::blink_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for teleportation_circle"
+    },
+    {
+      "test": "mechanic_registry::blink::a_previous_effect_object_return_requires_a_bound_exiled_object",
+      "covers": "the return admits only an explicitly bound ExiledObject input from an exact Exile, untapped, without entry modifications"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,70 @@
+{
+  "format_version": 1,
+  "oracle_id": "2debd9f1-6d3a-4f0a-8488-603447c44490",
+  "spans": [
+    {
+      "face_id": "settle_beyond_reality",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "settle_beyond_reality",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0",
+        "/faces/0/modal_spell/modes/0/targeting"
+      ]
+    },
+    {
+      "face_id": "settle_beyond_reality",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1",
+        "/faces/0/modal_spell/modes/1/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::Exile",
+      "typed_path": "/faces/0/modal_spell/modes/0/program/body/steps/0/kind/Perform/Exile"
+    },
+    {
+      "symbol": "SpellEffectKind::Exile",
+      "typed_path": "/faces/0/modal_spell/modes/1/program/body/steps/0/kind/Perform/Exile"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnTriggeredCard",
+      "typed_path": "/faces/0/modal_spell/modes/1/program/body/steps/1/kind/Perform/ReturnTriggeredCard"
+    },
+    {
+      "symbol": "TriggeredCardReference::PreviousEffectObject",
+      "typed_path": "/faces/0/modal_spell/modes/1/program/body/steps/1/kind/Perform/ReturnTriggeredCard/reference"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario blink::settle_beyond_reality_exiles_theirs_and_blinks_yours",
+      "covers": "actual settle_beyond_reality exiles a creature you don't control for good and blinks one you control; each mode rejects the other controller scope"
+    },
+    {
+      "test": "mechanic_registry::blink::settle_beyond_reality_exiles_theirs_and_blinks_yours",
+      "covers": "reviewed identity, one-or-both bounds and both mode Programs of settle_beyond_reality"
+    },
+    {
+      "test": "mechanic_registry::blink::blink_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for settle_beyond_reality"
+    },
+    {
+      "test": "mechanic_registry::blink::a_previous_effect_object_return_requires_a_bound_exiled_object",
+      "covers": "the return admits only an explicitly bound ExiledObject input from an exact Exile, untapped, without entry modifications"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

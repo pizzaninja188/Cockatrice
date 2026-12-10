@@ -1,0 +1,82 @@
+{
+  "format_version": 1,
+  "oracle_id": "46f77c8c-6817-4aea-a80a-d91f508ccbd0",
+  "spans": [
+    {
+      "face_id": "go_ninja_go",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "go_ninja_go",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0",
+        "/faces/0/modal_spell/modes/0/targeting"
+      ]
+    },
+    {
+      "face_id": "go_ninja_go",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1",
+        "/faces/0/modal_spell/modes/1/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::Exile",
+      "typed_path": "/faces/0/modal_spell/modes/0/program/body/steps/0/kind/Perform/Exile"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnTriggeredCard",
+      "typed_path": "/faces/0/modal_spell/modes/0/program/body/steps/1/kind/Perform/ReturnTriggeredCard"
+    },
+    {
+      "symbol": "TriggeredCardReference::PreviousEffectObject",
+      "typed_path": "/faces/0/modal_spell/modes/0/program/body/steps/1/kind/Perform/ReturnTriggeredCard/reference"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/modal_spell/modes/1/program/body/steps/0/kind/Perform/DamageTarget"
+    },
+    {
+      "symbol": "CountExpression::BattlefieldMaximum",
+      "typed_path": "/faces/0/modal_spell/modes/1/program/body/steps/0/kind/Perform/DamageTarget/amount/Count/BattlefieldMaximum"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario blink::go_ninja_go_damage_mode_alone_uses_the_current_greatest_power",
+      "covers": "actual go_ninja_go damage mode deals the greatest power among your creatures, counters included"
+    },
+    {
+      "test": "scenario blink::go_ninja_go_both_modes_read_power_after_the_blink",
+      "covers": "with both modes the blink resolves first, so the damage reads the returned creature's counter-free power (CR 700.2)"
+    },
+    {
+      "test": "mechanic_registry::blink::go_ninja_go_blinks_then_deals_the_greatest_power",
+      "covers": "reviewed identity, one-or-both bounds and both mode Programs of go_ninja_go"
+    },
+    {
+      "test": "mechanic_registry::blink::program_damage_accepts_a_live_count_but_not_an_unbound_program_count",
+      "covers": "Program DamageTarget admits a live board count and still rejects an unbound ProgramInputCount"
+    },
+    {
+      "test": "mechanic_registry::blink::blink_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for go_ninja_go"
+    },
+    {
+      "test": "mechanic_registry::blink::a_previous_effect_object_return_requires_a_bound_exiled_object",
+      "covers": "the return admits only an explicitly bound ExiledObject input from an exact Exile, untapped, without entry modifications"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

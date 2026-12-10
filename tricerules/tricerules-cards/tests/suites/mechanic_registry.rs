@@ -1609,6 +1609,9 @@ mod issue_356_stack_departures;
 
 #[path = "../chosen_mana.rs"]
 mod chosen_mana;
+
+#[path = "../blink.rs"]
+mod blink;
 #[path = "../graveyard_functioning_triggers.rs"]
 mod graveyard_functioning_triggers;
 #[path = "../issue_349_red_herring.rs"]

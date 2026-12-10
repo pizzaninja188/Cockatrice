@@ -5180,9 +5180,14 @@ fn compile_operation(
                 match amount {
                     Amount::Fixed(_) => {}
                     Amount::X if context == EffectContext::Spell => {}
+                    // A live board count read as the instruction runs, such as Go Ninja Go's
+                    // greatest power among creatures you control. Typed Program-input counts
+                    // need an explicit binding and stay rejected here.
+                    Amount::Count(count) if *count != CountExpression::ProgramInputCount => {}
                     _ => {
                         return Err(
-                            "DamageTarget amount must be fixed, or X on a resolving spell".into(),
+                            "DamageTarget amount must be fixed, a live count, or X on a resolving spell"
+                                .into(),
                         )
                     }
                 }
@@ -5778,6 +5783,38 @@ fn compile_operation(
                 && entry_counters.is_empty() =>
             {
                 required_inputs.insert(ProgramRequiredInput::CapturedTriggerObjectRef);
+
+                effect.validate(context)?;
+                Ok(Vec::new())
+            }
+            // CR 400.7 / 111.8: "exile target ..., then return it (that card) to the battlefield
+            // under its owner's (your) control." The return consumes the exact incarnation an
+            // earlier Exile published; an empty or stale receipt returns nothing and nothing is
+            // looked up again in the Exile zone.
+            SpellEffectKind::ReturnTriggeredCard {
+                reference: super::TriggeredCardReference::PreviousEffectObject,
+                from,
+                destination: super::TriggeredCardDestination::Battlefield,
+                tapped: false,
+                controller:
+                    super::ReturnController::Owner | super::ReturnController::AbilityController,
+                entry_counters,
+                set_types: None,
+            } if matches!(context, EffectContext::Spell | EffectContext::Ability)
+                && from.as_slice() == [super::EventZone::Exile]
+                && entry_counters.is_empty() =>
+            {
+                dependency.require(&|actual| {
+                    matches!(
+                        actual,
+                        ResultType::ExiledObject {
+                            cardinality: Cardinality {
+                                min: 0,
+                                max: Some(1),
+                            },
+                        }
+                    )
+                })?;
 
                 effect.validate(context)?;
                 Ok(Vec::new())

@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "dfbd3afc-9905-4cff-a4f4-df08a4d0a7fa",
+  "spans": [
+    {
+      "face_id": "restoration_angel",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "restoration_angel",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords/1"
+      ]
+    },
+    {
+      "face_id": "restoration_angel",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "InstructionKind::Choose",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose"
+    },
+    {
+      "symbol": "SpellEffectKind::Exile",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/body/steps/0/kind/Perform/Exile"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnTriggeredCard",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/body/steps/1/kind/Perform/ReturnTriggeredCard"
+    },
+    {
+      "symbol": "TriggeredCardReference::PreviousEffectObject",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/body/steps/1/kind/Perform/ReturnTriggeredCard/reference"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario blink::restoration_angel_may_blink_a_non_angel_creature_under_your_control",
+      "covers": "actual restoration_angel rejects an Angel target, blinks a borrowed creature under your control when you accept, and leaves it alone when you decline"
+    },
+    {
+      "test": "mechanic_registry::blink::restoration_angel_may_blink_a_non_angel_creature_under_your_control",
+      "covers": "reviewed identity, Flash and Flying, enters trigger and optional-Choose blink Program of restoration_angel"
+    },
+    {
+      "test": "mechanic_registry::blink::a_program_trigger_cannot_use_the_legacy_may_gate",
+      "covers": "a Program trigger cannot carry may: true; its you-may is the optional Choose"
+    },
+    {
+      "test": "mechanic_registry::blink::blink_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for restoration_angel"
+    },
+    {
+      "test": "mechanic_registry::blink::a_previous_effect_object_return_requires_a_bound_exiled_object",
+      "covers": "the return admits only an explicitly bound ExiledObject input from an exact Exile, untapped, without entry modifications"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

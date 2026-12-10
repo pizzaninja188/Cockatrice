@@ -1,0 +1,43 @@
+// Oracle 2debd9f1-6d3a-4f0a-8488-603447c44490; Oracle text and rulings fetched from Scryfall 2026-12-09.
+// 2019-06-14 rulings: the creature you control returns as a new object; a token you control does
+// not return. CR 700.2 (choose one or both), 400.7, 111.8, 406 and 608.2b.
+(
+  id: "settle_beyond_reality",
+  name: "Settle Beyond Reality",
+  face_id: "settle_beyond_reality",
+  mana_cost: "{4}{W}",
+  types: ["Sorcery"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 2,
+    modes: [
+      (
+        mode_id: "mode_01",
+        presentation: OracleLines([2]),
+        program: Some((body: (steps: [
+          (id: "exile", kind: Perform(Exile(subject: Chosen((kind: Creature, controller: NotYou))))),
+        ]), target_bindings: [
+          (instruction_id: "exile", role: Subject, target_group_index: 0),
+        ])),
+        targeting: Some((groups: [(
+          min: 1, max: 1, prompt: "Choose target creature you don't control", effect_indices: [],
+        )])),
+      ),
+      (
+        mode_id: "mode_02",
+        presentation: OracleLines([3]),
+        program: Some((body: (steps: [
+          (id: "exile", bind: ["exiled"],
+            kind: Perform(Exile(subject: Chosen((kind: Creature, controller: You))))),
+          (id: "return", input: Some("exiled"),
+            kind: Perform(ReturnTriggeredCard(reference: PreviousEffectObject, from: [Exile]))),
+        ]), target_bindings: [
+          (instruction_id: "exile", role: Subject, target_group_index: 0),
+        ])),
+        targeting: Some((groups: [(
+          min: 1, max: 1, prompt: "Choose target creature you control", effect_indices: [],
+        )])),
+      ),
+    ],
+  ),
+)

@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "6879f5ce-7a1b-4606-bad1-885779b0d456",
+  "spans": [
+    {
+      "face_id": "cloudshift",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_program",
+        "/faces/0/targeting/groups/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::Exile",
+      "typed_path": "/faces/0/spell_program/body/steps/0/kind/Perform/Exile"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnTriggeredCard",
+      "typed_path": "/faces/0/spell_program/body/steps/1/kind/Perform/ReturnTriggeredCard"
+    },
+    {
+      "symbol": "TriggeredCardReference::PreviousEffectObject",
+      "typed_path": "/faces/0/spell_program/body/steps/1/kind/Perform/ReturnTriggeredCard/reference"
+    },
+    {
+      "symbol": "ReturnController::AbilityController",
+      "typed_path": "/faces/0/spell_program/body/steps/1/kind/Perform/ReturnTriggeredCard/controller"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario blink::owners_control_and_your_control_returns_differ_for_a_borrowed_creature",
+      "covers": "a borrowed creature returns under its owner's control (Momentary Blink) or yours (Cloudshift)"
+    },
+    {
+      "test": "scenario blink::an_exiled_token_does_not_return",
+      "covers": "CR 111.8 and the rulings: an exiled token does not come back"
+    },
+    {
+      "test": "mechanic_registry::blink::blink_spells_bind_the_exiled_object_and_return_it",
+      "covers": "reviewed identity and your-control blink Program of cloudshift"
+    },
+    {
+      "test": "mechanic_registry::blink::blink_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for cloudshift"
+    },
+    {
+      "test": "mechanic_registry::blink::a_previous_effect_object_return_requires_a_bound_exiled_object",
+      "covers": "the return admits only an explicitly bound ExiledObject input from an exact Exile, untapped, without entry modifications"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

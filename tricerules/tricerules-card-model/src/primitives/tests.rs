@@ -14078,7 +14078,7 @@ fn program_compiler_rejects_untyped_dynamic_and_event_bound_leaf_parameters() {
         (
             "DamageTarget(amount: Conditional(condition: ControllerLibraryEmpty, when_true: 1, otherwise: 2), target: (kind: Creature))",
             super::EffectContext::Spell,
-            "DamageTarget amount must be fixed, or X",
+            "DamageTarget amount must be fixed, a live count, or X",
         ),
         (
             "CounterTargetSpell(unless_controller_pays: Some(EventCount))",

@@ -934,6 +934,23 @@ before a declared commander owner receives the state-based command-zone choice (
 once that choice moves the object to Command, the captured Exile incarnation cannot be returned
 from there. Koya retains its authored Creature-excluding-Source filter and exact delayed child.
 
+The same result may be returned at once, in the same Program, for "exile target ..., then return
+it (that card) to the battlefield under its owner's (your) control":
+`ReturnTriggeredCard(reference: PreviousEffectObject, from: [Exile])` with `input` naming the
+`ExiledObject` slot, `controller: Owner` or `AbilityController`, untapped, and no entry counters or
+type-setting. It is admitted in Spell and Ability Programs, including modal mode Programs and inside
+`Choose` branches. Resolution returns only that exact incarnation while it is still in Exile with
+its captured generation (CR 400.7); an empty result returns nothing, the movement layer keeps an
+exiled token out (CR 111.8), and Exile is never searched for a substitute. A legacy effect list
+cannot use this reference. Momentary Blink, Ephemerate, Cloudshift, Go Ninja Go, Settle Beyond
+Reality, Teleportation Circle and Restoration Angel use it; the
+[Momentary Blink review map](review-maps/momentary_blink.json) indexes the shared evidence.
+
+`may: true` gates only a legacy effect list. A triggered ability with an authored Program, or with
+modal mode Programs, is rejected if it sets `may`, because resolution would never offer the choice.
+Write "you may" as an optional `Choose` with one costless branch, as Restoration Angel and Borderland
+Ranger do; a target binding may name an instruction inside that branch.
+
 Separate from these Program forms, Vronos's delayed-phasing capability admits one direct legacy
 `Loyalty(1)` activation with a sole `CreateDelayedTrigger` effect. Its `Chosen` filter is exactly
 `AnyPermanent`, `You`, `permanent_types: [Planeswalker]`, and `excluded_objects: [Source]`; its
@@ -1005,7 +1022,9 @@ for applicable counter-replacement choices, but it cannot bind or yield an outpu
 choices finish, execution continues at the next instruction in the same program block. If the
 controller has no creature, it records Blight without a creature prompt and continues immediately.
 
-Targetful leaves currently accepted include `DamageTarget` with role `Target`, `CounterTargetSpell`
+Targetful leaves currently accepted include `DamageTarget` with role `Target` (amount fixed, a live
+`Count` read when the instruction runs such as Go Ninja Go's greatest power, or X on a spell; an
+unbound `ProgramInputCount` is rejected), `CounterTargetSpell`
 and `ReturnTargetSpellToOwnersHand` with role `Spell`, `CounterTargetAbility` with role `StackAbility`,
 `CreateTokenCopies(Chosen(...))` with role `Source`, and `ReturnToOwnersHand(Chosen(...))` and
 `PutInOwnersLibrary(Chosen(...))` with role `Subject`. Spell and Ability Programs additionally

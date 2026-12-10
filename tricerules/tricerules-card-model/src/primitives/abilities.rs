@@ -2340,6 +2340,21 @@ impl TriggeredAbilityDef {
         self.validate_source_zone()?;
         self.ability_id.validate()?;
         self.presentation.validate()?;
+        // CR 603.5: `may` is the legacy effect-list gate. Resolution never offers it for an
+        // authored Program, which would otherwise always apply; a Program says "you may" with
+        // its own optional `Choose`.
+        if self.may
+            && (self.program.is_some()
+                || self
+                    .modal
+                    .as_ref()
+                    .is_some_and(|modal| modal.modes.iter().any(|mode| mode.program.is_some())))
+        {
+            return Err(
+                "may: true applies only to a legacy effect list; an authored Program expresses \"you may\" with an optional Choose"
+                    .into(),
+            );
+        }
         if self
             .effect
             .iter()

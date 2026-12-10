@@ -4451,6 +4451,19 @@ pub(super) fn return_triggered_card(
             };
             (observed.object_id, observed.zone_change_generation)
         }
+        // The exact incarnation an earlier Exile in this Program published. A declined or
+        // skipped Exile publishes no object, so nothing returns (CR 608.2b, 400.7).
+        TriggeredCardReference::PreviousEffectObject => {
+            match cx.previous_effect_result.object_refs() {
+                [] => return Ok(EffectOutcome::Continue),
+                [captured] => (captured.object_id, captured.zone_change_generation),
+                _ => {
+                    return Err(EngineError::ProgramInvariant(
+                        "ReturnTriggeredCard PreviousEffectObject requires one exact object",
+                    ))
+                }
+            }
+        }
     };
     let current_generation = cx
         .engine
@@ -4468,7 +4481,8 @@ pub(super) fn return_triggered_card(
         _ => return Ok(EffectOutcome::Continue),
     };
     let expected_generation = match reference {
-        TriggeredCardReference::ExactTriggerObject => event_generation,
+        TriggeredCardReference::ExactTriggerObject
+        | TriggeredCardReference::PreviousEffectObject => event_generation,
         TriggeredCardReference::AbilitySource | TriggeredCardReference::TriggerObject => {
             event_generation.saturating_add(1)
         }

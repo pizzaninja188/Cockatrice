@@ -1879,6 +1879,9 @@ pub enum SpellEffectKind {
     /// Return the event-bound card only from the immediate destination generation in `from`.
     /// Abnormal Endurance references the granted ability's source; Unholy Indenture and
     /// Earthbend reference the observed object. Later zone changes invalidate the return.
+    /// A `PreviousEffectObject` reference returns the exact card an earlier Program `Exile`
+    /// moved in the same resolution (Momentary Blink, Teleportation Circle). A token never
+    /// returns (CR 111.8).
     ReturnTriggeredCard {
         reference: TriggeredCardReference,
         from: Vec<EventZone>,
@@ -4199,6 +4202,9 @@ impl SpellEffectKind {
             }
             Self::ShufflePermanentsIntoOwnersLibraries { subjects, .. } => {
                 subjects.iter().any(is_previous_object)
+            }
+            Self::ReturnTriggeredCard { reference, .. } => {
+                *reference == TriggeredCardReference::PreviousEffectObject
             }
             _ => false,
         }
@@ -6874,7 +6880,12 @@ impl SpellEffectKind {
                     | EffectSubject::TriggerObject,
             } | SpellEffectKind::AttachSource { .. }
                 | SpellEffectKind::ChangeSourceFace { .. }
-                | SpellEffectKind::ReturnTriggeredCard { .. }
+                | SpellEffectKind::ReturnTriggeredCard {
+                    reference: TriggeredCardReference::AbilitySource
+                        | TriggeredCardReference::ExactTriggerObject
+                        | TriggeredCardReference::TriggerObject,
+                    ..
+                }
                 | SpellEffectKind::ApplyCombatRestriction {
                     scope: CombatRestrictionScope::Source,
                     ..
@@ -8512,7 +8523,8 @@ impl TriggeredCardDestination {
     }
 }
 
-/// Which event-bound card a return trigger follows through its first zone change.
+/// Which card a return instruction follows: an event-bound card through its first zone change,
+/// or an exact incarnation captured earlier.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum TriggeredCardReference {
     AbilitySource,
@@ -8520,6 +8532,11 @@ pub enum TriggeredCardReference {
     /// does not advance through the observed zone change.
     ExactTriggerObject,
     TriggerObject,
+    /// The exact post-move incarnation bound by an explicit Program input: an earlier `Exile`
+    /// instruction's `ExiledObject` result in the same resolution. Like `ExactTriggerObject`, it
+    /// does not advance through a zone change (CR 400.7). Momentary Blink and Cloudshift use it for
+    /// "exile target creature you control, then return it"; a legacy effect list cannot bind it.
+    PreviousEffectObject,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

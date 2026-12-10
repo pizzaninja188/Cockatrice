@@ -1,0 +1,24 @@
+// Oracle 6879f5ce-7a1b-4606-bad1-885779b0d456; Oracle text and rulings fetched from Scryfall 2026-12-09.
+// 2018-03-16 rulings: the returned card is a new object that earlier targeting no longer sees; an
+// exiled token does not return; "under your control" is indefinite, so a creature you had only
+// borrowed stays with you. CR 400.7, 111.8 and 608.2b.
+(
+  id: "cloudshift",
+  name: "Cloudshift",
+  face_id: "cloudshift",
+  mana_cost: "{W}",
+  types: ["Instant"],
+  spell_program: Some((body: (steps: [
+    (id: "exile", bind: ["exiled"],
+      kind: Perform(Exile(subject: Chosen((kind: Creature, controller: You))))),
+    (id: "return", input: Some("exiled"),
+      kind: Perform(ReturnTriggeredCard(
+        reference: PreviousEffectObject, from: [Exile], controller: AbilityController,
+      ))),
+  ]), target_bindings: [
+    (instruction_id: "exile", role: Subject, target_group_index: 0),
+  ])),
+  targeting: Some((groups: [(
+    min: 1, max: 1, prompt: "Choose target creature you control", effect_indices: [],
+  )])),
+)
