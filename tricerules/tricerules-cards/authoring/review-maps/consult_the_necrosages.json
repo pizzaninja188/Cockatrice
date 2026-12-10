@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "c9edddb4-0d60-4d21-8887-51d943c6a31f",
+  "spans": [
+    {
+      "face_id": "consult_the_necrosages",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "consult_the_necrosages",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "consult_the_necrosages",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/0"
+    },
+    {
+      "symbol": "SpellEffectKind::TargetPlayerDraws",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/1"
+    },
+    {
+      "symbol": "SpellEffectKind::ChooseHandCards",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q118_batch_a::q118_modal_consult_the_necrosages_draw_mode_draws_two",
+      "covers": "actual Consult the Necrosages makes the chosen player draw exactly two"
+    },
+    {
+      "test": "scenario q118_batch_a::q118_modal_consult_the_necrosages_discard_mode_discards_two",
+      "covers": "the chosen player discards exactly two of their own cards"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

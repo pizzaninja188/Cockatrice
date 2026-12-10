@@ -1,0 +1,25 @@
+// Oracle 334a98c0-9a16-4145-8f5b-bdf017afe73f; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9a-b (flying), 603.6a (entry trigger), 701.17 (mill) and 119.3 (life gain). No pinned
+// ruling. Copy of Shinra Reinforcements' mill-three-then-gain-three entry payload plus Flying.
+(
+  id: "windgrace_acolyte",
+  name: "Windgrace Acolyte",
+  face_id: "windgrace_acolyte",
+  mana_cost: "{4}{B}",
+  types: ["Creature", "Cat", "Warrior"],
+  power: 3,
+  toughness: 2,
+  keywords: [Flying],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [
+        Mill(count: 3),
+        GainLife(amount: 3),
+      ],
+    ),
+  ],
+)

@@ -1,0 +1,39 @@
+// Oracle d824a319-fa74-42e4-9cbe-dba1576d6bad; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 700.2 (mode chosen as the spell is cast), 601.2b/601.2c (mode and target announcement),
+// 115.1 (one creature target per mode), 611.2d/613.4b (base power and toughness in layer 7b) and
+// 608.2b (stale target). No pinned ruling.
+// Two shipped typed modes: Diminish's base 1/1 and Square Up's base 4/5.
+(
+  id: "perfected_theory",
+  name: "Perfected Theory",
+  face_id: "perfected_theory",
+  mana_cost: "{U}",
+  types: ["Instant"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 1,
+    modes: [
+      (
+        mode_id: "base_one",
+        presentation: OracleLines([2]),
+        effects: [SetBasePowerToughness(
+          target: (kind: Creature),
+          power: Fixed(1),
+          toughness: Fixed(1),
+        )],
+        targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+      ),
+      (
+        mode_id: "base_four_five",
+        presentation: OracleLines([3]),
+        effects: [SetBasePowerToughness(
+          target: (kind: Creature),
+          power: Fixed(4),
+          toughness: Fixed(5),
+        )],
+        targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+      ),
+    ],
+  ),
+)

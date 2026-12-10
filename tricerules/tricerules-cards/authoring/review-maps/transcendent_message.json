@@ -1,0 +1,40 @@
+{
+  "format_version": 1,
+  "oracle_id": "1f7f7765-aeb9-4e47-a6b9-ce823bb29e33",
+  "spans": [
+    {
+      "face_id": "transcendent_message",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "transcendent_message",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Convoke",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q118_batch_a::q118_convoke_canary_hardest_transcendent_message_convokes_generic_x_and_draws_x",
+      "covers": "actual Transcendent Message announces X=3, convokes three generic symbols, spends the four blue mana and draws three"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

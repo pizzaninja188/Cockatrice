@@ -1,0 +1,28 @@
+// Oracle dfd260f2-90e6-464b-91e2-a66bb3877918; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9a-b (flying), 603.6a/603.3 (entry trigger and stack), 701.9a (discard to owner's
+// graveyard), 608.2c (ordered optional instruction) and 121.1 (draw). No pinned ruling.
+// Copy of Viashino Racketeer's optional discard-then-draw program plus Flying.
+(
+  id: "plundering_predator",
+  name: "Plundering Predator",
+  face_id: "plundering_predator",
+  mana_cost: "{4}{R}",
+  types: ["Creature", "Dragon"],
+  power: 3,
+  toughness: 3,
+  keywords: [Flying],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      program: Some((body: (steps: [
+        (id: "discard_one", bind: ["discarded"], kind: Perform(Discard( quantity: OptionalExact(1)))),
+        (id: "draw_if_discarded", kind: IfResult(condition: DiscardOutcome(result: "discarded", outcome: ChosenToPay),
+          yes: (steps: [(id: "draw_one", kind: Perform(Draw( count: 1)))]),
+          no: ())),
+      ]))),
+    ),
+  ],
+)

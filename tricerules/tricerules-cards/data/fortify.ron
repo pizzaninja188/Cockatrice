@@ -1,0 +1,30 @@
+// Oracle 52ea24d4-d33d-40fc-8ffc-09ae625b908f; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 700.2 (mode chosen as the spell is cast, not as it resolves) and 611.2c (the affected set is
+// the creatures controlled as the spell resolves; later arrivals are not affected), 613.4c
+// (layer-7c pump). Pinned 2013-07-01 rulings: the mode is chosen as Fortify is cast, and creatures
+// that come under your control after it resolves do not get the chosen bonus.
+// Two shipped typed modes: Zealous Display's controlled-team +2/+0 and Shield Wall's +0/+2.
+(
+  id: "fortify",
+  name: "Fortify",
+  face_id: "fortify",
+  mana_cost: "{2}{W}",
+  types: ["Instant"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 1,
+    modes: [
+      (
+        mode_id: "power",
+        presentation: OracleLines([2]),
+        effects: [PumpAll(filter: (controller: YouControl), power: 2, toughness: 0)],
+      ),
+      (
+        mode_id: "toughness",
+        presentation: OracleLines([3]),
+        effects: [PumpAll(filter: (controller: YouControl), power: 0, toughness: 2)],
+      ),
+    ],
+  ),
+)

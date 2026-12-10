@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "334a98c0-9a16-4145-8f5b-bdf017afe73f",
+  "spans": [
+    {
+      "face_id": "windgrace_acolyte",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "windgrace_acolyte",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Mill",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q118_batch_a::q118_flying_windgrace_acolyte_mills_three_and_gains_three",
+      "covers": "actual Windgrace Acolyte mills exactly three cards and gains exactly three life on entry"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

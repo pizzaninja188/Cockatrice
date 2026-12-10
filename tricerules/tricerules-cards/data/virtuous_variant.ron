@@ -1,0 +1,28 @@
+// Oracle fa4ed027-6e18-4a87-9845-e13f274d9994; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9a-b (flying), 603.6a (entry trigger), 115.1 (one target creature you control), 122.1
+// (placing the printed counter) and 613.4c (the counter applies in layer 7c). No pinned ruling.
+// Copy of Kujar Seedsculptor's +1/+1 entry counter plus Flying.
+(
+  id: "virtuous_variant",
+  name: "Virtuous Variant",
+  face_id: "virtuous_variant",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Spider", "Human", "Hero"],
+  power: 1,
+  toughness: 2,
+  keywords: [Flying],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Chosen((kind: Creature, controller: You)))],
+      targeting: Some((groups: [(
+        min: 1, max: 1,
+        prompt: "Choose target creature you control",
+        effect_indices: [0],
+      )])),
+    ),
+  ],
+)

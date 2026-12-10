@@ -1,0 +1,43 @@
+// Oracle 406e6db7-6e31-44b9-a793-57ee10688f71; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 700.2 (mode chosen as the spell is cast), 601.2b/601.2c (mode and target announcement),
+// 115.1 (the shrink mode's one target), 701.9 (discard), 613.4c (layer-7c shrink) and 608.2b
+// (stale target). No pinned ruling.
+// Two shipped typed modes: Dai Li Indoctrination's controller-chooses revealed nonland permanent
+// discard and Disfigure's -2/-2.
+(
+  id: "aunties_sentence",
+  name: "Auntie's Sentence",
+  face_id: "aunties_sentence",
+  mana_cost: "{1}{B}",
+  types: ["Sorcery"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 1,
+    modes: [
+      (
+        mode_id: "reveal_discard",
+        presentation: OracleLines([2]),
+        effects: [ChooseHandCards(
+          action: Discard,
+          count: 1,
+          target: (kind: OpponentPlayer),
+          chooser: Controller,
+          card_filter: Some(NonlandPermanent),
+          visibility: PublicReveal,
+        )],
+      ),
+      (
+        mode_id: "shrink",
+        presentation: OracleLines([3]),
+        effects: [PumpTarget(power: -2, toughness: -2)],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target creature",
+          effect_indices: [0],
+        )])),
+      ),
+    ],
+  ),
+)

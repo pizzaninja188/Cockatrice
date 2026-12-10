@@ -1,0 +1,36 @@
+// Oracle 274c2781-f40a-49b4-a039-669739beaab6; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 700.2 (mode chosen as the spell is cast), 601.2b/601.2c (mode and target announcement),
+// 611.2c (the affected team is fixed on resolution), 613.4c (layer-7c pump), 208.1 (power),
+// 701.8 (destroy) and 608.2b (stale target). No pinned ruling.
+// Two shipped typed modes: Heroic Reinforcements' controlled-team +1/+1 and Moment of Valor's
+// power-4-or-greater destroy.
+(
+  id: "defend_the_campus",
+  name: "Defend the Campus",
+  face_id: "defend_the_campus",
+  mana_cost: "{3}{W}",
+  types: ["Instant"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 1,
+    modes: [
+      (
+        mode_id: "team_pump",
+        presentation: OracleLines([2]),
+        effects: [PumpAll(filter: (controller: YouControl), power: 1, toughness: 1)],
+      ),
+      (
+        mode_id: "destroy_large",
+        presentation: OracleLines([3]),
+        effects: [Destroy(subject: Chosen((kind: Creature, power: Some(AtLeast(4)))))],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target creature with power 4 or greater",
+          effect_indices: [0],
+        )])),
+      ),
+    ],
+  ),
+)

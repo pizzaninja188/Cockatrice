@@ -1,0 +1,38 @@
+// Oracle a4f3df30-383b-47ad-8576-0ee69349faf5; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 700.2 (mode chosen as the spell is cast), 601.2b/601.2c (mode and target announcement),
+// 701.23 (a filtered search may fail to find), 701.20 (reveal), 701.24 (shuffle), 115.1 (the pump
+// mode's one target) and 611.2c (until-end-of-turn P/T). No pinned ruling.
+// Two shipped typed modes: Lay of the Land's basic-land-to-hand search and Giant Growth's +2/+2.
+(
+  id: "go_forth",
+  name: "Go Forth",
+  face_id: "go_forth",
+  mana_cost: "{G}",
+  types: ["Instant"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 1,
+    modes: [
+      (
+        mode_id: "search_basic",
+        presentation: OracleLines([2]),
+        effects: [SearchLibrary(
+          filter: Some((card_type: Some(BasicLand))),
+          reveal: true,
+        )],
+      ),
+      (
+        mode_id: "pump",
+        presentation: OracleLines([3]),
+        effects: [PumpTarget(power: 2, toughness: 2)],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target creature",
+          effect_indices: [0],
+        )])),
+      ),
+    ],
+  ),
+)

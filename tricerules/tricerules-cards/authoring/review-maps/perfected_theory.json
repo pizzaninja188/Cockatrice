@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "d824a319-fa74-42e4-9cbe-dba1576d6bad",
+  "spans": [
+    {
+      "face_id": "perfected_theory",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "perfected_theory",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "perfected_theory",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/0"
+    },
+    {
+      "symbol": "SpellEffectKind::SetBasePowerToughness",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/1"
+    },
+    {
+      "symbol": "SpellEffectKind::SetBasePowerToughness",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q118_batch_a::q118_modal_perfected_theory_base_one_keeps_counters",
+      "covers": "the base 1/1 mode sets base P/T while a +1/+1 counter still applies (CR 613.4b-c)"
+    },
+    {
+      "test": "scenario q118_batch_a::q118_modal_perfected_theory_base_four_five",
+      "covers": "the base 4/5 mode overwrites the printed 2/2"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

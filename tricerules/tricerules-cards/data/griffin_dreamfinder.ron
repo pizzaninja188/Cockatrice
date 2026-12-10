@@ -1,0 +1,23 @@
+// Oracle ca5d5cbf-fc4f-43dd-a2af-767f277dfef9; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9a-b (flying), 603.6a (entry trigger), 115.1d (one graveyard-card target), 400.7 (new
+// object after the move), 205.2a (the Enchantment card type) and 608.2b (stale target). No pinned
+// ruling. Copy of Monk Idealist's enchantment-card return plus Flying.
+(
+  id: "griffin_dreamfinder",
+  name: "Griffin Dreamfinder",
+  face_id: "griffin_dreamfinder",
+  mana_cost: "{3}{W}{W}",
+  types: ["Creature", "Griffin"],
+  power: 1,
+  toughness: 4,
+  keywords: [Flying],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [MoveGraveyardCards(filter: (card: Some((card_type: Some(Enchantment)))), destination: Hand)],
+    ),
+  ],
+)

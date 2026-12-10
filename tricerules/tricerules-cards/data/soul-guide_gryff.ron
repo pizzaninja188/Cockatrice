@@ -1,0 +1,24 @@
+// Oracle e26a08de-6108-4051-9c42-b5ce9dd8b533; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9a-b (flying), 603.6a (entry trigger), 115.1 (up to one target card), 701.13 (exile) and
+// 406.1 (the exile zone). No pinned ruling.
+// Copy of Crossroads Candleguide's optional single-card graveyard exile plus Flying.
+(
+  id: "soul-guide_gryff",
+  name: "Soul-Guide Gryff",
+  face_id: "soul_guide_gryff",
+  mana_cost: "{4}{W}",
+  types: ["Creature", "Hippogriff", "Spirit"],
+  power: 3,
+  toughness: 4,
+  keywords: [Flying],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [MoveGraveyardCards(filter: (owner: AnyPlayer), destination: Exile)],
+      targeting: Some((groups: [(min: 0, max: 1, effect_indices: [0])])),
+    ),
+  ],
+)

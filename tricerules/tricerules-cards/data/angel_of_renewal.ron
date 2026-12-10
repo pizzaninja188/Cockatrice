@@ -1,0 +1,31 @@
+// Oracle c604fda4-164c-4966-94f8-1e3a96d5ef9d; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9a-b (flying), 603.6a (entry trigger), 608.2h (the count is read when the trigger
+// resolves, so it includes the entering Angel) and
+// 119.3 (life gain). Pinned 2015-08-25 ruling: count the creatures you control as the ability
+// resolves; Angel of Renewal counts toward that number if it is still on the battlefield.
+// Copy of Dwarven Priest's per-creature entry life payload plus Flying.
+(
+  id: "angel_of_renewal",
+  name: "Angel of Renewal",
+  face_id: "angel_of_renewal",
+  mana_cost: "{5}{W}",
+  types: ["Creature", "Angel", "Ally"],
+  power: 4,
+  toughness: 4,
+  keywords: [Flying],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [
+        GainLife(
+          amount: Count(BattlefieldCreatures(
+            filter: (controllers: Controller),
+          )),
+        ),
+      ],
+    ),
+  ],
+)

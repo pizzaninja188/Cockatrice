@@ -1,0 +1,54 @@
+{
+  "format_version": 1,
+  "oracle_id": "20ca6a15-ba88-4efd-b5bd-da5938e9a43e",
+  "spans": [
+    {
+      "face_id": "covenant_of_blood",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "covenant_of_blood",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1",
+        "/faces/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Convoke",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q118_batch_a::q118_convoke_covenant_of_blood_damages_player_and_gains_four",
+      "covers": "actual Covenant of Blood convokes six generic, pays the black pip, deals four to an opponent and gains four"
+    },
+    {
+      "test": "scenario q118_batch_a::q118_convoke_covenant_of_blood_stale_target_gains_no_life",
+      "covers": "CR 608.2b and the pinned 2014-07-18 ruling: an illegal sole target means no damage and no life"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
