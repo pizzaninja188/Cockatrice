@@ -1,0 +1,24 @@
+// Oracle b86d3142-568a-4eea-b1ae-5fcfc1453533; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 119.3/614.5/616 (life gain is not damage and each replacement applies once; identical
+// multipliers compose).
+// One shipped typed static: Rhox Faithmender's `DoubleControllerLifeGain`.
+// Pinned 2020-08-07 rulings:
+//   "The effects of multiple Boon Reflections are cumulative ... four times ... eight times." ->
+//     EXERCISED with two copies.
+//   "In a Two-Headed Giant game, only Boon Reflection's controller is affected ..." -> N/A: the
+//     scenario engine models a two-player free-for-all, not shared team life.
+//   "If an effect would set your life total ... Boon Reflection will then double ..." -> N/A: no
+//     implemented card sets a player's life total in this batch.
+(
+  id: "boon_reflection",
+  name: "Boon Reflection",
+  face_id: "boon_reflection",
+  mana_cost: "{4}{W}",
+  types: ["Enchantment"],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: DoubleControllerLifeGain,
+  )],
+)

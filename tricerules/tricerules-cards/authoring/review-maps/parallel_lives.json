@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "84dc94b2-95fb-4d53-aaa2-191cb645639f",
+  "spans": [
+    {
+      "face_id": "parallel_lives",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::DoubleTokensCreatedUnderYourControl",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q123_batch_a::q123_doubling_each_member_doubles_its_resource",
+      "covers": "actual parallel_lives doubles one token instruction"
+    },
+    {
+      "test": "scenario q123_batch_a::q123_doubling_parallel_lives_preserves_the_tapped_property",
+      "covers": "pinned 2023-09-01 Parallel Lives ruling: the additional token keeps the original tapped property"
+    },
+    {
+      "test": "mechanic_registry::q123_batch_a::q123_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q123_batch_a::q123_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q123_batch_a::q123_doubling_cards_map_their_printed_replacement",
+      "covers": "reviewed token-doubling replacement"
+    },
+    {
+      "test": "scenario q123_batch_a::q123_doubling_parallel_lives_two_copies_stack",
+      "covers": "pinned 2023-09-01 Parallel Lives ruling: two copies quadruple one token instruction"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

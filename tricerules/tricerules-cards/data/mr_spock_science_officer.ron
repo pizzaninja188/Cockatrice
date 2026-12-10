@@ -1,0 +1,28 @@
+// Oracle 869bde03-8813-43a9-9df5-a21c62511b4b; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 121.1/121.2/614.5/616 (each card draw is a separate replacement event; identical multipliers
+// compose).
+// One shipped typed static: Thought Reflection's `DoubleControllerDraws(condition: Always)`.
+// Pinned 2026-10-07 rulings:
+//   "If a spell or ability causes you to draw multiple cards, Mr. Spock's ability doubles each card
+//    draw." -> EXERCISED with Divination's two-card draw becoming four.
+//   "The effects of multiple such effects are cumulative ... four times ..." -> EXERCISED with an
+//     additional Thought Reflection.
+//   "If two or more replacement effects would apply to a card-drawing ability, the player ... chooses
+//    the order ..." -> PARTIAL: the replacement-choice prompt is exercised for each draw event;
+//    the two multipliers are identical, so the final count is order-independent.
+(
+  id: "mr._spock,_science_officer",
+  name: "Mr. Spock, Science Officer",
+  face_id: "mr_spock_science_officer",
+  mana_cost: "{2}{U}{U}",
+  supertypes: ["Legendary"],
+  types: ["Creature", "Vulcan", "Human", "Scientist"],
+  power: 2,
+  toughness: 4,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: DoubleControllerDraws(condition: Always),
+  )],
+)

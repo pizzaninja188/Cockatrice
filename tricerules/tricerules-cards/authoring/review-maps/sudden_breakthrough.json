@@ -1,0 +1,79 @@
+{
+  "format_version": 1,
+  "oracle_id": "f5576cd4-6b21-4b29-902c-9c1fbdd7b2be",
+  "spans": [
+    {
+      "face_id": "sudden_breakthrough",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1"
+      ]
+    },
+    {
+      "face_id": "sudden_breakthrough",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/2"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywords",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "Keyword::FirstStrike",
+      "typed_path": "/faces/0/spell_effect/1/GrantKeywords/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/spell_effect/2"
+    },
+    {
+      "symbol": "Token::treasure",
+      "typed_path": "/faces/0/spell_effect/2/CreateTokens/token"
+    }
+  ],
+  "tokens": [
+    "treasure"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q123_batch_a::q123_pump_keyword_canary_hardest_sudden_breakthrough_adds_first_strike_and_a_treasure",
+      "covers": "canary hardest: actual sudden_breakthrough applies +2/+0, first strike and one Treasure"
+    },
+    {
+      "test": "scenario q123_batch_a::q123_pump_keyword_each_member_applies_its_printed_values",
+      "covers": "actual sudden_breakthrough applies its printed pump, keyword and token rider"
+    },
+    {
+      "test": "scenario q123_batch_a::q123_pump_keyword_cards_fizzle_when_the_target_left",
+      "covers": "actual sudden_breakthrough fizzles without a Treasure when its target left"
+    },
+    {
+      "test": "scenario q123_batch_a::q123_pump_keyword_cards_reject_a_noncreature_target",
+      "covers": "actual sudden_breakthrough rejects a noncreature target"
+    },
+    {
+      "test": "mechanic_registry::q123_batch_a::q123_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q123_batch_a::q123_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q123_batch_a::q123_pump_keyword_cards_map_their_printed_pump_keywords_and_target",
+      "covers": "reviewed pump, first strike and Treasure rider"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

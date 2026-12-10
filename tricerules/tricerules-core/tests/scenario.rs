@@ -2942,3 +2942,6 @@ mod q121_batch_a;
 
 #[path = "scenario/q122_batch_a.rs"]
 mod q122_batch_a;
+
+#[path = "scenario/q123_batch_a.rs"]
+mod q123_batch_a;

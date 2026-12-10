@@ -1,0 +1,104 @@
+{
+  "format_version": 1,
+  "oracle_id": "ff192482-3808-4291-a31e-3dfaeb49cda2",
+  "spans": [
+    {
+      "face_id": "artistic_refusal",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "artistic_refusal",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "artistic_refusal",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "artistic_refusal",
+      "start_line": 4,
+      "end_line": 4,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Convoke",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/0"
+    },
+    {
+      "symbol": "SpellEffectKind::CounterTargetSpell",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Discard",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q123_batch_a::q123_modal_artistic_refusal_counters_a_spell",
+      "covers": "actual artistic_refusal's counter mode counters the targeted spell"
+    },
+    {
+      "test": "scenario q123_batch_a::q123_modal_artistic_refusal_draws_then_discards",
+      "covers": "actual artistic_refusal draws two then discards one"
+    },
+    {
+      "test": "scenario q123_batch_a::q123_modal_artistic_refusal_convokes_a_creature_toward_the_generic_cost",
+      "covers": "actual artistic_refusal uses its printed convoke keyword to pay one generic and then resolves the draw-and-discard mode"
+    },
+    {
+      "test": "scenario q123_batch_a::q123_modal_artistic_refusal_illegal_counter_target_fizzles_the_whole_spell",
+      "covers": "pinned 2023-04-14 Artistic Refusal ruling: an illegal counter target fizzles the whole spell"
+    },
+    {
+      "test": "scenario q123_batch_a::q123_modal_members_offer_their_printed_mode_bounds",
+      "covers": "the printed choose-one-or-both bound and two modes"
+    },
+    {
+      "test": "mechanic_registry::q123_batch_a::q123_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q123_batch_a::q123_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q123_batch_a::q123_modal_cards_map_their_printed_modes_and_payloads",
+      "covers": "reviewed convoke, counter mode and draw-then-discard mode"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

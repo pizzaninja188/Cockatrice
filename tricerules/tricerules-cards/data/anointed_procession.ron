@@ -1,0 +1,27 @@
+// Oracle 7246d45b-2185-4cdd-981b-5419b7d52bce; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 614.5/616 (one replacement applies once to each creation event; identical multipliers compose)
+// and 111.1/111.4 (created tokens enter under their creator's control).
+// One shipped typed static: Doubling Season's `DoubleTokensCreatedUnderYourControl`.
+// Pinned 2017-04-18 rulings:
+//   "All of the tokens enter the battlefield simultaneously." -> the doubled tokens from one event
+//     share one entry batch and each has its own object identity; exercised by the shared scenario.
+//   "If you control two Anointed Processions ... four times the original number." -> EXERCISED.
+//   "If an effect creates more than one kind of token, it'll create twice as many of each kind." ->
+//     N/A: no implemented card in this batch creates two kinds in one instruction; the per-kind
+//     replacement is the same typed path as the single-kind case.
+//   Entry-abiliity and later-instruction examples -> N/A: no implemented token maker in this batch
+//     prints either shape.
+//   The 2018-01-19 story-spotlight note has no gameplay effect -> N/A.
+(
+  id: "anointed_procession",
+  name: "Anointed Procession",
+  face_id: "anointed_procession",
+  mana_cost: "{3}{W}",
+  types: ["Enchantment"],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: DoubleTokensCreatedUnderYourControl,
+  )],
+)

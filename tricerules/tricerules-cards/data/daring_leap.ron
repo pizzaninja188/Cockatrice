@@ -1,0 +1,23 @@
+// Oracle 10bc00f7-d501-46e3-9f23-af1ddc3f6c4c; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 115.1a/601.2c (one creature target), 611.2a/514.2 (until-end-of-turn duration), 613.4c (layer-7c
+// pump) and 613.1f (layer-6 keyword grant for flying and first strike).
+// Two independent typed entries on one target group: the shipped `PumpTarget` (Skillful Lunge) and
+// the shipped two-keyword `GrantKeywords` list (Wings of Aesthir prints flying plus first strike).
+// One pinned 2004-10-04 ruling:
+//   "If used after a blocker is assigned your creature is still blocked."
+//   -> EXERCISED: `q123_pump_keyword_daring_leap_after_blockers_stays_blocked` declares a block,
+//      casts this spell on the blocked attacker, and requires the blocker to take the first-strike
+//      damage instead of the player.
+(
+  id: "daring_leap",
+  name: "Daring Leap",
+  face_id: "daring_leap",
+  mana_cost: "{1}{W}{U}",
+  types: ["Instant"],
+  spell_effect: [
+    PumpTarget(power: 1, toughness: 1, subject: Chosen((kind: Creature))),
+    GrantKeywords(subject: Chosen((kind: Creature)), keywords: [Flying, FirstStrike]),
+  ],
+  targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0, 1])])),
+)

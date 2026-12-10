@@ -1,0 +1,65 @@
+{
+  "format_version": 1,
+  "oracle_id": "10bc00f7-d501-46e3-9f23-af1ddc3f6c4c",
+  "spans": [
+    {
+      "face_id": "daring_leap",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywords",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/spell_effect/1/GrantKeywords/keywords"
+    },
+    {
+      "symbol": "Keyword::FirstStrike",
+      "typed_path": "/faces/0/spell_effect/1/GrantKeywords/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q123_batch_a::q123_pump_keyword_each_member_applies_its_printed_values",
+      "covers": "actual daring_leap applies the printed +1/+1, flying and first strike"
+    },
+    {
+      "test": "scenario q123_batch_a::q123_pump_keyword_daring_leap_after_blockers_stays_blocked",
+      "covers": "pinned 2004-10-04 Daring Leap ruling: granting flying after a block does not remove the block"
+    },
+    {
+      "test": "scenario q123_batch_a::q123_pump_keyword_cards_fizzle_when_the_target_left",
+      "covers": "actual daring_leap fizzles when its target left"
+    },
+    {
+      "test": "scenario q123_batch_a::q123_pump_keyword_cards_reject_a_noncreature_target",
+      "covers": "actual daring_leap rejects a noncreature target"
+    },
+    {
+      "test": "mechanic_registry::q123_batch_a::q123_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q123_batch_a::q123_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q123_batch_a::q123_pump_keyword_cards_map_their_printed_pump_keywords_and_target",
+      "covers": "reviewed pump, two keywords and one shared target group"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,19 @@
+// Oracle d8053319-b2a0-4df3-9787-3591d12cf1b9; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 115.1a/601.2c (one creature target), 611.2a/514.2 (until-end-of-turn duration), 613.4c
+// (layer-7c pump) and 613.1f/702.4 (layer-6 double-strike grant).
+// Two independent typed entries on one target group: the shipped `PumpTarget` (Titan's Strength at
+// this card's printed values) and the shipped `GrantKeywords([DoubleStrike])` (Assault Strobe).
+// No card-specific ruling is pinned.
+(
+  id: "sangrite_surge",
+  name: "Sangrite Surge",
+  face_id: "sangrite_surge",
+  mana_cost: "{4}{R}{G}",
+  types: ["Sorcery"],
+  spell_effect: [
+    PumpTarget(power: 3, toughness: 3, subject: Chosen((kind: Creature))),
+    GrantKeywords(subject: Chosen((kind: Creature)), keywords: [DoubleStrike]),
+  ],
+  targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0, 1])])),
+)

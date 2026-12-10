@@ -1,0 +1,58 @@
+// Oracle 9b3bcd57-bf3f-4d72-810a-fdb5c8ea1551; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 700.2 (choose one or both; the chosen modes resolve in printed order with nothing between
+// them), 115.1a/601.2c (each mode owns its own target group), 400.3/401.4 (owner's library placement)
+// and 608.2b (stale targets).
+// Two shipped typed modes: Riverwalk Technique's `PutInOwnersLibrary(placement:
+// OwnerChoiceTopOrBottom)` program and Whoosh!'s nonland-permanent `ReturnToOwnersHand`.
+// Pinned 2021-02-05 rulings:
+//   "If you choose both modes, they happen in the listed order and nothing happens in between them.
+//    Notably, if the second mode targets an Aura currently enchanting the target of the first mode,
+//    that Aura will be returned to its owner's hand. (It wouldn't be put into a graveyard as a
+//    state-based action until after Run Ashore is done resolving.)"
+//   -> EXERCISED: `q123_modal_canary_hardest_run_ashore_keeps_a_bounced_aura_out_of_the_graveyard`.
+//   "For the first mode, the owner of the card chooses whether it goes on the top or bottom of that
+//    library."
+//   -> EXERCISED: the same scenario has the owner choose bottom and asserts the exact library end.
+(
+  id: "run_ashore",
+  name: "Run Ashore",
+  face_id: "run_ashore",
+  mana_cost: "{4}{U}{U}",
+  types: ["Instant"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 2,
+    modes: [
+      (
+        mode_id: "top_or_bottom",
+        presentation: OracleLines([2]),
+        program: Some((
+          body: (steps: [
+            (id: "put_in_owners_library",
+              kind: Perform(PutInOwnersLibrary(
+                subject: Chosen((kind: AnyPermanent, excluded_permanent_types: [Land])),
+                placement: OwnerChoiceTopOrBottom,
+              ))),
+          ]),
+          target_bindings: [(instruction_id: "put_in_owners_library", role: Subject, target_group_index: 0)],
+        )),
+        targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target nonland permanent", effect_indices: [])])),
+      ),
+      (
+        mode_id: "bounce",
+        presentation: OracleLines([3]),
+        program: Some((
+          body: (steps: [
+            (id: "return_to_owners_hand",
+              kind: Perform(ReturnToOwnersHand(
+                subject: Chosen((kind: AnyPermanent, excluded_permanent_types: [Land])),
+              ))),
+          ]),
+          target_bindings: [(instruction_id: "return_to_owners_hand", role: Subject, target_group_index: 0)],
+        )),
+        targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target nonland permanent", effect_indices: [])])),
+      ),
+    ],
+  ),
+)

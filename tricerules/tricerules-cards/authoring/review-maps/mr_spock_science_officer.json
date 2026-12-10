@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "869bde03-8813-43a9-9df5-a21c62511b4b",
+  "spans": [
+    {
+      "face_id": "mr_spock_science_officer",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::DoubleControllerDraws",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q123_batch_a::q123_doubling_each_member_doubles_its_resource",
+      "covers": "actual Mr. Spock doubles each card draw"
+    },
+    {
+      "test": "scenario q123_batch_a::q123_doubling_multiple_identical_replacements_compound",
+      "covers": "pinned 2026-10-07 Mr. Spock ruling: cumulative with Thought Reflection"
+    },
+    {
+      "test": "scenario q123_batch_a::q123_doubling_does_not_double_an_opponents_resources",
+      "covers": "actual Mr. Spock only doubles its controller's draws"
+    },
+    {
+      "test": "mechanic_registry::q123_batch_a::q123_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q123_batch_a::q123_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q123_batch_a::q123_doubling_cards_map_their_printed_replacement",
+      "covers": "reviewed draw replacement"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
