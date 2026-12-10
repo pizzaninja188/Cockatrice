@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "4b6aa5e2-b539-46cd-804b-cd9e996a9456",
+  "spans": [
+    {
+      "face_id": "psychotic_haze",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1"
+      ]
+    },
+    {
+      "face_id": "psychotic_haze",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DamageAll",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamagePlayer",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "StaticAbilityDef::Madness",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q125_batch_a::q125_madness_psychotic_haze_damages_creatures_and_players_for_madness",
+      "covers": "actual psychotic_haze casts for {1}{B} and deals 1 to each creature and each player"
+    },
+    {
+      "test": "mechanic_registry::q125_batch_a::q125_madness_remainder_maps_madness_and_their_payloads",
+      "covers": "reviewed creature-and-player damage and Madness {1}{B}"
+    },
+    {
+      "test": "mechanic_registry::q125_batch_a::q125_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q125_batch_a::q125_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

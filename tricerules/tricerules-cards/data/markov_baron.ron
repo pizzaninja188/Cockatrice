@@ -1,0 +1,35 @@
+// Oracle bafc2e11-5f1c-46f1-a852-2330e099b8e2; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.51a-c (convoke), 702.15a-b (lifelink), 604.2/611.3b (the anthem is active while the source
+// remains on the battlefield), 613.4c (layer 7c), 109.5 ("you" is the source's controller) and
+// 702.35a-d (madness). Pinned 2024-01-12 convoke rulings: any untapped creature may be tapped,
+// convoke is not an alternative cost and combines with madness, a multicolored creature pays {1} or
+// one of its colors. Pinned 2023-05-12 madness rulings match the queue-v124 disposition.
+// Four independent shipped typed entries: the printed Convoke and Lifelink keywords,
+// Legion Lieutenant's Vampire-scoped `AnthemPt`, and the reviewed `Madness(cost)` static.
+(
+  id: "markov_baron",
+  name: "Markov Baron",
+  face_id: "markov_baron",
+  mana_cost: "{2}{B}",
+  types: ["Creature", "Vampire", "Noble"],
+  power: 2,
+  toughness: 2,
+  keywords: [Convoke, Lifelink],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([3]),
+      definition: AnthemPt(
+        filter: (controller: YouControl, exclude_self: true, matching: (kind: Creature, required_subtypes: ["Vampire"])),
+        delta_power: 1,
+        delta_toughness: 1,
+      ),
+    ),
+    (
+      ability_id: "madness",
+      presentation: OracleLines([4]),
+      definition: Madness(cost: "{2}{B}"),
+    ),
+  ],
+)

@@ -1,0 +1,65 @@
+{
+  "format_version": 1,
+  "oracle_id": "07b222d7-24f2-4994-9004-ff6672ebe161",
+  "spans": [
+    {
+      "face_id": "electrolyze",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "electrolyze",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DamageTargets",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q125_batch_a::q125_cantrip_electrolyze_divides_two_damage_and_draws",
+      "covers": "actual electrolyze divides 2 damage across two targets and draws one"
+    },
+    {
+      "test": "scenario q125_batch_a::q125_cantrip_electrolyze_stale_target_keeps_remaining_damage_and_draw",
+      "covers": "one illegal target leaves the remaining target with only its allocated 1 damage and still draws"
+    },
+    {
+      "test": "scenario q125_batch_a::q125_cantrip_electrolyze_all_targets_illegal_fizzles_without_drawing",
+      "covers": "all chosen targets illegal: Electrolyze does not resolve and no card is drawn"
+    },
+    {
+      "test": "mechanic_registry::q125_batch_a::q125_cantrip_payload_composition_and_payloads_match_the_printed_cards",
+      "covers": "reviewed divided damage, one-or-two targets and draw"
+    },
+    {
+      "test": "mechanic_registry::q125_batch_a::q125_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q125_batch_a::q125_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

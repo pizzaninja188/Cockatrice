@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "d00607b1-77ce-4b89-ad04-763d0d390c5c",
+  "spans": [
+    {
+      "face_id": "revolutionist",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "revolutionist",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::MoveGraveyardCards",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::Madness",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q125_batch_a::q125_madness_revolutionist_returns_instant_after_madness",
+      "covers": "actual revolutionist enters for {3}{R} and returns an instant card from the graveyard"
+    },
+    {
+      "test": "mechanic_registry::q125_batch_a::q125_madness_remainder_maps_madness_and_their_payloads",
+      "covers": "reviewed entry return and Madness {3}{R}"
+    },
+    {
+      "test": "mechanic_registry::q125_batch_a::q125_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q125_batch_a::q125_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

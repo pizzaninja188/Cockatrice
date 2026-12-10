@@ -1689,3 +1689,6 @@ mod q123_batch_a;
 
 #[path = "../q124_batch_a.rs"]
 mod q124_batch_a;
+
+#[path = "../q125_batch_a.rs"]
+mod q125_batch_a;

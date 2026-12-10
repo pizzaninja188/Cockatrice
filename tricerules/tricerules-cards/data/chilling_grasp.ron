@@ -1,0 +1,26 @@
+// Oracle 45c517d4-944c-43f6-8ead-a47965377575; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 115.1a/115.3 (up to two targets), 701.26 (tap), 502.3/611.2a (skip the next untap step),
+// 608.2b (stale targets) and 702.35a-d (madness). The nine pinned 2022-12-08 madness rulings are
+// dispositioned on Twins of Maurer Estate in the queue-v124 family; the in-main-phase madness cast
+// and the tapped-creature skip are EXERCISED here; the off-turn timing override is carried by the
+// shipped queue-v124 Twins Mind Rot scenario.
+// One shipped typed composition: Snow Day's `Tap` + `SkipNextUntap` with the same up-to-two target
+// group, plus the reviewed `Madness(cost)` static at the printed {3}{U}.
+(
+  id: "chilling_grasp",
+  name: "Chilling Grasp",
+  face_id: "chilling_grasp",
+  mana_cost: "{2}{U}",
+  types: ["Instant"],
+  spell_effect: [
+    Tap(subject: Chosen((kind: Creature))),
+    SkipNextUntap(target: (kind: Creature)),
+  ],
+  targeting: Some((groups: [(min: 0, max: 2, effect_indices: [0, 1])])),
+  static_abilities: [(
+    ability_id: "madness",
+    presentation: OracleLines([2]),
+    definition: Madness(cost: "{3}{U}"),
+  )],
+)

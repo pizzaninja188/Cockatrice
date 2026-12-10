@@ -1,0 +1,29 @@
+// Oracle 58257464-278e-45fa-8e0b-bcd9a7500bc1; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 605.1a/605.3b (the {T} mana ability), 702.29a-b (basic landcycling is a hand-zone activated
+// ability paid with the printed mana and discarding the card), 701.23a-b/701.23e (search and reveal) and
+// 701.24 (shuffle). The card has no pinned ruling.
+// Two independent shipped typed entries: Blasted Landscape's colorless `{T}: Add {C}` mana ability
+// and Shardless Outlander's basic-landcycling `SearchLibrary` ability at the printed {1}.
+(
+  id: "ash_barrens",
+  name: "Ash Barrens",
+  face_id: "ash_barrens",
+  mana_cost: "",
+  types: ["Land"],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([1]),
+      costs: [Tap],
+      effect: [ProduceMana(options: [(c: 1)])],
+    ),
+    (
+      ability_id: "activated_02",
+      presentation: OracleLines([2]),
+      source_zone: Hand,
+      costs: [Mana("{1}"), DiscardSelf],
+      effect: [SearchLibrary(filter: Some((card_type: Some(BasicLand))), reveal: true)],
+    ),
+  ],
+)

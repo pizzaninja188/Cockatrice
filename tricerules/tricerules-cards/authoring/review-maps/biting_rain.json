@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "485cfaca-9348-418b-a751-2ecb19f3f210",
+  "spans": [
+    {
+      "face_id": "biting_rain",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "biting_rain",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::PumpAll",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::Madness",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q125_batch_a::q125_madness_biting_rain_shrinks_all_creatures_for_madness",
+      "covers": "actual biting_rain casts for {2}{B} and gives every creature -2/-2"
+    },
+    {
+      "test": "mechanic_registry::q125_batch_a::q125_madness_remainder_maps_madness_and_their_payloads",
+      "covers": "reviewed mass -2/-2 and Madness {2}{B}"
+    },
+    {
+      "test": "mechanic_registry::q125_batch_a::q125_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q125_batch_a::q125_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

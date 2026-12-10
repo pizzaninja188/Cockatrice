@@ -1,0 +1,25 @@
+// Oracle 4b6aa5e2-b539-46cd-804b-cd9e996a9456; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 120.2/120.3 (damage to creatures and players), 119.3 (each player loses life), 608.2c
+// (instructions in printed order), 702.9/704.5g (lethal damage) and 702.35a-d (madness). The nine
+// pinned 2022-12-08 madness rulings are dispositioned on Twins of Maurer Estate in the queue-v124
+// family; the in-main-phase madness cast and the symmetric one-damage sweep are EXERCISED here; the
+// off-turn timing override is carried by the shipped queue-v124 Twins Mind Rot scenario.
+// One shipped typed composition: Rain of Embers' `DamageAll` creatures plus `DamagePlayer(EachPlayer)`
+// pair, plus the reviewed `Madness(cost)` static at the printed {1}{B}.
+(
+  id: "psychotic_haze",
+  name: "Psychotic Haze",
+  face_id: "psychotic_haze",
+  mana_cost: "{2}{B}{B}",
+  types: ["Instant"],
+  spell_effect: [
+    DamageAll(amount: 1, kind: (kind: Creature)),
+    DamagePlayer(amount: 1, who: EachPlayer),
+  ],
+  static_abilities: [(
+    ability_id: "madness",
+    presentation: OracleLines([2]),
+    definition: Madness(cost: "{1}{B}"),
+  )],
+)

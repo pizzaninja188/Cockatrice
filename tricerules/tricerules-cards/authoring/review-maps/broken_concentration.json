@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "7b0fa80e-6b16-4a4a-9776-6a91f145fc63",
+  "spans": [
+    {
+      "face_id": "broken_concentration",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "broken_concentration",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::CounterTargetSpell",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::Madness",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q125_batch_a::q125_madness_broken_concentration_counters_for_madness_while_another_spell_is_on_the_stack",
+      "covers": "actual broken_concentration casts for {3}{U} and counters the spell that was on the stack"
+    },
+    {
+      "test": "mechanic_registry::q125_batch_a::q125_madness_remainder_maps_madness_and_their_payloads",
+      "covers": "reviewed CounterTargetSpell and Madness {3}{U}"
+    },
+    {
+      "test": "mechanic_registry::q125_batch_a::q125_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q125_batch_a::q125_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

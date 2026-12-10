@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "99eb5cda-684d-4f6c-bc34-1f03c8797150",
+  "spans": [
+    {
+      "face_id": "shake_the_foundations",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "shake_the_foundations",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DamageAll",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q125_batch_a::q125_cantrip_shake_the_foundations_sweeps_nonflyers_and_draws",
+      "covers": "actual shake_the_foundations damages each nonflying creature and draws one"
+    },
+    {
+      "test": "mechanic_registry::q125_batch_a::q125_cantrip_payload_composition_and_payloads_match_the_printed_cards",
+      "covers": "reviewed flying-excluded damage sweep and draw"
+    },
+    {
+      "test": "mechanic_registry::q125_batch_a::q125_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q125_batch_a::q125_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

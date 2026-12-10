@@ -1,0 +1,39 @@
+// Oracle 28914782-92f4-407f-beb6-5e290a49000c; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (entry trigger), 611.2a/613.4c (team pump until end of turn), 702.29a-b (basic
+// landcycling is a hand-zone activated ability paid with the printed mana and discarding the card),
+// 701.23a-b/701.23e (search and reveal) and 701.24 (shuffle). The card has no pinned ruling.
+// Two independent shipped typed entries: Inspiring Captain's `PumpAll(controller: YouControl)` entry
+// trigger and Shardless Outlander's basic-landcycling `SearchLibrary` ability at the printed {2}.
+(
+  id: "free_borg_revolutionaries",
+  name: "Free Borg Revolutionaries",
+  face_id: "free_borg_revolutionaries",
+  mana_cost: "{3}{W}{W}",
+  types: ["Artifact", "Creature", "Borg", "Rebel"],
+  power: 4,
+  toughness: 5,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [
+        PumpAll(
+          filter: (controller: YouControl),
+          power: 1,
+          toughness: 1,
+        ),
+      ],
+    ),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      source_zone: Hand,
+      costs: [Mana("{2}"), DiscardSelf],
+      effect: [SearchLibrary(filter: Some((card_type: Some(BasicLand))), reveal: true)],
+    ),
+  ],
+)

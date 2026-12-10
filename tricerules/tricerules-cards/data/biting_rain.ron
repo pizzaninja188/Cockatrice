@@ -1,0 +1,26 @@
+// Oracle 485cfaca-9348-418b-a751-2ecb19f3f210; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 611.2c (the affected creature set is fixed as the spell resolves), 613.4c (layer-7c P/T
+// modification), 514.2 (cleanup expiry) and 702.35a-d (madness discards into exile and casts from
+// there). Pinned 2016-04-08 ruling: creatures entering later in the turn are not affected.
+// -> EXERCISED: a creature entering after the sweep is not shrunk.
+// The nine pinned 2022-12-08 madness rulings are dispositioned on Twins of Maurer Estate in the
+// queue-v124 family: hand-only discard and immediate exile are EXERCISED; the madness cast ignores
+// sorcery timing and the resolved spell goes to the graveyard; declining is final; the mana value is
+// the printed {2}{B}{B}; cost-discard ordering and "counts as discarded" are carried by the shipped
+// issue_197 tests.
+// Two shipped typed entries: Infest's mass `PumpAll(filter: (), power: -2, toughness: -2)` and the
+// reviewed `Madness(cost)` static.
+(
+  id: "biting_rain",
+  name: "Biting Rain",
+  face_id: "biting_rain",
+  mana_cost: "{2}{B}{B}",
+  types: ["Sorcery"],
+  spell_effect: [PumpAll(filter: (), power: -2, toughness: -2)],
+  static_abilities: [(
+    ability_id: "madness",
+    presentation: OracleLines([2]),
+    definition: Madness(cost: "{2}{B}"),
+  )],
+)

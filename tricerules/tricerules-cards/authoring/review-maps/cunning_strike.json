@@ -1,0 +1,66 @@
+{
+  "format_version": 1,
+  "oracle_id": "a01491b7-89c8-4d6e-a516-431440ff3e88",
+  "spans": [
+    {
+      "face_id": "cunning_strike",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "cunning_strike",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/2"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/2"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q125_batch_a::q125_cantrip_cunning_strike_deals_two_and_two_and_draws",
+      "covers": "actual cunning_strike deals 2 to a creature and 2 to a player and draws one"
+    },
+    {
+      "test": "scenario q125_batch_a::q125_cantrip_cunning_strike_stale_creature_still_damages_player_and_draws",
+      "covers": "one illegal target still lets the legal player target take 2 and still draws"
+    },
+    {
+      "test": "mechanic_registry::q125_batch_a::q125_cantrip_payload_composition_and_payloads_match_the_printed_cards",
+      "covers": "reviewed two damage targets, targeting groups and draw"
+    },
+    {
+      "test": "mechanic_registry::q125_batch_a::q125_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q125_batch_a::q125_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
