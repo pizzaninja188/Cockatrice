@@ -147,7 +147,8 @@ fn issue_465_token_blockers_maps_definitions() {
     assert_eq!(
         trigger.trigger,
         TriggerCondition::WheneverSelfAttacks {
-            minimum_other_attackers: 0
+            minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     );
     assert!(

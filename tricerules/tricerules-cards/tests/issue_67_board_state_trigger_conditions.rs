@@ -117,7 +117,8 @@ fn issue_67_card_characteristics_and_effects_match_oracle() {
     assert_eq!(
         dinosaur.triggered_abilities[0].trigger,
         TriggerCondition::WheneverSelfAttacks {
-            minimum_other_attackers: 0
+            minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     );
 

@@ -1099,7 +1099,16 @@ pub enum TriggerCondition {
     /// CR 508.1m / 508.3a: whenever this creature attacks, optionally requiring a minimum number
     /// of *other* creatures in the same declaration group. Zero is an ordinary self-attack
     /// trigger; two is Battalion (Makeshift Battalion, Firefist Striker, Haazda Marshal).
-    WheneverSelfAttacks { minimum_other_attackers: u32 },
+    ///
+    /// `first_time_each_turn` is the "attacks for the first time each turn" template (Fear of
+    /// Missing Out, Aurelia, the Warleader). It is an event-time fact about this incarnation's
+    /// attack declarations in the current turn, not a trigger-count cap: a first attack whose
+    /// intervening-if fails still makes every later attack that turn ineligible (CR 603.4).
+    WheneverSelfAttacks {
+        minimum_other_attackers: u32,
+        #[serde(default, skip_serializing_if = "is_false")]
+        first_time_each_turn: bool,
+    },
     /// One trigger for the controller's complete declared-attacker cohort. If exactly one
     /// creature attacked, it is exposed as `TriggerObject` (Widow's Walk); broader cohorts support
     /// Tunnel of Hate and future attack-count templates.
@@ -1226,8 +1235,9 @@ pub enum TriggerCondition {
     },
     /// CR 505.1-1b / 603.2b: at the beginning of the second main phase of a turn. Survival
     /// cards such as Acrobatic Cheerleader and Cautious Survivor use this boundary. `Main2` is
-    /// the engine's uniquely modeled second main phase; additional-main-phase creation remains
-    /// a separate turn-structure capability.
+    /// the engine's uniquely modeled second main phase: the turn's phase schedule adds only
+    /// combat phases, which never add a main phase. An additional-main-phase effect must count
+    /// main phases before it can share this boundary.
     AtBeginningOfSecondMainPhase {
         #[serde(default)]
         player: CastTriggerPlayer,
@@ -2131,7 +2141,14 @@ impl TriggeredAbilityDef {
                 }
                 TriggerCondition::WheneverSelfAttacks {
                     minimum_other_attackers: 0,
+                    first_time_each_turn: false,
                 } => Some(format!("Whenever {face_name} attacks")),
+                TriggerCondition::WheneverSelfAttacks {
+                    minimum_other_attackers: 0,
+                    first_time_each_turn: true,
+                } => Some(format!(
+                    "Whenever {face_name} attacks for the first time each turn"
+                )),
                 TriggerCondition::AtBeginningOfNextEndStep => {
                     Some("At the beginning of the next end step".into())
                 }

@@ -60,7 +60,8 @@ fn q31_battle_cry_batch_maps_definitions() {
         assert_eq!(
             triggered.trigger,
             TriggerCondition::WheneverSelfAttacks {
-                minimum_other_attackers: 0
+                minimum_other_attackers: 0,
+                first_time_each_turn: false,
             }
         );
         let [SpellEffectKind::PumpAll {

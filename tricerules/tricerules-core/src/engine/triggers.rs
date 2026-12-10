@@ -2059,6 +2059,22 @@ impl GameEngine {
                         .effective_card_identity(attacker_id)
                         .map(|(card_id, face_index)| (card_id.to_string(), face_index))
                         .unwrap_or_else(|| (obj.card_id.clone(), obj.face_up_index));
+                    // `record_committed_events` has already appended this declaration, so the
+                    // incarnation's first attack this turn is exactly one recorded declaration.
+                    // Counting declarations rather than resolved triggers keeps a first attack
+                    // whose intervening-if failed from re-arming a later combat (CR 603.4).
+                    let first_attack_this_turn = self
+                        .state
+                        .turn_history
+                        .current
+                        .declared_attackers
+                        .iter()
+                        .filter(|fact| {
+                            (fact.object_id, fact.zone_change_generation)
+                                == (attacker_id, attack.attacker.zone_change_generation)
+                        })
+                        .count()
+                        == 1;
                     let mut matching = self.matching_triggered_abilities(
                         &card_id,
                         attacker_id,
@@ -2067,11 +2083,13 @@ impl GameEngine {
                         |tc| {
                             let TriggerCondition::WheneverSelfAttacks {
                                 minimum_other_attackers,
+                                first_time_each_turn,
                             } = tc
                             else {
                                 return false;
                             };
                             other_attacker_count >= *minimum_other_attackers
+                                && (!*first_time_each_turn || first_attack_this_turn)
                         },
                     );
                     for trigger in &mut matching {

@@ -301,6 +301,7 @@ fn issue_377_control_clause_payloads_are_exact() {
         loot[1].trigger,
         TriggerCondition::WheneverSelfAttacks {
             minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     );
     for ability in loot {

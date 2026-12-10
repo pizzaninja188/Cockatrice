@@ -132,7 +132,8 @@ fn lumbering_worldwagon_registry_programs_both_optional_search_owners() {
     assert_eq!(
         attack.trigger,
         TriggerCondition::WheneverSelfAttacks {
-            minimum_other_attackers: 0
+            minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     );
     assert!(attack.effect.is_empty());
@@ -340,7 +341,8 @@ fn icewrought_sentry_and_sparktongue_compile_their_paid_reflexive_programs() {
     assert_eq!(
         attack.trigger,
         TriggerCondition::WheneverSelfAttacks {
-            minimum_other_attackers: 0
+            minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     );
     assert_eq!(

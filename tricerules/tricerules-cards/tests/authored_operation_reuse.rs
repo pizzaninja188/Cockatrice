@@ -1389,6 +1389,7 @@ fn authored_command_bridge_and_gravelgill_tap_triggers_are_exact_programs() {
         gravelgill_trigger.trigger,
         TriggerCondition::WheneverSelfAttacks {
             minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     );
     let gravelgill_program = ability_program("gravelgill_scoundrel", 0, false);
@@ -1529,6 +1530,7 @@ fn authored_servant_and_west_wind_sacrifice_triggers_are_exact_programs() {
         attack.trigger,
         TriggerCondition::WheneverSelfAttacks {
             minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     );
     assert!(attack.intervening_if.is_none());

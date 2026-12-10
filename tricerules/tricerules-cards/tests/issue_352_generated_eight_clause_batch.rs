@@ -169,7 +169,8 @@ fn issue_352_moonrise_cleric_keeps_flying_and_gains_one_on_attack() {
     assert_eq!(
         ability.trigger,
         TriggerCondition::WheneverSelfAttacks {
-            minimum_other_attackers: 0
+            minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     );
     assert!(!ability.may);

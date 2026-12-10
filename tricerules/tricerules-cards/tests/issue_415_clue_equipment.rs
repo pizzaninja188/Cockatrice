@@ -191,7 +191,8 @@ fn issue_415_candlestick_static_grants_the_attack_surveil_trigger() {
     assert_eq!(
         granted.trigger,
         TriggerCondition::WheneverSelfAttacks {
-            minimum_other_attackers: 0
+            minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     );
     assert_eq!(

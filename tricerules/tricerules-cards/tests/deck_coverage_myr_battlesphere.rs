@@ -100,7 +100,8 @@ fn myr_battlesphere_complete_definition_and_rules_named_token_are_exact() {
     assert_eq!(
         attack.trigger,
         TriggerCondition::WheneverSelfAttacks {
-            minimum_other_attackers: 0
+            minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     );
     assert!(!attack.may && attack.targeting.is_none());

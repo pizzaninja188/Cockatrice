@@ -546,6 +546,7 @@ fn issue_423_companion_abilities_are_registered_exactly() {
         attack.trigger,
         TriggerCondition::WheneverSelfAttacks {
             minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     );
     let [SpellEffectKind::SearchLibrary {
@@ -608,6 +609,7 @@ fn issue_423_companion_abilities_are_registered_exactly() {
         mill.trigger,
         TriggerCondition::WheneverSelfAttacks {
             minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     );
     assert_eq!(

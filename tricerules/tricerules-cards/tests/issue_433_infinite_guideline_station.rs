@@ -129,7 +129,8 @@ fn issue_433_infinite_guideline_station_maps_definition() {
     assert!(matches!(
         attack.trigger,
         TriggerCondition::WheneverSelfAttacks {
-            minimum_other_attackers: 0
+            minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     ));
     assert!(

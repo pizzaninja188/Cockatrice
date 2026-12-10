@@ -144,7 +144,8 @@ fn issue_misc9_batch_maps_definitions() {
     assert!(matches!(
         glyph_trigger.trigger,
         TriggerCondition::WheneverSelfAttacks {
-            minimum_other_attackers: 0
+            minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     ));
     let SpellEffectKind::MoveGraveyardCards {
@@ -244,7 +245,8 @@ fn issue_misc9_batch_maps_definitions() {
     assert!(matches!(
         cactuar_trigger.trigger,
         TriggerCondition::WheneverSelfAttacks {
-            minimum_other_attackers: 0
+            minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     ));
     assert!(

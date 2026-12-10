@@ -113,7 +113,8 @@ fn issue_misc15_batch_maps_definitions() {
     assert!(matches!(
         veteran.triggered_abilities[0].trigger,
         TriggerCondition::WheneverSelfAttacks {
-            minimum_other_attackers: 0
+            minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     ));
     assert!(

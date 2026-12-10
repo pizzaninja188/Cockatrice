@@ -156,7 +156,8 @@ fn threefold_thunderhulk_registers_exact_identity_and_all_clauses() {
     assert_eq!(
         face.triggered_abilities[1].trigger,
         TriggerCondition::WheneverSelfAttacks {
-            minimum_other_attackers: 0
+            minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     );
     for trigger in &face.triggered_abilities {

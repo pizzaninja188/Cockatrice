@@ -115,7 +115,8 @@ fn issue_351_agate_blade_assassin_drains_the_defender() {
     assert_eq!(
         ability.trigger,
         TriggerCondition::WheneverSelfAttacks {
-            minimum_other_attackers: 0
+            minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     );
     assert!(!ability.may);

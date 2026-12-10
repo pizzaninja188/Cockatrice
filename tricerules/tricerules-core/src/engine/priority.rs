@@ -1740,39 +1740,9 @@ impl GameEngine {
                 }
                 self.finish_draw_step_action(ap, occurrence, ev)?;
             }
-            Draw => {
-                self.clear_all_mana_pools();
-                self.state.turn_step = Main1;
-                self.state.combat = None;
-                if let Some(i) = self.state.player_idx(ap) {
-                    self.state.priority_idx = i;
-                }
-                self.state.passes_since_stack_change = 0;
-                ev.push(ev_phase(self, rv1::PhaseId::Main1));
-                self.perform_precombat_saga_lore_action(ev)?;
-                self.apply_sbas(ev)?;
-                self.flush_staged_triggers(ev);
-                if self.state.blocking_choice().is_none() {
-                    ev.push(ev_priority_changed(self));
-                }
-            }
-            Main1 => {
-                self.clear_all_mana_pools();
-                self.state.turn_step = BeginCombat;
-                if let Some(i) = self.state.player_idx(ap) {
-                    self.state.priority_idx = i;
-                }
-                ev.push(ev_phase(self, rv1::PhaseId::BeginCombat));
-                self.fire_triggers(
-                    &[GameEvent::PhaseBegan {
-                        phase: rv1::PhaseId::BeginCombat,
-                        active_player: ap,
-                    }],
-                    ev,
-                );
-                self.flush_staged_triggers(ev);
-                if self.state.blocking_choice().is_none() {
-                    ev.push(ev_priority_changed(self));
+            Draw | Main1 => {
+                if let Some(batch) = self.end_phase(ev)? {
+                    return Ok(batch);
                 }
             }
             BeginCombat => {
@@ -1918,47 +1888,9 @@ impl GameEngine {
                 ev.push(ev_phase(self, rv1::PhaseId::EndCombat));
                 ev.push(ev_priority_changed(self));
             }
-            EndCombat => {
-                self.clear_all_mana_pools();
-                // CR 511.3 removes creatures from combat when this step ends. Keep attacker
-                // membership available to continuous effects through both damage steps and this
-                // step (CR 613.5, 702.4b-c).
-                self.state.combat = None;
-                self.state.turn_step = Main2;
-                if let Some(i) = self.state.player_idx(ap) {
-                    self.state.priority_idx = i;
-                }
-                ev.push(ev_phase(self, rv1::PhaseId::Main2));
-                self.fire_triggers(
-                    &[GameEvent::PhaseBegan {
-                        phase: rv1::PhaseId::Main2,
-                        active_player: ap,
-                    }],
-                    ev,
-                );
-                self.flush_staged_triggers(ev);
-                if self.state.blocking_choice().is_none() {
-                    ev.push(ev_priority_changed(self));
-                }
-            }
-            Main2 => {
-                self.clear_all_mana_pools();
-                if let Some(i) = self.state.player_idx(ap) {
-                    self.state.priority_idx = i;
-                }
-                self.state.turn_step = EndStep;
-                self.state.passes_since_stack_change = 0;
-                ev.push(ev_phase(self, rv1::PhaseId::EndStep));
-                self.fire_triggers(
-                    &[GameEvent::PhaseBegan {
-                        phase: rv1::PhaseId::EndStep,
-                        active_player: ap,
-                    }],
-                    ev,
-                );
-                self.flush_staged_triggers(ev);
-                if self.state.blocking_choice().is_none() {
-                    ev.push(ev_priority_changed(self));
+            EndCombat | Main2 => {
+                if let Some(batch) = self.end_phase(ev)? {
+                    return Ok(batch);
                 }
             }
             EndStep => {
@@ -2209,6 +2141,25 @@ impl GameEngine {
         }
         self.state.cleanup_priority_active = false;
         self.state.cleanup_sba_performed = false;
+        if self.end_ending_phase(&mut ev)? {
+            self.apply_sbas(&mut ev)?;
+            return Ok(finish_with_events(self, ev));
+        }
+        self.begin_next_turn(ev)
+    }
+
+    /// End the current turn and begin the next one (CR 500.1). Cleanup has already happened:
+    /// either it just finished, or the turn's last phase was added after the ending phase.
+    pub(super) fn begin_next_turn(
+        &mut self,
+        mut ev: Vec<rv1::RuledEvent>,
+    ) -> Result<RuledEventBatch, EngineError> {
+        debug_assert!(
+            self.state.phase_schedule.is_empty(),
+            "every additional phase occurs before its turn ends"
+        );
+        self.state.phase_schedule = Default::default();
+        let ending_turn_instance = self.state.turn_instance;
         self.state.lands_played_this_turn = 0;
         self.state.activation_uses_this_turn.clear();
         let ending_player = self.state.active_player_id();

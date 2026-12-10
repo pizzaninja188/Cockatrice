@@ -541,7 +541,6 @@ fn issue_374_blocked_identities_are_not_registered() {
     let registry = tricerules_cards::registry::global();
     for name in [
         "Fear of Burning Alive",
-        "Fear of Missing Out",
         "Osseous Sticktwister",
         "Starving Revenant",
         "Trystan, Callous Cultivator // Trystan, Penitent Culler",

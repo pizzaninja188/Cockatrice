@@ -7,6 +7,8 @@ mod mana_pool;
 pub use mana_pool::{ManaBucket, ManaCounts, ManaPool, ManaProvenance, RestrictedManaContribution};
 mod mana_restrictions;
 pub use mana_restrictions::{ManaRestrictionGroup, ManaRestrictionGroups};
+mod phase_schedule;
+pub(crate) use phase_schedule::{AdditionalPhase, PhaseSchedule, PhaseSuccessor, TurnPhase};
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 pub use tricerules_card_model::primitives::PreventedDamageClass;
@@ -4783,6 +4785,8 @@ pub struct GameState {
     pub(crate) extra_turn_queue: Vec<PlayerId>,
     /// The normal seat whose turn follows the current extra-turn chain, if any.
     pub(crate) normal_turn_resume_player: Option<PlayerId>,
+    /// CR 500.8 additional phases created during the current turn.
+    pub(crate) phase_schedule: PhaseSchedule,
     pub turn_step: TurnStep,
     pub turn: u32,
     /// Monotonic across every player's turn; unlike `turn`, this never repeats across seats.

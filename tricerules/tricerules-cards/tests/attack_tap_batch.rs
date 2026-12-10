@@ -101,7 +101,8 @@ fn attack_tap_batch_maps_definitions() {
         assert_eq!(
             ability.trigger,
             TriggerCondition::WheneverSelfAttacks {
-                minimum_other_attackers: 0
+                minimum_other_attackers: 0,
+                first_time_each_turn: false,
             },
             "{}",
             card.id

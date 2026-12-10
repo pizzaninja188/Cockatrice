@@ -1,0 +1,42 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-08-25T16:01:52.435-05:00 sha256:9611b5d93b20478a0ee46bae8b20a9eb39ee980f0ef4f5f6f6aaa8f7ab010ab2
+// Oracle 236ce592-1321-4a7c-b695-fd84496f8924; Scryfall rulings (2024-09-20) checked 2026-12-09:
+// an illegal target on resolution means no untap and no additional combat phase, and no
+// additional main phase is created (end of combat leads straight to the next beginning of combat).
+// CR 701.9 and 121.1 (discard, then draw; an empty hand still draws), 508.3a/603.2 (attack
+// trigger), 603.4 (Delirium intervening-if at trigger and resolution), 115.1 (target creature),
+// 608.2b (an illegal target stops the whole ability), 701.26 (untap) and 500.8 (the combat phase
+// is added directly after the current phase). "For the first time each turn" is judged by this
+// incarnation's attack declarations, so a first attack below Delirium spends it (CR 400.7).
+(
+  id: "fear_of_missing_out",
+  name: "Fear of Missing Out",
+  face_id: "fear_of_missing_out",
+  mana_cost: "{1}{R}",
+  types: ["Enchantment", "Creature", "Nightmare"],
+  power: 2,
+  toughness: 3,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      program: Some((body: (steps: [
+        (id: "discard_one", kind: Perform(Discard(quantity: Exact(1)))),
+        (id: "draw_one", kind: Perform(Draw(count: 1))),
+      ]))),
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([2]),
+      trigger: WheneverSelfAttacks(minimum_other_attackers: 0, first_time_each_turn: true),
+      effect: [Untap(subject: Chosen((kind: Creature))), AdditionalCombatPhase],
+      targeting: Some((groups: [(
+        min: 1,
+        max: 1,
+        prompt: "Choose target creature to untap",
+        effect_indices: [0],
+      )])),
+      intervening_if: Some(Quantity(count: GraveyardCards(owners: Controller, aggregate: DistinctCardTypes), min: Some(4))),
+    ),
+  ],
+)

@@ -246,6 +246,7 @@ fn issue_375_avenger_mobilize_payload_and_token_are_exact() {
         mobilize.trigger,
         TriggerCondition::WheneverSelfAttacks {
             minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     );
     assert_eq!(

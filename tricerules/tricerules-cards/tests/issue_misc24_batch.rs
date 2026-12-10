@@ -111,7 +111,8 @@ fn issue_misc24_batch_maps_printed_cards_and_distinct_life_triggers() {
     assert_eq!(
         shroud.triggered_abilities[1].trigger,
         TriggerCondition::WheneverSelfAttacks {
-            minimum_other_attackers: 0
+            minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     );
 }

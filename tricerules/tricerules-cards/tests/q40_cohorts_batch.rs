@@ -575,7 +575,8 @@ fn q40_attack_self_pump_maps_definitions() {
         assert!(matches!(
             trigger.trigger,
             TriggerCondition::WheneverSelfAttacks {
-                minimum_other_attackers: 0
+                minimum_other_attackers: 0,
+                first_time_each_turn: false,
             }
         ));
         assert!(matches!(

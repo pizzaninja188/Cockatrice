@@ -71,6 +71,7 @@ fn issue_335_pulse_tracker_drains_each_opponent_on_attack() {
         ability.trigger,
         TriggerCondition::WheneverSelfAttacks {
             minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     );
     assert_eq!(

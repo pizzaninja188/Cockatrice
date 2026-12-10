@@ -1,0 +1,80 @@
+{
+  "format_version": 1,
+  "oracle_id": "236ce592-1321-4a7c-b695-fd84496f8924",
+  "spans": [
+    {
+      "face_id": "fear_of_missing_out",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "fear_of_missing_out",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Discard",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/Discard"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/1/kind/Perform/Draw"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverSelfAttacks",
+      "typed_path": "/faces/0/triggered_abilities/1/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Untap",
+      "typed_path": "/faces/0/triggered_abilities/1/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::AdditionalCombatPhase",
+      "typed_path": "/faces/0/triggered_abilities/1/effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_404_additional_combat_phase::issue_404_fear_of_missing_out_enters_and_discards_then_draws",
+      "covers": "the enters trigger discards a chosen card before drawing, for no net change in hand size"
+    },
+    {
+      "test": "scenario issue_404_additional_combat_phase::issue_404_fear_of_missing_out_still_draws_from_an_empty_hand",
+      "covers": "the discard is mandatory but an empty hand still draws a card"
+    },
+    {
+      "test": "scenario issue_404_additional_combat_phase::issue_404_fear_of_missing_out_untaps_its_target_and_adds_a_combat_with_delirium",
+      "covers": "with four card types the first attack untaps the target and adds one combat phase directly after this one; attacking again does not trigger"
+    },
+    {
+      "test": "scenario issue_404_additional_combat_phase::issue_404_a_first_attack_below_delirium_still_spends_the_first_attack",
+      "covers": "three card types fail Delirium, and a later attack the same turn with Delirium is not the first attack"
+    },
+    {
+      "test": "scenario issue_404_additional_combat_phase::issue_404_two_combats_added_after_the_same_combat_both_occur",
+      "covers": "its combat and Aurelia's both follow the first combat before the second main phase"
+    },
+    {
+      "test": "scenario issue_404_additional_combat_phase::issue_404_an_illegal_target_means_no_additional_combat",
+      "covers": "an illegal target stops the whole ability, so no combat phase is added"
+    },
+    {
+      "test": "mechanic_registry::issue_404_additional_combat_phase::issue_404_registers_complete_fear_of_missing_out",
+      "covers": "reviewed identity, the ordered enters Program, the first-attack qualifier, the Delirium intervening-if and the targeted untap"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

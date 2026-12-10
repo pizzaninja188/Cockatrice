@@ -5,7 +5,7 @@
 //! Elf/Lesson predicates use `required_subtypes`, the Descend-4 permanent predicate uses the
 //! shipped instant/sorcery exclusion, and the Delirium gate counts distinct card types. Creakwood
 //! Safewright's unconditional entry replacement is the generic three -1/-1 counter template. The
-//! six blocked cohort identities stay unregistered until their narrower non-graveyard primitives
+//! remaining blocked cohort identities stay unregistered until their narrower non-graveyard primitives
 //! land.
 
 use crate::common::permanent_card_filter;
@@ -245,6 +245,7 @@ fn issue_374_trigger_payloads_are_exact() {
         attack.trigger,
         TriggerCondition::WheneverSelfAttacks {
             minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     );
     assert_eq!(
@@ -332,7 +333,6 @@ fn issue_374_blocked_identities_stay_unregistered() {
     let registry = tricerules_cards::registry::global();
     for name in [
         "Fear of Burning Alive",
-        "Fear of Missing Out",
         "Osseous Sticktwister",
         "Starving Revenant",
         "Trystan, Callous Cultivator // Trystan, Penitent Culler",

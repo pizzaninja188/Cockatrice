@@ -1117,6 +1117,8 @@ mod issue_375_graveyard_return;
 mod issue_377_graveyard_static_conditions;
 #[path = "scenario/issue_402_avatar_destiny.rs"]
 mod issue_402_avatar_destiny;
+#[path = "scenario/issue_404_additional_combat_phase.rs"]
+mod issue_404_additional_combat_phase;
 #[path = "scenario/issue_412_modal_modes.rs"]
 mod issue_412_modal_modes;
 #[path = "scenario/issue_413_cycling_reminder.rs"]

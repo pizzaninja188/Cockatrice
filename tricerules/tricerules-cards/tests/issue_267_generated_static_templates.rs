@@ -191,7 +191,8 @@ fn issue_267_trigger_and_spell_effects_keep_exact_filters_and_order() {
     assert_eq!(
         null_group.trigger,
         TriggerCondition::WheneverSelfAttacks {
-            minimum_other_attackers: 0
+            minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     );
     assert!(null_group.effect.is_empty() && null_group.program.is_some());

@@ -498,7 +498,8 @@ fn issue_49_attack_triggers_use_existing_ordered_effects() {
     assert_eq!(
         trigger("library_larcenist").trigger,
         TriggerCondition::WheneverSelfAttacks {
-            minimum_other_attackers: 0
+            minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     );
     assert_eq!(

@@ -314,7 +314,8 @@ fn issue_373_malamet_veteran_intervening_if_gates_the_counter() {
     assert_eq!(
         ability.trigger,
         TriggerCondition::WheneverSelfAttacks {
-            minimum_other_attackers: 0
+            minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     );
     assert_eq!(

@@ -44,6 +44,7 @@ fn assert_attack_pump_and_indestructible(id: &str, name: &str, mana_cost: &str, 
         ability.trigger,
         TriggerCondition::WheneverSelfAttacks {
             minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     );
     assert!(!ability.may);

@@ -93,7 +93,8 @@ fn issue_430_sunset_saboteur_maps_menace_ward_and_attack_trigger() {
     assert_eq!(
         attack.trigger,
         TriggerCondition::WheneverSelfAttacks {
-            minimum_other_attackers: 0
+            minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     );
     assert_eq!(

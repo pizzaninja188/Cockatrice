@@ -1,0 +1,25 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-08-25T16:01:52.435-05:00 sha256:9611b5d93b20478a0ee46bae8b20a9eb39ee980f0ef4f5f6f6aaa8f7ab010ab2
+// Oracle 0f5a3a09-2f07-4774-9e0f-e99d9a444166; Scryfall ruling (2024-11-08) checked 2026-12-09:
+// no additional main phase is created, so end of combat leads straight to the next beginning of
+// combat. CR 702.9 (flying), 702.20 (vigilance), 702.10 (haste), 508.3a/603.2 (attack trigger,
+// first declaration of this incarnation this turn only), 701.26 (untap all creatures you control)
+// and 500.8 (the combat phase is added directly after the current phase).
+(
+  id: "aurelia,_the_warleader",
+  name: "Aurelia, the Warleader",
+  face_id: "aurelia_the_warleader",
+  mana_cost: "{2}{R}{R}{W}{W}",
+  supertypes: ["Legendary"],
+  types: ["Creature", "Angel"],
+  power: 3,
+  toughness: 4,
+  keywords: [Flying, Vigilance, Haste],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WheneverSelfAttacks(minimum_other_attackers: 0, first_time_each_turn: true),
+      effect: [UntapAll(players: Controller), AdditionalCombatPhase],
+    ),
+  ],
+)

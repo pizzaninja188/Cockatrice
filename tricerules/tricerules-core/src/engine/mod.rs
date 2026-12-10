@@ -33,7 +33,7 @@ use crate::state::{
     TriggerStackObjectRef, TriggerUseKey, TurnHistory, TurnObjectFact, TurnStep,
     UndoableManaAbility, Zone,
 };
-use crate::state::{DoubleFacedToken, TokenCopySnapshot};
+use crate::state::{DoubleFacedToken, PhaseSchedule, TokenCopySnapshot};
 use prost::Message;
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
@@ -266,6 +266,7 @@ mod spell_keywords;
 mod state_based;
 mod targeting;
 mod triggers;
+mod turn_structure;
 #[cfg(test)]
 mod untap_clock_tests;
 mod warp;
@@ -1970,6 +1971,7 @@ impl GameEngine {
             },
             extra_turn_queue: Vec::new(),
             normal_turn_resume_player: None,
+            phase_schedule: PhaseSchedule::default(),
             turn_step: TurnStep::Upkeep,
             turn: 1,
             turn_instance: 1,

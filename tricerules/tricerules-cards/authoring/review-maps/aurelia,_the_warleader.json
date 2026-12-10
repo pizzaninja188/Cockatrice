@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "0f5a3a09-2f07-4774-9e0f-e99d9a444166",
+  "spans": [
+    {
+      "face_id": "aurelia_the_warleader",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "aurelia_the_warleader",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverSelfAttacks",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::UntapAll",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::AdditionalCombatPhase",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_404_additional_combat_phase::issue_404_aurelia_untaps_and_adds_exactly_one_combat_before_the_second_main_phase",
+      "covers": "haste and vigilance on attack; the first attack untaps all creatures you control and adds exactly one combat, attacking again does not trigger, and the second main phase follows once"
+    },
+    {
+      "test": "scenario issue_404_additional_combat_phase::issue_404_beginning_of_combat_triggers_fire_in_the_added_combat",
+      "covers": "the added combat has its own beginning of combat step and triggers"
+    },
+    {
+      "test": "scenario issue_404_additional_combat_phase::issue_404_two_combats_added_after_the_same_combat_both_occur",
+      "covers": "two combats created after the same combat both occur before the second main phase"
+    },
+    {
+      "test": "mechanic_registry::issue_404_additional_combat_phase::issue_404_registers_complete_aurelia_the_warleader",
+      "covers": "reviewed identity, flying, vigilance and haste, and the untargeted first-attack trigger"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

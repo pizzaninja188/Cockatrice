@@ -141,6 +141,18 @@ the bounds count only matching attackers. Flamewake Phoenix, Darklight Phoenix, 
 Persistent Marshstalker are the shipped examples. Granted, delayed and emblem abilities keep the
 battlefield default.
 
+"Whenever this creature attacks for the first time each turn" is
+`WheneverSelfAttacks(minimum_other_attackers: 0, first_time_each_turn: true)`. It matches only the
+incarnation's first attack declaration of the turn, so a first attack whose intervening-if fails
+(Delirium below four card types) still makes later attacks that turn ineligible. Never express it
+with `max_triggers_per_turn` or `triggers_only_once`, which count resolved triggers instead.
+"After this phase, there is an additional combat phase" is the effect `AdditionalCombatPhase`
+(CR 500.8): the engine adds the combat directly after the phase in which it resolves, most recent
+first, and the turn's ordinary phases resume afterwards. An illegal-target ability adds nothing.
+Fear of Missing Out and Aurelia, the Warleader are the shipped examples. "Followed by an additional
+main phase", "after the second main phase" and "if it's the first combat phase" templates are not
+yet supported.
+
 The [selected implementation examples](capabilities/README.md) are an optional navigation aid,
 not a capability inventory or required research step. Use an entry when it helps find an analogue;
 if it provides only a loose match, continue directly to definitions and tests. Ordinary authoring

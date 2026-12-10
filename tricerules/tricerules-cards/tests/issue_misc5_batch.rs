@@ -265,7 +265,8 @@ fn issue_misc5_batch_maps_definitions() {
         matches!(
             prowler_trigger.trigger,
             TriggerCondition::WheneverSelfAttacks {
-                minimum_other_attackers: 0
+                minimum_other_attackers: 0,
+                first_time_each_turn: false,
             }
         ),
         "{:?}",

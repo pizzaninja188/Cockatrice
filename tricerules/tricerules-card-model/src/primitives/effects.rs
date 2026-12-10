@@ -1401,6 +1401,14 @@ pub enum SpellEffectKind {
     TakeExtraTurns {
         count: u32,
     },
+    /// CR 500.8: "After this phase, there is an additional combat phase." The combat phase is
+    /// added directly after the phase in which this instruction resolves; of several created
+    /// after the same phase, the most recent occurs first. It is not a "you get" phase, so it is
+    /// added whoever's turn it is (CR 500.10a does not apply). Fear of Missing Out and Aurelia,
+    /// the Warleader create it from attack triggers. The engine's phase schedule is generic, so
+    /// "followed by an additional main phase" templates (Relentless Assault, Seize the Day) are a
+    /// future sibling here rather than a different turn-structure mechanism.
+    AdditionalCombatPhase,
     /// Memory Jar's simultaneous hidden hand exile, retained for its delayed ability.
     MemoryJarExileHands,
     /// Return the exact surviving face-down exile incarnations from that activation.
@@ -4832,6 +4840,7 @@ impl SpellEffectKind {
             | SpellEffectKind::SiegeDefeat
             | SpellEffectKind::ExileGraveyards { .. }
             | SpellEffectKind::TakeExtraTurns { .. }
+            | SpellEffectKind::AdditionalCombatPhase
             | SpellEffectKind::None => Vec::new(),
         }
     }

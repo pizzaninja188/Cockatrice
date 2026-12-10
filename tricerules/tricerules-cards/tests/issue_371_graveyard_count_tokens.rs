@@ -399,6 +399,7 @@ fn issue_371_kiora_etb_and_threshold_attack_are_exact() {
         attack.trigger,
         TriggerCondition::WheneverSelfAttacks {
             minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     );
     assert_eq!(

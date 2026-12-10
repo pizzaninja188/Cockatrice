@@ -16,7 +16,8 @@ fn infectious_horror_has_complete_oracle_behavior() {
     assert_eq!(
         face.triggered_abilities[0].trigger,
         TriggerCondition::WheneverSelfAttacks {
-            minimum_other_attackers: 0
+            minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     );
     assert_eq!(

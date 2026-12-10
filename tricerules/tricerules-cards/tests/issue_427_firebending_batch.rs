@@ -62,6 +62,7 @@ fn firebending_ability(
         ability.trigger,
         TriggerCondition::WheneverSelfAttacks {
             minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     );
     assert!(ability.targeting.is_none());
@@ -219,6 +220,7 @@ fn issue_427_azula_on_the_hunt_registers_both_attack_triggers() {
         attack.trigger,
         TriggerCondition::WheneverSelfAttacks {
             minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     );
     assert_eq!(

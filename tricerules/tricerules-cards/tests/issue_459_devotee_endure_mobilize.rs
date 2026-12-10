@@ -327,6 +327,7 @@ fn issue_459_dalkovan_packbeasts_carries_vigilance_and_the_fixed_mobilize_three_
         ability.trigger,
         tricerules_cards::TriggerCondition::WheneverSelfAttacks {
             minimum_other_attackers: 0,
+            first_time_each_turn: false,
         }
     );
     assert!(!ability.may && ability.intervening_if.is_none() && !ability.triggers_only_once);
@@ -428,6 +429,7 @@ fn issue_459_handwritten_mobilize_anchors_keep_the_recipe_shapes() {
                 ability.trigger
                     == tricerules_cards::TriggerCondition::WheneverSelfAttacks {
                         minimum_other_attackers: 0,
+                        first_time_each_turn: false,
                     }
             })
             .unwrap_or_else(|| panic!("{id} must keep its mobilize attack trigger"));
