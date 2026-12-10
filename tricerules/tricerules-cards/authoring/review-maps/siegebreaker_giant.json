@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "fcd281e3-f336-449f-a887-4b98dc14dfe7",
+  "spans": [
+    {
+      "face_id": "siegebreaker_giant",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "siegebreaker_giant",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Trample",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ApplyCombatRestriction",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "CombatRestrictionScope::Chosen",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q120_batch_a::q120_trample_canary_hardest_siegebreaker_giant_restricts_a_blocker",
+      "covers": "canary hardest: exact cost, chosen blocker restriction and cleanup expiry"
+    },
+    {
+      "test": "mechanic_registry::q120_batch_a::q120_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line, body and mana value"
+    },
+    {
+      "test": "mechanic_registry::q120_batch_a::q120_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q120_batch_a::q120_trample_cards_map_the_shared_keyword_and_one_rider",
+      "covers": "reviewed typed shape, player scope and printed clause mapping"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

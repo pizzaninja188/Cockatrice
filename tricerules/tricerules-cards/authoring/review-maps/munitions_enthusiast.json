@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "0013f005-2b49-48a4-8a74-9bbdadc88c9f",
+  "spans": [
+    {
+      "face_id": "munitions_enthusiast",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "munitions_enthusiast",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Trample",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfDies",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetKind::AnyTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/DamageTarget/target/kind"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q120_batch_a::q120_trample_munitions_enthusiast_deals_one_on_death_to_a_creature",
+      "covers": "the dies trigger deals exactly one damage to the chosen creature"
+    },
+    {
+      "test": "scenario q120_batch_a::q120_trample_munitions_enthusiast_ignores_a_target_that_left",
+      "covers": "CR 608.2b: a target that left before resolution is not damaged"
+    },
+    {
+      "test": "mechanic_registry::q120_batch_a::q120_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line, body and mana value"
+    },
+    {
+      "test": "mechanic_registry::q120_batch_a::q120_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q120_batch_a::q120_trample_cards_map_the_shared_keyword_and_one_rider",
+      "covers": "reviewed typed shape, player scope and printed clause mapping"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

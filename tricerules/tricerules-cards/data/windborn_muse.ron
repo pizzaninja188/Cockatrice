@@ -1,0 +1,20 @@
+// Oracle 75e09ac6-d789-4c4d-9aca-845d68f3899f; source/rulings checked 2026-12-09 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9a-b (flying) and 508.1d/h/508.5a (a per-creature cost to attack this player, applied
+// only to attacks aimed at its controller). No pinned ruling.
+// Copy of the reviewed Propaganda attack tax with the printed Flying keyword.
+(
+  id: "windborn_muse",
+  name: "Windborn Muse",
+  face_id: "windborn_muse",
+  mana_cost: "{3}{W}",
+  types: ["Creature", "Spirit"],
+  power: 2,
+  toughness: 3,
+  keywords: [Flying],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: AttackTax(generic_per_attacker: 2),
+  )],
+)

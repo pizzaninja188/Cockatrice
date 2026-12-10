@@ -1,0 +1,23 @@
+// Oracle 0013f005-2b49-48a4-8a74-9bbdadc88c9f; source/rulings checked 2026-12-09 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.19 (trample), 603.6c/700.4 (dies trigger), 115.1 (targets), 120.1/120.3 (damage) and
+// 608.2b (a target that left is not damaged). No pinned ruling.
+// Copy of the reviewed Footlight Fiend dies trigger with the printed Trample keyword.
+(
+  id: "munitions_enthusiast",
+  name: "Munitions Enthusiast",
+  face_id: "munitions_enthusiast",
+  mana_cost: "{1}{R}",
+  types: ["Creature", "Klingon", "Warrior"],
+  power: 3,
+  toughness: 2,
+  keywords: [Trample],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfDies,
+      effect: [DamageTarget(amount: 1, target: (kind: AnyTarget))],
+    ),
+  ],
+)

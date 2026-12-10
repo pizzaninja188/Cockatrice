@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "e6939d1e-6ff8-4559-8526-0e4d0e749e20",
+  "spans": [
+    {
+      "face_id": "fugitive_listener",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Discard",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "PlayerRecipient::EachOpponent",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q120_batch_a::q120_discard_canary_simplest_fugitive_listener_makes_each_opponent_discard",
+      "covers": "canary simplest: both opponents choose and discard one card in a three-player game"
+    },
+    {
+      "test": "mechanic_registry::q120_batch_a::q120_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line, body and mana value"
+    },
+    {
+      "test": "mechanic_registry::q120_batch_a::q120_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q120_batch_a::q120_entry_discard_cards_map_their_printed_player_scope",
+      "covers": "reviewed typed shape, player scope and printed clause mapping"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

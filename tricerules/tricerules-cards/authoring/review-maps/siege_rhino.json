@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "e1087ce2-e3c2-4ab1-bd08-1dc9ab70f12f",
+  "spans": [
+    {
+      "face_id": "siege_rhino",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "siege_rhino",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Trample",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::LoseLife",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "PlayerRecipient::EachOpponent",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q120_batch_a::q120_trample_siege_rhino_drains_each_opponent_and_gains_three",
+      "covers": "each opponent loses exactly 3 and the controller gains exactly 3 in a three-player game"
+    },
+    {
+      "test": "mechanic_registry::q120_batch_a::q120_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line, body and mana value"
+    },
+    {
+      "test": "mechanic_registry::q120_batch_a::q120_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q120_batch_a::q120_trample_cards_map_the_shared_keyword_and_one_rider",
+      "covers": "reviewed typed shape, player scope and printed clause mapping"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

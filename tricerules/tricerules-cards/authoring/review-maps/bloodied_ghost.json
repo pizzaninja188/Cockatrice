@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "1195de01-f0ee-42c1-8e9e-a4bb90dd4932",
+  "spans": [
+    {
+      "face_id": "bloodied_ghost",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "bloodied_ghost",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::EntersWithCounters",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "CounterKind::MinusOneMinusOne",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q120_batch_a::q120_flying_bloodied_ghost_enters_with_a_minus_counter",
+      "covers": "the entry replacement adds exactly one -1/-1 counter and the 3/3 becomes 2/2"
+    },
+    {
+      "test": "mechanic_registry::q120_batch_a::q120_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line, body and mana value"
+    },
+    {
+      "test": "mechanic_registry::q120_batch_a::q120_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q120_batch_a::q120_flying_cards_map_the_shared_keyword_and_one_rider",
+      "covers": "reviewed typed shape, player scope and printed clause mapping"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

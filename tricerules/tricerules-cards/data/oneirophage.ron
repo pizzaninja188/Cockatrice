@@ -1,0 +1,21 @@
+// Oracle 48c97aeb-6591-4175-a24b-d3488bf3ab0b; source/rulings checked 2026-12-09 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9a-b (flying), 121.1 (a draw event) and 603.2 (the draw trigger). Pinned ruling: the
+// ability triggers once for each card drawn, including each card of a multi-card draw.
+// Copy of the reviewed Clinquant Skymage draw trigger with the printed Flying keyword.
+(
+  id: "oneirophage",
+  name: "Oneirophage",
+  face_id: "oneirophage",
+  mana_cost: "{3}{U}",
+  types: ["Creature", "Squid", "Illusion"],
+  power: 1,
+  toughness: 2,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverPlayerDrawsCard(),
+    effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source)],
+  )],
+)

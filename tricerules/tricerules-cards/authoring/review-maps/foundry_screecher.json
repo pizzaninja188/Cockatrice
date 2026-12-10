@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "0e0bef57-d977-48d1-be78-9a4f0aacd9c0",
+  "spans": [
+    {
+      "face_id": "foundry_screecher",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "foundry_screecher",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::ConditionalSelfModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier"
+    },
+    {
+      "symbol": "GameCondition::Quantity",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/condition/Quantity"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q120_batch_a::q120_flying_foundry_screecher_pumps_while_controlling_an_artifact",
+      "covers": "+1/+0 is live only while the controller controls an artifact, and turns off when it leaves"
+    },
+    {
+      "test": "mechanic_registry::q120_batch_a::q120_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line, body and mana value"
+    },
+    {
+      "test": "mechanic_registry::q120_batch_a::q120_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q120_batch_a::q120_flying_cards_map_the_shared_keyword_and_one_rider",
+      "covers": "reviewed typed shape, player scope and printed clause mapping"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

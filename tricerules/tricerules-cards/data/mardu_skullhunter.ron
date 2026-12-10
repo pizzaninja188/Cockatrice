@@ -1,0 +1,30 @@
+// Oracle 2a87e3a9-10e3-4b00-aeb9-d3336b2fa3b3; source/rulings checked 2026-12-09 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.4 (raid intervening-if), 508.1 (a creature attacked this turn; the attacked player need
+// not remain), 614.1d/614.12 (enters tapped) and 115.1d/701.9a-b (one opponent target discards).
+// Pinned rulings: raid checks only that a creature attacked during the turn; entering tapped is
+// independent of the raid trigger.
+// Copy of the reviewed Deadeye Tormentor raid discard plus the reviewed Shambling Ghoul enters-tapped.
+(
+  id: "mardu_skullhunter",
+  name: "Mardu Skullhunter",
+  face_id: "mardu_skullhunter",
+  mana_cost: "{1}{B}",
+  types: ["Creature", "Human", "Warrior"],
+  power: 2,
+  toughness: 1,
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: EntersTapped(affected: Self_),
+    ),
+  ],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [ChooseHandCards(action: Discard, count: 1, target: (kind: OpponentPlayer))],
+    intervening_if: Some(ForPlayers(players: Relative(Controller), quantifier: Any, predicate: AttackedThisTurn)),
+  )],
+)

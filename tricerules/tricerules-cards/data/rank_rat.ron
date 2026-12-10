@@ -1,0 +1,20 @@
+// Oracle 64e7ef06-ba30-4b19-9d44-ca77944cc930; source/rulings checked 2026-12-09 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (enters-the-battlefield trigger), 101.4 (each opponent chooses in turn order) and
+// 701.9a-b (discard). No pinned ruling.
+// Copy of the reviewed Burglar Rat untargeted each-opponent discard.
+(
+  id: "rank_rat",
+  name: "Rank Rat",
+  face_id: "rank_rat",
+  mana_cost: "{1}{B}",
+  types: ["Creature", "Zombie", "Rat"],
+  power: 1,
+  toughness: 1,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [Discard(who: EachOpponent, quantity: Exact(1))],
+  )],
+)

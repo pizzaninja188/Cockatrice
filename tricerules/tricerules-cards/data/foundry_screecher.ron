@@ -1,0 +1,19 @@
+// Oracle 0e0bef57-d977-48d1-be78-9a4f0aacd9c0; source/rulings checked 2026-12-09 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9a-b (flying), 613.4c (layer-7c self pump) and 611.3 (a continuous condition that
+// rechecks the current battlefield). No pinned ruling.
+// Copy of the reviewed Cloudsculpt Technician conditional self pump with the printed Flying keyword.
+(
+  id: "foundry_screecher",
+  name: "Foundry Screecher",
+  face_id: "foundry_screecher",
+  mana_cost: "{2}{B}",
+  types: ["Creature", "Bat"],
+  power: 2,
+  toughness: 1,
+  keywords: [Flying],
+  static_abilities: [(ability_id: "static_01", presentation: OracleLines([2]), definition: ConditionalSelfModifier(
+    condition: Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Artifact]))), min: Some(1)),
+    delta_power: 1,
+  ))],
+)

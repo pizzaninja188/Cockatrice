@@ -1,0 +1,23 @@
+// Oracle 68e0b691-f332-4b0a-8173-bb8a48b463a1; source/rulings checked 2026-12-09 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.19 (trample), 603.6a (enters-the-battlefield trigger) and 701.17a-b (mill the
+// controller's library; a short library mills as many as possible). No pinned ruling.
+// Copy of the reviewed Necromancer's Assistant entry-mill with the printed Trample keyword.
+(
+  id: "excavation_mole",
+  name: "Excavation Mole",
+  face_id: "excavation_mole",
+  mana_cost: "{2}{G}",
+  types: ["Creature", "Mole"],
+  power: 3,
+  toughness: 3,
+  keywords: [Trample],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [Mill(count: 3)],
+    ),
+  ],
+)

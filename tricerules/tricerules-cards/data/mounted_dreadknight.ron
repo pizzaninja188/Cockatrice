@@ -1,0 +1,30 @@
+// Oracle b5e42be3-6bfc-4905-9237-cb8d53e2349e; source/rulings checked 2026-12-09 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.19 (trample), 614.1c/614.12/122.1 (entry counter replacement), 119.3 (loss of life
+// this turn) and 119.4 (life paid as a cost is life loss). Pinned ruling: the ability checks the whole turn,
+// including before this creature entered.
+// Copy of the reviewed Frilled Sparkshooter conditional entry counter with the printed Trample keyword.
+(
+  id: "mounted_dreadknight",
+  name: "Mounted Dreadknight",
+  face_id: "mounted_dreadknight",
+  mana_cost: "{4}{R}",
+  types: ["Creature", "Vampire", "Knight"],
+  power: 5,
+  toughness: 4,
+  keywords: [Trample],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: EntersWithCounters(
+        counter: PlusOnePlusOne,
+        amount: Conditional(
+          condition: ForPlayers(players: Relative(Opponents), quantifier: Any, predicate: LifeChangedThisTurn(change: Loss)),
+          when_true: 1,
+          otherwise: 0,
+        ),
+      ),
+    ),
+  ],
+)
