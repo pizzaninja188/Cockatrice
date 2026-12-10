@@ -1236,6 +1236,69 @@ impl GameEngine {
             .fold(0, u32::saturating_add)
     }
 
+    /// CR 603.2 / 603.6a: drop the triggers this entrant would cause when an
+    /// [`StaticAbilityDef::EnteringDoesntCauseTriggers`] covers it. `triggers` are exactly the
+    /// abilities this one entry event caused (the entrant's own and every observer's), so the
+    /// suppression applies to no other event in the same batch. The entrant is matched with its
+    /// post-entry characteristics (continuous effects included), and the statics are read from
+    /// the post-entry battlefield, so a suppressor entering simultaneously applies as well.
+    /// Each static's controller and condition are evaluated live at this trigger check.
+    fn retain_triggers_caused_by_entry(
+        &self,
+        entering_id: ObjectId,
+        triggers: &mut Vec<CollectedTrigger>,
+    ) {
+        if triggers.is_empty() {
+            return;
+        }
+        let Some(entrant) = self.event_object_fact(entering_id) else {
+            return;
+        };
+        let suppressed_scopes: Vec<(PlayerId, RelativePlayerSet)> = self
+            .state
+            .players
+            .iter()
+            .flat_map(|player| player.battlefield.iter().copied())
+            .flat_map(|source_id| {
+                let controller = self.controller_of(source_id);
+                self.applying_layer_free_static_definitions(source_id)
+                    .into_iter()
+                    .filter_map(move |ability| {
+                        controller.map(|controller| (source_id, controller, ability))
+                    })
+            })
+            .filter_map(|(source_id, controller, ability)| {
+                let StaticAbilityDef::EnteringDoesntCauseTriggers {
+                    entering,
+                    ability_controllers,
+                } = ability
+                else {
+                    return None;
+                };
+                super::history::permanent_event_fact_matches(
+                    &self.state,
+                    &entering,
+                    &entrant,
+                    self.static_source_condition_context(source_id, controller),
+                )
+                .then_some((controller, ability_controllers))
+            })
+            .collect();
+        if suppressed_scopes.is_empty() {
+            return;
+        }
+        triggers.retain(|trigger| {
+            !suppressed_scopes.iter().any(|&(controller, scope)| {
+                super::history::relative_player_set_contains(
+                    &self.state,
+                    scope,
+                    controller,
+                    trigger.controller,
+                )
+            })
+        });
+    }
+
     /// Put staged triggers on the stack, stopping at the first player decision (CR 603.3b/603.3d).
     ///
     /// Idempotent and re-entrant-safe: it places what it can and returns, so every path that can
@@ -1552,6 +1615,7 @@ impl GameEngine {
                         },
                     ));
                 }
+                self.retain_triggers_caused_by_entry(entering_id, &mut out);
                 out
             }
             GameEvent::Discarded(batch) => {

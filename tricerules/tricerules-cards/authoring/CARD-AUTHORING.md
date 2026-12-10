@@ -1503,6 +1503,22 @@ pipeline evaluates them in CR 613.8 order. The registry rejects a wrapper condit
 (`SelfCombatRestriction`) predicates are not "as long as" conditions and also stay on the variant.
 Review-map typed paths point at `/faces/N/static_abilities/M/condition`.
 
+### Entering doesn't cause triggers
+
+"[Permanents] entering don't cause abilities to trigger" is
+`EnteringDoesntCauseTriggers(entering: <PermanentEventFilter>)`, optionally with
+`ability_controllers` (default `All`, relative to the static's controller). Torpor Orb uses
+`(permanent_type: Some(Creature))`; Doorkeeper Thrull uses an `any_of` of Artifact and Creature, so
+an artifact creature matches once. It is applied where enters-the-battlefield triggers are created
+(CR 603.2, 603.6a), so it stops the entrant's own entry abilities and every observer's, for every
+player. The entrant is matched with its post-entry characteristics, and the statics come from the
+post-entry battlefield, so a permanent entering with the suppressor is covered. Replacement and
+"as enters" effects, triggers caused by another event of the same object (Ichor Wellspring's
+graveyard half, a Saga's lore counter) and non-entry observers are unaffected. The filter cannot
+read its source (`exclude_source`, `source_only`, linked choices) and the scope cannot target. A
+dying or other departure clause (Hushbringer) would extend this static rather than reuse it,
+because it looks back in time (CR 603.10a).
+
 ### Battlefield count and condition filters
 
 `BattlefieldPermanentFilter` (`BattlefieldPermanents`, `BattlefieldMaximum`,

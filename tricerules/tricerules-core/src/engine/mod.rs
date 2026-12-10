@@ -244,6 +244,8 @@ mod as_foretold;
 #[cfg(test)]
 mod as_foretold_tests;
 #[cfg(test)]
+mod entry_trigger_suppression_tests;
+#[cfg(test)]
 mod hand_free_cast_tests;
 mod opening;
 #[cfg(test)]

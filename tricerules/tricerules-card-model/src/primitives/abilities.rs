@@ -3425,6 +3425,22 @@ pub enum StaticAbilityDef {
         source_filter: PermanentEventFilter,
         additional_count: u32,
     },
+    /// CR 603.2 / 603.6a: a permanent entering that matches `entering` doesn't cause triggered
+    /// abilities controlled by `ability_controllers` (relative to this static's controller) to
+    /// trigger. This is applied where enters-the-battlefield triggers are created, so it covers
+    /// the entrant's own abilities and every observer alike. The entrant is matched as it exists
+    /// on the battlefield, after continuous effects; the post-entry battlefield supplies the
+    /// active statics, so a permanent entering simultaneously with the source is also covered.
+    /// Replacement effects and "as enters" choices (CR 603.6d, 614.1c) are not triggers and are
+    /// unaffected, as are triggers caused by a different event in the same instruction, such as
+    /// a Saga's lore counter (CR 714.2b). Torpor Orb stops creatures and Doorkeeper Thrull
+    /// artifacts or creatures for all players; Elesh Norn, Mother of Machines stops every
+    /// permanent for opponents' abilities.
+    EnteringDoesntCauseTriggers {
+        entering: PermanentEventFilter,
+        #[serde(default)]
+        ability_controllers: RelativePlayerSet,
+    },
     /// CR 122: a prohibition, not a replacement; existing counters are unaffected.
     ProhibitCounters {
         #[serde(default)]

@@ -452,6 +452,8 @@ mod any_color_mana_batch;
 #[path = "../graveyard_two_to_hand_batch.rs"]
 mod graveyard_two_to_hand_batch;
 
+#[path = "../entering_trigger_suppression.rs"]
+mod entering_trigger_suppression;
 #[path = "../enters_tapped_creatures_batch.rs"]
 mod enters_tapped_creatures_batch;
 

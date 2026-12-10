@@ -1,0 +1,25 @@
+// Oracle 0eaea4fd-a377-4541-9bdd-14921034a975; text and 2024-02-02 rulings checked 2026-12-09
+// against the pinned Scryfall bulk SHA-256
+// 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.8 (flash), 702.9 (flying). CR 603.2 / 603.6a: an artifact or creature entering causes
+// no trigger, matched as it exists on the battlefield (an artifact creature or artifact land is
+// covered once); replacement and "as enters" effects still apply, and an artifact or creature
+// entering with Doorkeeper Thrull is also covered.
+(
+  id: "doorkeeper_thrull",
+  name: "Doorkeeper Thrull",
+  face_id: "doorkeeper_thrull",
+  mana_cost: "{1}{W}",
+  types: ["Creature", "Thrull"],
+  power: 1,
+  toughness: 2,
+  keywords: [Flash, Flying],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([3]),
+    definition: EnteringDoesntCauseTriggers(entering: (any_of: Some([
+      (permanent_type: Some(Artifact)),
+      (permanent_type: Some(Creature)),
+    ]))),
+  )],
+)

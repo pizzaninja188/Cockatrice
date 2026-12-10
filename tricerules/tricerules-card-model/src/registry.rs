@@ -4,9 +4,9 @@ use crate::primitives::{
     CardResultAction, CardResultSource, CastCostGroupDef, CastCostOptionDef,
     CastCostReceiptCondition, CharacteristicLayer, CompiledProgram, EffectContext,
     FaceChangeAction, GameCondition, MaximumHandSizeRule, ObjectContributionKind, ObjectFilter,
-    ProgramCastPaymentProfile, ProgramRequiredInput, RelativePlayerSet, SpecialActionAffected,
-    SpellEffectKind, SpellKeyword, StaticAbilityDef, TargetController, TargetKind, TargetSchema,
-    TargetingDef, TokenCopySource, TriggerCondition, ZoneCardFilter,
+    PermanentEventFilter, ProgramCastPaymentProfile, ProgramRequiredInput, RelativePlayerSet,
+    SpecialActionAffected, SpellEffectKind, SpellKeyword, StaticAbilityDef, TargetController,
+    TargetKind, TargetSchema, TargetingDef, TokenCopySource, TriggerCondition, ZoneCardFilter,
 };
 use crate::token_def::TokenDefinition;
 use crate::{AbilityDefinitionId, ManaSymbol, ProgramOwnerId};
@@ -1169,6 +1169,28 @@ fn validate_maximum_hand_size(
     Ok(())
 }
 
+/// The suppressing static is evaluated per trigger at the trigger-check boundary, with no
+/// targets and no linked choice of its own, so it accepts only a fixed relative player scope.
+/// No printed suppressor singles out itself ("other") or a linked chosen type, so filters that
+/// read the source fail closed rather than acquiring an unreviewed meaning.
+fn validate_entering_trigger_suppression(
+    entering: &PermanentEventFilter,
+    ability_controllers: RelativePlayerSet,
+) -> Result<(), String> {
+    if matches!(
+        ability_controllers,
+        RelativePlayerSet::TargetedPlayer { .. }
+    ) {
+        return Err("EnteringDoesntCauseTriggers cannot select a targeted player".into());
+    }
+    if entering.reads_source() {
+        return Err(
+            "EnteringDoesntCauseTriggers entering filter cannot read its source permanent".into(),
+        );
+    }
+    entering.validate()
+}
+
 fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(), RegistryError> {
     let attachment_source = face.is_aura || face.types.iter().any(|t| t == "Equipment");
     for identified in face.static_abilities.iter().chain(
@@ -1313,6 +1335,18 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                     id: card.id.clone(),
                     reason,
                 })?;
+        }
+        if let StaticAbilityDef::EnteringDoesntCauseTriggers {
+            entering,
+            ability_controllers,
+        } = ability
+        {
+            validate_entering_trigger_suppression(entering, *ability_controllers).map_err(
+                |reason| RegistryError::InvalidCard {
+                    id: card.id.clone(),
+                    reason,
+                },
+            )?;
         }
         if let StaticAbilityDef::MaximumHandSize { players, maximum } = ability {
             validate_maximum_hand_size(players, maximum).map_err(|reason| {

@@ -1,0 +1,72 @@
+{
+  "format_version": 1,
+  "oracle_id": "0eaea4fd-a377-4541-9bdd-14921034a975",
+  "spans": [
+    {
+      "face_id": "doorkeeper_thrull",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "doorkeeper_thrull",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords/1"
+      ]
+    },
+    {
+      "face_id": "doorkeeper_thrull",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flash",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords/1"
+    },
+    {
+      "symbol": "StaticAbilityDef::EnteringDoesntCauseTriggers",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario entering_trigger_suppression::torpor_orb_stops_a_creatures_own_and_every_observers_entry_triggers",
+      "covers": "a creature entering causes neither its own Elvish Visionary draw nor either player's Soul Warden trigger, with Doorkeeper Thrull on either side; control without it triggers all three"
+    },
+    {
+      "test": "scenario entering_trigger_suppression::doorkeeper_thrull_stops_artifacts_entering_but_not_their_later_departure",
+      "covers": "Ichor Wellspring entering draws nothing under Doorkeeper Thrull (control draws one), while its put-into-a-graveyard half still draws"
+    },
+    {
+      "test": "scenario entering_trigger_suppression::doorkeeper_thrull_stops_artifact_lands_but_not_other_lands",
+      "covers": "the 2024-02-02 ruling: an artifact land causes no landfall trigger while a basic land does"
+    },
+    {
+      "test": "scenario entering_trigger_suppression::doorkeeper_thrull_entering_is_itself_covered",
+      "covers": "the 2024-02-02 ruling: a creature entering at the same time as Doorkeeper Thrull, including the Thrull itself, causes no triggers; a Grizzly Bears control does"
+    },
+    {
+      "test": "mechanic_registry::entering_trigger_suppression::entering_trigger_suppression_maps_doorkeeper_thrull",
+      "covers": "reviewed identity, characteristics, keywords and typed definition of doorkeeper_thrull"
+    },
+    {
+      "test": "mechanic_registry::entering_trigger_suppression::entering_trigger_suppression_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for doorkeeper_thrull"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

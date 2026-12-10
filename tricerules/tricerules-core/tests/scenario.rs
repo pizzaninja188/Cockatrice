@@ -565,6 +565,8 @@ mod divert_payment_outcomes;
 mod dynamic_amounts;
 #[path = "scenario/end_step_triggers.rs"]
 mod end_step_triggers;
+#[path = "scenario/entering_trigger_suppression.rs"]
+mod entering_trigger_suppression;
 #[path = "scenario/enters_tapped.rs"]
 mod enters_tapped;
 #[path = "scenario/enters_with_counters.rs"]

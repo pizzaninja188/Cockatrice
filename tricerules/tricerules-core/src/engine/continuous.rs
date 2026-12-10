@@ -1109,6 +1109,7 @@ impl GameEngine {
                 | StaticAbilityDef::SpellsAndAbilitiesCannotBeCountered
                 | StaticAbilityDef::Storied
                 | StaticAbilityDef::AdditionalTriggeredAbilityInstances { .. }
+                | StaticAbilityDef::EnteringDoesntCauseTriggers { .. }
                 | StaticAbilityDef::ProhibitLifeGain { .. }
                 | StaticAbilityDef::ProhibitCounters { .. }
                 | StaticAbilityDef::LimitAttackers { .. }

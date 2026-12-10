@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "97326cad-b13c-4e52-82ce-850a39e5ff08",
+  "spans": [
+    {
+      "face_id": "torpor_orb",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::EnteringDoesntCauseTriggers",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario entering_trigger_suppression::torpor_orb_stops_a_creatures_own_and_every_observers_entry_triggers",
+      "covers": "a creature entering causes neither its own Elvish Visionary draw nor either player's Soul Warden trigger, with Torpor Orb on either side; control without it triggers all three"
+    },
+    {
+      "test": "scenario entering_trigger_suppression::torpor_orb_stops_creature_tokens_entering",
+      "covers": "two Soldier tokens entering cause no Soul Warden triggers; control gains two life"
+    },
+    {
+      "test": "scenario entering_trigger_suppression::torpor_orb_lets_noncreature_artifacts_cause_triggers_and_keeps_entry_replacements",
+      "covers": "the 2024-04-12 rulings: a noncreature artifact still causes its own entry trigger and an enters-with-counters replacement still applies"
+    },
+    {
+      "test": "mechanic_registry::entering_trigger_suppression::entering_trigger_suppression_maps_torpor_orb",
+      "covers": "reviewed identity, characteristics and typed definition of torpor_orb"
+    },
+    {
+      "test": "mechanic_registry::entering_trigger_suppression::entering_trigger_suppression_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for torpor_orb"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
