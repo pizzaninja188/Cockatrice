@@ -1,0 +1,37 @@
+// Oracle 8a7c3718-74a1-4f26-8e06-0e17db4b0077; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and
+// pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 301.5/702.6 (Equipment and equip), 603.6a (entry trigger), 701.3 (attach), 613.1f (attached
+// keyword), 111.10/701.20a-b (Treasure token creation and sacrifice for mana) and 602.1a/602.2.
+// No pinned ruling. Copy of the reviewed Gold Pan Treasure entry trigger and Cliffhaven Kitesail
+// flying attached modifier / Equip {2} shape.
+(
+  id: "gilded_pinions",
+  name: "Gilded Pinions",
+  face_id: "gilded_pinions",
+  mana_cost: "{2}",
+  types: ["Artifact", "Equipment"],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([3]),
+      costs: [Mana("{2}")],
+      effect: [Equip()],
+    ),
+  ],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [CreateTokens(token: "treasure", count: 1)],
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: AttachedModifier(delta_power: 0, keywords: [Flying]),
+    ),
+  ],
+)

@@ -1,0 +1,28 @@
+// Oracle b81fed36-07c4-4903-b5b4-24e62d2ce239; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and
+// pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 301.5/702.6 (Equipment and equip), 613.4c (attached P/T modifier) and 602.1a/602.2
+// (activation and printed cost). No pinned ruling. Copy of the reviewed Skullclamp attached
+// P/T modifier and Equip shape with this card's +4/-1 delta and {2} equip cost.
+(
+  id: "barbed_battlegear",
+  name: "Barbed Battlegear",
+  face_id: "barbed_battlegear",
+  mana_cost: "{3}",
+  types: ["Artifact", "Equipment"],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{2}")],
+      effect: [Equip()],
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: AttachedModifier(delta_power: 4, delta_toughness: -1),
+    ),
+  ],
+)

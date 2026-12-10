@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "b81fed36-07c4-4903-b5b4-24e62d2ce239",
+  "spans": [
+    {
+      "face_id": "barbed_battlegear",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "barbed_battlegear",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Equip",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q121_batch_a::q121_equipment_canary_simplest_barbed_battlegear_equips_for_four_minus_one",
+      "covers": "canary simplest: pays the printed equip cost and applies +4/-1"
+    },
+    {
+      "test": "mechanic_registry::q121_batch_a::q121_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q121_batch_a::q121_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q121_batch_a::q121_equipment_cards_map_their_equip_activation_and_attached_modifier",
+      "covers": "reviewed Equip activation and attached P/T modifier"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

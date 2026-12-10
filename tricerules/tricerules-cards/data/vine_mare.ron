@@ -1,0 +1,25 @@
+// Oracle 499c7ee3-08a3-4f40-809a-3f7087ab9b24; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and
+// pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 509.1b (a declared blocker must satisfy the attacker's restrictions), 105.2/202.2 (the
+// blocker's current color) and 702.11a-b (hexproof). No pinned ruling. Copy of the reviewed
+// Invisible Stalker hexproof-plus-self-restriction shape and Raven's Run Dragoon black filter.
+(
+  id: "vine_mare",
+  name: "Vine Mare",
+  face_id: "vine_mare",
+  mana_cost: "{2}{G}{G}",
+  types: ["Creature", "Elemental", "Horse"],
+  power: 5,
+  toughness: 3,
+  keywords: [Hexproof],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: SelfCombatRestriction(restriction: (
+        cant_be_blocked_by: [(kind: Creature, is_color: Black)],
+      )),
+    ),
+  ],
+)

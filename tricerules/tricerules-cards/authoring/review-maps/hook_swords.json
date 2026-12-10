@@ -1,0 +1,86 @@
+{
+  "format_version": 1,
+  "oracle_id": "610e5fda-ff6c-408d-9d58-ba2b02c5101f",
+  "spans": [
+    {
+      "face_id": "hook_swords",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "hook_swords",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "hook_swords",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/triggered_abilities/0/program"
+    },
+    {
+      "symbol": "SpellEffectKind::AttachEquipment",
+      "typed_path": "/faces/0/triggered_abilities/0/program"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "GameCondition::ActivePlayer",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "Keyword::FirstStrike",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Equip",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [
+    "ally_w_1_1"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q121_batch_a::q121_equipment_canary_hardest_hook_swords_token_attach_and_turn_condition",
+      "covers": "canary hardest: creates and attaches an Ally, applies +1/+1 and first strike only during the controller's turn"
+    },
+    {
+      "test": "mechanic_registry::q121_batch_a::q121_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q121_batch_a::q121_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q121_batch_a::q121_equipment_cards_map_their_equip_activation_and_attached_modifier",
+      "covers": "reviewed entry token/attach program, conditional modifier and Equip activation"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

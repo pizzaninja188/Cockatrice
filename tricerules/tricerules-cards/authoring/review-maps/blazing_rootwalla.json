@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "d43f5977-0532-4653-bc57-ce29f9a531c9",
+  "spans": [
+    {
+      "face_id": "blazing_rootwalla",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    },
+    {
+      "face_id": "blazing_rootwalla",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "ActivationLimit::PerTurn",
+      "typed_path": "/faces/0/activated_abilities/0/activation_limit"
+    },
+    {
+      "symbol": "StaticAbilityDef::Madness",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q121_batch_a::q121_pump_blazing_rootwalla_requires_red_and_applies_two_power",
+      "covers": "actual card pays the printed {R} and applies +2/+0 once each turn"
+    },
+    {
+      "test": "scenario q121_batch_a::q121_pump_blazing_rootwalla_madness_casts_for_zero_off_turn",
+      "covers": "actual card is discarded to a cost and cast for {0} during the opponent's turn"
+    },
+    {
+      "test": "mechanic_registry::q121_batch_a::q121_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q121_batch_a::q121_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q121_batch_a::q121_pump_cards_map_their_printed_cost_delta_and_once_each_turn_limit",
+      "covers": "reviewed activated cost, pump delta, once-each-turn limit and madness static"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

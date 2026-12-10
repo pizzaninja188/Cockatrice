@@ -1,0 +1,24 @@
+// Oracle 302c0400-043d-42fa-abbb-488e520116ba; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and
+// pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 509.1b (a declared blocker must satisfy the attacker's restrictions) and 205.3m/302.3
+// (Wall is a creature subtype; this restriction reads the blocker's current subtype). No pinned
+// ruling. Same reviewed Wall-subtype self restriction as Bog Rats.
+(
+  id: "rampart_crawler",
+  name: "Rampart Crawler",
+  face_id: "rampart_crawler",
+  mana_cost: "{B}",
+  types: ["Creature", "Lizard", "Mercenary"],
+  power: 1,
+  toughness: 1,
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: SelfCombatRestriction(restriction: (
+        cant_be_blocked_by: [(kind: Creature, required_subtypes: ["Wall"])],
+      )),
+    ),
+  ],
+)
