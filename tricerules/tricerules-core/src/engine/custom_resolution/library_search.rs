@@ -673,7 +673,29 @@ impl GameEngine {
                         rv1::permanent_moved::Destination::Library,
                     ));
                 }
-                _ => {
+                tricerules_card_model::primitives::GraveyardDestination::Battlefield { tapped } => {
+                    // CR 110.2a: the card enters under the instruction's controller. The shared
+                    // zone-entry batch applies replacements and entry choices, then resumes the
+                    // parked stack (and its Program cursor) once the card is on the battlefield.
+                    events.push(ev_log(format!("P{chooser} chooses {card_label}.")));
+                    let entry = BattlefieldEntryEvent {
+                        tapped,
+                        ..super::super::resolution::zones::plain_return_entry(self, oid, chooser)
+                    };
+                    let Some(stack) = self.begin_zone_entry_batch(
+                        stack,
+                        vec![entry],
+                        candidate.source_zone,
+                        spell_label,
+                        None,
+                        &mut events,
+                    )?
+                    else {
+                        return Ok(finish_with_events(self, events));
+                    };
+                    return self.resume_parked_stack(stack, events);
+                }
+                tricerules_card_model::primitives::GraveyardDestination::Exile => {
                     return Err(EngineError::ProgramInvariant(
                         "ChooseCard destination escaped model validation",
                     ));

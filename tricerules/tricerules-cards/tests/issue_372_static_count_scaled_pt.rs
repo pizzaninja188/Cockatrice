@@ -5,9 +5,8 @@
 //! `AttachedModifier` count; Neo Exdeath authors a `CountScaledPowerToughness` CDA that defines
 //! only power (CR 208.2a, 604.3). The ordinary printed clauses are covered by exact recipes too:
 //! the Aura enchant line, Song's optional entry mill, and Exdeath's end-step transform trigger.
-//! Avatar Destiny's attached count recipe is catalog-tested, but the identity stays unretained
-//! because its dies clause needs an unshipped attached-object last-known-power amount and a
-//! source-bound graveyard-to-hand return. Cid, Timeless Artificer stays blocked by #368.
+//! Avatar Destiny shares the attached count shape and is retained by #402
+//! (`issue_402_avatar_destiny`). Cid, Timeless Artificer stays blocked by #368.
 
 use crate::common::permanent_card_filter;
 use tricerules_cards::primitives::{
@@ -89,13 +88,11 @@ fn issue_372_registers_the_four_completed_identities() {
 #[test]
 fn issue_372_excludes_the_unretained_identities() {
     let registry = tricerules_cards::registry::global();
-    for name in ["Avatar Destiny", "Cid, Timeless Artificer"] {
-        assert_eq!(
-            registry.id_for_name(name),
-            None,
-            "{name} has an unsupported clause and must stay unretained"
-        );
-    }
+    assert_eq!(
+        registry.id_for_name("Cid, Timeless Artificer"),
+        None,
+        "Cid, Timeless Artificer has an unsupported clause and must stay unretained"
+    );
 }
 
 #[test]

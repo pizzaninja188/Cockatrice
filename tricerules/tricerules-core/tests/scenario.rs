@@ -1115,6 +1115,8 @@ mod issue_374_graveyard_condition_triggers;
 mod issue_375_graveyard_return;
 #[path = "scenario/issue_377_graveyard_static_conditions.rs"]
 mod issue_377_graveyard_static_conditions;
+#[path = "scenario/issue_402_avatar_destiny.rs"]
+mod issue_402_avatar_destiny;
 #[path = "scenario/issue_412_modal_modes.rs"]
 mod issue_412_modal_modes;
 #[path = "scenario/issue_413_cycling_reminder.rs"]

@@ -1658,9 +1658,10 @@ impl GameEngine {
                 live_player_life_aggregate(&self.state, *players, *aggregate, context.controller)
                     .map(i64::from)
             }
-            CountExpression::ObjectManaValue { object } => self
-                .condition_object_mana_value(object, context)
-                .map(i64::from),
+            CountExpression::ObjectCharacteristic {
+                object,
+                characteristic,
+            } => self.condition_object_characteristic(object, *characteristic, context),
             // CR 603.4: an intervening-if is first checked before the trigger's stack item exists,
             // so the event's observed object comes from the trigger itself.
             CountExpression::Cohort { cohort, aggregate } => cohort_value(
@@ -1706,27 +1707,53 @@ impl GameEngine {
                 .object_refs()
                 .first()
                 .map(|object| (object.object_id, object.zone_change_generation)),
+            // CR 603.10a: the exact battlefield incarnation the resolving trigger observed.
+            ConditionObjectRef::TriggerObject => context
+                .stack_item?
+                .trigger_context
+                .observed_object
+                .map(|object| (object.object_id, object.zone_change_generation)),
             ConditionObjectRef::TargetAlias(_) => None,
         }
     }
 
-    /// An exact bound object's derived battlefield mana value, or that generation's last
-    /// battlefield value after it moved (CR 608.2h). `None` when the reference binds nothing.
-    fn condition_object_mana_value(
+    /// An exact bound object's characteristic (see [`Self::object_characteristic_at_generation`]).
+    /// `None` when the reference binds nothing or the value is undefined.
+    fn condition_object_characteristic(
         &self,
         object: &ConditionObjectRef,
+        characteristic: ObjectCharacteristic,
         context: ConditionContext<'_>,
-    ) -> Option<u32> {
-        let (object_id, expected_generation) =
-            self.condition_object_identity(object.clone(), context)?;
-        if self.object_is_current_battlefield_generation(object_id, expected_generation) {
-            self.characteristics(object_id)
-                .map(|characteristics| characteristics.mana_value)
-        } else {
-            self.state
-                .last_known_information
-                .mana_value(&(object_id, expected_generation))
-                .copied()
+    ) -> Option<i64> {
+        let (object_id, generation) = self.condition_object_identity(object.clone(), context)?;
+        self.object_characteristic_at_generation(object_id, generation, characteristic)
+    }
+
+    /// CR 608.2h: one exact battlefield incarnation's derived characteristic while it remains on
+    /// the battlefield, or that generation's last-known value after it left. This is the single
+    /// evaluator for every exact-object characteristic read, so a later permanent reusing the
+    /// ObjectId never stands in for the departed one. `None` when the value is undefined
+    /// (a noncreature's power) or no last-known information was recorded.
+    pub(super) fn object_characteristic_at_generation(
+        &self,
+        object_id: ObjectId,
+        generation: u64,
+        characteristic: ObjectCharacteristic,
+    ) -> Option<i64> {
+        if self.object_is_current_battlefield_generation(object_id, generation) {
+            let characteristics = self.characteristics(object_id)?;
+            return match characteristic {
+                ObjectCharacteristic::Power => characteristics.signed_power,
+                ObjectCharacteristic::Toughness => characteristics.signed_toughness,
+                ObjectCharacteristic::ManaValue => Some(i64::from(characteristics.mana_value)),
+            };
+        }
+        let lki = &self.state.last_known_information;
+        let key = (object_id, generation);
+        match characteristic {
+            ObjectCharacteristic::Power => lki.power_toughness(&key)?.0,
+            ObjectCharacteristic::Toughness => lki.power_toughness(&key)?.1,
+            ObjectCharacteristic::ManaValue => lki.mana_value(&key).copied().map(i64::from),
         }
     }
 
@@ -1989,35 +2016,12 @@ impl GameEngine {
                     })
                     .fold(0_u32, |total, c| total.saturating_add(c.mana_value)),
             ),
-            CountExpression::SourcePower => self.source_power_toughness(context).0,
-            CountExpression::ChosenTargetPower {
-                group_index,
-                target_index,
+            // An amount reads a missing or undefined characteristic as 0.
+            CountExpression::ObjectCharacteristic {
+                object,
+                characteristic,
             } => self
-                .condition_object_identity(
-                    ConditionObjectRef::ChosenTarget {
-                        group_index: *group_index,
-                        target_index: *target_index,
-                    },
-                    condition_context,
-                )
-                .and_then(|(object_id, generation)| {
-                    let object = self.state.objects.get(&object_id)?;
-                    if object.zone != Zone::Battlefield
-                        || self
-                            .state
-                            .zone_change_generation
-                            .get(&object_id)
-                            .copied()
-                            .unwrap_or(0)
-                            != generation
-                    {
-                        return None;
-                    }
-                    self.characteristics(object_id)
-                        .filter(|characteristics| characteristics.is_creature())
-                        .and_then(|characteristics| characteristics.signed_power)
-                })
+                .condition_object_characteristic(object, *characteristic, condition_context)
                 .unwrap_or(0),
             CountExpression::SourceCounterCount { counter } => {
                 i64::from(self.source_counter_count(
@@ -2149,9 +2153,6 @@ impl GameEngine {
             CountExpression::UnlockedRoomDoorCount { controllers } => i64::from(
                 unlocked_room_door_count(&self.state, *controllers, context.controller),
             ),
-            CountExpression::ObjectManaValue { object } => self
-                .condition_object_mana_value(object, condition_context)
-                .map_or(0, i64::from),
             CountExpression::ProgramInputCount => context
                 .previous_effect_result
                 .and_then(|previous| {
@@ -3429,13 +3430,19 @@ mod tests {
             constant: 2,
             terms: vec![tricerules_card_model::QuantityTerm {
                 coefficient: -1,
-                quantity: CountExpression::SourcePower,
+                quantity: CountExpression::ObjectCharacteristic {
+                    object: ConditionObjectRef::Source,
+                    characteristic: ObjectCharacteristic::Power,
+                },
             }],
         });
         assert_eq!(engine.resolve_amount(&amount, quantity_context(source)), 5);
         assert_eq!(
             engine.resolve_amount(
-                &Amount::Count(CountExpression::SourcePower),
+                &Amount::Count(CountExpression::ObjectCharacteristic {
+                    object: ConditionObjectRef::Source,
+                    characteristic: ObjectCharacteristic::Power
+                }),
                 quantity_context(source)
             ),
             0
@@ -3458,7 +3465,10 @@ mod tests {
             timestamp: 1,
             trigger_grant_origin: None,
         });
-        let amount = Amount::Count(CountExpression::SourcePower);
+        let amount = Amount::Count(CountExpression::ObjectCharacteristic {
+            object: ConditionObjectRef::Source,
+            characteristic: ObjectCharacteristic::Power,
+        });
         let context = quantity_context(source);
         assert_eq!(engine.resolve_amount(&amount, context), 5);
         super::super::resolution::move_object_to_zone(
@@ -3524,7 +3534,10 @@ mod tests {
         engine.record_committed_events(&events);
         assert_eq!(
             engine.resolve_amount(
-                &Amount::Count(CountExpression::SourcePower),
+                &Amount::Count(CountExpression::ObjectCharacteristic {
+                    object: ConditionObjectRef::Source,
+                    characteristic: ObjectCharacteristic::Power
+                }),
                 quantity_context(source)
             ),
             5

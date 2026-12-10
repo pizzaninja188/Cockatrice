@@ -286,6 +286,9 @@ fn compile_authored_program_owner(
             ProgramRequiredInput::TriggerTargetingStackObject => {
                 trigger.is_some_and(TriggerCondition::supplies_targeting_stack_object)
             }
+            ProgramRequiredInput::TriggerBattlefieldObject => {
+                trigger.is_some_and(TriggerCondition::supplies_battlefield_event_object)
+            }
             ProgramRequiredInput::TriggerActivatedStackObject => {
                 matches!(
                     trigger,

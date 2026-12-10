@@ -41,12 +41,6 @@ pub enum CountExpression {
     /// of its controller's noncreature artifacts. This necessary specialized formula has
     /// one demonstrated user; it is not admitted for static P/T scaling.
     ControlledNoncreatureArtifactManaValueSum,
-    /// Brambleguard Captain and Boulderbranch Golem use the original source's power.
-    SourcePower,
-    /// Thickest in the Thicket reads the current derived power of its exact selected creature
-    /// when its targeted `PutCounters` instruction resolves. TargetSchema binds the coordinates
-    /// to that instruction's mandatory singleton creature target.
-    ChosenTargetPower { group_index: u32, target_index: u32 },
     /// Chasm Skulker reads one counter kind on the original battlefield incarnation, using
     /// last-known counters if it has departed. Other counter-based source quantities share
     /// this vocabulary without changing specialized immediate mana-output semantics.
@@ -147,10 +141,6 @@ pub enum CountExpression {
     /// a door count, not a Room count: a fully unlocked Room contributes two (Rampaging
     /// Soulrager).
     UnlockedRoomDoorCount { controllers: RelativePlayerSet },
-    /// An exact bound object's derived battlefield mana value, or that generation's last
-    /// battlefield value after an earlier instruction moved it (CR 608.2h). A predicate over a
-    /// missing object is false rather than zero. Tainted Treats reads its destroyed target.
-    ObjectManaValue { object: ConditionObjectRef },
     /// A direct, explicitly bound scalar input to one finite resolution Program instruction.
     ProgramInputCount,
     /// Authoring-only count marker. The Program compiler projects source, action, and player scope
@@ -378,9 +368,11 @@ pub struct QuantityTerm {
 impl CountExpression {
     pub(crate) fn requires_source_context(&self) -> bool {
         match self {
-            Self::SourcePower | Self::SourceCounterCount { .. } | Self::SourceTotalCounterCount => {
-                true
-            }
+            Self::SourceCounterCount { .. } | Self::SourceTotalCounterCount => true,
+            Self::ObjectCharacteristic {
+                object: ConditionObjectRef::Source,
+                ..
+            } => true,
             Self::PermanentsEnteredThisTurn { filter, .. } => filter.reads_source(),
             _ => self.sub_quantities().any(Self::requires_source_context),
         }
@@ -464,8 +456,10 @@ impl CountExpression {
     /// A condition quantity is a public game-state reading available whenever the condition is
     /// checked. Result cohorts, Program inputs, cast-payment and entry-only quantities exist only
     /// inside one resolving instruction or entry, so they cannot back a predicate.
+    /// A condition may read a chosen target's characteristics: its TargetSchema binds the
+    /// coordinates to a declared object target.
     pub(crate) fn validate_condition_quantity(&self) -> Result<(), String> {
-        self.validate()?;
+        self.validate_with_target_power(true, false)?;
         if let Self::PlayerLifeAggregate {
             players: RelativePlayerSet::TargetedPlayer { .. },
             ..
@@ -487,7 +481,6 @@ impl CountExpression {
             Self::CastCostPaymentCount { .. }
             | Self::ManaColorsSpentToCast
             | Self::CardsInHandForRecipient
-            | Self::ChosenTargetPower { .. }
             | Self::AttachedObjectCounterCount
             | Self::CardsMatchingResult { .. }
             | Self::CardsMatchingResultForAffectedPlayer { .. }
@@ -565,18 +558,26 @@ impl CountExpression {
         }
     }
 
-    fn chosen_target_power_references(&self, references: &mut Vec<(u32, u32)>) {
-        match self {
-            Self::ChosenTargetPower {
+    /// The `(group, index)` coordinates of every chosen target whose characteristic this reads.
+    fn chosen_target_object_references(&self, references: &mut Vec<(u32, u32)>) {
+        for object in self.object_refs() {
+            if let ConditionObjectRef::ChosenTarget {
                 group_index,
                 target_index,
-            } => references.push((*group_index, *target_index)),
-            _ => {
-                for quantity in self.sub_quantities() {
-                    quantity.chosen_target_power_references(references);
-                }
+            } = object
+            {
+                references.push((*group_index, *target_index));
             }
         }
+    }
+
+    /// Whether this reads a characteristic of the object its trigger event observed. Only a
+    /// triggered ability whose event supplies a battlefield object can resolve it
+    /// ([`TriggerCondition::supplies_battlefield_event_object`]).
+    pub(crate) fn reads_trigger_object(&self) -> bool {
+        self.object_refs()
+            .iter()
+            .any(|object| matches!(object, ConditionObjectRef::TriggerObject))
     }
 
     fn validate_with_target_power(
@@ -590,17 +591,25 @@ impl CountExpression {
             Self::SpellsCastThisTurn { filter, .. } => filter.validate(),
             Self::Cohort { cohort, aggregate } => cohort.validate(*aggregate),
             Self::PlayersWhoLostLifeThisTurn { .. }
-            | Self::SourcePower
             | Self::ControlledNoncreatureArtifactManaValueSum
             | Self::ManaColorsSpentToCast => Ok(()),
             Self::AttachedObjectCounterCount => Err(
                 "AttachedObjectCounterCount is only valid as an attached static modifier count"
                     .into(),
             ),
-            Self::ChosenTargetPower { .. } if allow_chosen_target_power => Ok(()),
-            Self::ChosenTargetPower { .. } => {
-                Err("ChosenTargetPower requires a targeted PutCounters count".into())
-            }
+            Self::ObjectCharacteristic {
+                object: ConditionObjectRef::TargetAlias(_),
+                ..
+            } => Err("target alias markers are valid only in a CardProgram source".into()),
+            // An amount reads a chosen target only where a schema binds the coordinates: a
+            // targeted PutCounters count (Thickest in the Thicket) or a condition.
+            Self::ObjectCharacteristic {
+                object: ConditionObjectRef::ChosenTarget { .. },
+                ..
+            } if !allow_chosen_target_power => Err(
+                "a chosen target's characteristic requires a targeted PutCounters count or a condition"
+                    .into(),
+            ),
             Self::CardsInHand { players } if players.identifies_one_player() => Ok(()),
             Self::CardsInHand { .. } => Err("CardsInHand requires a single player selector".into()),
             Self::CardsInHandForRecipient if allow_recipient_hand_count => Ok(()),
@@ -613,9 +622,6 @@ impl CountExpression {
             } => Err("PlayersInGame does not support TargetedPlayer".into()),
             Self::SpellsCastLastTurn { filter, .. } => filter.validate(),
             Self::PermanentsEnteredThisTurn { filter, .. } => filter.validate(),
-            Self::ObjectManaValue {
-                object: ConditionObjectRef::TargetAlias(_),
-            } => Err("target alias markers are valid only in a CardProgram source".into()),
             Self::PlayersInGame { .. }
             | Self::PermanentCardsEnteredGraveyardThisTurn { .. }
             | Self::PermanentsSacrificedThisTurn { .. }
@@ -623,7 +629,7 @@ impl CountExpression {
             | Self::SourceTotalCounterCount
             | Self::Devotion { .. }
             | Self::UnlockedRoomDoorCount { .. }
-            | Self::ObjectManaValue { .. } => Ok(()),
+            | Self::ObjectCharacteristic { .. } => Ok(()),
             Self::Affine { terms, .. } => {
                 if terms.is_empty() {
                     return Err("affine quantity requires at least one term".into());
@@ -691,8 +697,9 @@ impl CountExpression {
     /// which exists only while an inline `Conditional` effect resolves.
     pub(crate) fn references_previous_effect_object(&self) -> bool {
         match self {
-            Self::ObjectManaValue {
+            Self::ObjectCharacteristic {
                 object: ConditionObjectRef::PreviousEffectObject,
+                ..
             } => true,
             _ => self
                 .sub_quantities()
@@ -711,7 +718,7 @@ impl CountExpression {
     /// Every exact object reference, so a compiled Program can check each against its targets.
     pub(crate) fn object_refs(&self) -> Vec<&ConditionObjectRef> {
         match self {
-            Self::ObjectManaValue { object } => vec![object],
+            Self::ObjectCharacteristic { object, .. } => vec![object],
             _ => self.sub_quantities().flat_map(Self::object_refs).collect(),
         }
     }
@@ -719,7 +726,7 @@ impl CountExpression {
     /// Visit every exact object reference so a Program can lower its target aliases.
     pub(crate) fn object_refs_mut(&mut self) -> Vec<&mut ConditionObjectRef> {
         match self {
-            Self::ObjectManaValue { object } => vec![object],
+            Self::ObjectCharacteristic { object, .. } => vec![object],
             Self::Affine { terms, .. } => terms
                 .iter_mut()
                 .flat_map(|term| term.quantity.object_refs_mut())
@@ -787,13 +794,22 @@ pub enum Amount {
 }
 
 impl Amount {
-    pub(crate) fn chosen_target_power_references(&self, references: &mut Vec<(u32, u32)>) {
+    pub(crate) fn chosen_target_object_references(&self, references: &mut Vec<(u32, u32)>) {
         match self {
-            Self::Count(expression) => expression.chosen_target_power_references(references),
+            Self::Count(expression) => expression.chosen_target_object_references(references),
             Self::DivideRoundedDown { amount, .. } => {
-                amount.chosen_target_power_references(references)
+                amount.chosen_target_object_references(references)
             }
             _ => {}
+        }
+    }
+
+    /// Whether this amount reads a characteristic of its trigger's observed object.
+    pub(crate) fn reads_trigger_object(&self) -> bool {
+        match self {
+            Self::Count(expression) => expression.reads_trigger_object(),
+            Self::DivideRoundedDown { amount, .. } => amount.reads_trigger_object(),
+            _ => false,
         }
     }
 
@@ -980,6 +996,9 @@ impl Amount {
         if context == EffectContext::Spell && self.uses_trigger_event_count() {
             return Err("spells cannot reference a trigger event's count".into());
         }
+        if context == EffectContext::Spell && self.reads_trigger_object() {
+            return Err("spells cannot read a trigger event's object".into());
+        }
         self.validate_source_context(context == EffectContext::Ability)
     }
     pub(crate) fn validate_cast_snapshot_references(&self, count: usize) -> Result<(), String> {
@@ -995,7 +1014,23 @@ impl Amount {
         Ok(())
     }
 
+    /// A live amount evaluated outside any resolving trigger (costs, entry replacements,
+    /// statics, activations). A trigger object's characteristic exists only with the trigger
+    /// that observed it, so it is rejected rather than silently resolved as zero.
     pub(crate) fn validate_live(&self) -> Result<(), String> {
+        self.validate_live_without_trigger_object()?;
+        if self.reads_trigger_object() {
+            return Err(
+                "a trigger object's characteristic requires a triggered ability that supplies it"
+                    .into(),
+            );
+        }
+        Ok(())
+    }
+
+    /// [`Self::validate_live`] for a triggered-ability Program, which admits a trigger-object
+    /// read through its typed `TriggerBattlefieldObject` required input instead.
+    pub(crate) fn validate_live_without_trigger_object(&self) -> Result<(), String> {
         if self.uses_previous_effect_card_result() {
             return Err(
                 "PreviousEffect result references require an authored Program input".into(),

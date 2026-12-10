@@ -195,10 +195,10 @@ fn thickest_has_its_complete_single_face_and_exact_trigger_definitions() {
         entry.effect.as_slice(),
         [SpellEffectKind::PutCounters {
             counter: CounterKind::PlusOnePlusOne,
-            count: Amount::Count(CountExpression::ChosenTargetPower {
+            count: Amount::Count(CountExpression::ObjectCharacteristic { characteristic: tricerules_card_model::primitives::ObjectCharacteristic::Power, object: tricerules_card_model::primitives::ConditionObjectRef::ChosenTarget {
                 group_index: 0,
                 target_index: 0,
-            }),
+            } }),
             subject: EffectSubject::Chosen(filter),
         }] if filter.kind == TargetKind::Creature
     ));

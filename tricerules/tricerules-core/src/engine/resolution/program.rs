@@ -2601,6 +2601,15 @@ fn validate_program_unit_inputs(
             "resolution program is missing its linked-Exile trigger-object reference",
         ));
     }
+    if compiled
+        .required_inputs
+        .contains(&ProgramRequiredInput::TriggerBattlefieldObject)
+        && top.trigger_context.observed_object.is_none()
+    {
+        return Err(EngineError::ProgramInvariant(
+            "resolution program is missing its observed battlefield-object reference",
+        ));
+    }
     Ok(())
 }
 

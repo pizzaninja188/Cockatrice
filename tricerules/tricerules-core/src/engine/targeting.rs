@@ -607,38 +607,23 @@ fn any_battlefield_permanent_target_legal(state: &GameState, tid: ObjectId) -> b
         .is_some_and(|o| o.zone == Zone::Battlefield && o.phase_status.is_none())
 }
 
-/// Check if `oid` is a legal graveyard target for a [`GraveyardFilter`].
-/// Graveyard cards have no Hexproof/Shroud (those keywords only apply on the battlefield).
+/// The observed departing object's mana value (current, or last-known after it left).
 pub(super) fn trigger_object_mana_value(
     engine: &GameEngine,
     trigger_context: TriggerContext,
 ) -> Option<u32> {
     let observed = trigger_context.observed_object?;
-    let current_generation = engine
-        .state
-        .zone_change_generation
-        .get(&observed.object_id)
-        .copied()
-        .unwrap_or(0);
-    if current_generation == observed.zone_change_generation
-        && engine
-            .state
-            .objects
-            .get(&observed.object_id)
-            .is_some_and(|object| object.zone == Zone::Battlefield)
-    {
-        engine
-            .characteristics(observed.object_id)
-            .map(|characteristics| characteristics.mana_value)
-    } else {
-        engine
-            .state
-            .last_known_information
-            .mana_value(&(observed.object_id, observed.zone_change_generation))
-            .copied()
-    }
+    engine
+        .object_characteristic_at_generation(
+            observed.object_id,
+            observed.zone_change_generation,
+            tricerules_card_model::primitives::ObjectCharacteristic::ManaValue,
+        )
+        .and_then(|value| u32::try_from(value).ok())
 }
 
+/// Check if `oid` is a legal graveyard target for a [`GraveyardFilter`].
+/// Graveyard cards have no Hexproof/Shroud (those keywords only apply on the battlefield).
 pub(super) fn graveyard_target_legal(
     engine: &GameEngine,
     filter: &GraveyardFilter,

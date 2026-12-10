@@ -502,7 +502,7 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
             groups,
             effect_role_counts,
         };
-        schema.validate_chosen_target_power_references(effects)?;
+        schema.validate_chosen_target_object_references(effects)?;
         for (effect_index, effect) in effects.iter().enumerate() {
             if !matches!(
                 effect,
@@ -958,14 +958,14 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
         })
     }
 
-    fn validate_chosen_target_power_references(
+    fn validate_chosen_target_object_references(
         &self,
         effects: &[SpellEffectKind],
     ) -> Result<(), String> {
         fn collect_effect_references(effect: &SpellEffectKind, references: &mut Vec<(u32, u32)>) {
             match effect {
                 SpellEffectKind::PutCounters { count, .. } => {
-                    count.chosen_target_power_references(references);
+                    count.chosen_target_object_references(references);
                 }
                 SpellEffectKind::Conditional { effect, .. }
                 | SpellEffectKind::ConditionalCastCost { effect, .. } => {
@@ -988,7 +988,7 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
             let roles = effect.target_roles();
             if roles.len() != 1 || !roles[0].is_creature_only() {
                 return Err(
-                    "ChosenTargetPower requires one creature-only target on its PutCounters effect"
+                    "a chosen target's characteristic requires one creature-only target on its PutCounters effect"
                         .into(),
                 );
             }
@@ -996,15 +996,15 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
             for (group_index, target_index) in references {
                 if target_index != 0 {
                     return Err(
-                        "ChosenTargetPower must reference the only target in its group".into(),
+                        "a chosen target's characteristic must reference the only target in its group".into(),
                     );
                 }
                 let group = self.groups.get(group_index as usize).ok_or_else(|| {
-                    "ChosenTargetPower references an absent target group".to_string()
+                    "a chosen target's characteristic references an absent target group".to_string()
                 })?;
                 if group.min != 1 || group.max != 1 {
                     return Err(
-                        "ChosenTargetPower requires a mandatory singleton target group".into(),
+                        "a chosen target's characteristic requires a mandatory singleton target group".into(),
                     );
                 }
                 if group.bindings.len() != 1
@@ -1015,7 +1015,7 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
                     })
                 {
                     return Err(
-                        "ChosenTargetPower target group must bind only its own PutCounters creature target"
+                        "a chosen target's characteristic group must bind only its own PutCounters creature target"
                             .into(),
                     );
                 }
@@ -1751,10 +1751,10 @@ pub enum CardTypeFilter {
 }
 
 impl CardTypeFilter {
-    /// Whether this positive card-type predicate proves that every matching library card is a
-    /// permanent. Keep the match exhaustive so adding a card-type variant requires an explicit
+    /// Whether this positive card-type predicate proves that every matching card is a permanent
+    /// card (CR 110.4), so it may be put onto the battlefield. Keep the match exhaustive so adding a card-type variant requires an explicit
     /// profile decision.
-    pub(crate) const fn proves_permanent_library_match(self) -> bool {
+    pub(crate) const fn proves_permanent_card(self) -> bool {
         match self {
             Self::BasicLand
             | Self::Land
@@ -2852,9 +2852,12 @@ mod tests {
     ) -> SpellEffectKind {
         SpellEffectKind::PutCounters {
             counter: CounterKind::PlusOnePlusOne,
-            count: Amount::Count(CountExpression::ChosenTargetPower {
-                group_index,
-                target_index,
+            count: Amount::Count(CountExpression::ObjectCharacteristic {
+                characteristic: crate::primitives::ObjectCharacteristic::Power,
+                object: ConditionObjectRef::ChosenTarget {
+                    group_index,
+                    target_index,
+                },
             }),
             subject: EffectSubject::Chosen(Box::new(ObjectFilter {
                 kind: target_kind,
@@ -2972,9 +2975,12 @@ mod tests {
             TargetSchema::compile(
                 &[SpellEffectKind::PutCounters {
                     counter: CounterKind::PlusOnePlusOne,
-                    count: Amount::Count(CountExpression::ChosenTargetPower {
-                        group_index: 0,
-                        target_index: 0,
+                    count: Amount::Count(CountExpression::ObjectCharacteristic {
+                        characteristic: crate::primitives::ObjectCharacteristic::Power,
+                        object: ConditionObjectRef::ChosenTarget {
+                            group_index: 0,
+                            target_index: 0,
+                        }
                     }),
                     subject: EffectSubject::Source,
                 }],
@@ -3008,9 +3014,12 @@ mod tests {
                     constant: 0,
                     terms: vec![crate::primitives::QuantityTerm {
                         coefficient: 1,
-                        quantity: CountExpression::ChosenTargetPower {
-                            group_index: 0,
-                            target_index: 0,
+                        quantity: CountExpression::ObjectCharacteristic {
+                            characteristic: crate::primitives::ObjectCharacteristic::Power,
+                            object: ConditionObjectRef::ChosenTarget {
+                                group_index: 0,
+                                target_index: 0,
+                            },
                         },
                     }],
                 })),
@@ -3052,9 +3061,12 @@ mod tests {
                 constant: 0,
                 terms: vec![crate::primitives::QuantityTerm {
                     coefficient: 1,
-                    quantity: CountExpression::ChosenTargetPower {
-                        group_index: 0,
-                        target_index: 0,
+                    quantity: CountExpression::ObjectCharacteristic {
+                        characteristic: crate::primitives::ObjectCharacteristic::Power,
+                        object: ConditionObjectRef::ChosenTarget {
+                            group_index: 0,
+                            target_index: 0,
+                        },
                     },
                 }],
             })),

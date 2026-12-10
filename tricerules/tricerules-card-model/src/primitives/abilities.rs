@@ -852,6 +852,13 @@ impl ActivatedAbilityDef {
         {
             return Err("activated abilities cannot reference a trigger event's count".into());
         }
+        if self
+            .effect
+            .iter()
+            .any(SpellEffectKind::reads_trigger_object)
+        {
+            return Err("activated abilities cannot read a trigger event's object".into());
+        }
         for condition in &self.conditions {
             condition.validate_live()?;
         }
@@ -1602,12 +1609,16 @@ impl TriggerCondition {
         )
     }
 
-    /// Whether this event supplies the battlefield object's mana value, including its exact
-    /// last-known value after departure.
-    pub(crate) fn supplies_battlefield_event_mana_value(&self) -> bool {
+    /// Whether this event observes one departing battlefield incarnation, whose exact
+    /// last-known characteristics (CR 603.10a, 608.2h) its effects may read: its mana value
+    /// for a graveyard filter, or any numeric characteristic through
+    /// `ConditionObjectRef::TriggerObject` (Avatar Destiny's enchanted creature).
+    pub fn supplies_battlefield_event_object(&self) -> bool {
         matches!(
             self,
             Self::WhenSelfDies
+                | Self::WheneverCreatureDies { .. }
+                | Self::WheneverAttachedObjectDies
                 | Self::WheneverPermanentLeavesBattlefield {
                     cardinality: ZoneEventCardinality::EachObject,
                     ..
@@ -2549,10 +2560,21 @@ impl TriggeredAbilityDef {
             .iter()
             .copied()
             .any(SpellEffectKind::uses_trigger_object_mana_value_graveyard_filter)
-            && !self.trigger.supplies_battlefield_event_mana_value()
+            && !self.trigger.supplies_battlefield_event_object()
         {
             return Err(
-                "trigger-object graveyard mana value requires a self-death or per-object battlefield departure trigger"
+                "trigger-object graveyard mana value requires a trigger that observes a departing battlefield object"
+                    .into(),
+            );
+        }
+        if effects
+            .iter()
+            .copied()
+            .any(SpellEffectKind::reads_trigger_object)
+            && !self.trigger.supplies_battlefield_event_object()
+        {
+            return Err(
+                "a trigger object's characteristic requires a trigger that observes a departing battlefield object"
                     .into(),
             );
         }
@@ -2923,6 +2945,13 @@ impl ReflexiveTriggeredAbilityDef {
             return Err(
                 "reflexive triggered abilities cannot reference a trigger event's count".into(),
             );
+        }
+        if self
+            .effect
+            .iter()
+            .any(SpellEffectKind::reads_trigger_object)
+        {
+            return Err("reflexive triggered abilities cannot read a trigger object".into());
         }
         if let Some(condition) = self.intervening_if.as_ref() {
             condition.validate_without_self_entry_spell()?;

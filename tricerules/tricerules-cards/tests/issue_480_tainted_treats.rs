@@ -37,11 +37,12 @@ fn issue_480_registers_complete_tainted_treats() {
     assert!(matches!(
         condition,
         GameCondition::Quantity {
-            count: tricerules_cards::primitives::CountExpression::ObjectManaValue {
+            count: tricerules_cards::primitives::CountExpression::ObjectCharacteristic {
                 object: ConditionObjectRef::ChosenTarget {
                     group_index: 0,
                     target_index: 0
-                }
+                },
+                characteristic: tricerules_cards::primitives::ObjectCharacteristic::ManaValue,
             },
             min: None,
             max: Some(4)

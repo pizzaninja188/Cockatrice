@@ -111,6 +111,9 @@ pub enum ProgramRequiredInput {
     TriggerTargetingStackObject,
     /// Exact activated-ability occurrence observed by the owning nonmana activation trigger.
     TriggerActivatedStackObject,
+    /// The battlefield incarnation a dies or leaves-the-battlefield trigger observed, whose
+    /// current or last-known characteristics an amount reads (`ConditionObjectRef::TriggerObject`).
+    TriggerBattlefieldObject,
 }
 
 impl ProgramOwnerId {
@@ -4042,6 +4045,11 @@ fn compile_operation(
     let context = compiler.context;
     let result_bind_count = instruction.bind.len();
     let mut required_inputs = std::collections::BTreeSet::new();
+    // A trigger object's characteristic is the trigger's typed input, not implicit context:
+    // registry admission proves the trigger observes a battlefield object (CR 603.10a).
+    if effect.reads_trigger_object() {
+        required_inputs.insert(ProgramRequiredInput::TriggerBattlefieldObject);
+    }
     let mut admitted_program_input_player = false;
     let mut admitted_program_input_count = false;
     let result_types = (|| {
@@ -5155,16 +5163,26 @@ fn compile_operation(
                 }
 
                 filter.validate()?;
-                if !matches!(
-                    destination,
+                match destination {
                     super::GraveyardDestination::Hand
-                        | super::GraveyardDestination::LibraryTop
-                        | super::GraveyardDestination::LibraryBottom
-                ) {
-                    return Err(
-                        "ChooseCard currently supports only Hand and Library destinations in spell_program"
-                            .into(),
-                    );
+                    | super::GraveyardDestination::LibraryTop
+                    | super::GraveyardDestination::LibraryBottom => {}
+                    // CR 110.4: only a permanent card can enter the battlefield; it enters
+                    // under the instruction's controller (Avatar Destiny's "under your control").
+                    super::GraveyardDestination::Battlefield { .. }
+                        if filter.proves_permanent_cards() => {}
+                    super::GraveyardDestination::Battlefield { .. } => {
+                        return Err(
+                            "ChooseCard onto the battlefield requires a filter that matches only permanent cards"
+                                .into(),
+                        )
+                    }
+                    super::GraveyardDestination::Exile => {
+                        return Err(
+                            "ChooseCard supports Hand, Library and Battlefield destinations in a resolution program"
+                                .into(),
+                        )
+                    }
                 }
                 Ok(Vec::new())
             }
@@ -5784,6 +5802,25 @@ fn compile_operation(
             {
                 required_inputs.insert(ProgramRequiredInput::CapturedTriggerObjectRef);
 
+                effect.validate(context)?;
+                Ok(Vec::new())
+            }
+            // CR 400.7: "return this card to its owner's hand" from the graveyard the source
+            // reached after its trigger (Avatar Destiny, Endless Cockroaches). The resolver checks
+            // the source's next zone-change generation, so a card that moved again stays put; the
+            // hand move never suspends, so the Program continues in the same resolution.
+            SpellEffectKind::ReturnTriggeredCard {
+                reference: super::TriggeredCardReference::AbilitySource,
+                from,
+                destination: super::TriggeredCardDestination::Hand,
+                tapped: false,
+                entry_counters,
+                set_types: None,
+                ..
+            } if context == EffectContext::Ability
+                && from.as_slice() == [super::EventZone::Graveyard]
+                && entry_counters.is_empty() =>
+            {
                 effect.validate(context)?;
                 Ok(Vec::new())
             }
@@ -6479,6 +6516,9 @@ fn validate_program_relative_player_set(
 /// A Program has no implicit target, trigger-recipient or result context: those inputs need an
 /// explicit typed binding, so a quantity that reads one is rejected here.
 fn validate_program_quantity(count: &CountExpression, role: &str) -> Result<(), String> {
+    if role == "condition" && count.reads_trigger_object() {
+        return Err(PROGRAM_CONDITION_UNSUPPORTED.into());
+    }
     if count.references_observed_object() {
         return Err("event-observed condition requires a supplying trigger".into());
     }
@@ -6491,13 +6531,13 @@ fn validate_program_quantity(count: &CountExpression, role: &str) -> Result<(), 
         || count.references_observed_object()
         || count.references_chosen_target_player()
         || count.requires_source_context()
-        // An exact object is read only through a target group: the TargetSchema binds each
-        // `ChosenTarget` a Program condition or amount reads to one declared object target.
-        || count.any_leaf(|leaf| {
-            matches!(
-                leaf,
-                CountExpression::ObjectManaValue { object }
-                    if !matches!(object, ConditionObjectRef::ChosenTarget { .. })
+        // An exact object is read only through a typed binding: the TargetSchema binds each
+        // `ChosenTarget` to one declared object target, and a trigger object is the
+        // `TriggerBattlefieldObject` required input.
+        || count.object_refs().iter().any(|object| {
+            !matches!(
+                object,
+                ConditionObjectRef::ChosenTarget { .. } | ConditionObjectRef::TriggerObject
             )
         })
     {
@@ -6601,7 +6641,7 @@ fn validate_program_amount(amount: &Amount) -> Result<(), String> {
     if matches!(amount, Amount::Count(CountExpression::ProgramInputCount)) {
         return Ok(());
     }
-    amount.validate_live()?;
+    amount.validate_live_without_trigger_object()?;
     if amount.card_result_filter().is_some() {
         return Err("program amounts cannot read an implicit card result; result consumers require typed bindings".into());
     }

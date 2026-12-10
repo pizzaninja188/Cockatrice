@@ -10214,7 +10214,10 @@ mod attached_subject_tests {
                 source,
                 vec![
                     SpellEffectKind::Scry {
-                        count: Amount::Count(CountExpression::SourcePower),
+                        count: Amount::Count(CountExpression::ObjectCharacteristic {
+                            object: ConditionObjectRef::Source,
+                            characteristic: ObjectCharacteristic::Power,
+                        }),
                     },
                     SpellEffectKind::Draw {
                         count: Amount::Fixed(1),
@@ -13437,7 +13440,10 @@ mod source_keyword_tests {
         assert!(engine.characteristics(source).is_none());
 
         let amount = engine.resolve_amount(
-            &Amount::Count(CountExpression::SourcePower),
+            &Amount::Count(CountExpression::ObjectCharacteristic {
+                object: ConditionObjectRef::Source,
+                characteristic: ObjectCharacteristic::Power,
+            }),
             AmountContext::for_stack_item(&ability, ability.controller),
         );
         assert_eq!(amount, 5, "source power resolves through phase-out LKI");

@@ -1,0 +1,80 @@
+{
+  "format_version": 1,
+  "oracle_id": "ecb81888-589b-4486-a444-e0c26384854e",
+  "spans": [
+    {
+      "face_id": "avatar_destiny",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "avatar_destiny",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "avatar_destiny",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverAttachedObjectDies",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Mill",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/Mill"
+    },
+    {
+      "symbol": "CountExpression::ObjectCharacteristic",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/Mill/count"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnTriggeredCard",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/1/kind/Perform/ReturnTriggeredCard"
+    },
+    {
+      "symbol": "SpellEffectKind::ChooseCard",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/2/kind/Perform/ChooseCard"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_402_avatar_destiny::issue_402_avatar_destiny_mills_last_known_power_and_returns_both_cards",
+      "covers": "the Aura makes the creature an Avatar with +1/+1 per creature card in your graveyard; on its death you mill its last-known power, this card returns to its owner's hand, and only a creature card milled this way may enter under your control"
+    },
+    {
+      "test": "scenario issue_402_avatar_destiny::issue_402_avatar_destiny_may_return_no_creature",
+      "covers": "the milled creature return is optional; declining still returns this card"
+    },
+    {
+      "test": "scenario issue_402_avatar_destiny::issue_402_avatar_destiny_stays_put_after_leaving_the_graveyard",
+      "covers": "a card that left the graveyard and came back is a new object and does not return, while the mill and choice still happen"
+    },
+    {
+      "test": "mechanic_registry::issue_402_avatar_destiny::issue_402_registers_complete_avatar_destiny",
+      "covers": "reviewed identity, enchant restriction, attached count-scaled modifier, dies trigger, and the compiled Program with its typed trigger-object input"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

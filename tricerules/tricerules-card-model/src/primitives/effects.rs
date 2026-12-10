@@ -2856,18 +2856,17 @@ impl ZoneCardFilter {
         Ok(())
     }
 
-    pub(crate) fn proves_permanent_library_query(&self) -> bool {
-        self.validate().is_ok() && self.proves_permanent_library_query_tree()
+    /// Whether every card this filter matches, in any zone, is a permanent card (CR 110.4).
+    pub(crate) fn proves_permanent_cards(&self) -> bool {
+        self.validate().is_ok() && self.proves_permanent_cards_tree()
     }
 
-    fn proves_permanent_library_query_tree(&self) -> bool {
+    fn proves_permanent_cards_tree(&self) -> bool {
         match &self.any_of {
-            Some(branches) => branches
-                .iter()
-                .all(Self::proves_permanent_library_query_tree),
+            Some(branches) => branches.iter().all(Self::proves_permanent_cards_tree),
             None => self
                 .card_type
-                .is_some_and(CardTypeFilter::proves_permanent_library_match),
+                .is_some_and(CardTypeFilter::proves_permanent_card),
         }
     }
 
@@ -5418,7 +5417,7 @@ impl SpellEffectKind {
             || *optional
             || !filter
                 .as_ref()
-                .is_some_and(ZoneCardFilter::proves_permanent_library_query)
+                .is_some_and(ZoneCardFilter::proves_permanent_cards)
             || selection_constraint.is_some()
             || !slots.is_empty()
             || *zones != SearchZoneSelection::Fixed(vec![CardSearchZone::Library])
@@ -5777,6 +5776,9 @@ impl SpellEffectKind {
         }
         if context == EffectContext::Spell && self.uses_trigger_event_count() {
             return Err("spells cannot reference a trigger event's count".into());
+        }
+        if context == EffectContext::Spell && self.reads_trigger_object() {
+            return Err("spells cannot read a trigger event's object".into());
         }
         if context == EffectContext::Ability {
             self.validate_cast_snapshot_references(0)?;
@@ -7806,7 +7808,7 @@ impl SpellEffectKind {
                             .into(),
                     );
                 }
-                if !filter.proves_permanent_library_match() {
+                if !filter.proves_permanent_card() {
                     return Err(
                         "LookChooseBattlefield filter must match only permanent cards".into(),
                     );
@@ -8157,6 +8159,20 @@ impl SpellEffectKind {
                         .flat_map(|mode| &mode.effects)
                         .any(Self::requires_source_counters)
             }
+            _ => false,
+        }
+    }
+
+    /// Whether an amount of this effect reads its trigger's observed battlefield object.
+    pub(crate) fn reads_trigger_object(&self) -> bool {
+        if self.amounts().any(Amount::reads_trigger_object) {
+            return true;
+        }
+        match self {
+            Self::Conditional { effect, .. } | Self::ConditionalCastCost { effect, .. } => {
+                effect.reads_trigger_object()
+            }
+            Self::MayBehold { if_beheld, .. } => if_beheld.iter().any(Self::reads_trigger_object),
             _ => false,
         }
     }

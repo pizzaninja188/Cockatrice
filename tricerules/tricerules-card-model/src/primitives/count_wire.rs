@@ -12,12 +12,23 @@
 //! | `GraveyardCards(owners, filter, aggregate)` | `Graveyard { owners, filter }` | `Count` / `DistinctCardTypes` / `Maximum(c)` |
 //!
 //! Every other cohort count is written `Cohort(cohort: .., aggregate: ..)`.
+//!
+//! Likewise every exact-object characteristic read is one `CountExpression::ObjectCharacteristic`,
+//! spelled through the established shorthands where one fits:
+//!
+//! | Shorthand | Object | Characteristic |
+//! |---|---|---|
+//! | `SourcePower` | `Source` | `Power` |
+//! | `ChosenTargetPower(group_index, target_index)` | `ChosenTarget(..)` | `Power` |
+//! | `ObjectManaValue(object)` | any | `ManaValue` |
+//!
+//! Every other pair is written `ObjectCharacteristic(object: .., characteristic: ..)`.
 //! [`count_expression_enum`] declares `CountExpression` once and derives a private wire twin
 //! with these extra variants, so the two can never drift.
 
 use super::{
-    BattlefieldPermanentFilter, Cohort, CohortAggregate, ObjectCharacteristic, RelativePlayerSet,
-    ZoneCardFilter,
+    BattlefieldPermanentFilter, Cohort, CohortAggregate, ConditionObjectRef, ObjectCharacteristic,
+    RelativePlayerSet, ZoneCardFilter,
 };
 use serde::{Deserialize, Serialize};
 
@@ -101,6 +112,51 @@ pub(crate) fn cohort_spelling(cohort: Cohort, aggregate: CohortAggregate) -> Coh
     }
 }
 
+/// A shorthand-eligible exact-object characteristic read, or the canonical form when none fits.
+pub(crate) enum ObjectCharacteristicSpelling {
+    SourcePower,
+    ChosenTargetPower {
+        group_index: u32,
+        target_index: u32,
+    },
+    ObjectManaValue {
+        object: ConditionObjectRef,
+    },
+    ObjectCharacteristic {
+        object: ConditionObjectRef,
+        characteristic: ObjectCharacteristic,
+    },
+}
+
+/// Choose the serialized spelling: the shorthand when one expresses this exact pair.
+pub(crate) fn object_characteristic_spelling(
+    object: ConditionObjectRef,
+    characteristic: ObjectCharacteristic,
+) -> ObjectCharacteristicSpelling {
+    match (object, characteristic) {
+        (ConditionObjectRef::Source, ObjectCharacteristic::Power) => {
+            ObjectCharacteristicSpelling::SourcePower
+        }
+        (
+            ConditionObjectRef::ChosenTarget {
+                group_index,
+                target_index,
+            },
+            ObjectCharacteristic::Power,
+        ) => ObjectCharacteristicSpelling::ChosenTargetPower {
+            group_index,
+            target_index,
+        },
+        (object, ObjectCharacteristic::ManaValue) => {
+            ObjectCharacteristicSpelling::ObjectManaValue { object }
+        }
+        (object, characteristic) => ObjectCharacteristicSpelling::ObjectCharacteristic {
+            object,
+            characteristic,
+        },
+    }
+}
+
 /// The `CohortAggregate` a `GraveyardCards` shorthand spells.
 pub(crate) fn graveyard_cohort_aggregate(aggregate: GraveyardAggregate) -> CohortAggregate {
     match aggregate {
@@ -111,8 +167,9 @@ pub(crate) fn graveyard_cohort_aggregate(aggregate: GraveyardAggregate) -> Cohor
 }
 
 /// Declare `CountExpression` and its private serde twin `CountExpressionWire` from one variant
-/// list. Every listed variant is mirrored 1:1; the macro adds the canonical `Cohort` variant to
-/// both and the four legacy cohort shorthands to the twin only. Variants are unit or struct-like.
+/// list. Every listed variant is mirrored 1:1; the macro adds the canonical `Cohort` and
+/// `ObjectCharacteristic` variants to both and the four legacy cohort shorthands and three
+/// object-characteristic shorthands to the twin only. Variants are unit or struct-like.
 macro_rules! count_expression_enum {
     (
         $(#[$enum_meta:meta])*
@@ -142,6 +199,17 @@ macro_rules! count_expression_enum {
             Cohort {
                 cohort: Cohort,
                 aggregate: CohortAggregate,
+            },
+            /// CR 608.2h: one numeric characteristic of an exact bound object, read from that
+            /// battlefield incarnation while it remains, or from its last-known information after it
+            /// left. Brambleguard Captain reads its source's power, Thickest in the Thicket its chosen
+            /// target's power, Tainted Treats its destroyed target's mana value, and Avatar Destiny and
+            /// Kresh the Bloodbraided the power of the creature whose death triggered them. A predicate
+            /// over a missing object is false; an amount reads it as 0. The legacy `SourcePower`,
+            /// `ChosenTargetPower` and `ObjectManaValue` spellings are wire shorthands (`count_wire`).
+            ObjectCharacteristic {
+                object: ConditionObjectRef,
+                characteristic: ObjectCharacteristic,
             },
         }
 
@@ -173,6 +241,18 @@ macro_rules! count_expression_enum {
                     skip_serializing_if = "super::count_wire::GraveyardAggregate::is_card_count"
                 )]
                 aggregate: super::count_wire::GraveyardAggregate,
+            },
+            ObjectCharacteristic {
+                object: ConditionObjectRef,
+                characteristic: ObjectCharacteristic,
+            },
+            SourcePower,
+            ChosenTargetPower {
+                group_index: u32,
+                target_index: u32,
+            },
+            ObjectManaValue {
+                object: ConditionObjectRef,
             },
         }
 
@@ -209,6 +289,31 @@ macro_rules! count_expression_enum {
                     } => Self::Cohort {
                         cohort: Cohort::Graveyard { owners, filter },
                         aggregate: super::count_wire::graveyard_cohort_aggregate(aggregate),
+                    },
+                    CountExpressionWire::ObjectCharacteristic {
+                        object,
+                        characteristic,
+                    } => Self::ObjectCharacteristic {
+                        object,
+                        characteristic,
+                    },
+                    CountExpressionWire::SourcePower => Self::ObjectCharacteristic {
+                        object: ConditionObjectRef::Source,
+                        characteristic: ObjectCharacteristic::Power,
+                    },
+                    CountExpressionWire::ChosenTargetPower {
+                        group_index,
+                        target_index,
+                    } => Self::ObjectCharacteristic {
+                        object: ConditionObjectRef::ChosenTarget {
+                            group_index,
+                            target_index,
+                        },
+                        characteristic: ObjectCharacteristic::Power,
+                    },
+                    CountExpressionWire::ObjectManaValue { object } => Self::ObjectCharacteristic {
+                        object,
+                        characteristic: ObjectCharacteristic::ManaValue,
                     },
                 }
             }
@@ -250,6 +355,35 @@ macro_rules! count_expression_enum {
                             CohortSpelling::Cohort { cohort, aggregate } => {
                                 Self::Cohort { cohort, aggregate }
                             }
+                        }
+                    }
+                    CountExpression::ObjectCharacteristic {
+                        object,
+                        characteristic,
+                    } => {
+                        use super::count_wire::ObjectCharacteristicSpelling as Spelling;
+                        match super::count_wire::object_characteristic_spelling(
+                            object,
+                            characteristic,
+                        ) {
+                            Spelling::SourcePower => Self::SourcePower,
+                            Spelling::ChosenTargetPower {
+                                group_index,
+                                target_index,
+                            } => Self::ChosenTargetPower {
+                                group_index,
+                                target_index,
+                            },
+                            Spelling::ObjectManaValue { object } => {
+                                Self::ObjectManaValue { object }
+                            }
+                            Spelling::ObjectCharacteristic {
+                                object,
+                                characteristic,
+                            } => Self::ObjectCharacteristic {
+                                object,
+                                characteristic,
+                            },
                         }
                     }
                 }

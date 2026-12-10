@@ -866,10 +866,19 @@ only the condition controller and committed turn history, and are sampled when t
 resolves (CR 608.2c), so Drag the Canal checks for a death after creating its Detective.
 `PermanentsEnteredThisTurn` is admitted when its filter does not read the source; the "another",
 source-only and source-chosen-type filters still need a source context and are rejected.
-`ObjectManaValue` is admitted only on a `ChosenTarget` (or a lowered `TargetAlias`) whose group is a
-singleton permanent target, checked against the TargetSchema. It reads the permanent's derived
-mana value, or that generation's last-known battlefield value after an earlier instruction moved
-it; with neither it reads as false in a predicate and as zero in an amount (CR 608.2h).
+`ObjectCharacteristic(object: ..., characteristic: Power | Toughness | ManaValue)` is the one count
+for "that object's power/toughness/mana value". The legacy `SourcePower`, `ChosenTargetPower` and
+`ObjectManaValue` spellings still parse and are still written for those pairs; every other pair
+serializes in the canonical form. On a `ChosenTarget` (or a lowered `TargetAlias`) it is admitted
+only when the group is a singleton permanent target, checked against the TargetSchema. On
+`TriggerObject` it is admitted only in a triggered ability whose trigger observes one battlefield
+object leaving (`WhenSelfDies`, `WheneverCreatureDies`, `WheneverAttachedObjectDies`, or
+`WheneverPermanentLeavesBattlefield` per object); in a Program that requirement compiles to the typed
+`TriggerBattlefieldObject` input. Spells, activated abilities, reflexive triggers, conditions,
+costs and statics reject it. Every form reads the object's derived value while that generation is
+on the battlefield, or that generation's last-known battlefield value after it left; with neither
+it reads as false in a predicate and as zero in an amount (CR 608.2h), and a negative value counts
+as zero (CR 107.1b).
 `SourceTotalCounterCount` belongs to the ability-only source-condition family beside
 `SourceCounterCount`. `TargetedPlayer`, `AffectedPlayer` and `ChosenTarget` player sets remain
 unsupported. Those live-state and turn-history
@@ -1328,8 +1337,10 @@ graveyard, battlefield, exile, stack or command zone. Hidden destinations and `U
 outputs are ineligible and never appear in the candidate projection. The selector checks current
 rules characteristics; battlefield continuous effects apply, while `printed_power` remains a
 printed characteristic. A stack candidate must be the exact physical spell cast, not a copy or
-ability. `ChooseCard` currently accepts only `Hand`, `LibraryTop` or `LibraryBottom` destinations in
-a spell or triggered-ability program. Commander replacement uses the commander's owner's choice
+ability. `ChooseCard` accepts `Hand`, `LibraryTop`, `LibraryBottom` or `Battlefield(tapped: ...)`
+destinations in a spell or triggered-ability program. `Battlefield` requires a filter that proves
+every match is a permanent card (CR 110.4), enters under the Program controller's control through
+the ordinary zone-entry batch, and skips candidates already on the battlefield or on the stack. Commander replacement uses the commander's owner's choice
 and the same movement path.
 
 ```ron

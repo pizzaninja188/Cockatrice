@@ -2238,7 +2238,10 @@ mod tests {
         .validate()
         .is_err());
         assert!(CharacteristicDefiningAbility::CountScaledPowerToughness {
-            count: CountExpression::SourcePower,
+            count: CountExpression::ObjectCharacteristic {
+                object: crate::primitives::ConditionObjectRef::Source,
+                characteristic: crate::primitives::ObjectCharacteristic::Power
+            },
             power_per_match: 1,
             toughness_per_match: 1,
         }

@@ -109,11 +109,19 @@ pub enum GameCondition {
 }
 
 fn validate_condition_object_reference(object: &ConditionObjectRef) -> Result<(), String> {
-    if matches!(object, ConditionObjectRef::TargetAlias(_)) {
-        return Err("target alias markers are valid only in a CardProgram source".into());
+    match object {
+        ConditionObjectRef::TargetAlias(_) => {
+            Err("target alias markers are valid only in a CardProgram source".into())
+        }
+        ConditionObjectRef::TriggerObject => Err(TRIGGER_OBJECT_CONDITION_UNSUPPORTED.into()),
+        _ => Ok(()),
     }
-    Ok(())
 }
+
+/// A condition is checked before (CR 603.4) and outside the resolving trigger that observed an
+/// object, so a trigger object is read only by that ability's effect amounts.
+const TRIGGER_OBJECT_CONDITION_UNSUPPORTED: &str =
+    "a trigger object is read only by its triggered ability's effect amounts, not a condition";
 
 impl GameCondition {
     pub(crate) fn requires_self_entry_spell_context(&self) -> bool {
@@ -346,6 +354,9 @@ impl GameCondition {
             }
             GameCondition::Quantity { count, min, max } => {
                 count.validate_condition_quantity()?;
+                if count.reads_trigger_object() {
+                    return Err(TRIGGER_OBJECT_CONDITION_UNSUPPORTED.into());
+                }
                 // An empty cohort has no greatest value; only a positive lower bound reads
                 // "a permanent with N or greater" without inventing a maximum of zero.
                 if matches!(
@@ -730,6 +741,11 @@ pub enum ConditionObjectRef {
     /// Source-only name resolved against the declaring CardProgram's target-alias table.
     /// The Program compiler consumes this marker before producing executable instructions.
     TargetAlias(String),
+    /// The exact battlefield incarnation the resolving triggered ability's event observed, such
+    /// as the creature whose death triggered Avatar Destiny (CR 603.10a, 608.2h). Admitted only
+    /// in the effect amounts of a trigger that supplies one
+    /// ([`super::TriggerCondition::supplies_battlefield_event_object`]).
+    TriggerObject,
 }
 
 /// Which battlefield creatures contribute to a [`CountExpression`] or creature-count condition.

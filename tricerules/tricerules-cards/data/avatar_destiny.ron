@@ -1,0 +1,48 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-08-25T16:01:52.435-05:00 sha256:9611b5d93b20478a0ee46bae8b20a9eb39ee980f0ef4f5f6f6aaa8f7ab010ab2
+// Oracle ecb81888-589b-4486-a444-e0c26384854e; Scryfall lists no rulings (checked 2026-12-09).
+// CR 303.4 (Aura), 613.4c/613.1d (count-scaled P/T, Avatar type), 603.6c/603.10a (the
+// enchanted creature's death looks back in time), 608.2h (its last-known power, including this
+// Aura's own bonus), 701.17 (mill), 107.1b (a negative power mills nothing), 400.7 (only this
+// exact Aura card returns, and only from the graveyard it reached after the creature died) and
+// 110.2a (the creature card enters under the ability controller's control). The two returns are
+// sequenced in one resolution: the Aura first, then the optional creature choice.
+(
+  id: "avatar_destiny",
+  name: "Avatar Destiny",
+  face_id: "avatar_destiny",
+  mana_cost: "{2}{G}{G}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach(target: (kind: Creature, controller: You))],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([3]),
+      trigger: WheneverAttachedObjectDies,
+      program: Some((body: (steps: [
+        (id: "mill", bind: ["milled"],
+          kind: Perform(Mill(count: Count(ObjectCharacteristic(object: TriggerObject, characteristic: Power))))),
+        (id: "return_this_card",
+          kind: Perform(ReturnTriggeredCard(from: [Graveyard], reference: AbilitySource, destination: Hand))),
+        (id: "return_milled_creature", input: Some("milled"),
+          kind: Perform(ChooseCard(
+            source: CardResultCohort(players: Controller),
+            filter: (card_type: Some(Creature)),
+            destination: Battlefield(),
+            optional: true,
+          ))),
+      ]))),
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: AttachedModifier(
+        add_types: (creature_types: ["Avatar"]),
+        count: Some(GraveyardCards(owners: Controller, filter: Some((card_type: Some(Creature))))),
+        power_per_match: 1,
+        toughness_per_match: 1,
+      ),
+    ),
+  ],
+)

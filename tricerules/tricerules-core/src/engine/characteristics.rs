@@ -983,7 +983,7 @@ impl CharacteristicsEvaluator<'_> {
                 super::history::unlocked_room_door_count(self.state, *controllers, controller),
             )),
             // A continuous characteristic has no stack-bound object to read.
-            CountExpression::ObjectManaValue { .. } => None,
+            CountExpression::ObjectCharacteristic { .. } => None,
             CountExpression::Affine { constant, terms } => {
                 let mut total = i64::from(*constant);
                 for term in terms {

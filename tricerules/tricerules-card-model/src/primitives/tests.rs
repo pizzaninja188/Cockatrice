@@ -4057,7 +4057,10 @@ fn issue_165_quantities_reject_unsupported_shapes_and_source_contexts() {
         let expression: super::CountExpression = ron::from_str(source).unwrap();
         assert!(expression.validate().is_err(), "{source}");
     }
-    let amount = super::Amount::Count(super::CountExpression::SourcePower);
+    let amount = super::Amount::Count(super::CountExpression::ObjectCharacteristic {
+        object: super::ConditionObjectRef::Source,
+        characteristic: super::ObjectCharacteristic::Power,
+    });
     assert!(super::SpellEffectKind::GainLife {
         amount: amount.clone(),
         who: super::PlayerRecipient::Controller,
@@ -10075,7 +10078,7 @@ fn card_type_search_profile_classification_is_explicit() {
         (Type::Noncreature, false),
     ] {
         assert_eq!(
-            card_type.proves_permanent_library_match(),
+            card_type.proves_permanent_card(),
             proves_permanent,
             "{card_type:?} permanence classification"
         );
@@ -25181,4 +25184,180 @@ fn issue_549_object_filters_report_the_layer_each_field_reads() {
     for (filter, expected) in cases {
         assert_eq!(filter.read_layer(), expected, "{filter:?}");
     }
+}
+
+#[test]
+fn object_characteristic_keeps_legacy_shorthands_and_spells_new_pairs_canonically() {
+    use super::{ConditionObjectRef, CountExpression, ObjectCharacteristic};
+    for (source, object, characteristic) in [
+        (
+            "SourcePower",
+            ConditionObjectRef::Source,
+            ObjectCharacteristic::Power,
+        ),
+        (
+            "ChosenTargetPower(group_index: 1, target_index: 0)",
+            ConditionObjectRef::ChosenTarget {
+                group_index: 1,
+                target_index: 0,
+            },
+            ObjectCharacteristic::Power,
+        ),
+        (
+            "ObjectManaValue(object: PreviousEffectObject)",
+            ConditionObjectRef::PreviousEffectObject,
+            ObjectCharacteristic::ManaValue,
+        ),
+        (
+            "ObjectCharacteristic(object: TriggerObject, characteristic: Power)",
+            ConditionObjectRef::TriggerObject,
+            ObjectCharacteristic::Power,
+        ),
+        (
+            "ObjectCharacteristic(object: Source, characteristic: Toughness)",
+            ConditionObjectRef::Source,
+            ObjectCharacteristic::Toughness,
+        ),
+    ] {
+        let expected = CountExpression::ObjectCharacteristic {
+            object,
+            characteristic,
+        };
+        let parsed: CountExpression = ron::from_str(source).expect(source);
+        assert_eq!(parsed, expected, "{source}");
+        assert_eq!(
+            ron::to_string(&parsed).unwrap(),
+            source.replace(' ', ""),
+            "{source}"
+        );
+    }
+    // The canonical spelling of a shorthand pair still reads, and writes back as the shorthand.
+    let canonical: CountExpression =
+        ron::from_str("ObjectCharacteristic(object: Source, characteristic: Power)").unwrap();
+    assert_eq!(ron::to_string(&canonical).unwrap(), "SourcePower");
+}
+
+#[test]
+fn trigger_object_characteristic_is_admitted_only_by_a_battlefield_departure_trigger() {
+    let power = "Count(ObjectCharacteristic(object: TriggerObject, characteristic: Power))";
+    let aura = |trigger: &str, effect: &str| {
+        format!(
+            r#"(id: "test", name: "Test", face_id: "test", types: ["Enchantment", "Aura"], spell_effect: [AuraAttach()],
+            triggered_abilities: [(ability_id: "triggered_01", presentation: Fallback, trigger: {trigger}, effect: [{effect}])])"#
+        )
+    };
+    let registry = |card: &str| crate::CardRegistry::from_chunks_and_tokens(&[card], &[]);
+    let mill = format!("Mill(count: {power})");
+    for trigger in [
+        "WheneverAttachedObjectDies",
+        "WhenSelfDies",
+        "WheneverCreatureDies(controller: AnyPlayer)",
+    ] {
+        registry(&aura(trigger, &mill))
+            .unwrap_or_else(|error| panic!("{trigger} observes a departing object: {error}"));
+    }
+    for trigger in [
+        "AtBeginningOfEndStep()",
+        "WhenSelfEntersBattlefield",
+        "WheneverAttachedObjectAttacks",
+    ] {
+        let error = registry(&aura(trigger, &mill)).unwrap_err().to_string();
+        assert!(
+            error.contains("observes a departing battlefield object"),
+            "{trigger}: {error}"
+        );
+    }
+
+    let amount: super::Amount = ron::from_str(power).unwrap();
+    assert!(
+        amount.validate_live().is_err(),
+        "costs and entries have no trigger"
+    );
+    let gain = super::SpellEffectKind::GainLife {
+        amount,
+        who: super::PlayerRecipient::Controller,
+    };
+    assert!(gain.validate(super::EffectContext::Spell).is_err());
+    let activated = r#"(id: "test", name: "Test", face_id: "test", types: ["Artifact"],
+        activated_abilities: [(ability_id: "activated_01", presentation: Fallback, costs: [Tap],
+        effect: [GainLife(amount: Count(ObjectCharacteristic(object: TriggerObject, characteristic: Power)))])])"#;
+    assert!(
+        registry(activated).is_err(),
+        "an activation observes no event"
+    );
+
+    let condition: super::GameCondition = ron::from_str(
+        "Quantity(count: ObjectCharacteristic(object: TriggerObject, characteristic: Power), min: Some(1))",
+    )
+    .unwrap();
+    assert!(condition.validate().is_err());
+    let condition: super::GameCondition =
+        ron::from_str("ObjectMatches(object: TriggerObject, filter: (kind: Creature))").unwrap();
+    assert!(condition.validate().is_err());
+}
+
+#[test]
+fn trigger_object_characteristic_is_a_typed_program_input() {
+    let card = |trigger: &str| {
+        format!(
+            r#"(id: "test", name: "Test", face_id: "test", types: ["Enchantment", "Aura"], spell_effect: [AuraAttach()],
+            triggered_abilities: [(ability_id: "triggered_01", presentation: Fallback, trigger: {trigger},
+              program: Some((body: (steps: [
+                (id: "mill", bind: ["milled"], kind: Perform(Mill(count: Count(ObjectCharacteristic(object: TriggerObject, characteristic: Power))))),
+                (id: "choose", input: Some("milled"), kind: Perform(ChooseCard(source: CardResultCohort(players: Controller),
+                  filter: (card_type: Some(Creature)), destination: Battlefield(), optional: true))),
+              ]))))])"#
+        )
+    };
+    let registry =
+        crate::CardRegistry::from_chunks_and_tokens(&[&card("WheneverAttachedObjectDies")], &[])
+            .expect("a dies trigger supplies its battlefield object to the Program");
+    let compiled = registry
+        .compiled_program_for_owner(&crate::ProgramOwnerId::ability(
+            crate::AbilityDefinitionId {
+                card_id: "test".into(),
+                face_id: crate::CardFaceId::new("test").unwrap(),
+                ability_path: vec![crate::AbilityId::new("triggered_01").unwrap()],
+            },
+        ))
+        .expect("compiled Program");
+    assert_eq!(
+        compiled.required_inputs,
+        vec![crate::primitives::ProgramRequiredInput::TriggerBattlefieldObject]
+    );
+    let error =
+        crate::CardRegistry::from_chunks_and_tokens(&[&card("AtBeginningOfEndStep()")], &[])
+            .unwrap_err()
+            .to_string();
+    assert!(error.contains("TriggerBattlefieldObject"), "{error}");
+}
+
+#[test]
+fn program_choose_card_onto_the_battlefield_requires_a_permanent_card_filter() {
+    let card = |filter: &str| {
+        format!(
+            r#"(id: "test", name: "Test", face_id: "test", types: ["Sorcery"],
+            spell_program: Some((body: (steps: [
+              (id: "mill", bind: ["milled"], kind: Perform(Mill(count: 3))),
+              (id: "choose", input: Some("milled"), kind: Perform(ChooseCard(source: CardResultCohort(players: Controller),
+                filter: {filter}, destination: Battlefield(), optional: true))),
+            ]))))"#
+        )
+    };
+    crate::CardRegistry::from_chunks_and_tokens(&[&card("(card_type: Some(Creature))")], &[])
+        .expect("a creature card filter proves a permanent card");
+    let error =
+        crate::CardRegistry::from_chunks_and_tokens(&[&card("(card_type: Some(Instant))")], &[])
+            .unwrap_err()
+            .to_string();
+    assert!(error.contains("only permanent cards"), "{error}");
+    let error = crate::CardRegistry::from_chunks_and_tokens(
+        &[&card(
+            "(any_of: Some([(card_type: Some(Creature)), (card_type: Some(Instant))]))",
+        )],
+        &[],
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(error.contains("only permanent cards"), "{error}");
 }

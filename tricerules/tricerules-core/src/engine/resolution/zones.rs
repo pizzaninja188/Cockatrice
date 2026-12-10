@@ -2464,6 +2464,15 @@ pub(super) fn choose_card(
                 else {
                     continue;
                 };
+                // A card already on the battlefield or the stack cannot be put onto the
+                // battlefield from its result zone.
+                if matches!(
+                    destination,
+                    tricerules_card_model::primitives::GraveyardDestination::Battlefield { .. }
+                ) && matches!(candidate.source_zone, Zone::Battlefield | Zone::Stack)
+                {
+                    continue;
+                }
                 if seen.insert((candidate.object_id, candidate.zone_change_generation)) {
                     candidate_refs.push(candidate);
                 }
