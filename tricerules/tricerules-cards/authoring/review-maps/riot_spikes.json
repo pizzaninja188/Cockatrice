@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "3df676fe-c4f8-41c0-9743-781090bdc547",
+  "spans": [
+    {
+      "face_id": "riot_spikes",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/mana_cost"
+      ]
+    },
+    {
+      "face_id": "riot_spikes",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "riot_spikes",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q126_batch_a::q126_aura_canary_riot_spikes_attaches_and_pumps",
+      "covers": "canary simplest: the printed hybrid Aura attaches and applies +2/-1, including lethal state-based action on a 1/1"
+    },
+    {
+      "test": "mechanic_registry::q126_batch_a::q126_aura_modifiers_match_the_printed_shape",
+      "covers": "the printed AuraAttach and signed +2/-1 attached modifier"
+    },
+    {
+      "test": "mechanic_registry::q126_batch_a::q126_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,72 @@
+{
+  "format_version": 1,
+  "oracle_id": "e41162bf-1a4f-4e69-870a-faf9836c56d5",
+  "spans": [
+    {
+      "face_id": "shivs_embrace",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "shivs_embrace",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "shivs_embrace",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/static_abilities/0/definition/AttachedModifier/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::AttachedObject",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/PumpTarget/subject"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q126_batch_a::q126_aura_shivs_embrace_activation_follows_the_attachment_and_expires",
+      "covers": "the actual Aura's printed static pump, exact {R} activation, resolution-time attached creature and cleanup expiry from the pinned rulings"
+    },
+    {
+      "test": "mechanic_registry::q126_batch_a::q126_aura_modifiers_match_the_printed_shape",
+      "covers": "the printed +2/+2 flying modifier and AttachedObject activated pump"
+    },
+    {
+      "test": "mechanic_registry::q126_batch_a::q126_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

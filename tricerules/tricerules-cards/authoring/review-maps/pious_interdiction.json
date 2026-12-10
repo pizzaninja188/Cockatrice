@@ -1,0 +1,72 @@
+{
+  "format_version": 1,
+  "oracle_id": "e6762a65-5c88-4652-ac3d-b9de220634c7",
+  "spans": [
+    {
+      "face_id": "pious_interdiction",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "pious_interdiction",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "pious_interdiction",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "CombatRestriction.cant_attack",
+      "typed_path": "/faces/0/static_abilities/0/definition/AttachedModifier/restriction"
+    },
+    {
+      "symbol": "CombatRestriction.cant_block",
+      "typed_path": "/faces/0/static_abilities/0/definition/AttachedModifier/restriction"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q126_batch_a::q126_etb_life_hardest_pious_interdiction_fizzles_without_gaining",
+      "covers": "canary hardest: a stale enchant target makes the whole Aura spell not resolve, so it never enters and its entry life gain never triggers; a successful cast gains two and applies both combat restrictions"
+    },
+    {
+      "test": "mechanic_registry::q126_batch_a::q126_etb_lifegain_riders_match_the_printed_shape",
+      "covers": "the printed AuraAttach, entry two-life gain and cant-attack/cant-block restriction"
+    },
+    {
+      "test": "mechanic_registry::q126_batch_a::q126_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

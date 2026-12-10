@@ -1,0 +1,69 @@
+{
+  "format_version": 1,
+  "oracle_id": "060ae1bb-956a-4264-b405-a33151f31493",
+  "spans": [
+    {
+      "face_id": "unstable_obelisk",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    },
+    {
+      "face_id": "unstable_obelisk",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/1",
+        "/faces/0/activated_abilities/1/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0"
+    },
+    {
+      "symbol": "TargetKind::AnyPermanent",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0/Destroy/subject"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/1/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/1/costs/1"
+    },
+    {
+      "symbol": "AbilityCost::SacrificeSelf",
+      "typed_path": "/faces/0/activated_abilities/1/costs/2"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q126_batch_a::q126_colorless_mana_hardest_unstable_obelisk_sacrifices_and_destroys",
+      "covers": "canary hardest: the artifact taps for colorless, then pays {7}, taps, sacrifices itself as a cost and destroys the chosen permanent"
+    },
+    {
+      "test": "mechanic_registry::q126_batch_a::q126_colorless_mana_riders_match_the_printed_shape",
+      "covers": "the colorless mana ability and the printed sacrifice-destroy ability with its target group"
+    },
+    {
+      "test": "mechanic_registry::q126_batch_a::q126_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

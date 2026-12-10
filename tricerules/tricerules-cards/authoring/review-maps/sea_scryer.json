@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "f17954dd-c8e0-4983-b81e-5440cca41afc",
+  "spans": [
+    {
+      "face_id": "sea_scryer",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    },
+    {
+      "face_id": "sea_scryer",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/1/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/1/costs/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q126_batch_a::q126_colorless_mana_canary_sea_scryer_produces_exact_mana",
+      "covers": "canary simplest: the printed {T} colorless and {1},{T} blue mana abilities produce exactly their printed mana"
+    },
+    {
+      "test": "mechanic_registry::q126_batch_a::q126_colorless_mana_riders_match_the_printed_shape",
+      "covers": "both printed mana abilities with their exact costs and outputs"
+    },
+    {
+      "test": "mechanic_registry::q126_batch_a::q126_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

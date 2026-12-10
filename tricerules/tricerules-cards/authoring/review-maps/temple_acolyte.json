@@ -1,0 +1,40 @@
+{
+  "format_version": 1,
+  "oracle_id": "17e4085e-af44-4ba8-af05-ccfe4b35f96a",
+  "spans": [
+    {
+      "face_id": "temple_acolyte",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q126_batch_a::q126_etb_life_canary_temple_acolyte_gains_three",
+      "covers": "canary simplest: the actual card gains exactly three life for its controller and no life for the opponent"
+    },
+    {
+      "test": "mechanic_registry::q126_batch_a::q126_etb_lifegain_riders_match_the_printed_shape",
+      "covers": "the printed entry trigger and three-life gain"
+    },
+    {
+      "test": "mechanic_registry::q126_batch_a::q126_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,30 @@
+// Oracle f8263274-8cb4-4eab-b541-c7655b555830; source/rulings checked 2026-12-10 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.2a-c (deathtouch), 605.1a/605.3b (the two {T} mana abilities resolve without the stack),
+// 106.1a-b (colorless and any-color mana) and 118.3 (tap cost). The card has no pinned ruling.
+// Three independent shipped entries: Blasted Landscape's {T}: Add {C}, Lifespring Druid's
+// five-option any-color mana ability and a printed Deathtouch keyword.
+(
+  id: "nightshade_dryad",
+  name: "Nightshade Dryad",
+  face_id: "nightshade_dryad",
+  mana_cost: "{1}{G}",
+  types: ["Creature", "Dryad"],
+  power: 1,
+  toughness: 2,
+  keywords: [Deathtouch],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Tap],
+      effect: [ProduceMana(options: [(c: 1)])],
+    ),
+    (
+      ability_id: "activated_02",
+      presentation: OracleLines([3]),
+      costs: [Tap],
+      effect: [ProduceMana(options: [(w: 1), (u: 1), (b: 1), (r: 1), (g: 1)])],
+    ),
+  ],
+)
