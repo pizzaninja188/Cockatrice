@@ -107,4 +107,25 @@ engine, schema, relay or client surface changed.
 
 ## Review and gate
 
-Pending the frozen bundle, independent review and the consolidated queue-v122 batch gate.
+- Round 1 on bundle `836ec90fccf552033d2cf58de5b4e48a0e754e59a58053afdb5a85202f8cc031`:
+  changes required. Blocking findings were evidence defects, not card-data semantics: the
+  Final Flare map claimed the wrong-kind test covered Final Flare, the noncreature-enchantment
+  branch and the reject/no-sacrifice paths were not exercised, duplicate-sacrifice rejection and
+  EndOfStep mana expiry were unasserted, the stale-target test did not prove no damage, and
+  several CR citations were wrong (500.5 for unused mana, 120.3e for creature damage, 111.1/111.4
+  for tokens).
+- Round 2 delta review on bundle `e9cea458cca9092b7afe1ad7f3b65883cbdede9509351a89725d64bdbfe7be8d`:
+  changes required for two evidence-only defects found in the fixes. The Demon second-selection
+  test passed for an illegal target rather than a second sacrifice, and the Final Flare map kept
+  the round-1 stale fixture. Both were fixed; the map fixture was removed and the Demon cast now
+  carries no target. The remaining findings were wording/citation nits. Under the two-round
+  policy these evidence-only corrections were accepted without a third round; no card semantics
+  or test expectation changed after the round-2 approval.
+- Batch gate: **PASS exit 0** — `verify-0f665743-e4c5-47e8-9915-2a128072dfbb`, 13,031 tests
+  passed / 0 failed / 1 ignored across 21 suites, including CardData, the dependency boundary,
+  all package format checks, all-target Clippy and the full Rust suite. One consolidated queue-v122
+  gate covers q122-01-additional-cost-sacrifice..q122-03-combat-self-pump.
+- Product commit `aebb51c0a43b25a72dd6264d900411f538331907`; `origin/card-campaign` matched that
+  SHA at push time.
+- Manual/GUI acceptance: **N/A** for changed surfaces. No client, relay, networking or privacy
+  code changed.

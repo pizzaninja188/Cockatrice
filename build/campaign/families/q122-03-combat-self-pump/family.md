@@ -77,4 +77,18 @@ pump), 701.19 (regeneration), 702.9 (flying) and 514.2 (cleanup) are exercised. 
 
 ## Review and gate
 
-Pending the frozen bundle, independent review and the consolidated queue-v122 batch gate.
+- Round 1 on bundle `836ec90fccf552033d2cf58de5b4e48a0e754e59a58053afdb5a85202f8cc031`:
+  **approved for reviewed card semantics** with no blocking defects. The reviewer's remaining
+  findings were record/citation corrections: mark the Sustainer ruling N/A for the engine's
+  one-attacker-per-blocker scope rather than EXERCISED, correct 702.12 to 701.19, use 508.3a/508.1m
+  for attack triggers, narrow the 509.3a-d and 611.2a-c ranges, and cite the full metadata Check
+  log. Those corrections were applied; no card data, map or test changed semantics, so no delta
+  review was requested.
+- Batch gate: **PASS exit 0** — `verify-0f665743-e4c5-47e8-9915-2a128072dfbb`, 13,031 tests
+  passed / 0 failed / 1 ignored across 21 suites, including CardData, the dependency boundary,
+  all package format checks, all-target Clippy and the full Rust suite. One consolidated queue-v122
+  gate covers q122-01-additional-cost-sacrifice..q122-03-combat-self-pump.
+- Product commit `aebb51c0a43b25a72dd6264d900411f538331907`; `origin/card-campaign` matched that
+  SHA at push time.
+- Manual/GUI acceptance: **N/A** for changed surfaces. No client, relay, networking or privacy
+  code changed.

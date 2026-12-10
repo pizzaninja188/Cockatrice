@@ -96,4 +96,25 @@ surface changed.
 
 ## Review and gate
 
-Pending the frozen bundle, independent review and the consolidated queue-v122 batch gate.
+- Round 1 on bundle `836ec90fccf552033d2cf58de5b4e48a0e754e59a58053afdb5a85202f8cc031`:
+  changes required. The blocking semantic finding was real: Wizard's Retort counted
+  `BattlefieldCreatures`, so a noncreature Wizard would not reduce the cost even though Oracle
+  says "if you control a Wizard" (CR 109.2). The definition now uses the shipped permanent-scoped
+  `BattlefieldPermanents` subtype count, the shape test pins `AnyPermanent`/`Controller` and
+  rejects the creature-scoped form, and the scenario rejects an opponent's Wizard and the
+  unreduced cost. Remaining round-1 findings were citation/evidence gaps.
+- Round 2 delta review on bundle `e9cea458cca9092b7afe1ad7f3b65883cbdede9509351a89725d64bdbfe7be8d`
+  approved the Wizard's Retort semantics. Its remaining findings were evidence/record-only: the
+  map still named the old `BattlefieldCreatures` symbol, the Sustainer engine-scope rationale was
+  inaccurate, and the announcement/payment-lock ruling was overclaimed. The symbol was corrected,
+  the ruling was narrowed to PARTIAL with the engine lock description, and the rationale was
+  reworded. Under the two-round policy these evidence-only corrections were accepted without a
+  third round; no card semantics or test expectation changed after the round-2 approval.
+- Batch gate: **PASS exit 0** — `verify-0f665743-e4c5-47e8-9915-2a128072dfbb`, 13,031 tests
+  passed / 0 failed / 1 ignored across 21 suites, including CardData, the dependency boundary,
+  all package format checks, all-target Clippy and the full Rust suite. One consolidated queue-v122
+  gate covers q122-01-additional-cost-sacrifice..q122-03-combat-self-pump.
+- Product commit `aebb51c0a43b25a72dd6264d900411f538331907`; `origin/card-campaign` matched that
+  SHA at push time.
+- Manual/GUI acceptance: **N/A** for changed surfaces. No client, relay, networking or privacy
+  code changed.
