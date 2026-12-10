@@ -1,0 +1,24 @@
+// Oracle 9c239027-c5cb-43c6-b4f3-93c269a1d853; source/rulings checked 2026-12-10 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.10a-b (haste ignores summoning sickness for {T} and attack) and 702.35a-d (madness).
+// Two independent typed entries: the printed haste keyword and the Madness {2}{R} static. Kitchen
+// Imp ships Flying + Haste + Madness; Arrogant Wurm and Bloodmad Vampire ship the madness static.
+// The nine pinned 2022-12-08 madness rulings share the disposition recorded on Twins of Maurer
+// Estate in this family; the scenario pays this card's printed madness cost and asserts the printed 4/3
+// haste body. The family's Mind Rot ownership scenario exercises the off-turn timing override
+// with Twins of Maurer Estate.
+(
+  id: "incorrigible_youths",
+  name: "Incorrigible Youths",
+  face_id: "incorrigible_youths",
+  mana_cost: "{3}{R}{R}",
+  types: ["Creature", "Vampire"],
+  power: 4,
+  toughness: 3,
+  keywords: [Haste],
+  static_abilities: [(
+    ability_id: "madness",
+    presentation: OracleLines([2]),
+    definition: Madness(cost: "{2}{R}"),
+  )],
+)

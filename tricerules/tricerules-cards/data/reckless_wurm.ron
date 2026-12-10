@@ -1,0 +1,24 @@
+// Oracle c9159396-81d3-4f81-88b4-dda163ff4b74; source/rulings checked 2026-12-10 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.19 (trample) and 702.35a-d (madness). This is Arrogant Wurm's exact typed shape: one
+// printed trample keyword plus one Madness {2}{G}/{2}{R} static; the only parameter change is the
+// madness mana symbol and the printed body.
+// The nine pinned 2022-12-08 madness rulings share the disposition recorded on Twins of Maurer
+// Estate in this family; the scenario pays this card's printed madness cost and asserts the printed 4/4
+// trample body. The family's Mind Rot ownership scenario exercises the off-turn timing override
+// with Twins of Maurer Estate.
+(
+  id: "reckless_wurm",
+  name: "Reckless Wurm",
+  face_id: "reckless_wurm",
+  mana_cost: "{3}{R}{R}",
+  types: ["Creature", "Wurm"],
+  power: 4,
+  toughness: 4,
+  keywords: [Trample],
+  static_abilities: [(
+    ability_id: "madness",
+    presentation: OracleLines([2]),
+    definition: Madness(cost: "{2}{R}"),
+  )],
+)

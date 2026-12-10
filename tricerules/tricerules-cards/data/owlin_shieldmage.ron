@@ -1,0 +1,31 @@
+// Oracle 50c477c1-8457-40f6-bba9-1a4ba0862178; source/rulings checked 2026-12-10 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9a-b (flying), 702.21a-c (ward) and 118.12/118.12a plus 119.4 (paying 3 life on
+// resolution, down to exactly 0 allowed).
+// Two independent typed entries: the printed flying keyword on the face and the Ward—Pay 3 life
+// program shared with Hexing Squelcher (PayLife 2) and Purging Stormbrood // Absorb Essence.
+// One pinned 2021-04-16 ruling: a spell targeting multiple ward permanents triggers each ward and
+// is countered unless all are paid. The engine triggers each permanent's ward independently; this
+// card's scenario exercises one ward permanent, so the multi-permanent aggregate is N/A here.
+(
+  id: "owlin_shieldmage",
+  name: "Owlin Shieldmage",
+  face_id: "owlin_shieldmage",
+  mana_cost: "{3}{W}{B}",
+  types: ["Creature", "Bird", "Warlock"],
+  power: 3,
+  toughness: 3,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverSelfBecomesTarget(source: SpellOrAbility, source_controller: Opponent),
+    program: Some(
+      (
+        body: (
+          steps: [(id: "ward", kind: Perform(CounterTriggeringStackObjectUnlessPays(cost: PayLife(amount: 3))))],
+        ),
+      ),
+    ),
+  )],
+)

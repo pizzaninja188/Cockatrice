@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "c9159396-81d3-4f81-88b4-dda163ff4b74",
+  "spans": [
+    {
+      "face_id": "reckless_wurm",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "reckless_wurm",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Trample",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::Madness",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q124_batch_a::q124_madness_cards_cast_for_their_printed_costs_and_keep_their_bodies",
+      "covers": "actual reckless_wurm pays {2}{R} and keeps the printed 4/4 trample body"
+    },
+    {
+      "test": "mechanic_registry::q124_batch_a::q124_madness_cards_map_their_printed_madness_and_body",
+      "covers": "reviewed trample and Madness {2}{R}"
+    },
+    {
+      "test": "mechanic_registry::q124_batch_a::q124_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q124_batch_a::q124_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

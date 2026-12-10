@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "3af07cd3-36c3-4792-bc93-3ec82e1606bb",
+  "spans": [
+    {
+      "face_id": "weirded_vampire",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::Madness",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q124_batch_a::q124_madness_declining_is_final_and_puts_the_card_into_the_graveyard",
+      "covers": "actual weirded_vampire declines the offer and goes to the graveyard"
+    },
+    {
+      "test": "scenario q124_batch_a::q124_madness_cards_cast_for_their_printed_costs_and_keep_their_bodies",
+      "covers": "the family pays each printed madness cost and keeps each printed body"
+    },
+    {
+      "test": "mechanic_registry::q124_batch_a::q124_madness_cards_map_their_printed_madness_and_body",
+      "covers": "reviewed Madness {2}{B} and the printed 3/3 body"
+    },
+    {
+      "test": "mechanic_registry::q124_batch_a::q124_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q124_batch_a::q124_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

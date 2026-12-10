@@ -1,0 +1,73 @@
+{
+  "format_version": 1,
+  "oracle_id": "3f04c38b-d6bd-405f-b69c-009df87801dd",
+  "spans": [
+    {
+      "face_id": "malfunctioning_holodeck",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "malfunctioning_holodeck",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/1",
+        "/faces/0/triggered_abilities/1/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverSelfBecomesTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::CounterTriggeringStackObjectUnlessPays",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/CounterTriggeringStackObjectUnlessPays"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/1/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::ExileUntilSourceLeaves",
+      "typed_path": "/faces/0/triggered_abilities/1/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/1/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q124_batch_a::q124_ward_malfunctioning_holodeck_linked_exile_return_and_ward_two",
+      "covers": "actual malfunctioning_holodeck exiles an opponent nonland permanent, declines Ward {2}, and returns the linked card when it leaves"
+    },
+    {
+      "test": "scenario q124_batch_a::q124_ward_holodeck_does_not_exile_when_it_left_before_the_trigger",
+      "covers": "actual malfunctioning_holodeck does not exile when it leaves before its entry trigger resolves"
+    },
+    {
+      "test": "scenario q124_batch_a::q124_ward_holodeck_fizzles_when_its_target_left",
+      "covers": "actual malfunctioning_holodeck fizzles when its entry target left"
+    },
+    {
+      "test": "mechanic_registry::q124_batch_a::q124_ward_riders_map_their_printed_ward_and_rider",
+      "covers": "reviewed Ward {2}, entry exile filter and linked-exile destination"
+    },
+    {
+      "test": "mechanic_registry::q124_batch_a::q124_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q124_batch_a::q124_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
