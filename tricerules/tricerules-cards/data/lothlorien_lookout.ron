@@ -1,0 +1,18 @@
+// Exact Oracle ed839fae-3429-4ac5-997c-286d8e8cf05f; no card-specific rulings in the pinned set.
+// CR 508.1a/508.2 (attack declaration), 603.2/603.4 (attack trigger) and 701.22 (scry). Copy of the
+// reviewed spined_megalodon attack-scry trigger at the printed body.
+(
+  id: "lothlorien_lookout",
+  name: "Lothlórien Lookout",
+  face_id: "lothlorien_lookout",
+  mana_cost: "{1}{G}",
+  types: ["Creature", "Elf", "Scout"],
+  power: 1,
+  toughness: 3,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+    effect: [Scry(count: 1)],
+  )],
+)

@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "795b096a-2bce-4588-a2c9-abc5ea40dc0c",
+  "spans": [
+    {
+      "face_id": "enchantresss_presence",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverPlayerCastsSpell",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q131_batch_a::q131_draw_triggers_enchantress_cards_require_an_enchantment_spell",
+      "covers": "non-enchantment spell does not draw; an enchantment spell draws before the aura resolves"
+    },
+    {
+      "test": "mechanic_registry::q131_batch_a::q131_draw_triggers_match_the_printed_events_and_effect",
+      "covers": "shared one-trigger draw shape; the trigger event and threshold are the parameter"
+    },
+    {
+      "test": "mechanic_registry::q131_batch_a::q131_batch_identity_matches_the_pinned_bulk",
+      "covers": "exact identity, cost, type line and printed body from the pinned bulk"
+    },
+    {
+      "test": "mechanic_registry::q131_batch_a::q131_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,18 @@
+// Exact Oracle 795b096a-2bce-4588-a2c9-abc5ea40dc0c; rulings checked 2026-12-11 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 601.2 (cast), 603.2/603.3 (trigger on cast; resolves before the spell) and 121.1 (draw).
+// Pinned 2021-06-18 rulings: the ability is independent of the enchantment spell and still draws
+// if that spell is countered. Copy of the reviewed argothian_enchantress trigger without Shroud.
+(
+  id: "enchantresss_presence",
+  name: "Enchantress's Presence",
+  face_id: "enchantresss_presence",
+  mana_cost: "{2}{G}",
+  types: ["Enchantment"],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverPlayerCastsSpell(filter: (card_type: Some(Enchantment))),
+    effect: [Draw(count: 1)],
+  )],
+)

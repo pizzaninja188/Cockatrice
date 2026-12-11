@@ -1,0 +1,25 @@
+// Exact Oracle 37fd3a9d-74fe-4180-805a-b865e7228a77; rulings checked 2026-12-11 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 122.1 (counters), 603.6c/700.4 (dies) and 122.8 (move every pre-death counter kind). Pinned
+// 2021-04-16 rulings: the same number of each kind of counter is put onto the target, including
+// -1/-1 counters, and the counters are not "moved". Copy of the reviewed dockworker_drone pair.
+(
+  id: "star_pupil",
+  name: "Star Pupil",
+  face_id: "star_pupil",
+  mana_cost: "{W}",
+  types: ["Creature", "Human", "Wizard"],
+  power: 0,
+  toughness: 0,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: EntersWithCounters(counter: PlusOnePlusOne, amount: 1),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfDies,
+    effect: [PutCounterSnapshot(from: Source, subject: Chosen((kind: Creature, controller: You)))],
+  )],
+)

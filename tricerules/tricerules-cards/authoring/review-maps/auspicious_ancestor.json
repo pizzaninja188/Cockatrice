@@ -1,0 +1,71 @@
+{
+  "format_version": 1,
+  "oracle_id": "82fb9834-de65-41a5-b908-f49668dee3ec",
+  "spans": [
+    {
+      "face_id": "auspicious_ancestor",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "auspicious_ancestor",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/1",
+        "/faces/0/triggered_abilities/1/program/body/steps/0",
+        "/faces/0/triggered_abilities/1/program/body/steps/0/kind/Choose/branches/0",
+        "/faces/0/triggered_abilities/1/program/body/steps/0/kind/Choose/branches/0/body/steps/0/kind/Perform/GainLife"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfDies",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverPlayerCastsSpell",
+      "typed_path": "/faces/0/triggered_abilities/1/trigger"
+    },
+    {
+      "symbol": "InstructionKind::Choose",
+      "typed_path": "/faces/0/triggered_abilities/1/program/body/steps/0/kind/Choose"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/triggered_abilities/1/program/body/steps/0/kind/Choose/branches/0/body/steps/0/kind/Perform/GainLife"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/triggered_abilities/1/program/body/steps/0/kind/Choose/branches/0/cost"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q131_batch_a::q131_dies_triggers_auspicious_ancestor_gains_three_and_may_pay_for_white_spells",
+      "covers": "death gains three; white-spell trigger offers {1}, pays or declines, and a nonwhite spell does not trigger"
+    },
+    {
+      "test": "mechanic_registry::q131_batch_a::q131_dies_triggers_match_the_printed_events_and_effects",
+      "covers": "shared dies-trigger shapes and their printed effects and riders"
+    },
+    {
+      "test": "mechanic_registry::q131_batch_a::q131_batch_identity_matches_the_pinned_bulk",
+      "covers": "exact identity, cost, type line and printed body from the pinned bulk"
+    },
+    {
+      "test": "mechanic_registry::q131_batch_a::q131_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

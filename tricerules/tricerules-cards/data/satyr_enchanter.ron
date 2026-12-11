@@ -1,0 +1,20 @@
+// Exact Oracle aa321138-b1a7-4b8e-a2ca-b9ce65704e92; rulings checked 2026-12-11 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 601.2 (cast), 603.2/603.3 (trigger on cast; resolves before the spell) and 121.1 (draw).
+// Pinned 2018-07-13 ruling: the draw still resolves if the enchantment spell is countered. Copy of
+// the reviewed argothian_enchantress trigger at the printed Satyr body.
+(
+  id: "satyr_enchanter",
+  name: "Satyr Enchanter",
+  face_id: "satyr_enchanter",
+  mana_cost: "{1}{G}{W}",
+  types: ["Creature", "Satyr", "Druid"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverPlayerCastsSpell(filter: (card_type: Some(Enchantment))),
+    effect: [Draw(count: 1)],
+  )],
+)
