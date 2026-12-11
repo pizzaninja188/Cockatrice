@@ -1,0 +1,35 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle 57f39ce2-ecbb-4262-8140-03aba5c4303f; Scryfall has no rulings (checked 2026-12-10).
+// CR 508.1m/508.3a (attack trigger), 603.4 (the first-combat-phase intervening-if is checked as
+// Raph & Leo attack and again on resolution), 115.1 and 601.2c (one or two target attacking
+// creatures), 608.2b (if every target is illegal the ability does nothing, so no combat is added;
+// if one remains legal it is untapped and the combat is added), 701.26 (untapping an attacking
+// creature does not remove it from combat) and 500.8 (the combat is added after this phase).
+(
+  id: "raph_&_leo,_sibling_rivals",
+  name: "Raph & Leo, Sibling Rivals",
+  face_id: "raph_leo_sibling_rivals",
+  mana_cost: "{1}{R/W}{R/W}",
+  supertypes: ["Legendary"],
+  types: ["Creature", "Mutant", "Ninja", "Turtle"],
+  power: 2,
+  toughness: 4,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+      effect: [
+        Untap(subject: Chosen((kind: Creature, combat_role: Some(Attacking)))),
+        AdditionalCombatPhase(),
+      ],
+      targeting: Some((groups: [(
+        min: 1,
+        max: 2,
+        prompt: "Choose one or two target attacking creatures to untap",
+        effect_indices: [0],
+      )])),
+      intervening_if: Some(CurrentPhase(phase: FirstCombatPhaseOfTurn)),
+    ),
+  ],
+)

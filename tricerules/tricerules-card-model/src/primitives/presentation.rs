@@ -308,9 +308,21 @@ pub(super) fn simple_effects(effects: &[SpellEffectKind]) -> Option<String> {
                 SpellEffectKind::TakeExtraTurns { count } if *count > 1 => {
                     format!("Take {count} extra turns after this one.")
                 }
-                SpellEffectKind::AdditionalCombatPhase => {
-                    "After this phase, there is an additional combat phase.".into()
-                }
+                SpellEffectKind::AdditionalCombatPhase {
+                    after,
+                    followed_by_main_phase,
+                } => format!(
+                    "After this {}phase, there is an additional combat phase{}.",
+                    match after {
+                        super::AdditionalPhaseAnchor::ThisPhase => "",
+                        super::AdditionalPhaseAnchor::ThisMainPhase => "main ",
+                    },
+                    if *followed_by_main_phase {
+                        " followed by an additional main phase"
+                    } else {
+                        ""
+                    }
+                ),
                 SpellEffectKind::GainLife {
                     amount: Amount::Fixed(amount),
                     who: PlayerRecipient::Controller,

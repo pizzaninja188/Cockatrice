@@ -1579,6 +1579,8 @@ mod issue_538_depletion_lands;
 mod issue_409_combat_damage_immunity;
 #[path = "../issue_540_char_rumbler.rs"]
 mod issue_540_char_rumbler;
+#[path = "../issue_550_phase_schedule.rs"]
+mod issue_550_phase_schedule;
 
 #[path = "../q87_batch_a.rs"]
 mod q87_batch_a;

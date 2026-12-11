@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "8242cd78-6675-43b5-8924-0a88c3aa6f76",
+  "spans": [
+    {
+      "face_id": "genji_glove",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "genji_glove",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "genji_glove",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverAttachedObjectAttacks",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "GameCondition::CurrentPhase",
+      "typed_path": "/faces/0/triggered_abilities/0/intervening_if"
+    },
+    {
+      "symbol": "SpellEffectKind::Untap",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::AdditionalCombatPhase",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Equip",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_550_additional_main_phase::issue_550_genji_glove_untaps_its_attacker_and_adds_a_combat_only_from_the_first_combat",
+      "covers": "equip {3} grants double strike; in the first combat the equipped attacker untaps and one combat is added with no main phase between; attacking in the added combat does not trigger"
+    },
+    {
+      "test": "mechanic_registry::issue_550_phase_schedule::issue_550_registers_complete_genji_glove",
+      "covers": "reviewed identity, double strike modifier, first-combat intervening-if, untap of the attacking creature, added combat and equip cost"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

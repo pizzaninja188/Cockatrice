@@ -1,0 +1,38 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle 8242cd78-6675-43b5-8924-0a88c3aa6f76; Scryfall has no rulings (checked 2026-12-10).
+// CR 702.4 (double strike), 301.5 (Equipment), 508.1m/508.3a (attack trigger of the creature the
+// Glove is attached to as it attacks), 603.4 (the first-combat-phase intervening-if is checked as
+// the creature attacks and again on resolution), 701.26 ("untap it" is the attacking creature,
+// not whatever the Glove is attached to on resolution), 500.8 (the combat is added directly after
+// this phase) and 702.6a (equip {3}).
+(
+  id: "genji_glove",
+  name: "Genji Glove",
+  face_id: "genji_glove",
+  mana_cost: "{5}",
+  types: ["Artifact", "Equipment"],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([3]),
+      costs: [Mana("{3}")],
+      effect: [Equip()],
+    ),
+  ],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WheneverAttachedObjectAttacks,
+      effect: [Untap(subject: TriggerObject), AdditionalCombatPhase()],
+      intervening_if: Some(CurrentPhase(phase: FirstCombatPhaseOfTurn)),
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: AttachedModifier(keywords: [DoubleStrike]),
+    ),
+  ],
+)

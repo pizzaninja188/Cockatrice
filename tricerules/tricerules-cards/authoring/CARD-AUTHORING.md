@@ -146,12 +146,19 @@ battlefield default.
 incarnation's first attack declaration of the turn, so a first attack whose intervening-if fails
 (Delirium below four card types) still makes later attacks that turn ineligible. Never express it
 with `max_triggers_per_turn` or `triggers_only_once`, which count resolved triggers instead.
-"After this phase, there is an additional combat phase" is the effect `AdditionalCombatPhase`
+"After this phase, there is an additional combat phase" is the effect `AdditionalCombatPhase()`
 (CR 500.8): the engine adds the combat directly after the phase in which it resolves, most recent
 first, and the turn's ordinary phases resume afterwards. An illegal-target ability adds nothing.
-Fear of Missing Out and Aurelia, the Warleader are the shipped examples. "Followed by an additional
-main phase", "after the second main phase" and "if it's the first combat phase" templates are not
-yet supported.
+Fear of Missing Out and Aurelia, the Warleader are the shipped examples. "After this main phase"
+is `after: ThisMainPhase`, which adds nothing when it resolves outside a main phase; "followed by
+an additional main phase" is `followed_by_main_phase: true` (Seize the Day). An added main phase
+is postcombat and counts toward `AtBeginningOfSecondMainPhase`, which fires only on the turn's
+actual second main phase (CR 505.1b). "If it's the first combat phase of the turn" is
+`CurrentPhase(phase: FirstCombatPhaseOfTurn)` (Genji Glove, Raph & Leo, Sibling Rivals); "if it's
+a main phase" and "if it's your combat phase" are `CurrentPhase(phase: MainPhase | CombatPhase)`,
+inside `AllOf` with `ActivePlayer(players: Controller)` for "your". Phases anchored to another
+phase ("after the second main phase this turn"), several added combats, and attack rules scoped to
+an added combat are not yet supported (#550).
 
 The [selected implementation examples](capabilities/README.md) are an optional navigation aid,
 not a capability inventory or required research step. Use an entry when it helps find an analogue;

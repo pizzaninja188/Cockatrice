@@ -1863,6 +1863,7 @@ impl CharacteristicsEvaluator<'_> {
                     .player(controller)
                     .activated_planeswalker_loyalty
             }
+            GameCondition::CurrentPhase { phase } => self.state.current_phase_matches(*phase),
             GameCondition::ActivePlayer { players } => relative_player_set_contains(
                 self.state,
                 *players,

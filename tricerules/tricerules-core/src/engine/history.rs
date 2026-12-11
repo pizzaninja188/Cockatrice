@@ -1467,6 +1467,7 @@ impl GameEngine {
                     (None, _) => false,
                 }
             }
+            GameCondition::CurrentPhase { phase } => self.state.current_phase_matches(*phase),
             GameCondition::ActivePlayer { players } => relative_player_set_contains(
                 &self.state,
                 *players,

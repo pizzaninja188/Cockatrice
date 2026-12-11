@@ -2511,11 +2511,13 @@ impl GameEngine {
                             | (
                                 rv1::PhaseId::BeginCombat,
                                 TriggerCondition::AtBeginningOfCombat { player },
-                            )
-                            | (
+                            ) => player,
+                            // CR 505.1b: every postcombat main phase begins as `Main2`; only the
+                            // turn's second main phase matches.
+                            (
                                 rv1::PhaseId::Main2,
                                 TriggerCondition::AtBeginningOfSecondMainPhase { player },
-                            ) => player,
+                            ) if self.state.is_second_main_phase() => player,
                             _ => return false,
                         };
                         self.relative_player_matches(

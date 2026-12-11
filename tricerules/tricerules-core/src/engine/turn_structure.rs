@@ -9,11 +9,32 @@
 use super::events::{ev_phase, ev_priority_changed};
 use super::*;
 use crate::state::{AdditionalPhase, PhaseSuccessor, TurnPhase};
+use tricerules_card_model::primitives::{AdditionalPhaseAnchor, CurrentPhaseCondition};
 
 impl GameEngine {
-    /// CR 500.8: add `phase` directly after the phase that is current now.
-    pub(super) fn add_phase_after_current_phase(&mut self, phase: AdditionalPhase) {
-        self.state.phase_schedule.add_after_current_phase(phase);
+    /// CR 500.8: "after this [main] phase, there is an additional combat phase [followed by an
+    /// additional main phase]". "After this main phase" adds nothing outside a main phase; the
+    /// rest of the stack item is unaffected (Seize the Day and Relentless Assault rulings).
+    pub(super) fn add_additional_combat_phase(
+        &mut self,
+        after: AdditionalPhaseAnchor,
+        followed_by_main_phase: bool,
+    ) {
+        let anchored = match after {
+            AdditionalPhaseAnchor::ThisPhase => true,
+            AdditionalPhaseAnchor::ThisMainPhase => self
+                .state
+                .current_phase_matches(CurrentPhaseCondition::MainPhase),
+        };
+        if !anchored {
+            return;
+        }
+        let phases: &[AdditionalPhase] = if followed_by_main_phase {
+            &[AdditionalPhase::Combat, AdditionalPhase::Main]
+        } else {
+            &[AdditionalPhase::Combat]
+        };
+        self.state.phase_schedule.add_after_current_phase(phases);
     }
 
     /// End the current beginning, main or combat phase, whose last step has just ended with an
@@ -96,8 +117,8 @@ impl GameEngine {
                 );
             }
             TurnPhase::PostcombatMain => {
-                // Only additional combat phases are added, so this is always the turn's second
-                // main phase (CR 505.1a-b); a future additional main phase must count them.
+                // CR 505.1a: every main phase after the first is postcombat, ordinary or added.
+                // "Second main phase" triggers read the ordinal (CR 505.1b), not this step.
                 self.state.turn_step = TurnStep::Main2;
                 ev.push(ev_phase(self, rv1::PhaseId::Main2));
                 self.fire_triggers(
@@ -149,7 +170,7 @@ mod tests {
         let mut engine = engine();
         engine.state.turn_step = TurnStep::EndStep;
         let (turn_instance, active) = (engine.state.turn_instance, engine.state.active_player_id());
-        engine.add_phase_after_current_phase(AdditionalPhase::Combat);
+        engine.add_additional_combat_phase(AdditionalPhaseAnchor::ThisPhase, false);
 
         engine
             .adv_on_empty_stack(&mut Vec::new())
@@ -181,5 +202,68 @@ mod tests {
             Some(rv1::ruled_event::Ev::PhaseChanged(phase))
                 if phase.phase_id == rv1::PhaseId::Untap as i32
         )));
+    }
+
+    #[test]
+    fn after_this_main_phase_adds_nothing_outside_a_main_phase() {
+        let mut engine = engine();
+        for step in [
+            TurnStep::Upkeep,
+            TurnStep::BeginCombat,
+            TurnStep::CombatDamage,
+            TurnStep::EndStep,
+        ] {
+            engine.state.turn_step = step;
+            engine.add_additional_combat_phase(AdditionalPhaseAnchor::ThisMainPhase, true);
+            engine.add_additional_combat_phase(AdditionalPhaseAnchor::ThisMainPhase, false);
+            assert!(engine.state.phase_schedule.is_empty(), "{step:?}");
+        }
+        for step in [TurnStep::Main1, TurnStep::Main2] {
+            engine.state.phase_schedule = Default::default();
+            engine.state.turn_step = step;
+            engine.add_additional_combat_phase(AdditionalPhaseAnchor::ThisMainPhase, true);
+            assert!(!engine.state.phase_schedule.is_empty(), "{step:?}");
+        }
+    }
+
+    #[test]
+    fn current_phase_conditions_follow_the_phase_and_its_ordinal() {
+        use CurrentPhaseCondition::*;
+        let mut engine = engine();
+        let holds = |engine: &GameEngine| {
+            [MainPhase, CombatPhase, FirstCombatPhaseOfTurn]
+                .map(|condition| engine.state.current_phase_matches(condition))
+        };
+        engine.state.turn_step = TurnStep::Upkeep;
+        assert_eq!(holds(&engine), [false, false, false]);
+        engine.state.turn_step = TurnStep::Main1;
+        assert_eq!(holds(&engine), [true, false, false]);
+        assert!(!engine.state.is_second_main_phase());
+
+        // The first combat, from beginning of combat through end of combat.
+        engine.add_additional_combat_phase(AdditionalPhaseAnchor::ThisMainPhase, true);
+        engine.end_phase(&mut Vec::new()).expect("main 1 ends");
+        assert_eq!(engine.state.turn_step, TurnStep::BeginCombat);
+        assert_eq!(holds(&engine), [false, true, true]);
+        engine.state.turn_step = TurnStep::EndCombat;
+        assert_eq!(holds(&engine), [false, true, true]);
+
+        // The added main phase is the second main phase.
+        engine.end_phase(&mut Vec::new()).expect("combat ends");
+        assert_eq!(engine.state.turn_step, TurnStep::Main2);
+        assert_eq!(holds(&engine), [true, false, false]);
+        assert!(engine.state.is_second_main_phase());
+
+        // The ordinary combat is the second combat; the ordinary postcombat main the third main.
+        engine.end_phase(&mut Vec::new()).expect("added main ends");
+        assert_eq!(engine.state.turn_step, TurnStep::BeginCombat);
+        assert_eq!(holds(&engine), [false, true, false]);
+        engine.state.turn_step = TurnStep::EndCombat;
+        engine
+            .end_phase(&mut Vec::new())
+            .expect("ordinary combat ends");
+        assert_eq!(engine.state.turn_step, TurnStep::Main2);
+        assert_eq!(holds(&engine), [true, false, false]);
+        assert!(!engine.state.is_second_main_phase());
     }
 }

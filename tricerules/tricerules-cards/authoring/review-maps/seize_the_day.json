@@ -1,0 +1,66 @@
+{
+  "format_version": 1,
+  "oracle_id": "2a6abd59-e448-46f1-9af8-bb9040645971",
+  "spans": [
+    {
+      "face_id": "seize_the_day",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "seize_the_day",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/flashback_cost"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::Untap",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::AdditionalCombatPhase",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    },
+    {
+      "symbol": "CardFace::flashback_cost",
+      "typed_path": "/faces/0/flashback_cost"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_550_additional_main_phase::issue_550_seize_the_day_adds_a_combat_then_a_main_phase_after_the_precombat_main_phase",
+      "covers": "the target untaps; the added combat then the added main phase occur directly after the precombat main phase, before the ordinary combat and postcombat main phase"
+    },
+    {
+      "test": "scenario issue_550_additional_main_phase::issue_550_seize_the_day_in_the_postcombat_main_phase_adds_both_before_the_end_step",
+      "covers": "resolving in the postcombat main phase adds a combat and a main phase before the ending phase"
+    },
+    {
+      "test": "scenario issue_550_additional_main_phase::issue_550_seize_the_day_with_an_illegal_target_adds_no_phases",
+      "covers": "ruling: an illegal target means no untap and no additional phases"
+    },
+    {
+      "test": "scenario issue_550_additional_main_phase::issue_550_an_added_main_phase_is_the_second_main_phase",
+      "covers": "the added main phase is the turn's second main phase for second-main-phase triggers"
+    },
+    {
+      "test": "mechanic_registry::issue_550_phase_schedule::issue_550_registers_complete_seize_the_day",
+      "covers": "reviewed identity, targeted untap, after-this-main-phase combat and main pair, and the printed flashback cost"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

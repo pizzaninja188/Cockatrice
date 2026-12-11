@@ -5,8 +5,8 @@ use crate::common;
 
 use common::FaceExpectation;
 use tricerules_cards::primitives::{
-    Amount, DiscardQuantity, EffectSubject, InstructionKind, MassPlayerSet, PlayerRecipient,
-    TargetKind,
+    AdditionalPhaseAnchor, Amount, DiscardQuantity, EffectSubject, InstructionKind, MassPlayerSet,
+    PlayerRecipient, TargetKind,
 };
 use tricerules_cards::{
     AbilityPresentation, Cohort, CohortAggregate, CountExpression, GameCondition, Keyword,
@@ -97,8 +97,10 @@ fn issue_404_registers_complete_fear_of_missing_out() {
         }),
         "Delirium is an intervening-if (CR 603.4)"
     );
-    let [SpellEffectKind::Untap { subject }, SpellEffectKind::AdditionalCombatPhase] =
-        attacks.effect.as_slice()
+    let [SpellEffectKind::Untap { subject }, SpellEffectKind::AdditionalCombatPhase {
+        after: AdditionalPhaseAnchor::ThisPhase,
+        followed_by_main_phase: false,
+    }] = attacks.effect.as_slice()
     else {
         panic!("untap target creature, then add a combat phase");
     };
@@ -152,7 +154,10 @@ fn issue_404_registers_complete_aurelia_the_warleader() {
                 players: MassPlayerSet::Controller,
                 filter,
             },
-            SpellEffectKind::AdditionalCombatPhase,
+            SpellEffectKind::AdditionalCombatPhase {
+                after: AdditionalPhaseAnchor::ThisPhase,
+                followed_by_main_phase: false,
+            },
         ] if filter.kind == TargetKind::Creature
     ));
 }

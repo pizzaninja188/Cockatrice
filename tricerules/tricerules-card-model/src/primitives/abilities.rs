@@ -1234,10 +1234,9 @@ pub enum TriggerCondition {
         player: CastTriggerPlayer,
     },
     /// CR 505.1-1b / 603.2b: at the beginning of the second main phase of a turn. Survival
-    /// cards such as Acrobatic Cheerleader and Cautious Survivor use this boundary. `Main2` is
-    /// the engine's uniquely modeled second main phase: the turn's phase schedule adds only
-    /// combat phases, which never add a main phase. An additional-main-phase effect must count
-    /// main phases before it can share this boundary.
+    /// cards such as Acrobatic Cheerleader and Cautious Survivor use this boundary. It counts the
+    /// main phases that have occurred this turn (CR 505.1b), so an additional main phase can be
+    /// the second one, after which the ordinary postcombat main phase matches no longer.
     AtBeginningOfSecondMainPhase {
         #[serde(default)]
         player: CastTriggerPlayer,

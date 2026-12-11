@@ -211,6 +211,24 @@ impl SacrificeRestriction {
     }
 }
 
+/// The phase that an [`SpellEffectKind::AdditionalCombatPhase`] instruction's phases follow.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum AdditionalPhaseAnchor {
+    /// "After this phase": whichever phase is current as the instruction resolves.
+    #[default]
+    ThisPhase,
+    /// "After this main phase": the current phase, only if it is a main phase. Resolving in any
+    /// other phase adds nothing; the rest of the stack item still happens (Seize the Day and
+    /// Relentless Assault rulings).
+    ThisMainPhase,
+}
+
+impl AdditionalPhaseAnchor {
+    pub fn is_this_phase(&self) -> bool {
+        *self == Self::ThisPhase
+    }
+}
+
 /// The permanent affected by an effect that can either refer to its own source or target a
 /// chosen permanent. `Source` is auto-bound and does not target in the CR 115 sense;
 /// `Chosen` carries the filter for a genuine chosen target.
@@ -1401,14 +1419,22 @@ pub enum SpellEffectKind {
     TakeExtraTurns {
         count: u32,
     },
-    /// CR 500.8: "After this phase, there is an additional combat phase." The combat phase is
-    /// added directly after the phase in which this instruction resolves; of several created
-    /// after the same phase, the most recent occurs first. It is not a "you get" phase, so it is
-    /// added whoever's turn it is (CR 500.10a does not apply). Fear of Missing Out and Aurelia,
-    /// the Warleader create it from attack triggers. The engine's phase schedule is generic, so
-    /// "followed by an additional main phase" templates (Relentless Assault, Seize the Day) are a
-    /// future sibling here rather than a different turn-structure mechanism.
-    AdditionalCombatPhase,
+    /// CR 500.8: "After this phase, there is an additional combat phase", optionally "followed by
+    /// an additional main phase". The phases are added directly after the phase in which this
+    /// instruction resolves; of several created after the same phase, the most recent occurs
+    /// first, and a combat-then-main pair stays in that order (the main phase is created first so
+    /// the combat occurs first). Neither is a "you get" phase, so they are added whoever's turn it
+    /// is (CR 500.10a does not apply). Fear of Missing Out and Aurelia, the Warleader add a combat
+    /// from attack triggers; Seize the Day adds both "after this main phase", which adds nothing
+    /// when it resolves outside a main phase (Relentless Assault and Seize the Day rulings).
+    AdditionalCombatPhase {
+        #[serde(default, skip_serializing_if = "AdditionalPhaseAnchor::is_this_phase")]
+        after: AdditionalPhaseAnchor,
+        /// "...followed by an additional main phase." An added main phase is a postcombat main
+        /// phase (CR 505.1a) and counts toward "second main phase" ordinals (CR 505.1b).
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        followed_by_main_phase: bool,
+    },
     /// Memory Jar's simultaneous hidden hand exile, retained for its delayed ability.
     MemoryJarExileHands,
     /// Return the exact surviving face-down exile incarnations from that activation.
@@ -4840,7 +4866,7 @@ impl SpellEffectKind {
             | SpellEffectKind::SiegeDefeat
             | SpellEffectKind::ExileGraveyards { .. }
             | SpellEffectKind::TakeExtraTurns { .. }
-            | SpellEffectKind::AdditionalCombatPhase
+            | SpellEffectKind::AdditionalCombatPhase { .. }
             | SpellEffectKind::None => Vec::new(),
         }
     }

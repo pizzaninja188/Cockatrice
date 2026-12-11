@@ -93,9 +93,12 @@ pub(super) fn execute_effect(
             cx.engine.schedule_extra_turns(cx.controller, count);
             EffectOutcome::Continue
         }
-        SpellEffectKind::AdditionalCombatPhase => {
+        SpellEffectKind::AdditionalCombatPhase {
+            after,
+            followed_by_main_phase,
+        } => {
             cx.engine
-                .add_phase_after_current_phase(crate::state::AdditionalPhase::Combat);
+                .add_additional_combat_phase(after, followed_by_main_phase);
             EffectOutcome::Continue
         }
         SpellEffectKind::JoinForces => join_forces::begin(cx)?,

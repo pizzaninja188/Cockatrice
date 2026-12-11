@@ -58,6 +58,13 @@ pub enum GameCondition {
     /// `Controller` is "during your turn" (Daggersail Aeronaut); `Opponents` supports the inverse
     /// without assuming a two-player game.
     ActivePlayer { players: RelativePlayerSet },
+    /// What kind of phase is current (CR 500.1), or, for combat, whether it is the turn's first
+    /// combat phase (CR 506.1). Turn ownership composes through [`Self::ActivePlayer`] in an
+    /// [`Self::AllOf`]: "if it's your main phase" (All-Out Assault, Moraug) and "if it's your
+    /// combat phase" (Great Train Heist) pair it with `Controller`, while "if it's the first
+    /// combat phase of the turn" (Genji Glove, Raph & Leo) and "if it's a main phase" (Sokenzan)
+    /// stand alone.
+    CurrentPhase { phase: CurrentPhaseCondition },
     /// Quantify a per-player fact over the selected players who are still in the game
     /// (CR 102.2-102.3, 800.4a). Each player is checked on their own and facts are never summed:
     /// raid ("if you attacked this turn"), Flamecache Gecko ("an opponent lost life") and Beza
@@ -344,7 +351,7 @@ impl GameCondition {
             }
             GameCondition::ControlsCreatureTiedForGreatestPower => Ok(()),
             GameCondition::ObservedObjectNameIsUnique => Ok(()),
-            GameCondition::ActivePlayer { .. } => Ok(()),
+            GameCondition::ActivePlayer { .. } | GameCondition::CurrentPhase { .. } => Ok(()),
             GameCondition::ObjectWasDealtDamageThisTurn { object } => {
                 validate_condition_object_reference(object)
             }
@@ -402,6 +409,19 @@ fn validate_optional_bounds<T: PartialOrd>(
 
 fn matches_optional_bounds<T: PartialOrd>(value: T, min: Option<T>, max: Option<T>) -> bool {
     min.is_none_or(|minimum| value >= minimum) && max.is_none_or(|maximum| value <= maximum)
+}
+
+/// The phase test of [`GameCondition::CurrentPhase`]. Only printed shapes exist: no card asks
+/// whether it is "the first main phase", which is always the precombat main phase.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum CurrentPhaseCondition {
+    /// "If it's a main phase", precombat or postcombat (CR 505.1).
+    MainPhase,
+    /// "If it's [your] combat phase" (CR 506.1).
+    CombatPhase,
+    /// "If it's the first combat phase of the turn": a combat phase, and no earlier combat phase
+    /// has occurred this turn. Combat phases added by CR 500.8 effects are later ones.
+    FirstCombatPhaseOfTurn,
 }
 
 /// Event-scoped comparisons shared by fixed-threshold Opus abilities and source-relative

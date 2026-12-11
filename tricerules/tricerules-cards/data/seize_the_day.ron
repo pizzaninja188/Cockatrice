@@ -1,0 +1,27 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle 2a6abd59-e448-46f1-9af8-bb9040645971; Scryfall rulings (2018-12-07, 2021-03-19) checked
+// 2026-12-10: an illegal target means no untap and no additional phases (CR 608.2b); resolving
+// outside a main phase only untaps the creature; during an opponent's main phase the phases are
+// still added to that opponent's turn; an untapped creature is a legal target. CR 701.26 (untap),
+// 500.8 (the combat then the main phase are added directly after this main phase), 505.1a-b (the
+// added main phase is postcombat and is the turn's second main phase), 702.34a-b (flashback).
+// A sorcery cannot resolve outside a main phase without a timing permission this engine lacks, so
+// the outside-a-main-phase ruling is pinned by the engine's turn_structure unit tests.
+(
+  id: "seize_the_day",
+  name: "Seize the Day",
+  face_id: "seize_the_day",
+  mana_cost: "{3}{R}",
+  flashback_cost: Some("{2}{R}"),
+  types: ["Sorcery"],
+  spell_effect: [
+    Untap(subject: Chosen((kind: Creature))),
+    AdditionalCombatPhase(after: ThisMainPhase, followed_by_main_phase: true),
+  ],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose target creature to untap",
+    effect_indices: [0],
+  )])),
+)

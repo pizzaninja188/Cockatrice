@@ -19,7 +19,7 @@
       ability_id: "triggered_01",
       presentation: OracleLines([2]),
       trigger: WheneverSelfAttacks(minimum_other_attackers: 0, first_time_each_turn: true),
-      effect: [UntapAll(players: Controller), AdditionalCombatPhase],
+      effect: [UntapAll(players: Controller), AdditionalCombatPhase()],
     ),
   ],
 )
