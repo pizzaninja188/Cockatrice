@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "a9a1d92d-150b-48e1-b41b-dd746b7c1626",
+  "spans": [
+    {
+      "face_id": "insolent_neonate",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "insolent_neonate",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Menace",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilityCost::Discard",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::SacrificeSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q128_batch_a::q128_menace_riders_canary_simplest_insolent_neonate_discards_sacrifices_and_draws",
+      "covers": "actual Insolent Neonate rejects an empty-hand activation, then discards, sacrifices itself and draws one"
+    },
+    {
+      "test": "scenario q128_batch_a::q128_menace_riders_each_card_requires_two_blockers",
+      "covers": "actual Insolent Neonate requires two blockers"
+    },
+    {
+      "test": "scenario q128_batch_a::q128_menace_riders_cards_cast_with_exact_printed_characteristics",
+      "covers": "actual Insolent Neonate casts for {R} with its printed 1/1 body"
+    },
+    {
+      "test": "mechanic_registry::q128_batch_a::q128_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line and body of Insolent Neonate"
+    },
+    {
+      "test": "mechanic_registry::q128_batch_a::q128_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint of Insolent Neonate"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

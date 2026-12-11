@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "b166b670-febc-4821-855e-f8d465644c03",
+  "spans": [
+    {
+      "face_id": "worn_powerstone",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "worn_powerstone",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::EntersTapped",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q128_batch_a::q128_mana_cohort_canary_simplest_worn_powerstone_enters_tapped_and_adds_two_colorless",
+      "covers": "actual Worn Powerstone enters tapped, untaps on its controller's untap step and taps for exactly {C}{C}"
+    },
+    {
+      "test": "scenario q128_batch_a::q128_mana_cohort_cards_cast_with_exact_printed_characteristics",
+      "covers": "actual Worn Powerstone casts for {3} as a noncreature artifact"
+    },
+    {
+      "test": "mechanic_registry::q128_batch_a::q128_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line and body of Worn Powerstone"
+    },
+    {
+      "test": "mechanic_registry::q128_batch_a::q128_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint of Worn Powerstone"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

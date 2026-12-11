@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "013e4281-4e3e-47c2-ac9a-f570668bcb16",
+  "spans": [
+    {
+      "face_id": "maraleaf_pixie",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "maraleaf_pixie",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q128_batch_a::q128_mana_cohort_maraleaf_pixie_offers_green_or_blue_and_flies",
+      "covers": "actual Maraleaf Pixie offers exactly green or blue and prints flying"
+    },
+    {
+      "test": "scenario q128_batch_a::q128_mana_cohort_cards_cast_with_exact_printed_characteristics",
+      "covers": "actual Maraleaf Pixie casts for {G}{U} with its printed 2/2 body"
+    },
+    {
+      "test": "mechanic_registry::q128_batch_a::q128_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line and body of Maraleaf Pixie"
+    },
+    {
+      "test": "mechanic_registry::q128_batch_a::q128_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint of Maraleaf Pixie"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

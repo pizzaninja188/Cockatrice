@@ -1,0 +1,24 @@
+// Oracle 013e4281-4e3e-47c2-ac9a-f570668bcb16; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and
+// pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 106.1a/106.4 (green or blue mana), 302.6/602.5a (summoning sickness), 605.1a/605.3a-b (mana
+// ability) and 702.9a-b (flying). Two independent typed entries: Tropical Island's exact
+// green-or-blue option pair and the printed Flying keyword. No pinned ruling.
+(
+  id: "maraleaf_pixie",
+  name: "Maraleaf Pixie",
+  face_id: "maraleaf_pixie",
+  mana_cost: "{G}{U}",
+  types: ["Creature", "Faerie"],
+  power: 2,
+  toughness: 2,
+  keywords: [Flying],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Tap],
+      effect: [ProduceMana(options: [(g: 1), (u: 1)])],
+    ),
+  ],
+)

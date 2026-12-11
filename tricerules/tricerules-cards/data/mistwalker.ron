@@ -1,0 +1,43 @@
+// Oracle ceb302df-d67e-4e5d-aca0-f53bcdea658d; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and
+// pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 602.2 (activation), 611.2a/613.4c (pump), 702.9a-b (flying) and 702.73a (changeling is a
+// characteristic-defining ability granting every creature type in every zone).
+// Three independent typed entries: the reviewed Changeling CDA (Avian Changeling), printed Flying,
+// and the shipped Flowstone Shambler +1/-1 source pump. Pinned 2021-02-05 rulings:
+//   "Changeling is a characteristic-defining ability. It functions in all zones, not only while a
+//    card that has it is on the battlefield."
+//   -> EXERCISED: the card is checked in hand and on the battlefield as an Elf and a Sliver.
+//   "The subtype Shapeshifter ... is mostly there to reinforce the flavor."
+//   -> EXERCISED by the printed type line and the live all-types derivation.
+//   "If an effect causes a creature with changeling to become a new creature type, it will be only
+//    that new creature type. It will still have changeling..."
+//   -> N/A: this fixture applies no type-changing effect.
+//   "If an effect causes a creature with changeling to lose all abilities, it will remain all
+//    creature types..."
+//   -> N/A: no ability-removing effect is applied.
+(
+  id: "mistwalker",
+  name: "Mistwalker",
+  face_id: "mistwalker",
+  mana_cost: "{2}{U}",
+  types: ["Creature", "Shapeshifter"],
+  power: 1,
+  toughness: 4,
+  characteristic_defining_abilities: [
+    (
+      ability_id: "characteristic_01",
+      presentation: OracleLines([1]),
+      definition: Changeling,
+    ),
+  ],
+  keywords: [Flying],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([3]),
+      costs: [Mana("{1}{U}")],
+      effect: [PumpTarget(power: 1, toughness: -1, subject: Source)],
+    ),
+  ],
+)

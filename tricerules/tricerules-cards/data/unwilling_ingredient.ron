@@ -1,0 +1,26 @@
+// Oracle 40d483fb-0dc7-413e-87f9-8d7cb7883fca; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and
+// pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 113.6b (an ability that functions in the graveyard), 118.3a/701.13 (mana and exile-self costs),
+// 119.3 (lose life), 121.2 (draw) and 702.111a-b (menace).
+// Two independent typed entries: the printed Menace keyword and Faerie Dreamthief's exact
+// graveyard `Mana("{2}{B}"), ExileSelf: Draw(1), LoseLife(1)` ability. No pinned ruling.
+(
+  id: "unwilling_ingredient",
+  name: "Unwilling Ingredient",
+  face_id: "unwilling_ingredient",
+  mana_cost: "{B}",
+  types: ["Creature", "Frog"],
+  power: 1,
+  toughness: 1,
+  keywords: [Menace],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      source_zone: Graveyard,
+      costs: [Mana("{2}{B}"), ExileSelf],
+      effect: [Draw(count: 1), LoseLife(amount: Fixed(1))],
+    ),
+  ],
+)
