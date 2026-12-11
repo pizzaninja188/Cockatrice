@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "58eab745-9afa-4db7-9d8a-f5eb0b9dca6c",
+  "spans": [
+    {
+      "face_id": "skyreach_manta",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "skyreach_manta",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::EntersWithCounters",
+      "typed_path": "/faces/0/static_abilities/0"
+    },
+    {
+      "symbol": "CountExpression::ManaColorsSpentToCast",
+      "typed_path": "/faces/0/static_abilities/0/definition/EntersWithCounters/amount"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q134_batch_a::q134_flying_riders_skyreach_manta_counts_colors_and_dies_at_zero",
+      "covers": "sunburst counts two, one and zero colors of mana actually spent; the printed 0/0 dies with no counters and keeps Flying"
+    },
+    {
+      "test": "mechanic_registry::q134_batch_a::q134_flying_riders_match_the_printed_keywords_and_riders",
+      "covers": "reviewed identity, Flying and sunburst +1/+1 counter amount"
+    },
+    {
+      "test": "mechanic_registry::q134_batch_a::q134_batch_identity_matches_the_pinned_bulk",
+      "covers": "exact identity, cost, type line and printed characteristics from the pinned bulk"
+    },
+    {
+      "test": "mechanic_registry::q134_batch_a::q134_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

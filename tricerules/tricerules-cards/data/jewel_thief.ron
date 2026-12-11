@@ -1,0 +1,21 @@
+// Pinned Oracle 470f0bbf-a0c9-4216-96f0-d400dac17aef; source/rulings checked 2026-12-11 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (enters-the-battlefield trigger), 111.1/111.10 (Treasure token), 702.20a-b
+// (vigilance) and 702.19 (trample). Copy of Brazen Freebooter's reviewed one-Treasure entry
+// trigger plus the two printed keywords. The card has no pinned ruling.
+(
+  id: "jewel_thief",
+  name: "Jewel Thief",
+  face_id: "jewel_thief",
+  mana_cost: "{2}{G}",
+  types: ["Creature", "Cat", "Rogue"],
+  power: 3,
+  toughness: 3,
+  keywords: [Vigilance, Trample],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [CreateTokens(token: "treasure", count: 1)],
+  )],
+)

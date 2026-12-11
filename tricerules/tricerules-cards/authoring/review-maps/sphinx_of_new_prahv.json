@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "3bdd3090-4503-4382-9a11-3e1cfcdffd71",
+  "spans": [
+    {
+      "face_id": "sphinx_of_new_prahv",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "sphinx_of_new_prahv",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Vigilance",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::TargetingCostIncrease",
+      "typed_path": "/faces/0/static_abilities/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q134_batch_a::q134_flying_riders_sphinx_taxes_only_opponents",
+      "covers": "an opponent must pay {2} more to target the Sphinx, while the controller\u2019s own targeting spell is not taxed; Flying and vigilance are effective"
+    },
+    {
+      "test": "mechanic_registry::q134_batch_a::q134_flying_riders_match_the_printed_keywords_and_riders",
+      "covers": "reviewed identity, Flying/vigilance and opponents-only {2} targeting tax"
+    },
+    {
+      "test": "mechanic_registry::q134_batch_a::q134_batch_identity_matches_the_pinned_bulk",
+      "covers": "exact identity, cost, type line and printed characteristics from the pinned bulk"
+    },
+    {
+      "test": "mechanic_registry::q134_batch_a::q134_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

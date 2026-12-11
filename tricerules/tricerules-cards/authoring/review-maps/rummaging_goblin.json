@@ -1,0 +1,49 @@
+{
+  "format_version": 1,
+  "oracle_id": "2055eb91-ee36-4752-a6dc-581eaef335c8",
+  "spans": [
+    {
+      "face_id": "rummaging_goblin",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs"
+    },
+    {
+      "symbol": "AbilityCost::Discard",
+      "typed_path": "/faces/0/activated_abilities/0/costs"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q134_batch_a::q134_draw_discard_rummaging_goblin_taps_and_discards_to_draw",
+      "covers": "the printed tap-and-discard activation draws one, and an empty hand cannot pay the discard cost"
+    },
+    {
+      "test": "mechanic_registry::q134_batch_a::q134_draw_discard_matches_the_printed_instructions",
+      "covers": "reviewed identity, tap+discard cost and one-card draw"
+    },
+    {
+      "test": "mechanic_registry::q134_batch_a::q134_batch_identity_matches_the_pinned_bulk",
+      "covers": "exact identity, cost, type line and printed characteristics from the pinned bulk"
+    },
+    {
+      "test": "mechanic_registry::q134_batch_a::q134_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

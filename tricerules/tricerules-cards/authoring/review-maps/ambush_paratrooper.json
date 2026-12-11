@@ -1,0 +1,61 @@
+{
+  "format_version": 1,
+  "oracle_id": "cd583365-27cc-4170-b138-4b3dd0d842b6",
+  "spans": [
+    {
+      "face_id": "ambush_paratrooper",
+      "start_line": 1,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "ambush_paratrooper",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flash",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpAll",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q134_batch_a::q134_flying_riders_ambush_paratrooper_pumps_team_for_five",
+      "covers": "the printed {5} activation gives the controller team +1/+1, leaves the opponent unchanged, expires at cleanup and is rejected unpaid"
+    },
+    {
+      "test": "mechanic_registry::q134_batch_a::q134_flying_riders_match_the_printed_keywords_and_riders",
+      "covers": "reviewed identity, Flash/Flying and exact {5} team pump"
+    },
+    {
+      "test": "mechanic_registry::q134_batch_a::q134_batch_identity_matches_the_pinned_bulk",
+      "covers": "exact identity, cost, type line and printed characteristics from the pinned bulk"
+    },
+    {
+      "test": "mechanic_registry::q134_batch_a::q134_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

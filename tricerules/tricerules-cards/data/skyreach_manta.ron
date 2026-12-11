@@ -1,0 +1,21 @@
+// Pinned Oracle 58eab745-9afa-4db7-9d8a-f5eb0b9dca6c; source/rulings checked 2026-12-11 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.44a-b (sunburst counts the colors of mana spent to cast the spell) and 702.9a-b
+// (flying). The counter amount is the shipped ManaColorsSpentToCast expression used by Pentad
+// Prism; the printed 0/0 body is entered with the resulting +1/+1 counters. The card has no
+// pinned ruling.
+(
+  id: "skyreach_manta",
+  name: "Skyreach Manta",
+  face_id: "skyreach_manta",
+  mana_cost: "{5}",
+  types: ["Artifact", "Creature", "Fish"],
+  power: 0,
+  toughness: 0,
+  keywords: [Flying],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: EntersWithCounters(counter: PlusOnePlusOne, amount: Count(ManaColorsSpentToCast)),
+  )],
+)

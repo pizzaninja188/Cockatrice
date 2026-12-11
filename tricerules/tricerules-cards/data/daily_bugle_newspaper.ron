@@ -1,0 +1,18 @@
+// Pinned Oracle d2a3f735-9523-4ddd-96a9-b0a5ecd39284; source/rulings checked 2026-12-11 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 602.1a/602.2 (activated ability and printed cost), 121.1 (draw), 701.9 (discard) and
+// 111.1/111.10 (Treasure token). Exact copy of Collector's Vault's reviewed loot-and-Treasure
+// activation with the printed {2}, {T} cost. The card has no pinned ruling.
+(
+  id: "daily_bugle_newspaper",
+  name: "Daily Bugle Newspaper",
+  face_id: "daily_bugle_newspaper",
+  mana_cost: "{2}",
+  types: ["Artifact"],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([1]),
+    costs: [Mana("{2}"), Tap],
+    effect: [Draw(count: 1), Discard(quantity: Exact(1)), CreateTokens(token: "treasure", count: 1)],
+  )],
+)

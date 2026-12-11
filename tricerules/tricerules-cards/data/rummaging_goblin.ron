@@ -1,0 +1,21 @@
+// Pinned Oracle 2055eb91-ee36-4752-a6dc-581eaef335c8; source/rulings checked 2026-12-11 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 602.1/602.2 (activation and payment), 118.3 (a cost can't be paid without the resources),
+// 701.9 (discard) and 121.1 (draw). Pinned 2012-07-01 ruling: discarding is an activation cost,
+// so the ability can't be activated with an empty hand. Copy of Mad Prophet's reviewed
+// tap-and-discard draw without haste.
+(
+  id: "rummaging_goblin",
+  name: "Rummaging Goblin",
+  face_id: "rummaging_goblin",
+  mana_cost: "{2}{R}",
+  types: ["Creature", "Goblin", "Rogue"],
+  power: 1,
+  toughness: 1,
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([1]),
+    costs: [Tap, Discard],
+    effect: [Draw(count: 1)],
+  )],
+)

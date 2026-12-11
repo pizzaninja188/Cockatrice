@@ -1,0 +1,23 @@
+// Pinned Oracle 3bdd3090-4503-4382-9a11-3e1cfcdffd71; source/rulings checked 2026-12-11 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9a-b (flying), 702.20a-b (vigilance) and 601.2f/113.6g (the {2} tax on opponents' spells
+// that target this creature). Copy of Boreal Elemental's reviewed TargetingCostIncrease plus the
+// printed vigilance. The card has no pinned ruling.
+(
+  id: "sphinx_of_new_prahv",
+  name: "Sphinx of New Prahv",
+  face_id: "sphinx_of_new_prahv",
+  mana_cost: "{W}{W}{U}{U}",
+  types: ["Creature", "Sphinx"],
+  power: 4,
+  toughness: 3,
+  keywords: [Flying, Vigilance],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([2]), definition: TargetingCostIncrease(
+      protected: Source,
+      actors: Opponents,
+      actions: Spells,
+      amount: 2,
+    )),
+  ],
+)

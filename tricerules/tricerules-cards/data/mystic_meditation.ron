@@ -1,0 +1,17 @@
+// Pinned Oracle d7c18aa7-4184-4658-9a5a-0b64992348ee; source/rulings checked 2026-12-11 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 121.1 (draw), 701.9 (discard) and 118.12a (the one-card creature alternative is a
+// resolution-time choice, not a cast cost). Pinned 2015-02-25 ruling: the player may discard a
+// creature card and another card. Exact copy of Thirst for Identity's reviewed draw-three and
+// discard-two-unless-creature instruction.
+(
+  id: "mystic_meditation",
+  name: "Mystic Meditation",
+  face_id: "mystic_meditation",
+  mana_cost: "{3}{U}",
+  types: ["Sorcery"],
+  spell_effect: [
+    Draw(count: 3),
+    Discard(quantity: UnlessOne(count: 2, filter: (card_type: Some(Creature)))),
+  ],
+)
