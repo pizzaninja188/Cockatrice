@@ -1,0 +1,22 @@
+// Oracle 49b80368-d38a-4877-b1de-f3b5f3d40d4d; source/rulings checked 2026-12-11 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.3a (defender), 603.6a (enters-the-battlefield trigger), 115.1 (target player at
+// announcement), 701.17a-b (mill that player's library; a short library mills as many as possible)
+// and 608.2b (stale target). Copy of Watcher of the Wayside's target-player mill trigger at the
+// printed four cards plus Wall of Water's Defender keyword. The card has no pinned ruling.
+(
+  id: "wall_of_lost_thoughts",
+  name: "Wall of Lost Thoughts",
+  face_id: "wall_of_lost_thoughts",
+  mana_cost: "{1}{U}",
+  types: ["Creature", "Wall"],
+  power: 0,
+  toughness: 4,
+  keywords: [Defender],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [MillTargetPlayer(count: 4, target: (kind: AnyPlayer))],
+  )],
+)

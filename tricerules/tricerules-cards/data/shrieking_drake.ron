@@ -1,0 +1,31 @@
+// Oracle 2a8e14be-6f93-428d-a204-e2399dc93797; source/rulings checked 2026-12-11 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9a-b (flying), 603.6a (enters-the-battlefield trigger), 115.1d/608.2c-d (the creature is
+// chosen during resolution, not targeted) and 400.7 (the returned card is a new object). Copy of
+// Azorius Chancery's choose-and-return program with a creature filter. Pinned 2024-06-07 rulings:
+// the ability does not target, and the Drake returns itself when it is the only creature you
+// control.
+(
+  id: "shrieking_drake",
+  name: "Shrieking Drake",
+  face_id: "shrieking_drake",
+  mana_cost: "{U}",
+  types: ["Creature", "Drake"],
+  power: 1,
+  toughness: 1,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    program: Some((body: (steps: [
+      (id: "choose_creature", bind: ["creature"], kind: Perform(ChoosePermanents(
+        filter: (kind: Creature, controller: You),
+        min: 1,
+        max: 1,
+      ))),
+      (id: "return_creature", input: Some("creature"), kind: Perform(
+        ReturnToOwnersHand(subject: PreviousEffectObject))),
+    ]))),
+  )],
+)

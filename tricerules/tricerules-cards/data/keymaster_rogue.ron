@@ -1,0 +1,35 @@
+// Oracle b8c0c102-f0ef-4ab6-9b1a-ee82ee159c54; source/rulings checked 2026-12-11 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 509.1b (source-only unblockable restriction), 603.6a (enters-the-battlefield trigger),
+// 115.1d/608.2c-d (the creature is chosen during resolution, not targeted) and 400.7 (the
+// returned card is a new object). Copy of Azorius Chancery's choose-and-return program with a
+// creature filter, plus Phantom Warrior's unblockable static. Pinned 2013-01-24 ruling: the
+// ability is mandatory, so the Rogue returns itself when it is the only creature you control.
+(
+  id: "keymaster_rogue",
+  name: "Keymaster Rogue",
+  face_id: "keymaster_rogue",
+  mana_cost: "{3}{U}",
+  types: ["Creature", "Human", "Rogue"],
+  power: 3,
+  toughness: 2,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SelfCombatRestriction(restriction: (cant_be_blocked: true)),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    program: Some((body: (steps: [
+      (id: "choose_creature", bind: ["creature"], kind: Perform(ChoosePermanents(
+        filter: (kind: Creature, controller: You),
+        min: 1,
+        max: 1,
+      ))),
+      (id: "return_creature", input: Some("creature"), kind: Perform(
+        ReturnToOwnersHand(subject: PreviousEffectObject))),
+    ]))),
+  )],
+)

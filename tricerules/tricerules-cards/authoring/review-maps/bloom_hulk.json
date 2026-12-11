@@ -1,0 +1,45 @@
+{
+  "format_version": 1,
+  "oracle_id": "c99896a8-8b58-4946-8f2d-b4e2562f278a",
+  "spans": [
+    {
+      "face_id": "bloom_hulk",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Proliferate",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q135_batch_a::q135_etb_proliferate_bloom_hulk_adds_one_counter_of_each_kind",
+      "covers": "the printed entry trigger proliferates the chosen counter-bearing creature once"
+    },
+    {
+      "test": "mechanic_registry::q135_batch_a::q135_etb_proliferate_matches_the_printed_trigger",
+      "covers": "reviewed identity and the exact ETB Proliferate definition"
+    },
+    {
+      "test": "mechanic_registry::q135_batch_a::q135_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity and normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q135_batch_a::q135_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned identity and normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

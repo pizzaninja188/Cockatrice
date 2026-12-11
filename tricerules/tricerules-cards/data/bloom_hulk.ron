@@ -1,0 +1,22 @@
+// Oracle c99896a8-8b58-4946-8f2d-b4e2562f278a; source/rulings checked 2026-12-11 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (enters-the-battlefield trigger) and 701.34 (proliferate: choose any number of
+// permanents and/or players, each gets one counter of each kind it already has; zero is legal).
+// Copy of Atraxa, Praetors' Voice's Proliferate effect on an entry trigger. Pinned 2023-02-04
+// rulings confirm the zero-choice case, the response window before choices, and the
+// one-counter-of-each-kind rule.
+(
+  id: "bloom_hulk",
+  name: "Bloom Hulk",
+  face_id: "bloom_hulk",
+  mana_cost: "{3}{G}",
+  types: ["Creature", "Plant", "Elemental"],
+  power: 4,
+  toughness: 4,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [Proliferate],
+  )],
+)

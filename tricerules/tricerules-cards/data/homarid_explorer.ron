@@ -1,0 +1,21 @@
+// Oracle ac30745c-addf-433a-be73-d3d9f4cc4328; source/rulings checked 2026-12-11 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (enters-the-battlefield trigger), 115.1 (target player at announcement), 701.17a-b
+// (mill that player's library; a short library mills as many as possible) and 608.2b (stale
+// target). Copy of Watcher of the Wayside's target-player mill trigger at the printed four cards.
+// The card has no pinned ruling.
+(
+  id: "homarid_explorer",
+  name: "Homarid Explorer",
+  face_id: "homarid_explorer",
+  mana_cost: "{3}{U}",
+  types: ["Creature", "Homarid", "Scout"],
+  power: 3,
+  toughness: 3,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [MillTargetPlayer(count: 4, target: (kind: AnyPlayer))],
+  )],
+)

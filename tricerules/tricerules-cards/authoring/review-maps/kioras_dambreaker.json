@@ -1,0 +1,45 @@
+{
+  "format_version": 1,
+  "oracle_id": "795b903b-5260-4c06-b26f-a89cecdfa1f8",
+  "spans": [
+    {
+      "face_id": "kioras_dambreaker",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Proliferate",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q135_batch_a::q135_etb_proliferate_kiora_s_dambreaker_can_grow_a_player_counter",
+      "covers": "the printed entry trigger can proliferate a player counter"
+    },
+    {
+      "test": "mechanic_registry::q135_batch_a::q135_etb_proliferate_matches_the_printed_trigger",
+      "covers": "reviewed identity and the exact ETB Proliferate definition"
+    },
+    {
+      "test": "mechanic_registry::q135_batch_a::q135_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity and normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q135_batch_a::q135_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned identity and normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
