@@ -756,9 +756,10 @@ pub struct GameObject {
     /// this turn (CR 702.2b / CR 704.5h). Cleared during the cleanup step alongside `damage`.
     pub deathtouch_damage: bool,
     /// Counters on this permanent (CR 122). `BTreeMap` for deterministic iteration/serialization.
-    /// +1/+1 and -1/-1 counters here feed CR 613.4 layer 7d in the P/T computation and annihilate
-    /// in pairs as a state-based action (CR 122.3). Unlike continuous effects, counters persist
-    /// across cleanup — they are not until-end-of-turn effects.
+    /// +X/+Y and -X/-Y counters here feed CR 613.4c layer 7c in the P/T computation; +1/+1 and
+    /// -1/-1 counters also annihilate in pairs as a state-based action (CR 122.3). Unlike
+    /// continuous effects, counters persist across cleanup — they are not until-end-of-turn
+    /// effects.
     pub counters: BTreeMap<CounterKind, u32>,
     /// CR 613.7c timestamp shared by all present counters of each kind. Adding counters
     /// refreshes this timestamp; removing counters preserves it until the
@@ -995,12 +996,20 @@ impl GameObject {
         }
     }
 
-    /// Net power/toughness delta from +1/+1 and -1/-1 counters (CR 613.4 layer 7d). Each pair of
-    /// counters annihilates as an SBA (CR 122.3), so on a settled board only one kind remains,
-    /// but this stays correct even before that SBA has run.
-    pub fn counter_pt_delta(&self) -> i32 {
-        self.counter_count(CounterKind::PlusOnePlusOne) as i32
-            - self.counter_count(CounterKind::MinusOneMinusOne) as i32
+    /// Net (power, toughness) delta from every +X/+Y and -X/-Y counter (CR 122.1a, layer 7c per
+    /// CR 613.4c). +1/+1 and -1/-1 pairs annihilate as an SBA (CR 122.3); this sum is the same
+    /// before and after that SBA runs.
+    pub fn counter_pt_delta(&self) -> (i64, i64) {
+        self.counters
+            .iter()
+            .filter_map(|(kind, &count)| {
+                let (power, toughness) = kind.power_toughness_delta()?;
+                let count = i64::from(count);
+                Some((i64::from(power) * count, i64::from(toughness) * count))
+            })
+            .fold((0, 0), |(power, toughness), (dp, dt)| {
+                (power.saturating_add(dp), toughness.saturating_add(dt))
+            })
     }
 
     /// Human-readable annotation of the counters on this permanent for client display,

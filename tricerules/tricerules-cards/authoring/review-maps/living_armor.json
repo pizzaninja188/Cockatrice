@@ -1,0 +1,61 @@
+{
+  "format_version": 1,
+  "oracle_id": "7a32b0d1-d9dc-4d24-ae60-3f3a0e18ec03",
+  "spans": [
+    {
+      "face_id": "living_armor",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::SacrificeSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "CounterKind::PowerToughness",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/PutCounters/counter"
+    },
+    {
+      "symbol": "CountExpression::ObjectCharacteristic",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/PutCounters/count"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/activated_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_552_power_toughness_counters::issue_552_living_armor_puts_target_mana_value_plus_zero_plus_one_counters",
+      "covers": "actual card: sacrificed as a cost; an opponent's mana-value-2 creature gets two +0/+1 counters and becomes 2/4"
+    },
+    {
+      "test": "scenario issue_552_power_toughness_counters::issue_552_living_armor_on_a_zero_mana_value_creature_puts_no_counters",
+      "covers": "actual card on a mana-value-0 creature puts no counters"
+    },
+    {
+      "test": "mechanic_registry::issue_552_power_toughness_counters::issue_552_living_armor_maps_target_mana_value_plus_zero_plus_one_counters",
+      "covers": "reviewed identity, Oracle line mapping, tap and sacrifice costs, one creature target and its mana value as the count"
+    },
+    {
+      "test": "mechanic_registry::issue_552_power_toughness_counters::issue_552_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for living_armor"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

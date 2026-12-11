@@ -1,0 +1,27 @@
+// Oracle e6f5f80c-2620-4558-8a5f-8fc36cea4793; source checked 2026-12-11 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// Rulings could not be fetched (Scryfall API refused the request). CR 702.3 (defender), 702.9
+// (flying), 513.1a (each end step), 603.4 (the damage clause is an intervening-if, checked when
+// the ability triggers and again on resolution) and 122.1a/613.4c (a +0/+1 counter adds 1
+// toughness only).
+(
+  id: "wall_of_resistance",
+  name: "Wall of Resistance",
+  face_id: "wall_of_resistance",
+  mana_cost: "{1}{W}",
+  types: ["Creature", "Wall"],
+  power: 0,
+  toughness: 3,
+  keywords: [Defender, Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: AtBeginningOfEndStep(player: AnyPlayer),
+    intervening_if: Some(ObjectWasDealtDamageThisTurn(object: Source)),
+    effect: [PutCounters(
+      counter: PowerToughness((power: 0, toughness: 1)),
+      count: 1,
+      subject: Source,
+    )],
+  )],
+)

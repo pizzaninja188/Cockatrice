@@ -78,10 +78,14 @@ pub enum StaticEmblemEffect {
 /// [`crate`] consumers can store counters in a `BTreeMap` for deterministic iteration/serialization.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub enum CounterKind {
-    /// CR 122 +1/+1 counter — adds 1 to power and toughness each (layer 7d).
+    /// CR 122 +1/+1 counter — adds 1 to power and toughness each (layer 7c). CR 122.3 makes
+    /// +1/+1 and -1/-1 counters annihilate, so they keep their own kinds.
     PlusOnePlusOne,
-    /// CR 122 -1/-1 counter — subtracts 1 from power and toughness each (layer 7d).
+    /// CR 122 -1/-1 counter — subtracts 1 from power and toughness each (layer 7c).
     MinusOneMinusOne,
+    /// CR 122.1a: any other +X/+Y or -X/-Y counter, such as Lightning Serpent's +1/+0 counters,
+    /// Wall of Resistance's +0/+1 counters and Wall of Roots' -0/-1 counters (layer 7c).
+    PowerToughness(PowerToughnessCounter),
     /// CR 122.1b / 613.1f: grants the carried keyword while at least one remains.
     Keyword(Keyword),
     /// CR 122.1d: replaces an untap event by removing one stun counter.
@@ -132,6 +136,7 @@ impl CounterKind {
         match self {
             CounterKind::PlusOnePlusOne => "+1/+1".into(),
             CounterKind::MinusOneMinusOne => "-1/-1".into(),
+            CounterKind::PowerToughness(counter) => counter.label(),
             CounterKind::Keyword(keyword) => keyword.as_str().to_ascii_lowercase(),
             CounterKind::Stun => "stun".into(),
             CounterKind::Loyalty => "loyalty".into(),
@@ -153,6 +158,19 @@ impl CounterKind {
         }
     }
 
+    /// The power and toughness this counter adds in layer 7c (CR 122.1a, 613.4c), or `None` for
+    /// a counter that does not modify power and toughness.
+    pub fn power_toughness_delta(self) -> Option<(i32, i32)> {
+        match self {
+            CounterKind::PlusOnePlusOne => Some((1, 1)),
+            CounterKind::MinusOneMinusOne => Some((-1, -1)),
+            CounterKind::PowerToughness(counter) => {
+                Some((counter.power().into(), counter.toughness().into()))
+            }
+            _ => None,
+        }
+    }
+
     pub fn validate(self) -> Result<(), String> {
         match self {
             CounterKind::Keyword(keyword) if !keyword.can_be_keyword_counter() => Err(format!(
@@ -160,6 +178,68 @@ impl CounterKind {
                 keyword.as_str()
             )),
             _ => Ok(()),
+        }
+    }
+}
+
+/// A CR 122.1a +X/+Y or -X/-Y counter other than +1/+1 and -1/-1. Both components share a
+/// sign, at least one is nonzero, and +1/+1 and -1/-1 are spelled `PlusOnePlusOne` and
+/// `MinusOneMinusOne` because CR 122.3 gives those two kinds an extra rule. Deserialization
+/// enforces these invariants, so every loaded counter has exactly one spelling.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(try_from = "PowerToughnessCounterFields")]
+pub struct PowerToughnessCounter {
+    power: i8,
+    toughness: i8,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PowerToughnessCounterFields {
+    power: i8,
+    toughness: i8,
+}
+
+impl TryFrom<PowerToughnessCounterFields> for PowerToughnessCounter {
+    type Error = String;
+
+    fn try_from(fields: PowerToughnessCounterFields) -> Result<Self, Self::Error> {
+        Self::new(fields.power, fields.toughness)
+    }
+}
+
+impl PowerToughnessCounter {
+    pub fn new(power: i8, toughness: i8) -> Result<Self, String> {
+        match (power, toughness) {
+            (0, 0) => Err("a 0/0 power/toughness counter modifies nothing".into()),
+            (1, 1) => Err("a +1/+1 counter is spelled PlusOnePlusOne".into()),
+            (-1, -1) => Err("a -1/-1 counter is spelled MinusOneMinusOne".into()),
+            _ if (power > 0 && toughness < 0) || (power < 0 && toughness > 0) => Err(format!(
+                "CR 122.1a power/toughness counters are +X/+Y or -X/-Y, not mixed signs \
+                 ({power}/{toughness})"
+            )),
+            _ => Ok(Self { power, toughness }),
+        }
+    }
+
+    pub fn power(self) -> i8 {
+        self.power
+    }
+
+    pub fn toughness(self) -> i8 {
+        self.toughness
+    }
+
+    /// The conventional printed name, such as "+1/+0" or "-0/-1".
+    pub fn label(self) -> String {
+        if self.power < 0 || self.toughness < 0 {
+            format!(
+                "-{}/-{}",
+                self.power.unsigned_abs(),
+                self.toughness.unsigned_abs()
+            )
+        } else {
+            format!("+{}/+{}", self.power, self.toughness)
         }
     }
 }

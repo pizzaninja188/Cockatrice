@@ -1,0 +1,84 @@
+{
+  "format_version": 1,
+  "oracle_id": "d07b4bb6-0c8d-44ea-a5b3-eeb6e36f3631",
+  "spans": [
+    {
+      "face_id": "lightning_serpent",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "lightning_serpent",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "lightning_serpent",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Trample",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::EntersWithCounters",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "CounterKind::PowerToughness",
+      "typed_path": "/faces/0/static_abilities/0/definition/EntersWithCounters/counter"
+    },
+    {
+      "symbol": "Amount::X",
+      "typed_path": "/faces/0/static_abilities/0/definition/EntersWithCounters/amount"
+    },
+    {
+      "symbol": "TriggerCondition::AtBeginningOfEndStep",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Sacrifice",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/Sacrifice/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_552_power_toughness_counters::issue_552_lightning_serpent_enters_with_x_plus_one_plus_zero_counters_that_add_only_power",
+      "covers": "actual card cast for X=3: exactly three +1/+0 counters, 5/1, published annotation, hasty attack, trample assigns 4 past a 1/1 and rejects 5, and the 1/1's damage destroys it"
+    },
+    {
+      "test": "scenario issue_552_power_toughness_counters::issue_552_lightning_serpent_with_x_zero_has_no_counters_and_is_sacrificed_at_the_end_step",
+      "covers": "actual card cast for X=0 is a 2/1 with no counters and is sacrificed at the beginning of the end step"
+    },
+    {
+      "test": "mechanic_registry::issue_552_power_toughness_counters::issue_552_lightning_serpent_maps_x_plus_one_plus_zero_counters_and_end_step_sacrifice",
+      "covers": "reviewed identity, keywords, Oracle line mapping, X +1/+0 entry counters and each-end-step sacrifice"
+    },
+    {
+      "test": "mechanic_registry::issue_552_power_toughness_counters::issue_552_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for lightning_serpent"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

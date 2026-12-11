@@ -1,0 +1,27 @@
+// Oracle 7a32b0d1-d9dc-4d24-ae60-3f3a0e18ec03; source checked 2026-12-11 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// Rulings could not be fetched (Scryfall API refused the request). CR 602.2 and 701.21a (tap and
+// sacrifice as costs), 115.1 (one creature target), 202.3 and 608.2h (X is the target's mana
+// value as the ability resolves) and 122.1a/613.4c (each +0/+1 counter adds 1 toughness only).
+(
+  id: "living_armor",
+  name: "Living Armor",
+  face_id: "living_armor",
+  mana_cost: "{4}",
+  types: ["Artifact"],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([1]),
+      costs: [Tap, SacrificeSelf],
+      effect: [PutCounters(
+        counter: PowerToughness((power: 0, toughness: 1)),
+        count: Count(ObjectManaValue(object: ChosenTarget(group_index: 0, target_index: 0))),
+        subject: Chosen((kind: Creature)),
+      )],
+      targeting: Some((groups: [(
+        min: 1, max: 1, effect_indices: [0],
+      )])),
+    ),
+  ],
+)

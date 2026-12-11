@@ -446,8 +446,16 @@ pub(super) fn counter_option_id(kind: CounterKind) -> u32 {
         CounterKind::Bounty => 18,
         CounterKind::Depletion => 19,
         CounterKind::Keyword(keyword) => 256 + keyword as u32,
+        // A namespace above the keyword range: one id per signed power/toughness byte pair.
+        CounterKind::PowerToughness(counter) => {
+            POWER_TOUGHNESS_OPTION_BASE
+                + (u32::from(counter.power() as u8) << 8)
+                + u32::from(counter.toughness() as u8)
+        }
     }
 }
+
+const POWER_TOUGHNESS_OPTION_BASE: u32 = 0x1_0000;
 
 impl GameEngine {
     pub(super) fn counter_removal_choice(
@@ -673,6 +681,23 @@ mod replicating_ring_tests {
         assert_eq!(counter_option_id(CounterKind::Poison), 12);
         assert_eq!(counter_option_id(CounterKind::Charge), 7);
         assert!(counter_option_id(CounterKind::Keyword(Keyword::Flying)) >= 256);
+    }
+
+    #[test]
+    fn power_toughness_counter_option_ids_are_distinct_and_above_keywords() {
+        use tricerules_card_model::PowerToughnessCounter;
+        let ids: Vec<u32> = [(1, 0), (0, 1), (0, -1), (-1, 0), (2, 2), (-2, -2), (1, 2)]
+            .into_iter()
+            .map(|(power, toughness)| {
+                counter_option_id(CounterKind::PowerToughness(
+                    PowerToughnessCounter::new(power, toughness).expect("valid counter"),
+                ))
+            })
+            .collect();
+        let distinct: std::collections::BTreeSet<_> = ids.iter().copied().collect();
+        assert_eq!(distinct.len(), ids.len());
+        let highest_keyword = counter_option_id(CounterKind::Keyword(Keyword::Fear));
+        assert!(ids.iter().all(|id| *id > highest_keyword));
     }
 }
 

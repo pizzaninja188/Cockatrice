@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "e6f5f80c-2620-4558-8a5f-8fc36cea4793",
+  "spans": [
+    {
+      "face_id": "wall_of_resistance",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "wall_of_resistance",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "wall_of_resistance",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Defender",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::AtBeginningOfEndStep",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "GameCondition::ObjectWasDealtDamageThisTurn",
+      "typed_path": "/faces/0/triggered_abilities/0/intervening_if"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "CounterKind::PowerToughness",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/PutCounters/counter"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/PutCounters/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_552_power_toughness_counters::issue_552_wall_of_resistance_gets_a_plus_zero_plus_one_counter_only_after_damage",
+      "covers": "actual card: no counter after an undamaged end step; after Shock in the opponent's turn, that end step adds one +0/+1 counter, making it 0/4"
+    },
+    {
+      "test": "mechanic_registry::issue_552_power_toughness_counters::issue_552_wall_of_resistance_maps_its_damage_conditioned_plus_zero_plus_one_counter",
+      "covers": "reviewed identity, keywords, Oracle line mapping, each-end-step trigger, dealt-damage intervening-if and +0/+1 counter"
+    },
+    {
+      "test": "mechanic_registry::issue_552_power_toughness_counters::issue_552_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for wall_of_resistance"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

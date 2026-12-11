@@ -3036,13 +3036,13 @@ impl CharacteristicsEvaluator<'_> {
             }
         }
 
-        // +1/+1 and -1/-1 counters remain in layer 7c in the current rules.
-        let counter_delta = object.counter_pt_delta();
+        // CR 122.1a / 613.4c: every +X/+Y and -X/-Y counter applies in layer 7c.
+        let (counter_power, counter_toughness) = object.counter_pt_delta();
         if let Some(value) = &mut power {
-            *value = value.saturating_add(counter_delta as i64);
+            *value = value.saturating_add(counter_power);
         }
         if let Some(value) = &mut toughness {
-            *value = value.saturating_add(counter_delta as i64);
+            *value = value.saturating_add(counter_toughness);
         }
         // CR 613.4d: P/T-switching effects. None modeled yet.
 

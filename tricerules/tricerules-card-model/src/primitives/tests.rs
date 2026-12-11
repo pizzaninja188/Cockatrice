@@ -24305,6 +24305,67 @@ fn depletion_counter_is_ordinary_and_round_trips() {
 }
 
 #[test]
+fn power_toughness_counters_round_trip_label_and_contribute_per_cr_122_1a() {
+    use super::{CounterKind, PowerToughnessCounter};
+
+    let plus_power: CounterKind =
+        ron::from_str("PowerToughness((power: 1, toughness: 0))").expect("+1/+0 counter parses");
+    assert_eq!(
+        plus_power,
+        CounterKind::PowerToughness(PowerToughnessCounter::new(1, 0).unwrap())
+    );
+    assert_eq!(plus_power.label(), "+1/+0");
+    assert_eq!(plus_power.power_toughness_delta(), Some((1, 0)));
+    assert_eq!(
+        ron::to_string(&plus_power).unwrap(),
+        "PowerToughness((power:1,toughness:0))"
+    );
+
+    let plus_toughness = CounterKind::PowerToughness(PowerToughnessCounter::new(0, 1).unwrap());
+    assert_eq!(plus_toughness.label(), "+0/+1");
+    assert_eq!(plus_toughness.power_toughness_delta(), Some((0, 1)));
+    let minus_toughness = CounterKind::PowerToughness(PowerToughnessCounter::new(0, -1).unwrap());
+    assert_eq!(minus_toughness.label(), "-0/-1");
+    assert_eq!(minus_toughness.power_toughness_delta(), Some((0, -1)));
+    let two_two = CounterKind::PowerToughness(PowerToughnessCounter::new(2, 2).unwrap());
+    assert_eq!(two_two.label(), "+2/+2");
+
+    assert_eq!(
+        CounterKind::PlusOnePlusOne.power_toughness_delta(),
+        Some((1, 1))
+    );
+    assert_eq!(
+        CounterKind::MinusOneMinusOne.power_toughness_delta(),
+        Some((-1, -1))
+    );
+    assert_eq!(CounterKind::Charge.power_toughness_delta(), None);
+    assert_eq!(
+        CounterKind::Keyword(super::Keyword::Flying).power_toughness_delta(),
+        None
+    );
+
+    // CR 122.1a names only +X/+Y and -X/-Y counters; +1/+1 and -1/-1 keep their own spelling
+    // because CR 122.3 gives exactly those two kinds an extra rule.
+    for (text, reason) in [
+        (
+            "PowerToughness((power: 0, toughness: 0))",
+            "modifies nothing",
+        ),
+        ("PowerToughness((power: 1, toughness: -1))", "mixed signs"),
+        ("PowerToughness((power: 1, toughness: 1))", "PlusOnePlusOne"),
+        (
+            "PowerToughness((power: -1, toughness: -1))",
+            "MinusOneMinusOne",
+        ),
+    ] {
+        let error = ron::from_str::<CounterKind>(text)
+            .expect_err(text)
+            .to_string();
+        assert!(error.contains(reason), "{text}: {error}");
+    }
+}
+
+#[test]
 fn ghostform_indefinite_trigger_grant_preserves_default_end_of_turn_and_rejects_other_durations() {
     let base = r#"GrantTriggeredAbility(subject:Chosen((kind:Creature)),ability:(
         ability_id:"granted_01",presentation:Fallback,

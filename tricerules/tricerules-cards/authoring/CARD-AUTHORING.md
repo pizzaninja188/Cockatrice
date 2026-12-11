@@ -2117,6 +2117,11 @@ declaration order). Two exhaustive matches then make you classify it: `permanent
 decides whether and where a permanent publishes it, and combat's `keyword_permits_blocker` decides
 whether it restricts blockers (Flying, Intimidate and Fear do; count rules such as Menace live in
 the block graph instead).
+Power/toughness counters other than +1/+1 and -1/-1 are one kind, `PowerToughness((power: X,
+toughness: Y))` (CR 122.1a): Lightning Serpent's +1/+0 is `(power: 1, toughness: 0)` and Wall of
+Roots' -0/-1 is `(power: 0, toughness: -1)`. Every such counter applies in layer 7c. Loading rejects
+0/0, mixed signs and the two canonical kinds, which stay `PlusOnePlusOne`/`MinusOneMinusOne`
+because only they annihilate (CR 122.3). Filters, costs and placements need nothing else.
 If a primitive changes protocol, relay, or UI contracts for a separate reason, follow the full
 cross-component workflow and rules interaction checklist.
 

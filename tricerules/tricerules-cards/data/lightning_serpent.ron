@@ -1,0 +1,31 @@
+// Oracle d07b4bb6-0c8d-44ea-a5b3-eeb6e36f3631; source checked 2026-12-11 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// Rulings could not be fetched (Scryfall API refused the request). CR 702.19 (trample),
+// 702.10 (haste), 107.3m and 122.6 (enters with X counters, X from the cast), 122.1a/613.4c (each
+// +1/+0 counter adds 1 power only) and 513.1a (each end step, any player's).
+(
+  id: "lightning_serpent",
+  name: "Lightning Serpent",
+  face_id: "lightning_serpent",
+  mana_cost: "{X}{R}",
+  types: ["Creature", "Elemental", "Serpent"],
+  power: 2,
+  toughness: 1,
+  keywords: [Trample, Haste],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: EntersWithCounters(
+        counter: PowerToughness((power: 1, toughness: 0)),
+        amount: "X",
+      ),
+    ),
+  ],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: AtBeginningOfEndStep(player: AnyPlayer),
+    effect: [Sacrifice(subject: Source)],
+  )],
+)

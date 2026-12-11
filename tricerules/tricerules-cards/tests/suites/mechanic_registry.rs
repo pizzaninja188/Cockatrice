@@ -1583,6 +1583,8 @@ mod issue_540_char_rumbler;
 mod issue_550_phase_schedule;
 #[path = "../issue_551_fear.rs"]
 mod issue_551_fear;
+#[path = "../issue_552_power_toughness_counters.rs"]
+mod issue_552_power_toughness_counters;
 
 #[path = "../q87_batch_a.rs"]
 mod q87_batch_a;

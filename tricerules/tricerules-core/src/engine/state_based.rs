@@ -2398,6 +2398,57 @@ mod sba_tests {
         );
     }
 
+    #[test]
+    fn issue_552_only_plus_one_and_minus_one_counters_annihilate_and_every_pt_counter_sums() {
+        use tricerules_card_model::PowerToughnessCounter;
+        let pt = |power, toughness| {
+            CounterKind::PowerToughness(PowerToughnessCounter::new(power, toughness).unwrap())
+        };
+        let mut e = engine();
+        // Walking Corpse is a 2/2.
+        let creature = add_creature(&mut e, 0, 2, 0);
+        let object = e.state.objects.get_mut(&creature).unwrap();
+        object.add_counters(CounterKind::PlusOnePlusOne, 2, 0);
+        object.add_counters(CounterKind::MinusOneMinusOne, 1, 0);
+        object.add_counters(pt(1, 0), 3, 0);
+        object.add_counters(pt(0, -1), 1, 0);
+        object.add_counters(pt(-1, 0), 1, 0);
+        // 2/2 + (2 - 1)(+1/+1) + 3(+1/+0) + (-0/-1) + (-1/-0) = 5/2.
+        let expected = (Some(5), Some(2));
+        assert_eq!(
+            (e.effective_power(creature), e.effective_toughness(creature)),
+            expected
+        );
+
+        e.apply_sbas_once(&mut Vec::new()).unwrap();
+        let object = &e.state.objects[&creature];
+        assert_eq!(object.counter_count(CounterKind::PlusOnePlusOne), 1);
+        assert_eq!(object.counter_count(CounterKind::MinusOneMinusOne), 0);
+        assert_eq!(
+            object.counter_count(pt(1, 0)),
+            3,
+            "CR 122.3 names only +1/+1 and -1/-1"
+        );
+        assert_eq!(object.counter_count(pt(0, -1)), 1);
+        assert_eq!(object.counter_count(pt(-1, 0)), 1);
+        assert_eq!(
+            (e.effective_power(creature), e.effective_toughness(creature)),
+            expected,
+            "annihilation does not change the sum"
+        );
+
+        // Removing the +1/+0 counters removes exactly their contribution.
+        e.state
+            .objects
+            .get_mut(&creature)
+            .unwrap()
+            .set_counter(pt(1, 0), 0);
+        assert_eq!(
+            (e.effective_power(creature), e.effective_toughness(creature)),
+            (Some(2), Some(2))
+        );
+    }
+
     fn anthem(source: ObjectId, dt: i32, duration: EffectDuration) -> ContinuousEffect {
         ContinuousEffect {
             trigger_grant_origin: None,
