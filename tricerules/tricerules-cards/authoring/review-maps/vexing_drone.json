@@ -1,0 +1,45 @@
+{
+  "format_version": 1,
+  "oracle_id": "8e90e417-65ca-48bc-a32d-b93976519fe9",
+  "spans": [
+    {
+      "face_id": "vexing_drone",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Tap",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q132_batch_a::q132_etb_triggers_vexing_drone_taps_only_an_opposing_creature",
+      "covers": "one tapped opponent creature, own-creature rejection and the untapped bystander"
+    },
+    {
+      "test": "mechanic_registry::q132_batch_a::q132_etb_triggers_match_the_printed_events_and_effects",
+      "covers": "the printed enters trigger and tap effect"
+    },
+    {
+      "test": "mechanic_registry::q132_batch_a::q132_batch_identity_matches_the_pinned_bulk",
+      "covers": "exact identity, cost, type line and printed body from the pinned bulk"
+    },
+    {
+      "test": "mechanic_registry::q132_batch_a::q132_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

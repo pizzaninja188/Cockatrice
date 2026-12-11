@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "f44bde8b-43e9-4719-ac60-b8f0cee8df9b",
+  "spans": [
+    {
+      "face_id": "training_regimen",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "training_regimen",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::AnthemKeyword",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "TriggerCondition::AtBeginningOfCombat",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q132_batch_a::q132_combat_triggers_training_regimen_anthem_reads_its_own_counters",
+      "covers": "counter-filtered trample anthem, opponent exclusion and the combat counter turning the anthem on"
+    },
+    {
+      "test": "mechanic_registry::q132_batch_a::q132_combat_triggers_match_the_printed_events_and_effects",
+      "covers": "the printed counter-filtered anthem and beginning-of-combat counter trigger"
+    },
+    {
+      "test": "mechanic_registry::q132_batch_a::q132_batch_identity_matches_the_pinned_bulk",
+      "covers": "exact identity, cost and type line from the pinned bulk"
+    },
+    {
+      "test": "mechanic_registry::q132_batch_a::q132_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

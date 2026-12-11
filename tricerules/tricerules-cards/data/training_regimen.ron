@@ -1,0 +1,36 @@
+// Pinned Oracle f44bde8b-43e9-4719-ac60-b8f0cee8df9b; source/rulings checked 2026-12-11 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 122.1a (a +1/+1 counter modifies power and toughness), 507.1/507.2
+// (beginning-of-combat step), 603.2b/603.4 (trigger event), 613.4c (layer-7c) and 702.19
+// (trample). The card has no pinned ruling. The two nodes copy Badgermole's counter-filtered
+// AnthemKeyword and Innkeeper's Talent's combat-counter trigger.
+(
+  id: "training_regimen",
+  name: "Training Regimen",
+  face_id: "training_regimen",
+  mana_cost: "{3}{G}",
+  types: ["Enchantment"],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: AnthemKeyword(
+      filter: (controller: YouControl, matching: (kind: Creature, required_counter: Some(PlusOnePlusOne))),
+      keyword: Trample,
+    ),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: AtBeginningOfCombat(),
+    effect: [PutCounters(
+      counter: PlusOnePlusOne,
+      count: 1,
+      subject: Chosen((kind: Creature, controller: You)),
+    )],
+    targeting: Some((groups: [(
+      min: 1,
+      max: 1,
+      effect_indices: [0],
+    )])),
+  )],
+)

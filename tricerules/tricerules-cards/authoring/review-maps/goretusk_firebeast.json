@@ -1,0 +1,45 @@
+{
+  "format_version": 1,
+  "oracle_id": "853ce64f-50b4-49a6-9aa3-f07b11cd8b69",
+  "spans": [
+    {
+      "face_id": "goretusk_firebeast",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q132_batch_a::q132_etb_triggers_goretusk_firebeast_damages_a_player_or_planeswalker",
+      "covers": "the printed four damage to an opponent, the controller, an opposing planeswalker and a controlled planeswalker, plus creature-target rejection"
+    },
+    {
+      "test": "mechanic_registry::q132_batch_a::q132_etb_triggers_match_the_printed_events_and_effects",
+      "covers": "the printed enters trigger and four-damage any-player-or-planeswalker target"
+    },
+    {
+      "test": "mechanic_registry::q132_batch_a::q132_batch_identity_matches_the_pinned_bulk",
+      "covers": "exact identity, cost, type line and printed body from the pinned bulk"
+    },
+    {
+      "test": "mechanic_registry::q132_batch_a::q132_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

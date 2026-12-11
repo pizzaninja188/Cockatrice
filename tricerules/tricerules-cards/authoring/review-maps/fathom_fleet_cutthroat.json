@@ -1,0 +1,49 @@
+{
+  "format_version": 1,
+  "oracle_id": "e90e3f58-1197-41c1-81c5-008e946eb539",
+  "spans": [
+    {
+      "face_id": "fathom_fleet_cutthroat",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q132_batch_a::q132_etb_triggers_fathom_fleet_cutthroat_destroys_only_a_damaged_creature",
+      "covers": "only the damage-marked opposing creature is a legal target and is destroyed"
+    },
+    {
+      "test": "mechanic_registry::q132_batch_a::q132_etb_triggers_match_the_printed_events_and_effects",
+      "covers": "the printed enters trigger and damaged-this-turn destroy filter"
+    },
+    {
+      "test": "mechanic_registry::q132_batch_a::q132_batch_identity_matches_the_pinned_bulk",
+      "covers": "exact identity, cost, type line and printed body from the pinned bulk"
+    },
+    {
+      "test": "mechanic_registry::q132_batch_a::q132_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "scenario q132_batch_a::q132_etb_triggers_fathom_fleet_cutthroat_fizzles_when_its_target_leaves",
+      "covers": "CR 608.2b: the chosen target leaves before resolution, so the trigger does not destroy it"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

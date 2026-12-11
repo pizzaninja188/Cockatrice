@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "c7cfb120-1344-4b4e-9c6f-f969ba9c4a18",
+  "spans": [
+    {
+      "face_id": "cavern_crawler",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/evasions/0"
+      ]
+    },
+    {
+      "face_id": "cavern_crawler",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Evasion::Landwalk",
+      "typed_path": "/faces/0/evasions/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q132_batch_a::q132_keyword_pump_cavern_crawler_mountainwalk_and_exact_pump",
+      "covers": "Mountain landwalk block refusal, blockability without a Mountain, the printed +1/-1 activation, CR 704.5f zero toughness and CR 514.2 expiry"
+    },
+    {
+      "test": "mechanic_registry::q132_batch_a::q132_keyword_pump_matches_the_printed_keywords_and_activations",
+      "covers": "the printed Mountain landwalk evasion and +1/-1 activation"
+    },
+    {
+      "test": "mechanic_registry::q132_batch_a::q132_batch_identity_matches_the_pinned_bulk",
+      "covers": "exact identity, cost, type line and printed body from the pinned bulk"
+    },
+    {
+      "test": "mechanic_registry::q132_batch_a::q132_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

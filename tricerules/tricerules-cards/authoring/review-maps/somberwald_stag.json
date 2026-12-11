@@ -1,0 +1,49 @@
+{
+  "format_version": 1,
+  "oracle_id": "b1b67851-23d3-4799-ab29-15bce7bb2c39",
+  "spans": [
+    {
+      "face_id": "somberwald_stag",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Fight",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q132_batch_a::q132_etb_triggers_somberwald_stag_may_fight_and_may_decline",
+      "covers": "optional fight resolution, decline leaving both creatures untouched, own-creature rejection and both damage directions"
+    },
+    {
+      "test": "mechanic_registry::q132_batch_a::q132_etb_triggers_match_the_printed_events_and_effects",
+      "covers": "the printed optional enters fight"
+    },
+    {
+      "test": "mechanic_registry::q132_batch_a::q132_batch_identity_matches_the_pinned_bulk",
+      "covers": "exact identity, cost, type line and printed body from the pinned bulk"
+    },
+    {
+      "test": "mechanic_registry::q132_batch_a::q132_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "scenario q132_batch_a::q132_etb_triggers_somberwald_stag_does_not_resolve_with_an_illegal_target",
+      "covers": "pinned 2016-07-13 ruling: an illegal target at resolution means no fight and no damage in either direction"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

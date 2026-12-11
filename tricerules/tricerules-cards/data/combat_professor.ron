@@ -1,0 +1,30 @@
+// Pinned Oracle 1b59665f-23c7-4df9-8e71-f9b1a419063b; source/rulings checked 2026-12-11 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 507.1/507.2 (beginning-of-combat step), 603.2b/603.4 (trigger event), 611.2a
+// (until-end-of-turn grant), 613.4c (layer-7c pump), 702.9a-b (flying) and 702.20 (vigilance).
+// The card has no pinned ruling. Copy of the reviewed Might of the Ancestors combat trigger;
+// the printed pump is +1/+0.
+(
+  id: "combat_professor",
+  name: "Combat Professor",
+  face_id: "combat_professor",
+  mana_cost: "{3}{W}",
+  types: ["Creature", "Bird", "Cleric"],
+  power: 2,
+  toughness: 3,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: AtBeginningOfCombat(),
+    effect: [
+      PumpTarget(power: 1, toughness: 0, subject: Chosen((kind: Creature, controller: You))),
+      GrantKeywords(subject: Chosen((kind: Creature, controller: You)), keywords: [Vigilance]),
+    ],
+    targeting: Some((groups: [(
+      min: 1,
+      max: 1,
+      effect_indices: [0, 1],
+    )])),
+  )],
+)

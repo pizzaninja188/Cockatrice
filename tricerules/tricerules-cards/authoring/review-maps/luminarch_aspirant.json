@@ -1,0 +1,45 @@
+{
+  "format_version": 1,
+  "oracle_id": "cb9994b9-924b-4e10-9075-9cfbec88f2bf",
+  "spans": [
+    {
+      "face_id": "luminarch_aspirant",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::AtBeginningOfCombat",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q132_batch_a::q132_combat_triggers_luminarch_aspirant_counts_at_combat_and_rejects_an_opponent",
+      "covers": "one counter at the beginning of combat on a chosen controlled creature, opponent rejection and the self-target ruling"
+    },
+    {
+      "test": "mechanic_registry::q132_batch_a::q132_combat_triggers_match_the_printed_events_and_effects",
+      "covers": "the printed beginning-of-combat counter trigger"
+    },
+    {
+      "test": "mechanic_registry::q132_batch_a::q132_batch_identity_matches_the_pinned_bulk",
+      "covers": "exact identity, cost, type line and printed body from the pinned bulk"
+    },
+    {
+      "test": "mechanic_registry::q132_batch_a::q132_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
