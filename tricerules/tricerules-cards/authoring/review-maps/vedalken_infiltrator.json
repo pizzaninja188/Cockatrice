@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "1d6aa6ab-7cfc-463f-a8ba-007058933ebf",
+  "spans": [
+    {
+      "face_id": "vedalken_infiltrator",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "vedalken_infiltrator",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::SelfCombatRestriction",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "StaticAbilityDef::ConditionalSelfModifier",
+      "typed_path": "/faces/0/static_abilities/1/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q133_batch_a::q133_conditional_self_pump_vedalken_infiltrator_evasion_and_metalcraft",
+      "covers": "the printed can't-be-blocked restriction with no legal block pair, the live metalcraft +1/+0 and continuous reevaluation"
+    },
+    {
+      "test": "mechanic_registry::q133_batch_a::q133_conditional_self_pump_matches_the_printed_conditions",
+      "covers": "the printed can't-be-blocked restriction and metalcraft self modifier"
+    },
+    {
+      "test": "mechanic_registry::q133_batch_a::q133_batch_identity_matches_the_pinned_bulk",
+      "covers": "exact identity, cost, type line and printed characteristics from the pinned bulk"
+    },
+    {
+      "test": "mechanic_registry::q133_batch_a::q133_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

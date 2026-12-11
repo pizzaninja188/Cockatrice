@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "5dfbcdb4-d2ad-477d-b37d-db4725410b27",
+  "spans": [
+    {
+      "face_id": "tireless_tribe",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Discard",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q133_batch_a::q133_nonmana_self_pump_tireless_tribe_discard_and_exact_pump",
+      "covers": "the discard cost and graveyard destination, printed +0/+4, CR 514.2 expiry and the missing-selection rejection"
+    },
+    {
+      "test": "mechanic_registry::q133_batch_a::q133_nonmana_self_pump_matches_the_printed_costs_and_effects",
+      "covers": "the printed discard cost and +0/+4 self pump"
+    },
+    {
+      "test": "mechanic_registry::q133_batch_a::q133_batch_identity_matches_the_pinned_bulk",
+      "covers": "exact identity, cost, type line and printed characteristics from the pinned bulk"
+    },
+    {
+      "test": "mechanic_registry::q133_batch_a::q133_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

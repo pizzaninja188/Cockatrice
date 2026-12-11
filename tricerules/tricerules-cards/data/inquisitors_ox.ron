@@ -1,0 +1,30 @@
+// Pinned Oracle 224788aa-3876-4844-949e-918e6273151d; source/rulings checked 2026-12-11 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 604.1/611.3a (the as-long-as condition is reevaluated continuously), 613.4c (layer-7c P/T)
+// and 702.20 (vigilance). Five pinned 2016-04-08 rulings: only card types matter, not the number
+// of cards; a double-faced card's back face is not counted while it is not on the battlefield; and
+// gaining vigilance after attackers are declared does not untap the creature. Copy of Spineseeker
+// Centipede's distinct-card-types graveyard condition and keyword grant at the printed +1/+0 and
+// vigilance.
+(
+  id: "inquisitors_ox",
+  name: "Inquisitor's Ox",
+  face_id: "inquisitors_ox",
+  mana_cost: "{3}{W}",
+  types: ["Creature", "Ox"],
+  power: 2,
+  toughness: 5,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: ConditionalSelfModifier(
+      condition: Quantity(
+        count: GraveyardCards(owners: Controller, aggregate: DistinctCardTypes),
+        min: Some(4),
+      ),
+      delta_power: 1,
+      delta_toughness: 0,
+      keywords: [Vigilance],
+    ),
+  )],
+)

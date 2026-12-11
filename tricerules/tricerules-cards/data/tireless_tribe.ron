@@ -1,0 +1,20 @@
+// Pinned Oracle 5dfbcdb4-d2ad-477d-b37d-db4725410b27; source/rulings checked 2026-12-11 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 602.1a/602.2 (activated ability and printed cost), 701.9 (discard as a cost),
+// 611.2a/613.4c (until-end-of-turn P/T modification) and 514.2 (cleanup). The card has no pinned
+// ruling. Copy of Hell Mongrel / Noose Constrictor's discard-cost self pump at the printed +0/+4.
+(
+  id: "tireless_tribe",
+  name: "Tireless Tribe",
+  face_id: "tireless_tribe",
+  mana_cost: "{W}",
+  types: ["Creature", "Human", "Nomad"],
+  power: 1,
+  toughness: 1,
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([1]),
+    costs: [Discard],
+    effect: [PumpTarget(power: 0, toughness: 4, subject: Source)],
+  )],
+)

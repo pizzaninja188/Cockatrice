@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "1c4f6893-4e83-4756-b324-1de0d06ea2c4",
+  "spans": [
+    {
+      "face_id": "brindle_boar",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::SacrificeSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q133_batch_a::q133_sacrifice_self_value_brindle_boar_gains_four_and_no_combat_damage",
+      "covers": "the sacrifice-self cost, printed 4 life and the pinned 2010-08-15 no-combat-damage ruling"
+    },
+    {
+      "test": "mechanic_registry::q133_batch_a::q133_sacrifice_self_value_matches_the_printed_activations",
+      "covers": "the printed sacrifice-self life gain at exactly 4"
+    },
+    {
+      "test": "mechanic_registry::q133_batch_a::q133_batch_identity_matches_the_pinned_bulk",
+      "covers": "exact identity, cost, type line and printed characteristics from the pinned bulk"
+    },
+    {
+      "test": "mechanic_registry::q133_batch_a::q133_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

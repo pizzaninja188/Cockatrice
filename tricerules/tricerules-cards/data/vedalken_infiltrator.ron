@@ -1,0 +1,37 @@
+// Pinned Oracle 1d6aa6ab-7cfc-463f-a8ba-007058933ebf; source/rulings checked 2026-12-11 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 509.1b (a declaration of blockers is illegal when a blocking restriction is disobeyed),
+// 604.1/611.3a (the as-long-as condition is reevaluated continuously) and 613.4c (layer-7c P/T).
+// The card has no pinned ruling. Copy of Plasma Elemental's unconditional can't-be-blocked
+// restriction and Ardent Recruit's metalcraft self modifier at the printed +1/+0.
+(
+  id: "vedalken_infiltrator",
+  name: "Vedalken Infiltrator",
+  face_id: "vedalken_infiltrator",
+  mana_cost: "{1}{U}",
+  types: ["Creature", "Vedalken", "Rogue"],
+  power: 1,
+  toughness: 3,
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: SelfCombatRestriction(restriction: (cant_be_blocked: true)),
+    ),
+    (
+      ability_id: "static_02",
+      presentation: OracleLines([2]),
+      definition: ConditionalSelfModifier(
+        condition: Quantity(
+          count: BattlefieldPermanents(filter: (
+            controllers: Controller,
+            matching: (kind: AnyPermanent, permanent_types: [Artifact]),
+          )),
+          min: Some(3),
+        ),
+        delta_power: 1,
+        delta_toughness: 0,
+      ),
+    ),
+  ],
+)

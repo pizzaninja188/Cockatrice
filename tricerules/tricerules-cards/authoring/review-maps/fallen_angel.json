@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "1869a326-8b48-4331-b969-5ce83cf4ff8a",
+  "spans": [
+    {
+      "face_id": "fallen_angel",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "fallen_angel",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilityCost::SacrificePermanent",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q133_batch_a::q133_nonmana_self_pump_fallen_angel_self_sacrifice_and_bonus",
+      "covers": "printed +2/+1, another-creature sacrifice, the pinned 2004-10-04 self-sacrifice ruling and CR 514.2 expiry"
+    },
+    {
+      "test": "mechanic_registry::q133_batch_a::q133_nonmana_self_pump_matches_the_printed_costs_and_effects",
+      "covers": "the printed Flying keyword, creature-sacrifice cost and +2/+1 self pump"
+    },
+    {
+      "test": "mechanic_registry::q133_batch_a::q133_batch_identity_matches_the_pinned_bulk",
+      "covers": "exact identity, cost, type line and printed characteristics from the pinned bulk"
+    },
+    {
+      "test": "mechanic_registry::q133_batch_a::q133_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,27 @@
+// Pinned Oracle 014c94d8-2c39-4d33-902b-fa2398406fd5; source/rulings checked 2026-12-11 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 602.1a/602.2 (two activated abilities and their printed costs), 701.21a (sacrifice as a cost),
+// 119.3 (life gain) and 121.1 (draw). The card has no pinned ruling. Copy of Tinker's Tote's
+// sacrifice-self life gain and Hapless Researcher's sacrifice-self draw, with the printed {W}/{1}
+// costs, 5 life and one card.
+(
+  id: "sunbeam_spellbomb",
+  name: "Sunbeam Spellbomb",
+  face_id: "sunbeam_spellbomb",
+  mana_cost: "{1}",
+  types: ["Artifact"],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([1]),
+      costs: [Mana("{W}"), SacrificeSelf],
+      effect: [GainLife(amount: 5)],
+    ),
+    (
+      ability_id: "activated_02",
+      presentation: OracleLines([2]),
+      costs: [Mana("{1}"), SacrificeSelf],
+      effect: [Draw(count: 1)],
+    ),
+  ],
+)
