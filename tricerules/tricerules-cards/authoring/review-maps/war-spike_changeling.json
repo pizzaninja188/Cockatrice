@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "b6ddb093-1fff-4648-b7a1-141a3875599c",
+  "spans": [
+    {
+      "face_id": "war_spike_changeling",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/characteristic_defining_abilities/0"
+      ]
+    },
+    {
+      "face_id": "war_spike_changeling",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CharacteristicDefiningAbility::Changeling",
+      "typed_path": "/faces/0/characteristic_defining_abilities/0/definition"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywords",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "Keyword::FirstStrike",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q130_batch_a::q130_keyword_grants_canary_simplest_war_spike_changeling_first_strike",
+      "covers": "actual War-Spike Changeling is every creature type, gains first strike for {R}, and loses it at cleanup"
+    },
+    {
+      "test": "scenario q130_batch_a::q130_batch_creatures_cast_with_exact_printed_characteristics",
+      "covers": "actual War-Spike Changeling casts for {3}{R} with its printed 3/3 body"
+    },
+    {
+      "test": "mechanic_registry::q130_batch_a::q130_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line and body of War-Spike Changeling"
+    },
+    {
+      "test": "mechanic_registry::q130_batch_a::q130_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint of War-Spike Changeling"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

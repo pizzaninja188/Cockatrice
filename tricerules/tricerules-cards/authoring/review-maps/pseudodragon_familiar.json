@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "de9cee6e-d95b-4e8b-99e4-3b43a0a542aa",
+  "spans": [
+    {
+      "face_id": "pseudodragon_familiar",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "pseudodragon_familiar",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywords",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q130_batch_a::q130_keyword_grants_canary_hardest_pseudodragon_familiar_grants_flying_to_another",
+      "covers": "actual Pseudodragon Familiar grants flying to another creature only, keeps its own flying, and the grant expires at cleanup"
+    },
+    {
+      "test": "scenario q130_batch_a::q130_batch_creatures_cast_with_exact_printed_characteristics",
+      "covers": "actual Pseudodragon Familiar casts for {2}{U} with its printed 2/1 flying body"
+    },
+    {
+      "test": "mechanic_registry::q130_batch_a::q130_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line and body of Pseudodragon Familiar"
+    },
+    {
+      "test": "mechanic_registry::q130_batch_a::q130_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint of Pseudodragon Familiar"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

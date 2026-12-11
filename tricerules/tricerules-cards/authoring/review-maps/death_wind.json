@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "a636b62a-340b-444d-9161-f6d3367b745c",
+  "spans": [
+    {
+      "face_id": "death_wind",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "PtScaleBasis::Amount",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q130_batch_a::q130_x_spells_canary_simplest_death_wind_uses_the_chosen_x",
+      "covers": "actual Death Wind applies -X/-X at X=3, keeps a creature unchanged at X=0, and fizzles on a stale sole target"
+    },
+    {
+      "test": "mechanic_registry::q130_batch_a::q130_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost and type line of Death Wind"
+    },
+    {
+      "test": "mechanic_registry::q130_batch_a::q130_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint of Death Wind"
+    },
+    {
+      "test": "mechanic_registry::q130_batch_a::q130_x_spells_match_the_printed_x_amounts",
+      "covers": "the exact Death Wind PumpTarget scale uses Amount::X with -1/-1 per unit and a creature target filter"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,22 @@
+// Oracle 7aef2a40-ae18-46d6-9873-0e5056345b81; source/rulings checked 2026-12-11 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 122.1 (+1/+1 counter), 603.2 (triggered ability) and 701.21a (sacrifice).
+// Pinned rulings: this is a triggered ability, not a way to sacrifice on demand; sacrificing a
+// permanent as a cost triggers it and it resolves before that spell or ability; the legend rule
+// is not a sacrifice and does not trigger it.
+// One shipped typed shape: Pirate Peddlers' sacrifice-observation trigger with the counter effect.
+(
+  id: "bloodbriar",
+  name: "Bloodbriar",
+  face_id: "bloodbriar",
+  mana_cost: "{2}{G}",
+  types: ["Creature", "Plant", "Elemental"],
+  power: 2,
+  toughness: 3,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverPlayerSacrificesPermanent( filter: (exclude_source: true),),
+    effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source)],
+  )],
+)

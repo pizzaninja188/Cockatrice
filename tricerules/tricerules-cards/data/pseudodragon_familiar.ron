@@ -1,0 +1,25 @@
+// Oracle de9cee6e-d95b-4e8b-99e4-3b43a0a542aa; source/rulings checked 2026-12-11 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 115.1 (target creature), 602.1/602.2 (activation and printed cost), 611.2a/514.2
+// (until-end-of-turn grant) and 702.9a-b (flying). No pinned ruling.
+// One shipped typed shape: Keen Glidemaster's target-creature flying grant at the printed
+// {2}{U} activation cost, plus the printed Flying keyword.
+(
+  id: "pseudodragon_familiar",
+  name: "Pseudodragon Familiar",
+  face_id: "pseudodragon_familiar",
+  mana_cost: "{2}{U}",
+  types: ["Creature", "Dragon"],
+  power: 2,
+  toughness: 1,
+  keywords: [Flying],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{2}{U}")],
+      effect: [GrantKeywords(subject: Chosen((kind: Creature)), keywords: [Flying])],
+      targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+    ),
+  ],
+)

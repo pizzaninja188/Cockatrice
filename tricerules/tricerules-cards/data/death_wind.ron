@@ -1,0 +1,24 @@
+// Oracle a636b62a-340b-444d-9161-f6d3367b745c; source/rulings checked 2026-12-11 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 107.3 (X is chosen as the spell is cast), 115.1 (target creature), 608.2b (stale target),
+// 613.4c (layer 7c toughness modification) and 704.5f (zero toughness). No pinned ruling.
+// One shipped typed shape: Slice from the Shadows' scaled PumpTarget without its uncounterable
+// static, at the printed {X}{B} cost.
+(
+  id: "death_wind",
+  name: "Death Wind",
+  face_id: "death_wind",
+  mana_cost: "{X}{B}",
+  types: ["Instant"],
+  spell_effect: [PumpTarget(
+    power: 0,
+    toughness: 0,
+    scale: Some((basis: Amount("X"), power_per_unit: -1, toughness_per_unit: -1)),
+    subject: Chosen((kind: Creature)),
+  )],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    effect_indices: [0],
+  )])),
+)

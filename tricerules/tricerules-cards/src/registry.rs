@@ -2489,8 +2489,8 @@ mod tests {
         );
         assert_eq!(
             registry.id_for_name("Stream of Life"),
-            None,
-            "the independently printed Stream of Life is not implemented by implementing Healer"
+            Some("stream_of_life"),
+            "the independently printed Stream of Life is registered as its own normal card"
         );
     }
 

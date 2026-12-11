@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "0d5a1870-6d26-47e7-a86c-f3ff15cb0707",
+  "spans": [
+    {
+      "face_id": "lat_nam_adept",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverPlayerDrawsNthCard",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "CounterKind::PlusOnePlusOne",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q130_batch_a::q130_counter_triggers_lat_nam_adept_counts_the_second_card_not_the_second_draw_event",
+      "covers": "actual Lat-Nam Adept does not trigger on the first draw, then triggers exactly once on the second draw of the turn"
+    },
+    {
+      "test": "scenario q130_batch_a::q130_batch_creatures_cast_with_exact_printed_characteristics",
+      "covers": "actual Lat-Nam Adept casts for {3}{U} with its printed 3/3 body"
+    },
+    {
+      "test": "mechanic_registry::q130_batch_a::q130_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line and body of Lat-Nam Adept"
+    },
+    {
+      "test": "mechanic_registry::q130_batch_a::q130_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint of Lat-Nam Adept"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
