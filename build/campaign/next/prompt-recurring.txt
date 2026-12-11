@@ -56,6 +56,13 @@ PARALLELISM
 - Reviewers may review different frozen families concurrently; bundles frozen and hash-verified, inspection only.
 - Serialize data/, maps, shared tests, fingerprints, refresh, Cargo builds, the gate and Git. Focused tests only in separate worktrees/target dirs; one final gate at a time.
 
+BUILD RESOURCES
+This host has four CPUs and also runs the editor, OpenChamber and a Minecraft server. Never run an unbounded Cargo or test command.
+- Export `CARGO_BUILD_JOBS=2`, `RUST_TEST_THREADS=2` and `TRICERULES_CONFORMANCE_WORKERS=2` for every `cargo build`, `cargo check`, `cargo test` and `cargo clippy` invocation, including focused red/green runs and one-off commands.
+- `build/campaign/run-final-gate.sh` already sets them; do not override them there.
+- Do not raise these to use idle cores. A gate may take longer; that is the intended trade for a responsive machine.
+- One Cargo process tree at a time. Never start a background build and then run another Cargo command; the campaign has already corrupted a target directory that way.
+
 REVIEW
 Review is the campaign's largest wall-clock cost. Follow this exactly.
 - Freeze the whole batch, then dispatch every reviewer for it in ONE assistant message: one reviewer per family, at most three at once, never one call per message. Wait for all of them, then reconcile their verdicts together.
