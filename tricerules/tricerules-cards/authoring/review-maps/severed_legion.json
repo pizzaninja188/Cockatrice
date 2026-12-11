@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "34a8a658-a5f6-406f-99d8-c32ea2e26202",
+  "spans": [
+    {
+      "face_id": "severed_legion",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Fear",
+      "typed_path": "/faces/0/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_551_fear::issue_551_fear_creatures_are_blocked_only_by_artifact_or_black_creatures",
+      "covers": "actual card: nonartifact nonblack blockers rejected; black, artifact and black artifact blockers accepted"
+    },
+    {
+      "test": "scenario issue_551_fear::issue_551_fear_skips_blockers_when_no_creature_can_block",
+      "covers": "actual Severed Legion: no eligible blocker records an empty declaration"
+    },
+    {
+      "test": "scenario issue_551_fear::issue_551_redundant_fear_publishes_once",
+      "covers": "actual Severed Legion publishes Fear once, also when enchanted with Fear"
+    },
+    {
+      "test": "mechanic_registry::issue_551_fear::issue_551_fear_creatures_map_definitions",
+      "covers": "reviewed identity, characteristics and printed fear of severed_legion"
+    },
+    {
+      "test": "mechanic_registry::issue_551_fear::issue_551_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for severed_legion"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

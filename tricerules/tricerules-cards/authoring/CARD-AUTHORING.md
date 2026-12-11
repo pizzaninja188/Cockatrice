@@ -2112,6 +2112,11 @@ forms, which are not admitted as Program leaves.
 
 Keywords carry their CR citation and behavior in the appropriate engine subsystem. Battlefield
 keywords already cross the wire as strings; do not add protobuf solely to publish a new keyword.
+Append a new `Keyword` variant at the end of the enum (keyword-counter choice IDs follow its
+declaration order). Two exhaustive matches then make you classify it: `permanent_presentation_rank`
+decides whether and where a permanent publishes it, and combat's `keyword_permits_blocker` decides
+whether it restricts blockers (Flying, Intimidate and Fear do; count rules such as Menace live in
+the block graph instead).
 If a primitive changes protocol, relay, or UI contracts for a separate reason, follow the full
 cross-component workflow and rules interaction checklist.
 

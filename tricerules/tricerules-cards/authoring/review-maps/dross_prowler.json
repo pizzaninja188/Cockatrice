@@ -1,0 +1,36 @@
+{
+  "format_version": 1,
+  "oracle_id": "a3122c6a-20be-4bb3-ab2f-928143378ea6",
+  "spans": [
+    {
+      "face_id": "dross_prowler",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Fear",
+      "typed_path": "/faces/0/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_551_fear::issue_551_fear_creatures_are_blocked_only_by_artifact_or_black_creatures",
+      "covers": "actual card: nonartifact nonblack blockers rejected; black, artifact and black artifact blockers accepted"
+    },
+    {
+      "test": "mechanic_registry::issue_551_fear::issue_551_fear_creatures_map_definitions",
+      "covers": "reviewed identity, characteristics and printed fear of dross_prowler"
+    },
+    {
+      "test": "mechanic_registry::issue_551_fear::issue_551_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for dross_prowler"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-/// The five MTG colors. Used for characteristic-based blocking checks (Intimidate, Protection)
+/// The five MTG colors. Used for characteristic-based blocking checks (Intimidate, Fear, Protection)
 /// and derived from a card's mana cost at query time — not stored as a separate RON field.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Color {
@@ -111,6 +111,9 @@ impl ProtectionQuality {
 /// Static keyword abilities that affect game rules (blocking restrictions, attack rules, damage
 /// modifiers, etc.). Parameterless only; parameterized values live in dedicated data-tier types
 /// such as [`Evasion`].
+///
+/// Append new variants at the end: keyword-counter choice IDs are derived from the declaration
+/// order, so inserting a variant would renumber every later keyword's published option.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub enum Keyword {
     /// Sickle Ripper / Barbed Bloodletter: creature damage produces -1/-1 counters.
@@ -163,6 +166,9 @@ pub enum Keyword {
     Partner,
     /// CR 702.124k: Choose a Background is pregame Commander deck-construction text, not an in-game action.
     ChooseABackground,
+    /// CR 702.36b: this creature can't be blocked except by artifact creatures and/or black
+    /// creatures. Multiple instances are redundant (CR 702.36c).
+    Fear,
 }
 
 impl Keyword {
@@ -213,6 +219,37 @@ impl Keyword {
             Keyword::ReadAhead => "Read ahead",
             Keyword::Partner => "Partner",
             Keyword::ChooseABackground => "Choose a Background",
+            Keyword::Fear => "Fear",
+        }
+    }
+
+    /// Position of this keyword in a battlefield permanent's published keyword list, or `None`
+    /// when the identity feed does not publish it. Exhaustive so every new keyword decides
+    /// whether the client sees it, rather than being dropped by a hand-kept list.
+    pub fn permanent_presentation_rank(self) -> Option<u8> {
+        match self {
+            Keyword::Flying => Some(0),
+            Keyword::Reach => Some(1),
+            Keyword::Intimidate => Some(2),
+            Keyword::Fear => Some(3),
+            Keyword::Vigilance => Some(4),
+            Keyword::Lifelink => Some(5),
+            Keyword::Haste => Some(6),
+            Keyword::Deathtouch => Some(7),
+            Keyword::Menace => Some(8),
+            Keyword::Trample => Some(9),
+            Keyword::FirstStrike => Some(10),
+            Keyword::DoubleStrike => Some(11),
+            Keyword::Indestructible => Some(12),
+            Keyword::Hexproof => Some(13),
+            Keyword::Shroud => Some(14),
+            Keyword::Defender => Some(15),
+            Keyword::Flash => Some(16),
+            Keyword::Wither
+            | Keyword::Convoke
+            | Keyword::ReadAhead
+            | Keyword::Partner
+            | Keyword::ChooseABackground => None,
         }
     }
 }

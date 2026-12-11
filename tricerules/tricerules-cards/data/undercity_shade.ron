@@ -1,0 +1,22 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle 28f3d535-9503-4d35-aeed-d3e59259f760; Scryfall has no rulings (checked 2026-12-11).
+// CR 702.36b (fear: blockable only by artifact and/or black creatures); 602.2 (activated
+// ability); 611.2a/514.2 (pump until end of turn).
+(
+  id: "undercity_shade",
+  name: "Undercity Shade",
+  face_id: "undercity_shade",
+  mana_cost: "{4}{B}",
+  types: ["Creature", "Shade"],
+  power: 1,
+  toughness: 1,
+  keywords: [Fear],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{B}")],
+      effect: [PumpTarget(power: 1, toughness: 1, subject: Source)],
+    ),
+  ],
+)

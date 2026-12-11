@@ -1,0 +1,17 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle 355bbe9b-59bf-470f-8600-410af4c7fe18; Scryfall has no rulings (checked 2026-12-11).
+// CR 303.4a (Aura attach), 613.1f (layer-6 keyword grant to the enchanted creature) and
+// 702.36b (fear: blockable only by artifact and/or black creatures).
+(
+  id: "fear",
+  name: "Fear",
+  face_id: "fear",
+  mana_cost: "{B}{B}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: AttachedModifier(keywords: [Fear]),
+  )],
+)

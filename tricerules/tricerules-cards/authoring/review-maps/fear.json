@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "355bbe9b-59bf-470f-8600-410af4c7fe18",
+  "spans": [
+    {
+      "face_id": "fear",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "fear",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "Keyword::Fear",
+      "typed_path": "/faces/0/static_abilities/0/definition/AttachedModifier/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_551_fear::issue_551_fear_aura_grants_fear_that_shared_colors_do_not_bypass",
+      "covers": "actual Fear grants and publishes fear; a green blocker can't block the green enchanted creature, black and artifact blockers can"
+    },
+    {
+      "test": "scenario issue_551_fear::issue_551_fear_aura_stops_granting_when_it_leaves",
+      "covers": "the grant and published keyword end when Fear leaves the battlefield"
+    },
+    {
+      "test": "scenario issue_551_fear::issue_551_fear_auras_require_a_creature_target",
+      "covers": "actual fear can't target a land and nothing is cast"
+    },
+    {
+      "test": "mechanic_registry::issue_551_fear::issue_551_fear_auras_map_definitions",
+      "covers": "reviewed identity, enchant creature and attached grant of fear"
+    },
+    {
+      "test": "mechanic_registry::issue_551_fear::issue_551_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for fear"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

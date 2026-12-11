@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "28f3d535-9503-4d35-aeed-d3e59259f760",
+  "spans": [
+    {
+      "face_id": "undercity_shade",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "undercity_shade",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Fear",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/PumpTarget/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_551_fear::issue_551_fear_creatures_are_blocked_only_by_artifact_or_black_creatures",
+      "covers": "actual card: nonartifact nonblack blockers rejected; black, artifact and black artifact blockers accepted"
+    },
+    {
+      "test": "scenario issue_551_fear::issue_551_undercity_shade_pumps_itself_for_black_mana",
+      "covers": "actual Undercity Shade: green mana can't pay, each {B} activation gives +1/+1 to itself only until end of turn"
+    },
+    {
+      "test": "mechanic_registry::issue_551_fear::issue_551_undercity_shade_maps_fear_and_self_pump",
+      "covers": "reviewed identity, printed fear and {B} self pump of undercity_shade"
+    },
+    {
+      "test": "mechanic_registry::issue_551_fear::issue_551_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for undercity_shade"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

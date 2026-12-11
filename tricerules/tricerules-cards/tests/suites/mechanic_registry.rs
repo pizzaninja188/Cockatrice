@@ -1581,6 +1581,8 @@ mod issue_409_combat_damage_immunity;
 mod issue_540_char_rumbler;
 #[path = "../issue_550_phase_schedule.rs"]
 mod issue_550_phase_schedule;
+#[path = "../issue_551_fear.rs"]
+mod issue_551_fear;
 
 #[path = "../q87_batch_a.rs"]
 mod q87_batch_a;

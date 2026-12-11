@@ -1,0 +1,36 @@
+{
+  "format_version": 1,
+  "oracle_id": "fa110e05-6759-4eeb-96eb-9b7a8e4a94c3",
+  "spans": [
+    {
+      "face_id": "prickly_boggart",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Fear",
+      "typed_path": "/faces/0/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_551_fear::issue_551_fear_creatures_are_blocked_only_by_artifact_or_black_creatures",
+      "covers": "actual card: nonartifact nonblack blockers rejected; black, artifact and black artifact blockers accepted"
+    },
+    {
+      "test": "mechanic_registry::issue_551_fear::issue_551_fear_creatures_map_definitions",
+      "covers": "reviewed identity, characteristics and printed fear of prickly_boggart"
+    },
+    {
+      "test": "mechanic_registry::issue_551_fear::issue_551_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for prickly_boggart"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

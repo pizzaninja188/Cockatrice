@@ -1,0 +1,17 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle 96e244ef-21b9-4795-a881-c3db23b60cc9; Scryfall has no rulings (checked 2026-12-11).
+// CR 303.4a (Aura attach), 613.1f/613.4c (layer-6 keyword grant and layer-7c -1/-1 to the
+// enchanted creature) and 702.36b (fear: blockable only by artifact and/or black creatures).
+(
+  id: "cursed_flesh",
+  name: "Cursed Flesh",
+  face_id: "cursed_flesh",
+  mana_cost: "{B}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: AttachedModifier(delta_power: -1, delta_toughness: -1, keywords: [Fear]),
+  )],
+)

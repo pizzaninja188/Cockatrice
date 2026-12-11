@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "a323a3af-8a74-433c-8994-707a09ef3a0c",
+  "spans": [
+    {
+      "face_id": "nezumi_cutthroat",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "nezumi_cutthroat",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Fear",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::SelfCombatRestriction",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_551_fear::issue_551_fear_creatures_are_blocked_only_by_artifact_or_black_creatures",
+      "covers": "actual card: nonartifact nonblack blockers rejected; black, artifact and black artifact blockers accepted"
+    },
+    {
+      "test": "scenario issue_551_fear::issue_551_nezumi_cutthroat_cannot_block",
+      "covers": "actual Nezumi Cutthroat is rejected as a blocker while another creature still blocks"
+    },
+    {
+      "test": "mechanic_registry::issue_551_fear::issue_551_nezumi_cutthroat_maps_fear_and_cant_block",
+      "covers": "reviewed identity, printed fear and can't-block static of nezumi_cutthroat"
+    },
+    {
+      "test": "mechanic_registry::issue_551_fear::issue_551_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for nezumi_cutthroat"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -831,40 +831,30 @@ impl GameEngine {
                         let keywords = if phased_out {
                             Vec::new()
                         } else {
-                            [
-                                tricerules_card_model::Keyword::Flying,
-                                tricerules_card_model::Keyword::Reach,
-                                tricerules_card_model::Keyword::Intimidate,
-                                tricerules_card_model::Keyword::Vigilance,
-                                tricerules_card_model::Keyword::Lifelink,
-                                tricerules_card_model::Keyword::Haste,
-                                tricerules_card_model::Keyword::Deathtouch,
-                                tricerules_card_model::Keyword::Menace,
-                                tricerules_card_model::Keyword::Trample,
-                                tricerules_card_model::Keyword::FirstStrike,
-                                tricerules_card_model::Keyword::DoubleStrike,
-                                tricerules_card_model::Keyword::Indestructible,
-                                tricerules_card_model::Keyword::Hexproof,
-                                tricerules_card_model::Keyword::Shroud,
-                                tricerules_card_model::Keyword::Defender,
-                                tricerules_card_model::Keyword::Flash,
-                            ]
-                            .into_iter()
-                            .filter(|&keyword| {
-                                characteristics
-                                    .as_ref()
-                                    .is_some_and(|value| value.has_keyword(keyword))
-                            })
-                            .map(|keyword| match keyword {
-                                tricerules_card_model::Keyword::FirstStrike => {
-                                    "FirstStrike".to_string()
-                                }
-                                tricerules_card_model::Keyword::DoubleStrike => {
-                                    "DoubleStrike".to_string()
-                                }
-                                _ => keyword.as_str().to_string(),
-                            })
-                            .collect()
+                            // Each published keyword appears once, in presentation order,
+                            // however many instances the permanent has.
+                            let mut published: Vec<_> = characteristics
+                                .iter()
+                                .flat_map(|value| value.keywords.iter().copied())
+                                .filter_map(|keyword| {
+                                    Some((keyword.permanent_presentation_rank()?, keyword))
+                                })
+                                .collect();
+                            published.sort_unstable();
+                            published.dedup();
+                            published
+                                .into_iter()
+                                .map(|(_, keyword)| keyword)
+                                .map(|keyword| match keyword {
+                                    tricerules_card_model::Keyword::FirstStrike => {
+                                        "FirstStrike".to_string()
+                                    }
+                                    tricerules_card_model::Keyword::DoubleStrike => {
+                                        "DoubleStrike".to_string()
+                                    }
+                                    _ => keyword.as_str().to_string(),
+                                })
+                                .collect()
                         };
                         let effective_display_name = if object.face_down {
                             "Face-down creature".to_string()

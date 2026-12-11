@@ -1855,18 +1855,10 @@ impl GameEngine {
         }) {
             return false;
         }
-        if attacker.has_keyword(Keyword::Flying)
-            && !blocker.has_keyword(Keyword::Flying)
-            && !blocker.has_keyword(Keyword::Reach)
-        {
-            return false;
-        }
-        if attacker.has_keyword(Keyword::Intimidate)
-            && !blocker.is_artifact()
-            && !attacker
-                .colors
-                .iter()
-                .any(|color| blocker.colors.contains(color))
+        if !attacker
+            .keywords
+            .iter()
+            .all(|&keyword| keyword_permits_blocker(keyword, attacker, blocker))
         {
             return false;
         }
@@ -3320,6 +3312,51 @@ pub(super) fn is_blocking(state: &GameState, oid: ObjectId) -> bool {
 /// CR 508/509: true if `oid` is currently an attacker or a blocker in the active combat.
 pub(super) fn is_attacking_or_blocking(state: &GameState, oid: ObjectId) -> bool {
     is_attacking(state, oid) || is_blocking(state, oid)
+}
+
+/// CR 509.1b: whether one evasion keyword on `attacker` permits `blocker` to block it. Exhaustive,
+/// so every new keyword states whether it restricts blockers. Counts (menace) and
+/// declaration-wide rules live in [`BlockGraph`], not here.
+fn keyword_permits_blocker(
+    keyword: Keyword,
+    attacker: &Characteristics,
+    blocker: &Characteristics,
+) -> bool {
+    match keyword {
+        // CR 702.9b: only creatures with flying and/or reach.
+        Keyword::Flying => {
+            blocker.has_keyword(Keyword::Flying) || blocker.has_keyword(Keyword::Reach)
+        }
+        // CR 702.13b: artifact creatures and/or creatures sharing a color with the attacker.
+        Keyword::Intimidate => {
+            blocker.is_artifact()
+                || attacker
+                    .colors
+                    .iter()
+                    .any(|color| blocker.colors.contains(color))
+        }
+        // CR 702.36b: artifact creatures and/or black creatures.
+        Keyword::Fear => blocker.is_artifact() || blocker.colors.contains(&Color::Black),
+        Keyword::Wither
+        | Keyword::Convoke
+        | Keyword::Reach
+        | Keyword::Vigilance
+        | Keyword::Lifelink
+        | Keyword::Haste
+        | Keyword::Deathtouch
+        | Keyword::Menace
+        | Keyword::Trample
+        | Keyword::FirstStrike
+        | Keyword::DoubleStrike
+        | Keyword::Indestructible
+        | Keyword::Hexproof
+        | Keyword::Shroud
+        | Keyword::Defender
+        | Keyword::Flash
+        | Keyword::ReadAhead
+        | Keyword::Partner
+        | Keyword::ChooseABackground => true,
+    }
 }
 
 #[cfg(test)]

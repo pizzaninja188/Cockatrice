@@ -1183,6 +1183,8 @@ mod issue_465_token_blockers;
 mod issue_500_proliferate_cohort;
 #[path = "scenario/issue_550_additional_main_phase.rs"]
 mod issue_550_additional_main_phase;
+#[path = "scenario/issue_551_fear.rs"]
+mod issue_551_fear;
 
 #[path = "scenario/issue_combat_tricks_batch.rs"]
 mod issue_combat_tricks_batch;

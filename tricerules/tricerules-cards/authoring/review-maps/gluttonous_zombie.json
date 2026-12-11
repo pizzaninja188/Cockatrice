@@ -1,0 +1,36 @@
+{
+  "format_version": 1,
+  "oracle_id": "6d329bd2-8825-4de9-b3de-749625085015",
+  "spans": [
+    {
+      "face_id": "gluttonous_zombie",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Fear",
+      "typed_path": "/faces/0/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_551_fear::issue_551_fear_creatures_are_blocked_only_by_artifact_or_black_creatures",
+      "covers": "actual card: nonartifact nonblack blockers rejected; black, artifact and black artifact blockers accepted"
+    },
+    {
+      "test": "mechanic_registry::issue_551_fear::issue_551_fear_creatures_map_definitions",
+      "covers": "reviewed identity, characteristics and printed fear of gluttonous_zombie"
+    },
+    {
+      "test": "mechanic_registry::issue_551_fear::issue_551_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for gluttonous_zombie"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

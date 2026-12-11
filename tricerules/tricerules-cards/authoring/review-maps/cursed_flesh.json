@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "96e244ef-21b9-4795-a881-c3db23b60cc9",
+  "spans": [
+    {
+      "face_id": "cursed_flesh",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "cursed_flesh",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "Keyword::Fear",
+      "typed_path": "/faces/0/static_abilities/0/definition/AttachedModifier/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_551_fear::issue_551_cursed_flesh_gives_minus_one_minus_one_and_fear",
+      "covers": "actual Cursed Flesh gives only the enchanted creature -1/-1 and fear, which rejects a green blocker"
+    },
+    {
+      "test": "scenario issue_551_fear::issue_551_fear_auras_require_a_creature_target",
+      "covers": "actual cursed_flesh can't target a land and nothing is cast"
+    },
+    {
+      "test": "mechanic_registry::issue_551_fear::issue_551_fear_auras_map_definitions",
+      "covers": "reviewed identity, enchant creature and attached grant of cursed_flesh"
+    },
+    {
+      "test": "mechanic_registry::issue_551_fear::issue_551_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for cursed_flesh"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
