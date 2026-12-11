@@ -1,0 +1,77 @@
+{
+  "format_version": 1,
+  "oracle_id": "269a2b53-52d7-4032-ba62-7b7742e7a159",
+  "spans": [
+    {
+      "face_id": "hypervolt_grasp",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "hypervolt_grasp",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0",
+        "/faces/0/static_abilities/0/definition/AttachedModifier/activated_abilities/0"
+      ]
+    },
+    {
+      "face_id": "hypervolt_grasp",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/static_abilities/0/definition/AttachedModifier/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/static_abilities/0/definition/AttachedModifier/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnToOwnersHand",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/ReturnToOwnersHand/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q127_batch_a::q127_aura_hypervolt_grasp_grants_ping_and_returns_to_hand",
+      "covers": "the actual Aura grants the tap ping, rejects a noncontroller return, pays {1}{U}, returns itself, and drops the grant"
+    },
+    {
+      "test": "mechanic_registry::q127_batch_a::q127_aura_remainder_matches_the_printed_shape",
+      "covers": "the printed AuraAttach, granted tap damage ability and controller return ability"
+    },
+    {
+      "test": "mechanic_registry::q127_batch_a::q127_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

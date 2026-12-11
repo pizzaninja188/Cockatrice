@@ -1,0 +1,49 @@
+// Oracle d4e8aa93-c0d1-49b7-bbf4-35a155048774; source/rulings checked 2026-12-10 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 503.1 (upkeep), 118.12 (pay or sacrifice on resolution), 701.21a (sacrifice), 702.19a-b
+// (trample) and 701.19a-b (regenerate). Pinned 2004-10-04 and 2009-10-01 rulings: the controller
+// chooses whether to pay on resolution and may decline even if it no longer controls the creature;
+// if it declines without control, it cannot sacrifice and the creature stays. The controlled pay
+// and decline branches are exercised; the lost-control branch is shared Drifting Djinn program
+// behavior and is N/A for this fixture.
+// Two shipped typed entries: Drifting Djinn's exact AtBeginningOfUpkeep pay-or-sacrifice Choose
+// program at {G}{G}, plus Skyshroud Troll's {1}{G} Regenerate activated ability.
+(
+  id: "child_of_gaea",
+  name: "Child of Gaea",
+  face_id: "child_of_gaea",
+  mana_cost: "{3}{G}{G}{G}",
+  types: ["Creature", "Elemental"],
+  power: 7,
+  toughness: 7,
+  keywords: [Trample],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: AtBeginningOfUpkeep(),
+    program: Some((body: (steps: [
+      (id: "pay_or_sacrifice", kind: Choose(
+        choice: "pay_or_sacrifice",
+        chooser: Controller,
+        optional: true,
+        branches: [(
+          branch_id: "pay_green_green",
+          presentation: OracleLines([2]),
+          cost: Mana("{G}{G}"),
+          body: (),
+        )],
+        otherwise: (steps: [
+          (id: "sacrifice_source", kind: Perform(Sacrifice(subject: Source))),
+        ]),
+      )),
+    ]))),
+  )],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([3]),
+      costs: [Mana("{1}{G}")],
+      effect: [Regenerate(subject: Source)],
+    ),
+  ],
+)

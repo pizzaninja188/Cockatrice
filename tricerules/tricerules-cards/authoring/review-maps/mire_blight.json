@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "fcfbe3b8-a955-45d8-9329-3af565a3b53c",
+  "spans": [
+    {
+      "face_id": "mire_blight",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "mire_blight",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverAttachedObjectIsDealtDamage",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::TriggerObject",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/Destroy/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q127_batch_a::q127_aura_canary_mire_blight_destroys_a_damaged_host",
+      "covers": "actual card: canary simplest: the printed Aura attaches and its damage trigger destroys the damaged host"
+    },
+    {
+      "test": "scenario q127_batch_a::q127_aura_mire_blight_trigger_survives_the_aura_leaving",
+      "covers": "pinned 2009-10-01 ruling: the creature enchanted at trigger time is destroyed even after the Aura leaves"
+    },
+    {
+      "test": "mechanic_registry::q127_batch_a::q127_aura_remainder_matches_the_printed_shape",
+      "covers": "the printed AuraAttach and attached-damage destroy trigger"
+    },
+    {
+      "test": "mechanic_registry::q127_batch_a::q127_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

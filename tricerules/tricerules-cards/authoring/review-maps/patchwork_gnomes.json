@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "00ad27a1-9162-408d-ac75-970e45d7e06c",
+  "spans": [
+    {
+      "face_id": "patchwork_gnomes",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Discard",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Regenerate",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/Regenerate/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q127_batch_a::q127_regen_canary_patchwork_gnomes_discards_and_regenerates",
+      "covers": "the actual 2/1 creature discards a card as the printed cost, places a shield and survives lethal damage tapped with damage cleared"
+    },
+    {
+      "test": "mechanic_registry::q127_batch_a::q127_regenerate_riders_match_the_printed_shape",
+      "covers": "the printed discard-cost regeneration"
+    },
+    {
+      "test": "mechanic_registry::q127_batch_a::q127_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

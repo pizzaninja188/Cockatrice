@@ -1,0 +1,24 @@
+// Oracle 00ad27a1-9162-408d-ac75-970e45d7e06c; source/rulings checked 2026-12-10 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 602.1/602.2 (activation and the discard cost), 701.19a-b (regeneration shield and lethal-damage
+// replacement) and 704.5f (toughness 0 is not destruction). Pinned 2021-06-18 rulings: the shield
+// replaces the next destruction or lethal damage this turn, can be activated outside combat, and
+// may be activated even if the creature is tapped or undamaged.
+// Two shipped typed entries: Noose Constrictor's Discard cost and Cudgel Troll's Regenerate effect.
+(
+  id: "patchwork_gnomes",
+  name: "Patchwork Gnomes",
+  face_id: "patchwork_gnomes",
+  mana_cost: "{3}",
+  types: ["Artifact", "Creature", "Gnome"],
+  power: 2,
+  toughness: 1,
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([1]),
+      costs: [Discard],
+      effect: [Regenerate(subject: Source)],
+    ),
+  ],
+)

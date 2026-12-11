@@ -1,0 +1,29 @@
+// Oracle 0103b2f2-05dd-40af-954d-303c144edb04; source/rulings checked 2026-12-10 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 602.1/602.2 (activation and printed cost), 701.19a-b (regeneration shield), 611.2a and 514.2
+// (the self-pump expires at cleanup). The card has no pinned ruling.
+// Two shipped typed entries: Cudgel Troll's {B} Regenerate and the shipped self-pump at the same
+// printed {B}.
+(
+  id: "darkling_stalker",
+  name: "Darkling Stalker",
+  face_id: "darkling_stalker",
+  mana_cost: "{3}{B}",
+  types: ["Creature", "Shade", "Spirit"],
+  power: 1,
+  toughness: 1,
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([1]),
+      costs: [Mana("{B}")],
+      effect: [Regenerate(subject: Source)],
+    ),
+    (
+      ability_id: "activated_02",
+      presentation: OracleLines([2]),
+      costs: [Mana("{B}")],
+      effect: [PumpTarget(power: 1, toughness: 1, subject: Source)],
+    ),
+  ],
+)

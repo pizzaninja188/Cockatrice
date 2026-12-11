@@ -1,0 +1,22 @@
+// Oracle f7b70077-5518-45f9-9833-01a4f8afac71; source/rulings checked 2026-12-10 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 303.4a (Aura target and attach), 120.4b (damage), 603.2 (attached-object trigger) and 608.2b
+// (the object that was enchanted at trigger time is the one destroyed). The card has no pinned
+// ruling; Mire Blight's 2009-10-01 rulings state the same printed trigger behavior.
+// One shipped typed entry: Frozen Solid's exact WheneverAttachedObjectIsDealtDamage destroy trigger.
+(
+  id: "mortal_wound",
+  name: "Mortal Wound",
+  face_id: "mortal_wound",
+  mana_cost: "{G}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WheneverAttachedObjectIsDealtDamage,
+      effect: [Destroy(subject: TriggerObject)],
+    ),
+  ],
+)

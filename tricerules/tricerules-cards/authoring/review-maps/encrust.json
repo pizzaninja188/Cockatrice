@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "2e056743-78ff-45b6-80df-7486d52d5df6",
+  "spans": [
+    {
+      "face_id": "encrust",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "encrust",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0",
+        "/faces/0/static_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "AttachedModifier.doesnt_untap_during_untap_step",
+      "typed_path": "/faces/0/static_abilities/0/definition/AttachedModifier/doesnt_untap_during_untap_step"
+    },
+    {
+      "symbol": "StaticAbilityDef::ProhibitActivatedAbilitiesOfAttachedPermanent",
+      "typed_path": "/faces/0/static_abilities/1/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q127_batch_a::q127_aura_encrust_locks_artifacts_and_creatures",
+      "covers": "the actual Aura targets an artifact creature and a noncreature artifact, locks untapping and prohibits activated abilities while leaving static characteristics intact; a land is rejected"
+    },
+    {
+      "test": "mechanic_registry::q127_batch_a::q127_aura_remainder_matches_the_printed_shape",
+      "covers": "the printed artifact-or-creature target and both line-two statics"
+    },
+    {
+      "test": "mechanic_registry::q127_batch_a::q127_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
