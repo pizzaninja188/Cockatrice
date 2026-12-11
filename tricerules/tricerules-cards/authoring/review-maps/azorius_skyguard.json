@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "bbfdb5eb-2140-4d50-a667-1b4ac75d03a5",
+  "spans": [
+    {
+      "face_id": "azorius_skyguard",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "azorius_skyguard",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::FirstStrike",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::AnthemPt",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q129_batch_a::q129_anthem_azorius_skyguard_shrinks_only_opponents_creatures",
+      "covers": "actual Azorius Skyguard leaves its controller's creature at 2/2 and shrinks an opponent's creature to 1/2"
+    },
+    {
+      "test": "scenario q129_batch_a::q129_batch_cards_cast_with_exact_printed_characteristics",
+      "covers": "actual Azorius Skyguard casts for {4}{W}{U} with its printed 3/3 body"
+    },
+    {
+      "test": "mechanic_registry::q129_batch_a::q129_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line and body of Azorius Skyguard"
+    },
+    {
+      "test": "mechanic_registry::q129_batch_a::q129_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint of Azorius Skyguard"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "15276d3b-a117-44bf-87c3-c17e032e4a26",
+  "spans": [
+    {
+      "face_id": "thunderclap_wyvern",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "thunderclap_wyvern",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "thunderclap_wyvern",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flash",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::AnthemPt",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q129_batch_a::q129_anthem_thunderclap_wyvern_scopes_other_flyers_and_flashes",
+      "covers": "actual Thunderclap Wyvern casts during the opponent's main phase with Flash, pumps another own flyer, excludes itself, a ground creature and an opponent's flyer"
+    },
+    {
+      "test": "scenario q129_batch_a::q129_batch_cards_cast_with_exact_printed_characteristics",
+      "covers": "actual Thunderclap Wyvern casts for {2}{W}{U} with its printed 2/3 body"
+    },
+    {
+      "test": "mechanic_registry::q129_batch_a::q129_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line and body of Thunderclap Wyvern"
+    },
+    {
+      "test": "mechanic_registry::q129_batch_a::q129_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint of Thunderclap Wyvern"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

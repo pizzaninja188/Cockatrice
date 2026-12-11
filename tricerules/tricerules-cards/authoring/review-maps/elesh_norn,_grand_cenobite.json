@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "958d71ff-c9f7-46f0-96ca-79e7f4d65a16",
+  "spans": [
+    {
+      "face_id": "elesh_norn_grand_cenobite",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "elesh_norn_grand_cenobite",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "elesh_norn_grand_cenobite",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Vigilance",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::AnthemPt",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "StaticAbilityDef::AnthemPt",
+      "typed_path": "/faces/0/static_abilities/1/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q129_batch_a::q129_anthem_elesh_norn_pumps_own_creatures_and_kills_opposing_ones",
+      "covers": "actual Elesh Norn pumps a later own creature to 4/4, kills an opposing 2/2 through CR 704.5f, and excludes herself"
+    },
+    {
+      "test": "scenario q129_batch_a::q129_batch_cards_cast_with_exact_printed_characteristics",
+      "covers": "actual Elesh Norn casts for {5}{W}{W} with her printed 4/7 body"
+    },
+    {
+      "test": "mechanic_registry::q129_batch_a::q129_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line, supertype and body of Elesh Norn, Grand Cenobite"
+    },
+    {
+      "test": "mechanic_registry::q129_batch_a::q129_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint of Elesh Norn, Grand Cenobite"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,32 @@
+// Oracle 0ccd1084-64bb-41ee-81c0-666af434b8df; source/rulings checked against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 601.2f/118.7a (the printed static reduction), 603.2/601.2 (the cast trigger) and
+// 611.2c/613.4c (the until-end-of-turn +2/+0 pump). Mocking Sprite supplies the reduction and
+// Kiln Fiend the cast-trigger pump.
+(
+  id: "storm_skreelix",
+  name: "Storm Skreelix",
+  face_id: "storm_skreelix",
+  mana_cost: "{3}{U}{R}",
+  types: ["Creature", "Drake", "Horror"],
+  power: 2,
+  toughness: 4,
+  keywords: [Flying],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: SpellGenericReduction(
+      casters: Controller,
+      spell_filter: Some((card_type: Some(InstantOrSorcery))),
+      amount: 1,
+    ),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: WheneverPlayerCastsSpell(
+      filter: (card_type: Some(InstantOrSorcery)),
+    ),
+    effect: [PumpTarget(power: 2, toughness: 0, subject: Source)],
+  )],
+)

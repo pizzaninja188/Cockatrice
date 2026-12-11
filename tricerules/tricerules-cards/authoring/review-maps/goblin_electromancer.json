@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "81f06f84-1580-43c0-89d5-08d34541a519",
+  "spans": [
+    {
+      "face_id": "goblin_electromancer",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::SpellGenericReduction",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q129_batch_a::q129_cost_reduction_canary_simplest_goblin_electromancer_reduces_spells_only",
+      "covers": "actual Goblin Electromancer reduces a sorcery by one generic, leaves a creature spell unreduced, and casts Divination for {1}{U}"
+    },
+    {
+      "test": "scenario q129_batch_a::q129_cost_reduction_keeps_the_colored_pip_mandatory",
+      "covers": "actual Goblin Electromancer rejects colorless-only payment because the reduced cost keeps the blue pip; two copies reject one colorless mana for the same reason"
+    },
+    {
+      "test": "scenario q129_batch_a::q129_cost_reduction_two_electromancers_stack",
+      "covers": "two actual Goblin Electromancers stack to {2} and reduce Divination to {U}"
+    },
+    {
+      "test": "scenario q129_batch_a::q129_batch_cards_cast_with_exact_printed_characteristics",
+      "covers": "actual Goblin Electromancer casts for {U}{R} with its printed 2/2 body"
+    },
+    {
+      "test": "mechanic_registry::q129_batch_a::q129_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line and body of Goblin Electromancer"
+    },
+    {
+      "test": "mechanic_registry::q129_batch_a::q129_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint of Goblin Electromancer"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

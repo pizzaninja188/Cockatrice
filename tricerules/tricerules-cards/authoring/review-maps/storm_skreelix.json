@@ -1,0 +1,72 @@
+{
+  "format_version": 1,
+  "oracle_id": "0ccd1084-64bb-41ee-81c0-666af434b8df",
+  "spans": [
+    {
+      "face_id": "storm_skreelix",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "storm_skreelix",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "storm_skreelix",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::SpellGenericReduction",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverPlayerCastsSpell",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q129_batch_a::q129_cost_reduction_storm_skreelix_reduces_and_pumps_on_cast",
+      "covers": "actual Storm Skreelix reduces Divination, pumps itself +2/+0 on the cast, and reverts at cleanup"
+    },
+    {
+      "test": "scenario q129_batch_a::q129_cost_reduction_keeps_the_colored_pip_mandatory",
+      "covers": "actual Storm Skreelix rejects colorless-only payment because the reduced cost keeps the blue pip"
+    },
+    {
+      "test": "scenario q129_batch_a::q129_batch_cards_cast_with_exact_printed_characteristics",
+      "covers": "actual Storm Skreelix casts for {3}{U}{R} with its printed 2/4 body"
+    },
+    {
+      "test": "mechanic_registry::q129_batch_a::q129_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line and body of Storm Skreelix"
+    },
+    {
+      "test": "mechanic_registry::q129_batch_a::q129_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint of Storm Skreelix"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,37 @@
+// Oracle 958d71ff-c9f7-46f0-96ca-79e7f4d65a16; source/rulings checked against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 604.2/611.3b and 613.1/613.4c: two independent layer-7c continuous effects, the first
+// affecting other creatures you control (+2/+2) and the second every opponent's creature (-2/-2).
+// The 2017-11-17 ruling confirms the legend rule and the toughness-based state-based actions are
+// checked at the same time; no card-specific handling is needed.
+(
+  id: "elesh_norn,_grand_cenobite",
+  name: "Elesh Norn, Grand Cenobite",
+  face_id: "elesh_norn_grand_cenobite",
+  mana_cost: "{5}{W}{W}",
+  supertypes: ["Legendary"],
+  types: ["Creature", "Phyrexian", "Praetor"],
+  power: 4,
+  toughness: 7,
+  keywords: [Vigilance],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: AnthemPt(
+        filter: (controller: YouControl, exclude_self: true),
+        delta_power: 2,
+        delta_toughness: 2,
+      ),
+    ),
+    (
+      ability_id: "static_02",
+      presentation: OracleLines([3]),
+      definition: AnthemPt(
+        filter: (controller: Opponents),
+        delta_power: -2,
+        delta_toughness: -2,
+      ),
+    ),
+  ],
+)

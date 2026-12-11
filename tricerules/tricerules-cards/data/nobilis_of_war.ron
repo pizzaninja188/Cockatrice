@@ -1,0 +1,24 @@
+// Oracle 4789ac35-ca91-4046-8262-24c34e751cea; source/rulings checked against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 604.2/611.3b, 613.4c and 508.1: the layer-7c anthem covers attacking creatures you control.
+// The 2008-08-01 ruling confirms the bonus applies from the moment attackers are declared until
+// they leave combat. Orcish Oriflamme is the shipped typed attacking-scope analogue.
+(
+  id: "nobilis_of_war",
+  name: "Nobilis of War",
+  face_id: "nobilis_of_war",
+  mana_cost: "{R/W}{R/W}{R/W}{R/W}{R/W}",
+  types: ["Creature", "Spirit", "Avatar"],
+  power: 3,
+  toughness: 4,
+  keywords: [Flying],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: AnthemPt(
+      filter: (controller: YouControl, matching: (kind: Creature, combat_role: Some(Attacking))),
+      delta_power: 2,
+      delta_toughness: 0,
+    ),
+  )],
+)
