@@ -1,0 +1,29 @@
+// Oracle 9e3b373f-05f5-44df-9568-bd1f8039aa54; source/rulings checked 2026-12-11 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 303.4a (Aura attach), 613.1f/702.9a-b (attached flying grant), 603.6c/603.10a (dies trigger
+// from the battlefield), 400.7/608.2b (return the exact card while it is still in the graveyard) and
+// 704.5m (unattached Aura cleanup). The card has no pinned card-specific ruling.
+// Copy of Magefire Wings' attached flying grant plus Mortus Strider's self-return trigger.
+(
+  id: "launch",
+  name: "Launch",
+  face_id: "launch",
+  mana_cost: "{1}{U}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: AttachedModifier(keywords: [Flying]),
+    ),
+  ],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([3]),
+      trigger: WhenSelfDies,
+      effect: [ReturnTriggeredCard(from: [Graveyard], reference: AbilitySource, destination: Hand)],
+    ),
+  ],
+)

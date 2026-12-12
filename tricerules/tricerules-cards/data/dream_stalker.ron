@@ -1,0 +1,29 @@
+// Oracle 6e67551b-1f6e-4ef4-9baf-520607b8cb61; source/rulings checked 2026-12-11 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (enters trigger), 115.1d/608.2c-d (the permanent is chosen during resolution, not
+// targeted) and 400.7 (the returned card is a new object). Pinned 2021-03-19 rulings: the ability
+// does not target, no player may act between choice and return, and the Stalker may return itself.
+// Copy of Azorius Chancery's reviewed choose-and-return program with an any-permanent filter.
+(
+  id: "dream_stalker",
+  name: "Dream Stalker",
+  face_id: "dream_stalker",
+  mana_cost: "{1}{U}",
+  types: ["Creature", "Illusion"],
+  power: 1,
+  toughness: 5,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    program: Some((body: (steps: [
+      (id: "choose_permanent", bind: ["permanent"], kind: Perform(ChoosePermanents(
+        filter: (kind: AnyPermanent, controller: You),
+        min: 1,
+        max: 1,
+      ))),
+      (id: "return_permanent", input: Some("permanent"), kind: Perform(
+        ReturnToOwnersHand(subject: PreviousEffectObject))),
+    ]))),
+  )],
+)

@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "f8f3fc11-25b4-4a23-9d79-f380a14f0420",
+  "spans": [
+    {
+      "face_id": "feral_instinct",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "feral_instinct",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1",
+        "/faces/0/spell_effect/1/CreateDelayedTrigger/ability",
+        "/faces/0/spell_effect/1/CreateDelayedTrigger/ability/trigger",
+        "/faces/0/spell_effect/1/CreateDelayedTrigger/ability/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateDelayedTrigger",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "TriggerCondition::AtBeginningOfNextTurnUpkeep",
+      "typed_path": "/faces/0/spell_effect/1/CreateDelayedTrigger/ability/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/1/CreateDelayedTrigger/ability/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q136_batch_a::q136_next_upkeep_draw_feral_instinct_pumps_then_draws",
+      "covers": "the actual spell applies its printed rider and draws exactly one card for its controller at the next turn's upkeep"
+    },
+    {
+      "test": "mechanic_registry::q136_batch_a::q136_next_upkeep_draw_matches_the_printed_rider_and_delayed_draw",
+      "covers": "reviewed rider and delayed next-upkeep draw"
+    },
+    {
+      "test": "mechanic_registry::q136_batch_a::q136_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity and normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q136_batch_a::q136_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned identity and normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

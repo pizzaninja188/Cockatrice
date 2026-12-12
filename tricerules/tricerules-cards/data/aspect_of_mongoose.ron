@@ -1,0 +1,29 @@
+// Oracle dcc55415-216e-4e18-83d6-43f301359f84; source/rulings checked 2026-12-11 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 303.4a (Aura attach), 613.1f/702.18 (attached shroud grant), 603.6c/603.10a (dies trigger from
+// the battlefield), 400.7/608.2b (return the exact card while it is still in the graveyard) and
+// 704.5m (unattached Aura cleanup). The card has no pinned card-specific ruling.
+// Copy of Robe of Mirrors' attached shroud grant plus Mortus Strider's self-return trigger.
+(
+  id: "aspect_of_mongoose",
+  name: "Aspect of Mongoose",
+  face_id: "aspect_of_mongoose",
+  mana_cost: "{1}{G}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: AttachedModifier(keywords: [Shroud]),
+    ),
+  ],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([3]),
+      trigger: WhenSelfDies,
+      effect: [ReturnTriggeredCard(from: [Graveyard], reference: AbilitySource, destination: Hand)],
+    ),
+  ],
+)
