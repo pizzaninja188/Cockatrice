@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "246d7f6b-7ffa-46dc-b5cb-6959f47a7dc3",
+  "spans": [
+    {
+      "face_id": "havoc_demon",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "havoc_demon",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfDies",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpAll",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "CreatureScopeFilter",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/PumpAll/filter"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q137_batch_a::q137_dies_mass_pump_havoc_demon_applies_the_printed_minus_five",
+      "covers": "actual Havoc Demon dies trigger applies the printed shrink to every creature"
+    },
+    {
+      "test": "mechanic_registry::q137_batch_a::q137_dies_mass_pump_matches_the_printed_dies_trigger",
+      "covers": "reviewed mass shrink dies trigger"
+    },
+    {
+      "test": "mechanic_registry::q137_batch_a::q137_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity and printed characteristics"
+    },
+    {
+      "test": "mechanic_registry::q137_batch_a::q137_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

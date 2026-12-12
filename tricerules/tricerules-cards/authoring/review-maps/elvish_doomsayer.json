@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "5fba553e-81b9-419b-aa20-b2a7cfcd042b",
+  "spans": [
+    {
+      "face_id": "elvish_doomsayer",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfDies",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Discard",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q137_batch_a::q137_dies_opponent_discard_elvish_doomsayer_makes_each_opponent_discard",
+      "covers": "actual Elvish Doomsayer dies trigger makes each opponent discard exactly one card"
+    },
+    {
+      "test": "scenario q137_batch_a::q137_dies_opponent_discard_does_not_trigger_when_the_source_is_exiled",
+      "covers": "actual Elvish Doomsayer does not trigger when exiled"
+    },
+    {
+      "test": "mechanic_registry::q137_batch_a::q137_dies_opponent_discard_matches_the_printed_dies_trigger",
+      "covers": "reviewed each-opponent discard dies trigger"
+    },
+    {
+      "test": "mechanic_registry::q137_batch_a::q137_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity and printed characteristics"
+    },
+    {
+      "test": "mechanic_registry::q137_batch_a::q137_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

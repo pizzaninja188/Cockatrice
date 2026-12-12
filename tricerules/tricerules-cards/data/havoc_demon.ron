@@ -1,0 +1,22 @@
+// Oracle 246d7f6b-7ffa-46dc-b5cb-6959f47a7dc3; source/rulings checked 2026-12-11 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// Pinned 2016-06-08 ruling: all creatures on the battlefield when the ability resolves are
+// affected; ones that enter later in the turn are not. CR 702.9a-b (flying), 603.6c/700.4 (dies),
+// 611.2c (affected set fixed at resolution), 613.4c (layer 7c) and 514.2 (cleanup).
+// Copy of Infest's reviewed mass shrink on a dies trigger.
+(
+  id: "havoc_demon",
+  name: "Havoc Demon",
+  face_id: "havoc_demon",
+  mana_cost: "{5}{B}{B}",
+  types: ["Creature", "Demon"],
+  power: 5,
+  toughness: 5,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfDies,
+    effect: [PumpAll(filter: (), power: -5, toughness: -5)],
+  )],
+)
