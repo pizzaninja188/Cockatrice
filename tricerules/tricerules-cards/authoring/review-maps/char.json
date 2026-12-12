@@ -1,0 +1,49 @@
+{
+  "format_version": 1,
+  "oracle_id": "e57d90ad-2f54-46ca-8237-aa383353a0de",
+  "spans": [
+    {
+      "face_id": "char",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamagePlayer",
+      "typed_path": "/faces/0/spell_effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q142_batch_a::q142_damage_self_canary_char_hits_the_target_and_its_controller",
+      "covers": "actual char deals its printed damage and self-damage"
+    },
+    {
+      "test": "scenario q142_batch_a::q142_damage_self_char_self_damage_is_preventable_damage_not_life_loss",
+      "covers": "actual Char's self-damage is damage: Heal's prevention shield absorbs one point"
+    },
+    {
+      "test": "scenario q142_batch_a::q142_damage_self_cards_fizzle_entirely_when_the_only_target_is_illegal",
+      "covers": "actual char fizzles without self-damage or draw"
+    },
+    {
+      "test": "mechanic_registry::q142_batch_a::q142_damage_self_cards_match_the_printed_damage_and_draw_rider",
+      "covers": "reviewed damage, self-damage and printed draw rider"
+    },
+    {
+      "test": "mechanic_registry::q142_batch_a::q142_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

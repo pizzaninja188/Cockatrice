@@ -1,0 +1,22 @@
+// Oracle b1e6921e-e460-4e58-82b0-d98ee31c279d; source/rulings checked 2026-12-12 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (entry trigger), 101.4 (the affected player chooses) and 701.21a (sacrifice).
+// Pinned 2004-10-04 ruling: if it is the only creature on the battlefield, its controller must
+// sacrifice it. Copy of Fleshbag Marauder's `ChooseAndSacrifice` narrowed to the controller.
+(
+  id: "accursed_centaur",
+  name: "Accursed Centaur",
+  face_id: "accursed_centaur",
+  mana_cost: "{B}",
+  types: ["Creature", "Zombie", "Centaur"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [ChooseAndSacrifice(players: Controller, count: 1, filter: (kind: Creature))],
+    ),
+  ],
+)

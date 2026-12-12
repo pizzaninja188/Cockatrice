@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "3c880ac2-0b22-4f7e-a55a-381de235e971",
+  "spans": [
+    {
+      "face_id": "spined_fluke",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/trigger",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    },
+    {
+      "face_id": "spined_fluke",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/costs/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::ChooseAndSacrifice",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Regenerate",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q142_batch_a::q142_etb_sacrifice_cards_keep_the_printed_regeneration_activation",
+      "covers": "actual spined_fluke sacrifices a chosen creature and keeps its {B} regeneration"
+    },
+    {
+      "test": "scenario q142_batch_a::q142_etb_sacrifice_cards_force_the_source_when_it_is_the_only_creature",
+      "covers": "actual spined_fluke must sacrifice itself when it is the only creature"
+    },
+    {
+      "test": "mechanic_registry::q142_batch_a::q142_entry_sacrifice_cards_match_the_printed_trigger_and_regeneration",
+      "covers": "reviewed entry trigger, sacrifice effect and regeneration ability"
+    },
+    {
+      "test": "mechanic_registry::q142_batch_a::q142_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

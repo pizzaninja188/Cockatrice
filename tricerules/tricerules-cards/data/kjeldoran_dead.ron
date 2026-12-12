@@ -1,0 +1,31 @@
+// Oracle 61e00946-7df7-4298-91b2-c656169e6601; source/rulings checked 2026-12-12 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (entry trigger), 101.4 (the affected player chooses), 701.21a (sacrifice), 602.2
+// (activation) and 701.19a-b (regeneration shield). Pinned 2004-10-04: the sacrifice is a
+// triggered ability, not a cost. Pinned 2008-10-01: with no other creature, it sacrifices itself.
+// Copy of Fleshbag Marauder's `ChooseAndSacrifice` plus Cudgel Troll's activated regeneration.
+(
+  id: "kjeldoran_dead",
+  name: "Kjeldoran Dead",
+  face_id: "kjeldoran_dead",
+  mana_cost: "{B}",
+  types: ["Creature", "Skeleton"],
+  power: 3,
+  toughness: 1,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [ChooseAndSacrifice(players: Controller, count: 1, filter: (kind: Creature))],
+    ),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{B}")],
+      effect: [Regenerate(subject: Source)],
+    ),
+  ],
+)

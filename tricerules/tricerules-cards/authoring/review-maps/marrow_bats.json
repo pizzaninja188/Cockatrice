@@ -1,0 +1,58 @@
+{
+  "format_version": 1,
+  "oracle_id": "f20d96cc-3949-4888-a909-c7d67c4d31c7",
+  "spans": [
+    {
+      "face_id": "marrow_bats",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "marrow_bats",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/costs/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilityCost::PayLife",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Regenerate",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q142_batch_a::q142_pay_life_regenerate_cards_pay_their_printed_life_and_keep_their_keywords",
+      "covers": "actual marrow_bats is exercised by the shared printed-life and keyword scenario"
+    },
+    {
+      "test": "scenario q142_batch_a::q142_pay_life_regenerate_cards_reject_a_payment_below_the_printed_amount",
+      "covers": "actual marrow_bats rejects a payment below the printed life amount"
+    },
+    {
+      "test": "mechanic_registry::q142_batch_a::q142_pay_life_cards_match_the_printed_activation_and_keywords",
+      "covers": "reviewed identity, life cost, flying and regenerate effect"
+    },
+    {
+      "test": "mechanic_registry::q142_batch_a::q142_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

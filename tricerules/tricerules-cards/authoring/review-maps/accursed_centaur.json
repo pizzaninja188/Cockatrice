@@ -1,0 +1,46 @@
+{
+  "format_version": 1,
+  "oracle_id": "b1e6921e-e460-4e58-82b0-d98ee31c279d",
+  "spans": [
+    {
+      "face_id": "accursed_centaur",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/trigger",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::ChooseAndSacrifice",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q142_batch_a::q142_etb_sacrifice_canary_accursed_centaur_sacrifices_a_chosen_creature",
+      "covers": "actual Accursed Centaur sacrifices a chosen other creature"
+    },
+    {
+      "test": "scenario q142_batch_a::q142_etb_sacrifice_cards_force_the_source_when_it_is_the_only_creature",
+      "covers": "actual Accursed Centaur must sacrifice itself when it is the only creature"
+    },
+    {
+      "test": "mechanic_registry::q142_batch_a::q142_entry_sacrifice_cards_match_the_printed_trigger_and_regeneration",
+      "covers": "reviewed entry trigger and controller sacrifice effect"
+    },
+    {
+      "test": "mechanic_registry::q142_batch_a::q142_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
