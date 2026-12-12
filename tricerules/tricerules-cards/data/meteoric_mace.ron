@@ -1,0 +1,29 @@
+// Oracle c6a607f2-4228-4bcc-84ed-37bd362d7542; source/rulings checked 2026-12-11 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// The nine pinned 2021-06-18 cascade rulings dispose of the printed mechanics: cascade triggers on
+// cast and resolves before the spell; the only optional part is casting the last exiled card; a
+// countered cascade spell's trigger still resolves; X is 0 when casting without paying; the exiled
+// cards are face up; and the cast card must have lesser mana value under the 2021 rules change.
+// CR 301.5/702.6 (Equipment and equip), 613.4c (layer-7c pump), 702.19 (trample), 702.85a-c
+// (cascade) and 702.6a (equip timing). Cascade belongs in `spell_keywords`, not `keywords`.
+// Copy of Behemoth Sledge's fixed Equipment modifier at the printed +4/+0 and trample, with the
+// printed equip {4} and Captured Sunlight's Cascade spell keyword.
+(
+  id: "meteoric_mace",
+  name: "Meteoric Mace",
+  face_id: "meteoric_mace",
+  mana_cost: "{4}{R}{R}",
+  types: ["Artifact", "Equipment"],
+  spell_keywords: [Cascade],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: AttachedModifier(delta_power: 4, delta_toughness: 0, keywords: [Trample]),
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [Mana("{4}")],
+    effect: [Equip(target: (kind: Creature, controller: You))],
+  )],
+)

@@ -1,0 +1,80 @@
+{
+  "format_version": 1,
+  "oracle_id": "850fe8ad-f6b8-4d01-a94b-2b69adc3d8f0",
+  "spans": [
+    {
+      "face_id": "mystic_melting",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "mystic_melting",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1",
+        "/faces/0/spell_effect/1/CreateDelayedTrigger/ability",
+        "/faces/0/spell_effect/1/CreateDelayedTrigger/ability/trigger",
+        "/faces/0/spell_effect/1/CreateDelayedTrigger/ability/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Chosen",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "PermanentTypeFilter::Artifact",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "PermanentTypeFilter::Enchantment",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateDelayedTrigger",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "TriggerCondition::AtBeginningOfNextTurnUpkeep",
+      "typed_path": "/faces/0/spell_effect/1/CreateDelayedTrigger/ability/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/1/CreateDelayedTrigger/ability/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q138_batch_a::q138_delayed_draw_mystic_melting_destroys_artifact_then_draws",
+      "covers": "actual Mystic Melting destroys an artifact and draws at the next upkeep"
+    },
+    {
+      "test": "scenario q138_batch_a::q138_delayed_draw_mystic_melting_destroys_enchantment_then_draws",
+      "covers": "actual Mystic Melting destroys an enchantment and draws at the next upkeep"
+    },
+    {
+      "test": "mechanic_registry::q138_batch_a::q138_delayed_draw_complements_match_the_printed_rider_and_delayed_draw",
+      "covers": "reviewed artifact-or-enchantment destruction rider and delayed draw"
+    },
+    {
+      "test": "mechanic_registry::q138_batch_a::q138_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity and printed characteristics"
+    },
+    {
+      "test": "mechanic_registry::q138_batch_a::q138_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
