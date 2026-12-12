@@ -1,0 +1,22 @@
+// Oracle 77f1734d-ea0b-4344-8a9e-9d1a34eb6164; source/rulings checked 2026-12-12 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.8a (flash), 303.4 (Aura attach), 613.1f (remove abilities) and 613.4c (attached P/T).
+// Pinned 2025-04-04 ruling: an ability gained after the Aura becomes attached is kept.
+// Copy of Unable to Scream's remove-all-abilities modifier with the printed -5/-0 delta.
+(
+  id: "fresh_start",
+  name: "Fresh Start",
+  face_id: "fresh_start",
+  mana_cost: "{1}{U}",
+  types: ["Enchantment", "Aura"],
+  keywords: [Flash],
+  spell_effect: [AuraAttach()],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([3]),
+    definition: AttachedModifier(
+      delta_power: -5,
+      remove_all_abilities: true,
+    ),
+  )],
+)

@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "388b7b0f-b26d-4de9-bfa6-8c3cbcc2e284",
+  "spans": [
+    {
+      "face_id": "fairgrounds_warden",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::ExileUntilSourceLeaves",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q144_batch_a::q144_exile_fairgrounds_warden_returns_the_chosen_creature",
+      "covers": "actual fairgrounds_warden exiles and returns the chosen creature"
+    },
+    {
+      "test": "scenario q144_batch_a::q144_exile_cards_reject_own_creatures_and_lands_as_targets",
+      "covers": "actual fairgrounds_warden rejects own creatures and lands"
+    },
+    {
+      "test": "scenario q144_batch_a::q144_exile_cards_do_not_exile_when_the_source_left_first",
+      "covers": "actual fairgrounds_warden does not exile when it left first, per the pinned ruling"
+    },
+    {
+      "test": "mechanic_registry::q144_batch_a::q144_exile_cards_match_the_printed_entry_trigger",
+      "covers": "reviewed typed entry trigger and linked exile"
+    },
+    {
+      "test": "mechanic_registry::q144_batch_a::q144_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity and printed characteristics"
+    },
+    {
+      "test": "mechanic_registry::q144_batch_a::q144_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

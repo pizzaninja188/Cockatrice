@@ -1,0 +1,21 @@
+// Oracle c645a616-0d7d-416c-b5f3-057b3a1666a0; source/rulings checked 2026-12-12 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 509.1b (declared blockers must satisfy the attacker's restrictions) and 613.1g/613.4
+// (the comparison reads current derived power). No card-specific ruling.
+// Copy of Fleet-Footed Monk's power-filtered combat restriction; this card prohibits blocking.
+(
+  id: "ironclaw_orcs",
+  name: "Ironclaw Orcs",
+  face_id: "ironclaw_orcs",
+  mana_cost: "{1}{R}",
+  types: ["Creature", "Orc"],
+  power: 2,
+  toughness: 2,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SelfCombatRestriction(restriction: (
+      cant_block_creatures_matching: [(kind: Creature, power: Some(AtLeast(2)))],
+    )),
+  )],
+)

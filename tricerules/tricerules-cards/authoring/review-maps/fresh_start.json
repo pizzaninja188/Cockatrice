@@ -1,0 +1,72 @@
+{
+  "format_version": 1,
+  "oracle_id": "77f1734d-ea0b-4344-8a9e-9d1a34eb6164",
+  "spans": [
+    {
+      "face_id": "fresh_start",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "fresh_start",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "fresh_start",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flash",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "AttachedModifier.remove_all_abilities",
+      "typed_path": "/faces/0/static_abilities/0/definition/AttachedModifier/remove_all_abilities"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q144_batch_a::q144_aura_canary_simplest_fresh_start_shrinks_and_strips",
+      "covers": "actual fresh_start applies -5/-0, removes abilities, and restores the printed body when it leaves"
+    },
+    {
+      "test": "scenario q144_batch_a::q144_aura_fresh_start_keeps_an_ability_gained_after_attachment",
+      "covers": "actual fresh_start keeps an ability gained after attachment, per the pinned ruling"
+    },
+    {
+      "test": "mechanic_registry::q144_batch_a::q144_aura_cards_match_the_printed_attached_modifier",
+      "covers": "reviewed typed Aura attach and attached modifier"
+    },
+    {
+      "test": "mechanic_registry::q144_batch_a::q144_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity and printed characteristics"
+    },
+    {
+      "test": "mechanic_registry::q144_batch_a::q144_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

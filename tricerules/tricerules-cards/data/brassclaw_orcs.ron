@@ -1,0 +1,21 @@
+// Oracle c8ce324f-aa58-48f9-9f56-435e49dfff0a; source/rulings checked 2026-12-12 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 509.1b (declared blockers must satisfy the attacker's restrictions) and 613.1g/613.4
+// (the comparison reads current derived power). No card-specific ruling.
+// Copy of Ironclaw Orcs' power-filtered combat restriction with the printed 3/2 body.
+(
+  id: "brassclaw_orcs",
+  name: "Brassclaw Orcs",
+  face_id: "brassclaw_orcs",
+  mana_cost: "{2}{R}",
+  types: ["Creature", "Orc"],
+  power: 3,
+  toughness: 2,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SelfCombatRestriction(restriction: (
+      cant_block_creatures_matching: [(kind: Creature, power: Some(AtLeast(2)))],
+    )),
+  )],
+)
