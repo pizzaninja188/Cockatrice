@@ -1187,6 +1187,8 @@ mod issue_550_additional_main_phase;
 mod issue_551_fear;
 #[path = "scenario/issue_552_power_toughness_counters.rs"]
 mod issue_552_power_toughness_counters;
+#[path = "scenario/issue_553_library_arrangement.rs"]
+mod issue_553_library_arrangement;
 
 #[path = "scenario/issue_combat_tricks_batch.rs"]
 mod issue_combat_tricks_batch;

@@ -84,6 +84,8 @@ mod dispatch;
 mod hand_entry_cohort_tests;
 mod join_forces;
 mod kaya_multiscry;
+#[cfg(test)]
+mod library_arrangement_tests;
 pub(in crate::engine) mod library_cohorts;
 /// `pub(super)` so the combat damage step can reach `life::apply_life_gain` — lifelink is the one
 /// life-gain edge outside stack resolution, and it must go through the same funnel.

@@ -1,0 +1,89 @@
+{
+  "format_version": 1,
+  "oracle_id": "0cc38d20-5ae8-413a-9f26-ff13cd92f24c",
+  "spans": [
+    {
+      "face_id": "bone_harvest",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "bone_harvest",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1",
+        "/faces/0/spell_effect/1/CreateDelayedTrigger/ability",
+        "/faces/0/spell_effect/1/CreateDelayedTrigger/ability/trigger",
+        "/faces/0/spell_effect/1/CreateDelayedTrigger/ability/presentation",
+        "/faces/0/spell_effect/1/CreateDelayedTrigger/ability/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::MoveGraveyardCards",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "GraveyardDestination::LibraryTop",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateDelayedTrigger",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "TriggerCondition::AtBeginningOfNextTurnUpkeep",
+      "typed_path": "/faces/0/spell_effect/1/CreateDelayedTrigger/ability/trigger"
+    },
+    {
+      "symbol": "AbilityPresentation::OracleLines",
+      "typed_path": "/faces/0/spell_effect/1/CreateDelayedTrigger/ability/presentation"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/1/CreateDelayedTrigger/ability/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_553_library_arrangement::issue_553_bone_harvest_owner_privately_arranges_its_cards_on_top",
+      "covers": "any-number creature targets go on top in the owner's submitted order; the draw waits for the next turn's upkeep and takes the chosen top card"
+    },
+    {
+      "test": "scenario issue_553_library_arrangement::issue_553_the_arrangement_is_not_reconstructible_from_the_opponents_events",
+      "covers": "opponents see which cards moved but receive identical events for different arrangements (2004-10-04 ruling, CR 401.4)"
+    },
+    {
+      "test": "scenario issue_553_library_arrangement::issue_553_a_single_card_needs_no_arrangement",
+      "covers": "one target goes straight to the top without a prompt"
+    },
+    {
+      "test": "scenario issue_553_library_arrangement::issue_553_invalid_arrangements_are_rejected_without_moving_anything",
+      "covers": "incomplete, duplicate, foreign and wrong-player answers are rejected and leave state unchanged"
+    },
+    {
+      "test": "scenario issue_553_library_arrangement::issue_553_a_stale_target_is_left_out_of_the_arrangement",
+      "covers": "a target that left the graveyard is skipped (CR 608.2b) and excluded from the arrangement"
+    },
+    {
+      "test": "mechanic_registry::issue_553_bone_harvest::issue_553_bone_harvest_maps_its_graveyard_move_and_next_upkeep_draw",
+      "covers": "typed definition, targeting bounds and delayed draw"
+    },
+    {
+      "test": "mechanic_registry::issue_553_bone_harvest::issue_553_bone_harvest_fingerprint_matches_the_pinned_oracle_text",
+      "covers": "pinned Oracle fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

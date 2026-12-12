@@ -1104,9 +1104,13 @@ or `OwnerChoiceSecondFromTopOrBottom` placement choice. The resultless instructi
 following Program step after the owner finishes that choice. The other existing placements remain
 available: `Top`, `SecondFromTop`, `Bottom`, and `Shuffle`. These placements share the owner-zone
 movement transaction: Commander destination choices precede position choices, and all required
-choices finish before the exact object moves. Positional returns remain single-object instructions;
-simultaneous positional cohorts require an explicit owner-ordering contract. Brainstorm's private
-ordered hand-return transaction retains its separate selection and reveal boundary.
+choices finish before the exact object moves. When two or more of one owner's cards go to the top or
+bottom of their library together, that owner then arranges them privately (CR 401.4), owners in
+APNAP order, before anything moves; opponents see which cards moved but not their order.
+`MoveGraveyardCards` to `Hand`, `LibraryTop` or `LibraryBottom` uses this same transaction, so
+Gravepurge and Bone Harvest get the arrangement and graveyard commanders get their CR 903.9b
+choice. Second-from-top and owner-choice placements remain single-object instructions. Brainstorm's
+private ordered hand-return transaction retains its separate selection and reveal boundary.
 Keep this operation in the owning
 spell Program, not in its legacy `effects` list; registry validation rejects flat
 `PutInOwnersLibrary` entries. For example, an owner-choice mode is authored as:

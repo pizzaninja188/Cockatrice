@@ -14960,7 +14960,7 @@ TEST_F(RuledClientTest, PrivateDiscardOrderingUsesCardImagesAndClickOrder)
     EXPECT_EQ(host.dialogRequests, 0);
     ASSERT_TRUE(state->isResolutionHandPickActive());
     EXPECT_EQ(started.count(), 1);
-    EXPECT_EQ(state->resolutionHandPickViewTitle(), QStringLiteral("Order discarded cards"));
+    EXPECT_EQ(state->resolutionHandPickViewTitle(), QStringLiteral("Order cards for your library"));
     EXPECT_FALSE(state->resolutionHandPickShowViewControls());
     state->toggleResolutionHandPickCard(1);
     state->toggleResolutionHandPickCard(0);

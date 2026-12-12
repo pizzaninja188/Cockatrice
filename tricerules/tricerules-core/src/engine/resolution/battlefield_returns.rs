@@ -42,6 +42,17 @@ impl OwnerZoneDestination {
         self == Self::Library(LibraryPlacement::Shuffle)
     }
 
+    /// CR 401.4: the library edge whose same-owner cards that owner arranges privately when two
+    /// or more of them are put there at the same time.
+    fn arranged_placement(self) -> Option<LibraryPlacement> {
+        match self {
+            Self::Library(placement @ (LibraryPlacement::Top | LibraryPlacement::Bottom)) => {
+                Some(placement)
+            }
+            _ => None,
+        }
+    }
+
     fn placement_choices(self) -> Option<[LibraryPlacement; 2]> {
         match self {
             Self::Library(LibraryPlacement::OwnerChoiceTopOrBottom) => {
@@ -119,14 +130,15 @@ pub(super) fn begin_owner_zone_move(
     mut library_owners: Vec<PlayerId>,
     stack_departure: StackDeparture,
 ) -> Result<EffectOutcome, EngineError> {
-    // Current positional instructions name one permanent. A future multi-card positional
-    // instruction must first supply its owner's ordering contract (CR 401.4).
+    // Top and bottom cohorts are arranged by each owner under CR 401.4 before they commit. The
+    // second-from-top and owner-choice placements still name one object per instruction.
     if matches!(destination, OwnerZoneDestination::Library(_))
         && !destination.shuffles()
+        && destination.arranged_placement().is_none()
         && object_ids.len() > 1
     {
         return Err(EngineError::ProgramInvariant(
-            "multiple positional library returns require an owner ordering contract",
+            "multiple second-from-top or owner-choice library moves have no ordering contract",
         ));
     }
     if !destination.shuffles() && !library_owners.is_empty() {
@@ -216,6 +228,7 @@ pub(super) fn begin_owner_zone_move(
         ordered_commanders: Vec::new(),
         next_commander_destination: 0,
         commander_destinations: Vec::new(),
+        library_orders: Vec::new(),
         removed_cohort_ids: Vec::new(),
         stack_departure,
         stage: None,
@@ -307,6 +320,105 @@ fn publish_order_choice(
             unique_names: false,
             prompt,
             choice_kind: rv1::ChoiceKind::SimultaneousEntryOrder,
+        },
+        ResolutionContinuation::BattlefieldCohortMove {
+            pending: Box::new(plan),
+        },
+    ));
+}
+
+/// Each owner's library-bound members, in APNAP order, after their CR 903.9b destinations.
+fn library_bound_groups(
+    engine: &GameEngine,
+    cohort: &[BattlefieldCohortMember],
+    commander_destinations: &[(ObjectId, Zone)],
+) -> Vec<(PlayerId, Vec<ObjectId>)> {
+    let mut groups = BTreeMap::<usize, (PlayerId, Vec<ObjectId>)>::new();
+    for card in cohort {
+        if commander_destinations.contains(&(card.object_id, Zone::Command)) {
+            continue;
+        }
+        groups
+            .entry(engine.state.apnap_rank(card.owner))
+            .or_insert_with(|| (card.owner, Vec::new()))
+            .1
+            .push(card.object_id);
+    }
+    groups.into_values().collect()
+}
+
+/// CR 401.4: the next owner, in APNAP order, who has not yet arranged the two or more of their
+/// cards going to the same edge of their library.
+fn next_library_order_group(
+    engine: &GameEngine,
+    plan: &PendingBattlefieldCohortMove,
+) -> Option<(PlayerId, Vec<ObjectId>)> {
+    plan.destination.arranged_placement()?;
+    library_bound_groups(engine, &plan.cohort, &plan.commander_destinations)
+        .into_iter()
+        .find(|(owner, members)| {
+            members.len() > 1
+                && !plan
+                    .library_orders
+                    .iter()
+                    .any(|(ordered_owner, _)| ordered_owner == owner)
+        })
+}
+
+/// Park the owner's private arrangement. The candidate snapshot and the answer use the
+/// decider-only private card-order wire form, so no opponent learns the order (CR 401.4).
+fn publish_library_order_choice(
+    engine: &mut GameEngine,
+    mut plan: PendingBattlefieldCohortMove,
+    owner: PlayerId,
+    candidates: Vec<ObjectId>,
+    events: &mut Vec<rv1::RuledEvent>,
+) {
+    let edge = match plan.destination.arranged_placement() {
+        Some(LibraryPlacement::Bottom) => "the bottom",
+        _ => "the top",
+    };
+    let prompt = format!(
+        "P{owner}: order the cards going on {edge} of your library, top card first (CR 401.4)."
+    );
+    plan.stage = Some(
+        PendingBattlefieldCohortMoveStage::OrderingLibraryPlacement {
+            owner,
+            candidates: candidates.clone(),
+        },
+    );
+    let (candidate_card_ids, candidate_names) = super::candidate_identities(engine, &candidates);
+    let count = candidates.len() as u32;
+    events.push(rv1::RuledEvent {
+        ev: Some(rv1::ruled_event::Ev::ResolutionChoiceRequired(
+            rv1::ResolutionChoiceRequired {
+                resolution_prompt_id: 0,
+                deciding_player_id: owner,
+                source_object_id: plan.stack.item.id,
+                prompt_text: prompt.clone(),
+                choice_kind: rv1::ChoiceKind::PrivateReplacement as i32,
+                candidate_object_ids: candidates.clone(),
+                candidate_card_ids,
+                candidate_names,
+                min: count,
+                max: count,
+                ordered: true,
+                ..Default::default()
+            },
+        )),
+    });
+    events.push(super::super::events::ev_log_private(prompt.clone(), owner));
+    engine.state.pending_resolution = Some(PendingResolution::new_choice(
+        owner,
+        PendingResolutionPresentation {
+            source_object_id: plan.stack.item.id,
+            candidates,
+            min: count,
+            max: count,
+            ordered: true,
+            unique_names: false,
+            prompt,
+            choice_kind: rv1::ChoiceKind::PrivateReplacement,
         },
         ResolutionContinuation::BattlefieldCohortMove {
             pending: Box::new(plan),
@@ -546,6 +658,10 @@ fn advance_cohort_move(
             return Ok(CohortMoveProgress::Parked);
         }
     }
+    if let Some((owner, candidates)) = next_library_order_group(engine, plan) {
+        publish_library_order_choice(engine, plan.clone(), owner, candidates, events);
+        return Ok(CohortMoveProgress::Parked);
+    }
     commit_owner_zone_cohort(
         engine,
         events,
@@ -553,6 +669,7 @@ fn advance_cohort_move(
             cohort: &plan.cohort,
             destination: plan.destination,
             commander_destinations: &plan.commander_destinations,
+            library_orders: &plan.library_orders,
             library_owners: &plan.library_owners,
             spell_label: &plan.spell_label,
             stack_departure: plan.stack_departure,
@@ -567,6 +684,9 @@ pub(super) struct OwnerZoneCommit<'a> {
     pub(super) destination: OwnerZoneDestination,
     /// Exact CR 903.9b destinations chosen before the batch.
     pub(super) commander_destinations: &'a [(ObjectId, Zone)],
+    /// CR 401.4 top-first arrangements; required for every owner with two or more cards going to
+    /// the top or bottom of their library.
+    pub(super) library_orders: &'a [(PlayerId, Vec<ObjectId>)],
     pub(super) library_owners: &'a [PlayerId],
     pub(super) spell_label: &'a str,
     pub(super) stack_departure: StackDeparture,
@@ -583,6 +703,7 @@ pub(super) fn commit_owner_zone_cohort(
         cohort,
         destination,
         commander_destinations,
+        library_orders,
         library_owners,
         spell_label,
         stack_departure,
@@ -634,6 +755,39 @@ pub(super) fn commit_owner_zone_cohort(
             "library position must be chosen before movement",
         ));
     }
+    // CR 401.4: every owner putting two or more cards on one library edge has arranged exactly
+    // those cards. The arrangement is applied after the batch and never published.
+    let library_groups = if destination.arranged_placement().is_some() {
+        library_bound_groups(engine, cohort, commander_destinations)
+    } else {
+        Vec::new()
+    };
+    for (owner, order) in library_orders {
+        let matches_group = library_groups
+            .iter()
+            .find(|(group_owner, _)| group_owner == owner)
+            .is_some_and(|(_, members)| {
+                members.len() == order.len() && members.iter().all(|member| order.contains(member))
+            });
+        if !matches_group {
+            return Err(EngineError::ProgramInvariant(
+                "library arrangement does not match its owner's moving cards",
+            ));
+        }
+    }
+    let arranged_groups = library_groups
+        .iter()
+        .filter(|(_, members)| members.len() > 1)
+        .collect::<Vec<_>>();
+    if arranged_groups.iter().any(|(owner, _)| {
+        !library_orders
+            .iter()
+            .any(|(ordered_owner, _)| ordered_owner == owner)
+    }) {
+        return Err(EngineError::ProgramInvariant(
+            "library arrangement must be chosen before movement",
+        ));
+    }
     let moves = planned
         .iter()
         .map(|(card, zone, _)| (card.object_id, *zone, None))
@@ -660,15 +814,15 @@ pub(super) fn commit_owner_zone_cohort(
             let (proto_destination, message) = match zone {
                 Zone::Command => (
                     rv1::permanent_moved::Destination::Command,
-                    format!(
+                    Some(format!(
                         "P{} puts {label} into the command zone instead of their {}.",
                         card.owner,
                         destination.label()
-                    ),
+                    )),
                 ),
                 Zone::Hand => (
                     rv1::permanent_moved::Destination::Hand,
-                    format!("{spell_label} returns {label} to its owner's hand"),
+                    Some(format!("{spell_label} returns {label} to its owner's hand")),
                 ),
                 Zone::Library => {
                     let owner_index = engine
@@ -697,9 +851,15 @@ pub(super) fn commit_owner_zone_cohort(
                             ))
                         }
                     };
+                    let arranged = arranged_groups
+                        .iter()
+                        .any(|(owner, _)| *owner == card.owner);
                     (
                         rv1::permanent_moved::Destination::Library,
-                        format!("{spell_label} puts {label} {position} its owner's library."),
+                        // An arranged group is announced once below, without its order.
+                        (!arranged).then(|| {
+                            format!("{spell_label} puts {label} {position} its owner's library.")
+                        }),
                     )
                 }
                 _ => {
@@ -714,7 +874,41 @@ pub(super) fn commit_owner_zone_cohort(
                 card.owner,
                 proto_destination,
             ));
-            events.push(super::super::events::ev_log(message));
+            if let Some(message) = message {
+                events.push(super::super::events::ev_log(message));
+            }
+        }
+        for (owner, members) in arranged_groups {
+            let order = library_orders
+                .iter()
+                .find_map(|(ordered_owner, order)| (ordered_owner == owner).then_some(order))
+                .ok_or(EngineError::ProgramInvariant(
+                    "library arrangement disappeared during movement",
+                ))?;
+            let owner_index = engine
+                .state
+                .player_idx(*owner)
+                .ok_or(EngineError::UnknownPlayer(*owner))?;
+            let library = &mut engine.state.players[owner_index].library;
+            library.retain(|id| !order.contains(id));
+            let edge = if destination.arranged_placement() == Some(LibraryPlacement::Bottom) {
+                library.extend(order.iter().copied());
+                "on the bottom of"
+            } else {
+                for id in order.iter().rev() {
+                    library.push_front(*id);
+                }
+                "on top of"
+            };
+            // Names follow the public cohort order, which is independent of the arrangement.
+            let names = members
+                .iter()
+                .map(|id| object_display_name(&engine.state, engine.registry, *id))
+                .collect::<Vec<_>>()
+                .join(", ");
+            events.push(super::super::events::ev_log(format!(
+                "{spell_label} puts {names} {edge} P{owner}'s library in an order P{owner} chose."
+            )));
         }
     }
     if destination.shuffles() {
@@ -746,6 +940,41 @@ impl GameEngine {
             ResolutionContinuation::BattlefieldCohortMove { pending } => pending.as_ref().clone(),
             _ => unreachable!("battlefield cohort move order continuation"),
         };
+        if let Some(PendingBattlefieldCohortMoveStage::OrderingLibraryPlacement {
+            owner,
+            candidates,
+        }) = plan.stage.clone()
+        {
+            let complete_permutation = chosen.len() == candidates.len()
+                && candidates
+                    .iter()
+                    .all(|object_id| chosen.contains(object_id));
+            if owner != pending.deciding_player
+                || candidates != pending.presentation.candidates
+                || !complete_permutation
+                || !cohort_is_current(self, &plan.cohort)
+                || next_library_order_group(self, &plan) != Some((owner, candidates))
+            {
+                self.state.pending_resolution = Some(pending);
+                return Err(EngineError::Illegal(
+                    "library arrangement is stale or invalid",
+                ));
+            }
+            plan.library_orders.push((owner, chosen.to_vec()));
+            plan.stage = None;
+            let names = chosen
+                .iter()
+                .map(|object_id| object_display_name(&self.state, self.registry, *object_id))
+                .collect::<Vec<_>>();
+            let events = vec![super::super::events::ev_log_private(
+                format!(
+                    "P{owner} arranges their library cards, top first: {}.",
+                    names.join(", ")
+                ),
+                owner,
+            )];
+            return self.continue_owner_zone_move(plan, backup, events);
+        }
         let Some(PendingBattlefieldCohortMoveStage::OrderingCommanders { owner, candidates }) =
             plan.stage.clone()
         else {
@@ -784,10 +1013,21 @@ impl GameEngine {
             .iter()
             .map(|object_id| object_display_name(&self.state, self.registry, *object_id))
             .collect::<Vec<_>>();
-        let mut events = vec![super::super::events::ev_log(format!(
+        let events = vec![super::super::events::ev_log(format!(
             "P{owner} orders their simultaneous commander returns: {}.",
             ordered_names.join(", ")
         ))];
+        self.continue_owner_zone_move(plan, backup, events)
+    }
+
+    /// Advance an answered owner-zone plan to its next choice or its commit, restoring the
+    /// answered prompt if advancing fails.
+    fn continue_owner_zone_move(
+        &mut self,
+        mut plan: PendingBattlefieldCohortMove,
+        backup: PendingResolution,
+        mut events: Vec<rv1::RuledEvent>,
+    ) -> Result<RuledEventBatch, EngineError> {
         match advance_cohort_move(self, &mut plan, &mut events) {
             Ok(CohortMoveProgress::Parked) => {
                 Ok(super::super::events::finish_with_events(self, events))
@@ -959,6 +1199,10 @@ impl GameEngine {
             for (_, candidates) in &mut plan.commander_groups {
                 candidates.retain(|object_id| !removed_objects.contains(object_id));
             }
+            for (_, order) in &mut plan.library_orders {
+                order.retain(|object_id| !removed_objects.contains(object_id));
+            }
+            plan.library_orders.retain(|(_, order)| !order.is_empty());
         }
         if !cohort_is_current(self, &plan.cohort) {
             self.state.pending_resolution = Some(pending);
@@ -1012,6 +1256,9 @@ impl GameEngine {
             }
             PendingBattlefieldCohortMoveStage::ChoosingCommanderDestination { .. }
             | PendingBattlefieldCohortMoveStage::ChoosingLibraryPlacement { .. } => None,
+            // advance_cohort_move recomputes the owner's surviving group: it reprompts for two or
+            // more cards and otherwise continues to the next owner or the commit.
+            PendingBattlefieldCohortMoveStage::OrderingLibraryPlacement { .. } => None,
         };
         let mut refresh_events = Vec::new();
         let progress = if plan.stage.is_some() {
@@ -1084,6 +1331,16 @@ fn republish_current_choice(
                 ));
             }
             publish_library_placement_choice(engine, plan, owner, object_id, events)?;
+        }
+        Some(PendingBattlefieldCohortMoveStage::OrderingLibraryPlacement { owner, candidates }) => {
+            if !cohort_is_current(engine, &plan.cohort)
+                || next_library_order_group(engine, &plan) != Some((owner, candidates.clone()))
+            {
+                return Err(EngineError::ProgramInvariant(
+                    "library arrangement changed during departure refresh",
+                ));
+            }
+            publish_library_order_choice(engine, plan, owner, candidates, events);
         }
         None => {
             return Err(EngineError::ProgramInvariant(

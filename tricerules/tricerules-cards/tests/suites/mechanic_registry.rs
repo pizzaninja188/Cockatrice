@@ -1585,6 +1585,8 @@ mod issue_550_phase_schedule;
 mod issue_551_fear;
 #[path = "../issue_552_power_toughness_counters.rs"]
 mod issue_552_power_toughness_counters;
+#[path = "../issue_553_bone_harvest.rs"]
+mod issue_553_bone_harvest;
 
 #[path = "../q87_batch_a.rs"]
 mod q87_batch_a;

@@ -2191,7 +2191,8 @@ void RuledEventDispatcher::applyResolutionChoiceRequired(const ruled::v1::Resolu
             for (const auto &identity : rcr.candidate_token_identities())
                 pick.candidateTokenIdentities.append(identity);
         } else if (isPrivateCardOrder) {
-            pick.viewTitle = tr("Order discarded cards");
+            // Library of Leng discards and CR 401.4 arrangements both place cards in a library.
+            pick.viewTitle = tr("Order cards for your library");
             pick.promptText = tr("Click cards in order; the last card clicked will be on top.");
             pick.reverseSelectionOrder = true;
             pick.showViewControls = false;

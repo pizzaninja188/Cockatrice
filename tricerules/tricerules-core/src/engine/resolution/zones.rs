@@ -1345,6 +1345,7 @@ pub(in crate::engine) fn move_permanent_to_owners_library(
             cohort: &[card],
             destination: OwnerZoneDestination::Library(placement),
             commander_destinations: &[],
+            library_orders: &[],
             library_owners: &library_owners,
             spell_label,
             stack_departure: crate::state::StackDeparture::Removed,
@@ -4204,43 +4205,24 @@ pub(super) fn move_graveyard_cards(
             },
         );
     }
-    let engine = &mut *cx.engine;
-    let snapshot = engine.snapshot_zone_event();
-    let (zone, proto, label) = match destination {
-        GraveyardDestination::Hand => (Zone::Hand, rv1::permanent_moved::Destination::Hand, "hand"),
-        GraveyardDestination::LibraryTop => (
-            Zone::Library,
-            rv1::permanent_moved::Destination::Library,
-            "the top of its owner's library",
-        ),
-        GraveyardDestination::LibraryBottom => (
-            Zone::Library,
-            rv1::permanent_moved::Destination::Library,
-            "the bottom of its owner's library",
-        ),
+    // Hand and library moves share the owner-zone transaction with battlefield and stack
+    // returns: each owner may replace a commander's move (CR 903.9b), and an owner putting two or
+    // more cards on one edge of their library arranges them privately (CR 401.4).
+    let destination = match destination {
+        GraveyardDestination::Hand => OwnerZoneDestination::Hand,
+        GraveyardDestination::LibraryTop => OwnerZoneDestination::Library(LibraryPlacement::Top),
+        GraveyardDestination::LibraryBottom => {
+            OwnerZoneDestination::Library(LibraryPlacement::Bottom)
+        }
         GraveyardDestination::Battlefield { .. } | GraveyardDestination::Exile => unreachable!(),
     };
-    for tid in targets {
-        let owner = engine.state.objects[&tid].owner;
-        let name = object_display_name(&engine.state, engine.registry, tid);
-        move_object_to_zone(&mut engine.state, engine.registry, tid, zone, None)?;
-        if destination == GraveyardDestination::LibraryTop {
-            let idx = engine
-                .state
-                .player_idx(owner)
-                .ok_or(EngineError::Illegal("graveyard target owner not found"))?;
-            engine.state.players[idx].library.retain(|oid| *oid != tid);
-            engine.state.players[idx].library.push_front(tid);
-        }
-        cx.events.push(ev_log(format!(
-            "{} moves {name} from graveyard to {label}.",
-            cx.spell_label
-        )));
-        cx.events
-            .push(permanent_moved_event(&engine.state, tid, owner, proto));
-    }
-    engine.fire_zone_triggers(snapshot, vec![], cx.events);
-    Ok(EffectOutcome::Continue)
+    super::battlefield_returns::begin_owner_zone_move(
+        cx,
+        targets,
+        destination,
+        Vec::new(),
+        crate::state::StackDeparture::Removed,
+    )
 }
 
 pub(super) fn return_linked_exiled_cards(

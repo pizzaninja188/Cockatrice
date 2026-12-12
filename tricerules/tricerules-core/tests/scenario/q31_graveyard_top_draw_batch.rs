@@ -2,7 +2,7 @@
 //!
 //! Expectations are printed Oracle values. CR 115.1/601.2c choose any number of
 //! graveyard-card targets; CR 608.2b skips a stale target; CR 401.4 puts the
-//! chosen cards on top in the chosen order; CR 121 draws one card.
+//! chosen cards on top in the order their owner privately chooses; CR 121 draws one card.
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -93,6 +93,21 @@ fn cast(e: &mut GameEngine, case: &Case, targets: Vec<TargetRef>) -> usize {
     hand_before
 }
 
+/// Resolve the spell, answering the owner's private CR 401.4 arrangement with `top_first`.
+fn resolve_and_arrange(e: &mut GameEngine, top_first: &[u32]) {
+    pass_both_players(e);
+    let pending = e
+        .state
+        .pending_resolution
+        .as_ref()
+        .expect("two cards going on top are arranged by their owner");
+    assert_eq!(pending.deciding_player, 0);
+    assert!(pending.presentation.ordered);
+    e.apply_scenario_command(0, &submit_resolution_choice(top_first.to_vec()))
+        .expect("submit the arrangement");
+    resolve_entire_stack_two_player(e);
+}
+
 #[test]
 fn q31_graveyard_top_draw_canary_simplest() {
     let case = &cases()[1];
@@ -100,12 +115,17 @@ fn q31_graveyard_top_draw_canary_simplest() {
     let a = inject_graveyard_card(&mut e, 0, "grizzly_bears");
     let b = inject_graveyard_card(&mut e, 0, "grizzly_bears");
     let hand_before = cast(&mut e, case, vec![target(a), target(b)]);
-    resolve_entire_stack_two_player(&mut e);
-    assert_ne!(e.state.objects[&a].zone, Zone::Graveyard);
-    assert_ne!(e.state.objects[&b].zone, Zone::Graveyard);
-    let zones = [e.state.objects[&a].zone, e.state.objects[&b].zone];
-    assert!(zones.contains(&Zone::Library), "one card remains on top");
-    assert!(zones.contains(&Zone::Hand), "the drawn card is in hand");
+    resolve_and_arrange(&mut e, &[b, a]);
+    assert_eq!(
+        e.state.objects[&b].zone,
+        Zone::Hand,
+        "the chosen top card is drawn"
+    );
+    assert_eq!(
+        e.state.players[0].library.front(),
+        Some(&a),
+        "the other stays on top"
+    );
     assert_eq!(e.state.players[0].hand.len(), hand_before);
 }
 
@@ -127,18 +147,17 @@ fn q31_graveyard_top_draw_cards_choose_any_number_of_creature_cards() {
         let b = inject_graveyard_card(&mut e, 0, "grizzly_bears");
         let other = inject_graveyard_card(&mut e, 0, "lightning_bolt");
         let hand_before = cast(&mut e, case, vec![target(a), target(b)]);
-        resolve_entire_stack_two_player(&mut e);
-        assert_ne!(e.state.objects[&a].zone, Zone::Graveyard, "{}", case.id);
-        assert_ne!(e.state.objects[&b].zone, Zone::Graveyard, "{}", case.id);
-        let zones = [e.state.objects[&a].zone, e.state.objects[&b].zone];
-        assert!(
-            zones.contains(&Zone::Library),
-            "{}: one card remains on top",
+        resolve_and_arrange(&mut e, &[a, b]);
+        assert_eq!(
+            e.state.objects[&a].zone,
+            Zone::Hand,
+            "{}: the chosen top card is drawn",
             case.id
         );
-        assert!(
-            zones.contains(&Zone::Hand),
-            "{}: the drawn card is in hand",
+        assert_eq!(
+            e.state.players[0].library.front(),
+            Some(&b),
+            "{}: the other card remains on top",
             case.id
         );
         assert_eq!(

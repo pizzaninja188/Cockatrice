@@ -1646,6 +1646,13 @@ pub(crate) enum PendingBattlefieldCohortMoveStage {
         owner: PlayerId,
         object_id: ObjectId,
     },
+    /// CR 401.4: the owner privately arranges two or more of their cards that are being put on
+    /// the top or bottom of their library at the same time. Candidates are that owner's complete
+    /// library-bound group after every CR 903.9b commander destination has been chosen.
+    OrderingLibraryPlacement {
+        owner: PlayerId,
+        candidates: Vec<ObjectId>,
+    },
 }
 
 /// Full precommit plan for one simultaneous battlefield-to-owner-zone instruction. The outer
@@ -1667,6 +1674,9 @@ pub(crate) struct PendingBattlefieldCohortMove {
     pub next_commander_destination: usize,
     /// Exact CR 903.9b destinations selected before the shared move batch.
     pub commander_destinations: Vec<(ObjectId, Zone)>,
+    /// CR 401.4 owner-chosen arrangements, top-first, for each owner putting two or more cards on
+    /// the top or bottom of their library. Private to that owner; never published.
+    pub library_orders: Vec<(PlayerId, Vec<ObjectId>)>,
     /// Owner-controlled objects explicitly removed during post-concession reconciliation.
     pub removed_cohort_ids: Vec<ObjectId>,
     /// How a Stack-origin member leaves the stack when the batch commits.
