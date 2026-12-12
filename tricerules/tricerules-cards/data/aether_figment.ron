@@ -1,0 +1,40 @@
+// Oracle 15fee0bd-ede2-4f65-a9a1-2da4623679d5; source/rulings checked 2026-12-12 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.33a-e (kicker is an optional additional cost; the spell is kicked iff it was paid) and
+// 614.1c/614.12 (the entry replacement). The printed self combat restriction is the shipped
+// SelfCombatRestriction(cant_be_blocked) of Talas Warrior. Six pinned 2024-11-08 rulings: a
+// permanent put onto the battlefield without being cast cannot be kicked, and a card or token that
+// enters as a copy of a permanent is not kicked even if the original was.
+(
+  id: "aether_figment",
+  name: "Aether Figment",
+  face_id: "aether_figment",
+  mana_cost: "{1}{U}",
+  types: ["Creature", "Illusion"],
+  power: 1,
+  toughness: 1,
+  cast_cost_groups: [(
+    group_id: "kicker",
+    presentation: OracleLines([1]),
+    options: [Mana(option_id: "kicker", presentation: OracleLines([1]), kind: Kicker, cost: "{3}")],
+  )],
+  static_abilities: [
+    (
+      ability_id: "kicked_counters",
+      presentation: OracleLines([2]),
+      definition: EntersWithCounters(
+        counter: PlusOnePlusOne,
+        amount: 2,
+        cast_cost_condition: Some((
+          group_id: "kicker",
+          option_id: "kicker",
+        )),
+      ),
+    ),
+    (
+      ability_id: "cant_be_blocked",
+      presentation: OracleLines([3]),
+      definition: SelfCombatRestriction(restriction: (cant_be_blocked: true)),
+    ),
+  ],
+)

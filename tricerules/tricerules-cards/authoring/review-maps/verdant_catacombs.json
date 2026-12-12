@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "67d60b24-d429-4ded-90d9-06e49f28c396",
+  "spans": [
+    {
+      "face_id": "verdant_catacombs",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::SearchLibrary",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SearchDestination::Battlefield",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/SearchLibrary/destination"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::PayLife",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "AbilityCost::SacrificeSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/2"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q140_batch_a::q140_fetch_canary_arid_mesa_pays_life_sacrifices_and_searches_untapped",
+      "covers": "canary: Arid Mesa pays 1 life, sacrifices, offers exactly its subtype pair, and puts the found land onto the battlefield untapped"
+    },
+    {
+      "test": "scenario q140_batch_a::q140_fetch_lands_offer_exactly_their_printed_subtype_pairs",
+      "covers": "every actual fetch land offers exactly its printed subtype pair, including a nonbasic land with a named basic land type"
+    },
+    {
+      "test": "scenario q140_batch_a::q140_fetch_lands_fail_to_find_and_still_shuffle",
+      "covers": "the filtered search may fail to find and still shuffles after the printed costs"
+    },
+    {
+      "test": "mechanic_registry::q140_batch_a::q140_fetch_lands_match_the_printed_cost_and_subtype_pairs",
+      "covers": "reviewed tap, pay 1 life, sacrifice cost and exact any_of subtype filter"
+    },
+    {
+      "test": "mechanic_registry::q140_batch_a::q140_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line and body"
+    },
+    {
+      "test": "mechanic_registry::q140_batch_a::q140_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

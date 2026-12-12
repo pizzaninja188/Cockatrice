@@ -1,0 +1,69 @@
+{
+  "format_version": 1,
+  "oracle_id": "7f9bc0c9-0333-4c02-bc14-e6affe848b5d",
+  "spans": [
+    {
+      "face_id": "baloth_gorger",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cast_cost_groups/0",
+        "/faces/0/cast_cost_groups/0/options/0"
+      ]
+    },
+    {
+      "face_id": "baloth_gorger",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CastCostOptionDef::Mana",
+      "typed_path": "/faces/0/cast_cost_groups/0/options/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::EntersWithCounters",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q140_batch_a::q140_kicked_canary_baloth_gorger_adds_three_only_when_kicked",
+      "covers": "canary: kicked and unkicked casts, one receipt only when the fee was paid, exactly three counters"
+    },
+    {
+      "test": "scenario q140_batch_a::q140_kicked_creatures_match_their_printed_bodies_and_keywords",
+      "covers": "every actual kicker creature adds its printed counter amount and keeps its printed body and keywords"
+    },
+    {
+      "test": "scenario q140_batch_a::q140_kicked_aether_figment_is_unblockable",
+      "covers": "actual Aether Figment cannot be blocked"
+    },
+    {
+      "test": "scenario q140_batch_a::q140_kicked_cragplate_baloth_stays_uncountered_and_enters_with_four",
+      "covers": "actual Cragplate Baloth stays on the stack through Counterspell and enters with four counters"
+    },
+    {
+      "test": "scenario q140_batch_a::q140_kicked_creature_put_onto_the_battlefield_is_not_kicked",
+      "covers": "pinned 2024-11-08 non-cast ruling"
+    },
+    {
+      "test": "mechanic_registry::q140_batch_a::q140_kicked_creatures_match_the_printed_kicker_and_counters",
+      "covers": "reviewed kicker cost, receipt link, counter amount, keywords and restrictions"
+    },
+    {
+      "test": "mechanic_registry::q140_batch_a::q140_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, body and keywords"
+    },
+    {
+      "test": "mechanic_registry::q140_batch_a::q140_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

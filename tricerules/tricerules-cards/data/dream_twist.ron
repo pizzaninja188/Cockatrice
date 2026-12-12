@@ -1,0 +1,15 @@
+// Oracle d569d969-ce39-4314-b5f0-76b45f5c4c7f; source/rulings checked 2026-12-12 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 701.17a-b (mill), 121.1 (mill is not a draw), 115.1/601.2c (target player at cast) and
+// 702.34a-b (flashback alternative cost and self-exile). The 2021-03-19 flashback rulings confirm
+// the alternative cost, normal timing, and exile on any stack departure. Copy of Firebolt's
+// flashback field plus Tome Scour's exact MillTargetPlayer contract.
+(
+  id: "dream_twist",
+  name: "Dream Twist",
+  face_id: "dream_twist",
+  mana_cost: "{U}",
+  types: ["Instant"],
+  flashback_cost: Some("{1}{U}"),
+  spell_effect: [MillTargetPlayer(count: 3, target: (kind: AnyPlayer))],
+)
