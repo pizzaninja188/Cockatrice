@@ -1,0 +1,49 @@
+{
+  "format_version": 1,
+  "oracle_id": "a8fe6204-9f55-45e5-99b3-43f2761ce8a3",
+  "spans": [
+    {
+      "face_id": "rakshasas_disdain",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting/groups/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::CounterTargetSpell",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q141_batch_a::q141_counter_canary_rakshasas_disdain_counts_the_graveyard",
+      "covers": "actual-card execution or reviewed typed-shape assertion for rakshasas_disdain"
+    },
+    {
+      "test": "scenario q141_batch_a::q141_counter_paying_the_graveyard_count_keeps_the_targeted_spell",
+      "covers": "actual-card execution or reviewed typed-shape assertion for rakshasas_disdain"
+    },
+    {
+      "test": "scenario q141_batch_a::q141_counter_stale_stack_target_fizzles_without_a_payment",
+      "covers": "actual-card execution or reviewed typed-shape assertion for rakshasas_disdain"
+    },
+    {
+      "test": "mechanic_registry::q141_batch_a::q141_soft_counters_match_the_graveyard_payment_and_riders",
+      "covers": "actual-card execution or reviewed typed-shape assertion for rakshasas_disdain"
+    },
+    {
+      "test": "mechanic_registry::q141_batch_a::q141_batch_identity_matches_the_pinned_bulk",
+      "covers": "actual-card execution or reviewed typed-shape assertion for rakshasas_disdain"
+    },
+    {
+      "test": "mechanic_registry::q141_batch_a::q141_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "actual-card execution or reviewed typed-shape assertion for rakshasas_disdain"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,23 @@
+// Oracle 5acc8b39-3c3e-4012-8cfd-ac3c2c4ca982; source/rulings checked 2026-12-12 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 601.2d (the division is chosen as the spell is cast and each target receives at least one),
+// 115.1/115.3 (targets), 120.3 (damage) and 608.2b (an illegal target keeps the original division;
+// if every target is illegal the spell does not resolve). Pinned 2014-09-20 rulings restate both.
+// One shipped typed composition: Twin Bolt's `DamageTargets(amount: N, target: ())` with the
+// printed one-to-three target group, and Fireball's any-number group for the same division mode.
+(
+  id: "arc_lightning",
+  name: "Arc Lightning",
+  face_id: "arc_lightning",
+  mana_cost: "{2}{R}",
+  types: ["Sorcery"],
+  spell_effect: [DamageTargets(
+    amount: 3,
+    target: (),
+  )],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 3,
+    effect_indices: [0],
+  )])),
+)

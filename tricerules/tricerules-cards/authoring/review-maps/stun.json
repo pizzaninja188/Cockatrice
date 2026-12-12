@@ -1,0 +1,61 @@
+{
+  "format_version": 1,
+  "oracle_id": "d3491972-44c5-4962-a680-42b79357a189",
+  "spans": [
+    {
+      "face_id": "stun",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting/groups/0"
+      ]
+    },
+    {
+      "face_id": "stun",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::ApplyCombatRestriction",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q141_batch_a::q141_cant_block_canary_stun_locks_and_draws",
+      "covers": "actual-card execution or reviewed typed-shape assertion for stun"
+    },
+    {
+      "test": "scenario q141_batch_a::q141_cant_block_cards_apply_the_restriction_and_print_their_riders",
+      "covers": "actual-card execution or reviewed typed-shape assertion for stun"
+    },
+    {
+      "test": "scenario q141_batch_a::q141_cant_block_restriction_expires_at_cleanup",
+      "covers": "actual-card execution or reviewed typed-shape assertion for stun"
+    },
+    {
+      "test": "mechanic_registry::q141_batch_a::q141_cant_block_spells_match_the_restriction_and_riders",
+      "covers": "actual-card execution or reviewed typed-shape assertion for stun"
+    },
+    {
+      "test": "mechanic_registry::q141_batch_a::q141_batch_identity_matches_the_pinned_bulk",
+      "covers": "actual-card execution or reviewed typed-shape assertion for stun"
+    },
+    {
+      "test": "mechanic_registry::q141_batch_a::q141_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "actual-card execution or reviewed typed-shape assertion for stun"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

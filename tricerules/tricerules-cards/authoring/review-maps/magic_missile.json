@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "e48b8d78-3f8b-4bf8-853a-76c435bc31f0",
+  "spans": [
+    {
+      "face_id": "magic_missile",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "magic_missile",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting/groups/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::SpellCannotBeCountered",
+      "typed_path": "/faces/0/static_abilities/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTargets",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q141_batch_a::q141_divided_members_deal_their_printed_amounts",
+      "covers": "actual-card execution or reviewed typed-shape assertion for magic_missile"
+    },
+    {
+      "test": "scenario q141_batch_a::q141_divided_magic_missile_cannot_be_countered",
+      "covers": "actual-card execution or reviewed typed-shape assertion for magic_missile"
+    },
+    {
+      "test": "mechanic_registry::q141_batch_a::q141_divided_spells_match_the_printed_amount_and_target_cap",
+      "covers": "actual-card execution or reviewed typed-shape assertion for magic_missile"
+    },
+    {
+      "test": "mechanic_registry::q141_batch_a::q141_batch_identity_matches_the_pinned_bulk",
+      "covers": "actual-card execution or reviewed typed-shape assertion for magic_missile"
+    },
+    {
+      "test": "mechanic_registry::q141_batch_a::q141_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "actual-card execution or reviewed typed-shape assertion for magic_missile"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
