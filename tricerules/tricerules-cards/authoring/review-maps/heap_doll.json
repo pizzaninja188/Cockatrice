@@ -1,0 +1,63 @@
+{
+  "format_version": 1,
+  "oracle_id": "aa7f0f15-bcbb-4af5-ad31-ff215dd81e71",
+  "spans": [
+    {
+      "face_id": "heap_doll",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/costs/0",
+        "/faces/0/activated_abilities/0/effect/0",
+        "/faces/0/activated_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::SacrificeSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::MoveGraveyardCards",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "GraveyardOwner::AnyPlayer",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/MoveGraveyardCards/filter/owner"
+    },
+    {
+      "symbol": "GraveyardDestination::Exile",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/MoveGraveyardCards/destination"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/activated_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q139_batch_a::q139_sacrifice_graveyard_canary_heap_doll_sacrifices_and_exiles",
+      "covers": "canary: sacrifices itself and exiles the chosen card"
+    },
+    {
+      "test": "scenario q139_batch_a::q139_sacrifice_graveyard_cards_have_the_printed_body_and_exile_one_card",
+      "covers": "actual Heap Doll sacrifices itself and exiles only the chosen card"
+    },
+    {
+      "test": "mechanic_registry::q139_batch_a::q139_sacrifice_graveyard_creatures_match_the_printed_cost_and_evasion",
+      "covers": "reviewed sacrifice cost and exile shape"
+    },
+    {
+      "test": "mechanic_registry::q139_batch_a::q139_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity"
+    },
+    {
+      "test": "mechanic_registry::q139_batch_a::q139_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

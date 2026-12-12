@@ -1,0 +1,67 @@
+{
+  "format_version": 1,
+  "oracle_id": "00b3971b-5bf7-4a3f-9607-6265f9af9098",
+  "spans": [
+    {
+      "face_id": "crypt_creeper",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/costs/0",
+        "/faces/0/activated_abilities/0/effect/0",
+        "/faces/0/activated_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::SacrificeSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::MoveGraveyardCards",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "GraveyardOwner::AnyPlayer",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/MoveGraveyardCards/filter/owner"
+    },
+    {
+      "symbol": "GraveyardDestination::Exile",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/MoveGraveyardCards/destination"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/activated_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q139_batch_a::q139_sacrifice_graveyard_cards_have_the_printed_body_and_exile_one_card",
+      "covers": "actual Crypt Creeper sacrifices itself and exiles only the chosen card"
+    },
+    {
+      "test": "scenario q139_batch_a::q139_sacrifice_graveyard_rejects_a_battlefield_permanent_target",
+      "covers": "the source on the battlefield is not its own graveyard target"
+    },
+    {
+      "test": "scenario q139_batch_a::q139_sacrifice_graveyard_rejects_activation_without_a_graveyard_card",
+      "covers": "no legal graveyard target rejects the activation"
+    },
+    {
+      "test": "mechanic_registry::q139_batch_a::q139_sacrifice_graveyard_creatures_match_the_printed_cost_and_evasion",
+      "covers": "reviewed sacrifice cost and exile shape"
+    },
+    {
+      "test": "mechanic_registry::q139_batch_a::q139_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity"
+    },
+    {
+      "test": "mechanic_registry::q139_batch_a::q139_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

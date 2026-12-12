@@ -1,0 +1,77 @@
+{
+  "format_version": 1,
+  "oracle_id": "7c943883-06af-45a4-b5ed-b4564835dbb0",
+  "spans": [
+    {
+      "face_id": "fade_from_memory",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "fade_from_memory",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::MoveGraveyardCards",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "GraveyardOwner::AnyPlayer",
+      "typed_path": "/faces/0/spell_effect/0/MoveGraveyardCards/filter/owner"
+    },
+    {
+      "symbol": "GraveyardDestination::Exile",
+      "typed_path": "/faces/0/spell_effect/0/MoveGraveyardCards/destination"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::DiscardSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q139_batch_a::q139_graveyard_exile_cards_exile_the_printed_targets_and_apply_no_immediate_draw",
+      "covers": "actual Fade from Memory exiles its chosen card without an immediate draw"
+    },
+    {
+      "test": "scenario q139_batch_a::q139_graveyard_exile_fade_from_memory_cycles_from_hand",
+      "covers": "actual cycling pays {B}, discards the card and draws one"
+    },
+    {
+      "test": "mechanic_registry::q139_batch_a::q139_graveyard_exile_spells_match_the_printed_targets_and_riders",
+      "covers": "reviewed exile and cycling shape"
+    },
+    {
+      "test": "mechanic_registry::q139_batch_a::q139_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity"
+    },
+    {
+      "test": "mechanic_registry::q139_batch_a::q139_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
