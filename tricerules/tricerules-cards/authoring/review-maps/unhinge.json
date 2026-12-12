@@ -1,0 +1,65 @@
+{
+  "format_version": 1,
+  "oracle_id": "cb1ae4f2-4fec-4cac-8992-616af82e0ade",
+  "spans": [
+    {
+      "face_id": "unhinge",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting/groups/0"
+      ]
+    },
+    {
+      "face_id": "unhinge",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::ChooseHandCards",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "HandCardAction::Discard",
+      "typed_path": "/faces/0/spell_effect/0/ChooseHandCards/action"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q143_batch_a::q143_discard_canary_simplest_unhinge_discards_one_and_draws",
+      "covers": "actual unhinge: exact cost, private target discard and the printed draw"
+    },
+    {
+      "test": "scenario q143_batch_a::q143_discard_cards_scope_the_choice_to_the_targeted_player",
+      "covers": "actual unhinge can target its controller"
+    },
+    {
+      "test": "scenario q143_batch_a::q143_discard_cards_reject_a_discard_without_the_printed_mana",
+      "covers": "actual unhinge rejects an unfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q143_batch_a::q143_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity and printed characteristics"
+    },
+    {
+      "test": "mechanic_registry::q143_batch_a::q143_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q143_batch_a::q143_discard_cards_match_the_printed_discard_and_riders",
+      "covers": "reviewed discard, target scope and draw"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

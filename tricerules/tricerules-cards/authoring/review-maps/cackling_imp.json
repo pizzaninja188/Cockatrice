@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "adc8c55c-8fbe-4e07-b1be-8cb796db3d8a",
+  "spans": [
+    {
+      "face_id": "cackling_imp",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "cackling_imp",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::TargetPlayerLosesLife",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q143_batch_a::q143_life_cards_tap_for_the_printed_life_loss_and_keywords",
+      "covers": "actual cackling_imp: flying and the printed one-life activation"
+    },
+    {
+      "test": "scenario q143_batch_a::q143_life_cards_reject_activation_while_tapped",
+      "covers": "actual cackling_imp tap-cost rejection"
+    },
+    {
+      "test": "mechanic_registry::q143_batch_a::q143_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity and printed characteristics"
+    },
+    {
+      "test": "mechanic_registry::q143_batch_a::q143_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q143_batch_a::q143_life_cards_match_the_printed_tap_ability_and_tutor",
+      "covers": "reviewed tap life loss and flying"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

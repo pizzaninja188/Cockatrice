@@ -1,0 +1,26 @@
+// Oracle 8cd0fcac-800a-431c-aca9-804998704606; source/rulings checked 2026-12-12 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 115.1 (one player target), 701.9 (the affected player discards), 603.7a-d (delayed trigger
+// controlled by the spell's controller) and 503.1 (the next turn's upkeep). Pinned 2004-10-04:
+// the controller still draws when the targeted player had no cards in hand. Copy of Mind Rot's
+// ChooseHandCards plus Blessed Wine's subjectless next-upkeep draw.
+(
+  id: "mind_ravel",
+  name: "Mind Ravel",
+  face_id: "mind_ravel",
+  mana_cost: "{2}{B}",
+  types: ["Sorcery"],
+  spell_effect: [
+    ChooseHandCards(action: Discard, count: 1, target: (kind: AnyPlayer)),
+    CreateDelayedTrigger(
+      subject: None,
+      ability: (
+        ability_id: "delayed_01",
+        presentation: OracleLines([2]),
+        trigger: AtBeginningOfNextTurnUpkeep,
+        effect: [Draw(count: 1)],
+      ),
+    ),
+  ],
+  targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+)

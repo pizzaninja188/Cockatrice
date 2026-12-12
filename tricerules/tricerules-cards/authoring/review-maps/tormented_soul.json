@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "ee334bd7-d344-4684-85c8-d0464bbaf2b4",
+  "spans": [
+    {
+      "face_id": "tormented_soul",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::SelfCombatRestriction",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "CombatRestriction.cant_block",
+      "typed_path": "/faces/0/static_abilities/0/definition/SelfCombatRestriction/restriction/cant_block"
+    },
+    {
+      "symbol": "CombatRestriction.cant_be_blocked",
+      "typed_path": "/faces/0/static_abilities/0/definition/SelfCombatRestriction/restriction/cant_be_blocked"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q143_batch_a::q143_unblockable_canary_simplest_tormented_soul_is_unblockable_and_cannot_block",
+      "covers": "actual tormented_soul: both printed restrictions and the ordinary-creature control"
+    },
+    {
+      "test": "scenario q143_batch_a::q143_unblockable_cards_are_never_offered_or_accepted_as_blockers",
+      "covers": "actual tormented_soul cannot block"
+    },
+    {
+      "test": "scenario q143_batch_a::q143_unblockable_cards_are_never_offered_or_accepted_as_blocked",
+      "covers": "actual tormented_soul cannot be blocked"
+    },
+    {
+      "test": "mechanic_registry::q143_batch_a::q143_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity and printed characteristics"
+    },
+    {
+      "test": "mechanic_registry::q143_batch_a::q143_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q143_batch_a::q143_unblockable_cards_match_the_printed_restriction",
+      "covers": "reviewed typed restriction"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

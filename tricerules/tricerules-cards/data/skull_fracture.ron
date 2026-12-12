@@ -1,0 +1,17 @@
+// Oracle 3384606b-7724-4584-89fa-fbe006d5de1f; source/rulings checked 2026-12-12 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 115.1 (one player target), 701.9 (the affected player discards) and 702.34a-d (flashback is
+// an alternative graveyard cost that exiles the spell in any zone-change from the stack). Pinned
+// 2021-03-19 rulings: the total cost is locked before cast, flashback follows normal timing, and
+// the card is exiled whether the spell resolves, is countered or otherwise leaves the stack. Copy
+// of Mind Rot's ChooseHandCards with Bump in the Night's flashback field.
+(
+  id: "skull_fracture",
+  name: "Skull Fracture",
+  face_id: "skull_fracture",
+  mana_cost: "{B}",
+  types: ["Sorcery"],
+  flashback_cost: Some("{3}{B}"),
+  spell_effect: [ChooseHandCards(action: Discard, count: 1, target: (kind: AnyPlayer))],
+  targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+)
