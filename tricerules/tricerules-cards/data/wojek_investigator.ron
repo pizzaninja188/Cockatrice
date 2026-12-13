@@ -1,0 +1,25 @@
+// Pinned Oracle ab41243d-b178-4ebe-a7ac-bea37427be99; Scryfall rulings checked 2026-12-13 (shared
+// investigate rulings only). CR 702.9 (flying), 702.20 (vigilance), 503.1a/603.2 (upkeep
+// trigger), 701.16a/111.10f (each investigate creates one Clue), 102.2-102.3/800.4a (opponents
+// still in the game). The count is taken as the trigger resolves; a tie is not "more".
+(
+  id: "wojek_investigator",
+  name: "Wojek Investigator",
+  face_id: "wojek_investigator",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Angel", "Detective"],
+  power: 2,
+  toughness: 4,
+  keywords: [Flying, Vigilance],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: AtBeginningOfUpkeep(),
+    effect: [Investigate(
+      count: Count(PlayersMatching(
+        players: Opponents,
+        predicate: HasMoreThanController(metric: HandSize),
+      )),
+    )],
+  )],
+)

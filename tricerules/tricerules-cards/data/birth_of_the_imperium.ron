@@ -1,0 +1,43 @@
+// Pinned Oracle 7f0544e3-965f-4b12-baaf-d7dfea8d4d41; Scryfall lists no rulings (checked
+// 2026-12-13). CR 714 (Saga lore counters, chapter abilities and sacrifice after III), 111.1
+// (Astartes Warrior tokens), 701.21a (each opponent sacrifices a creature of their choice), 121.1
+// (draw), 102.2-102.3/800.4a (opponents still in the game). Chapter III compares creature counts
+// as it resolves; a tie is not "fewer".
+(
+  id: "birth_of_the_imperium",
+  name: "Birth of the Imperium",
+  face_id: "birth_of_the_imperium",
+  mana_cost: "{2}{W}{U}{B}",
+  types: ["Enchantment", "Saga"],
+  triggered_abilities: [
+    (
+      ability_id: "chapter_i",
+      presentation: OracleLines([2]),
+      trigger: SagaChapter(chapters: [1]),
+      effect: [CreateTokens(
+        token: "astartes_warrior_w_2_2_vigilance",
+        count: Count(PlayersInGame(players: Opponents)),
+      )],
+    ),
+    (
+      ability_id: "chapter_ii",
+      presentation: OracleLines([3]),
+      trigger: SagaChapter(chapters: [2]),
+      effect: [ChooseAndSacrifice(players: EachOpponent, count: 1, filter: (kind: Creature))],
+    ),
+    (
+      ability_id: "chapter_iii",
+      presentation: OracleLines([4]),
+      trigger: SagaChapter(chapters: [3]),
+      effect: [Draw(
+        count: Count(Affine(terms: [(
+          coefficient: 2,
+          quantity: PlayersMatching(
+            players: Opponents,
+            predicate: HasFewerThanController(metric: CreatureCount),
+          ),
+        )])),
+      )],
+    ),
+  ],
+)

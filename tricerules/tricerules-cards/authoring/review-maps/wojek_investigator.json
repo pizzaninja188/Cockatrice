@@ -1,0 +1,74 @@
+{
+  "format_version": 1,
+  "oracle_id": "ab41243d-b178-4ebe-a7ac-bea37427be99",
+  "spans": [
+    {
+      "face_id": "wojek_investigator",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "wojek_investigator",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Vigilance",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::AtBeginningOfUpkeep",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Investigate",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "CountExpression::PlayersMatching",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/Investigate/count/Count/PlayersMatching"
+    },
+    {
+      "symbol": "PlayerPredicate::HasMoreThanController",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/Investigate/count/Count/PlayersMatching/predicate"
+    }
+  ],
+  "tokens": [
+    "clue"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario players_matching_count::wojek_investigator_investigates_once_per_opponent_with_more_cards_in_hand",
+      "covers": "three players: hand sizes set after the trigger stacks; two, one (tie not counted) and zero Clues; only the controller investigates"
+    },
+    {
+      "test": "scenario players_matching_count::wojek_investigator_does_not_count_an_opponent_who_left_the_game",
+      "covers": "an opponent who conceded with more cards is not counted (CR 800.4a)"
+    },
+    {
+      "test": "scenario players_matching_count::wojek_investigator_has_its_printed_body",
+      "covers": "2/4 flying, vigilance"
+    },
+    {
+      "test": "mechanic_registry::players_matching_count::players_matching_wojek_investigator_investigates_per_opponent_with_more_cards",
+      "covers": "reviewed identity, your-upkeep trigger and the opponent hand-size count"
+    },
+    {
+      "test": "mechanic_registry::players_matching_count::players_matching_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for wojek_investigator"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -2883,3 +2883,6 @@ mod chosen_mana;
 
 #[path = "scenario/blink.rs"]
 mod blink;
+
+#[path = "scenario/players_matching_count.rs"]
+mod players_matching_count;

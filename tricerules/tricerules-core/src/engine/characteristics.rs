@@ -621,14 +621,7 @@ pub(super) fn stack_spell_colors(
 fn characteristic_condition_requires_world_view(condition: &GameCondition) -> bool {
     match condition {
         GameCondition::Quantity { count, .. } => quantity_reads_battlefield(count),
-        GameCondition::ForPlayers {
-            predicate:
-                PlayerPredicate::HasMoreThanController {
-                    metric:
-                        PlayerComparisonMetric::LandCount | PlayerComparisonMetric::CreatureCount,
-                },
-            ..
-        } => true,
+        GameCondition::ForPlayers { predicate, .. } => predicate.reads_battlefield(),
         GameCondition::AllOf(conditions) | GameCondition::AnyOf(conditions) => conditions
             .iter()
             .any(characteristic_condition_requires_world_view),
@@ -639,6 +632,7 @@ fn characteristic_condition_requires_world_view(condition: &GameCondition) -> bo
 fn quantity_reads_battlefield(count: &CountExpression) -> bool {
     match count {
         CountExpression::BattlefieldCreatures { .. } => true,
+        CountExpression::PlayersMatching { predicate, .. } => predicate.reads_battlefield(),
         CountExpression::Cohort { cohort, .. } => cohort.reads_battlefield(),
         CountExpression::Affine { terms, .. } => terms
             .iter()
@@ -1004,6 +998,25 @@ impl CharacteristicsEvaluator<'_> {
             CountExpression::UnlockedRoomDoorCount { controllers } => Some(i64::from(
                 super::history::unlocked_room_door_count(self.state, *controllers, controller),
             )),
+            CountExpression::PlayersMatching { players, predicate } => Some(i64::from(
+                super::history::matching_player_count(self.state, *players, controller, |player| {
+                    super::history::player_predicate_holds(
+                        self.state,
+                        *predicate,
+                        player,
+                        controller,
+                        |player_id, metric| {
+                            self.static_player_comparison_value(
+                                player_id,
+                                metric,
+                                view,
+                                queried_oid,
+                                queried_pre_layer_6,
+                            )
+                        },
+                    )
+                }),
+            )),
             // A continuous characteristic has no stack-bound object to read.
             CountExpression::ObjectCharacteristic { .. } => None,
             CountExpression::Affine { constant, terms } => {
@@ -1047,6 +1060,41 @@ impl CharacteristicsEvaluator<'_> {
             })
             .count();
         i64::from(super::history::clamp_public_count(count))
+    }
+
+    /// One in-game player's [`PlayerComparisonMetric`] value as a characteristic condition sees
+    /// it. Types and control come from layers 2 and 4, which precede every layer a
+    /// characteristic condition gates (CR 613.8).
+    fn static_player_comparison_value(
+        &self,
+        player_id: PlayerId,
+        metric: PlayerComparisonMetric,
+        view: Option<&EarlyLayerView>,
+        queried_oid: ObjectId,
+        queried_pre_layer_6: &Characteristics,
+    ) -> Option<i64> {
+        let player = self
+            .state
+            .players
+            .iter()
+            .find(|player| player.id == player_id && !player.has_lost)?;
+        let type_count = |card_type| {
+            self.static_condition_type_count(
+                player_id,
+                card_type,
+                view,
+                queried_oid,
+                queried_pre_layer_6,
+            )
+        };
+        Some(match metric {
+            PlayerComparisonMetric::LifeTotal => i64::from(player.life),
+            PlayerComparisonMetric::HandSize => {
+                i64::try_from(player.hand.len()).unwrap_or(i64::MAX)
+            }
+            PlayerComparisonMetric::LandCount => type_count("Land"),
+            PlayerComparisonMetric::CreatureCount => type_count("Creature"),
+        })
     }
 
     /// Luxior's exact attached-recipient quantity is intentionally separate from the generic
@@ -1834,37 +1882,13 @@ impl CharacteristicsEvaluator<'_> {
                         player,
                         controller,
                         |player_id, metric| {
-                            let player = self
-                                .state
-                                .players
-                                .iter()
-                                .find(|player| player.id == player_id && !player.has_lost)?;
-                            match metric {
-                                PlayerComparisonMetric::LifeTotal => Some(i64::from(player.life)),
-                                PlayerComparisonMetric::HandSize => {
-                                    Some(i64::try_from(player.hand.len()).unwrap_or(i64::MAX))
-                                }
-                                // Types and control come from layers 2 and 4, which precede
-                                // every layer a characteristic condition gates (CR 613.8).
-                                PlayerComparisonMetric::LandCount => {
-                                    Some(self.static_condition_type_count(
-                                        player_id,
-                                        "Land",
-                                        view,
-                                        queried_oid,
-                                        queried_pre_layer_6,
-                                    ))
-                                }
-                                PlayerComparisonMetric::CreatureCount => {
-                                    Some(self.static_condition_type_count(
-                                        player_id,
-                                        "Creature",
-                                        view,
-                                        queried_oid,
-                                        queried_pre_layer_6,
-                                    ))
-                                }
-                            }
+                            self.static_player_comparison_value(
+                                player_id,
+                                metric,
+                                view,
+                                queried_oid,
+                                queried_pre_layer_6,
+                            )
                         },
                     )
                 },
@@ -4678,6 +4702,68 @@ mod tests {
         assert!(holds(&engine, PlayerComparisonMetric::HandSize));
         engine.state.players[1].has_lost = true;
         assert!(!holds(&engine, PlayerComparisonMetric::HandSize));
+    }
+
+    #[test]
+    fn static_player_counts_compare_each_opponent_strictly_and_skip_departed_players() {
+        fn count(engine: &GameEngine, predicate: PlayerPredicate) -> i64 {
+            let queried_oid = engine.state.players[0].library[0];
+            let queried = engine
+                .characteristics(queried_oid)
+                .expect("library object characteristics");
+            let evaluator = CharacteristicsEvaluator::new(&engine.state, engine.registry);
+            let view = evaluator.evaluate_early_layers(queried_oid, true);
+            evaluator
+                .static_condition_quantity(
+                    &CountExpression::PlayersMatching {
+                        players: RelativePlayerSet::Opponents,
+                        predicate,
+                    },
+                    ConditionContext {
+                        controller: engine.state.players[0].id,
+                        source_object_id: queried_oid,
+                        source_zone_change: 0,
+                        resolving_spell_id: None,
+                        stack_item: None,
+                        previous_effect_result: None,
+                    },
+                    view.as_ref(),
+                    queried_oid,
+                    &queried,
+                )
+                .expect("a public player count")
+        }
+        let fewer_life = PlayerPredicate::HasFewerThanController {
+            metric: PlayerComparisonMetric::LifeTotal,
+        };
+        let more_life = PlayerPredicate::HasMoreThanController {
+            metric: PlayerComparisonMetric::LifeTotal,
+        };
+
+        let mut engine = GameEngine::new(
+            tricerules_cards::registry::global(),
+            560_501,
+            &[0, 1, 2],
+            20,
+            None,
+            true,
+        )
+        .expect("three-player engine");
+        assert_eq!(
+            count(&engine, fewer_life),
+            0,
+            "ties are neither fewer nor more"
+        );
+        assert_eq!(count(&engine, more_life), 0);
+        engine.state.players[1].life = 19;
+        engine.state.players[2].life = 18;
+        assert_eq!(count(&engine, fewer_life), 2);
+        assert_eq!(count(&engine, more_life), 0);
+        engine.state.players[2].life = 25;
+        assert_eq!(count(&engine, fewer_life), 1);
+        assert_eq!(count(&engine, more_life), 1);
+        engine.state.players[2].has_lost = true;
+        assert_eq!(count(&engine, more_life), 0, "CR 800.4a");
     }
 
     fn install_changeling_face(engine: &mut GameEngine, face_down: bool) -> ObjectId {

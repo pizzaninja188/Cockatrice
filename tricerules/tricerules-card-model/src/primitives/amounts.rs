@@ -97,6 +97,16 @@ pub enum CountExpression {
     /// Players in a relative set who are still in the game (CR 800.4a). The Battlebond lands
     /// read "you have two or more opponents"; players who have left the game are not counted.
     PlayersInGame { players: RelativePlayerSet },
+    /// Players in a relative set who are still in the game (CR 800.4a) and for whom one
+    /// [`PlayerPredicate`] holds, each checked on their own: the counting twin of
+    /// [`GameCondition::ForPlayers`], sharing its per-player facts. Wojek Investigator ("for each
+    /// opponent who has more cards in hand than you"), Voice of Many ("who controls fewer
+    /// creatures than you") and Great Unclean One ("who has less life than you") use it. Unlike
+    /// [`Self::PlayersWhoLostLifeThisTurn`], a player who has left the game is never counted.
+    PlayersMatching {
+        players: RelativePlayerSet,
+        predicate: PlayerPredicate,
+    },
     /// Descend (Deep Goblin Skulltaker, Enterprising Scallywag): destination-zone permanent
     /// cards, not battlefield creatures that died or cards still present in the graveyard.
     PermanentCardsEnteredGraveyardThisTurn {
@@ -441,6 +451,7 @@ impl CountExpression {
             | Self::UnlockedRoomDoorCount { .. } => {
                 LayeredReads::battlefield(Some(CharacteristicLayer::Type))
             }
+            Self::PlayersMatching { predicate, .. } => predicate.layered_reads(),
             Self::Affine { .. } => self
                 .sub_quantities()
                 .map(Self::layered_reads)
@@ -508,6 +519,7 @@ impl CountExpression {
             | Self::CardsDrawnThisTurn { players }
             | Self::PlayerLifeAggregate { players, .. }
             | Self::PlayersInGame { players }
+            | Self::PlayersMatching { players, .. }
             | Self::PermanentCardsEnteredGraveyardThisTurn { players, .. }
             | Self::PermanentsSacrificedThisTurn { players, .. }
             | Self::SpellsCastLastTurn { players, .. }
@@ -620,9 +632,15 @@ impl CountExpression {
             Self::PlayersInGame {
                 players: RelativePlayerSet::TargetedPlayer { .. },
             } => Err("PlayersInGame does not support TargetedPlayer".into()),
+            // A count of one chosen player is a condition, not a count: use ForPlayers.
+            Self::PlayersMatching {
+                players: RelativePlayerSet::TargetedPlayer { .. },
+                ..
+            } => Err("PlayersMatching does not support TargetedPlayer".into()),
             Self::SpellsCastLastTurn { filter, .. } => filter.validate(),
             Self::PermanentsEnteredThisTurn { filter, .. } => filter.validate(),
             Self::PlayersInGame { .. }
+            | Self::PlayersMatching { .. }
             | Self::PermanentCardsEnteredGraveyardThisTurn { .. }
             | Self::PermanentsSacrificedThisTurn { .. }
             | Self::CrimesCommittedThisTurn { .. }
@@ -1770,6 +1788,8 @@ mod history_count_leaf_tests {
     /// RON reads as a bounded `Quantity` predicate and as a resolving amount (#543).
     const LEAVES: &[&str] = &[
         "PlayersInGame(players: Opponents)",
+        "PlayersMatching(players: Opponents, predicate: HasMoreThanController(metric: HandSize))",
+        "PlayersMatching(players: All, predicate: LifeChangedThisTurn(change: Loss))",
         "PermanentCardsEnteredGraveyardThisTurn(players: Controller)",
         "PermanentCardsEnteredGraveyardThisTurn(players: Controller, permanent_type: Some(Artifact))",
         "PermanentsSacrificedThisTurn(players: Controller, permanent_type: Some(Creature))",
@@ -1812,6 +1832,50 @@ mod history_count_leaf_tests {
         )
         .unwrap();
         assert!(count.validate().is_err());
+    }
+
+    #[test]
+    fn players_matching_rejects_a_targeted_player() {
+        let count: CountExpression = ron::from_str(
+            "PlayersMatching(players: TargetedPlayer(group_index: 0, kind: AnyPlayer), predicate: AttackedThisTurn)",
+        )
+        .unwrap();
+        assert!(count.validate().is_err());
+        assert!(count.references_targeted_player());
+    }
+
+    #[test]
+    fn players_matching_requires_its_predicate_and_reads_the_predicates_layers() {
+        assert!(ron::from_str::<CountExpression>("PlayersMatching(players: Opponents)").is_err());
+        let creatures: CountExpression = ron::from_str(
+            "PlayersMatching(players: Opponents, predicate: HasFewerThanController(metric: CreatureCount))",
+        )
+        .unwrap();
+        assert_eq!(
+            creatures.layered_reads(),
+            LayeredReads::battlefield(Some(CharacteristicLayer::Type))
+        );
+        let life: CountExpression = ron::from_str(
+            "PlayersMatching(players: Opponents, predicate: HasFewerThanController(metric: LifeTotal))",
+        )
+        .unwrap();
+        assert_eq!(life.layered_reads(), LayeredReads::default());
+        // A layer-4 type effect gated on a creature comparison is dependency ordered (CR 613.8);
+        // a layer-7 one reads the finished layer-1-5 snapshot. Both are admitted.
+        let condition = GameCondition::Quantity {
+            count: creatures,
+            min: Some(1),
+            max: None,
+        };
+        for writes in [
+            CharacteristicLayer::Type,
+            CharacteristicLayer::PowerToughness,
+        ] {
+            assert!(condition
+                .layered_reads()
+                .validate_for(StaticReadConsumer::LayeredEffectCondition { writes })
+                .is_ok());
+        }
     }
 
     #[test]

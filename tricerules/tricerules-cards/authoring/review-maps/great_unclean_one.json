@@ -1,0 +1,58 @@
+{
+  "format_version": 1,
+  "oracle_id": "cd9031e4-9f6f-4dd8-908e-dcf7b79438e5",
+  "spans": [
+    {
+      "face_id": "great_unclean_one",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::AtBeginningOfEndStep",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::LoseLife",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/1"
+    },
+    {
+      "symbol": "CountExpression::PlayersMatching",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/1/CreateTokens/count/Count/PlayersMatching"
+    },
+    {
+      "symbol": "PlayerPredicate::HasFewerThanController",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/1/CreateTokens/count/Count/PlayersMatching/predicate"
+    }
+  ],
+  "tokens": [
+    "plaguebearer_of_nurgle"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario players_matching_count::great_unclean_one_counts_opponents_below_your_life_after_the_drain",
+      "covers": "each opponent loses 2 first; the opponent now below you gets a 1/3 black Demon Plaguebearer of Nurgle, the tied one does not"
+    },
+    {
+      "test": "scenario players_matching_count::great_unclean_one_creates_nothing_when_no_opponent_is_below_you",
+      "covers": "the drain still happens; no token when every opponent has more life"
+    },
+    {
+      "test": "mechanic_registry::players_matching_count::players_matching_great_unclean_one_drains_then_counts_opponents_below_your_life",
+      "covers": "reviewed identity, your-end-step trigger, drain then token count, and the named token's characteristics"
+    },
+    {
+      "test": "mechanic_registry::players_matching_count::players_matching_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for great_unclean_one"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -551,7 +551,29 @@ pub(super) fn player_predicate_holds(
         PlayerPredicate::HasMoreThanController { metric } => comparison_value(controller, metric)
             .zip(comparison_value(player.id, metric))
             .is_some_and(|(reference, value)| value > reference),
+        PlayerPredicate::HasFewerThanController { metric } => comparison_value(controller, metric)
+            .zip(comparison_value(player.id, metric))
+            .is_some_and(|(reference, value)| value < reference),
     }
+}
+
+/// Selected players still in the game for whom `holds` is true, each checked on their own
+/// (CR 102.2-102.3, 800.4a). [`CountExpression::PlayersMatching`] counts what
+/// [`for_players_holds`] quantifies.
+pub(super) fn matching_player_count(
+    state: &GameState,
+    players: RelativePlayerSet,
+    reference: PlayerId,
+    mut holds: impl FnMut(&PlayerState) -> bool,
+) -> u32 {
+    let count = state
+        .players
+        .iter()
+        .filter(|player| !player.has_lost)
+        .filter(|player| relative_player_set_contains(state, players, reference, player.id))
+        .filter(|player| holds(player))
+        .count();
+    u32::try_from(count).unwrap_or(u32::MAX)
 }
 
 pub(super) fn relative_player_set_contains(
@@ -2109,6 +2131,17 @@ impl GameEngine {
             CountExpression::PlayersInGame { players } => {
                 i64::from(live_player_count(&self.state, *players, context.controller))
             }
+            CountExpression::PlayersMatching { players, predicate } => i64::from(
+                matching_player_count(&self.state, *players, context.controller, |player| {
+                    player_predicate_holds(
+                        &self.state,
+                        *predicate,
+                        player,
+                        context.controller,
+                        |player_id, metric| self.player_comparison_value(player_id, metric),
+                    )
+                }),
+            ),
             CountExpression::PermanentCardsEnteredGraveyardThisTurn {
                 players,
                 permanent_type,

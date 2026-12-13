@@ -350,9 +350,18 @@ quantifier: Any | All, predicate: <PlayerPredicate>)`, for example raid
 `ForPlayers(players: Relative(Controller), quantifier: Any, predicate: AttackedThisTurn)` and Beza's
 `ForPlayers(players: Relative(Opponents), quantifier: Any, predicate:
 HasMoreThanController(metric: LandCount))`. Predicates are `HasEnduringStory`, `AttackedThisTurn`,
-`PermanentLeftBattlefieldThisTurn`, `LifeChangedThisTurn(change)` and
-`HasMoreThanController(metric)`. Only players still in the game are selected (CR 800.4a), each is
+`PermanentLeftBattlefieldThisTurn`, `LifeChangedThisTurn(change)`,
+`HasMoreThanController(metric)` and `HasFewerThanController(metric)` (strict: a tie satisfies
+neither). Only players still in the game are selected (CR 800.4a), each is
 checked on their own, and an empty selection is false for both quantifiers.
+"For each opponent who ..." counts the same facts instead of quantifying them:
+`PlayersMatching(players: <RelativePlayerSet>, predicate: <PlayerPredicate>)`, a count leaf usable
+in amounts and `Quantity` conditions. Wojek Investigator investigates
+`Count(PlayersMatching(players: Opponents, predicate: HasMoreThanController(metric: HandSize)))`
+times; Voice of Many and Birth of the Imperium compare `CreatureCount`, Great Unclean One
+`LifeTotal`. It is evaluated when the instruction resolves, never counts a player who left the game
+and rejects `TargetedPlayer` (use `ForPlayers` for one chosen player). Kaito's
+`PlayersWhoLostLifeThisTurn` stays separate: it also counts players who have since left the game.
 `validate_live()` performs structural validation; the compiler adds no card-shaped filter
 restrictions. Every bounded battlefield count is `Quantity` over a cohort, distinct names included
 (see "Cohort counts" below). "Other" relative to a trigger's entering object (Valakut's "five other
@@ -877,7 +886,7 @@ must be empty.
 `If` accepts `ControllerLibraryEmpty` and the public `Quantity` conditions described above,
 including controller `CardsInHand`, `CreatureDeathsThisTurn`, `SpellsCastThisTurn`,
 `CardsDrawnThisTurn`, `PermanentCardsEnteredGraveyardThisTurn`, `PermanentsSacrificedThisTurn`,
-`SpellsCastLastTurn`, `CrimesCommittedThisTurn`, `PlayersInGame`, `Devotion`,
+`SpellsCastLastTurn`, `CrimesCommittedThisTurn`, `PlayersInGame`, `PlayersMatching`, `Devotion`,
 `UnlockedRoomDoorCount` and graveyard and battlefield quantities. It also accepts the remaining
 relative-player turn-history predicates: `Quantity` over `DeclaredAttackers` (one creature that
 attacked in two combats counts once), and `ForPlayers` with a
@@ -1589,7 +1598,8 @@ consumer is checked against every layer it writes (CR 613.8):
   read only mana value and control. CDAs, `CountScaledSelfPt` and other static P/T counts, and the
   conditions of P/T or keyword changes may read everything through layer 5: plain creature and
   permanent counts, distinct names, mana-value aggregates, and the per-player
-  `HasMoreThanController` land and creature comparisons. Keyword and power reads are rejected,
+  `HasMoreThanController` / `HasFewerThanController` land and creature comparisons, quantified by
+  `ForPlayers` or counted by `PlayersMatching`. Keyword and power reads are rejected,
   including `ControlsCreatureTiedForGreatestPower`.
 - A modifier is checked once per layer it writes (`StaticAbilityDef::condition_gated_layers`): an
   attached modifier that sets colors and grants a keyword is checked as a layer-5 and a layer-6

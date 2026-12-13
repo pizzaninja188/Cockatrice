@@ -1,0 +1,11 @@
+// 2/2 white Astartes Warrior creature token with vigilance (Birth of the Imperium).
+(
+  id: "astartes_warrior_w_2_2_vigilance",
+  name: "Astartes Warrior",
+  face_id: "astartes_warrior",
+  types: ["Creature", "Astartes", "Warrior"],
+  colors: [White],
+  power: 2,
+  toughness: 2,
+  keywords: [Vigilance],
+)

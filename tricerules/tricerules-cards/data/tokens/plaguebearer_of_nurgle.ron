@@ -1,0 +1,10 @@
+// Plaguebearer of Nurgle, a 1/3 black Demon creature token (Great Unclean One).
+(
+  id: "plaguebearer_of_nurgle",
+  name: "Plaguebearer of Nurgle",
+  face_id: "plaguebearer_of_nurgle",
+  types: ["Creature", "Demon"],
+  colors: [Black],
+  power: 1,
+  toughness: 3,
+)

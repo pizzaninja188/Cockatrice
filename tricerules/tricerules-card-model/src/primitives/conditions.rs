@@ -467,6 +467,10 @@ pub enum PlayerPredicate {
     /// The player's current value is strictly greater than the condition controller's (Beza,
     /// Ticket Tortoise). Hand contents are not inspected when comparing hand size.
     HasMoreThanController { metric: PlayerComparisonMetric },
+    /// The player's current value is strictly less than the condition controller's: "fewer
+    /// creatures than you" (Voice of Many, Birth of the Imperium) and "less life than you"
+    /// (Great Unclean One). Equal values satisfy neither comparison.
+    HasFewerThanController { metric: PlayerComparisonMetric },
 }
 
 impl PlayerPredicate {
@@ -483,12 +487,21 @@ impl PlayerPredicate {
     /// Land and creature comparisons count each player's permanents by type and controller
     /// (layers 2 and 4); life totals, hand sizes and history read no characteristics.
     pub(crate) fn layered_reads(&self) -> super::LayeredReads {
-        match self {
-            Self::HasMoreThanController {
-                metric: PlayerComparisonMetric::LandCount | PlayerComparisonMetric::CreatureCount,
-            } => super::LayeredReads::battlefield(Some(super::CharacteristicLayer::Type)),
-            _ => super::LayeredReads::default(),
+        if self.reads_battlefield() {
+            super::LayeredReads::battlefield(Some(super::CharacteristicLayer::Type))
+        } else {
+            super::LayeredReads::default()
         }
+    }
+
+    /// Whether this fact counts each player's battlefield permanents, so a characteristic
+    /// condition must evaluate it against the early-layer view.
+    pub fn reads_battlefield(&self) -> bool {
+        matches!(
+            self,
+            Self::HasMoreThanController { metric } | Self::HasFewerThanController { metric }
+                if metric.reads_battlefield()
+        )
     }
 }
 
@@ -501,6 +514,13 @@ pub enum PlayerComparisonMetric {
     HandSize,
     LandCount,
     CreatureCount,
+}
+
+impl PlayerComparisonMetric {
+    /// Land and creature counts read battlefield permanents by type and controller.
+    pub fn reads_battlefield(self) -> bool {
+        matches!(self, Self::LandCount | Self::CreatureCount)
+    }
 }
 
 /// Gain/loss predicates for Star Charter and Flamecache Gecko; Either is a disjunction,
@@ -996,6 +1016,12 @@ mod for_players_tests {
                 "HasMoreThanController(metric: LandCount)",
                 PlayerPredicate::HasMoreThanController {
                     metric: PlayerComparisonMetric::LandCount,
+                },
+            ),
+            (
+                "HasFewerThanController(metric: CreatureCount)",
+                PlayerPredicate::HasFewerThanController {
+                    metric: PlayerComparisonMetric::CreatureCount,
                 },
             ),
         ] {

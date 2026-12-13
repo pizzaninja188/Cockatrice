@@ -1,0 +1,29 @@
+// Pinned Oracle cd9031e4-9f6f-4dd8-908e-dcf7b79438e5; Scryfall lists no rulings (checked
+// 2026-12-13). "Reverberating Summons" is a flavor word with no rules meaning (CR 207.2c).
+// CR 513.1 (your end step), 119.3 (life loss), 111.1/111.4 (the named token), 102.2-102.3/800.4a
+// (opponents still in the game). Life totals are compared after the loss, as the token count
+// resolves; a tie is not "less".
+(
+  id: "great_unclean_one",
+  name: "Great Unclean One",
+  face_id: "great_unclean_one",
+  mana_cost: "{4}{B}",
+  types: ["Creature", "Demon"],
+  power: 4,
+  toughness: 5,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: AtBeginningOfEndStep(),
+    effect: [
+      LoseLife(amount: Fixed(2), who: EachOpponent),
+      CreateTokens(
+        token: "plaguebearer_of_nurgle",
+        count: Count(PlayersMatching(
+          players: Opponents,
+          predicate: HasFewerThanController(metric: LifeTotal),
+        )),
+      ),
+    ],
+  )],
+)
