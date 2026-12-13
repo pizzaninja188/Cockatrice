@@ -1,0 +1,36 @@
+{
+  "format_version": 1,
+  "oracle_id": "e0b5b3af-af89-4b91-8b55-947ec095d6f2",
+  "spans": [
+    {
+      "face_id": "ettercap",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": ["/faces/0/keywords"]
+    },
+    {
+      "face_id": "web_shot",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": ["/faces/1/spell_effect/0", "/faces/1/targeting"]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Reach",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/1/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q152_batch_c::q152_adventure_cards_apply_their_printed_adventure_half",
+      "covers": "Web Shot destroys only the chosen flying creature, and the Adventure card is exiled with the later creature permission"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

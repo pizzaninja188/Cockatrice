@@ -1,0 +1,45 @@
+{
+  "format_version": 1,
+  "oracle_id": "ea27c8bf-33c5-443f-b8b2-51235efc2491",
+  "spans": [
+    {
+      "face_id": "ardenvale_tactician",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "dizzying_swoop",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/1/spell_effect/0",
+        "/faces/1/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::Tap",
+      "typed_path": "/faces/1/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q152_batch_c::q152_adventure_cards_apply_their_printed_adventure_half",
+      "covers": "Dizzying Swoop taps two chosen creatures and exiles the Adventure card with the later creature permission"
+    },
+    {
+      "test": "scenario q152_batch_c::q152_adventure_dizzying_swoop_optional_and_stale_targets",
+      "covers": "zero targets still exiles; one of two illegal targets taps the legal one and exiles; both illegal puts the card in the graveyard"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

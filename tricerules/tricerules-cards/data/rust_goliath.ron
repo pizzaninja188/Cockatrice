@@ -1,0 +1,15 @@
+// Oracle 61df991d-32e7-4b6b-b8e6-700ba915c3f2; source/rulings checked 2026-12-13 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.160a-b / 718.2a (prototype), 702.17 (reach) and 702.19 (trample). Copy of Skitterbeam
+// Battalion's face treatment with the two printed keyword riders.
+(
+  id: "rust_goliath",
+  name: "Rust Goliath",
+  face_id: "rust_goliath",
+  mana_cost: "{10}",
+  types: ["Artifact", "Creature", "Construct"],
+  power: 10,
+  toughness: 10,
+  keywords: [Reach, Trample],
+  prototype: Some((mana_cost: "{3}{G}{G}", power: 3, toughness: 5)),
+)

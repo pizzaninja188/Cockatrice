@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "0c460bdd-460b-4312-9ed2-32f3809a7d36",
+  "spans": [
+    {
+      "face_id": "combat_thresher",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/prototype"
+      ]
+    },
+    {
+      "face_id": "combat_thresher",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "combat_thresher",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "PrototypeCharacteristics",
+      "typed_path": "/faces/0/prototype"
+    },
+    {
+      "symbol": "Keyword::DoubleStrike",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q152_batch_a::q152_prototype_cards_use_their_exact_printed_bodies_in_both_modes",
+      "covers": "normal 3/3 colorless {7} and prototyped white 1/1 {2}{W}, both with double strike"
+    },
+    {
+      "test": "scenario q152_batch_a::q152_prototype_combat_thresher_draws_on_entry_in_both_modes",
+      "covers": "the entry trigger draws one card in both normal and prototyped modes"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

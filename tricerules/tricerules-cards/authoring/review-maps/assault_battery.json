@@ -1,0 +1,36 @@
+{
+  "format_version": 1,
+  "oracle_id": "fcdeb83f-531c-4087-9254-7f19eb065f00",
+  "spans": [
+    {
+      "face_id": "assault",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": ["/faces/0/spell_effect/0", "/faces/0/targeting"]
+    },
+    {
+      "face_id": "battery",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": ["/faces/1/spell_effect/0"]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/1/spell_effect/0"
+    }
+  ],
+  "tokens": ["elephant_g_3_3"],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q152_batch_b::q152_split_assault_battery_deal_damage_and_make_an_elephant",
+      "covers": "Assault deals 2 to the chosen any-target; Battery creates one 3/3 green Elephant token"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

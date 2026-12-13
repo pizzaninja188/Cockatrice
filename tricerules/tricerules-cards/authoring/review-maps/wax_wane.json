@@ -1,0 +1,40 @@
+{
+  "format_version": 1,
+  "oracle_id": "4744b086-fea2-4992-bfef-68c58cdf9cf0",
+  "spans": [
+    {
+      "face_id": "wax",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": ["/faces/0/spell_effect/0", "/faces/0/targeting"]
+    },
+    {
+      "face_id": "wane",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": ["/faces/1/spell_effect/0", "/faces/1/targeting"]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/1/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q152_batch_b::q152_split_canary_simplest_wax_pumps_the_chosen_creature",
+      "covers": "casting the Wax half with {G} pumps one chosen creature by the printed +2/+2 and puts the physical split card in the graveyard"
+    },
+    {
+      "test": "scenario q152_batch_b::q152_split_wane_destroys_only_the_chosen_enchantment",
+      "covers": "casting the Wane half with {W} destroys exactly the chosen enchantment, leaves another enchantment alone, and puts the physical split card in the graveyard"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

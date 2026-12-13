@@ -1,0 +1,32 @@
+// Oracle fcdeb83f-531c-4087-9254-7f19eb065f00; source/rulings checked 2026-12-13 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27526ce6.
+// CR 709.1-709.5 (split card), 120.3 (damage), 115.1 (one any-target) and 111.1/111.10 (the
+// registry-defined 3/3 green Elephant token). Copy of Lightning Bolt's any-target damage and
+// Elephant Ambush's token. The shared 2022-12-08 split rulings are dispositioned once in the
+// family record.
+(
+  id: "assault_battery",
+  name: "Assault // Battery",
+  layout: Split,
+  faces: [
+    (
+      name: "Assault",
+      face_id: "assault",
+      mana_cost: "{R}",
+      types: ["Sorcery"],
+      spell_effect: [
+        DamageTarget(amount: 2, target: (kind: AnyTarget)),
+      ],
+      targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+    ),
+    (
+      name: "Battery",
+      face_id: "battery",
+      mana_cost: "{3}{G}",
+      types: ["Sorcery"],
+      spell_effect: [
+        CreateTokens(token: "elephant_g_3_3", count: 1),
+      ],
+    ),
+  ],
+)
