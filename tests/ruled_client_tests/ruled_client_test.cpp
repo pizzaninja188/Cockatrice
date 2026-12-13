@@ -10565,6 +10565,15 @@ TEST(RuledPendingTargetProgressionTest, DamagePreparationPreservesAutomaticAndIn
     EXPECT_FALSE(spell.inDamageAllocationMode);
     EXPECT_TRUE(spell.valid); // The UI owns cancellation and its notifications.
 
+    // CR 107.1c / 601.2d: a fixed total over "any number of targets" with none chosen divides
+    // nothing, so there is no allocation step and no shares (Pyrotechnics, Boulderfall).
+    spell.selectedTargetOids.clear();
+    spell.selectedTargetDamages = {7};
+    EXPECT_EQ(pending.prepareSpellDamageAllocation(), RuledPendingCast::DamageAllocationStep::Ready);
+    EXPECT_TRUE(spell.selectedTargetDamages.isEmpty());
+    EXPECT_FALSE(spell.inDamageAllocationMode);
+    spell.selectedTargetOids = {101, 205, 309};
+
     spell.damageDivision = ruled::v1::DAMAGE_DIVISION_EVEN_AT_RESOLUTION;
     EXPECT_EQ(pending.prepareSpellDamageAllocation(), RuledPendingCast::DamageAllocationStep::Ready);
     EXPECT_EQ(spell.selectedTargetDamages, QVector<quint32>({0, 0, 0}));

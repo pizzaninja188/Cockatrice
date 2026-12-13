@@ -789,6 +789,16 @@ fn ability_payable(
                             program,
                         )
                         .is_err()
+                            || super::targeting::validate_damage_division(
+                                engine,
+                                player,
+                                &ability.effect,
+                                ability.targeting.as_ref(),
+                                program,
+                                &targets,
+                                x,
+                            )
+                            .is_err()
                         {
                             continue;
                         }

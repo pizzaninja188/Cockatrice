@@ -1587,6 +1587,8 @@ mod issue_551_fear;
 mod issue_552_power_toughness_counters;
 #[path = "../issue_553_bone_harvest.rs"]
 mod issue_553_bone_harvest;
+#[path = "../issue_554_any_number_divided_damage.rs"]
+mod issue_554_any_number_divided_damage;
 
 #[path = "../q87_batch_a.rs"]
 mod q87_batch_a;

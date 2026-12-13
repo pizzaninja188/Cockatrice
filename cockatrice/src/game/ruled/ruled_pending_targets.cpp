@@ -163,7 +163,8 @@ RuledPendingCast::DamageAllocationStep RuledPendingCast::prepareSpellDamageAlloc
     const int numTargets = spell.selectedTargetOids.size();
     // Automatic damage is calculated by the engine on resolution, so the submitted amounts
     // are zero and there is no interactive allocation or minimum of one damage per target.
-    if (spell.damageDivision != ruled::v1::DAMAGE_DIVISION_CHOOSE_AT_CAST) {
+    // CR 107.1c / 601.2d: "any number of targets" may be zero, and then nothing is divided.
+    if (spell.damageDivision != ruled::v1::DAMAGE_DIVISION_CHOOSE_AT_CAST || numTargets == 0) {
         spell.selectedTargetDamages.clear();
         for (int i = 0; i < numTargets; ++i)
             spell.selectedTargetDamages.append(0);

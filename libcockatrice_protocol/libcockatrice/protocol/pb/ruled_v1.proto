@@ -1007,6 +1007,8 @@ message TargetedCostReductionApplication {
 enum DamageDivision {
   // CR 601.2d: the caster chooses the split as the spell is cast, at least 1 per target, summing
   // to the total (Fire). The client must collect a per-target damage_amount on each TargetRef.
+  // CR 107.1c: when "any number of targets" is zero, nothing is divided and the total is not
+  // owed, so a zero-target cast submits no shares (Pyrotechnics).
   DAMAGE_DIVISION_CHOOSE_AT_CAST = 0;
   // Fireball: "divided evenly, rounded down". There is no choice to make, so the division happens
   // on resolution among the targets that are *still* legal then, and the per-target damage_amount

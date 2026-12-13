@@ -2,6 +2,7 @@ use super::*;
 use crate::engine::presentation::child_presentation_ref;
 use crate::engine::targeting::{
     ability_mode_program, ability_program, validate_ability_targets_with_context_and_program,
+    validate_damage_division,
 };
 use tricerules_card_model::PresentationPathComponent;
 
@@ -81,6 +82,8 @@ impl GameEngine {
             .and_then(|key| self.state.trigger_modes_used_this_turn.get(key))
             .cloned()
             .unwrap_or_default();
+        // The X the trigger's stack item resolves with (an entering X-cost spell's, otherwise 0).
+        let trigger_x = pending.trigger_context.entering_chosen_x.unwrap_or(0);
         let mut chosen_modes = Vec::new();
         let mut public_targets = Vec::new();
         let mut chosen_mode_indices = Vec::new();
@@ -131,7 +134,18 @@ impl GameEngine {
                             trigger_context: pending.trigger_context,
                             program,
                         },
-                    ) {
+                    )
+                    .and_then(|()| {
+                        validate_damage_division(
+                            self,
+                            player,
+                            &mode.effects,
+                            mode.targeting.as_ref(),
+                            program,
+                            &selection.targets,
+                            trigger_x,
+                        )
+                    }) {
                         result = Err(error);
                         break;
                     }
@@ -162,6 +176,17 @@ impl GameEngine {
                     program: ability_program,
                 },
             )
+            .and_then(|()| {
+                validate_damage_division(
+                    self,
+                    player,
+                    &pending.ability.effect,
+                    pending.ability.targeting.as_ref(),
+                    ability_program,
+                    targets,
+                    trigger_x,
+                )
+            })
             .map(|()| public_targets.extend_from_slice(targets))
         } else {
             Err(EngineError::Illegal("nonmodal trigger cannot select modes"))

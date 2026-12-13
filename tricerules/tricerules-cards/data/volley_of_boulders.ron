@@ -1,0 +1,25 @@
+// Oracle 47860e92-e86a-49f2-80e3-fd144de08b4d; source checked 2026-12-12 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// Rulings could not be fetched (Scryfall API refused the request). CR 107.1c ("any number" may be
+// zero), 601.2d (the division is announced as the spell is cast and each chosen target gets at
+// least 1; with no targets nothing is divided), 115.1 and 120.3 (any target takes damage) and
+// 608.2b (an illegal target is skipped; the legal ones keep their announced shares).
+// CR 702.34a-c: flashback is a graveyard alternative cost and the card is exiled afterward.
+(
+  id: "volley_of_boulders",
+  name: "Volley of Boulders",
+  face_id: "volley_of_boulders",
+  mana_cost: "{8}{R}",
+  flashback_cost: Some("{R}{R}{R}{R}{R}{R}"),
+  types: ["Sorcery"],
+  spell_effect: [DamageTargets(
+    amount: 6,
+    target: (),
+  )],
+  targeting: Some((groups: [(
+    min: 0,
+    max: 4294967295,
+    prompt: "Choose any number of targets",
+    effect_indices: [0],
+  )])),
+)

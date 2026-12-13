@@ -1,0 +1,61 @@
+{
+  "format_version": 1,
+  "oracle_id": "842578ca-0a86-4e96-bfd5-45931488f7c1",
+  "spans": [
+    {
+      "face_id": "violent_eruption",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "violent_eruption",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DamageTargets",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    },
+    {
+      "symbol": "StaticAbilityDef::Madness",
+      "typed_path": "/faces/0/static_abilities/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_554_any_number_divided_damage::issue_554_each_card_casts_with_zero_targets_and_deals_no_damage",
+      "covers": "actual card cast with zero targets resolves and deals no damage"
+    },
+    {
+      "test": "scenario issue_554_any_number_divided_damage::issue_554_each_card_divides_its_printed_amount_among_creatures_and_a_player",
+      "covers": "actual card divides its printed amount among two creatures and a player"
+    },
+    {
+      "test": "scenario issue_554_any_number_divided_damage::issue_554_violent_eruption_divides_its_damage_when_cast_for_its_madness_cost",
+      "covers": "discarded to Mind Rot, cast from exile for {1}{R}{R} with a 3/1 split"
+    },
+    {
+      "test": "mechanic_registry::issue_554_any_number_divided_damage::issue_554_cards_map_a_fixed_choose_at_cast_division_over_any_number_of_targets",
+      "covers": "reviewed identity, fixed choose-at-cast amount, zero-to-unbounded target group and printed rider"
+    },
+    {
+      "test": "mechanic_registry::issue_554_any_number_divided_damage::issue_554_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for violent_eruption"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

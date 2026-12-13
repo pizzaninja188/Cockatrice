@@ -1,0 +1,49 @@
+{
+  "format_version": 1,
+  "oracle_id": "794b9ddf-1660-441f-9cc2-a0f5d4d0cf22",
+  "spans": [
+    {
+      "face_id": "pyrotechnics",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DamageTargets",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_554_any_number_divided_damage::issue_554_each_card_casts_with_zero_targets_and_deals_no_damage",
+      "covers": "actual card cast with zero targets resolves and deals no damage"
+    },
+    {
+      "test": "scenario issue_554_any_number_divided_damage::issue_554_each_card_divides_its_printed_amount_among_creatures_and_a_player",
+      "covers": "actual card divides its printed amount among two creatures and a player"
+    },
+    {
+      "test": "scenario issue_554_any_number_divided_damage::issue_554_rejects_divisions_that_do_not_give_each_target_at_least_one_of_the_printed_total",
+      "covers": "short, over, zero-share and too-many-target divisions are rejected without changing state"
+    },
+    {
+      "test": "mechanic_registry::issue_554_any_number_divided_damage::issue_554_cards_map_a_fixed_choose_at_cast_division_over_any_number_of_targets",
+      "covers": "reviewed identity, fixed choose-at-cast amount, zero-to-unbounded target group and printed rider"
+    },
+    {
+      "test": "mechanic_registry::issue_554_any_number_divided_damage::issue_554_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for pyrotechnics"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

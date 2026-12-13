@@ -1,0 +1,23 @@
+// Oracle 794b9ddf-1660-441f-9cc2-a0f5d4d0cf22; source checked 2026-12-12 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// Rulings could not be fetched (Scryfall API refused the request). CR 107.1c ("any number" may be
+// zero), 601.2d (the division is announced as the spell is cast and each chosen target gets at
+// least 1; with no targets nothing is divided), 115.1 and 120.3 (any target takes damage) and
+// 608.2b (an illegal target is skipped; the legal ones keep their announced shares).
+(
+  id: "pyrotechnics",
+  name: "Pyrotechnics",
+  face_id: "pyrotechnics",
+  mana_cost: "{4}{R}",
+  types: ["Sorcery"],
+  spell_effect: [DamageTargets(
+    amount: 4,
+    target: (),
+  )],
+  targeting: Some((groups: [(
+    min: 0,
+    max: 4294967295,
+    prompt: "Choose any number of targets",
+    effect_indices: [0],
+  )])),
+)

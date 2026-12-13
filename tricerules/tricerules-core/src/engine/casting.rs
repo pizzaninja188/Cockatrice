@@ -11,8 +11,8 @@ use super::presentation::{
 use super::targeting::{
     capture_stack_target, face_mode_program, face_program, runtime_target_schema,
     target_filter_legal_at_resolution, validate_ability_targets_with_context_and_program,
-    validate_spell_targets_with_program, validate_x_target_mana_value, TargetResolutionContext,
-    TargetSourceIdentity,
+    validate_damage_division, validate_spell_targets_with_program, validate_x_target_mana_value,
+    TargetResolutionContext, TargetSourceIdentity,
 };
 use super::*;
 use crate::engine::events::ev_log_ability;
@@ -1662,36 +1662,21 @@ impl GameEngine {
                     cast_cost_group_selections,
                     &cast_cost_groups,
                 )?;
+                validate_damage_division(
+                    self,
+                    player,
+                    &mode.effects,
+                    mode.targeting.as_ref(),
+                    face_mode_program(self, &card_id, &face.face_id, &mode.mode_id),
+                    &selection.targets,
+                    chosen_x,
+                )?;
                 for effect in &mode.effects {
                     if let SpellEffectKind::DamageTargets {
-                        amount,
-                        division,
                         extra_mana_per_target,
                         ..
                     } = effect
                     {
-                        if matches!(division, DamageDivision::ChooseAtCast) {
-                            let allocated: u32 = selection
-                                .targets
-                                .iter()
-                                .map(|target| target.damage_amount)
-                                .sum();
-                            if allocated
-                                != amount.resolve_unconditional(chosen_x).ok_or(
-                                    EngineError::Illegal(
-                                        "DamageTargets cannot use a conditional amount",
-                                    ),
-                                )?
-                                || selection
-                                    .targets
-                                    .iter()
-                                    .any(|target| target.damage_amount == 0)
-                            {
-                                return Err(EngineError::Illegal(
-                                    "damage allocations must be positive and sum to the total damage",
-                                ));
-                            }
-                        }
                         if selection.targets.len() > 1 {
                             extra_generic +=
                                 *extra_mana_per_target * (selection.targets.len() as u32 - 1);
@@ -1734,30 +1719,21 @@ impl GameEngine {
                 cast_cost_group_selections,
                 &cast_cost_groups,
             )?;
+            validate_damage_division(
+                self,
+                player,
+                &face_effects,
+                face_targeting.as_ref(),
+                face_program(self, &card_id, &face.face_id),
+                targets,
+                chosen_x,
+            )?;
             for effect in &face_effects {
                 if let SpellEffectKind::DamageTargets {
-                    amount,
-                    division,
                     extra_mana_per_target,
                     ..
                 } = effect
                 {
-                    if matches!(division, DamageDivision::ChooseAtCast) {
-                        let allocated: u32 =
-                            targets.iter().map(|target| target.damage_amount).sum();
-                        if allocated
-                            != amount.resolve_unconditional(chosen_x).ok_or(
-                                EngineError::Illegal(
-                                    "DamageTargets cannot use a conditional amount",
-                                ),
-                            )?
-                            || targets.iter().any(|target| target.damage_amount == 0)
-                        {
-                            return Err(EngineError::Illegal(
-                                "damage allocations must be positive and sum to the total damage",
-                            ));
-                        }
-                    }
                     if targets.len() > 1 {
                         extra_generic += *extra_mana_per_target * (targets.len() as u32 - 1);
                     }
@@ -2567,6 +2543,15 @@ impl GameEngine {
                 command.x_value,
                 None,
             )?;
+            validate_damage_division(
+                self,
+                player,
+                &mode.effects,
+                mode.targeting.as_ref(),
+                None,
+                &selection.targets,
+                command.x_value,
+            )?;
             public_targets.extend(selection.targets.iter().cloned());
             captured_modes.push(ChosenMode {
                 mode_id: mode.mode_id.clone(),
@@ -2831,6 +2816,15 @@ impl GameEngine {
                 targets,
                 x_value,
                 program,
+            )?;
+            validate_damage_division(
+                self,
+                player,
+                &ability.effect,
+                ability.targeting.as_ref(),
+                program,
+                targets,
+                x_value,
             )?;
             (targets.to_vec(), Vec::new())
         };

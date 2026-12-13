@@ -1477,7 +1477,8 @@ pub enum SpellEffectKind {
     /// Damage each chosen target using the declared division mode. ChooseAtCast distributes a
     /// total (Fire); EvenAtResolution divides a total among legal targets (Fireball); PerTarget
     /// deals the amount independently to each legal target (Prismari Charm and Dual Shot).
-    /// Only ChooseAtCast uses submitted TargetRef allocations (CR 601.2d).
+    /// Only ChooseAtCast uses submitted TargetRef allocations (CR 601.2d), and only on its own
+    /// target group; an empty "any number" group divides nothing (CR 107.1c; Pyrotechnics).
     /// Target cardinality belongs to the sibling TargetingDef; extra_mana_per_target adds generic
     /// mana for each target beyond the first (CR 601.2f). All recipients share one damage batch.
     DamageTargets {

@@ -1500,6 +1500,91 @@ pub(super) fn validate_x_target_mana_value(
     Ok(())
 }
 
+/// CR 601.2d: validate the announced division of every choose-at-cast [`DamageTargets`] among
+/// the target group bound to it.
+///
+/// Each chosen target in that group gets at least 1 and the shares sum to the announced total
+/// (the printed amount, or X). CR 107.1c: an "any number" group may be empty, and then nothing
+/// is divided (Pyrotechnics, Boulderfall), so the total is not owed. A share on any other target
+/// is not part of a division and is ignored, as resolution ignores it: even-at-resolution and
+/// per-target damage compute their amounts as they resolve.
+///
+/// This is the one check for every announcement that commits a division: spell casts,
+/// activations and triggered-ability targets. `x_value` is the X the stack item will resolve with.
+///
+/// [`DamageTargets`]: SpellEffectKind::DamageTargets
+pub(super) fn validate_damage_division(
+    engine: &GameEngine,
+    caster: PlayerId,
+    effects: &[SpellEffectKind],
+    targeting: Option<&TargetingDef>,
+    program: Option<&CompiledProgram>,
+    targets: &[rv1::TargetRef],
+    x_value: u32,
+) -> Result<(), EngineError> {
+    let mut divisions = Vec::new();
+    // A program owner's empty legacy effect slice has no DamageTargets and is not compiled.
+    if effects.iter().any(|effect| {
+        matches!(
+            effect,
+            SpellEffectKind::DamageTargets {
+                division: DamageDivision::ChooseAtCast,
+                ..
+            }
+        )
+    }) {
+        let (schema, _) = runtime_target_schema(engine, caster, effects, targeting, program);
+        for (group_index, group) in schema.groups.iter().enumerate() {
+            let amount =
+                group
+                    .bindings
+                    .iter()
+                    .find_map(|binding| match effects.get(binding.effect_index) {
+                        Some(SpellEffectKind::DamageTargets {
+                            amount,
+                            division: DamageDivision::ChooseAtCast,
+                            ..
+                        }) => Some(amount),
+                        _ => None,
+                    });
+            if let Some(amount) = amount {
+                let total = amount
+                    .resolve_unconditional(x_value)
+                    .ok_or(EngineError::Illegal(
+                        "DamageTargets cannot use a conditional amount",
+                    ))?;
+                divisions.push((group_index as u32, total));
+            }
+        }
+    }
+    for (group_index, total) in divisions {
+        let mut chosen = targets
+            .iter()
+            .filter(|target| target.group_index == group_index)
+            .peekable();
+        if chosen.peek().is_none() {
+            continue;
+        }
+        let mut allocated = 0u32;
+        for target in chosen {
+            if target.damage_amount == 0 {
+                return Err(EngineError::Illegal(
+                    "damage allocations must be positive and sum to the total damage",
+                ));
+            }
+            allocated = allocated
+                .checked_add(target.damage_amount)
+                .ok_or(EngineError::Illegal("damage allocation total overflowed"))?;
+        }
+        if allocated != total {
+            return Err(EngineError::Illegal(
+                "damage allocations must be positive and sum to the total damage",
+            ));
+        }
+    }
+    Ok(())
+}
+
 pub(super) fn validate_ability_targets_with_context_and_program(
     engine: &GameEngine,
     caster: PlayerId,
@@ -2684,6 +2769,59 @@ mod tests {
             blight_receipts: Vec::new(),
             trigger_context: TriggerContext::default(),
         }
+    }
+
+    #[test]
+    fn damage_division_is_scoped_to_its_group_and_allows_an_empty_any_number_group() {
+        // CR 601.2d / 107.1c: an X damage division over "any number of targets" beside a second,
+        // undivided target group. Only the divided group carries shares, and it may be empty.
+        let registry = CardRegistry::from_chunks_and_tokens(
+            &[r#"(id: "divided_and_destroy", name: "Divided and Destroy", face_id: "divided_and_destroy", mana_cost: "{X}{R}", types: ["Sorcery"], spell_effect: [DamageTargets(amount: "X", target: ()), Destroy()], targeting: Some((groups: [(min: 0, max: 4294967295, effect_indices: [0]), (min: 1, max: 1, effect_indices: [1])])))"#],
+            &[],
+        )
+        .unwrap();
+        let face = registry
+            .get("divided_and_destroy")
+            .expect("synthetic card")
+            .primary_face();
+        let engine = GameEngine::new(
+            tricerules_cards::registry::global(),
+            554,
+            &[0, 1],
+            20,
+            Some(vec![vec!["forest".into(); 7], vec!["forest".into(); 7]]),
+            true,
+        )
+        .unwrap();
+        let share = |object_id, group_index, damage_amount| rv1::TargetRef {
+            object_id,
+            group_index,
+            damage_amount,
+            kind: rv1::TargetRefKind::Permanent as i32,
+            ..Default::default()
+        };
+        let validate = |targets: &[rv1::TargetRef], x| {
+            validate_damage_division(
+                &engine,
+                0,
+                &face.spell_effect,
+                face.targeting.as_ref(),
+                None,
+                targets,
+                x,
+            )
+        };
+
+        // No divided targets: nothing is owed, whatever X is.
+        assert!(validate(&[share(9, 1, 0)], 3).is_ok());
+        // The X total is split among the divided group alone.
+        assert!(validate(&[share(7, 0, 2), share(8, 0, 1), share(9, 1, 0)], 3).is_ok());
+        assert!(validate(&[share(7, 0, 2), share(9, 1, 0)], 3).is_err());
+        // A share on the undivided group is ignored: it does not count toward X.
+        assert!(validate(&[share(7, 0, 2), share(9, 1, 1)], 3).is_err());
+        assert!(validate(&[share(9, 1, 1)], 0).is_ok());
+        // X = 0 cannot give a chosen target its required 1.
+        assert!(validate(&[share(7, 0, 0), share(9, 1, 0)], 0).is_err());
     }
 
     #[test]
