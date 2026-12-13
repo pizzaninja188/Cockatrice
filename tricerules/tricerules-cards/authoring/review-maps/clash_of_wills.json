@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "56aec5bd-a8e8-403f-b339-0fc817426428",
+  "spans": [
+    {
+      "face_id": "clash_of_wills",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::CounterTargetSpell",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "Amount::X",
+      "typed_path": "/faces/0/spell_effect/0/CounterTargetSpell/unless_controller_pays"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q148_batch_c::q148_soft_counter_canary_hardest_clash_of_wills_x_zero_is_payable",
+      "covers": "actual Clash of Wills with X=0 offers a payable {0}; paying it lets the spell resolve and declining counters it"
+    },
+    {
+      "test": "scenario q148_batch_c::q148_soft_counter_clash_of_wills_x_payment_matches_the_announced_x",
+      "covers": "actual Clash of Wills asks for exactly the announced X and both decisions give the printed result"
+    },
+    {
+      "test": "mechanic_registry::q148_batch_c::q148_soft_counter_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity and printed Instant type of Clash of Wills"
+    },
+    {
+      "test": "mechanic_registry::q148_batch_c::q148_soft_counter_cards_match_the_printed_payment_shape",
+      "covers": "reviewed unrestricted X payment shape of Clash of Wills"
+    },
+    {
+      "test": "mechanic_registry::q148_batch_c::q148_soft_counter_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for Clash of Wills"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

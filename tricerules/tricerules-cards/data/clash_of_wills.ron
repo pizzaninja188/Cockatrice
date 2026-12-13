@@ -1,0 +1,13 @@
+// Oracle 56aec5bd-a8e8-403f-b339-0fc817426428; source/rulings checked 2026-12-13 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 107.3 (announced X), 701.6 (counter), 118.12a (optional payment on resolution) and 608.2b.
+// Copy of the shipped "unless its controller pays {X}" soft counters (Censor, Force Spike cycle)
+// with the printed X payment; no rider. No pinned ruling.
+(
+  id: "clash_of_wills",
+  name: "Clash of Wills",
+  face_id: "clash_of_wills",
+  mana_cost: "{X}{U}",
+  types: ["Instant"],
+  spell_effect: [CounterTargetSpell(spell_filter: (), unless_controller_pays: Some("X"))],
+)

@@ -1,0 +1,69 @@
+{
+  "format_version": 1,
+  "oracle_id": "b515dfc6-1a1e-46d6-a7a3-0e3af8279f49",
+  "spans": [
+    {
+      "face_id": "scatter_ray",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting/groups/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::CounterTargetSpell",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "CardTypeFilter::Artifact",
+      "typed_path": "/faces/0/spell_effect/0/CounterTargetSpell/spell_filter/any_of/0/card_type"
+    },
+    {
+      "symbol": "CardTypeFilter::Creature",
+      "typed_path": "/faces/0/spell_effect/0/CounterTargetSpell/spell_filter/any_of/1/card_type"
+    },
+    {
+      "symbol": "Amount::Fixed",
+      "typed_path": "/faces/0/spell_effect/0/CounterTargetSpell/unless_controller_pays"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q148_batch_c::q148_soft_counter_canary_simplest_scatter_ray_counters_a_creature_spell",
+      "covers": "actual Scatter Ray offers the printed {4} payment and counters a creature spell when it is declined"
+    },
+    {
+      "test": "scenario q148_batch_c::q148_soft_counter_scatter_ray_rejects_a_nonartifact_noncreature_spell",
+      "covers": "actual Scatter Ray rejects an instant spell as a target and keeps its mana"
+    },
+    {
+      "test": "scenario q148_batch_c::q148_soft_counter_scatter_ray_paid_four_keeps_the_creature_spell",
+      "covers": "actual Scatter Ray deducts the printed {4} payment and lets the creature spell resolve"
+    },
+    {
+      "test": "scenario q148_batch_c::q148_soft_counter_fizzles_when_its_only_target_leaves_the_stack",
+      "covers": "actual Scatter Ray fizzles without offering a payment when its only target spell left the stack (CR 608.2b)"
+    },
+    {
+      "test": "mechanic_registry::q148_batch_c::q148_soft_counter_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity and printed Instant type of Scatter Ray"
+    },
+    {
+      "test": "mechanic_registry::q148_batch_c::q148_soft_counter_cards_match_the_printed_payment_shape",
+      "covers": "reviewed artifact-or-creature spell filter and fixed {4} payment of Scatter Ray"
+    },
+    {
+      "test": "mechanic_registry::q148_batch_c::q148_soft_counter_scatter_ray_prompt_names_both_legal_spell_types",
+      "covers": "reviewed one-spell target prompt naming both printed legal spell types"
+    },
+    {
+      "test": "mechanic_registry::q148_batch_c::q148_soft_counter_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for Scatter Ray"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

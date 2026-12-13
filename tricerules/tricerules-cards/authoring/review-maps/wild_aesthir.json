@@ -1,0 +1,65 @@
+{
+  "format_version": 1,
+  "oracle_id": "dbdf076c-18ce-45e3-8f70-0a32391ea4b6",
+  "spans": [
+    {
+      "face_id": "wild_aesthir",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0",
+        "/faces/0/keywords/1"
+      ]
+    },
+    {
+      "face_id": "wild_aesthir",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "Keyword::FirstStrike",
+      "typed_path": "/faces/0/keywords/1"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "ActivationLimit::PerTurn",
+      "typed_path": "/faces/0/activated_abilities/0/activation_limit"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q148_batch_a::q148_pump_wild_aesthir_prints_flying_first_strike_and_two_symbol_cost",
+      "covers": "actual Wild Aesthir prints flying and first strike, pays {W}{W}, and gains the printed +2/+0"
+    },
+    {
+      "test": "mechanic_registry::q148_batch_a::q148_pump_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, 1/1 Bird body and printed keywords of Wild Aesthir"
+    },
+    {
+      "test": "mechanic_registry::q148_batch_a::q148_pump_cards_match_the_printed_single_activation_shape",
+      "covers": "reviewed single two-symbol {W}{W} self-pump with the printed once-each-turn limit"
+    },
+    {
+      "test": "mechanic_registry::q148_batch_a::q148_pump_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for Wild Aesthir"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

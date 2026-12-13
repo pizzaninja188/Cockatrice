@@ -1,0 +1,53 @@
+{
+  "format_version": 1,
+  "oracle_id": "96cf3c10-733d-4110-9dab-43d0cd4e6629",
+  "spans": [
+    {
+      "face_id": "condescend",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::CounterTargetSpell",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "Amount::X",
+      "typed_path": "/faces/0/spell_effect/0/CounterTargetSpell/unless_controller_pays"
+    },
+    {
+      "symbol": "SpellEffectKind::Scry",
+      "typed_path": "/faces/0/spell_effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q148_batch_c::q148_soft_counter_condescend_scries_two_even_when_the_payment_is_made",
+      "covers": "actual Condescend asks for the announced X and still parks the printed scry choice for its controller after the payment is made; the count 2 is asserted in the registry shape test"
+    },
+    {
+      "test": "scenario q148_batch_c::q148_soft_counter_condescend_rejects_a_cast_with_no_other_spell_to_target",
+      "covers": "actual Condescend cannot be cast with no other spell to target and keeps its mana (2017-11-17 ruling)"
+    },
+    {
+      "test": "mechanic_registry::q148_batch_c::q148_soft_counter_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity and printed Instant type of Condescend"
+    },
+    {
+      "test": "mechanic_registry::q148_batch_c::q148_soft_counter_cards_match_the_printed_payment_shape",
+      "covers": "reviewed X payment followed by the printed scry 2 of Condescend"
+    },
+    {
+      "test": "mechanic_registry::q148_batch_c::q148_soft_counter_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for Condescend"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

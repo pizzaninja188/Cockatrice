@@ -1,0 +1,13 @@
+// Oracle 76ec76b9-da0f-4b9d-ad0a-d734052a5f2b; source/rulings checked 2026-12-13 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 107.3 (announced X), 115.1a (creature target), 120.2b (the resolving spell is the damage
+// source), 608.2b (target revalidation) and 704.5g. Copy of Flame Slash's creature-only damage with
+// Blaze's X amount. No pinned ruling.
+(
+  id: "heat_ray",
+  name: "Heat Ray",
+  face_id: "heat_ray",
+  mana_cost: "{X}{R}",
+  types: ["Instant"],
+  spell_effect: [DamageTarget(amount: "X", target: (kind: Creature))],
+)

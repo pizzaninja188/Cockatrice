@@ -1,0 +1,16 @@
+// Oracle 96cf3c10-733d-4110-9dab-43d0cd4e6629; source/rulings checked 2026-12-13 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 107.3 (announced X), 701.6 (counter), 118.12a (optional payment), 701.22 (scry) and 608.2c.
+// Pinned 2017-11-17 rulings: the controller scries 2 even if the payment is made, and Condescend
+// must target another spell (it cannot target itself). Copy of Stymied Hopes' counter-then-scry.
+(
+  id: "condescend",
+  name: "Condescend",
+  face_id: "condescend",
+  mana_cost: "{X}{U}",
+  types: ["Instant"],
+  spell_effect: [
+    CounterTargetSpell(spell_filter: (), unless_controller_pays: Some("X")),
+    Scry(count: 2),
+  ],
+)
