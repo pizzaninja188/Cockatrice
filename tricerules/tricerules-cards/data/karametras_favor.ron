@@ -1,0 +1,25 @@
+// Oracle fc3e48c9-e303-435c-bdb1-7dc7881a9858; source/rulings checked 2026-12-13 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 113.10a (granted activated ability), 303.4a (Aura attach), 603.6a (enters trigger), 605.1a
+// (mana ability) and 611.3 (the grant applies while attached). No pinned ruling. Copy of Gift of
+// Paradise's granted any-color mana ability plus a shipped enters-draw.
+(
+  id: "karametras_favor",
+  name: "Karametra's Favor",
+  face_id: "karametras_favor",
+  mana_cost: "{1}{G}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [Draw(count: 1)],
+  )],
+  static_abilities: [(ability_id: "static_01", presentation: OracleLines([3]), definition: AttachedModifier(activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleFragment(line: 3, part: Quote(1)),
+    costs: [Tap],
+    effect: [ProduceMana(options: [(w: 1), (u: 1), (b: 1), (r: 1), (g: 1)])],
+  )]))],
+)
