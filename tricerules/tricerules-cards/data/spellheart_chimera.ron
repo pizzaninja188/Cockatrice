@@ -1,0 +1,23 @@
+// Oracle 9745fc92-4955-48e3-a6c8-1300891cf078; source checked 2026-12-13 against the pinned Scryfall bulk
+// SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// Ruling (2013-09-15): the power-defining ability functions in all zones. CR 702.9 (flying),
+// 702.19 (trample), 604.3 and 613.4a (a characteristic-defining ability applies in every zone,
+// in layer 7a), 109.5 ("your" graveyard).
+(
+  id: "spellheart_chimera",
+  name: "Spellheart Chimera",
+  face_id: "spellheart_chimera",
+  mana_cost: "{1}{U}{R}",
+  types: ["Creature", "Chimera"],
+  toughness: 3,
+  keywords: [Flying, Trample],
+  characteristic_defining_abilities: [(
+    ability_id: "characteristic_01",
+    presentation: OracleLines([2]),
+    definition: CountScaledPowerToughness(
+      count: GraveyardCards(owners: Controller, filter: Some((card_type: Some(InstantOrSorcery)))),
+      power_per_match: 1,
+      toughness_per_match: 0,
+    ),
+  )],
+)

@@ -1,0 +1,23 @@
+// Oracle 62007675-8a0d-4211-83b2-0daf3641dedc; source checked 2026-12-13 against the pinned Scryfall bulk
+// SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// Ruling (2024-11-08): the power-defining ability works in all zones. CR 702.9 (flying),
+// 604.3 and 613.4a (a characteristic-defining ability applies in every zone, in layer 7a),
+// 109.5 ("your" graveyard is the controller's on the battlefield and the owner's elsewhere).
+(
+  id: "enigma_drake",
+  name: "Enigma Drake",
+  face_id: "enigma_drake",
+  mana_cost: "{1}{U}{R}",
+  types: ["Creature", "Drake"],
+  toughness: 4,
+  keywords: [Flying],
+  characteristic_defining_abilities: [(
+    ability_id: "characteristic_01",
+    presentation: OracleLines([2]),
+    definition: CountScaledPowerToughness(
+      count: GraveyardCards(owners: Controller, filter: Some((card_type: Some(InstantOrSorcery)))),
+      power_per_match: 1,
+      toughness_per_match: 0,
+    ),
+  )],
+)

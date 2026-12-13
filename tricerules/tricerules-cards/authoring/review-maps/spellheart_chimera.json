@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "9745fc92-4955-48e3-a6c8-1300891cf078",
+  "spans": [
+    {
+      "face_id": "spellheart_chimera",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "spellheart_chimera",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/characteristic_defining_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Trample",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "CharacteristicDefiningAbility::CountScaledPowerToughness",
+      "typed_path": "/faces/0/characteristic_defining_abilities/0/definition"
+    },
+    {
+      "symbol": "CountExpression::GraveyardCards",
+      "typed_path": "/faces/0/characteristic_defining_abilities/0/definition/CountScaledPowerToughness/count/GraveyardCards"
+    },
+    {
+      "symbol": "ZoneCardFilter.card_type",
+      "typed_path": "/faces/0/characteristic_defining_abilities/0/definition/CountScaledPowerToughness/count/GraveyardCards/filter/card_type"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_555_graveyard_count_cdas::issue_555_each_card_counts_instants_and_sorceries_in_its_controllers_graveyard",
+      "covers": "actual card on the battlefield: power 0 with an empty graveyard, then 3 from an instant, a sorcery and a split instant counted once; creature and land cards and the opponent's instants do not count; printed toughness and keywords"
+    },
+    {
+      "test": "scenario issue_555_graveyard_count_cdas::issue_555_each_card_defines_its_power_in_its_owners_graveyard_including_its_own_presence",
+      "covers": "the ability works in every zone (CR 604.3 and the card's ruling): two copies in the graveyard do not count themselves and both read 3; in hand it reads its owner's graveyard; the opponent's copy reads the opponent's graveyard"
+    },
+    {
+      "test": "mechanic_registry::issue_555_graveyard_count_cdas::issue_555_maps_the_graveyard_instant_and_sorcery_count_power_cdas",
+      "covers": "reviewed identity, Oracle line mapping, printed `*` power left to the ability, toughness, keywords and the controller-graveyard instant-or-sorcery card count"
+    },
+    {
+      "test": "mechanic_registry::issue_555_graveyard_count_cdas::issue_555_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for spellheart_chimera"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

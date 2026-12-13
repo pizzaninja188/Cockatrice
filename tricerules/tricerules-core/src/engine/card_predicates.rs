@@ -8,8 +8,21 @@ fn filter_checks_color(filter: &ZoneCardFilter) -> bool {
             .is_some_and(|branches| branches.iter().any(filter_checks_color))
 }
 
-/// The derived characteristics of a card in a zone other than the battlefield or stack: the one
-/// reader behind graveyard quantities and zone card filters. It runs the layer pipeline, so a
+/// Whether `oid` is a card with characteristics of its own in a zone other than the battlefield
+/// or stack: not a face-down exiled card (CR 406.3a) or a non-card object.
+fn is_zone_card_with_characteristics(state: &GameState, oid: ObjectId) -> bool {
+    state.objects.get(&oid).is_some_and(|object| {
+        let public_zone_card = match object.zone {
+            Zone::Battlefield | Zone::Stack => false,
+            Zone::Exile => !object.face_down,
+            _ => true,
+        };
+        public_zone_card && state.is_card_object(oid)
+    })
+}
+
+/// The derived characteristics of a card in a zone other than the battlefield or stack, the
+/// reader behind graveyard power and toughness aggregates. It runs the whole layer pipeline, so a
 /// characteristic-defining ability sets the card's values in that zone (CR 604.3), and a split
 /// card or Room has both halves' characteristics (CR 709.4). `None` for a battlefield or stack
 /// object, a non-card object, or a face-down exiled card (CR 406.3a).
@@ -18,14 +31,28 @@ pub(super) fn zone_card_characteristics(
     registry: &'static CardRegistry,
     oid: ObjectId,
 ) -> Option<super::characteristics::Characteristics> {
-    let object = state.objects.get(&oid)?;
-    if matches!(object.zone, Zone::Battlefield | Zone::Stack)
-        || (object.zone == Zone::Exile && object.face_down)
-        || !state.is_card_object(oid)
-    {
-        return None;
-    }
-    super::characteristics::physical_card_characteristics_from(state, registry, oid)
+    is_zone_card_with_characteristics(state, oid)
+        .then(|| super::characteristics::physical_card_characteristics_from(state, registry, oid))
+        .flatten()
+}
+
+/// [`zone_card_characteristics`] through layer 5: names, types (Changeling included), supertypes,
+/// colors and mana value, which is everything a [`ZoneCardFilter`] and a graveyard count, name
+/// or card-type aggregate read. Stopping before layer 7 keeps those readers out of the cards'
+/// power/toughness-defining abilities, so a CDA that counts cards in its own zone, such as Enigma
+/// Drake's in its owner's graveyard, does not evaluate itself (CR 604.3, 613.8).
+pub(super) fn zone_card_characteristics_through_layer_5(
+    state: &GameState,
+    registry: &'static CardRegistry,
+    oid: ObjectId,
+) -> Option<super::characteristics::Characteristics> {
+    is_zone_card_with_characteristics(state, oid)
+        .then(|| {
+            super::characteristics::physical_card_characteristics_through_layer_5(
+                state, registry, oid,
+            )
+        })
+        .flatten()
 }
 
 /// [`ZoneCardFilter`] reads an in-game card's derived characteristics through this view.
@@ -55,6 +82,16 @@ impl tricerules_card_model::ZoneCardCharacteristics for DerivedZoneCard<'_> {
     fn has_supertype(&self, supertype: &str) -> bool {
         self.0.has_supertype(supertype)
     }
+}
+
+/// `filter` against a zone card's derived characteristics through layer 5
+/// ([`zone_card_characteristics_through_layer_5`]); its printed-only leaves read `definition`.
+pub(super) fn zone_card_filter_matches(
+    filter: &ZoneCardFilter,
+    card: &super::characteristics::Characteristics,
+    definition: &CardDefinition,
+) -> bool {
+    filter.matches_card(&DerivedZoneCard(card), definition)
 }
 
 /// Keep each printed non-color predicate intact while evaluating color in the current layer view.
@@ -131,8 +168,8 @@ pub(super) fn zone_card_matches_filter(
         let Some(definition) = registry.get(&object.card_id) else {
             return false;
         };
-        return zone_card_characteristics(state, registry, oid)
-            .is_some_and(|card| filter.matches_card(&DerivedZoneCard(&card), definition));
+        return zone_card_characteristics_through_layer_5(state, registry, oid)
+            .is_some_and(|card| zone_card_filter_matches(filter, &card, definition));
     }
     // A permanent or spell checked against a card filter keeps its printed card reading, with
     // only color taken from the current layer view.

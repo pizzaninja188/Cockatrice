@@ -1193,6 +1193,8 @@ mod issue_552_power_toughness_counters;
 mod issue_553_library_arrangement;
 #[path = "scenario/issue_554_any_number_divided_damage.rs"]
 mod issue_554_any_number_divided_damage;
+#[path = "scenario/issue_555_graveyard_count_cdas.rs"]
+mod issue_555_graveyard_count_cdas;
 
 #[path = "scenario/issue_combat_tricks_batch.rs"]
 mod issue_combat_tricks_batch;

@@ -72,7 +72,9 @@ impl CohortAggregate {
         }
     }
 
-    fn reads_power_or_toughness(self) -> bool {
+    /// Whether this aggregate reads power or toughness, which outside the battlefield needs each
+    /// card's whole layer pipeline, power/toughness-defining abilities included (CR 604.3).
+    pub fn reads_power_or_toughness(self) -> bool {
         matches!(
             self.characteristic(),
             Some(ObjectCharacteristic::Power | ObjectCharacteristic::Toughness)

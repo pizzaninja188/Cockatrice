@@ -1591,6 +1591,8 @@ mod issue_552_power_toughness_counters;
 mod issue_553_bone_harvest;
 #[path = "../issue_554_any_number_divided_damage.rs"]
 mod issue_554_any_number_divided_damage;
+#[path = "../issue_555_graveyard_count_cdas.rs"]
+mod issue_555_graveyard_count_cdas;
 
 #[path = "../q87_batch_a.rs"]
 mod q87_batch_a;

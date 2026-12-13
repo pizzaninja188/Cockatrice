@@ -84,9 +84,9 @@ pub(super) fn battlefield_quantity_value(
 /// Reduce a public [`Cohort`] to one number (#548). Battlefield members read the characteristics
 /// `battlefield_characteristics` supplies, so each consumer keeps its own layer view (a static
 /// count never recursively evaluates the layers it feeds). Graveyard members read each card's
-/// derived characteristics in the graveyard ([`super::card_predicates::zone_card_characteristics`]):
-/// a split card or Room has both halves (CR 709.4, 202.3d) and a `*` power or toughness comes
-/// from its characteristic-defining ability (CR 604.3). A union reduces every member together.
+/// derived characteristics in the graveyard ([`graveyard_cohort_members`]): a split card or Room
+/// has both halves (CR 709.4, 202.3d) and a `*` power or toughness comes from its
+/// characteristic-defining ability (CR 604.3). A union reduces every member together.
 ///
 /// `observed_object` is the trigger event's exact object generation (CR 603.4), which a
 /// [`Cohort::BattlefieldExcept`] member leaves out. `None` when a member needs it and it is
@@ -130,6 +130,7 @@ pub(super) fn cohort_value(
                 registry,
                 *owners,
                 filter.as_ref(),
+                aggregate,
                 context.controller,
                 context.resolving_spell_id,
             )),
@@ -696,14 +697,23 @@ pub(super) fn player_life_aggregate_value(
 
 /// The cards in the selected owners' graveyards matching `filter`, with their derived
 /// characteristics in the graveyard. A resolving spell is never its own graveyard member.
+///
+/// Membership, counts, names and card types read each card through layer 5
+/// ([`super::card_predicates::zone_card_characteristics_through_layer_5`]); only an aggregate of
+/// power or toughness evaluates the whole pipeline, CDAs included. So a power/toughness-defining
+/// ability that counts its owner's graveyard terminates while its card is in that graveyard
+/// (CR 604.3, 613.8), and registry validation keeps a CDA from reading graveyard power or
+/// toughness (`LayeredReads::validate_for`), which would make the two readings circular.
 fn graveyard_cohort_members<'a>(
     state: &'a GameState,
     registry: &'static CardRegistry,
     owners: RelativePlayerSet,
     filter: Option<&'a ZoneCardFilter>,
+    aggregate: CohortAggregate,
     controller: PlayerId,
     resolving_spell_id: Option<ObjectId>,
 ) -> impl Iterator<Item = Characteristics> + 'a {
+    let reads_power_or_toughness = aggregate.reads_power_or_toughness();
     state
         .players
         .iter()
@@ -716,11 +726,21 @@ fn graveyard_cohort_members<'a>(
                 .get(oid)
                 .is_some_and(|object| object.zone == Zone::Graveyard)
         })
-        .filter(move |oid| {
-            super::card_predicates::zone_card_matches_filter(state, registry, *oid, filter)
-        })
         .filter_map(move |oid| {
-            super::card_predicates::zone_card_characteristics(state, registry, oid)
+            let early = super::card_predicates::zone_card_characteristics_through_layer_5(
+                state, registry, oid,
+            )?;
+            if let Some(filter) = filter {
+                let definition = registry.get(&state.objects.get(&oid)?.card_id)?;
+                if !super::card_predicates::zone_card_filter_matches(filter, &early, definition) {
+                    return None;
+                }
+            }
+            if reads_power_or_toughness {
+                super::card_predicates::zone_card_characteristics(state, registry, oid)
+            } else {
+                Some(early)
+            }
         })
 }
 
@@ -5282,6 +5302,96 @@ mod tests {
             ),
             2,
             "CR 400.7: the card in the graveyard is a new object without the battlefield pump"
+        );
+    }
+
+    /// Enigma Drake's power counts instant and sorcery cards in its owner's graveyard in every
+    /// zone (CR 604.3), including while it is in that graveyard itself. The count's card filter
+    /// reads layers 1-5 of each candidate, so the Drake's own layer-7a ability is not re-entered
+    /// (CR 613.8), and a P/T aggregate over the same graveyard still reads that ability's value.
+    #[test]
+    fn issue_555_a_graveyard_count_cda_reads_its_own_graveyard_without_recursing() {
+        let decks = Some(vec![
+            deck_with_cards(
+                &[
+                    "enigma_drake",
+                    "enigma_drake",
+                    "lightning_bolt",
+                    "divination",
+                    "fire_ice",
+                    "grizzly_bears",
+                ],
+                "island",
+            ),
+            deck_with_cards(&["opt", "shock"], "mountain"),
+        ]);
+        let mut engine = GameEngine::new(
+            tricerules_cards::registry::global(),
+            555_001,
+            &[0, 1],
+            20,
+            decks,
+            true,
+        )
+        .expect("engine");
+        let power_in_graveyard = |engine: &GameEngine, oid| {
+            let derived = super::super::card_predicates::zone_card_characteristics(
+                &engine.state,
+                engine.registry,
+                oid,
+            )
+            .expect("a graveyard card has derived characteristics");
+            (derived.signed_power(), derived.signed_toughness())
+        };
+
+        // A second Drake on the battlefield reads the same graveyard, whose filter evaluates the
+        // first Drake there.
+        let battlefield_drake = move_to_battlefield(&mut engine, 0, "enigma_drake");
+        let drake = move_to_graveyard(&mut engine, 0, "enigma_drake");
+        assert_eq!(engine.effective_power(battlefield_drake), Some(0));
+        assert_eq!(
+            power_in_graveyard(&engine, drake),
+            (Some(0), Some(4)),
+            "the Drake is a creature card, so it does not count itself"
+        );
+        move_to_graveyard(&mut engine, 0, "lightning_bolt");
+        move_to_graveyard(&mut engine, 0, "grizzly_bears");
+        assert_eq!(power_in_graveyard(&engine, drake), (Some(1), Some(4)));
+        move_to_graveyard(&mut engine, 0, "fire_ice");
+        assert_eq!(
+            power_in_graveyard(&engine, drake),
+            (Some(2), Some(4)),
+            "a split card is one card (CR 709.4)"
+        );
+        move_to_graveyard(&mut engine, 1, "opt");
+        move_to_graveyard(&mut engine, 1, "shock");
+        assert_eq!(
+            power_in_graveyard(&engine, drake),
+            (Some(2), Some(4)),
+            "only its owner's graveyard counts (CR 109.5)"
+        );
+
+        assert_eq!(engine.effective_power(battlefield_drake), Some(2));
+        assert_eq!(engine.effective_toughness(battlefield_drake), Some(4));
+
+        move_to_graveyard(&mut engine, 0, "divination");
+        assert_eq!(power_in_graveyard(&engine, drake), (Some(3), Some(4)));
+        assert_eq!(engine.effective_power(battlefield_drake), Some(3));
+
+        // A graveyard power maximum reads each card's full derived characteristics, the
+        // graveyard Drake's CDA value included.
+        let creatures = ZoneCardFilter {
+            card_type: Some(CardTypeFilter::Creature),
+            ..Default::default()
+        };
+        assert_eq!(
+            graveyard_maximum(
+                &engine,
+                RelativePlayerSet::Controller,
+                tricerules_card_model::ObjectCharacteristic::Power,
+                Some(&creatures),
+            ),
+            3
         );
     }
 

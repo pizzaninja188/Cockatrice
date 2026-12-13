@@ -482,6 +482,23 @@ pub(super) fn physical_card_characteristics_from(
     .characteristics(oid)
 }
 
+/// [`physical_card_characteristics_from`] through CR 613 layer 5: copy, control, text, type and
+/// color, without abilities (layer 6) or power and toughness (layer 7). A reader that needs only
+/// those characteristics uses this, so a layer-7a characteristic-defining ability that reads the
+/// same cards never evaluates itself (CR 604.3, 613.8).
+pub(super) fn physical_card_characteristics_through_layer_5(
+    state: &GameState,
+    registry: &'static CardRegistry,
+    oid: ObjectId,
+) -> Option<Characteristics> {
+    super::read_memo::count_evaluation();
+    CharacteristicsEvaluator {
+        physical_cards: true,
+        ..CharacteristicsEvaluator::new(state, registry)
+    }
+    .characteristics_through_layer_5(oid)
+}
+
 /// CR 800.4c's out-of-index reconciliation still needs the controller that live layer-2
 /// effects assign to a phased object. Keep this derived value private to that rule hook; a phased
 /// permanent has no current characteristics or controller for ordinary game actions.
