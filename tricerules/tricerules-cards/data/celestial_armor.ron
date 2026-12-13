@@ -1,0 +1,47 @@
+// Oracle 4f1b68d7-7d16-4bb1-af5f-f1708b23ca73; source/rulings checked 2026-12-13 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 301.5/702.6 (Equipment and equip), 603.6a (entry trigger), 701.3 (attach),
+// 611.2a/514.2 (the entry grants last until end of turn), 613.1f (flying, hexproof and
+// indestructible) and 613.4c (attached P/T modifier). The pinned 2024-11-08 rulings cover a
+// target becoming hexproof after it was chosen and confirm that attaching after blocks does not
+// unblock. Copy of the reviewed quick-draw_dagger trigger plus a two-keyword grant.
+(
+  id: "celestial_armor",
+  name: "Celestial Armor",
+  face_id: "celestial_armor",
+  mana_cost: "{2}{W}",
+  types: ["Artifact", "Equipment"],
+  keywords: [Flash],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([4]),
+      costs: [Mana("{3}{W}")],
+      effect: [Equip()],
+    ),
+  ],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [
+        AttachSource(target: (kind: Creature, controller: You)),
+        GrantKeywords(
+          subject: Chosen((kind: Creature, controller: You)),
+          keywords: [Hexproof, Indestructible],
+        ),
+      ],
+      targeting: Some((
+        groups: [(min: 1, max: 1, effect_indices: [0, 1])],
+      )),
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([3]),
+      definition: AttachedModifier(delta_power: 2, delta_toughness: 0, keywords: [Flying]),
+    ),
+  ],
+)

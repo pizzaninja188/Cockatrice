@@ -3043,3 +3043,12 @@ mod q150_batch_b;
 
 #[path = "scenario/q150_batch_c.rs"]
 mod q150_batch_c;
+
+#[path = "scenario/q151_batch_a.rs"]
+mod q151_batch_a;
+
+#[path = "scenario/q151_batch_b.rs"]
+mod q151_batch_b;
+
+#[path = "scenario/q151_batch_c.rs"]
+mod q151_batch_c;

@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "2e1d5873-50e6-432a-b7a9-9f8d2632a0b9",
+  "spans": [
+    {
+      "face_id": "skinbrand_goblin",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::DiscardSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/activated_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q151_batch_b::q151_bloodrush_cards_use_their_exact_printed_bodies_and_pumps",
+      "covers": "actual skinbrand_goblin body and printed +2/+1 bloodrush pump"
+    },
+    {
+      "test": "scenario q151_batch_b::q151_bloodrush_rejects_a_nonattacking_creature_and_spends_no_mana",
+      "covers": "targeting an attacking creature is enforced and a rejected activation spends nothing"
+    },
+    {
+      "test": "mechanic_registry::q151_batch_b::q151_bloodrush_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity and printed body of skinbrand_goblin"
+    },
+    {
+      "test": "mechanic_registry::q151_batch_b::q151_bloodrush_cards_match_the_printed_hand_ability_and_pump",
+      "covers": "reviewed hand-zone cost, discard, attacking target and pump"
+    },
+    {
+      "test": "mechanic_registry::q151_batch_b::q151_bloodrush_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for skinbrand_goblin"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
