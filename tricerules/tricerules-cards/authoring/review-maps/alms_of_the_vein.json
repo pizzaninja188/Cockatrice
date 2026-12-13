@@ -1,0 +1,74 @@
+{
+  "format_version": 1,
+  "oracle_id": "2013a774-e6ab-4f2d-a84f-fd277a637d7e",
+  "spans": [
+    {
+      "face_id": "alms_of_the_vein",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "alms_of_the_vein",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::TargetPlayerLosesLife",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "ObjectFilter",
+      "typed_path": "/faces/0/spell_effect/0/TargetPlayerLosesLife/target"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    },
+    {
+      "symbol": "StaticAbilityDef::Madness",
+      "typed_path": "/faces/0/static_abilities/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q149_batch_b::q149_madness_canary_simplest_alms_of_the_vein_drains_through_madness",
+      "covers": "target opponent loses 3 and controller gains 3 through the madness cast"
+    },
+    {
+      "test": "scenario q149_batch_b::q149_madness_cards_can_also_be_cast_normally_for_their_printed_cost",
+      "covers": "printed-cost cast applies the same drain"
+    },
+    {
+      "test": "scenario q149_batch_b::q149_madness_spells_keep_printed_mana_value_on_the_stack",
+      "covers": "madness cast keeps printed mana value 3"
+    },
+    {
+      "test": "mechanic_registry::q149_batch_b::q149_madness_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity and printed body"
+    },
+    {
+      "test": "mechanic_registry::q149_batch_b::q149_madness_cards_match_the_printed_madness_static_and_body",
+      "covers": "printed madness cost, opponent target and drain body"
+    },
+    {
+      "test": "mechanic_registry::q149_batch_b::q149_madness_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

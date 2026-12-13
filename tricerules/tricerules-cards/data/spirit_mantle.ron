@@ -1,0 +1,19 @@
+// Oracle 81a51328-b995-4f3b-90bc-a20ae21dd254; source/rulings checked 2026-12-13 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and pinned
+// rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 303.4 (Aura), 613.4c (attached P/T modifier) and 702.16a-c (protection). The Aura itself is not
+// a creature, so protection from creatures cannot remove it. Copy of Oakenform's Aura pump and Sword
+// of War and Peace's reviewed AttachedModifier protections field with CardType protection.
+(
+  id: "spirit_mantle",
+  name: "Spirit Mantle",
+  face_id: "spirit_mantle",
+  mana_cost: "{1}{W}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: AttachedModifier(delta_power: 1, delta_toughness: 1, protections: [CardType(Creature)]),
+  )],
+)

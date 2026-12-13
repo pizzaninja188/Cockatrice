@@ -1,0 +1,26 @@
+// Oracle 80b8ee3d-4174-4f47-a533-a3db1e703382; source/rulings checked 2026-12-13 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and pinned
+// rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.4b (double strike), 702.129a-c (eternalize), 601.2h (cost payment), 707.2 (copy values).
+// The 2017-07-14 rulings confirm the immediate exile, the exact modified-copy token and that the
+// token is black with no mana cost.
+(
+  id: "adorned_pouncer",
+  name: "Adorned Pouncer",
+  face_id: "adorned_pouncer",
+  mana_cost: "{1}{W}",
+  types: ["Creature", "Cat"],
+  power: 1,
+  toughness: 1,
+  keywords: [DoubleStrike],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      source_zone: Graveyard,
+      costs: [Mana("{3}{W}{W}"), ExileSelf],
+      effect: [CreateTokens(token: "adorned_pouncer_b_4_4_zombie_eternalized", count: 1)],
+      timing: SorcerySpeed,
+    ),
+  ],
+)

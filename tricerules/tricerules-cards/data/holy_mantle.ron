@@ -1,0 +1,20 @@
+// Oracle 7ed8f5bc-022b-4b1b-8592-57694bf59a0b; source/rulings checked 2026-12-13 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and pinned
+// rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 303.4 (Aura), 613.4c (attached P/T modifier) and 702.16a-c (protection). The pinned 2013-01-24
+// ruling confirms protection from creatures stops blocking, creature-source targeting and creature
+// damage; the Aura itself is not a creature, so it stays attached. Copy of Oakenform's Aura pump and
+// Sword of War and Peace's reviewed AttachedModifier protections field with CardType protection.
+(
+  id: "holy_mantle",
+  name: "Holy Mantle",
+  face_id: "holy_mantle",
+  mana_cost: "{2}{W}{W}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: AttachedModifier(delta_power: 2, delta_toughness: 2, protections: [CardType(Creature)]),
+  )],
+)

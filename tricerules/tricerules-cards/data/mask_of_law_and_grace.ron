@@ -1,0 +1,20 @@
+// Oracle 21474195-5d91-466d-8874-4818c900dea7; source/rulings checked 2026-12-13 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and pinned
+// rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 303.4 (Aura), 613.4c (attached P/T modifier) and 702.16a-c (protection). The pinned 2004-10-04
+// ruling confirms a text-changing effect that turns one color word into white would make the Aura put
+// itself into the graveyard; no selected card or test depends on a text-changing effect. Copy of
+// Glaring Aegis's Aura body and Sword of War and Peace's reviewed AttachedModifier protections field.
+(
+  id: "mask_of_law_and_grace",
+  name: "Mask of Law and Grace",
+  face_id: "mask_of_law_and_grace",
+  mana_cost: "{W}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: AttachedModifier(protections: [Color(Black), Color(Red)]),
+  )],
+)
