@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "e8270c29-1887-4d3f-b70f-6b79ada8fe47",
+  "spans": [
+    {
+      "face_id": "cephalopod_sentry",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "cephalopod_sentry",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/characteristic_defining_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CharacteristicDefiningAbility::CountScaledPowerToughness",
+      "typed_path": "/faces/0/characteristic_defining_abilities/0/definition"
+    },
+    {
+      "symbol": "CountExpression::BattlefieldPermanents",
+      "typed_path": "/faces/0/characteristic_defining_abilities/0/definition/CountScaledPowerToughness/count/BattlefieldPermanents"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q146_batch_a::q146_artifact_count_cards_share_the_printed_cda",
+      "covers": "every actual artifact-count card applies its printed power count"
+    },
+    {
+      "test": "mechanic_registry::q146_batch_a::q146_artifact_count_cards_match_the_printed_cda",
+      "covers": "reviewed artifact-count CDA"
+    },
+    {
+      "test": "mechanic_registry::q146_batch_a::q146_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

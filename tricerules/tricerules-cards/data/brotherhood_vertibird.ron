@@ -1,0 +1,35 @@
+// Oracle 3b000071-3768-44cf-8957-180d0e94c988; source/rulings checked 2026-12-12 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 604.3 (characteristic-defining ability), 208.2a (P/T defined by a count in every zone),
+// 613.4a (layer 7a), 702.9 (flying) and 702.122 (crew). Pinned 2024-03-08 ruling: the ability
+// works in all zones and counts the Vertibird itself while it is an artifact on the battlefield.
+// Copy of Lumbering Worldwagon's Crew 4 and Mirkwood Pathmaker's count-scaled CDA, narrowed to
+// artifacts and Crew 2.
+(
+  id: "brotherhood_vertibird",
+  name: "Brotherhood Vertibird",
+  face_id: "brotherhood_vertibird",
+  mana_cost: "{3}",
+  types: ["Artifact", "Vehicle"],
+  toughness: 4,
+  keywords: [Flying],
+  characteristic_defining_abilities: [(
+    ability_id: "characteristic_01",
+    presentation: OracleLines([2]),
+    definition: CountScaledPowerToughness(
+      count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Artifact]))),
+      power_per_match: 1,
+      toughness_per_match: 0,
+    ),
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([3]),
+    costs: [TapPermanents(
+      constraint: AggregateMinimum(minimum: 2, contribution: CurrentPower),
+      filter: (kind: Creature, controller: You),
+      exclude_source: true,
+    )],
+    effect: [AddTypes(subject: Source, addition: (card_types: [Creature]))],
+  )],
+)

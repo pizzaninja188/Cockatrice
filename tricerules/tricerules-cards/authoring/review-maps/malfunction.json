@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "d2f98983-f395-4166-aa5a-309b4769baab",
+  "spans": [
+    {
+      "face_id": "malfunction",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "malfunction",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "malfunction",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "AttachedModifier.doesnt_untap_during_untap_step",
+      "typed_path": "/faces/0/static_abilities/0/definition/AttachedModifier/doesnt_untap_during_untap_step"
+    },
+    {
+      "symbol": "SpellEffectKind::Tap",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q146_batch_a::q146_aura_lock_canary_hardest_malfunction_taps_then_locks",
+      "covers": "the enters trigger taps the enchanted permanent and the untap lock persists"
+    },
+    {
+      "test": "scenario q146_batch_a::q146_aura_lock_cards_share_the_printed_restriction",
+      "covers": "every actual Aura enchants an artifact and applies the printed untap behavior"
+    },
+    {
+      "test": "mechanic_registry::q146_batch_a::q146_aura_lock_cards_match_the_printed_restriction",
+      "covers": "reviewed artifact-or-creature attach and untap lock"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
