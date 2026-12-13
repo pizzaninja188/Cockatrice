@@ -1,0 +1,20 @@
+// Oracle 8aaa2217-012e-4e34-ba44-4986d7ee9ece; source/rulings checked 2026-12-12 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 604.3/208.2a/613.4a (creature-count characteristic-defining ability). No pinned ruling.
+// Copy of Crusader of Odric's reviewed CDA with the printed Avatar body.
+(
+  id: "scion_of_the_wild",
+  name: "Scion of the Wild",
+  face_id: "scion_of_the_wild",
+  mana_cost: "{1}{G}{G}",
+  types: ["Creature", "Avatar"],
+  characteristic_defining_abilities: [(
+    ability_id: "characteristic_01",
+    presentation: OracleLines([1]),
+    definition: CountScaledPowerToughness(
+      count: BattlefieldCreatures(filter: (controllers: Controller)),
+      power_per_match: 1,
+      toughness_per_match: 1,
+    ),
+  )],
+)

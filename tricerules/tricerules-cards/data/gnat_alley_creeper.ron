@@ -1,0 +1,21 @@
+// Oracle 17f930a9-64ee-46f9-8a7c-8877e532c94f; source/rulings checked 2026-12-12 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 509.1b (block declaration restriction) and 613.1g. Pinned 2007-05-01 ruling: creatures with
+// reach can block this because they don't actually have flying. Copy of Treetop Scout's reviewed
+// excluded-keyword shape inverted to prohibit flyers.
+(
+  id: "gnat_alley_creeper",
+  name: "Gnat Alley Creeper",
+  face_id: "gnat_alley_creeper",
+  mana_cost: "{2}{R}",
+  types: ["Creature", "Human", "Rogue"],
+  power: 3,
+  toughness: 1,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SelfCombatRestriction(restriction: (
+      cant_be_blocked_by: [(kind: Creature, required_keywords: [Flying])],
+    )),
+  )],
+)

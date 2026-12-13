@@ -1,0 +1,37 @@
+// Oracle 84597236-2cfc-4654-b126-a8ee252f4d14; source/rulings checked 2026-12-12 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 604.3/208.2a/613.4a (power-only characteristic-defining ability) and 701.70 (recruit: draw,
+// then discard; create a 1/1 white Human Soldier if a nonland card was discarded).
+// Pinned 2026-06-29 rulings: recruit resolves without other actions, and the power CDA works in all
+// zones and counts this creature itself on the battlefield. Copy of Sturmgeist's P/T CDA narrowed
+// to power with the shipped creature count, plus The Mountain-king's Return's recruit branch.
+(
+  id: "esgaroth_garrison",
+  name: "Esgaroth Garrison",
+  face_id: "esgaroth_garrison",
+  mana_cost: "{4}{W}",
+  types: ["Creature", "Human", "Soldier"],
+  toughness: 5,
+  characteristic_defining_abilities: [(
+    ability_id: "characteristic_01",
+    presentation: OracleLines([1]),
+    definition: CountScaledPowerToughness(
+      count: BattlefieldCreatures(filter: (controllers: Controller)),
+      power_per_match: 1,
+      toughness_per_match: 0,
+    ),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    program: Some((body: (steps: [
+      (id: "draw_one", kind: Perform(Draw(count: 1))),
+      (id: "discard_one", bind: ["discarded"], kind: Perform(Discard(quantity: Exact(1)))),
+      (id: "create_soldier_if_nonland", kind: IfResult(
+        condition: DiscardCount(result: "discarded", players: Controller, card_type: Some(Nonland), min: Some(1)),
+        yes: (steps: [(id: "create_soldier", kind: Perform(CreateTokens(token: "human_soldier_w_1_1", count: 1)))]),
+        no: ())),
+    ]))),
+  )],
+)

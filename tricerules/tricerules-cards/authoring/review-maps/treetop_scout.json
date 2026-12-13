@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "f62d4910-4547-43f6-909c-fc6a86ecc922",
+  "spans": [
+    {
+      "face_id": "treetop_scout",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::SelfCombatRestriction",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "CombatRestriction.cant_be_blocked_by",
+      "typed_path": "/faces/0/static_abilities/0/definition/SelfCombatRestriction/restriction/cant_be_blocked_by"
+    },
+    {
+      "symbol": "ObjectFilter.excluded_keywords",
+      "typed_path": "/faces/0/static_abilities/0/definition/SelfCombatRestriction/restriction/cant_be_blocked_by/0/excluded_keywords"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/static_abilities/0/definition/SelfCombatRestriction/restriction/cant_be_blocked_by/0/excluded_keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q145_batch_a::q145_cant_be_blocked_canary_simplest_treetop_scout_except_flying",
+      "covers": "actual treetop_scout can be blocked by a flyer and not by a reach or ordinary creature"
+    },
+    {
+      "test": "scenario q145_batch_a::q145_cant_be_blocked_cards_share_the_printed_keyword_restrictions",
+      "covers": "every actual cant-be-blocked card applies its printed keyword filter"
+    },
+    {
+      "test": "mechanic_registry::q145_batch_a::q145_cant_be_blocked_cards_match_the_printed_restriction",
+      "covers": "reviewed typed cant_be_blocked_by keyword filter"
+    },
+    {
+      "test": "mechanic_registry::q145_batch_a::q145_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity and printed characteristics"
+    },
+    {
+      "test": "mechanic_registry::q145_batch_a::q145_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

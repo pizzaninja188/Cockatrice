@@ -1,0 +1,22 @@
+// Oracle f62d4910-4547-43f6-909c-fc6a86ecc922; source/rulings checked 2026-12-12 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 509.1b (a declared blocker must satisfy the attacker's restriction) and 613.1g (the
+// restriction is read continuously). Pinned 2007-05-01 ruling: creatures with reach don't have
+// flying, so they can't block this. Copy of Giltgrove Stalker's source-only cant_be_blocked_by
+// restriction with the printed excluded-keyword filter.
+(
+  id: "treetop_scout",
+  name: "Treetop Scout",
+  face_id: "treetop_scout",
+  mana_cost: "{G}",
+  types: ["Creature", "Elf", "Scout"],
+  power: 1,
+  toughness: 1,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SelfCombatRestriction(restriction: (
+      cant_be_blocked_by: [(kind: Creature, excluded_keywords: [Flying])],
+    )),
+  )],
+)

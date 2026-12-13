@@ -1,0 +1,21 @@
+// Oracle 04dce348-be42-443a-a88d-c47436ba2ec4; source/rulings checked 2026-12-12 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 604.3/208.2a/613.4a (land-count characteristic-defining ability), 305.6 and 702.18 (hexproof).
+// No pinned ruling. Copy of Mirkwood Pathmaker's reviewed land-count CDA plus the printed hexproof.
+(
+  id: "flora_colossus",
+  name: "Flora Colossus",
+  face_id: "flora_colossus",
+  mana_cost: "{5}{G}{G}",
+  types: ["Creature", "Treefolk"],
+  keywords: [Hexproof],
+  characteristic_defining_abilities: [(
+    ability_id: "characteristic_01",
+    presentation: OracleLines([2]),
+    definition: CountScaledPowerToughness(
+      count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Land]))),
+      power_per_match: 1,
+      toughness_per_match: 1,
+    ),
+  )],
+)

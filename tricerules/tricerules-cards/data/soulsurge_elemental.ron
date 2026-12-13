@@ -1,0 +1,23 @@
+// Oracle a98764e2-3cf6-40a4-aba5-34e2411623ab; source/rulings checked 2026-12-12 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 604.3/208.2a/613.4a (power-only creature-count characteristic-defining ability) and 702.7
+// (first strike). Pinned 2010-06-15 ruling: the power is continuously calculated and counts itself
+// on the battlefield. Copy of Esgaroth Garrison's reviewed power-only CDA plus first strike.
+(
+  id: "soulsurge_elemental",
+  name: "Soulsurge Elemental",
+  face_id: "soulsurge_elemental",
+  mana_cost: "{3}{R}",
+  types: ["Creature", "Elemental"],
+  toughness: 1,
+  keywords: [FirstStrike],
+  characteristic_defining_abilities: [(
+    ability_id: "characteristic_01",
+    presentation: OracleLines([2]),
+    definition: CountScaledPowerToughness(
+      count: BattlefieldCreatures(filter: (controllers: Controller)),
+      power_per_match: 1,
+      toughness_per_match: 0,
+    ),
+  )],
+)

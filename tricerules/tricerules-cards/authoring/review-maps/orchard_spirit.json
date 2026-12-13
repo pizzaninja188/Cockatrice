@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "b6eb56a7-4dfe-4d51-a1df-55f892c1b014",
+  "spans": [
+    {
+      "face_id": "orchard_spirit",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::SelfCombatRestriction",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "CombatRestriction.cant_be_blocked_by",
+      "typed_path": "/faces/0/static_abilities/0/definition/SelfCombatRestriction/restriction/cant_be_blocked_by"
+    },
+    {
+      "symbol": "ObjectFilter.excluded_keywords",
+      "typed_path": "/faces/0/static_abilities/0/definition/SelfCombatRestriction/restriction/cant_be_blocked_by/0/excluded_keywords"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/static_abilities/0/definition/SelfCombatRestriction/restriction/cant_be_blocked_by/0/excluded_keywords"
+    },
+    {
+      "symbol": "Keyword::Reach",
+      "typed_path": "/faces/0/static_abilities/0/definition/SelfCombatRestriction/restriction/cant_be_blocked_by/0/excluded_keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q145_batch_a::q145_cant_be_blocked_cards_share_the_printed_keyword_restrictions",
+      "covers": "actual orchard_spirit requires a flying or reach blocker"
+    },
+    {
+      "test": "mechanic_registry::q145_batch_a::q145_cant_be_blocked_cards_match_the_printed_restriction",
+      "covers": "actual orchard_spirit requires a flying or reach blocker"
+    },
+    {
+      "test": "mechanic_registry::q145_batch_a::q145_batch_identity_matches_the_pinned_bulk",
+      "covers": "actual orchard_spirit requires a flying or reach blocker"
+    },
+    {
+      "test": "mechanic_registry::q145_batch_a::q145_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "actual orchard_spirit requires a flying or reach blocker"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

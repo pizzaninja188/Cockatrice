@@ -1,0 +1,20 @@
+// Oracle 9b38ab81-7ee7-4d89-878b-3507e44836ca; source/rulings checked 2026-12-12 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 509.1b (block declaration restriction) and 613.1g. No pinned ruling. Copy of Signal Pest's
+// reviewed flying-or-reach exclusion with the printed Elf Scout body.
+(
+  id: "spire_tracer",
+  name: "Spire Tracer",
+  face_id: "spire_tracer",
+  mana_cost: "{G}",
+  types: ["Creature", "Elf", "Scout"],
+  power: 1,
+  toughness: 1,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SelfCombatRestriction(restriction: (
+      cant_be_blocked_by: [(kind: Creature, excluded_keywords: [Flying, Reach])],
+    )),
+  )],
+)

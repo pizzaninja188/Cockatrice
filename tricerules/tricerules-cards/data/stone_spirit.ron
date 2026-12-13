@@ -1,0 +1,21 @@
+// Oracle 63bc0a02-0d6c-4a00-8b17-1b024f830219; source/rulings checked 2026-12-12 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 509.1b (block declaration restriction) and 613.1g. Pinned 2007-05-01 ruling: creatures with
+// reach can block this because they don't actually have flying. Copy of Gnat Alley Creeper's
+// reviewed flyer prohibition with the printed Elemental Spirit body.
+(
+  id: "stone_spirit",
+  name: "Stone Spirit",
+  face_id: "stone_spirit",
+  mana_cost: "{4}{R}",
+  types: ["Creature", "Elemental", "Spirit"],
+  power: 4,
+  toughness: 3,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SelfCombatRestriction(restriction: (
+      cant_be_blocked_by: [(kind: Creature, required_keywords: [Flying])],
+    )),
+  )],
+)
