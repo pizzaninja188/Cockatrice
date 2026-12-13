@@ -1,0 +1,12 @@
+// Oracle 81e6ade9-a38f-4655-b09c-9ca41a11face; source/rulings checked 2026-12-13 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 120.2/120.3 (damage to each opponent) and 608.2c. Same DamagePlayer/EachOpponent primitive as
+// Sizzle and Black Waltz No. 3. No pinned ruling.
+(
+  id: "breath_of_malfegor",
+  name: "Breath of Malfegor",
+  face_id: "breath_of_malfegor",
+  mana_cost: "{3}{B}{R}",
+  types: ["Instant"],
+  spell_effect: [DamagePlayer(amount: 5, who: EachOpponent)],
+)

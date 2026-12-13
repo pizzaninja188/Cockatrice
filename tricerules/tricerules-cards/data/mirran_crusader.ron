@@ -1,0 +1,16 @@
+// Oracle fe69d9bd-2a60-4b33-a0d8-1ca18c2b6705; source/rulings checked 2026-12-13 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.4 (double strike) and 702.16b-f (protection's five effects). Two independent face fields:
+// the printed double strike keyword and the printed black-and-green protection list. No pinned
+// ruling.
+(
+  id: "mirran_crusader",
+  name: "Mirran Crusader",
+  face_id: "mirran_crusader",
+  mana_cost: "{1}{W}{W}",
+  types: ["Creature", "Human", "Knight"],
+  power: 2,
+  toughness: 2,
+  keywords: [DoubleStrike],
+  protections: [Color(Black), Color(Green)],
+)

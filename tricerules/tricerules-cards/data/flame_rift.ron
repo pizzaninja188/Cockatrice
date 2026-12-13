@@ -1,0 +1,13 @@
+// Oracle 28479aa8-d1cd-421a-8bbb-0594bb4dd410; source/rulings checked 2026-12-13 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 120.2/120.3 (damage to each player) and 608.2c. The printed "each player" scope is the
+// DamagePlayer/EachPlayer primitive shipped by Famine, Steam Blast and Dakmor Plague. No pinned
+// ruling.
+(
+  id: "flame_rift",
+  name: "Flame Rift",
+  face_id: "flame_rift",
+  mana_cost: "{1}{R}",
+  types: ["Sorcery"],
+  spell_effect: [DamagePlayer(amount: 4, who: EachPlayer)],
+)

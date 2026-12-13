@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "fe69d9bd-2a60-4b33-a0d8-1ca18c2b6705",
+  "spans": [
+    {
+      "face_id": "mirran_crusader",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords",
+        "/faces/0/protections"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::DoubleStrike",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Protection::Color",
+      "typed_path": "/faces/0/protections"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q150_batch_a::q150_protection_cards_cast_with_exact_printed_characteristics",
+      "covers": "actual Mirran Crusader casts with its printed body, keywords and protections"
+    },
+    {
+      "test": "scenario q150_batch_a::q150_protection_cards_reject_each_printed_color_spell",
+      "covers": "actual Mirran Crusader rejects every printed color spell and allows a non-protected color"
+    },
+    {
+      "test": "scenario q150_batch_a::q150_protection_cards_reject_blockers_of_each_printed_color",
+      "covers": "actual Mirran Crusader rejects a blocker of each printed protection quality"
+    },
+    {
+      "test": "mechanic_registry::q150_batch_a::q150_protection_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity and printed body of Mirran Crusader"
+    },
+    {
+      "test": "mechanic_registry::q150_batch_a::q150_protection_cards_carry_only_pristine_keywords_and_protections",
+      "covers": "printed keyword and protection fields of Mirran Crusader"
+    },
+    {
+      "test": "mechanic_registry::q150_batch_a::q150_protection_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for Mirran Crusader"
+    },
+    {
+      "test": "scenario q150_batch_a::q150_protection_canary_hardest_mirran_crusader_has_double_strike_and_two_protections",
+      "covers": "actual Mirran Crusader has double strike and both printed protections"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

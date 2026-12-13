@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "fd8722e1-9c41-4037-ab7e-47e2aa9858a0",
+  "spans": [
+    {
+      "face_id": "paladin_en_vec",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords",
+        "/faces/0/protections"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::FirstStrike",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Protection::Color",
+      "typed_path": "/faces/0/protections"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q150_batch_a::q150_protection_cards_cast_with_exact_printed_characteristics",
+      "covers": "actual Paladin en-Vec casts with its printed body, keywords and protections"
+    },
+    {
+      "test": "scenario q150_batch_a::q150_protection_cards_reject_each_printed_color_spell",
+      "covers": "actual Paladin en-Vec rejects every printed color spell and allows a non-protected color"
+    },
+    {
+      "test": "scenario q150_batch_a::q150_protection_cards_reject_blockers_of_each_printed_color",
+      "covers": "actual Paladin en-Vec rejects a blocker of each printed protection quality"
+    },
+    {
+      "test": "mechanic_registry::q150_batch_a::q150_protection_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity and printed body of Paladin en-Vec"
+    },
+    {
+      "test": "mechanic_registry::q150_batch_a::q150_protection_cards_carry_only_pristine_keywords_and_protections",
+      "covers": "printed keyword and protection fields of Paladin en-Vec"
+    },
+    {
+      "test": "mechanic_registry::q150_batch_a::q150_protection_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for Paladin en-Vec"
+    },
+    {
+      "test": "scenario q150_batch_a::q150_protection_canary_hardest_mirran_crusader_has_double_strike_and_two_protections",
+      "covers": "the same two-color protection shape on the cohort's hardest canary"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

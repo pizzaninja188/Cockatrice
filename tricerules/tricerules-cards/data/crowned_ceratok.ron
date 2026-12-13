@@ -1,0 +1,23 @@
+// Oracle 5cdeb1fe-9ce3-4088-a35c-dcfb762f76d8; source/rulings checked 2026-12-13 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.19 (trample), 613.4c (layer-7c P/T) and 613.6 (keyword grant). The printed Trample keyword
+// is a face field; the second line is the Pridemalkin AnthemKeyword scoped to creatures you control
+// with a +1/+1 counter and including the source. No pinned ruling.
+(
+  id: "crowned_ceratok",
+  name: "Crowned Ceratok",
+  face_id: "crowned_ceratok",
+  mana_cost: "{3}{G}",
+  types: ["Creature", "Rhino"],
+  power: 4,
+  toughness: 3,
+  keywords: [Trample],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: AnthemKeyword(
+      filter: (controller: YouControl, matching: (kind: Creature, required_counter: Some(PlusOnePlusOne))),
+      keyword: Trample,
+    ),
+  )],
+)

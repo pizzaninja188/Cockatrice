@@ -1,0 +1,53 @@
+{
+  "format_version": 1,
+  "oracle_id": "cca29a9b-794f-4712-8e6c-36ce3da9cb8b",
+  "spans": [
+    {
+      "face_id": "angelic_curator",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords",
+        "/faces/0/protections"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Protection::CardType",
+      "typed_path": "/faces/0/protections"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q150_batch_a::q150_protection_cards_cast_with_exact_printed_characteristics",
+      "covers": "actual Angelic Curator casts with its printed body, keywords and protections"
+    },
+    {
+      "test": "mechanic_registry::q150_batch_a::q150_protection_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity and printed body of Angelic Curator"
+    },
+    {
+      "test": "mechanic_registry::q150_batch_a::q150_protection_cards_carry_only_pristine_keywords_and_protections",
+      "covers": "printed keyword and protection fields of Angelic Curator"
+    },
+    {
+      "test": "mechanic_registry::q150_batch_a::q150_protection_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for Angelic Curator"
+    },
+    {
+      "test": "scenario q150_batch_a::q150_protection_canary_simplest_angelic_curator_rejects_artifact_blockers",
+      "covers": "actual Angelic Curator rejects an artifact blocker"
+    },
+    {
+      "test": "scenario q150_batch_a::q150_protection_from_artifacts_prevents_artifact_combat_damage",
+      "covers": "actual Angelic Curator prevents combat damage from an artifact creature"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

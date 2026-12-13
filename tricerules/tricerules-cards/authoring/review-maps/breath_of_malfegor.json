@@ -1,0 +1,40 @@
+{
+  "format_version": 1,
+  "oracle_id": "81e6ade9-a38f-4655-b09c-9ca41a11face",
+  "spans": [
+    {
+      "face_id": "breath_of_malfegor",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DamagePlayer",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q150_batch_b::q150_player_damage_cards_deal_exact_printed_amounts_to_their_scope",
+      "covers": "actual Breath of Malfegor deals its printed amount to its printed player scope"
+    },
+    {
+      "test": "mechanic_registry::q150_batch_b::q150_player_damage_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity and printed body of Breath of Malfegor"
+    },
+    {
+      "test": "mechanic_registry::q150_batch_b::q150_player_damage_spells_have_only_the_printed_damage_instruction",
+      "covers": "the exact DamagePlayer amount and player scope of Breath of Malfegor"
+    },
+    {
+      "test": "mechanic_registry::q150_batch_b::q150_player_damage_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for Breath of Malfegor"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

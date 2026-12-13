@@ -1,0 +1,49 @@
+{
+  "format_version": 1,
+  "oracle_id": "b9b9edb2-62f5-499c-b2fc-359dc673c4b4",
+  "spans": [
+    {
+      "face_id": "commander_eesha",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords",
+        "/faces/0/protections"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Protection::CardType",
+      "typed_path": "/faces/0/protections"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q150_batch_a::q150_protection_cards_cast_with_exact_printed_characteristics",
+      "covers": "actual Commander Eesha casts with its printed body, keywords and protections"
+    },
+    {
+      "test": "mechanic_registry::q150_batch_a::q150_protection_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity and printed body of Commander Eesha"
+    },
+    {
+      "test": "mechanic_registry::q150_batch_a::q150_protection_cards_carry_only_pristine_keywords_and_protections",
+      "covers": "printed keyword and protection fields of Commander Eesha"
+    },
+    {
+      "test": "mechanic_registry::q150_batch_a::q150_protection_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for Commander Eesha"
+    },
+    {
+      "test": "scenario q150_batch_a::q150_protection_from_creatures_rejects_a_creature_ability_but_not_a_spell",
+      "covers": "actual Commander Eesha rejects a creature ability but allows a noncreature spell"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

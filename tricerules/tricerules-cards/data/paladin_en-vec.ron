@@ -1,0 +1,16 @@
+// Oracle fd8722e1-9c41-4037-ab7e-47e2aa9858a0; source/rulings checked 2026-12-13 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.7 (first strike) and 702.16b-f (protection's targeting, attachment, damage and blocking
+// effects). Two independent face fields: the printed first strike keyword and the printed
+// black-and-red protection list. No pinned ruling.
+(
+  id: "paladin_en-vec",
+  name: "Paladin en-Vec",
+  face_id: "paladin_en_vec",
+  mana_cost: "{1}{W}{W}",
+  types: ["Creature", "Human", "Knight"],
+  power: 2,
+  toughness: 2,
+  keywords: [FirstStrike],
+  protections: [Color(Black), Color(Red)],
+)
