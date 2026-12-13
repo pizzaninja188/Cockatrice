@@ -299,7 +299,7 @@ fn ghostform_counter_replacement_pause_resumes_one_grant_even_when_placement_bec
         panic!("counter replacement order must park")
     };
     let halving=batch.applications.iter().find(|application|matches!(&application.replacement,
-        CounterPlacementReplacement::Battlefield {instance,..} if instance.kind==CounterReplacementKind::HalveCountersOpponentsWouldPut)).unwrap().choice_id;
+        CounterPlacementReplacement::Battlefield {instance,..} if instance.kind() == CounterReplacementKind::HalveCountersOpponentsWouldPut)).unwrap().choice_id;
     let prompt = engine
         .state
         .pending_resolution

@@ -1,0 +1,23 @@
+// Exact Oracle 28fe909b-06e0-424c-9f75-c824a25f5865; Scryfall printing c0f1a736-8b12-4f58-a031-bf1733f65c51.
+// Rulings (2020-06-23) checked 2026-12-13: entry +1/+1 counters are doubled, two copies multiply by four,
+// and the affected creature's controller orders competing counter replacements.
+// CR 122.6/614.1a/614.12 (counter replacement, entry counters) and 616.1 (ordering).
+(
+  id: "branching_evolution",
+  name: "Branching Evolution",
+  face_id: "branching_evolution",
+  mana_cost: "{2}{G}",
+  types: ["Enchantment"],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: ReplaceCounterPlacement((
+      permanents: Some((
+        controllers: Controller,
+        filter: (permanent_type: Some(Creature)),
+      )),
+      counter_kind: Some(PlusOnePlusOne),
+      modification: Double,
+    )),
+  )],
+)

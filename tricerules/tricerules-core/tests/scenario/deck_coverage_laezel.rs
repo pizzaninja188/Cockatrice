@@ -92,7 +92,13 @@ fn laezel_registers_exact_identity_and_counter_replacement() {
     );
     assert_eq!(
         face.static_abilities[0].definition,
-        StaticAbilityDef::AddOneCounterOfEachKindToSelfOrControlledCreaturePlaneswalker
+        ron::from_str::<StaticAbilityDef>(
+            "ReplaceCounterPlacement((placer: Controller, permanents: Some((\
+             controllers: Controller, filter: (any_of: Some([(permanent_type: Some(Creature)), \
+             (permanent_type: Some(Planeswalker))])))), players: Some(Controller), \
+             modification: PlusOne))"
+        )
+        .unwrap()
     );
 }
 

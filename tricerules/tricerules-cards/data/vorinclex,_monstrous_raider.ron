@@ -19,12 +19,22 @@
     (
       ability_id: "static_01",
       presentation: OracleLines([2]),
-      definition: DoubleCountersYouWouldPut,
+      definition: ReplaceCounterPlacement((
+        placer: Controller,
+        permanents: Some(()),
+        players: Some(All),
+        modification: Double,
+      )),
     ),
     (
       ability_id: "static_02",
       presentation: OracleLines([3]),
-      definition: HalveCountersOpponentsWouldPut,
+      definition: ReplaceCounterPlacement((
+        placer: Opponents,
+        permanents: Some(()),
+        players: Some(All),
+        modification: HalveRoundedDown,
+      )),
     ),
   ],
 )

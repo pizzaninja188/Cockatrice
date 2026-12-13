@@ -275,7 +275,7 @@ fn deepglow_skate_uses_effect_placement_replacement_and_prohibition_for_each_kin
       id: "deepglow_replacement_fixture", name: "Deepglow Replacement Fixture",
       face_id: "deepglow_replacement_fixture", types: ["Enchantment"],
       static_abilities: [(ability_id: "static_01", presentation: Fallback,
-        definition: DoubleEffectCountersPlacedOnPermanentsYouControl)],
+        definition: ReplaceCounterPlacement((effects_only: true, permanents: Some((controllers: Controller)), modification: Double)))],
     )"#],
         &[],
     )

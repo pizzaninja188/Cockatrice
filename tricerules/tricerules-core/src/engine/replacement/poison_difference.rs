@@ -102,9 +102,11 @@ impl GameEngine {
                 return Err(invalid());
             }
             if event.applied_replacements.iter().any(|replacement| {
-                replacement.kind == CounterReplacementKind::DoublingSeason
-                    || (replacement.kind == CounterReplacementKind::Laezel
-                        && target_player != controller)
+                !self.counter_replacement_could_apply_to_player(
+                    &replacement.definition,
+                    *controller,
+                    *target_player,
+                )
             }) || !Self::counter_placement_has_authenticated_replacement_history(event, true)
             {
                 return Err(invalid());

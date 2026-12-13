@@ -34,15 +34,15 @@ fn vorinclex_exact_identity_body_keywords_and_static_lines_are_registered() {
         face.static_abilities[1].presentation,
         AbilityPresentation::OracleLines(vec![3])
     );
-    let doubles = format!("{:?}", face.static_abilities[0].definition);
-    assert!(
-        doubles.contains("DoubleCountersYouWouldPut"),
-        "unexpected line 2 static definition: {doubles}"
+    let parse =
+        |text: &str| ron::from_str::<tricerules_cards::primitives::StaticAbilityDef>(text).unwrap();
+    assert_eq!(
+        face.static_abilities[0].definition,
+        parse("ReplaceCounterPlacement((placer: Controller, permanents: Some(()), players: Some(All), modification: Double))")
     );
-    let halves = format!("{:?}", face.static_abilities[1].definition);
-    assert!(
-        halves.contains("HalveCountersOpponentsWouldPut"),
-        "unexpected line 3 static definition: {halves}"
+    assert_eq!(
+        face.static_abilities[1].definition,
+        parse("ReplaceCounterPlacement((placer: Opponents, permanents: Some(()), players: Some(All), modification: HalveRoundedDown))")
     );
 }
 

@@ -1,0 +1,24 @@
+// Exact Oracle ca0cc02b-b106-4eca-9388-d4b48dd3be49; Scryfall printing 29538ff4-e28f-44d9-af23-6796edd56268.
+// Rulings (2017-11-17) checked 2026-12-13: entry +1/+1 counters are doubled and two copies multiply by four.
+// CR 122.6/614.1a/614.12 (counter replacement, entry counters) and 616.1 (ordering).
+(
+  id: "corpsejack_menace",
+  name: "Corpsejack Menace",
+  face_id: "corpsejack_menace",
+  mana_cost: "{2}{B}{G}",
+  types: ["Creature", "Fungus"],
+  power: 4,
+  toughness: 4,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: ReplaceCounterPlacement((
+      permanents: Some((
+        controllers: Controller,
+        filter: (permanent_type: Some(Creature)),
+      )),
+      counter_kind: Some(PlusOnePlusOne),
+      modification: Double,
+    )),
+  )],
+)

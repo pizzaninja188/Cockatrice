@@ -1,0 +1,36 @@
+{
+  "format_version": 1,
+  "oracle_id": "28fe909b-06e0-424c-9f75-c824a25f5865",
+  "spans": [
+    {
+      "face_id": "branching_evolution",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::ReplaceCounterPlacement",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "mechanic_registry::issue_357_counter_placement_replacements::issue_357_plus_one_plus_one_replacements_map_their_kind_scope_and_modification",
+      "covers": "exact identity, cost, type and the +1/+1-only doubling replacement for creatures you control"
+    },
+    {
+      "test": "scenario issue_357_counter_placement_replacements::branching_evolution_doubles_plus_one_counters_but_not_minus_one_counters",
+      "covers": "Battlegrowth's counter is doubled; Ornery Kudu's -1/-1 counter is not"
+    },
+    {
+      "test": "mechanic_registry::issue_357_counter_placement_replacements::issue_357_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

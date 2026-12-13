@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "c9404d7d-a026-4082-9fcb-1ab571a136b5",
+  "spans": [
+    {
+      "face_id": "winding_constrictor",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "winding_constrictor",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::ReplaceCounterPlacement",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "StaticAbilityDef::ReplaceCounterPlacement",
+      "typed_path": "/faces/0/static_abilities/1/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "mechanic_registry::issue_357_counter_placement_replacements::issue_357_winding_constrictor_maps_its_permanent_and_player_replacements_separately",
+      "covers": "exact identity, cost, type, 2/3 and both plus-one replacements"
+    },
+    {
+      "test": "scenario issue_357_counter_placement_replacements::winding_constrictor_adds_one_to_artifacts_creatures_and_its_controller",
+      "covers": "Pentad Prism's entry and proliferated charge counters and its controller's poison get one more; an enchantment and the opponent do not"
+    },
+    {
+      "test": "mechanic_registry::issue_357_counter_placement_replacements::issue_357_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

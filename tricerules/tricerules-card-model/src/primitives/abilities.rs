@@ -3330,6 +3330,137 @@ pub enum CounterPlacementAffected {
     AttachedPermanent,
 }
 
+/// CR 614.1a / 616: one counter-placement replacement. Every axis is read relative to the
+/// ability's current controller at the proposed event, and the replacement applies at most once
+/// to each event (CR 614.5). Examples by axis:
+///
+/// - `placer`: Vorinclex and Innkeeper's Talent replace their controller's placements ("if you
+///   would put"); Halving Season and Vorinclex's second ability replace opponents'; Hardened
+///   Scales replaces anyone's.
+/// - `effects_only`: Doubling Season and Selesnya Loft Gardens ("if an effect would") leave paid
+///   costs alone unless an earlier replacement already made the counters effect-created.
+/// - `permanents` / `players`: Loading Zone (creatures, Spacecraft and Planets you control),
+///   Winding Constrictor (artifacts or creatures you control, and you), Lae'zel (creatures or
+///   planeswalkers you control, and you), Mowu (itself only).
+/// - `counter_kind`: Hardened Scales and Corpsejack Menace modify only +1/+1 counters;
+///   Optimization Annex only charge counters. `None` modifies each kind in the event.
+/// - `modification`: double (Doubling Season), halve rounded down (Vorinclex) or plus one
+///   (Hardened Scales).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CounterPlacementReplacementDef {
+    /// The player performing the placement, relative to this ability's controller.
+    #[serde(default)]
+    pub placer: RelativePlayerSet,
+    /// Only placements made by an effect (CR 614.16); costs are excluded.
+    #[serde(default)]
+    pub effects_only: bool,
+    /// Permanent recipients, or `None` when no permanent recipient is replaced.
+    #[serde(default)]
+    pub permanents: Option<CounterReplacementPermanents>,
+    /// Player recipients, relative to this ability's controller, or `None` for no player.
+    #[serde(default)]
+    pub players: Option<RelativePlayerSet>,
+    /// The single counter kind this replacement reads and modifies; `None` means every kind.
+    #[serde(default)]
+    pub counter_kind: Option<CounterKind>,
+    pub modification: CounterCountModification,
+}
+
+/// Permanent recipients of a counter-placement replacement. `filter` is matched against the
+/// recipient's current characteristics, or an entering permanent's projected ones (CR 614.12).
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct CounterReplacementPermanents {
+    /// The recipient's controller relative to this ability's controller.
+    #[serde(default)]
+    pub controllers: RelativePlayerSet,
+    #[serde(default)]
+    pub filter: PermanentEventFilter,
+}
+
+/// How a counter-placement replacement changes each modified kind's count.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum CounterCountModification {
+    /// "twice that many": Doubling Season, Loading Zone, Corpsejack Menace.
+    Double,
+    /// "half that many ..., rounded down": Vorinclex, Monstrous Raider and Halving Season.
+    HalveRoundedDown,
+    /// "that many plus one": Hardened Scales, Winding Constrictor, Lae'zel.
+    PlusOne,
+}
+
+impl CounterPlacementReplacementDef {
+    /// Card-data contract: player scopes are relative sets, not targets, and the replacement
+    /// must name at least one recipient domain.
+    pub fn validate(&self) -> Result<(), String> {
+        let targeted = |players: &RelativePlayerSet| {
+            matches!(players, RelativePlayerSet::TargetedPlayer { .. })
+        };
+        if targeted(&self.placer)
+            || self.players.as_ref().is_some_and(targeted)
+            || self
+                .permanents
+                .as_ref()
+                .is_some_and(|permanents| targeted(&permanents.controllers))
+        {
+            return Err("ReplaceCounterPlacement player scopes cannot select a target".into());
+        }
+        if self.permanents.is_none() && self.players.is_none() {
+            return Err("ReplaceCounterPlacement must name permanent or player recipients".into());
+        }
+        if let Some(permanents) = &self.permanents {
+            if permanents.filter.source_chosen_creature_type.is_some() {
+                return Err(
+                    "ReplaceCounterPlacement recipients cannot read a linked creature-type choice"
+                        .into(),
+                );
+            }
+            permanents.filter.validate()?;
+        }
+        Ok(())
+    }
+
+    /// Whether a counter of `kind` is read and modified by this replacement.
+    pub fn modifies_kind(&self, kind: CounterKind) -> bool {
+        self.counter_kind.is_none_or(|modified| modified == kind)
+    }
+
+    /// Apply the modification to one kind's proposed count.
+    pub fn modified_count(&self, kind: CounterKind, count: u32) -> u32 {
+        if count == 0 || !self.modifies_kind(kind) {
+            return count;
+        }
+        match self.modification {
+            CounterCountModification::Double => count.saturating_mul(2),
+            CounterCountModification::HalveRoundedDown => count / 2,
+            CounterCountModification::PlusOne => count.saturating_add(1),
+        }
+    }
+
+    /// The replacement-order prompt's description of what this replacement does.
+    pub fn summary(&self) -> String {
+        let origin = if self.effects_only { "effect " } else { "" };
+        let counters = match self.counter_kind {
+            Some(kind) => format!("{origin}{} counters", kind.label()),
+            None => format!("{origin}counters"),
+        };
+        let placer = match self.placer {
+            RelativePlayerSet::Controller => " this player would put",
+            RelativePlayerSet::Opponents => " opponents would put",
+            _ => "",
+        };
+        match self.modification {
+            CounterCountModification::Double => format!("doubles {counters}{placer}"),
+            CounterCountModification::HalveRoundedDown => {
+                format!("halves {counters}{placer}, rounded down")
+            }
+            CounterCountModification::PlusOne => match self.counter_kind {
+                Some(kind) => format!("adds one {} counter", kind.label()),
+                None => "adds one of each counter kind".to_owned(),
+            },
+        }
+    }
+}
+
 /// CR 508.1c / 802.3a: count the complete declaration, or only creatures attacking
 /// the source's controller as a player. Planeswalker and Battle attacks are distinct.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -3491,24 +3622,9 @@ pub enum StaticAbilityDef {
         #[serde(default)]
         affected: CounterPlacementAffected,
     },
-    /// CR 614.16: double counters placed on permanents you control by resolving effects.
-    /// Entry-counter replacement is applied to the completed entry event before commit; this
-    /// variant's ordinary placement path excludes paid costs, turn-based actions, and damage.
-    DoubleEffectCountersPlacedOnPermanentsYouControl,
-    /// CR 614.16: when this source's current controller would put counters, double each kind
-    /// regardless of placement origin or recipient; the recipient may be any permanent or player.
-    /// Vorinclex, Monstrous Raider and Innkeeper's Talent level 3 have this same active effect;
-    /// Talent only adds its Class level gate.
-    DoubleCountersYouWouldPut,
-    /// CR 614.16: when an opponent of this source's current controller would put counters on any
-    /// permanent or player, regardless of placement origin, halve each kind, rounding down. This
-    /// closed form captures Vorinclex's opponent scope and rounding without configurable parameters.
-    HalveCountersOpponentsWouldPut,
-    /// Lae'zel's exact CR 614 replacement: when this ability's controller puts counters on
-    /// themself or a creature/planeswalker they control, add one of each represented kind.
-    /// Keep this specialized rather than introducing configurable replacement parameters for
-    /// a single Oracle effect; it shares the event/order machinery with Doubling Season.
-    AddOneCounterOfEachKindToSelfOrControlledCreaturePlaneswalker,
+    /// CR 614.1a / 616: replace a proposed counter placement. One closed vocabulary covers the
+    /// counter replacements printed across the corpus; see [`CounterPlacementReplacementDef`].
+    ReplaceCounterPlacement(CounterPlacementReplacementDef),
     /// CR 614.16: double tokens created under this permanent's controller by an effect.
     /// Doubling Season and Parallel Lives share this replacement behavior.
     DoubleTokensCreatedUnderYourControl,

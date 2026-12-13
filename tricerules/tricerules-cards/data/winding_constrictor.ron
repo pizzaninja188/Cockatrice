@@ -1,0 +1,37 @@
+// Exact Oracle c9404d7d-a026-4082-9fcb-1ab571a136b5; Scryfall printing 107c8aa8-c8f8-4cbf-821b-bd2cb33354f0.
+// Rulings (2017-02-09, 2017-09-29) checked 2026-12-13: entry counters get one more of each kind, multiple
+// kinds each get one more, copies add one each, and it does not apply to itself or a simultaneous entrant.
+// CR 122.6/614.1a/614.12 (counter replacement, entry counters) and 616.1 (ordering).
+(
+  id: "winding_constrictor",
+  name: "Winding Constrictor",
+  face_id: "winding_constrictor",
+  mana_cost: "{B}{G}",
+  types: ["Creature", "Snake"],
+  power: 2,
+  toughness: 3,
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: ReplaceCounterPlacement((
+        permanents: Some((
+          controllers: Controller,
+          filter: (any_of: Some([
+            (permanent_type: Some(Artifact)),
+            (permanent_type: Some(Creature)),
+          ])),
+        )),
+        modification: PlusOne,
+      )),
+    ),
+    (
+      ability_id: "static_02",
+      presentation: OracleLines([2]),
+      definition: ReplaceCounterPlacement((
+        players: Some(Controller),
+        modification: PlusOne,
+      )),
+    ),
+  ],
+)

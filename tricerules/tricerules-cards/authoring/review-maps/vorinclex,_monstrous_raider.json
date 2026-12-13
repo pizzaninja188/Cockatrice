@@ -31,11 +31,11 @@
       "typed_path": "/faces/0/keywords/1"
     },
     {
-      "symbol": "StaticAbilityDef::DoubleCountersYouWouldPut",
+      "symbol": "StaticAbilityDef::ReplaceCounterPlacement",
       "typed_path": "/faces/0/static_abilities/0/definition"
     },
     {
-      "symbol": "StaticAbilityDef::HalveCountersOpponentsWouldPut",
+      "symbol": "StaticAbilityDef::ReplaceCounterPlacement",
       "typed_path": "/faces/0/static_abilities/1/definition"
     }
   ],

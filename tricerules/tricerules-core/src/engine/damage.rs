@@ -3442,11 +3442,11 @@ mod tests {
     fn wither_counter_replacement_order_finishes_before_damage_commits() {
         let abilities = r#"
             (ability_id: "laezel", presentation: Fallback,
-                definition: AddOneCounterOfEachKindToSelfOrControlledCreaturePlaneswalker),
+                definition: ReplaceCounterPlacement((placer: Controller, permanents: Some((controllers: Controller, filter: (any_of: Some([(permanent_type: Some(Creature)), (permanent_type: Some(Planeswalker))])))), players: Some(Controller), modification: PlusOne))),
             (ability_id: "doubling_season_one", presentation: Fallback,
-                definition: DoubleEffectCountersPlacedOnPermanentsYouControl),
+                definition: ReplaceCounterPlacement((effects_only: true, permanents: Some((controllers: Controller)), modification: Double))),
             (ability_id: "doubling_season_two", presentation: Fallback,
-                definition: DoubleEffectCountersPlacedOnPermanentsYouControl)
+                definition: ReplaceCounterPlacement((effects_only: true, permanents: Some((controllers: Controller)), modification: Double)))
         "#;
 
         let (mut engine, source) = damage_doubler_engine(abilities);

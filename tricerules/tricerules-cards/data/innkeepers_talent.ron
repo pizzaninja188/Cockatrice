@@ -59,7 +59,12 @@
       static_abilities: [(
         ability_id: "double_counters",
         presentation: OracleLines([6]),
-        definition: DoubleCountersYouWouldPut,
+        definition: ReplaceCounterPlacement((
+          placer: Controller,
+          permanents: Some(()),
+          players: Some(All),
+          modification: Double,
+        )),
       )],
     ),
   ],

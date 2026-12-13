@@ -429,9 +429,10 @@ impl GameEngine {
     }
 
     /// CR 122.5: check the counter move after simulating the removal, because the destination's
-    /// counter permission and effect-origin replacement path must be evaluated in the state that
-    /// would exist between removal and placement. The simulation is private and restores the
-    /// exact source counter timestamp before returning.
+    /// counter permission must be evaluated in the state that would exist between removal and
+    /// placement. Replacements that change the moved count, including to zero, are applied later
+    /// by the shared counter-placement planner. The simulation is private and restores the exact
+    /// source counter timestamp before returning.
     fn counter_move_preflight(
         &mut self,
         source: ObjectId,
@@ -463,12 +464,7 @@ impl GameEngine {
             .get_mut(&source)
             .expect("counter-move source was checked")
             .set_counter(kind, before - 1);
-        let can_place = self.can_receive_counters(destination)
-            && self.ordinary_counter_placement_replaced_count(
-                destination,
-                1,
-                CounterPlacementOrigin::Effect,
-            ) > 0;
+        let can_place = self.can_receive_counters(destination);
         let source_object = self
             .state
             .objects
@@ -550,8 +546,23 @@ impl GameEngine {
         if count == 0 || !self.can_receive_counters(target) {
             return 0;
         }
-        let count = self.laezel_replaced_count(actor, target, count);
-        let count = self.ordinary_counter_placement_replaced_count(target, count, origin);
+        let Some(mut event) =
+            self.proposed_object_counter_placement(actor, target, [(kind, count)], origin)
+        else {
+            return 0;
+        };
+        // Fixtures apply live replacements in source order; gameplay asks for CR 616.1 order.
+        while let Some((instance, _)) = self
+            .counter_replacement_candidates(&event)
+            .into_iter()
+            .next()
+        {
+            Self::apply_counter_replacement(&mut event, &instance);
+        }
+        let count = event.counters.get(&kind).copied().unwrap_or(0);
+        if count == 0 {
+            return 0;
+        }
         let timestamp = self.state.command_index;
         self.state
             .objects
@@ -559,79 +570,6 @@ impl GameEngine {
             .expect("validated counter recipient")
             .add_counters(kind, count, timestamp);
         count
-    }
-
-    #[cfg(test)]
-    fn laezel_replaced_count(&self, actor: PlayerId, target: ObjectId, count: u32) -> u32 {
-        if count == 0
-            || !self.characteristics(target).is_some_and(|characteristics| {
-                characteristics.controller == actor
-                    && (characteristics.is_creature() || characteristics.has_type("Planeswalker"))
-            })
-        {
-            return count;
-        }
-        let mut sources: Vec<_> = self
-            .state
-            .objects
-            .values()
-            .filter(|object| object.zone == Zone::Battlefield && object.controller == actor)
-            .map(|object| object.id)
-            .collect();
-        sources.sort_unstable();
-
-        let additional = sources
-            .into_iter()
-            .flat_map(|source| self.active_static_ability_definitions(source))
-            .filter(|ability| {
-                matches!(
-                    ability,
-                    StaticAbilityDef::AddOneCounterOfEachKindToSelfOrControlledCreaturePlaneswalker
-                )
-            })
-            .count() as u32;
-        count.saturating_add(additional)
-    }
-
-    /// CR 614.16: apply the ordinary counter replacement only to counters placed by effects on a
-    /// permanent controlled by the source of each active replacement. Entry counters are
-    /// multiplied on the finalized entry event before commitment; this path leaves paid costs,
-    /// turn-based actions, entry events, and damage results unchanged.
-    fn ordinary_counter_placement_replaced_count(
-        &self,
-        target: ObjectId,
-        count: u32,
-        origin: CounterPlacementOrigin,
-    ) -> u32 {
-        if origin != CounterPlacementOrigin::Effect {
-            return count;
-        }
-        let Some(target_controller) = self.controller_of(target) else {
-            return count;
-        };
-        let mut sources: Vec<_> = self
-            .state
-            .objects
-            .values()
-            .filter(|object| {
-                object.zone == Zone::Battlefield && object.controller == target_controller
-            })
-            .map(|object| object.id)
-            .collect();
-        sources.sort_unstable();
-
-        let mut replaced = count;
-        for source in sources {
-            for ability in self.active_static_ability_definitions(source) {
-                if matches!(
-                    ability,
-                    StaticAbilityDef::DoubleEffectCountersPlacedOnPermanentsYouControl
-                ) {
-                    replaced = replaced.saturating_mul(2);
-                }
-            }
-        }
-        replaced
     }
 
     fn active_static_replacement_instances_for_controller(
@@ -1117,10 +1055,7 @@ impl GameEngine {
                 | StaticAbilityDef::ControllerMayActivatePlaneswalkerLoyaltyTwicePerTurn
                 | StaticAbilityDef::ControllerPlaneswalkerLoyaltyCostsAdditionalOne
                 | StaticAbilityDef::OpponentsCannotCauseOwnLibrarySearch
-                | StaticAbilityDef::DoubleEffectCountersPlacedOnPermanentsYouControl
-                | StaticAbilityDef::DoubleCountersYouWouldPut
-                | StaticAbilityDef::HalveCountersOpponentsWouldPut
-                | StaticAbilityDef::AddOneCounterOfEachKindToSelfOrControlledCreaturePlaneswalker
+                | StaticAbilityDef::ReplaceCounterPlacement(_)
                 | StaticAbilityDef::DoubleTokensCreatedUnderYourControl
                 | StaticAbilityDef::MultiplyManaFromTappedPermanents { .. } => {
                     // Queried at the relevant event; no independent effect record is needed.
@@ -3304,7 +3239,7 @@ mod issue_499_effect_counter_replacement_tests {
             face_id: "effect_counter_replacement", types: ["Enchantment"],
             static_abilities: [(
                 ability_id: "static_01", presentation: Fallback,
-                definition: DoubleEffectCountersPlacedOnPermanentsYouControl,
+                definition: ReplaceCounterPlacement((effects_only: true, permanents: Some((controllers: Controller)), modification: Double)),
             )],
         )"#;
         let registry = tricerules_card_model::CardRegistry::from_chunks_and_tokens(
@@ -3314,13 +3249,12 @@ mod issue_499_effect_counter_replacement_tests {
         .expect("typed replacement fixture");
 
         let registry: &'static tricerules_card_model::CardRegistry = Box::leak(Box::new(registry));
-        // Entry counters use the parent entry-event planner after entry choices finalize; this
-        // low-level fixture funnel must leave Entry unchanged, like costs and turn-based actions.
+        // Entry counters are proposed for the entering object by the parent entry-event planner
+        // (covered by the entry-layer tests); an existing object only receives these origins.
         for (index, (origin, expected)) in [
             (CounterPlacementOrigin::Effect, 2),
             (CounterPlacementOrigin::Cost, 1),
             (CounterPlacementOrigin::TurnBased, 1),
-            (CounterPlacementOrigin::Entry, 1),
             (CounterPlacementOrigin::Damage, 1),
         ]
         .into_iter()

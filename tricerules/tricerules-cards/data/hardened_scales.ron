@@ -1,0 +1,23 @@
+// Exact Oracle a1f3da21-af6d-450e-bf0b-985d158418e6; Scryfall printing 99cfd1a8-49fd-4cc0-96f2-f9f159ce5d55.
+// Rulings (2023-09-01) checked 2026-12-13: entry +1/+1 counters get one more, each Hardened Scales adds
+// one, and the affected creature's controller orders competing counter replacements.
+// CR 122.6/614.1a/614.12 (counter replacement, entry counters) and 616.1 (ordering).
+(
+  id: "hardened_scales",
+  name: "Hardened Scales",
+  face_id: "hardened_scales",
+  mana_cost: "{G}",
+  types: ["Enchantment"],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: ReplaceCounterPlacement((
+      permanents: Some((
+        controllers: Controller,
+        filter: (permanent_type: Some(Creature)),
+      )),
+      counter_kind: Some(PlusOnePlusOne),
+      modification: PlusOne,
+    )),
+  )],
+)

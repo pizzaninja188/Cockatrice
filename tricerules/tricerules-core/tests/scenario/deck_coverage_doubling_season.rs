@@ -1,6 +1,7 @@
 //! Doubling Season's token and counter replacement behavior.
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
+use tricerules_cards::primitives::StaticAbilityDef;
 use tricerules_cards::{AbilityPresentation, CounterKind, Layout};
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{ruled_command::Cmd, PaymentMana, PreviewPayment};
@@ -95,9 +96,14 @@ fn doubling_season_registers_exact_identity_and_both_replacement_abilities() {
     assert!(definitions
         .iter()
         .any(|definition| definition.contains("DoubleTokensCreatedUnderYourControl")));
-    assert!(definitions.iter().any(|definition| {
-        definition.contains("DoubleEffectCountersPlacedOnPermanentsYouControl")
-    }));
+    assert_eq!(
+        face.static_abilities[1].definition,
+        ron::from_str::<StaticAbilityDef>(
+            "ReplaceCounterPlacement((effects_only: true, \
+             permanents: Some((controllers: Controller)), modification: Double))"
+        )
+        .unwrap()
+    );
 }
 
 #[test]

@@ -1029,7 +1029,7 @@ fn hybrid_aggregate_begin_locks_color_then_cancel_can_choose_life_without_early_
 #[test]
 fn ajani_shaped_life_cast_and_doubling_season_preserve_both_compleated_entry_orders() {
     const SEASON: &str = r#"(id:"hybrid_season_probe",name:"Hybrid Season Probe",face_id:"hybrid_season_probe",types:["Enchantment"],
-       static_abilities:[(ability_id:"double",presentation:Fallback,definition:DoubleEffectCountersPlacedOnPermanentsYouControl)])"#;
+       static_abilities:[(ability_id:"double",presentation:Fallback,definition:ReplaceCounterPlacement((effects_only: true, permanents: Some((controllers: Controller)), modification: Double)))])"#;
     for (compleated_first, loyalty) in [(true, 4), (false, 6)] {
         let mut e = cast_fixture(&[SEASON]);
         put_probe(&mut e, "hybrid_season_probe", Zone::Battlefield, 0, false);

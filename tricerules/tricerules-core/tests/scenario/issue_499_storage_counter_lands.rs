@@ -414,7 +414,11 @@ fn issue_499_counter_placement_replacement_doubles_effect_placement_only() {
     install_static_fixture(
         &mut engine,
         fixture,
-        StaticAbilityDef::DoubleEffectCountersPlacedOnPermanentsYouControl,
+        ron::from_str::<StaticAbilityDef>(
+            "ReplaceCounterPlacement((effects_only: true, \
+             permanents: Some((controllers: Controller)), modification: Double))",
+        )
+        .unwrap(),
     );
     engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
 

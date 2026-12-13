@@ -13,6 +13,17 @@
   static_abilities: [(
     ability_id: "static_01",
     presentation: OracleLines([1]),
-    definition: AddOneCounterOfEachKindToSelfOrControlledCreaturePlaneswalker,
+    definition: ReplaceCounterPlacement((
+      placer: Controller,
+      permanents: Some((
+        controllers: Controller,
+        filter: (any_of: Some([
+          (permanent_type: Some(Creature)),
+          (permanent_type: Some(Planeswalker)),
+        ])),
+      )),
+      players: Some(Controller),
+      modification: PlusOne,
+    )),
   )],
 )

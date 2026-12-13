@@ -1351,6 +1351,14 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                 },
             )?;
         }
+        if let StaticAbilityDef::ReplaceCounterPlacement(replacement) = ability {
+            replacement
+                .validate()
+                .map_err(|reason| RegistryError::InvalidCard {
+                    id: card.id.clone(),
+                    reason,
+                })?;
+        }
         if let StaticAbilityDef::MaximumHandSize { players, maximum } = ability {
             validate_maximum_hand_size(players, maximum).map_err(|reason| {
                 RegistryError::InvalidCard {

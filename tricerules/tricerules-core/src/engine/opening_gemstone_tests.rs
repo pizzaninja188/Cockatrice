@@ -9,7 +9,7 @@ const SOURCE: &str = r#"(id:"synthetic_caverns",name:"Synthetic Caverns",face_id
         options:[(c:1)],conditional:Some((condition:Quantity(count:SourceCounterCount(counter:Luck),min:Some(1)),
         options:[(w:1),(u:1),(b:1),(r:1),(g:1)])))])])"#;
 const DOUBLER: &str = r#"(id:"counter_doubler",name:"Counter Doubler",face_id:"counter_doubler",
-    types:["Enchantment"],static_abilities:[(ability_id:"double",presentation:Fallback,definition:DoubleCountersYouWouldPut)])"#;
+    types:["Enchantment"],static_abilities:[(ability_id:"double",presentation:Fallback,definition:ReplaceCounterPlacement((placer: Controller, permanents: Some(()), players: Some(All), modification: Double)))])"#;
 
 #[test]
 fn gemstone_actual_new_battlefield_incarnation_does_not_reuse_opening_luck() {

@@ -525,12 +525,19 @@ impl GameEngine {
                     entry_context: Some(EntryCounterReplacementContext {
                         placement_index,
                         destination_controller: event.destination_controller,
-                        recipient_is_creature_or_planeswalker: projected.as_ref().is_some_and(
-                            |characteristics| {
-                                characteristics.is_creature()
-                                    || characteristics.has_type("Planeswalker")
-                            },
-                        ),
+                        recipient_fact: projected.as_ref().map(|characteristics| {
+                            crate::state::TurnObjectFact {
+                                object_id: event.object_id,
+                                zone_change_generation: generation,
+                                controller: event.destination_controller,
+                                owner: object.owner,
+                                is_token: object.is_token(),
+                                types: characteristics.types.clone(),
+                                all_creature_types: characteristics.all_creature_types,
+                                keywords: characteristics.keywords.clone(),
+                                power: characteristics.power,
+                            }
+                        }),
                         recipient_can_receive_counters: self
                             .entry_counter_recipient_can_receive(event.object_id, entries),
                         source_zone: object.zone,
@@ -625,18 +632,10 @@ impl GameEngine {
             let mut replayed = proposal.clone();
             replayed.counters = history.baseline_counters.clone();
             replayed.applied_replacements = history.baseline_battlefield_receipts.clone();
-            replayed.effect_created_counters =
-                history
-                    .baseline_battlefield_receipts
-                    .iter()
-                    .any(|instance| {
-                        matches!(
-                            instance.kind,
-                            CounterReplacementKind::Laezel
-                                | CounterReplacementKind::DoubleCountersYouWouldPut
-                                | CounterReplacementKind::HalveCountersOpponentsWouldPut
-                        )
-                    });
+            replayed.effect_created_counters = history
+                .baseline_battlefield_receipts
+                .iter()
+                .any(CounterReplacementInstance::creates_effect_counters);
             replayed.entry_context = None;
 
             let mut seen_battlefield_identities = BTreeSet::new();
@@ -1161,7 +1160,7 @@ impl GameEngine {
         Ok((batch, candidates))
     }
 
-    pub(super) fn counter_replacement_candidates(
+    pub(in crate::engine) fn counter_replacement_candidates(
         &mut self,
         event: &ProposedCounterPlacement,
     ) -> Vec<(CounterReplacementInstance, String)> {
@@ -1220,7 +1219,7 @@ impl GameEngine {
         if !event.counters.values().any(|count| *count > 0) {
             return Vec::new();
         }
-        let (recipient_controller, laezel_recipient) = match &event.recipient {
+        let recipient = match &event.recipient {
             CounterPlacementRecipient::Object {
                 object_id,
                 zone_change_generation,
@@ -1236,13 +1235,13 @@ impl GameEngine {
                 {
                     return Vec::new();
                 }
-                let Some(characteristics) = self.characteristics(*object_id) else {
+                let Some(fact) = self.event_object_fact(*object_id) else {
                     return Vec::new();
                 };
-                (
-                    Some(characteristics.controller),
-                    characteristics.is_creature() || characteristics.has_type("Planeswalker"),
-                )
+                CounterReplacementRecipientFact::Permanent {
+                    controller: fact.controller,
+                    fact: Some(fact),
+                }
             }
             CounterPlacementRecipient::EnteringObject {
                 object_id,
@@ -1267,12 +1266,14 @@ impl GameEngine {
                 {
                     return Vec::new();
                 }
-                (
-                    Some(context.destination_controller),
-                    context.recipient_is_creature_or_planeswalker,
-                )
+                CounterReplacementRecipientFact::Permanent {
+                    controller: context.destination_controller,
+                    fact: context.recipient_fact.clone(),
+                }
             }
-            CounterPlacementRecipient::Player { player_id } => (Some(*player_id), true),
+            CounterPlacementRecipient::Player { player_id } => {
+                CounterReplacementRecipientFact::Player(*player_id)
+            }
         };
         let mut sources = self
             .state
@@ -1314,66 +1315,124 @@ impl GameEngine {
                 continue;
             }
             for ability in self.active_static_abilities(source_id) {
-                let kind = match ability.definition {
-                    StaticAbilityDef::AddOneCounterOfEachKindToSelfOrControlledCreaturePlaneswalker
-                        if source_controller == event.actor
-                            && recipient_controller == Some(event.actor)
-                            && laezel_recipient =>
-                    {
-                        CounterReplacementKind::Laezel
-                    }
-                    StaticAbilityDef::DoubleCountersYouWouldPut
-                        if source_controller == event.actor =>
-                    {
-                        CounterReplacementKind::DoubleCountersYouWouldPut
-                    }
-                    StaticAbilityDef::HalveCountersOpponentsWouldPut
-                        if self.state.are_opponents(event.actor, source_controller) =>
-                    {
-                        CounterReplacementKind::HalveCountersOpponentsWouldPut
-                    }
-                        StaticAbilityDef::DoubleEffectCountersPlacedOnPermanentsYouControl
-                        if (event.origin == super::super::continuous::CounterPlacementOrigin::Effect
-                            || event.origin == super::super::continuous::CounterPlacementOrigin::Entry
-                            || event.effect_created_counters)
-                            && recipient_controller == Some(source_controller)
-                                && matches!(
-                                    &event.recipient,
-                                    CounterPlacementRecipient::Object { .. }
-                                        | CounterPlacementRecipient::EnteringObject { .. }
-                                ) =>
-                    {
-                        CounterReplacementKind::DoublingSeason
-                    }
-                    _ => continue,
+                let StaticAbilityDef::ReplaceCounterPlacement(definition) = ability.definition
+                else {
+                    continue;
                 };
+                if !self.counter_replacement_applies(
+                    &definition,
+                    source_id,
+                    source_controller,
+                    event,
+                    &recipient,
+                ) {
+                    continue;
+                }
+                let ability_id = ability.ability_id.as_str();
+                if event.applied_replacements.iter().any(|applied| {
+                    applied.source_object_id == source_id
+                        && applied.source_zone_change_generation == source_generation
+                        && applied.ability_id == ability_id
+                }) {
+                    continue;
+                }
+                let label = format!(
+                    "{} {}",
+                    self.replacement_object_display_name(source_id, None),
+                    definition.summary()
+                );
                 let instance = CounterReplacementInstance {
                     source_object_id: source_id,
                     source_zone_change_generation: source_generation,
-                    ability_id: ability.ability_id.as_str().to_owned(),
-                    kind,
+                    ability_id: ability_id.to_owned(),
+                    definition,
                 };
-                if event.applied_replacements.contains(&instance) {
-                    continue;
-                }
-                let summary = match kind {
-                    CounterReplacementKind::Laezel => "adds one of each counter kind",
-                    CounterReplacementKind::DoublingSeason => "doubles effect counters",
-                    CounterReplacementKind::DoubleCountersYouWouldPut => {
-                        "doubles counters this player would put"
-                    }
-                    CounterReplacementKind::HalveCountersOpponentsWouldPut => {
-                        "halves counters opponents would put, rounded down"
-                    }
-                };
-                let label = format!(
-                    "{} {summary}",
-                    self.replacement_object_display_name(source_id, None)
-                );
                 candidates.push((instance, label));
             }
         }
         candidates
+    }
+
+    /// CR 614.1a / 616: whether one active counter replacement covers this proposed event. Every
+    /// scope is relative to the replacement source's current controller.
+    fn counter_replacement_applies(
+        &self,
+        definition: &CounterPlacementReplacementDef,
+        source_id: ObjectId,
+        source_controller: PlayerId,
+        event: &ProposedCounterPlacement,
+        recipient: &CounterReplacementRecipientFact,
+    ) -> bool {
+        use super::super::continuous::CounterPlacementOrigin;
+        use super::super::history::{permanent_event_fact_matches, relative_player_set_contains};
+        if !relative_player_set_contains(
+            &self.state,
+            definition.placer,
+            source_controller,
+            event.actor,
+        ) {
+            return false;
+        }
+        if definition.effects_only
+            && event.origin != CounterPlacementOrigin::Effect
+            && event.origin != CounterPlacementOrigin::Entry
+            && !event.effect_created_counters
+        {
+            return false;
+        }
+        if !event
+            .counters
+            .iter()
+            .any(|(&kind, &count)| count > 0 && definition.modifies_kind(kind))
+        {
+            return false;
+        }
+        match recipient {
+            CounterReplacementRecipientFact::Player(player) => {
+                definition.players.is_some_and(|players| {
+                    relative_player_set_contains(&self.state, players, source_controller, *player)
+                })
+            }
+            CounterReplacementRecipientFact::Permanent { controller, fact } => {
+                let Some(permanents) = &definition.permanents else {
+                    return false;
+                };
+                // An unfiltered scope needs only the controller, which an entrant whose
+                // characteristics cannot be projected still has (Doubling Season).
+                relative_player_set_contains(
+                    &self.state,
+                    permanents.controllers,
+                    source_controller,
+                    *controller,
+                ) && match fact {
+                    Some(fact) => permanent_event_fact_matches(
+                        &self.state,
+                        &permanents.filter,
+                        fact,
+                        self.static_source_condition_context(source_id, source_controller),
+                    ),
+                    None => permanents.filter == PermanentEventFilter::default(),
+                }
+            }
+        }
+    }
+
+    /// Whether some controller of a replacement with this definition could have applied it to a
+    /// placement by `actor` on `player`. Receipt validators use this without a live source.
+    pub(in crate::engine) fn counter_replacement_could_apply_to_player(
+        &self,
+        definition: &CounterPlacementReplacementDef,
+        actor: PlayerId,
+        player: PlayerId,
+    ) -> bool {
+        use super::super::history::relative_player_set_contains;
+        let Some(players) = definition.players else {
+            return false;
+        };
+        self.state.players.iter().any(|candidate| {
+            relative_player_set_contains(&self.state, definition.placer, candidate.id, actor)
+                && relative_player_set_contains(&self.state, players, candidate.id, player)
+        })
     }
 
     fn counter_placement_candidates_for_batch(
@@ -1675,9 +1734,7 @@ impl GameEngine {
                         "counter cost replacement was applied more than once",
                     ));
                 }
-                if replacement.kind == CounterReplacementKind::DoublingSeason
-                    && !replayed.effect_created_counters
-                {
+                if replacement.definition.effects_only && !replayed.effect_created_counters {
                     return Err(EngineError::Illegal(
                         "effect-only counter replacement applied to a cost",
                     ));
@@ -1760,36 +1817,15 @@ impl GameEngine {
             && replayed.applied_replacements == event.applied_replacements
     }
 
-    pub(super) fn apply_counter_replacement(
+    pub(in crate::engine) fn apply_counter_replacement(
         event: &mut ProposedCounterPlacement,
         instance: &CounterReplacementInstance,
     ) {
-        match instance.kind {
-            CounterReplacementKind::Laezel => {
-                for count in event.counters.values_mut() {
-                    if *count > 0 {
-                        *count = count.saturating_add(1);
-                    }
-                }
-                event.effect_created_counters = true;
-            }
-            CounterReplacementKind::DoublingSeason => {
-                for count in event.counters.values_mut() {
-                    *count = count.saturating_mul(2);
-                }
-            }
-            CounterReplacementKind::DoubleCountersYouWouldPut => {
-                for count in event.counters.values_mut() {
-                    *count = count.saturating_mul(2);
-                }
-                event.effect_created_counters = true;
-            }
-            CounterReplacementKind::HalveCountersOpponentsWouldPut => {
-                for count in event.counters.values_mut() {
-                    *count /= 2;
-                }
-                event.effect_created_counters = true;
-            }
+        for (&kind, count) in event.counters.iter_mut() {
+            *count = instance.definition.modified_count(kind, *count);
+        }
+        if instance.creates_effect_counters() {
+            event.effect_created_counters = true;
         }
         event.applied_replacements.push(instance.clone());
         if let Some(context) = event.entry_context.as_mut() {
@@ -4292,4 +4328,15 @@ impl GameEngine {
         }
         self.resume_parked_stack_with_completion(stack, previous_result, events)
     }
+}
+
+/// The recipient facts a counter replacement's scope is matched against.
+enum CounterReplacementRecipientFact {
+    Player(PlayerId),
+    /// The recipient's controller, and its current characteristics or an entrant's projected
+    /// ones; without characteristics only an unfiltered permanent scope matches.
+    Permanent {
+        controller: PlayerId,
+        fact: Option<crate::state::TurnObjectFact>,
+    },
 }

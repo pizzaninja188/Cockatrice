@@ -13,7 +13,11 @@
     (
       ability_id: "static_02",
       presentation: OracleLines([2]),
-      definition: DoubleEffectCountersPlacedOnPermanentsYouControl,
+      definition: ReplaceCounterPlacement((
+        effects_only: true,
+        permanents: Some((controllers: Controller)),
+        modification: Double,
+      )),
     ),
   ],
 )

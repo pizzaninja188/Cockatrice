@@ -132,7 +132,7 @@ fn counter_replacement_fixture_face() -> CardFace {
         static_abilities: [(
             ability_id: "static_01",
             presentation: Fallback,
-            definition: DoubleEffectCountersPlacedOnPermanentsYouControl,
+            definition: ReplaceCounterPlacement((effects_only: true, permanents: Some((controllers: Controller)), modification: Double)),
         )],
     )"#;
     CardRegistry::from_chunks_and_tokens(&[fixture], &[])

@@ -17,7 +17,7 @@
   ],
   "primitive_references": [
     {
-      "symbol": "StaticAbilityDef::AddOneCounterOfEachKindToSelfOrControlledCreaturePlaneswalker",
+      "symbol": "StaticAbilityDef::ReplaceCounterPlacement",
       "typed_path": "/faces/0/static_abilities/0/definition"
     },
     {

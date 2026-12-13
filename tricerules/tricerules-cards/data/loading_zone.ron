@@ -1,0 +1,28 @@
+// Exact Oracle 16156274-8dc0-439c-94c4-e8c89bbb5687; Scryfall printing 0d2c95bd-79af-4a23-b265-62cc0b164e3e.
+// Rulings (2025-07-25) checked 2026-12-13: entry counters are doubled, two Loading Zones multiply by four,
+// and the affected permanent's controller orders competing counter replacements.
+// CR 122.6/614.1a/614.12 (counter replacement, entry counters), 616.1 (ordering), 205.3i (Spacecraft is an
+// artifact subtype; Planet a land subtype) and 702.185 (Warp).
+(
+  id: "loading_zone",
+  name: "Loading Zone",
+  face_id: "loading_zone",
+  mana_cost: "{3}{G}",
+  warp_cost: Some("{G}"),
+  types: ["Enchantment"],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: ReplaceCounterPlacement((
+      permanents: Some((
+        controllers: Controller,
+        filter: (any_of: Some([
+          (permanent_type: Some(Creature)),
+          (required_subtypes: ["Spacecraft"]),
+          (required_subtypes: ["Planet"]),
+        ])),
+      )),
+      modification: Double,
+    )),
+  )],
+)

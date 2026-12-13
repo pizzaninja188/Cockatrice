@@ -1626,6 +1626,8 @@ mod q96_batch_a;
 
 #[path = "../issue_356_stack_departures.rs"]
 mod issue_356_stack_departures;
+#[path = "../issue_357_counter_placement_replacements.rs"]
+mod issue_357_counter_placement_replacements;
 
 #[path = "../chosen_mana.rs"]
 mod chosen_mana;

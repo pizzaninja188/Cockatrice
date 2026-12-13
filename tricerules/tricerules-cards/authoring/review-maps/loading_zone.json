@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "16156274-8dc0-439c-94c4-e8c89bbb5687",
+  "spans": [
+    {
+      "face_id": "loading_zone",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "loading_zone",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/warp_cost"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::ReplaceCounterPlacement",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "warp_cost",
+      "typed_path": "/faces/0/warp_cost"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "mechanic_registry::issue_357_counter_placement_replacements::issue_357_loading_zone_doubles_counters_on_creatures_spacecraft_and_planets_and_has_warp",
+      "covers": "exact identity, cost, type, the doubling replacement's creature/Spacecraft/Planet scope and Warp {G}"
+    },
+    {
+      "test": "scenario issue_357_counter_placement_replacements::loading_zone_doubles_effect_and_entry_counters_and_two_copies_quadruple",
+      "covers": "effect counters are doubled; two Loading Zones are ordered by the entrant's controller and quadruple entry counters"
+    },
+    {
+      "test": "scenario issue_357_counter_placement_replacements::loading_zone_covers_spacecraft_and_planets_but_not_other_noncreature_permanents",
+      "covers": "Proliferate counters are doubled on a Spacecraft and a Planet, not on another artifact or an opponent's creature"
+    },
+    {
+      "test": "scenario issue_357_counter_placement_replacements::loading_zone_cast_for_warp_replaces_until_it_is_exiled_at_the_end_step",
+      "covers": "cast for Warp, it doubles counters while on the battlefield and is exiled at the next end step"
+    },
+    {
+      "test": "mechanic_registry::issue_357_counter_placement_replacements::issue_357_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

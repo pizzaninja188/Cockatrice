@@ -1,0 +1,36 @@
+{
+  "format_version": 1,
+  "oracle_id": "9f38914f-7870-44bf-887e-ee893e98989c",
+  "spans": [
+    {
+      "face_id": "optimization_annex",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::ReplaceCounterPlacement",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "mechanic_registry::issue_357_counter_placement_replacements::issue_357_optimization_annex_adds_one_charge_counter_to_artifacts_you_control",
+      "covers": "exact identity, cost, type, 1/3 and the charge-only plus-one replacement for artifacts you control"
+    },
+    {
+      "test": "scenario issue_357_counter_placement_replacements::optimization_annex_adds_one_charge_counter_to_artifacts_only",
+      "covers": "Pentad Prism enters with one more charge counter; a +1/+1 counter on the Annex is unchanged"
+    },
+    {
+      "test": "mechanic_registry::issue_357_counter_placement_replacements::issue_357_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

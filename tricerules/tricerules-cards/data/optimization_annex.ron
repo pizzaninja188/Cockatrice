@@ -1,0 +1,25 @@
+// Exact Oracle 9f38914f-7870-44bf-887e-ee893e98989c; Scryfall printing 68024cc0-7728-470f-86d3-3440724717f3.
+// Rulings (2026-10-07) checked 2026-12-13: entry charge counters get one more, each copy adds one, and the
+// affected permanent's controller orders competing counter replacements.
+// CR 122.6/614.1a/614.12 (counter replacement, entry counters) and 616.1 (ordering).
+(
+  id: "optimization_annex",
+  name: "Optimization Annex",
+  face_id: "optimization_annex",
+  mana_cost: "{1}{U}",
+  types: ["Artifact", "Creature", "Borg"],
+  power: 1,
+  toughness: 3,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: ReplaceCounterPlacement((
+      permanents: Some((
+        controllers: Controller,
+        filter: (permanent_type: Some(Artifact)),
+      )),
+      counter_kind: Some(Charge),
+      modification: PlusOne,
+    )),
+  )],
+)

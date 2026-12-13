@@ -4292,29 +4292,71 @@ fn carth_loyalty_cost_static_is_parameter_free_and_round_trips() {
 }
 
 #[test]
-fn vorinclex_counter_replacements_are_closed_unit_statics_and_round_trip_exactly() {
+fn counter_placement_replacements_round_trip_and_reject_unscoped_definitions() {
     for text in [
-        "DoubleCountersYouWouldPut",
-        "HalveCountersOpponentsWouldPut",
+        "ReplaceCounterPlacement((placer: Controller, permanents: Some(()), players: Some(All), modification: Double))",
+        "ReplaceCounterPlacement((placer: Opponents, permanents: Some(()), players: Some(All), modification: HalveRoundedDown))",
+        "ReplaceCounterPlacement((effects_only: true, permanents: Some((controllers: Controller)), modification: Double))",
+        "ReplaceCounterPlacement((permanents: Some((controllers: Controller, filter: (permanent_type: Some(Creature)))), counter_kind: Some(PlusOnePlusOne), modification: PlusOne))",
     ] {
         let ability: StaticAbilityDef = ron::from_str(text).unwrap();
+        let StaticAbilityDef::ReplaceCounterPlacement(replacement) = &ability else {
+            panic!("expected a counter replacement: {text}");
+        };
+        replacement.validate().unwrap();
         let encoded = ron::to_string(&ability).unwrap();
-        assert_eq!(encoded, text);
         assert_eq!(
             ron::from_str::<StaticAbilityDef>(&encoded).unwrap(),
             ability
         );
     }
 
-    for invalid in [
-        "DoubleCountersYouWouldPut(factor: 3)",
-        "HalveCountersOpponentsWouldPut(rounding: Up)",
+    for (invalid, reason) in [
+        ("(modification: Double)", "must name permanent or player recipients"),
+        (
+            "(placer: TargetedPlayer(group_index: 0, kind: AnyPlayer), players: Some(All), modification: Double)",
+            "cannot select a target",
+        ),
+        (
+            "(permanents: Some((controllers: TargetedPlayer(group_index: 0, kind: AnyPlayer))), modification: Double)",
+            "cannot select a target",
+        ),
+        (
+            "(permanents: Some((filter: (source_chosen_creature_type: Some(\"chosen\")))), modification: PlusOne)",
+            "linked creature-type choice",
+        ),
     ] {
-        assert!(
-            ron::from_str::<StaticAbilityDef>(invalid).is_err(),
-            "counter replacement statics are closed unit variants: {invalid}"
-        );
+        let replacement: CounterPlacementReplacementDef = ron::from_str(invalid).unwrap();
+        let error = replacement.validate().unwrap_err();
+        assert!(error.contains(reason), "{invalid}: {error}");
     }
+    assert!(ron::from_str::<CounterPlacementReplacementDef>(
+        "(players: Some(All), modification: Triple)"
+    )
+    .is_err());
+}
+
+#[test]
+fn counter_placement_modifications_change_only_their_counter_kind() {
+    let any_kind: CounterPlacementReplacementDef =
+        ron::from_str("(players: Some(All), modification: PlusOne)").unwrap();
+    assert_eq!(any_kind.modified_count(CounterKind::Charge, 2), 3);
+    assert_eq!(any_kind.modified_count(CounterKind::Poison, 0), 0);
+
+    let plus_one_plus_one: CounterPlacementReplacementDef = ron::from_str(
+        "(players: Some(All), counter_kind: Some(PlusOnePlusOne), modification: Double)",
+    )
+    .unwrap();
+    assert_eq!(
+        plus_one_plus_one.modified_count(CounterKind::PlusOnePlusOne, 3),
+        6
+    );
+    assert_eq!(plus_one_plus_one.modified_count(CounterKind::Charge, 3), 3);
+
+    let halve: CounterPlacementReplacementDef =
+        ron::from_str("(players: Some(All), modification: HalveRoundedDown)").unwrap();
+    assert_eq!(halve.modified_count(CounterKind::Poison, 3), 1);
+    assert_eq!(halve.modified_count(CounterKind::Poison, 1), 0);
 }
 
 #[test]

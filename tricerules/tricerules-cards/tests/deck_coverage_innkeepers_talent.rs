@@ -86,10 +86,13 @@ fn innkeepers_talent_registers_exact_class_costs_combat_trigger_and_counter_scal
         level_three.static_abilities[0].presentation,
         AbilityPresentation::OracleLines(vec![6])
     );
-    let level_three_static = format!("{:?}", level_three.static_abilities[0].definition);
-    assert!(
-        level_three_static.contains("DoubleCountersYouWouldPut"),
-        "level III must reuse the shared counter-placement static: {level_three_static}"
+    assert_eq!(
+        level_three.static_abilities[0].definition,
+        ron::from_str::<tricerules_cards::primitives::StaticAbilityDef>(
+            "ReplaceCounterPlacement((placer: Controller, permanents: Some(()), players: Some(All), modification: Double))"
+        )
+        .unwrap(),
+        "level III must reuse Vorinclex's counter-placement replacement"
     );
 }
 

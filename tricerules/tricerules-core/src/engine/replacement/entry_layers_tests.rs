@@ -4210,7 +4210,10 @@ fn compleated_entry_group_preserves_contributors_and_isolates_other_counters_and
         season_generation
     );
     assert!(!season_receipt.ability_id.trim().is_empty());
-    assert_eq!(season_receipt.kind, CounterReplacementKind::DoublingSeason);
+    assert_eq!(
+        season_receipt.kind(),
+        CounterReplacementKind::DoublingSeason
+    );
     assert_eq!(
         counter_batch.events[4].applied_replacements,
         vec![season_receipt.clone()]
@@ -4600,7 +4603,7 @@ fn compleated_entry_vorinclex_preserves_mixed_actors_and_clamps_after_halving() 
                         source_controller: Some(0),
                     } if instance.source_object_id == vorinclex
                         && instance.source_zone_change_generation == vorinclex_generation
-                        && instance.kind == CounterReplacementKind::DoubleCountersYouWouldPut
+                        && instance.kind() == CounterReplacementKind::DoubleCountersYouWouldPut
                         && member_event_indices.as_slice() == [0]
                 )
             })
@@ -4617,7 +4620,7 @@ fn compleated_entry_vorinclex_preserves_mixed_actors_and_clamps_after_halving() 
                         source_controller: Some(0),
                     } if instance.source_object_id == vorinclex
                         && instance.source_zone_change_generation == vorinclex_generation
-                        && instance.kind == CounterReplacementKind::HalveCountersOpponentsWouldPut
+                        && instance.kind() == CounterReplacementKind::HalveCountersOpponentsWouldPut
                         && member_event_indices.as_slice() == [1]
                 )
             })
@@ -4626,7 +4629,7 @@ fn compleated_entry_vorinclex_preserves_mixed_actors_and_clamps_after_halving() 
             matches!(
                 &application.replacement,
                 CounterPlacementReplacement::Battlefield { instance, .. }
-                    if instance.kind == CounterReplacementKind::DoublingSeason
+                    if instance.kind() == CounterReplacementKind::DoublingSeason
             )
         }));
         assert_eq!(initial_offer.candidate_object_ids.len(), 3);
@@ -4894,7 +4897,7 @@ fn compleated_entry_vorinclex_preserves_mixed_actors_and_clamps_after_halving() 
                         instance,
                         member_event_indices,
                         ..
-                    } if instance.kind == CounterReplacementKind::DoublingSeason
+                    } if instance.kind() == CounterReplacementKind::DoublingSeason
                         && instance.source_object_id == season
                         && instance.source_zone_change_generation == season_generation
                         && member_event_indices.as_slice() == [2]
@@ -5049,7 +5052,7 @@ fn compleated_entry_vorinclex_preserves_mixed_actors_and_clamps_after_halving() 
         assert!(!context.history.receipts.iter().any(|receipt| matches!(
             receipt,
             EntryCounterReplacementReceipt::Battlefield { instance }
-                if instance.kind == CounterReplacementKind::DoublingSeason
+                if instance.kind() == CounterReplacementKind::DoublingSeason
         )));
     }
     assert_eq!(
@@ -5245,7 +5248,7 @@ fn compleated_entry_vorinclex_preserves_mixed_actors_and_clamps_after_halving() 
                         source_controller: Some(0),
                     } if instance.source_object_id == vorinclex
                         && instance.source_zone_change_generation == vorinclex_generation
-                        && instance.kind == CounterReplacementKind::HalveCountersOpponentsWouldPut
+                        && instance.kind() == CounterReplacementKind::HalveCountersOpponentsWouldPut
                         && member_event_indices.as_slice() == [0]
                 )
             })
@@ -5254,8 +5257,8 @@ fn compleated_entry_vorinclex_preserves_mixed_actors_and_clamps_after_halving() 
             matches!(
                 &application.replacement,
                 CounterPlacementReplacement::Battlefield { instance, .. }
-                    if instance.kind == CounterReplacementKind::DoublingSeason
-                        || instance.kind == CounterReplacementKind::DoubleCountersYouWouldPut
+                    if instance.kind() == CounterReplacementKind::DoublingSeason
+                        || instance.kind() == CounterReplacementKind::DoubleCountersYouWouldPut
             )
         }));
         for application in &counter_batch.applications {
@@ -5404,8 +5407,8 @@ fn compleated_entry_vorinclex_preserves_mixed_actors_and_clamps_after_halving() 
         assert!(!context.history.receipts.iter().any(|receipt| matches!(
             receipt,
             EntryCounterReplacementReceipt::Battlefield { instance }
-                if instance.kind == CounterReplacementKind::DoublingSeason
-                    || instance.kind == CounterReplacementKind::DoubleCountersYouWouldPut
+                if instance.kind() == CounterReplacementKind::DoublingSeason
+                    || instance.kind() == CounterReplacementKind::DoubleCountersYouWouldPut
         )));
         assert_eq!(
             counter_batch.events[1].counters[&CounterKind::Charge],
@@ -5434,7 +5437,7 @@ fn compleated_entry_vorinclex_preserves_mixed_actors_and_clamps_after_halving() 
                         instance,
                         member_event_indices,
                         ..
-                    } if instance.kind == CounterReplacementKind::DoublingSeason
+                    } if instance.kind() == CounterReplacementKind::DoublingSeason
                         && instance.source_object_id == season
                         && instance.source_zone_change_generation == season_generation
                         && member_event_indices.as_slice() == [1]
@@ -5453,7 +5456,7 @@ fn compleated_entry_vorinclex_preserves_mixed_actors_and_clamps_after_halving() 
                         ..
                     } if instance.source_object_id == vorinclex
                         && instance.source_zone_change_generation == vorinclex_generation
-                        && instance.kind == CounterReplacementKind::DoubleCountersYouWouldPut
+                        && instance.kind() == CounterReplacementKind::DoubleCountersYouWouldPut
                         && member_event_indices.as_slice() == [1]
                 )
             })
@@ -6533,7 +6536,7 @@ fn identity_vorin_double_choice(engine: &GameEngine, vorinclex: ObjectId) -> (u6
                 &application.replacement,
                 CounterPlacementReplacement::Battlefield { instance, .. }
                     if instance.source_object_id == vorinclex
-                        && instance.kind == CounterReplacementKind::DoubleCountersYouWouldPut
+                        && instance.kind() == CounterReplacementKind::DoubleCountersYouWouldPut
             )
         })
         .expect("current offer includes Vorinclex double for actor 0");

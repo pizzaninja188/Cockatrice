@@ -12,6 +12,8 @@ use super::*;
 use tricerules_card_model::PresentationPathComponent;
 
 mod counter_placement;
+#[cfg(test)]
+mod counter_placement_scope_tests;
 mod distributed_counters;
 #[cfg(test)]
 mod entry_layers_tests;
@@ -91,14 +93,7 @@ fn entry_compleated_counter_group(
 }
 
 fn entry_counter_history_creates_counters(history: &EntryCounterPlacementHistory) -> bool {
-    let creates_counters = |instance: &CounterReplacementInstance| {
-        matches!(
-            instance.kind,
-            CounterReplacementKind::Laezel
-                | CounterReplacementKind::DoubleCountersYouWouldPut
-                | CounterReplacementKind::HalveCountersOpponentsWouldPut
-        )
-    };
+    let creates_counters = CounterReplacementInstance::creates_effect_counters;
     history
         .baseline_battlefield_receipts
         .iter()
@@ -285,7 +280,28 @@ pub(crate) enum PendingReplacementEvent {
     Counters(Box<PendingCounterPlacementBatch>),
 }
 
-#[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
+pub(crate) struct CounterReplacementInstance {
+    pub(crate) source_object_id: ObjectId,
+    pub(crate) source_zone_change_generation: u64,
+    pub(crate) ability_id: String,
+    /// The definition captured when the replacement was offered. Accepted receipts replay from
+    /// this copy because the source may leave before the event commits.
+    pub(crate) definition: CounterPlacementReplacementDef,
+}
+
+impl CounterReplacementInstance {
+    /// A replacement that also applies to non-effect placements turns the counters it changes
+    /// into effect-created counters, so an effect-only replacement may apply afterward
+    /// (CR 614.16, e.g. Vorinclex doubling a loyalty cost under Doubling Season).
+    pub(crate) fn creates_effect_counters(&self) -> bool {
+        !self.definition.effects_only
+    }
+}
+
+/// Test vocabulary naming the shipped counter replacement definitions.
+#[cfg(test)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum CounterReplacementKind {
     Laezel,
     DoublingSeason,
@@ -293,12 +309,52 @@ pub(crate) enum CounterReplacementKind {
     HalveCountersOpponentsWouldPut,
 }
 
-#[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
-pub(crate) struct CounterReplacementInstance {
-    pub(crate) source_object_id: ObjectId,
-    pub(crate) source_zone_change_generation: u64,
-    pub(crate) ability_id: String,
-    pub(crate) kind: CounterReplacementKind,
+#[cfg(test)]
+impl CounterReplacementKind {
+    pub(crate) const ALL: [Self; 4] = [
+        Self::Laezel,
+        Self::DoublingSeason,
+        Self::DoubleCountersYouWouldPut,
+        Self::HalveCountersOpponentsWouldPut,
+    ];
+
+    /// The RON each shipped card authors for this replacement.
+    pub(crate) fn ron(self) -> &'static str {
+        match self {
+            Self::Laezel => {
+                "(placer: Controller, permanents: Some((controllers: Controller, filter: \
+                 (any_of: Some([(permanent_type: Some(Creature)), \
+                 (permanent_type: Some(Planeswalker))])))), players: Some(Controller), \
+                 modification: PlusOne)"
+            }
+            Self::DoublingSeason => {
+                "(effects_only: true, permanents: Some((controllers: Controller)), \
+                 modification: Double)"
+            }
+            Self::DoubleCountersYouWouldPut => {
+                "(placer: Controller, permanents: Some(()), players: Some(All), \
+                 modification: Double)"
+            }
+            Self::HalveCountersOpponentsWouldPut => {
+                "(placer: Opponents, permanents: Some(()), players: Some(All), \
+                 modification: HalveRoundedDown)"
+            }
+        }
+    }
+
+    pub(crate) fn definition(self) -> CounterPlacementReplacementDef {
+        ron::from_str(self.ron()).expect("shipped counter replacement fixture parses")
+    }
+}
+
+#[cfg(test)]
+impl CounterReplacementInstance {
+    pub(crate) fn kind(&self) -> CounterReplacementKind {
+        CounterReplacementKind::ALL
+            .into_iter()
+            .find(|kind| kind.definition() == self.definition)
+            .expect("a shipped counter replacement definition")
+    }
 }
 
 #[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
@@ -347,7 +403,9 @@ pub(crate) enum CounterPlacementRecipient {
 pub(crate) struct EntryCounterReplacementContext {
     pub(crate) placement_index: usize,
     pub(crate) destination_controller: PlayerId,
-    pub(crate) recipient_is_creature_or_planeswalker: bool,
+    /// The entrant's projected battlefield characteristics (CR 614.12), matched against
+    /// permanent-recipient filters; `None` when they cannot be projected.
+    pub(crate) recipient_fact: Option<crate::state::TurnObjectFact>,
     pub(crate) recipient_can_receive_counters: bool,
     pub(crate) source_zone: Zone,
     pub(crate) source_zone_change_generation: u64,
@@ -6573,7 +6631,7 @@ mod tests {
             .counter_replacement_candidates(event)
             .into_iter()
             .map(|(instance, _)| instance)
-            .find(|instance| instance.source_object_id == source && instance.kind == kind)
+            .find(|instance| instance.source_object_id == source && instance.kind() == kind)
             .expect("expected live counter replacement")
     }
 
@@ -6642,12 +6700,12 @@ mod tests {
             .counter_replacement_candidates(&own_event)
             .iter()
             .any(|(instance, _)| instance.source_object_id == vorinclex
-                && instance.kind == CounterReplacementKind::DoubleCountersYouWouldPut));
+                && instance.kind() == CounterReplacementKind::DoubleCountersYouWouldPut));
         assert!(engine
             .counter_replacement_candidates(&opposing_event)
             .iter()
             .any(|(instance, _)| instance.source_object_id == vorinclex
-                && instance.kind == CounterReplacementKind::HalveCountersOpponentsWouldPut));
+                && instance.kind() == CounterReplacementKind::HalveCountersOpponentsWouldPut));
 
         engine.state.continuous_effects.push(ContinuousEffect {
             trigger_grant_origin: None,
@@ -6674,12 +6732,12 @@ mod tests {
             .counter_replacement_candidates(&own_event)
             .iter()
             .any(|(instance, _)| instance.source_object_id == vorinclex
-                && instance.kind == CounterReplacementKind::DoubleCountersYouWouldPut));
+                && instance.kind() == CounterReplacementKind::DoubleCountersYouWouldPut));
         assert!(engine
             .counter_replacement_candidates(&opposing_event)
             .iter()
             .any(|(instance, _)| instance.source_object_id == vorinclex
-                && instance.kind == CounterReplacementKind::HalveCountersOpponentsWouldPut));
+                && instance.kind() == CounterReplacementKind::HalveCountersOpponentsWouldPut));
     }
 
     #[test]
@@ -6757,7 +6815,7 @@ mod tests {
             source_object_id: u32::MAX - 3,
             source_zone_change_generation: 13,
             ability_id: "static_01".to_owned(),
-            kind: CounterReplacementKind::HalveCountersOpponentsWouldPut,
+            definition: CounterReplacementKind::HalveCountersOpponentsWouldPut.definition(),
         };
         let mut valid_zero = proposal.clone();
         valid_zero.counters = valid_zero.original_counters.clone();
@@ -6770,7 +6828,7 @@ mod tests {
             source_object_id: u32::MAX - 4,
             source_zone_change_generation: 14,
             ability_id: "static_02".to_owned(),
-            kind: CounterReplacementKind::DoubleCountersYouWouldPut,
+            definition: CounterReplacementKind::DoubleCountersYouWouldPut.definition(),
         };
         let mut duplicate = proposal.clone();
         duplicate.counters = duplicate.original_counters.clone();
@@ -6786,7 +6844,7 @@ mod tests {
             source_object_id: u32::MAX - 5,
             source_zone_change_generation: 15,
             ability_id: "static_01".to_owned(),
-            kind: CounterReplacementKind::HalveCountersOpponentsWouldPut,
+            definition: CounterReplacementKind::HalveCountersOpponentsWouldPut.definition(),
         };
         let mut after_zero = proposal.clone();
         after_zero.counters = after_zero.original_counters.clone();
@@ -6996,13 +7054,13 @@ mod tests {
             source_object_id: u32::MAX - 1,
             source_zone_change_generation: 11,
             ability_id: "static_01".into(),
-            kind: CounterReplacementKind::Laezel,
+            definition: CounterReplacementKind::Laezel.definition(),
         };
         let season = CounterReplacementInstance {
             source_object_id: u32::MAX - 2,
             source_zone_change_generation: 12,
             ability_id: "static_01".into(),
-            kind: CounterReplacementKind::DoublingSeason,
+            definition: CounterReplacementKind::DoublingSeason.definition(),
         };
         let mut resolved = base.clone();
         GameEngine::apply_counter_replacement(&mut resolved, &laezel);
@@ -7021,7 +7079,7 @@ mod tests {
             .validate_resolved_cost_counter_placements(&plan, &[duplicate])
             .is_err());
         let mut changed_kind = laezel.clone();
-        changed_kind.kind = CounterReplacementKind::DoublingSeason;
+        changed_kind.definition = CounterReplacementKind::DoublingSeason.definition();
         let mut duplicate_kind = base.clone();
         GameEngine::apply_counter_replacement(&mut duplicate_kind, &laezel);
         GameEngine::apply_counter_replacement(&mut duplicate_kind, &changed_kind);
@@ -7426,7 +7484,7 @@ mod tests {
             .counter_replacement_candidates(&new_controller_event)
             .iter()
             .any(|(instance, _)| instance.source_object_id == vorinclex
-                && instance.kind == CounterReplacementKind::DoubleCountersYouWouldPut));
+                && instance.kind() == CounterReplacementKind::DoubleCountersYouWouldPut));
 
         let recipient_generation = engine
             .state
@@ -7479,7 +7537,17 @@ mod tests {
             entry_context: Some(EntryCounterReplacementContext {
                 placement_index: 0,
                 destination_controller: 40,
-                recipient_is_creature_or_planeswalker: true,
+                recipient_fact: Some(crate::state::TurnObjectFact {
+                    object_id: entrant,
+                    zone_change_generation: entrant_generation,
+                    controller: 40,
+                    owner: 40,
+                    is_token: false,
+                    types: vec!["Creature".to_owned()],
+                    all_creature_types: false,
+                    keywords: Vec::new(),
+                    power: Some(1),
+                }),
                 recipient_can_receive_counters: true,
                 source_zone: Zone::Hand,
                 source_zone_change_generation: entrant_generation,
@@ -7500,7 +7568,7 @@ mod tests {
             .counter_replacement_candidates(&proposal)
             .iter()
             .any(|(instance, _)| instance.source_object_id == vorinclex
-                && instance.kind == CounterReplacementKind::HalveCountersOpponentsWouldPut));
+                && instance.kind() == CounterReplacementKind::HalveCountersOpponentsWouldPut));
 
         proposal
             .entry_context
@@ -7518,7 +7586,7 @@ mod tests {
             .counter_replacement_candidates(&proposal)
             .iter()
             .any(|(instance, _)| instance.source_object_id == vorinclex
-                && instance.kind == CounterReplacementKind::HalveCountersOpponentsWouldPut));
+                && instance.kind() == CounterReplacementKind::HalveCountersOpponentsWouldPut));
     }
 
     #[test]
@@ -7642,12 +7710,12 @@ mod tests {
         let candidates = engine.counter_replacement_candidates(&bare_cost);
         assert!(candidates.iter().any(|(instance, _)| {
             instance.source_object_id == vorinclex
-                && instance.kind == CounterReplacementKind::DoubleCountersYouWouldPut
+                && instance.kind() == CounterReplacementKind::DoubleCountersYouWouldPut
         }));
         assert!(
             !candidates.iter().any(|(instance, _)| {
                 instance.source_object_id == season
-                    && instance.kind == CounterReplacementKind::DoublingSeason
+                    && instance.kind() == CounterReplacementKind::DoublingSeason
             }),
             "Doubling Season does not change a bare cost placement"
         );
