@@ -1,0 +1,16 @@
+// Oracle c78d4cec-6764-4cce-96d2-a2d85a57b218; Oracle text and rulings fetched from Scryfall 2026-12-12.
+// CR 701.16a/111.10f (investigate), 611.2c/613.4c (the -2/-0 set is fixed at resolution) and
+// 701.60a (no longer suspected). 2024-02-02 ruling: only creatures opponents control as it resolves
+// are affected; creatures they gain control of later keep any suspicion.
+(
+  id: "eliminate_the_impossible",
+  name: "Eliminate the Impossible",
+  face_id: "eliminate_the_impossible",
+  mana_cost: "{1}{U}",
+  types: ["Instant"],
+  spell_effect: [
+    Investigate(count: 1),
+    PumpAll(filter: (controller: Opponents), power: -2, toughness: 0),
+    ClearSuspectedAll(players: Opponents),
+  ],
+)

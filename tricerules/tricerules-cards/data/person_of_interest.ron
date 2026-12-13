@@ -1,0 +1,22 @@
+// Oracle 3d18cd9b-6013-48d7-9269-4787e7585a51; Oracle text and rulings fetched from Scryfall 2026-12-12.
+// CR 603.6a (enters trigger), 701.60a/c (suspect: menace and "can't block" while suspected) and
+// 111.1 (create a token). 2024-02-02 ruling: the Detective is created even if this creature has
+// left the battlefield by resolution; suspecting a departed object does nothing.
+(
+  id: "person_of_interest",
+  name: "Person of Interest",
+  face_id: "person_of_interest",
+  mana_cost: "{3}{R}",
+  types: ["Creature", "Human", "Rogue"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [
+      SetSuspected(subject: Source, suspected: true),
+      CreateTokens(token: "detective_wu_2_2", count: 1),
+    ],
+  )],
+)

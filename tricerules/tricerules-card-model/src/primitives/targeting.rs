@@ -1992,6 +1992,31 @@ impl PowerComparison {
     }
 }
 
+/// A noncopiable status designation a permanent can have (CR 701.60b, CR 719.3a). Designations
+/// are not abilities and not copiable values: they belong to one battlefield incarnation and end
+/// when it leaves (CR 400.7) or when an effect ends them. The engine keeps every designation in
+/// one generation-bound store, so filters, conditions and display read them uniformly.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub enum PermanentDesignation {
+    /// CR 701.60: the suspect keyword action. A suspected permanent has menace and "This creature
+    /// can't block" (CR 701.60c) and can't become suspected again (CR 701.60d). Rune-Brand
+    /// Juggler's "Sacrifice a suspected creature" cost and Deadly Complication's "target
+    /// suspected creature you control" select it through [`ObjectFilter`].
+    Suspected,
+    /// CR 719.3a: a Case whose solve ability resolved. Only the Case's own solve ability grants it.
+    Solved,
+}
+
+impl PermanentDesignation {
+    /// Public adjective used for display annotations and target prompts.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Suspected => "Suspected",
+            Self::Solved => "Solved",
+        }
+    }
+}
+
 /// Authoritative combat designation required by a permanent filter. Keeping the three useful
 /// forms in one enum avoids contradictory boolean combinations while covering attacking-only,
 /// blocking-only, and the common union used by combat tricks.
@@ -2257,6 +2282,15 @@ pub struct ObjectFilter {
     /// mutually exclusive with `required_counter`.
     #[serde(default, skip_serializing_if = "is_false")]
     pub requires_any_counter: bool,
+    /// Designations every matching permanent must currently have on its current battlefield
+    /// incarnation. Rune-Brand Juggler's sacrifice cost and Deadly Complication's target use
+    /// `[Suspected]`. A designation is not a characteristic, so this reads no layer.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub required_designations: Vec<PermanentDesignation>,
+    /// Designations every matching permanent must currently lack: Rubblebelt Braggart's "if it's
+    /// not suspected". The negative counterpart to `required_designations`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub excluded_designations: Vec<PermanentDesignation>,
 }
 
 impl ObjectFilter {
@@ -2353,6 +2387,8 @@ impl ObjectFilter {
                 || self.dealt_damage_this_turn.is_some()
                 || self.required_counter.is_some()
                 || self.requires_any_counter
+                || !self.required_designations.is_empty()
+                || !self.excluded_designations.is_empty()
                 || self
                     .excluded_objects
                     .contains(&TargetObjectExclusion::AttachedObject))
@@ -2422,6 +2458,20 @@ impl ObjectFilter {
                 "target filter cannot both require and exclude keyword {keyword:?}"
             ));
         }
+        if has_duplicates(&self.required_designations)
+            || has_duplicates(&self.excluded_designations)
+        {
+            return Err("target filter cannot repeat a designation predicate".into());
+        }
+        if let Some(designation) = self
+            .required_designations
+            .iter()
+            .find(|designation| self.excluded_designations.contains(designation))
+        {
+            return Err(format!(
+                "target filter cannot both require and exclude designation {designation:?}"
+            ));
+        }
         if self
             .required_subtypes
             .iter()
@@ -2477,6 +2527,8 @@ impl ObjectFilter {
             || self.dealt_damage_this_turn.is_some()
             || self.required_counter.is_some()
             || self.requires_any_counter
+            || !self.required_designations.is_empty()
+            || !self.excluded_designations.is_empty()
             || self.tapped.is_some()
             || self.combat_role.is_some()
             || self.not_color.is_some()
@@ -2605,9 +2657,11 @@ impl ObjectFilter {
             dealt_damage_this_turn: _,
             required_counter: _,
             requires_any_counter: _,
+            required_designations: _,
+            excluded_designations: _,
         } = self;
-        // Ownership never changes (CR 108.3); counters, damage history and tokenness are not
-        // characteristics.
+        // Ownership never changes (CR 108.3); counters, damage history, tokenness and
+        // designations (CR 701.60b) are not characteristics.
         let reads_types = !matches!(
             kind,
             TargetKind::AnyPermanent | TargetKind::AnyPlayer | TargetKind::OpponentPlayer

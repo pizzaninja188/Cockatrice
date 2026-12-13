@@ -1,0 +1,39 @@
+// Oracle 8c105948-4b8f-4615-b66a-2bbdb3f3d6dd; Oracle text and rulings fetched from Scryfall 2026-12-12.
+// CR 603.6a (enters trigger), 115.1 (up to one target creature you control), 701.60a/c (suspect),
+// 602.2/701.21a (sacrifice as a cost), 613.4c (-5/-5 until end of turn). 2024-02-02 ruling: a
+// suspected Rune-Brand Juggler may be sacrificed to pay for its own ability.
+(
+  id: "rune-brand_juggler",
+  name: "Rune-Brand Juggler",
+  face_id: "rune_brand_juggler",
+  mana_cost: "{B}{R}",
+  types: ["Creature", "Human", "Shaman"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [SetSuspected(subject: Chosen((kind: Creature, controller: You)), suspected: true)],
+    targeting: Some((groups: [(
+      min: 0,
+      max: 1,
+      prompt: "Choose up to one target creature you control",
+      effect_indices: [0],
+    )])),
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [
+      Mana("{3}{B}{R}"),
+      SacrificePermanent(filter: (kind: Creature, controller: You, required_designations: [Suspected])),
+    ],
+    effect: [PumpTarget(power: -5, toughness: -5, subject: Chosen((kind: Creature)))],
+    targeting: Some((groups: [(
+      min: 1,
+      max: 1,
+      effect_indices: [0],
+    )])),
+  )],
+)

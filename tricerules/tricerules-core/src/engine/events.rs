@@ -60,11 +60,14 @@ impl GameEngine {
         {
             labels.push(format!("Level {}", self.state.class_level(oid)));
         }
-        // CR 719.3b: the solved designation belongs to this exact permanent incarnation and is
-        // public nonintrinsic state, so every controller's battlefield snapshot carries it.
-        if object.zone == Zone::Battlefield && self.state.is_case_solved(oid) {
-            labels.push("Solved".into());
-        }
+        // CR 701.60b / 719.3b: designations belong to this exact permanent incarnation and are
+        // public nonintrinsic state, so every controller's battlefield snapshot carries them.
+        labels.extend(
+            self.state
+                .designations_of(oid)
+                .into_iter()
+                .map(|designation| designation.label().to_string()),
+        );
         if self.state.prepared_permanents.contains_key(&oid) {
             labels.push("Prepared".into());
         } else if self.copiable_values_for(oid).is_some_and(|v| {

@@ -1,0 +1,22 @@
+// Oracle 484b3586-c0ed-4793-a3c0-e99f265e092d; Oracle text and rulings fetched from Scryfall 2026-12-12.
+// CR 113.6g (can't be countered), 613.1b/611.2a (control until end of turn), 701.26 (untap),
+// 613.1f (haste until end of turn) and 701.60a/c (suspect). The suspected designation outlasts the
+// control effect: it ends only when the creature leaves the battlefield or an effect ends it.
+(
+  id: "caught_red-handed",
+  name: "Caught Red-Handed",
+  face_id: "caught_red_handed",
+  mana_cost: "{4}{R}",
+  types: ["Instant"],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SpellCannotBeCountered,
+  )],
+  spell_effect: [
+    GainControl(duration: UntilEndOfTurn),
+    Untap(subject: Chosen((kind: Creature))),
+    GrantKeywords(subject: Chosen((kind: Creature)), keywords: [Haste]),
+    SetSuspected(subject: Chosen((kind: Creature)), suspected: true),
+  ],
+)

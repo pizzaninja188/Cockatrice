@@ -1367,6 +1367,7 @@ impl GameEngine {
             .fold(
                 CombatRestriction {
                     cant_be_blocked: characteristics.granted_cant_be_blocked,
+                    cant_block: characteristics.granted_cant_block,
                     ..CombatRestriction::default()
                 },
                 |mut combined, effect| {

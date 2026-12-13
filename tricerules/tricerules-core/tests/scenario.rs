@@ -1081,6 +1081,8 @@ mod issue_338_direct_ron_batch3;
 mod issue_343_generated_eight_clause_batch;
 #[path = "scenario/issue_344_generated_eight_clause_batch.rs"]
 mod issue_344_generated_eight_clause_batch;
+#[path = "scenario/issue_346_suspect.rs"]
+mod issue_346_suspect;
 #[path = "scenario/issue_350_generated_harmonize.rs"]
 mod issue_350_generated_harmonize;
 #[path = "scenario/issue_351_generated_eight_clause_batch.rs"]

@@ -563,6 +563,10 @@ fn rich_board(e: &mut GameEngine, case: &Case) {
     permanent(e, 0, "treasure");
     permanent(e, 0, "clue");
     let gnomes = creature(e, 0, "bottle_gnomes");
+    // A suspected creature (CR 701.60) for costs and filters that read the designation.
+    let suspect = creature(e, 0, "grizzly_bears");
+    e.state
+        .grant_designation(suspect, tricerules_cards::PermanentDesignation::Suspected);
     // Player 1: a flier, a tapped black creature with stun and bounty counters, an enchantment
     // and a nonbasic land.
     creature(e, 1, "air_elemental");

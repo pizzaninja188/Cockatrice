@@ -1,0 +1,37 @@
+// Oracle dbedd45e-f76c-4be7-ad89-ff57bed6626f; Oracle text and rulings fetched from Scryfall 2026-12-12.
+// CR 603.6a (enters trigger), 701.60a (no longer suspected; suspect), 603.6c/603.10a (dies
+// trigger), 119.1 (gain life) and 115.1 (up to one target an opponent controls). 2024-02-02 ruling:
+// if the only target chosen is illegal on resolution, the ability does nothing and no life is gained.
+(
+  id: "absolving_lammasu",
+  name: "Absolving Lammasu",
+  face_id: "absolving_lammasu",
+  mana_cost: "{4}{W}",
+  types: ["Creature", "Lammasu"],
+  power: 4,
+  toughness: 3,
+  keywords: [Flying],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [ClearSuspectedAll(players: All)],
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([3]),
+      trigger: WhenSelfDies,
+      effect: [
+        GainLife(amount: 3),
+        SetSuspected(subject: Chosen((kind: Creature, controller: Opponent)), suspected: true),
+      ],
+      targeting: Some((groups: [(
+        min: 0,
+        max: 1,
+        prompt: "Choose up to one target creature an opponent controls",
+        effect_indices: [1],
+      )])),
+    ),
+  ],
+)

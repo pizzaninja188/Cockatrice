@@ -1780,6 +1780,23 @@ pub enum SpellEffectKind {
         subject: EffectSubject,
         prepared: bool,
     },
+    /// CR 701.60a: `suspected: true` is the suspect keyword action; `false` makes the permanent
+    /// no longer suspected. Suspecting an already suspected permanent, or one an effect says
+    /// can't become suspected, does nothing (CR 701.60d). Barbed Servitor suspects its source,
+    /// Reasonable Doubt a chosen target, It Doesn't Add Up the creature its first instruction
+    /// returned, and Airtight Alibi ends suspicion on its enchanted creature.
+    SetSuspected {
+        subject: EffectSubject,
+        suspected: bool,
+    },
+    /// CR 701.60a: every suspected permanent matching `filter` controlled by `players` is no
+    /// longer suspected, snapshotted as the effect resolves. Absolving Lammasu clears every
+    /// player's creatures; Eliminate the Impossible clears only its opponents' creatures.
+    ClearSuspectedAll {
+        players: MassPlayerSet,
+        #[serde(default = "ObjectFilter::default_creature")]
+        filter: ObjectFilter,
+    },
     /// CR 701.26: untap every permanent matching `filter` controlled by `players`. Untargeted, and
     /// snapshots the battlefield as it resolves, like [`Self::TapAll`]. Controller scope
     /// lives in `players` rather than in the filter's `controller`, because untargeted mass
@@ -3853,6 +3870,7 @@ impl SpellEffectKind {
                 }
                 | SpellEffectKind::Untap { .. }
                 | SpellEffectKind::UntapAll { .. }
+                | SpellEffectKind::SetSuspected { .. }
                 | SpellEffectKind::Sacrifice { .. }
                 | SpellEffectKind::RemoveAllAbilities { .. }
                 | SpellEffectKind::ExileSourceThenReturnTransformed { .. }
@@ -3904,6 +3922,10 @@ impl SpellEffectKind {
                 ..
             }
             | Self::UntapAll {
+                players: MassPlayerSet::TargetedPlayer { group_index, kind },
+                ..
+            }
+            | Self::ClearSuspectedAll {
                 players: MassPlayerSet::TargetedPlayer { group_index, kind },
                 ..
             }
@@ -3985,6 +4007,9 @@ impl SpellEffectKind {
             } | SpellEffectKind::SetPrepared {
                 subject: EffectSubject::AttachedObject,
                 ..
+            } | SpellEffectKind::SetSuspected {
+                subject: EffectSubject::AttachedObject,
+                ..
             } | SpellEffectKind::Regenerate {
                 subject: EffectSubject::AttachedObject,
             } | SpellEffectKind::Fight {
@@ -4053,6 +4078,9 @@ impl SpellEffectKind {
             } | SpellEffectKind::Untap {
                 subject: EffectSubject::TriggerObject,
             } | SpellEffectKind::SetPrepared {
+                subject: EffectSubject::TriggerObject,
+                ..
+            } | SpellEffectKind::SetSuspected {
                 subject: EffectSubject::TriggerObject,
                 ..
             } | SpellEffectKind::Regenerate {
@@ -4287,6 +4315,7 @@ impl SpellEffectKind {
             | Self::Tap { subject }
             | Self::Untap { subject }
             | Self::SetPrepared { subject, .. }
+            | Self::SetSuspected { subject, .. }
             | Self::RemoveAllAbilities { subject, .. }
             | Self::GrantKeywords { subject, .. }
             | Self::GrantKeywordChoice { subject, .. }
@@ -4726,6 +4755,7 @@ impl SpellEffectKind {
             | SpellEffectKind::Tap { subject }
             | SpellEffectKind::Untap { subject }
             | SpellEffectKind::SetPrepared { subject, .. }
+            | SpellEffectKind::SetSuspected { subject, .. }
             | SpellEffectKind::GrantKeywords { subject, .. }
             | SpellEffectKind::ApplyPermanentModifier { subject, .. }
             | SpellEffectKind::RemoveAllAbilities { subject, .. }
@@ -4880,6 +4910,7 @@ impl SpellEffectKind {
             | SpellEffectKind::TapAll { .. }
             | SpellEffectKind::TapChosenPermanents
             | SpellEffectKind::UntapAll { .. }
+            | SpellEffectKind::ClearSuspectedAll { .. }
             | SpellEffectKind::UntapChosenPermanents
             | SpellEffectKind::PumpAll { .. }
             | SpellEffectKind::DoublePowerToughnessAll { .. }
@@ -5576,6 +5607,7 @@ impl SpellEffectKind {
             | Self::Tap { subject }
             | Self::Untap { subject }
             | Self::SetPrepared { subject, .. }
+            | Self::SetSuspected { subject, .. }
             | Self::RemoveAllAbilities { subject, .. }
             | Self::GrantKeywords { subject, .. }
             | Self::GrantKeywordChoice { subject, .. }
@@ -6590,7 +6622,7 @@ impl SpellEffectKind {
                 }
                 if !effect.supports_conditional_instruction() {
                     return Err(
-                        "Conditional currently supports Destroy, GrantKeywords, ChoosePermanents, Draw, Discard, LookChooseToHand, CreateTokens, Investigate, Scry, Surveil, Untap, UntapAll, Sacrifice, and RemoveAllAbilities effects"
+                        "Conditional currently supports Destroy, GrantKeywords, ChoosePermanents, Draw, Discard, LookChooseToHand, CreateTokens, Investigate, Scry, Surveil, Untap, UntapAll, SetSuspected, Sacrifice, and RemoveAllAbilities effects"
                             .into(),
                     );
                 }
@@ -6960,6 +6992,11 @@ impl SpellEffectKind {
                     | EffectSubject::AttachedObject
                     | EffectSubject::TriggerObject,
                 ..
+            } | SpellEffectKind::SetSuspected {
+                subject: EffectSubject::Source
+                    | EffectSubject::AttachedObject
+                    | EffectSubject::TriggerObject,
+                ..
             } | SpellEffectKind::Tap {
                 subject: EffectSubject::Source
                     | EffectSubject::AttachedObject
@@ -7073,6 +7110,10 @@ impl SpellEffectKind {
                 subject: EffectSubject::Chosen(target),
             }
             | SpellEffectKind::SetPrepared {
+                subject: EffectSubject::Chosen(target),
+                ..
+            }
+            | SpellEffectKind::SetSuspected {
                 subject: EffectSubject::Chosen(target),
                 ..
             }
@@ -7249,7 +7290,8 @@ impl SpellEffectKind {
             | SpellEffectKind::ReturnAllToOwnersHand { kind }
             | SpellEffectKind::DamageAll { kind, .. }
             | SpellEffectKind::TapAll { filter: kind, .. }
-            | SpellEffectKind::UntapAll { filter: kind, .. } => {
+            | SpellEffectKind::UntapAll { filter: kind, .. }
+            | SpellEffectKind::ClearSuspectedAll { filter: kind, .. } => {
                 kind.validate_characteristic_constraints()?;
                 if !kind.all_terminal_filters_match(|leaf| {
                     matches!(leaf.kind, TargetKind::Creature | TargetKind::AnyPermanent)

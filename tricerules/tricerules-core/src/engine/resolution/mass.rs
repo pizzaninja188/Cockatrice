@@ -568,6 +568,35 @@ pub(super) fn untap_all(
     Ok(EffectOutcome::Continue)
 }
 
+/// CR 701.60a: every matching permanent the selected players control is no longer suspected.
+/// The cohort is the battlefield as the effect resolves; later suspects are unaffected.
+pub(super) fn clear_suspected_all(
+    cx: &mut EffectCx<'_>,
+    effect: SpellEffectKind,
+) -> Result<EffectOutcome, EngineError> {
+    let SpellEffectKind::ClearSuspectedAll { players, filter } = effect else {
+        return Err(EngineError::Illegal("resolution dispatch mismatch"));
+    };
+    let engine = &mut *cx.engine;
+    let affected = scoped_battlefield_objects_with_affected_player(
+        engine,
+        cx.controller,
+        players,
+        cx.affected_player,
+        &filter,
+        cx.target_receipts,
+    );
+    let cleared = affected
+        .into_iter()
+        .filter(|oid| engine.end_suspicion(*oid))
+        .count();
+    cx.events.push(ev_log(format!(
+        "{}: {cleared} permanent(s) are no longer suspected",
+        cx.spell_label
+    )));
+    Ok(EffectOutcome::Continue)
+}
+
 pub(super) fn untap_chosen_permanents(cx: &mut EffectCx<'_>) -> Result<EffectOutcome, EngineError> {
     // CR 608.2f: determine every replacement/prohibition before changing any object.
     // A returned physical object is a new rules object and cannot consume the old receipt.

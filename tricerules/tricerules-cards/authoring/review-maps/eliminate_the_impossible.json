@@ -1,0 +1,46 @@
+{
+  "format_version": 1,
+  "oracle_id": "c78d4cec-6764-4cce-96d2-a2d85a57b218",
+  "spans": [
+    {
+      "face_id": "eliminate_the_impossible",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::Investigate",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpAll",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "SpellEffectKind::ClearSuspectedAll",
+      "typed_path": "/faces/0/spell_effect/2"
+    }
+  ],
+  "tokens": [
+    "clue"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_346_suspect::issue_346_eliminate_the_impossible_clears_only_opponents_creatures_and_lammasu_clears_all",
+      "covers": "actual card: a Clue, opponents' creatures get -2/-0 and stop being suspected, your own suspected creature does not"
+    },
+    {
+      "test": "mechanic_registry::issue_346_suspect::issue_346_mass_clears_scope_by_controller",
+      "covers": "opponent-scoped creature mass clear"
+    },
+    {
+      "test": "mechanic_registry::issue_346_suspect::issue_346_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for eliminate_the_impossible"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

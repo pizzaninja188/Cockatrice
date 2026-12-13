@@ -1656,6 +1656,36 @@ with `kind: AnyPermanent` and `permanent_types: [Creature, Enchantment]`. Owner 
 require permanent-only kinds and must appear within each leaf of an OR filter. Context-free
 mass, combat, and entry-copy filters reject relative ownership rather than silently ignoring it.
 
+### Permanent designations
+
+A designation such as suspected (CR 701.60) or a solved Case (CR 719.3a) is a status, not an
+ability or a copiable value. The engine keeps every designation in one store bound to the
+permanent's zone-change generation, so it ends when the permanent leaves the battlefield
+(CR 400.7) and copies never have it. `PermanentDesignation` names them; add a variant there rather
+than a new per-mechanic flag.
+
+- `ObjectFilter.required_designations` / `excluded_designations` mirror `required_keywords` /
+  `excluded_keywords` and need a permanent-only kind: "target suspected creature" is
+  `(kind: Creature, required_designations: [Suspected])`. They read the store, not a layer.
+- `SetSuspected(subject, suspected)` suspects (`true`) or ends suspicion (`false`) for `Source`,
+  `Chosen(filter)`, the attached object, a trigger object or an earlier result, like
+  `SetPrepared`. Suspecting a suspected creature does nothing (CR 701.60d).
+- `ClearSuspectedAll(players, filter)` ends suspicion for every matching permanent the scoped
+  players control as it resolves, like `UntapAll`. Absolving Lammasu uses `players: All`;
+  Eliminate the Impossible uses `players: Opponents`.
+- An ability Program may branch on its own source's designation:
+  `If(ObjectMatches(Source, (kind: AnyPermanent, required_designations: [Suspected])))` (Repeat
+  Offender). Source conditions still reject every other characteristic. A trigger may use the same
+  check as an intervening if (Rubblebelt Braggart).
+
+A suspected permanent gets menace and "This creature can't block" in layer 6, with the timestamp of
+when it became suspected. An earlier remove-all-abilities effect does not stop them. A later one
+removes both, but the permanent stays suspected (2024-02-02 ruling). The client shows
+"Suspected" and the granted abilities through the existing rules annotation labels. Person of
+Interest, Rune-Brand Juggler and Agrus Kos, Spirit of Justice are the reference cards. Cards that
+forbid becoming suspected (Airtight Alibi) or trigger on it (Clandestine Meddler) are not supported
+yet.
+
 ### Saga definitions
 
 Author a Saga face with both `"Enchantment"` and `"Saga"` types and one

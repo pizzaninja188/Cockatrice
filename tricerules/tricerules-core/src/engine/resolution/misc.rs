@@ -50,19 +50,11 @@ pub(super) fn solve_case(cx: &mut EffectCx<'_>) -> Result<EffectOutcome, EngineE
     let Some(source_id) = cx.top.source_permanent_id else {
         return Ok(EffectOutcome::Continue);
     };
-    let generation = cx.top.source_zone_change;
-    if cx.engine.source_is_current_object(cx.top)
-        && cx
-            .engine
-            .state
-            .objects
-            .get(&source_id)
-            .is_some_and(|source| source.zone == Zone::Battlefield)
-    {
-        cx.engine
-            .state
-            .case_solved_generations
-            .insert(source_id, generation);
+    if cx.engine.source_is_current_object(cx.top) {
+        cx.engine.state.grant_designation(
+            source_id,
+            tricerules_card_model::PermanentDesignation::Solved,
+        );
     }
     Ok(EffectOutcome::Continue)
 }
@@ -446,6 +438,33 @@ pub(super) fn set_prepared(
         } else {
             crate::engine::preparation::unprepare_permanent(&mut cx.engine.state, id);
         }
+    }
+    Ok(EffectOutcome::Continue)
+}
+
+/// CR 701.60a: suspect the subject, or make it no longer suspected.
+pub(super) fn set_suspected(
+    cx: &mut EffectCx<'_>,
+    effect: SpellEffectKind,
+) -> Result<EffectOutcome, EngineError> {
+    let SpellEffectKind::SetSuspected { subject, suspected } = effect else {
+        return Err(EngineError::Illegal("resolution dispatch mismatch"));
+    };
+    let Some(id) = cx.resolve_battlefield_subject(&subject) else {
+        return Ok(EffectOutcome::Continue);
+    };
+    let changed = if suspected {
+        cx.engine.suspect_permanent(id)
+    } else {
+        cx.engine.end_suspicion(id)
+    };
+    if changed {
+        let subject_name = object_display_name(&cx.engine.state, cx.engine.registry, id);
+        cx.events.push(ev_log(if suspected {
+            format!("{} suspects {subject_name}", cx.spell_label)
+        } else {
+            format!("{}: {subject_name} is no longer suspected", cx.spell_label)
+        }));
     }
     Ok(EffectOutcome::Continue)
 }

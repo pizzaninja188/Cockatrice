@@ -1575,6 +1575,8 @@ mod issue_536_heroes_for_hire;
 #[path = "../issue_538_depletion_lands.rs"]
 mod issue_538_depletion_lands;
 
+#[path = "../issue_346_suspect.rs"]
+mod issue_346_suspect;
 #[path = "../issue_409_combat_damage_immunity.rs"]
 mod issue_409_combat_damage_immunity;
 #[path = "../issue_540_char_rumbler.rs"]

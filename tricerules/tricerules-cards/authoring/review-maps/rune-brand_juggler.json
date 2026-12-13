@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "8c105948-4b8f-4615-b66a-2bbdb3f3d6dd",
+  "spans": [
+    {
+      "face_id": "rune_brand_juggler",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "rune_brand_juggler",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::SetSuspected",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::SacrificePermanent",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_346_suspect::issue_346_rune_brand_juggler_sacrifices_only_a_suspected_creature_even_itself",
+      "covers": "actual card: suspects itself on entry; an unsuspected creature can't pay, the suspected Juggler pays for its own ability and -5/-5 kills"
+    },
+    {
+      "test": "scenario issue_346_suspect::issue_346_losing_all_abilities_removes_menace_and_cant_block_by_timestamp_not_the_designation",
+      "covers": "actual card's enters trigger suspects a creature for the layer 6 timestamp case"
+    },
+    {
+      "test": "mechanic_registry::issue_346_suspect::issue_346_rune_brand_juggler_sacrifices_only_a_suspected_creature",
+      "covers": "reviewed identity and the suspected-creature sacrifice cost"
+    },
+    {
+      "test": "mechanic_registry::issue_346_suspect::issue_346_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for rune-brand_juggler"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

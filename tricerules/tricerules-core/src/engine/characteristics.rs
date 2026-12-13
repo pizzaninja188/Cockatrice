@@ -52,6 +52,9 @@ pub struct Characteristics {
     pub evasions: Vec<Evasion>,
     /// A granted nonkeyword ability, evaluated with layer-six grants and removals.
     pub(crate) granted_cant_be_blocked: bool,
+    /// "This creature can't block" granted by the suspected designation (CR 701.60c), evaluated
+    /// with layer-six grants and removals.
+    pub(crate) granted_cant_block: bool,
     pub power: Option<u32>,
     pub toughness: Option<u32>,
     /// Signed rules values (CR 208.1) for quantity arithmetic and the public wire projection;
@@ -539,6 +542,7 @@ pub(super) fn spell_cast_characteristics(
         protections: face.protections.clone(),
         evasions: face.evasions.clone(),
         granted_cant_be_blocked: false,
+        granted_cant_block: false,
         power: face
             .power
             .map(|value| unsigned_projection(i64::from(value))),
@@ -582,6 +586,7 @@ pub(super) fn stack_spell_colors(
         protections: Vec::new(),
         evasions: Vec::new(),
         granted_cant_be_blocked: false,
+        granted_cant_block: false,
         power: None,
         toughness: None,
         signed_power: None,
@@ -1218,6 +1223,7 @@ impl CharacteristicsEvaluator<'_> {
             protections: face.protections.to_vec(),
             evasions: face.evasions.to_vec(),
             granted_cant_be_blocked: false,
+            granted_cant_block: false,
             power: None,
             toughness: None,
         };
@@ -1926,6 +1932,7 @@ pub(super) fn apply_face_down_values(result: &mut Characteristics) {
     result.protections.clear();
     result.evasions.clear();
     result.granted_cant_be_blocked = false;
+    result.granted_cant_block = false;
     result.set_base_power_toughness(Some(2), Some(2));
 }
 
@@ -2677,6 +2684,14 @@ pub(super) fn permanent_matches_filter_characteristics(
         || filter
             .required_counter
             .is_some_and(|counter| object.counter_count(counter) == 0)
+        || filter
+            .required_designations
+            .iter()
+            .any(|designation| !state.has_designation(oid, *designation))
+        || filter
+            .excluded_designations
+            .iter()
+            .any(|designation| state.has_designation(oid, *designation))
     {
         return false;
     }
@@ -2882,6 +2897,20 @@ impl CharacteristicsEvaluator<'_> {
                 && !result.keywords.contains(keyword)
             {
                 result.keywords.push(*keyword);
+            }
+        }
+        // CR 701.60c: a suspected permanent has menace and "This creature can't block". Like a
+        // keyword counter, the grant dates from when the permanent became suspected: a later
+        // remove-all effect removes both abilities but not the designation (2024-02-02 ruling).
+        if let Some(record) = self.state.designation_record(
+            object.id,
+            tricerules_card_model::PermanentDesignation::Suspected,
+        ) {
+            if last_removal_timestamp.is_none_or(|removal| record.timestamp > removal) {
+                if !result.keywords.contains(&Keyword::Menace) {
+                    result.keywords.push(Keyword::Menace);
+                }
+                result.granted_cant_block = true;
             }
         }
     }

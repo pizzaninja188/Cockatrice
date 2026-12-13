@@ -1,0 +1,23 @@
+// Oracle 4ae7f959-9f44-4769-8bd3-49ca18928aba; Oracle text and rulings fetched from Scryfall 2026-12-12.
+// CR 508.1m/603.2 (attack trigger), 603.4 (intervening "if it's not suspected" is checked when it
+// triggers and again on resolution), 603.5 ("you may") and 701.60a/c/d (suspect).
+(
+  id: "rubblebelt_braggart",
+  name: "Rubblebelt Braggart",
+  face_id: "rubblebelt_braggart",
+  mana_cost: "{4}{R}",
+  types: ["Creature", "Lizard", "Warrior"],
+  power: 5,
+  toughness: 5,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+    may: true,
+    intervening_if: Some(ObjectMatches(
+      object: Source,
+      filter: (kind: AnyPermanent, excluded_designations: [Suspected]),
+    )),
+    effect: [SetSuspected(subject: Source, suspected: true)],
+  )],
+)

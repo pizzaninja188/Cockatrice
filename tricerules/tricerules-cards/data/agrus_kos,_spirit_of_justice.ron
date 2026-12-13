@@ -1,0 +1,59 @@
+// Oracle 11b7ee78-fca6-4b34-93e4-e60492583d50; Oracle text and rulings fetched from Scryfall 2026-12-12.
+// CR 603.6a and 508.1m (the single "enters or attacks" ability is written as one trigger per event
+// boundary, as on Bifur, Melodic Rider), 115.1 (up to one target creature), 608.2c (the suspected
+// check is made as the ability resolves), 406.2 (exile) and 701.60a/c/d (suspect).
+(
+  id: "agrus_kos,_spirit_of_justice",
+  name: "Agrus Kos, Spirit of Justice",
+  face_id: "agrus_kos_spirit_of_justice",
+  mana_cost: "{2}{R}{W}",
+  supertypes: ["Legendary"],
+  types: ["Creature", "Spirit", "Detective"],
+  power: 2,
+  toughness: 4,
+  keywords: [DoubleStrike, Vigilance],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      program: Some((body: (steps: [
+        (id: "branch_on_suspected", kind: If(
+          condition: ObjectMatches(
+            object: ChosenTarget(group_index: 0, target_index: 0),
+            filter: (kind: AnyPermanent, required_designations: [Suspected]),
+          ),
+          yes: (steps: [(id: "exile", kind: Perform(Exile(subject: Chosen((kind: Creature)))))]),
+          no: (steps: [(id: "suspect", kind: Perform(SetSuspected(subject: Chosen((kind: Creature)), suspected: true)))]),
+        )),
+      ]), target_bindings: [
+        (instruction_id: "exile", role: Subject, target_group_index: 0),
+        (instruction_id: "suspect", role: Subject, target_group_index: 0),
+      ])),
+      targeting: Some((groups: [(
+        min: 0, max: 1, prompt: "Choose up to one target creature", effect_indices: [],
+      )])),
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([2]),
+      trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+      program: Some((body: (steps: [
+        (id: "branch_on_suspected", kind: If(
+          condition: ObjectMatches(
+            object: ChosenTarget(group_index: 0, target_index: 0),
+            filter: (kind: AnyPermanent, required_designations: [Suspected]),
+          ),
+          yes: (steps: [(id: "exile", kind: Perform(Exile(subject: Chosen((kind: Creature)))))]),
+          no: (steps: [(id: "suspect", kind: Perform(SetSuspected(subject: Chosen((kind: Creature)), suspected: true)))]),
+        )),
+      ]), target_bindings: [
+        (instruction_id: "exile", role: Subject, target_group_index: 0),
+        (instruction_id: "suspect", role: Subject, target_group_index: 0),
+      ])),
+      targeting: Some((groups: [(
+        min: 0, max: 1, prompt: "Choose up to one target creature", effect_indices: [],
+      )])),
+    ),
+  ],
+)

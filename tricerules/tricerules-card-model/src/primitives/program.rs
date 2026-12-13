@@ -1766,6 +1766,13 @@ fn authored_target_role_index(effect: &SpellEffectKind, role: ProgramTargetRole)
             ProgramTargetRole::Subject,
         )
         | (
+            SpellEffectKind::SetSuspected {
+                subject: EffectSubject::Chosen(_),
+                ..
+            },
+            ProgramTargetRole::Subject,
+        )
+        | (
             SpellEffectKind::MoveGraveyardCards {
                 destination: GraveyardDestination::Exile | GraveyardDestination::Battlefield { .. },
                 ..
@@ -5573,6 +5580,30 @@ fn compile_operation(
                 validate_program_target_filter(filter, "PutCounters target")?;
                 Ok(Vec::new())
             }
+            // CR 701.60a: the suspect action on the ability's own source, or on one optional or
+            // required chosen permanent (Agrus Kos tests the same target before suspecting it).
+            SpellEffectKind::SetSuspected {
+                subject: EffectSubject::Source,
+                ..
+            } if context == EffectContext::Ability => {
+                effect.validate(context)?;
+                Ok(Vec::new())
+            }
+            SpellEffectKind::SetSuspected {
+                subject: EffectSubject::Chosen(filter),
+                ..
+            } if filter.is_permanent_only() => {
+                chosen_optional_single_target_group(
+                    &instruction.id,
+                    &compiler.target_references,
+                    compiler.targeting,
+                    ProgramTargetRole::Subject,
+                    "SetSuspected",
+                )?;
+                effect.validate(context)?;
+                validate_program_target_filter(filter, "SetSuspected target")?;
+                Ok(Vec::new())
+            }
             SpellEffectKind::RemoveAllCounters {
                 counter,
                 subject: EffectSubject::Source,
@@ -6464,8 +6495,9 @@ fn validate_program_condition(condition: &GameCondition) -> Result<(), String> {
     condition.validate_live()
 }
 
-/// Ability Programs may inspect only a live source permanent and its own bounded counters, of one
-/// kind (Replicating Ring) or in total (Twenty-Toed Toad).
+/// Ability Programs may inspect only a live source permanent, its own bounded counters, of one
+/// kind (Replicating Ring) or in total (Twenty-Toed Toad), and its own designations (CR 701.60:
+/// Repeat Offender's "if it's suspected").
 /// Restricting every composite leaf to this family keeps these conditions independent of target,
 /// event, and prior-result context.
 fn is_ability_source_condition_family(condition: &GameCondition) -> bool {
@@ -6482,8 +6514,11 @@ fn is_ability_source_condition_family(condition: &GameCondition) -> bool {
             filter.as_ref()
                 == &ObjectFilter {
                     kind: TargetKind::AnyPermanent,
+                    required_designations: filter.required_designations.clone(),
+                    excluded_designations: filter.excluded_designations.clone(),
                     ..ObjectFilter::default()
                 }
+                && filter.validate_characteristic_constraints().is_ok()
         }
         GameCondition::AllOf(branches) | GameCondition::AnyOf(branches) => {
             !branches.is_empty() && branches.iter().all(is_ability_source_condition_family)

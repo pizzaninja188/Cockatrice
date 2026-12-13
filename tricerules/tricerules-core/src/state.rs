@@ -828,6 +828,15 @@ pub struct RoomState {
     pub unlocked: [bool; 2],
 }
 
+/// One noncopiable permanent designation (CR 701.60b, 719.3a) on one battlefield incarnation.
+/// `timestamp` is the command index at which the designation began; abilities it grants order
+/// against layer-6 ability removal by this timestamp (CR 613.7).
+#[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DesignationRecord {
+    pub zone_change_generation: u64,
+    pub timestamp: u64,
+}
+
 /// CR 716.2: a Class-level designation belongs to one battlefield object incarnation and is
 /// deliberately separate from copiable values and counters.
 #[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
@@ -4751,9 +4760,13 @@ pub struct GameState {
     /// CR 716.2: noncopiable Class-level designations, bound to the current object generation.
     /// Absence means level 1; the zone-change funnel clears the designation on departure.
     pub class_levels: HashMap<ObjectId, ClassLevelDesignation>,
-    /// CR 719.3a: noncopiable solved Case designations bound to the current object generation.
-    /// Absence means unsolved; the zone-change funnel clears the designation on departure.
-    pub case_solved_generations: HashMap<ObjectId, u64>,
+    /// Noncopiable status designations (suspected, solved), each bound to the battlefield
+    /// incarnation that gained it. The zone-change funnel removes an object's entry on departure
+    /// (CR 400.7); `engine::designations` owns every read and transition.
+    pub(crate) permanent_designations: BTreeMap<
+        ObjectId,
+        BTreeMap<tricerules_card_model::PermanentDesignation, DesignationRecord>,
+    >,
     /// CR 722.3: a prepared permanent keeps its designation while its linked exile copy is retired.
     /// The active copy is a separate exact exile incarnation and may therefore be absent while the
     /// source remains prepared.
@@ -5023,15 +5036,10 @@ impl GameState {
 
     /// Whether this exact battlefield object incarnation has solved its Case.
     pub fn is_case_solved(&self, object_id: ObjectId) -> bool {
-        let generation = self
-            .zone_change_generation
-            .get(&object_id)
-            .copied()
-            .unwrap_or(0);
-        self.objects
-            .get(&object_id)
-            .is_some_and(|object| object.zone == Zone::Battlefield)
-            && self.case_solved_generations.get(&object_id).copied() == Some(generation)
+        self.has_designation(
+            object_id,
+            tricerules_card_model::PermanentDesignation::Solved,
+        )
     }
 
     pub fn is_terminal(&self) -> bool {

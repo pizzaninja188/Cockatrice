@@ -1,0 +1,53 @@
+{
+  "format_version": 1,
+  "oracle_id": "11b7ee78-fca6-4b34-93e4-e60492583d50",
+  "spans": [
+    {
+      "face_id": "agrus_kos_spirit_of_justice",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "agrus_kos_spirit_of_justice",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "InstructionKind::If",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0"
+    },
+    {
+      "symbol": "ConditionObjectRef::ChosenTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/If/condition/ObjectMatches/object"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_346_suspect::issue_346_agrus_kos_suspects_an_unsuspected_target_and_exiles_a_suspected_one",
+      "covers": "actual card: entering suspects the target; attacking exiles it once suspected"
+    },
+    {
+      "test": "scenario issue_346_suspect::issue_346_a_suspected_creature_cant_be_declared_as_a_blocker",
+      "covers": "actual card's enters trigger suspects a defender, which then can't be declared as a blocker while an unsuspected creature can"
+    },
+    {
+      "test": "mechanic_registry::issue_346_suspect::issue_346_agrus_kos_binds_both_branches_to_its_one_target",
+      "covers": "reviewed identity, enters and attacks triggers, and both branches bound to one optional target"
+    },
+    {
+      "test": "mechanic_registry::issue_346_suspect::issue_346_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for agrus_kos,_spirit_of_justice"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

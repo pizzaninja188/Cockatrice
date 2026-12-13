@@ -360,6 +360,7 @@ pub(super) fn execute_effect(
         effect @ SpellEffectKind::SkipNextUntap { .. } => misc::skip_next_untap(cx, effect)?,
         effect @ SpellEffectKind::Untap { .. } => misc::untap(cx, effect)?,
         effect @ SpellEffectKind::SetPrepared { .. } => misc::set_prepared(cx, effect)?,
+        effect @ SpellEffectKind::SetSuspected { .. } => misc::set_suspected(cx, effect)?,
         SpellEffectKind::CopyNextSpellThisTurn => {
             cx.engine
                 .register_next_spell_copy(cx.top, cx.controller, cx.spell_label);
@@ -396,6 +397,9 @@ pub(super) fn execute_effect(
         }
         effect @ SpellEffectKind::TapAll { .. } => mass::tap_all(cx, effect)?,
         effect @ SpellEffectKind::UntapAll { .. } => mass::untap_all(cx, effect)?,
+        effect @ SpellEffectKind::ClearSuspectedAll { .. } => {
+            mass::clear_suspected_all(cx, effect)?
+        }
         SpellEffectKind::UntapChosenPermanents => mass::untap_chosen_permanents(cx)?,
         SpellEffectKind::TapChosenPermanents => mass::tap_chosen_permanents(cx)?,
         effect @ SpellEffectKind::DestroyAll { .. } => mass::destroy_all(cx, effect)?,

@@ -48,7 +48,7 @@ pub use primitives::{
     Evasion, GainControlDuration, GameCondition, Instruction, InstructionKind, Keyword,
     LibraryPartitionKind, ManaAmount, ManaSpendFilter, ManaSpendingEffect, ManaSpendingRestriction,
     MassPlayerSet, ObjectCastCostKind, ObjectCharacteristic, ObjectContributionKind,
-    ObjectPaymentConstraint, PermanentChoiceConstraint, PermanentTypeFilter,
+    ObjectPaymentConstraint, PermanentChoiceConstraint, PermanentDesignation, PermanentTypeFilter,
     PlayerComparisonMetric, PlayerPredicate, PowerComparison, PowerToughnessCharacteristic,
     PowerToughnessCounter, ProgramCondition, ProgramRequiredInput, ProgramResultCondition,
     ProgramTargetBinding, ProgramTargetProjection, ProgramTargetReference, ProgramTargetRole,

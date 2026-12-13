@@ -170,6 +170,8 @@ fn battlefield(
         dealt_damage_this_turn,
         required_counter,
         requires_any_counter,
+        required_designations,
+        excluded_designations,
     } = filter;
     if let Some(branches) = any_of {
         return alternatives(
@@ -196,6 +198,11 @@ fn battlefield(
             .into(),
         );
     }
+    adjectives.extend(
+        required_designations
+            .iter()
+            .map(|designation| designation.label().to_ascii_lowercase()),
+    );
     adjectives.extend(is_color.map(|color| color_name(color).to_owned()));
     adjectives.extend(not_color.map(|color| format!("non{}", color_name(color))));
     let mut phrase_color_count = None;
@@ -361,6 +368,14 @@ fn battlefield(
     }
     if *requires_any_counter {
         phrase.add("with a counter");
+    }
+    for designation in excluded_designations {
+        let designation = designation.label().to_ascii_lowercase();
+        phrase.add(if plural {
+            format!("that aren't {designation}")
+        } else {
+            format!("that isn't {designation}")
+        });
     }
     if let Some(dealt) = was_dealt_damage_this_turn {
         phrase.add(match (*dealt, plural) {

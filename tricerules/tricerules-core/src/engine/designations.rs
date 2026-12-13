@@ -1,0 +1,122 @@
+//! Noncopiable permanent designations (CR 701.60b, CR 719.3a) live in one generation-bound store.
+//!
+//! A designation belongs to one battlefield incarnation. The zone-change funnel drops every
+//! designation of a departing permanent (CR 400.7), copy effects never see the store
+//! (CR 707.2), and control changes leave it untouched. Each record keeps the command-index
+//! timestamp at which it began, so the abilities a designation grants order against layer-6
+//! ability removal exactly like keyword counters (CR 613.7).
+use super::*;
+use crate::state::DesignationRecord;
+use tricerules_card_model::PermanentDesignation;
+
+impl GameState {
+    /// The record for `designation` on the current battlefield incarnation of `object_id`.
+    /// A record left behind by an earlier incarnation never matches.
+    pub(crate) fn designation_record(
+        &self,
+        object_id: ObjectId,
+        designation: PermanentDesignation,
+    ) -> Option<DesignationRecord> {
+        let generation = self
+            .zone_change_generation
+            .get(&object_id)
+            .copied()
+            .unwrap_or(0);
+        self.objects
+            .get(&object_id)
+            .filter(|object| object.zone == Zone::Battlefield)?;
+        self.permanent_designations
+            .get(&object_id)?
+            .get(&designation)
+            .copied()
+            .filter(|record| record.zone_change_generation == generation)
+    }
+
+    pub fn has_designation(&self, object_id: ObjectId, designation: PermanentDesignation) -> bool {
+        self.designation_record(object_id, designation).is_some()
+    }
+
+    /// Every designation the current battlefield incarnation has, in declaration order.
+    pub(crate) fn designations_of(&self, object_id: ObjectId) -> Vec<PermanentDesignation> {
+        self.permanent_designations
+            .get(&object_id)
+            .into_iter()
+            .flat_map(|designations| designations.keys().copied())
+            .filter(|designation| self.has_designation(object_id, *designation))
+            .collect()
+    }
+
+    /// Give the current battlefield incarnation `designation`, timestamped now. Returns false,
+    /// changing nothing, when the object is not on the battlefield or already has it. Effects go
+    /// through the resolvers; this is public so fixtures can establish designated permanents the
+    /// way they establish counters.
+    pub fn grant_designation(
+        &mut self,
+        object_id: ObjectId,
+        designation: PermanentDesignation,
+    ) -> bool {
+        if self.has_designation(object_id, designation)
+            || !self
+                .objects
+                .get(&object_id)
+                .is_some_and(|object| object.zone == Zone::Battlefield)
+        {
+            return false;
+        }
+        let record = DesignationRecord {
+            zone_change_generation: self
+                .zone_change_generation
+                .get(&object_id)
+                .copied()
+                .unwrap_or(0),
+            timestamp: self.command_index,
+        };
+        self.permanent_designations
+            .entry(object_id)
+            .or_default()
+            .insert(designation, record);
+        true
+    }
+
+    /// End `designation` on `object_id`. Returns whether the current incarnation had it.
+    pub(crate) fn end_designation(
+        &mut self,
+        object_id: ObjectId,
+        designation: PermanentDesignation,
+    ) -> bool {
+        let had = self.has_designation(object_id, designation);
+        if let Some(designations) = self.permanent_designations.get_mut(&object_id) {
+            designations.remove(&designation);
+            if designations.is_empty() {
+                self.permanent_designations.remove(&object_id);
+            }
+        }
+        had
+    }
+
+    /// CR 400.7: a permanent that leaves the battlefield loses every designation.
+    pub(crate) fn end_all_designations(&mut self, object_id: ObjectId) {
+        self.permanent_designations.remove(&object_id);
+    }
+}
+
+impl GameEngine {
+    /// CR 701.60a/d: suspect one permanent. Only a creature can be suspected, and a permanent
+    /// that is already suspected stays suspected without becoming suspected again.
+    pub(super) fn suspect_permanent(&mut self, object_id: ObjectId) -> bool {
+        if !self
+            .characteristics(object_id)
+            .is_some_and(|characteristics| characteristics.is_creature())
+        {
+            return false;
+        }
+        self.state
+            .grant_designation(object_id, PermanentDesignation::Suspected)
+    }
+
+    /// CR 701.60a: the permanent is no longer suspected.
+    pub(super) fn end_suspicion(&mut self, object_id: ObjectId) -> bool {
+        self.state
+            .end_designation(object_id, PermanentDesignation::Suspected)
+    }
+}

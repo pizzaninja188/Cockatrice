@@ -219,6 +219,7 @@ mod counters;
 mod custom_resolution;
 pub(crate) mod damage;
 mod delayed_copy;
+mod designations;
 mod dev;
 mod diagnostics;
 mod discard;
@@ -1941,7 +1942,7 @@ impl GameEngine {
             face_change_generation: HashMap::new(),
             room_states: HashMap::new(),
             class_levels: HashMap::new(),
-            case_solved_generations: HashMap::new(),
+            permanent_designations: BTreeMap::new(),
             prepared_permanents: Default::default(),
             prepare_spell_sources: Default::default(),
             as_foretold_uses: Default::default(),

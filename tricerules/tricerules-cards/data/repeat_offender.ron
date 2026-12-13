@@ -1,0 +1,34 @@
+// Oracle 4d1885d1-212e-47ae-865f-e6dc4148ddf2; Oracle text and rulings fetched from Scryfall 2026-12-12.
+// CR 602.2 (activated ability), 608.2c (the suspected check is made as the ability resolves),
+// 122.1a (+1/+1 counter) and 701.60a/c (suspect).
+(
+  id: "repeat_offender",
+  name: "Repeat Offender",
+  face_id: "repeat_offender",
+  mana_cost: "{1}{B}",
+  types: ["Creature", "Human", "Assassin"],
+  power: 2,
+  toughness: 1,
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([1]),
+    costs: [Mana("{2}{B}")],
+    effect: [],
+    program: Some((body: (steps: [
+      (id: "branch_on_suspected", kind: If(
+        condition: ObjectMatches(
+          object: Source,
+          filter: (kind: AnyPermanent, required_designations: [Suspected]),
+        ),
+        yes: (steps: [
+          (id: "put_counter", kind: Perform(PutCounters(
+            counter: PlusOnePlusOne, count: 1, subject: Source,
+          ))),
+        ]),
+        no: (steps: [
+          (id: "suspect_self", kind: Perform(SetSuspected(subject: Source, suspected: true))),
+        ]),
+      )),
+    ]))),
+  )],
+)
