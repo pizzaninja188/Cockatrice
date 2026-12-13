@@ -85,10 +85,10 @@ remain open and their `blocked.tsv` rows are unchanged. No engine change was mad
 ## State to resume from
 
 - Queue-v150 is exhausted. The next session expands queue-v151 from this delivery-record head.
-- The remaining strict ready pool has 76 cards. The largest coherent leftovers are two-card
-  remnants (the Molten Slagheap/Fungal Reaches storage-land tail, the Ground Assault/Stonefury
-  lands-damage pair, and the Crucible of Worlds/Ramunap Excavator pair). They need a deliberate
-  cycle-completion decision, not an automatic family.
+- The pre-delivery strict ready pool had 76 cards; 66 remain after these ten. The known coherent
+  leftovers are two-card remnants (the Molten Slagheap/Fungal Reaches storage-land tail, the Ground
+  Assault/Stonefury lands-damage pair, and the Crucible of Worlds/Ramunap Excavator pair). They need
+  a deliberate cycle-completion decision, not an automatic family.
 - The protection keyword cohort is now complete for fully supported `Color`/`CardType` qualities;
   do not add subtype or monocolored protection without a wider `ProtectionQuality` contract.
 - Reuse the final-byte scenario/registry/gate evidence; only new content or environment changes need
