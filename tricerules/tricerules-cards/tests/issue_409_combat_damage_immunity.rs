@@ -3,9 +3,9 @@
 //! Oracle values of the pinned snapshot, written out independently of the RON definitions.
 
 use tricerules_cards::primitives::{
-    Amount, CardTypeFilter, Cohort, CohortAggregate, CountExpression, DamagePreventionSubject,
-    PreventedDamageClass, RelativePlayerSet, SpellCostModifier, StaticAbilityDef,
-    StaticDamagePreventionAmount, ZoneCardFilter,
+    Amount, CardTypeFilter, Cohort, CohortAggregate, CountExpression, DamagePreventionDirection,
+    DamagePreventionSubject, PreventedDamageClass, RelativePlayerSet, SpellCostModifier,
+    StaticAbilityDef, StaticDamagePreventionAmount, ZoneCardFilter,
 };
 use tricerules_cards::{AbilityPresentation, Keyword, Layout};
 
@@ -104,6 +104,8 @@ fn issue_409_cohort_maps_combat_only_self_prevention_and_printed_faces() {
                 subject: DamagePreventionSubject::Source,
                 amount: StaticDamagePreventionAmount::All,
                 damage: PreventedDamageClass::Combat,
+                direction: DamagePreventionDirection::DealtTo,
+                dealt_by: None,
                 additional_effect: None,
             },
             "{id}: prevents only combat damage dealt to itself"

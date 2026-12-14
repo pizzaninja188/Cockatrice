@@ -1581,6 +1581,8 @@ mod issue_346_suspect;
 mod issue_409_combat_damage_immunity;
 #[path = "../issue_540_char_rumbler.rs"]
 mod issue_540_char_rumbler;
+#[path = "../issue_542_static_combat_prevention.rs"]
+mod issue_542_static_combat_prevention;
 #[path = "../issue_550_phase_schedule.rs"]
 mod issue_550_phase_schedule;
 #[path = "../issue_551_fear.rs"]

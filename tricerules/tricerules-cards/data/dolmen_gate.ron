@@ -1,0 +1,21 @@
+// Oracle d53d000f-c92f-4d70-ae60-8be3791da8a2; source/rulings checked 2026-12-14 against the local pinned Scryfall oracle bulk
+// and the card's rulings_uri (no rulings).
+// CR 506.4/508.1k (attacking creatures), 120.2a-b/510.2 (combat damage only) and 615.1a/611.3a
+// (a static prevention effect covering attacking creatures its controller currently controls).
+(
+  id: "dolmen_gate",
+  name: "Dolmen Gate",
+  face_id: "dolmen_gate",
+  mana_cost: "{2}",
+  types: ["Artifact"],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([1]), definition: PreventDamage(
+      subject: Creatures((
+        controller: Some(YouControl),
+        matching: (kind: Creature, combat_role: Some(Attacking)),
+      )),
+      amount: All,
+      damage: Combat,
+    )),
+  ],
+)

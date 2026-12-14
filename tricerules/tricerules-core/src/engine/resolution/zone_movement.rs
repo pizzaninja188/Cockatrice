@@ -468,7 +468,7 @@ pub(in crate::engine) fn commit_zone_move(
                 DamagePreventionScope::RecipientInstance { object_id, .. }
                 | DamagePreventionScope::SourceInstance { object_id, .. } => object_id == oid,
                 DamagePreventionScope::AnyRecipient
-                | DamagePreventionScope::OtherCreaturesYouControl { .. }
+                | DamagePreventionScope::StaticSubject { .. }
                 | DamagePreventionScope::ControllerAndPlaneswalkers { .. } => false,
             };
             let static_from_this = effect.source_id == Some(oid)

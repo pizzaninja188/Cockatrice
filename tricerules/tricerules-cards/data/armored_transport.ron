@@ -1,0 +1,21 @@
+// Oracle 0caae56e-5995-4f1b-b735-80580a372707; source/rulings checked 2026-12-14 against the local pinned Scryfall oracle bulk
+// and the card's rulings_uri (no rulings).
+// CR 509.1h (blocking creatures), 120.2a-b/510.2 (combat damage only) and 615.1a (a static
+// prevention effect on damage dealt to this creature only by creatures blocking it).
+(
+  id: "armored_transport",
+  name: "Armored Transport",
+  face_id: "armored_transport",
+  mana_cost: "{3}",
+  types: ["Artifact", "Creature", "Construct"],
+  power: 2,
+  toughness: 1,
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([1]), definition: PreventDamage(
+      subject: Source,
+      amount: All,
+      damage: Combat,
+      dealt_by: Some(BlockingRecipient),
+    )),
+  ],
+)

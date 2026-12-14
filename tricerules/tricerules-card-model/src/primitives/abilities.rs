@@ -3102,12 +3102,75 @@ impl CreatureScopeFilter {
     }
 }
 
-/// Which creature(s) a static damage-prevention ability protects. `Source` covers Anti-Venom;
-/// `OtherCreaturesYouControl` covers Vigor and future controller-scoped prevention permanents.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+/// Which permanent(s) a static damage-prevention ability is about. The engine resolves the
+/// subject against current state at each damage event (CR 611.3a), so a moved attachment, a
+/// control change or a creature that stops attacking changes what is covered immediately.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum DamagePreventionSubject {
+    /// This permanent: Anti-Venom, Seraph of the Sword, Fog Bank, Armored Transport.
     Source,
-    OtherCreaturesYouControl,
+    /// The permanent this Aura or Equipment is currently attached to (CR 303.4, 301.5):
+    /// Sandskin and Gaseous Form ("enchanted creature"), General's Kabuto ("equipped creature").
+    AttachedObject,
+    /// Every creature matching a scope relative to the source's current controller. Statecraft
+    /// is `(controller: Some(YouControl))`; Dolmen Gate adds `combat_role: Attacking`; "other
+    /// creatures you control" sets `exclude_self`.
+    Creatures(CreatureScopeFilter),
+}
+
+impl DamagePreventionSubject {
+    pub fn validate(&self) -> Result<(), String> {
+        match self {
+            Self::Source | Self::AttachedObject => Ok(()),
+            Self::Creatures(scope) => {
+                if matches!(
+                    scope.controller,
+                    Some(CreatureScopeController::TargetedPlayer { .. })
+                ) {
+                    return Err(
+                        "a static prevention creature scope has no targets to bind a player from"
+                            .into(),
+                    );
+                }
+                scope.validate()
+            }
+        }
+    }
+}
+
+/// Which side of a damage event a static prevention subject is matched against. "Dealt to" is
+/// the recipient (Seraph of the Sword); "dealt by" is the source (Demonic Torment); Fog Bank and
+/// Sandskin print both on one line, which is one prevention effect applying to either side.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum DamagePreventionDirection {
+    #[default]
+    DealtTo,
+    DealtBy,
+    DealtToAndBy,
+}
+
+impl DamagePreventionDirection {
+    pub fn covers_recipient(self) -> bool {
+        matches!(self, Self::DealtTo | Self::DealtToAndBy)
+    }
+
+    pub fn covers_source(self) -> bool {
+        matches!(self, Self::DealtBy | Self::DealtToAndBy)
+    }
+}
+
+fn is_default_prevention_direction(direction: &DamagePreventionDirection) -> bool {
+    *direction == DamagePreventionDirection::DealtTo
+}
+
+/// A restriction on which sources' damage a "dealt to" static prevention covers. Kept as an enum
+/// so descriptive source predicates ("by Walls" on Marble Priest, "by enchanted creatures" on
+/// Enchanted Being) can join the relational form without another field.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum PreventedDamageSourceFilter {
+    /// CR 509.1h: the source is a creature currently blocking the protected recipient. Armored
+    /// Transport: "dealt to this creature by creatures blocking it".
+    BlockingRecipient,
 }
 
 /// Which damage sources a static doubling effect replaces. `AnySource` covers Furnace of Rath
@@ -3712,11 +3775,17 @@ pub enum StaticAbilityDef {
     /// battlefield. Anti-Venom protects itself and counts attempted damage; Vigor protects other
     /// creatures its controller controls and counts damage actually prevented. `damage` limits
     /// the effect to combat or noncombat damage (Diamond Weapon, Tajic); omitted means any.
+    /// `direction` says whether damage dealt to, by, or to and by the subject is prevented
+    /// (default to). `dealt_by` narrows a "dealt to" effect to particular sources.
     PreventDamage {
         subject: DamagePreventionSubject,
         amount: StaticDamagePreventionAmount,
         #[serde(default)]
         damage: PreventedDamageClass,
+        #[serde(default, skip_serializing_if = "is_default_prevention_direction")]
+        direction: DamagePreventionDirection,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        dealt_by: Option<PreventedDamageSourceFilter>,
         #[serde(default)]
         additional_effect: Option<DamagePreventionAdditionalEffect>,
     },

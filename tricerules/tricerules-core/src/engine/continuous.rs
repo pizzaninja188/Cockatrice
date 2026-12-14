@@ -1098,18 +1098,16 @@ impl GameEngine {
                     subject,
                     amount,
                     damage,
+                    direction,
+                    dealt_by,
                     additional_effect,
                 } => {
-                    let scope = match subject {
-                        DamagePreventionSubject::Source => {
-                            DamagePreventionScope::Recipient(object_id)
-                        }
-                        DamagePreventionSubject::OtherCreaturesYouControl => {
-                            DamagePreventionScope::OtherCreaturesYouControl {
-                                source_id: object_id,
-                                controller,
-                            }
-                        }
+                    let scope = DamagePreventionScope::StaticSubject {
+                        source_id: object_id,
+                        controller,
+                        subject,
+                        direction,
+                        dealt_by,
                     };
                     let amount = match amount {
                         StaticDamagePreventionAmount::All => DamagePreventionAmount::All,

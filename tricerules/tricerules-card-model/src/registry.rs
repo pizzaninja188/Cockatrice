@@ -2,11 +2,12 @@ use crate::card_def::{CardDefinition, CardFace, Layout, RawCardDefinition};
 use crate::primitives::{
     program_effect_target_roles, AbilityCost, ActivatedCostModifier, AdditionalCost, Amount,
     CardResultAction, CardResultSource, CastCostGroupDef, CastCostOptionDef,
-    CastCostReceiptCondition, CharacteristicLayer, CompiledProgram, EffectContext,
-    FaceChangeAction, GameCondition, MaximumHandSizeRule, ObjectContributionKind, ObjectFilter,
-    PermanentEventFilter, ProgramCastPaymentProfile, ProgramRequiredInput, RelativePlayerSet,
-    SpecialActionAffected, SpellEffectKind, SpellKeyword, StaticAbilityDef, TargetController,
-    TargetKind, TargetSchema, TargetingDef, TokenCopySource, TriggerCondition, ZoneCardFilter,
+    CastCostReceiptCondition, CharacteristicLayer, CompiledProgram, DamagePreventionDirection,
+    DamagePreventionSubject, EffectContext, FaceChangeAction, GameCondition, MaximumHandSizeRule,
+    ObjectContributionKind, ObjectFilter, PermanentEventFilter, ProgramCastPaymentProfile,
+    ProgramRequiredInput, RelativePlayerSet, SpecialActionAffected, SpellEffectKind, SpellKeyword,
+    StaticAbilityDef, TargetController, TargetKind, TargetSchema, TargetingDef, TokenCopySource,
+    TriggerCondition, ZoneCardFilter,
 };
 use crate::token_def::TokenDefinition;
 use crate::{AbilityDefinitionId, ManaSymbol, ProgramOwnerId};
@@ -1954,6 +1955,29 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                     id: card.id.clone(),
                     reason,
                 })?;
+        }
+        if let StaticAbilityDef::PreventDamage {
+            subject,
+            direction,
+            dealt_by,
+            ..
+        } = ability
+        {
+            let invalid = |reason: String| RegistryError::InvalidCard {
+                id: card.id.clone(),
+                reason,
+            };
+            subject.validate().map_err(invalid)?;
+            if dealt_by.is_some() && *direction != DamagePreventionDirection::DealtTo {
+                return Err(invalid(
+                    "a prevention source filter narrows only damage dealt to the subject".into(),
+                ));
+            }
+            if *subject == DamagePreventionSubject::AttachedObject && !attachment_source {
+                return Err(invalid(
+                    "AttachedObject prevention requires an Aura or Equipment face".into(),
+                ));
+            }
         }
         if let StaticAbilityDef::PreventDamage {
             additional_effect:

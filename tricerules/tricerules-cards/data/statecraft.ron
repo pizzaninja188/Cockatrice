@@ -1,0 +1,19 @@
+// Oracle 854ef7c2-52e9-486a-aab6-7e3b3a6185ea; source/rulings checked 2026-12-14 against the local pinned Scryfall oracle bulk
+// and the card's rulings_uri (no rulings).
+// CR 120.2a-b/510.2 (combat damage only) and 615.1a/611.3a (a static prevention effect covering
+// damage dealt to and by every creature its controller currently controls, itself included).
+(
+  id: "statecraft",
+  name: "Statecraft",
+  face_id: "statecraft",
+  mana_cost: "{3}{U}",
+  types: ["Enchantment"],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([1]), definition: PreventDamage(
+      subject: Creatures((controller: Some(YouControl))),
+      amount: All,
+      damage: Combat,
+      direction: DealtToAndBy,
+    )),
+  ],
+)

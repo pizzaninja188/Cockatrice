@@ -1,0 +1,23 @@
+// Oracle 3a2bb47d-228d-499e-a34b-9e10d99e9b2c; source/rulings checked 2026-12-14 against the local pinned Scryfall oracle bulk
+// and the card's rulings_uri. Ruling 2024-11-08: the prevention is not considered
+// while assigning a trampler's combat damage, so lethal damage is still assigned to it.
+// CR 702.3 (defender), 702.9 (flying), 120.2a-b/510.2 (combat damage only) and 615.1a (a static
+// prevention effect covering damage dealt to and dealt by this creature).
+(
+  id: "fog_bank",
+  name: "Fog Bank",
+  face_id: "fog_bank",
+  mana_cost: "{1}{U}",
+  types: ["Creature", "Wall"],
+  power: 0,
+  toughness: 2,
+  keywords: [Defender, Flying],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([3]), definition: PreventDamage(
+      subject: Source,
+      amount: All,
+      damage: Combat,
+      direction: DealtToAndBy,
+    )),
+  ],
+)

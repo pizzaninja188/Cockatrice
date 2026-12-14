@@ -379,9 +379,37 @@ impl GameEngine {
             return false;
         }
         let key = event.recipient.prevention_key();
-        match effect.scope {
-            DamagePreventionScope::Recipient(recipient) => recipient == key,
-            DamagePreventionScope::RecipientInstance {
+        match &effect.scope {
+            &DamagePreventionScope::StaticSubject {
+                source_id,
+                controller,
+                ref subject,
+                direction,
+                dealt_by,
+            } => {
+                let dealt_to = direction.covers_recipient()
+                    && match event.recipient {
+                        DamageRecipient::Permanent(recipient) => {
+                            self.static_prevention_subject_includes(
+                                source_id, controller, subject, recipient,
+                            ) && dealt_by.is_none_or(|filter| {
+                                self.prevented_damage_source_matches(filter, recipient, event)
+                            })
+                        }
+                        DamageRecipient::Player(_) => false,
+                    };
+                let dealt_by_subject = direction.covers_source()
+                    && self.damage_source_is_current_permanent(event)
+                    && self.static_prevention_subject_includes(
+                        source_id,
+                        controller,
+                        subject,
+                        event.source.object_id,
+                    );
+                dealt_to || dealt_by_subject
+            }
+            &DamagePreventionScope::Recipient(recipient) => recipient == key,
+            &DamagePreventionScope::RecipientInstance {
                 object_id,
                 zone_change_generation,
             } => {
@@ -394,7 +422,7 @@ impl GameEngine {
                         .unwrap_or(0)
                         == zone_change_generation
             }
-            DamagePreventionScope::SourceInstance {
+            &DamagePreventionScope::SourceInstance {
                 object_id,
                 zone_change_generation,
             } => {
@@ -402,25 +430,7 @@ impl GameEngine {
                     && event.source.zone_change_generation == Some(zone_change_generation)
             }
             DamagePreventionScope::AnyRecipient => true,
-            DamagePreventionScope::OtherCreaturesYouControl {
-                source_id,
-                controller,
-            } => match event.recipient {
-                DamageRecipient::Permanent(recipient) => {
-                    let controller = self.controller_of(source_id).unwrap_or(controller);
-                    recipient != source_id
-                        && self
-                            .state
-                            .objects
-                            .get(&recipient)
-                            .is_some_and(|object| object.controller == controller)
-                        && self
-                            .characteristics(recipient)
-                            .is_some_and(|characteristics| characteristics.is_creature())
-                }
-                DamageRecipient::Player(_) => false,
-            },
-            DamagePreventionScope::ControllerAndPlaneswalkers { controller } => {
+            &DamagePreventionScope::ControllerAndPlaneswalkers { controller } => {
                 if self
                     .state
                     .player_idx(controller)
@@ -441,6 +451,79 @@ impl GameEngine {
                             })
                     }
                 }
+            }
+        }
+    }
+
+    /// Whether `object` is, right now, the subject of a static prevention ability from
+    /// `source_id` (CR 611.3a). "You" is the source's current controller.
+    fn static_prevention_subject_includes(
+        &self,
+        source_id: ObjectId,
+        emitted_controller: PlayerId,
+        subject: &DamagePreventionSubject,
+        object: ObjectId,
+    ) -> bool {
+        match subject {
+            DamagePreventionSubject::Source => object == source_id,
+            DamagePreventionSubject::AttachedObject => {
+                self.state.objects.get(&source_id).is_some_and(|source| {
+                    source.attached_to == Some(AttachmentRecipient::Object(object))
+                })
+            }
+            DamagePreventionSubject::Creatures(scope) => {
+                let controller = self.controller_of(source_id).unwrap_or(emitted_controller);
+                self.state.objects.get(&object).is_some_and(|candidate| {
+                    candidate.zone == Zone::Battlefield && candidate.phase_status.is_none()
+                }) && self.characteristics(object).is_some_and(|characteristics| {
+                    super::characteristics::creature_matches_scope(
+                        &self.state,
+                        self.registry,
+                        scope,
+                        controller,
+                        scope.exclude_self.then_some(source_id),
+                        object,
+                        &characteristics,
+                    )
+                })
+            }
+        }
+    }
+
+    /// The event's source is the battlefield incarnation captured on the event, so "dealt by"
+    /// subjects never match damage from a stale or departed object (CR 400.7).
+    fn damage_source_is_current_permanent(&self, event: &DamageEvent) -> bool {
+        let source = event.source.object_id;
+        self.state
+            .objects
+            .get(&source)
+            .is_some_and(|object| object.zone == Zone::Battlefield)
+            && event.source.zone_change_generation
+                == Some(
+                    self.state
+                        .zone_change_generation
+                        .get(&source)
+                        .copied()
+                        .unwrap_or(0),
+                )
+    }
+
+    fn prevented_damage_source_matches(
+        &self,
+        filter: PreventedDamageSourceFilter,
+        recipient: ObjectId,
+        event: &DamageEvent,
+    ) -> bool {
+        match filter {
+            // CR 509.1h: the source is in the recipient's current block relation.
+            PreventedDamageSourceFilter::BlockingRecipient => {
+                self.damage_source_is_current_permanent(event)
+                    && self.state.combat.as_ref().is_some_and(|combat| {
+                        combat
+                            .blockers
+                            .get(&recipient)
+                            .is_some_and(|blockers| blockers.contains(&event.source.object_id))
+                    })
             }
         }
     }
@@ -2570,8 +2653,8 @@ mod tests {
     }
 
     /// Issue #409: damage class is a filter orthogonal to the protected subject. `Combat`
-    /// is Diamond Weapon / Seraph of the Sword; `Noncombat` with `OtherCreaturesYouControl` is
-    /// Tajic, Legion's Edge and Crystal Barricade (CR 120.2a-b / 510.2).
+    /// is Diamond Weapon / Seraph of the Sword; `Noncombat` with an "other creatures you
+    /// control" scope is Tajic, Legion's Edge and Crystal Barricade (CR 120.2a-b / 510.2).
     #[test]
     fn static_prevention_damage_class_filters_combat_and_noncombat_for_each_subject() {
         fn applies(engine: &GameEngine, recipient: ObjectId, combat: bool) -> bool {
@@ -2603,7 +2686,7 @@ mod tests {
             ("Source", "Combat", true, false, false, false),
             ("Source", "Noncombat", false, true, false, false),
             (
-                "OtherCreaturesYouControl",
+                "Creatures((controller: Some(YouControl), exclude_self: true))",
                 "Combat",
                 false,
                 false,
@@ -2611,7 +2694,7 @@ mod tests {
                 false,
             ),
             (
-                "OtherCreaturesYouControl",
+                "Creatures((controller: Some(YouControl), exclude_self: true))",
                 "Noncombat",
                 false,
                 false,

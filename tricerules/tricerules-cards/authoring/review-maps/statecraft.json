@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "854ef7c2-52e9-486a-aab6-7e3b3a6185ea",
+  "spans": [
+    {
+      "face_id": "statecraft",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::PreventDamage",
+      "typed_path": "/faces/0/static_abilities/0"
+    },
+    {
+      "symbol": "DamagePreventionSubject::Creatures",
+      "typed_path": "/faces/0/static_abilities/0/definition/PreventDamage/subject"
+    },
+    {
+      "symbol": "PreventedDamageClass::Combat",
+      "typed_path": "/faces/0/static_abilities/0/definition/PreventDamage/damage"
+    },
+    {
+      "symbol": "DamagePreventionDirection::DealtToAndBy",
+      "typed_path": "/faces/0/static_abilities/0/definition/PreventDamage/direction"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_542_static_combat_prevention::issue_542_statecraft_covers_creatures_you_control_to_and_by",
+      "covers": "actual statecraft prevents an unblocked attacker's combat damage to the opponent and both sides of a block, while an opponent's creature and noncombat Lightning Bolt damage are unaffected"
+    },
+    {
+      "test": "mechanic_registry::issue_542_static_combat_prevention::issue_542_cohort_maps_printed_faces_and_static_prevention_subjects",
+      "covers": "reviewed identity, printed mana, types, body, keywords, presentation lines and typed static prevention of statecraft"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

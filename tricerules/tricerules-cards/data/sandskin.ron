@@ -1,0 +1,20 @@
+// Oracle 13628636-7fc1-426e-abac-07fc35caf81b; source/rulings checked 2026-12-14 against the local pinned Scryfall oracle bulk
+// and the card's rulings_uri (no rulings).
+// CR 303.4 (Aura attach), 120.2a-b/510.2 (combat damage only) and 615.1a/611.3a (a static
+// prevention effect that follows the enchanted creature, to and by it).
+(
+  id: "sandskin",
+  name: "Sandskin",
+  face_id: "sandskin",
+  mana_cost: "{2}{W}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([2]), definition: PreventDamage(
+      subject: AttachedObject,
+      amount: All,
+      damage: Combat,
+      direction: DealtToAndBy,
+    )),
+  ],
+)

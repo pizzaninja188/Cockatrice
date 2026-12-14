@@ -1,0 +1,25 @@
+// Oracle 2172b724-9004-488e-88d3-a5fc48c50e41; source/rulings checked 2026-12-14 against the local pinned Scryfall oracle bulk
+// and the card's rulings_uri (no rulings).
+// CR 303.4 (Aura attach), 508.1 (attack restriction), 120.2a-b/510.2 (combat damage only) and
+// 615.1a/611.3a (a static prevention effect on damage dealt by the enchanted creature).
+(
+  id: "demonic_torment",
+  name: "Demonic Torment",
+  face_id: "demonic_torment",
+  mana_cost: "{2}{B}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: AttachedModifier(restriction: (cant_attack: true)),
+    ),
+    (ability_id: "static_02", presentation: OracleLines([3]), definition: PreventDamage(
+      subject: AttachedObject,
+      amount: All,
+      damage: Combat,
+      direction: DealtBy,
+    )),
+  ],
+)

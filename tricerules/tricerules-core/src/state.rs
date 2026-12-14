@@ -25,6 +25,9 @@ use tricerules_card_model::primitives::{
     SearchSelectionSlot, SearchZoneSelection, StaticEmblemEffect, TriggeredAbilityDef,
     TypeLineReplacement, ZoneCardFilter,
 };
+use tricerules_card_model::primitives::{
+    DamagePreventionDirection, DamagePreventionSubject, PreventedDamageSourceFilter,
+};
 use tricerules_card_model::primitives::{PlayerRecipient, ResolutionBranchDef, ResolutionCost};
 pub use tricerules_card_model::AbilityDefinitionId;
 use tricerules_card_model::{
@@ -860,7 +863,7 @@ impl RoomState {
 
 /// Runtime scope of one damage-prevention effect. Player ids use the engine's existing widened
 /// `ObjectId` convention, so `Recipient` covers both players and permanents.
-#[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
 pub enum DamagePreventionScope {
     Recipient(ObjectId),
     /// One exact CR 400.7 permanent generation. ObjectIds are reused across zone changes for
@@ -877,9 +880,16 @@ pub enum DamagePreventionScope {
     },
     /// Every recipient (combat fogs pair this with `PreventedDamageClass::Combat`).
     AnyRecipient,
-    OtherCreaturesYouControl {
+    /// A static prevention ability (CR 615 / 611.3a). The subject is resolved against current
+    /// state at each damage event, so attachment, control and combat role are read when the
+    /// damage would be dealt. `controller` is the emitted controller, used only if the source's
+    /// current controller is unavailable.
+    StaticSubject {
         source_id: ObjectId,
         controller: PlayerId,
+        subject: DamagePreventionSubject,
+        direction: DamagePreventionDirection,
+        dealt_by: Option<PreventedDamageSourceFilter>,
     },
     /// The emblem's controller and planeswalkers that player currently controls.
     ControllerAndPlaneswalkers {
@@ -5154,9 +5164,9 @@ impl GameState {
     pub fn remaining_damage_prevention(&self, recipient: ObjectId) -> u32 {
         self.damage_prevention_effects
             .iter()
-            .filter_map(|effect| match (effect.scope, effect.amount) {
+            .filter_map(|effect| match (&effect.scope, effect.amount) {
                 (
-                    DamagePreventionScope::Recipient(target),
+                    &DamagePreventionScope::Recipient(target),
                     DamagePreventionAmount::Remaining(amount),
                 ) if target == recipient => Some(amount),
                 _ => None,

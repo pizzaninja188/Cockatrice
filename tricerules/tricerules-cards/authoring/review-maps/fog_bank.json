@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "3a2bb47d-228d-499e-a34b-9e10d99e9b2c",
+  "spans": [
+    {
+      "face_id": "fog_bank",
+      "start_line": 1,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "fog_bank",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Defender",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::PreventDamage",
+      "typed_path": "/faces/0/static_abilities/0"
+    },
+    {
+      "symbol": "DamagePreventionSubject::Source",
+      "typed_path": "/faces/0/static_abilities/0/definition/PreventDamage/subject"
+    },
+    {
+      "symbol": "PreventedDamageClass::Combat",
+      "typed_path": "/faces/0/static_abilities/0/definition/PreventDamage/damage"
+    },
+    {
+      "symbol": "DamagePreventionDirection::DealtToAndBy",
+      "typed_path": "/faces/0/static_abilities/0/definition/PreventDamage/direction"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_542_static_combat_prevention::issue_542_fog_bank_prevents_combat_damage_to_and_by_itself",
+      "covers": "actual fog_bank casts for its printed cost, blocks Craw Wurm without taking damage, and its pumped combat damage to blocked Grizzly Bears is prevented"
+    },
+    {
+      "test": "mechanic_registry::issue_542_static_combat_prevention::issue_542_cohort_maps_printed_faces_and_static_prevention_subjects",
+      "covers": "reviewed identity, printed mana, types, body, keywords, presentation lines and typed static prevention of fog_bank"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

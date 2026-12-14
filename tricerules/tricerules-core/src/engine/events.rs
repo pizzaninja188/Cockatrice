@@ -260,7 +260,7 @@ impl GameEngine {
                     continue;
                 }
                 DamagePreventionScope::AnyRecipient
-                | DamagePreventionScope::OtherCreaturesYouControl { .. }
+                | DamagePreventionScope::StaticSubject { .. }
                 | DamagePreventionScope::ControllerAndPlaneswalkers { .. } => false,
             };
             if !protects_this {

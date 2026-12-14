@@ -2796,6 +2796,8 @@ mod issue_538_depletion_lands;
 mod issue_539_mana_rider_replacement_order;
 #[path = "scenario/issue_540_char_rumbler.rs"]
 mod issue_540_char_rumbler;
+#[path = "scenario/issue_542_static_combat_prevention.rs"]
+mod issue_542_static_combat_prevention;
 
 #[path = "scenario/q87_batch_a.rs"]
 mod q87_batch_a;

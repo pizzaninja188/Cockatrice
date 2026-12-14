@@ -1,0 +1,21 @@
+// Oracle 8104a51d-f07b-45d6-aaa7-c6386d6de8bf; source/rulings checked 2026-12-14 against the local pinned Scryfall oracle bulk
+// and the card's rulings_uri (no rulings).
+// CR 303.4 (Aura attach), 702.9/613.1f (granted flying), 120.2a-b/510.2 (combat damage only) and
+// 615.1a/611.3a (a static prevention effect that follows the enchanted creature, to and by it).
+(
+  id: "ghostly_possession",
+  name: "Ghostly Possession",
+  face_id: "ghostly_possession",
+  mana_cost: "{2}{W}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([2]), definition: AttachedModifier(keywords: [Flying])),
+    (ability_id: "static_02", presentation: OracleLines([3]), definition: PreventDamage(
+      subject: AttachedObject,
+      amount: All,
+      damage: Combat,
+      direction: DealtToAndBy,
+    )),
+  ],
+)

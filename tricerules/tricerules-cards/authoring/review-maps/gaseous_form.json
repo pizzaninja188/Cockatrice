@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "896af9a9-12a2-4dd6-957c-e52150b5f3a2",
+  "spans": [
+    {
+      "face_id": "gaseous_form",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "gaseous_form",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::PreventDamage",
+      "typed_path": "/faces/0/static_abilities/0"
+    },
+    {
+      "symbol": "DamagePreventionSubject::AttachedObject",
+      "typed_path": "/faces/0/static_abilities/0/definition/PreventDamage/subject"
+    },
+    {
+      "symbol": "PreventedDamageClass::Combat",
+      "typed_path": "/faces/0/static_abilities/0/definition/PreventDamage/damage"
+    },
+    {
+      "symbol": "DamagePreventionDirection::DealtToAndBy",
+      "typed_path": "/faces/0/static_abilities/0/definition/PreventDamage/direction"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_542_static_combat_prevention::issue_542_to_and_by_auras_prevent_both_sides_of_the_enchanted_creatures_combat",
+      "covers": "actual gaseous_form enchants Grizzly Bears that block Craw Wurm; combat damage to and by the enchanted creature is prevented"
+    },
+    {
+      "test": "mechanic_registry::issue_542_static_combat_prevention::issue_542_cohort_maps_printed_faces_and_static_prevention_subjects",
+      "covers": "reviewed identity, printed mana, types, body, keywords, presentation lines and typed static prevention of gaseous_form"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

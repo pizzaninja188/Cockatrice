@@ -1,0 +1,27 @@
+// Oracle cf17889e-9201-4af7-bc2a-9539b04fea15; source/rulings checked 2026-12-14 against the local pinned Scryfall oracle bulk
+// and the card's rulings_uri (no rulings).
+// CR 301.5 / 702.6 (Equipment/equip), 702.18 (shroud), 120.2a-b/510.2 (combat damage only) and
+// 615.1a/611.3a (a static prevention effect that follows the equipped creature).
+(
+  id: "generals_kabuto",
+  name: "General's Kabuto",
+  face_id: "generals_kabuto",
+  mana_cost: "{4}",
+  types: ["Artifact", "Equipment"],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([1]), definition: AttachedModifier(keywords: [Shroud])),
+    (ability_id: "static_02", presentation: OracleLines([2]), definition: PreventDamage(
+      subject: AttachedObject,
+      amount: All,
+      damage: Combat,
+    )),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([3]),
+      costs: [Mana("{2}")],
+      effect: [Equip(target: (kind: Creature, controller: You))],
+    ),
+  ],
+)
