@@ -15,6 +15,19 @@ const REPEATED_ENTRY: &str = r#"(
             options: [(c: 1)])])],
 )"#;
 
+/// Skitter of Lizards' shape: a colored base cost and a generic-plus-colored repeated fee.
+const COLORED_ENTRY: &str = r#"(
+    id: "colored_entry", name: "Colored Entry", face_id: "colored_entry",
+    mana_cost: "{R}", types: ["Creature"], power: 1, toughness: 1,
+    cast_cost_groups: [(group_id: "multikicker", presentation: Fallback,
+        options: [Mana(option_id: "kick",
+            kind: Multikicker, cost: "{1}{R}")])],
+    static_abilities: [(ability_id: "entry", presentation: Fallback,
+        definition: EntersWithCounters(affected: Self_, counter: PlusOnePlusOne,
+            amount: Count(CastCostPaymentCount(cost: (
+                group_id: "multikicker", option_id: "kick")))))],
+)"#;
+
 fn engine() -> GameEngine {
     engine_for("repeated_entry")
 }
@@ -29,9 +42,11 @@ fn engine_for(card: &str) -> GameEngine {
     let prohibited = REPEATED_ENTRY.replace("repeated_entry", "prohibited_entry")
         .replace("Repeated Entry", "Prohibited Entry")
         .replace("static_abilities: [", "static_abilities: [(ability_id: \"no_counters\", presentation: Fallback, definition: ProhibitCounters()),");
-    let registry =
-        CardRegistry::from_chunks_and_tokens(&[REPEATED_ENTRY, &copier, probe, &prohibited], &[])
-            .unwrap();
+    let registry = CardRegistry::from_chunks_and_tokens(
+        &[REPEATED_ENTRY, &copier, probe, &prohibited, COLORED_ENTRY],
+        &[],
+    )
+    .unwrap();
     let decks = (0..2)
         .map(|_| EngineDeck {
             mainboard: vec![card.into(); 40],
@@ -171,9 +186,9 @@ fn multikicker_preparation_folds_count_and_records_payment_history() {
         .unwrap();
     assert_eq!(prepared.total_cost_label().unwrap(), "{6}");
     assert_eq!(
-        prepared.mana.pips.len(),
-        2,
-        "one folded fee, independent of count"
+        (prepared.mana.pips.len(), prepared.extra_mana),
+        (1, FixedMana::generic(6)),
+        "one folded fee outside the printed pips, independent of count"
     );
 }
 
@@ -716,4 +731,105 @@ fn multikicker_private_comet_storm_generic_fee_witness_composes_with_x_and_red_c
             .is_none(),
         "the payment witness never admits an incomplete whole card"
     );
+}
+
+fn prepare_colored(
+    e: &GameEngine,
+    reduction: u32,
+    count: u32,
+) -> Result<super::payment::transaction::PreparedPaymentCosts, EngineError> {
+    let face = e.registry.get("colored_entry").unwrap().primary_face();
+    e.prepare_spell_costs(
+        0,
+        0,
+        e.state.players[0].hand[0],
+        &face.mana_cost,
+        0,
+        0,
+        reduction,
+        &[],
+        &[],
+        &[],
+        &face.cast_cost_groups,
+        &[selection(Some(count))],
+        &[],
+        &[],
+        SpellCastMethod::Normal,
+        Some(&crate::state::CastCostAbilityOrigin {
+            original_card_id: "colored_entry".into(),
+            face_id: face.face_id.clone(),
+            copy_revision: 0,
+        }),
+    )
+}
+
+#[test]
+fn multikicker_colored_fee_repeats_every_symbol_and_reduction_spares_colored_mana() {
+    let e = engine_for("colored_entry");
+    let prepared = prepare_colored(&e, 0, 3).unwrap();
+    assert_eq!(prepared.total_cost_label().unwrap(), "{3}{R}{R}{R}{R}");
+    assert_eq!(
+        prepared.mana.pips.len(),
+        1,
+        "the repeated fee is folded outside the printed pips"
+    );
+    // CR 601.2f: a generic reduction never reduces the repeated colored component.
+    assert_eq!(
+        prepare_colored(&e, 5, 3)
+            .unwrap()
+            .total_cost_label()
+            .unwrap(),
+        "{R}{R}{R}{R}"
+    );
+    // The largest representable count is staged without allocating one pip per repetition.
+    let maximum = i32::MAX as u32 / 2;
+    assert_eq!(
+        prepare_colored(&e, 0, maximum)
+            .unwrap()
+            .total_cost_label()
+            .unwrap(),
+        format!("{{{maximum}}}{} x {{R}}", maximum + 1)
+    );
+    assert!(prepare_colored(&e, 0, maximum + 1).is_err());
+    assert!(prepare_colored(&e, 0, u32::MAX).is_err());
+}
+
+#[test]
+fn multikicker_colored_fee_cast_pays_each_repetition_and_enters_with_that_many_counters() {
+    for count in [0, 1, 3] {
+        let mut e = engine_for("colored_entry");
+        let oid = e.state.players[0].hand[0];
+        let pool = e.state.players[0].mana_pool.ordinary_mut();
+        pool.red = 1 + count;
+        pool.colorless = count;
+        let selections = if count == 0 {
+            vec![]
+        } else {
+            vec![selection(Some(count))]
+        };
+        e.apply_scenario_command(0, &cast(&e, selections)).unwrap();
+        let pool = e.state.players[0].mana_pool.unrestricted();
+        assert_eq!((pool.red, pool.colorless), (0, 0));
+        resolve(&mut e);
+        assert_eq!(e.state.objects[&oid].zone, Zone::Battlefield);
+        assert_eq!(
+            e.state.objects[&oid].counter_count(CounterKind::PlusOnePlusOne),
+            count
+        );
+    }
+}
+
+#[test]
+fn multikicker_colored_fee_rejects_generic_mana_for_a_colored_repetition_atomically() {
+    let mut e = engine_for("colored_entry");
+    let pool = e.state.players[0].mana_pool.ordinary_mut();
+    // Seven mana is enough in total for {3}{R}{R}{R}{R}, but only three of it is red.
+    pool.red = 3;
+    pool.colorless = 4;
+    let before = format!("{:?}", e.state);
+    assert!(e
+        .apply_scenario_command(0, &cast(&e, vec![selection(Some(3))]))
+        .is_err());
+    assert_eq!(format!("{:?}", e.state), before);
+    assert!(e.pending_spell_cast_internal.is_none());
 }

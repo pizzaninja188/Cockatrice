@@ -1900,7 +1900,7 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                             .find(|option| option.option_id() == &reference.option_id)
                     });
                 if linked
-                    .and_then(CastCostOptionDef::multikicker_generic_unit)
+                    .and_then(CastCostOptionDef::multikicker_unit)
                     .is_none()
                 {
                     return Err(RegistryError::InvalidCard {

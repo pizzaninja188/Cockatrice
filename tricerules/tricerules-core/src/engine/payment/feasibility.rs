@@ -104,7 +104,8 @@ impl GameEngine {
                 })
             })
             .collect::<Vec<_>>();
-        let Ok(demands) = super::demand::normalize(mana, 0, 0, u32::MAX, &flex) else {
+        let Ok(demands) = super::demand::normalize(mana, 0, FixedMana::default(), u32::MAX, &flex)
+        else {
             return true;
         };
         if no_sources || self.may_spend_mana_as_any_color(player) {
@@ -434,7 +435,7 @@ impl GameEngine {
         let Ok(demands) = super::demand::normalize(
             &cost.mana,
             cost.x_value,
-            cost.extra_generic,
+            cost.extra_mana,
             cost.generic_reduction,
             &cost.flex_payments,
         ) else {

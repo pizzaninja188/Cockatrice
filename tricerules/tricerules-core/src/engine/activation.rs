@@ -412,7 +412,7 @@ impl GameEngine {
         let locked_demands = super::payment::demand::normalize(
             &prepared_costs.mana,
             prepared_costs.x_value,
-            prepared_costs.extra_generic,
+            prepared_costs.extra_mana,
             prepared_costs.generic_reduction,
             &prepared_costs.flex_payments,
         )?;

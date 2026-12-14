@@ -220,6 +220,94 @@ impl ManaCost {
     pub fn has_x(&self) -> bool {
         self.pips.iter().any(|p| matches!(p, ManaSymbol::X))
     }
+
+    /// Fold a cost made only of fixed-type symbols (`{W}`..`{G}`, `{C}` and generic numbers)
+    /// into counts. `None` when a symbol is variable or offers a payment choice (`{X}`, hybrid,
+    /// Phyrexian, `{S}`), or a count overflows.
+    pub fn fixed_mana(&self) -> Option<FixedMana> {
+        self.pips
+            .iter()
+            .try_fold(FixedMana::default(), |mut fixed, pip| {
+                let slot = match pip {
+                    ManaSymbol::W => 0,
+                    ManaSymbol::U => 1,
+                    ManaSymbol::B => 2,
+                    ManaSymbol::R => 3,
+                    ManaSymbol::G => 4,
+                    ManaSymbol::C => 5,
+                    ManaSymbol::Generic(amount) => {
+                        fixed.generic = fixed.generic.checked_add(*amount)?;
+                        return Some(fixed);
+                    }
+                    ManaSymbol::X
+                    | ManaSymbol::S
+                    | ManaSymbol::Hybrid(_, _)
+                    | ManaSymbol::MonoHybrid(_, _)
+                    | ManaSymbol::Phyrexian(_)
+                    | ManaSymbol::HybridPhyrexian(_, _) => return None,
+                };
+                fixed.typed[slot] = fixed.typed[slot].checked_add(1)?;
+                Some(fixed)
+            })
+    }
+}
+
+/// Fixed-type mana held as counts instead of listed symbols: one count per type in W, U, B, R,
+/// G, C order plus a generic amount (CR 107.4). A cost contribution that a player multiplies by
+/// an announced count, such as Multikicker's fee (CR 702.33, Skitter of Lizards and Everflowing
+/// Chalice) or a generic cost increase (Thalia, Guardian of Thraben), folds here so payment never
+/// allocates one symbol per repetition.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct FixedMana {
+    /// W, U, B, R, G and C counts, the payment planner's pool order.
+    pub typed: [u32; 6],
+    pub generic: u32,
+}
+
+impl FixedMana {
+    /// Only generic mana, such as a cost increase.
+    pub const fn generic(amount: u32) -> Self {
+        Self {
+            typed: [0; 6],
+            generic: amount,
+        }
+    }
+
+    /// Total mana of every type, widened so even maximal counts cannot overflow.
+    pub fn total(&self) -> u64 {
+        self.typed
+            .iter()
+            .map(|amount| u64::from(*amount))
+            .sum::<u64>()
+            + u64::from(self.generic)
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.total() == 0
+    }
+
+    pub fn checked_add(self, other: Self) -> Option<Self> {
+        let mut typed = [0; 6];
+        for (slot, amount) in typed.iter_mut().enumerate() {
+            *amount = self.typed[slot].checked_add(other.typed[slot])?;
+        }
+        Some(Self {
+            typed,
+            generic: self.generic.checked_add(other.generic)?,
+        })
+    }
+
+    /// This amount paid `count` times.
+    pub fn checked_mul(self, count: u32) -> Option<Self> {
+        let mut typed = [0; 6];
+        for (slot, amount) in typed.iter_mut().enumerate() {
+            *amount = self.typed[slot].checked_mul(count)?;
+        }
+        Some(Self {
+            typed,
+            generic: self.generic.checked_mul(count)?,
+        })
+    }
 }
 
 impl fmt::Display for ManaSymbol {
@@ -270,6 +358,50 @@ mod tests {
 
     fn cost(s: &str) -> ManaCost {
         ManaCost::parse(s).unwrap()
+    }
+
+    #[test]
+    fn fixed_mana_folds_only_fixed_type_symbols() {
+        assert_eq!(
+            cost("{1}{R}{2}{R}{C}").fixed_mana(),
+            Some(FixedMana {
+                typed: [0, 0, 0, 2, 0, 1],
+                generic: 3,
+            })
+        );
+        assert_eq!(cost("").fixed_mana(), Some(FixedMana::default()));
+        for flexible in ["{X}", "{S}", "{G/U}", "{2/W}", "{B/P}", "{G/W/P}"] {
+            assert_eq!(cost(flexible).fixed_mana(), None, "{flexible}");
+        }
+        assert_eq!(cost("{4294967295}{1}").fixed_mana(), None);
+        let unit = cost("{1}{R}").fixed_mana().unwrap();
+        assert_eq!(
+            unit.checked_mul(3),
+            Some(FixedMana {
+                typed: [0, 0, 0, 3, 0, 0],
+                generic: 3,
+            })
+        );
+        assert_eq!(unit.checked_mul(3).unwrap().total(), 6);
+        assert_eq!(
+            cost("{2}{R}")
+                .fixed_mana()
+                .unwrap()
+                .checked_mul(u32::MAX / 2 + 1),
+            None
+        );
+        assert_eq!(
+            cost("{R}{R}")
+                .fixed_mana()
+                .unwrap()
+                .checked_mul(u32::MAX / 2 + 1),
+            None
+        );
+        assert_eq!(
+            unit.checked_add(FixedMana::generic(2)).unwrap(),
+            cost("{3}{R}").fixed_mana().unwrap()
+        );
+        assert!(FixedMana::generic(0).is_empty());
     }
 
     #[test]

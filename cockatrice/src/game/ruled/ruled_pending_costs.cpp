@@ -408,20 +408,34 @@ RuledOwnedCounterGroupBeginUpdate RuledPendingCast::acknowledgeCounterGroupBegin
 QMap<QChar, int> RuledPendingCast::parseSimpleManaCost(const QString &manaCost)
 {
     QMap<QChar, int> parsed;
-    auto addSymbol = [&parsed](QChar c) {
+    auto addSymbols = [&parsed](QChar c, int count) {
         const QChar sym = c.toUpper();
         if (QStringLiteral("WUBRGCX").contains(sym)) {
-            parsed[sym] += 1;
+            parsed[sym] += count;
         } else if (sym == 'S') {
             // CR 107.4h: {S} needs mana from a snow source. The client cannot see snow
             // provenance, so it counts the pip like generic mana and the engine decides.
-            parsed['X'] += 1;
+            parsed['X'] += count;
         }
     };
+    auto addSymbol = [&addSymbols](QChar c) { addSymbols(c, 1); };
+
+    // The engine's total-cost label writes more than 20 of one symbol as "N x {S}" (for example
+    // a colored Multikicker fee paid many times); read that count before the per-symbol scan.
+    static const QRegularExpression repeated(QStringLiteral("([0-9]+) x \\{([WUBRGCS])\\}"));
+    for (auto matches = repeated.globalMatch(manaCost); matches.hasNext();) {
+        const auto match = matches.next();
+        bool valid = false;
+        const int count = match.captured(1).toInt(&valid);
+        if (valid)
+            addSymbols(match.captured(2).at(0), count);
+    }
+    QString remaining = manaCost;
+    remaining.remove(repeated);
 
     bool inBraces = false;
     QString token;
-    for (QChar c : manaCost) {
+    for (QChar c : remaining) {
         if (c == '{') {
             inBraces = true;
             token.clear();
@@ -487,18 +501,32 @@ std::optional<QMap<QChar, int>> RuledPendingCast::parseRepresentableManaCost(con
     return total <= std::numeric_limits<int>::max() ? std::optional(parsed) : std::nullopt;
 }
 
-std::optional<int> RuledPendingCast::repeatedCastCostAmount(const RuledCastCostOption &option, quint32 count)
+std::optional<QMap<QChar, int>> RuledPendingCast::repeatedCastCostFee(const RuledCastCostOption &option,
+                                                                     quint32 count)
 {
     if (option.kind != RuledCastCostOptionKind::Mana || !option.maximumRepetitions || count == 0 ||
         count > *option.maximumRepetitions)
         return std::nullopt;
-    const auto unit = parseRepresentableManaCost(option.additionalManaCost);
-    if (!unit || unit->size() != 1 || unit->value('X') <= 0 ||
-        !QRegularExpression(QStringLiteral("^(\\{[0-9]+\\})+$")).match(option.additionalManaCost).hasMatch())
+    // X, snow and hybrid/Phyrexian symbols carry a value or payment choice and never repeat.
+    if (!QRegularExpression(QStringLiteral("^(\\{([0-9]+|[WUBRGC])\\})+$"))
+             .match(option.additionalManaCost)
+             .hasMatch())
         return std::nullopt;
-    const quint64 fee = static_cast<quint64>(unit->value('X')) * count;
-    return fee <= static_cast<quint64>(std::numeric_limits<int>::max()) ? std::optional(static_cast<int>(fee))
-                                                                        : std::nullopt;
+    const auto unit = parseRepresentableManaCost(option.additionalManaCost);
+    if (!unit)
+        return std::nullopt;
+    QMap<QChar, int> fee;
+    quint64 total = 0;
+    for (auto it = unit->constBegin(); it != unit->constEnd(); ++it) {
+        if (it.value() <= 0)
+            continue;
+        const quint64 scaled = static_cast<quint64>(it.value()) * count;
+        total += scaled;
+        if (total > static_cast<quint64>(std::numeric_limits<int>::max()))
+            return std::nullopt;
+        fee.insert(it.key(), static_cast<int>(scaled));
+    }
+    return total == 0 ? std::nullopt : std::optional(fee);
 }
 
 bool RuledPendingCast::stageRepeatedCastCost(int optionIndex, quint32 count)
@@ -511,10 +539,12 @@ bool RuledPendingCast::stageRepeatedCastCost(int optionIndex, quint32 count)
     if (group.min != 0 || group.max != 1 || group.options.size() != 1 || option == group.options.cend() ||
         !option->selectable || ruledCastCostGroupSelectionCount(spell, group.groupIndex) != 0)
         return false;
-    const auto fee = repeatedCastCostAmount(*option, count);
+    const auto fee = repeatedCastCostFee(*option, count);
     if (!fee)
         return false;
-    qint64 total = *fee + static_cast<qint64>(spell.flexPips.size());
+    qint64 total = static_cast<qint64>(spell.flexPips.size());
+    for (int value : *fee)
+        total += value;
     for (int value : spell.remainingCost) {
         if (value < 0)
             return false;
@@ -522,7 +552,8 @@ bool RuledPendingCast::stageRepeatedCastCost(int optionIndex, quint32 count)
     }
     if (total > std::numeric_limits<int>::max())
         return false;
-    spell.remainingCost['X'] += *fee;
+    for (auto it = fee->constBegin(); it != fee->constEnd(); ++it)
+        spell.remainingCost[it.key()] += it.value();
     RuledPendingCastCostSelection selection;
     selection.groupIndex = group.groupIndex;
     selection.optionIndex = optionIndex;
@@ -842,7 +873,7 @@ bool RuledPendingCast::reconcileSpellCosts(const RuledClientState &state, int lo
                     return false;
                 }
                 if (option->maximumRepetitions) {
-                    if (!selection.repetitions || !repeatedCastCostAmount(*option, *selection.repetitions))
+                    if (!selection.repetitions || !repeatedCastCostFee(*option, *selection.repetitions))
                         return false;
                 } else if (selection.repetitions && *selection.repetitions != 1) {
                     return false;
@@ -1312,9 +1343,9 @@ bool RuledPendingCast::declineCastCostGroup()
         const auto option = std::find_if(group.options.cbegin(), group.options.cend(),
                                          [&it](const auto &entry) { return entry.optionIndex == it->optionIndex; });
         if (option != group.options.cend() && option->kind == RuledCastCostOptionKind::Mana) {
-            const auto extra =
-                it->repetitions ? QMap<QChar, int>{{'X', repeatedCastCostAmount(*option, *it->repetitions).value_or(0)}}
-                                : parseSimpleManaCost(option->additionalManaCost);
+            const auto extra = it->repetitions
+                                   ? repeatedCastCostFee(*option, *it->repetitions).value_or(QMap<QChar, int>{})
+                                   : parseSimpleManaCost(option->additionalManaCost);
             for (auto mana = extra.constBegin(); mana != extra.constEnd(); ++mana)
                 spell.remainingCost[mana.key()] -= mana.value();
         }

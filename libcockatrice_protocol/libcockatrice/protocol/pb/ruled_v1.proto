@@ -1298,7 +1298,8 @@ message LegalCastCostOption {
   uint32 object_min = 12 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
   uint32 object_max = 13 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
   AggregateMinimumConstraint aggregate_minimum = 14 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
-  // Presence marks a repeated generic Multikicker fee. Bound is numeric representability,
+  // Presence marks a repeated fixed-type Multikicker fee: additional_mana_cost holds one
+  // repetition's generic and colored symbols. Bound is numeric representability of the total,
   // independent of current mana affordability; the complete proposal is validated separately.
   optional uint32 maximum_repetitions = 15 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
 }

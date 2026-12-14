@@ -42,7 +42,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 use thiserror::Error;
-use tricerules_card_model::mana::{ColorPip, ManaCost, ManaSymbol};
+use tricerules_card_model::mana::{ColorPip, FixedMana, ManaCost, ManaSymbol};
 use tricerules_card_model::primitives::TokenCopySource;
 use tricerules_card_model::primitives::{
     AbilityCost, AbilitySourceZone, ActivatedAbilityDef, ActivatedCostModifier, AdditionalCost,

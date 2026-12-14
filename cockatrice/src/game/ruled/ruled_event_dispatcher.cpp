@@ -584,7 +584,7 @@ RuledCostData parseCostData(const ruled::v1::LegalCostChoices &src,
                 parsedOption.maximumRepetitions = option.maximum_repetitions();
             parsedOption.selectable = option.selectable() && parsedOption.kind != RuledCastCostOptionKind::Unspecified;
             if (parsedOption.maximumRepetitions &&
-                (!RuledPendingCast::repeatedCastCostAmount(parsedOption, *parsedOption.maximumRepetitions)))
+                (!RuledPendingCast::repeatedCastCostFee(parsedOption, *parsedOption.maximumRepetitions)))
                 parsedOption.selectable = false;
             for (const quint32 candidate : option.valid_hand_indices()) {
                 parsedOption.validHandIndices.insert(candidate);

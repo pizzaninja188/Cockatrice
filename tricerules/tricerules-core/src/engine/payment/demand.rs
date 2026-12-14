@@ -196,7 +196,7 @@ pub(in crate::engine) fn validated_phyrexian_choices(
 pub(in crate::engine) fn normalize(
     cost: &ManaCost,
     x: u32,
-    increase: u32,
+    increase: FixedMana,
     reduction: u32,
     life_pips: &[rv1::FlexPipPayment],
 ) -> Result<Vec<Demand>, EngineError> {
@@ -206,13 +206,15 @@ pub(in crate::engine) fn normalize(
 /// Read-only offers consider every Phyrexian branch; commits still require explicit choices.
 /// Deduplicate equal demands as each pip is expanded, as for ordinary hybrid costs.
 pub(in crate::engine) fn unannounced_demands(cost: &ManaCost) -> Result<Vec<Demand>, EngineError> {
-    normalize_branches(cost, 0, 0, 0, None)
+    normalize_branches(cost, 0, FixedMana::default(), 0, None)
 }
 
+/// `increase` is fixed-type mana outside the indexed pips: generic cost increases and folded
+/// repeated fees such as Multikicker's. Only its generic part is subject to `reduction`.
 fn normalize_branches(
     cost: &ManaCost,
     x: u32,
-    increase: u32,
+    increase: FixedMana,
     reduction: u32,
     life_pips: Option<&[rv1::FlexPipPayment]>,
 ) -> Result<Vec<Demand>, EngineError> {
@@ -220,8 +222,9 @@ fn normalize_branches(
         .map(|choices| validated_phyrexian_choices(cost, choices))
         .transpose()?;
 
+    let [w, u, b, r, g, c] = increase.typed;
     let mut demands = vec![Demand {
-        amounts: [0, 0, 0, 0, 0, 0, increase, 0],
+        amounts: [w, u, b, r, g, c, increase.generic, 0],
         life: 0,
     }];
     for (index, pip) in cost.pips.iter().enumerate() {
@@ -294,7 +297,14 @@ mod tests {
     #[test]
     fn snow_pips_survive_generic_reduction_and_need_snow_mana_with_slack() {
         // CR 107.4h: {S} is not generic, so a generic reduction leaves it in place.
-        let demands = normalize(&ManaCost::parse("{1}{S}{B}").unwrap(), 0, 0, 5, &[]).unwrap();
+        let demands = normalize(
+            &ManaCost::parse("{1}{S}{B}").unwrap(),
+            0,
+            FixedMana::default(),
+            5,
+            &[],
+        )
+        .unwrap();
         assert_eq!(demands.len(), 1);
         let demand = &demands[0];
         assert_eq!(demand.amounts, [0, 0, 1, 0, 0, 0, 0, 1]);
@@ -318,8 +328,14 @@ mod tests {
 
     #[test]
     fn convoke_normalizes_hybrid_before_reductions_and_keeps_colorless_distinct() {
-        let variants = normalize(&ManaCost::parse("{X}{2/W}{C}").unwrap(), 2, 1, 4, &[])
-            .expect("engine-calculated demands");
+        let variants = normalize(
+            &ManaCost::parse("{X}{2/W}{C}").unwrap(),
+            2,
+            FixedMana::generic(1),
+            4,
+            &[],
+        )
+        .expect("engine-calculated demands");
         assert!(variants
             .iter()
             .any(|d| d.amounts == [1, 0, 0, 0, 0, 1, 0, 0]));
@@ -335,7 +351,7 @@ mod tests {
         let demand = normalize(
             &cost,
             0,
-            0,
+            FixedMana::default(),
             0,
             &[rv1::FlexPipPayment {
                 pip_index: 1,
@@ -349,7 +365,7 @@ mod tests {
         assert!(normalize(
             &cost,
             0,
-            0,
+            FixedMana::default(),
             0,
             &[rv1::FlexPipPayment {
                 pip_index: 0,
@@ -362,7 +378,14 @@ mod tests {
 
     #[test]
     fn convoke_demand_matches_hybrid_x_and_modifier_payment_without_mana_creation() {
-        let variants = normalize(&ManaCost::parse("{X}{W/U}{C}").unwrap(), 3, 2, 4, &[]).unwrap();
+        let variants = normalize(
+            &ManaCost::parse("{X}{W/U}{C}").unwrap(),
+            3,
+            FixedMana::generic(2),
+            4,
+            &[],
+        )
+        .unwrap();
         assert!(variants.iter().any(|d| d
             .pay(&[0, 6], [0, 0, 0, 0, 0, 1])
             .is_some_and(|r| r.complete())));
@@ -377,6 +400,13 @@ mod tests {
             variants.iter().all(|d| d.pay(&[4], [0; 6]).is_none()),
             "green cannot pay W/U"
         );
-        assert!(normalize(&ManaCost::parse("{X}{1}").unwrap(), u32::MAX, 0, 0, &[]).is_err());
+        assert!(normalize(
+            &ManaCost::parse("{X}{1}").unwrap(),
+            u32::MAX,
+            FixedMana::default(),
+            0,
+            &[]
+        )
+        .is_err());
     }
 }

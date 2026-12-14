@@ -16705,10 +16705,11 @@ TEST(RuledPendingCastTest, MultikickerRejectsOversizedNumbersAndCombinedTotals)
     option.kind = RuledCastCostOptionKind::Mana;
     option.additionalManaCost = "{2}";
     option.maximumRepetitions = 1073741823u;
-    EXPECT_EQ(RuledPendingCast::repeatedCastCostAmount(option, 1073741823u), std::optional<int>(2147483646));
-    EXPECT_FALSE(RuledPendingCast::repeatedCastCostAmount(option, 0));
-    EXPECT_FALSE(RuledPendingCast::repeatedCastCostAmount(option, 1073741824u));
-    EXPECT_FALSE(RuledPendingCast::repeatedCastCostAmount(option, std::numeric_limits<quint32>::max()));
+    EXPECT_EQ(RuledPendingCast::repeatedCastCostFee(option, 1073741823u),
+              std::optional(QMap<QChar, int>{{'X', 2147483646}}));
+    EXPECT_FALSE(RuledPendingCast::repeatedCastCostFee(option, 0));
+    EXPECT_FALSE(RuledPendingCast::repeatedCastCostFee(option, 1073741824u));
+    EXPECT_FALSE(RuledPendingCast::repeatedCastCostFee(option, std::numeric_limits<quint32>::max()));
     EXPECT_FALSE(RuledPendingCast::parseRepresentableManaCost("{2147483648}"));
     EXPECT_FALSE(RuledPendingCast::parseRepresentableManaCost("{2147483647}{1}"));
     EXPECT_FALSE(RuledPendingCast::parseRepresentableManaCost("{2147483647}{R}"));
@@ -16722,6 +16723,63 @@ TEST(RuledPendingCastTest, MultikickerRejectsOversizedNumbersAndCombinedTotals)
     EXPECT_FALSE(spell.manaCostFinalized);
     EXPECT_TRUE(pending.finalizeRepeatedCastManaCost(1, 2147483647));
     EXPECT_EQ(spell.remainingCost.value('X'), 0);
+}
+
+TEST(RuledPendingCastTest, MultikickerColoredFeeScalesEverySymbolAndDeclineRemovesIt)
+{
+    // CR 702.33: Skitter of Lizards pays the whole {1}{R} once per repetition.
+    RuledCastCostOption option;
+    option.optionIndex = 0;
+    option.kind = RuledCastCostOptionKind::Mana;
+    option.additionalManaCost = "{1}{R}";
+    option.maximumRepetitions = 1073741823u;
+    option.selectable = true;
+    EXPECT_EQ(RuledPendingCast::repeatedCastCostFee(option, 3), std::optional(QMap<QChar, int>{{'X', 3}, {'R', 3}}));
+    EXPECT_EQ(RuledPendingCast::repeatedCastCostFee(option, 1073741823u),
+              std::optional(QMap<QChar, int>{{'X', 1073741823}, {'R', 1073741823}}));
+    EXPECT_FALSE(RuledPendingCast::repeatedCastCostFee(option, 1073741824u));
+    for (const auto *flexible : {"{0}", "{X}", "{S}", "{G/U}", "{2/W}", "{R/P}", "{1}{X}"}) {
+        auto unsupported = option;
+        unsupported.additionalManaCost = flexible;
+        EXPECT_FALSE(RuledPendingCast::repeatedCastCostFee(unsupported, 1)) << flexible;
+    }
+
+    RuledPendingCast pending;
+    auto &spell = pending.beginSpell();
+    RuledCastCostGroup group;
+    group.groupIndex = 0;
+    group.options = {option};
+    spell.castCostGroups = {group};
+    spell.remainingCost = {{'R', 1}};
+    EXPECT_TRUE(pending.stageRepeatedCastCost(0, 3));
+    EXPECT_EQ(spell.remainingCost.value('X'), 3);
+    EXPECT_EQ(spell.remainingCost.value('R'), 4);
+    EXPECT_TRUE(pending.declineCastCostGroup());
+    EXPECT_EQ(spell.remainingCost.value('X'), 0);
+    EXPECT_EQ(spell.remainingCost.value('R'), 1);
+    EXPECT_TRUE(spell.castCostSelections.isEmpty());
+
+    // The combined total, colored symbols included, must stay signed-representable.
+    auto &large = pending.beginSpell();
+    large.castCostGroups = {group};
+    large.remainingCost = {{'R', 2}};
+    EXPECT_FALSE(pending.stageRepeatedCastCost(0, 1073741823u));
+    EXPECT_EQ(large.remainingCost, (QMap<QChar, int>{{'R', 2}}));
+    EXPECT_TRUE(large.castCostSelections.isEmpty());
+}
+
+TEST(RuledPendingCastTest, LockedTotalCostParsesTheEngineCompactRepeatedSymbolForm)
+{
+    // The engine labels more than 20 of one symbol as "N x {S}"; a colored Multikicker fee paid
+    // 21+ times reaches this form, and a resynchronized spell rebuilds its remaining cost from it.
+    const auto kicked = RuledPendingCast::parseSimpleManaCost("{21}22 x {R}");
+    EXPECT_EQ(kicked, (QMap<QChar, int>{{'X', 21}, {'R', 22}}));
+    const auto mixed = RuledPendingCast::parseSimpleManaCost("{3}{U}25 x {G}");
+    EXPECT_EQ(mixed, (QMap<QChar, int>{{'X', 3}, {'U', 1}, {'G', 25}}));
+    const auto representable = RuledPendingCast::parseRepresentableManaCost("{1073741823}1073741824 x {R}");
+    ASSERT_TRUE(representable);
+    EXPECT_EQ(representable->value('R'), 1073741824);
+    EXPECT_FALSE(RuledPendingCast::parseRepresentableManaCost("{1073741824}1073741824 x {R}"));
 }
 
 TEST_F(RuledClientTest, MultikickerPromptRevalidatesRefreshedOfferAndReplacedDraft)

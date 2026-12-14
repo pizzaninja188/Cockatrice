@@ -2049,7 +2049,9 @@ public:
     // Headless cost staging and display helpers; engine choices remain authoritative.
     static QMap<QChar, int> parseSimpleManaCost(const QString &manaCost);
     static std::optional<QMap<QChar, int>> parseRepresentableManaCost(const QString &manaCost);
-    static std::optional<int> repeatedCastCostAmount(const RuledCastCostOption &option, quint32 count);
+    // CR 702.33: one Multikicker fee paid `count` times, per symbol ('X' is generic). Only
+    // fixed-type fees ({N}, {W}..{G}, {C}) repeat; the scaled total stays signed-representable.
+    static std::optional<QMap<QChar, int>> repeatedCastCostFee(const RuledCastCostOption &option, quint32 count);
     bool stageRepeatedCastCost(int optionIndex, quint32 count);
     bool repeatedCastCostPromptStillCurrent(const PendingRuledSpellCast &before, int optionIndex) const;
     bool expandRepeatedCastX(int chosenX);

@@ -1141,9 +1141,8 @@ void RuledPaymentUi::selectPendingRuledCastCostOption(int optionIndex)
             if (option->kind == RuledCastCostOptionKind::Mana) {
                 const auto additional =
                     selected->repetitions
-                        ? QMap<QChar, int>{{'X',
-                                            RuledPendingCast::repeatedCastCostAmount(*option, *selected->repetitions)
-                                                .value_or(0)}}
+                        ? RuledPendingCast::repeatedCastCostFee(*option, *selected->repetitions)
+                              .value_or(QMap<QChar, int>{})
                         : RuledPendingCast::parseSimpleManaCost(option->additionalManaCost);
                 for (auto it = additional.constBegin(); it != additional.constEnd(); ++it)
                     actions->pendingRuledSpellCast.remainingCost[it.key()] -= it.value();

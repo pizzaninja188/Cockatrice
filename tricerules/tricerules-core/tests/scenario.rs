@@ -2889,3 +2889,6 @@ mod players_matching_count;
 
 #[path = "scenario/each_player_who.rs"]
 mod each_player_who;
+
+#[path = "scenario/multikicker_colored_fee.rs"]
+mod multikicker_colored_fee;

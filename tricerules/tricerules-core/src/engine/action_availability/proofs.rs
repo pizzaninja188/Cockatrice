@@ -225,7 +225,7 @@ pub(in crate::engine) fn payment_impossible(
     let Ok(demands) = crate::engine::payment::demand::normalize(
         &cost.mana,
         cost.x_value,
-        cost.extra_generic,
+        cost.extra_mana,
         cost.generic_reduction,
         &cost.flex_payments,
     ) else {

@@ -540,7 +540,8 @@ mod aggregate_counter_cost_tests {
 pub enum ManaCostChoiceKind {
     AdditionalPayment,
     Kicker,
-    /// Chalice and Comet Storm announce repetitions of a positive generic kicker fee.
+    /// CR 702.33: announce any number of repetitions of a positive fixed-type fee, generic for
+    /// Everflowing Chalice and generic-plus-colored for Skitter of Lizards.
     Multikicker,
 }
 
@@ -679,9 +680,12 @@ impl CastCostGroupDef {
                         return Err("cast mana option requires a nonempty cost".into());
                     }
                     if *kind == ManaCostChoiceKind::Multikicker
-                        && option.multikicker_generic_unit().is_none()
+                        && option.multikicker_unit().is_none()
                     {
-                        return Err("Multikicker requires a positive signed-representable fixed generic fee".into());
+                        return Err(
+                            "Multikicker requires a positive signed-representable fixed-type fee"
+                                .into(),
+                        );
                     }
                 }
                 CastCostOptionDef::Behold { criterion, .. } => criterion.validate()?,
@@ -751,9 +755,10 @@ fn is_bargain_filter(filter: &ObjectFilter) -> bool {
 }
 
 impl CastCostOptionDef {
-    /// The bounded generic-only fee supported by this repeated-payment contract. Fold pips
-    /// numerically rather than allocating a repeated vector from an untrusted quantity.
-    pub fn multikicker_generic_unit(&self) -> Option<u32> {
+    /// The bounded fixed-type fee one Multikicker repetition pays. Payment multiplies these
+    /// counts rather than allocating a repeated symbol vector from an untrusted quantity, so
+    /// variable or choice-bearing symbols (X, hybrid, Phyrexian, snow) are rejected.
+    pub fn multikicker_unit(&self) -> Option<crate::FixedMana> {
         let Self::Mana {
             kind: ManaCostChoiceKind::Multikicker,
             cost,
@@ -762,13 +767,15 @@ impl CastCostOptionDef {
         else {
             return None;
         };
-        let unit = cost.pips.iter().try_fold(0_u32, |total, pip| {
-            let crate::ManaSymbol::Generic(amount) = pip else {
-                return None;
-            };
-            total.checked_add(*amount)
-        })?;
-        (unit > 0 && unit <= i32::MAX as u32).then_some(unit)
+        let unit = cost.fixed_mana()?;
+        (unit.total() > 0 && unit.total() <= i32::MAX as u64).then_some(unit)
+    }
+
+    /// The most repetitions whose combined fee stays signed-representable. This is numeric
+    /// representability only; affordability is validated against the complete proposal.
+    pub fn multikicker_maximum_repetitions(&self) -> Option<u32> {
+        self.multikicker_unit()
+            .map(|unit| (i32::MAX as u64 / unit.total()) as u32)
     }
 
     pub fn option_id(&self) -> &ChoiceId {

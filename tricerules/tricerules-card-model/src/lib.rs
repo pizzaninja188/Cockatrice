@@ -24,7 +24,7 @@ pub use identity::{
     ChoicePresentation, ExiledCohortId, IdentifiedAbility, ModeId, OracleId, OracleTextSpan,
     ProgramOwnerId,
 };
-pub use mana::{ColorPip, ManaCost, ManaSymbol};
+pub use mana::{ColorPip, FixedMana, ManaCost, ManaSymbol};
 pub use oracle_fragment::{resolve_oracle_fragment, FragmentError, OracleFragmentPart};
 pub use presentation::PresentationFaceMetadata;
 pub use presentation_path::{PresentationPath, PresentationPathComponent, PresentationPathKind};

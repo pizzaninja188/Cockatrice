@@ -32,7 +32,7 @@ fn ajani_hybrid_choice_locks_exact_green_white_or_life_demands_and_committed_deb
         (choice(rv1::ManaColor::Unspecified, true), 1, 1, 2),
     ] {
         let mut e = payment_engine();
-        let demands = demand::normalize(&cost, 0, 0, 0, &[selection]).unwrap();
+        let demands = demand::normalize(&cost, 0, FixedMana::default(), 0, &[selection]).unwrap();
         assert_eq!(demands.len(), 1);
         assert_eq!(demands[0].amounts, [w, 0, 0, 0, g, 0, 1, 0]);
         assert_eq!(demands[0].life, life);
@@ -41,7 +41,7 @@ fn ajani_hybrid_choice_locks_exact_green_white_or_life_demands_and_committed_deb
             0,
             &cost,
             0,
-            0,
+            FixedMana::default(),
             0,
             &[selection],
             &[],
@@ -84,7 +84,7 @@ fn hybrid_choices_reject_missing_duplicate_wrong_color_and_conflicting_fields_wi
         vec![unknown],
     ] {
         assert!(
-            demand::normalize(&cost, 0, 0, 0, &choices).is_err(),
+            demand::normalize(&cost, 0, FixedMana::default(), 0, &choices).is_err(),
             "{choices:?}"
         );
         assert!(
@@ -93,7 +93,7 @@ fn hybrid_choices_reject_missing_duplicate_wrong_color_and_conflicting_fields_wi
                 0,
                 &cost,
                 0,
-                0,
+                FixedMana::default(),
                 0,
                 &choices,
                 &[],
@@ -114,14 +114,14 @@ fn hybrid_choices_reject_missing_duplicate_wrong_color_and_conflicting_fields_wi
             mana_color: 0,
         }],
     ] {
-        let demands = demand::normalize(&mono, 0, 0, 0, &choices).unwrap();
+        let demands = demand::normalize(&mono, 0, FixedMana::default(), 0, &choices).unwrap();
         assert_eq!(demands[0].amounts, [0, 0, 0, 0, 1, 0, 0, 0]);
         assert_eq!(demands[0].life, 0);
     }
     assert!(demand::normalize(
         &mono,
         0,
-        0,
+        FixedMana::default(),
         0,
         &[rv1::FlexPipPayment {
             pip_index: 0,
@@ -136,12 +136,12 @@ fn hybrid_choices_reject_missing_duplicate_wrong_color_and_conflicting_fields_wi
 fn hybrid_choice_keeps_pip_index_under_x_reduction_and_rejects_removed_alternative_cost_pips() {
     let cost = ManaCost::parse("{X}{G}{G/W/P}{W}").unwrap();
     let selected = choice(rv1::ManaColor::White, false);
-    let demand = demand::normalize(&cost, 3, 2, 4, &[selected]).unwrap();
+    let demand = demand::normalize(&cost, 3, FixedMana::generic(2), 4, &[selected]).unwrap();
     assert_eq!(demand[0].amounts, [2, 0, 0, 0, 1, 0, 1, 0]);
     assert_eq!(demand[0].life, 0);
     for alternate in [ManaCost::default(), ManaCost::parse("{G}{W}").unwrap()] {
-        assert!(demand::normalize(&alternate, 0, 0, 0, &[selected]).is_err());
-        assert!(demand::normalize(&alternate, 0, 0, 0, &[]).is_ok());
+        assert!(demand::normalize(&alternate, 0, FixedMana::default(), 0, &[selected]).is_err());
+        assert!(demand::normalize(&alternate, 0, FixedMana::default(), 0, &[]).is_ok());
     }
     let reduced = apply_activated_mana_reduction(
         &ManaCost::parse("{1}{G}{G/W/P}{W}").unwrap(),
@@ -154,7 +154,7 @@ fn hybrid_choice_keeps_pip_index_under_x_reduction_and_rejects_removed_alternati
     .unwrap()
     .0;
     assert_eq!(reduced.to_string(), "{0}{G}{G/W/P}{W}");
-    assert!(demand::normalize(&reduced, 0, 0, 0, &[selected]).is_ok());
+    assert!(demand::normalize(&reduced, 0, FixedMana::default(), 0, &[selected]).is_ok());
 }
 
 #[test]
@@ -174,7 +174,7 @@ fn hybrid_chosen_color_needs_as_any_color_permission_and_insufficient_life_stays
         0,
         &cost,
         0,
-        0,
+        FixedMana::default(),
         0,
         &[white],
         &[],
@@ -187,7 +187,7 @@ fn hybrid_chosen_color_needs_as_any_color_permission_and_insufficient_life_stays
         0,
         &cost,
         0,
-        0,
+        FixedMana::default(),
         0,
         &[white],
         &[],
@@ -210,7 +210,7 @@ fn hybrid_chosen_color_needs_as_any_color_permission_and_insufficient_life_stays
         0,
         &cost,
         0,
-        0,
+        FixedMana::default(),
         0,
         &[life],
         &[],
@@ -1217,7 +1217,7 @@ fn hybrid_chosen_color_constrains_explicit_restricted_mana_contributions() {
         0,
         &cost,
         0,
-        0,
+        FixedMana::default(),
         0,
         &[green],
         &[spend],
@@ -1230,7 +1230,7 @@ fn hybrid_chosen_color_constrains_explicit_restricted_mana_contributions() {
         0,
         &cost,
         0,
-        0,
+        FixedMana::default(),
         0,
         &[green],
         &[spend],
@@ -1253,7 +1253,7 @@ fn hybrid_chosen_color_constrains_explicit_restricted_mana_contributions() {
         0,
         &cost,
         0,
-        0,
+        FixedMana::default(),
         0,
         &[white],
         &[spend],

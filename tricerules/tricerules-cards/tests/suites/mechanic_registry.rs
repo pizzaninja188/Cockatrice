@@ -1640,6 +1640,8 @@ mod each_player_who;
 mod graveyard_functioning_triggers;
 #[path = "../issue_349_red_herring.rs"]
 mod issue_349_red_herring;
+#[path = "../multikicker_colored_fee.rs"]
+mod multikicker_colored_fee;
 #[path = "../odyssey_eggs.rs"]
 mod odyssey_eggs;
 #[path = "../players_matching_count.rs"]

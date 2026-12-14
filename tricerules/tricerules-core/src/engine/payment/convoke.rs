@@ -116,7 +116,7 @@ fn residuals(
     Ok(normalize(
         &cost.mana,
         cost.x_value,
-        cost.extra_generic,
+        cost.extra_mana,
         cost.generic_reduction,
         &cost.flex_payments,
     )?
@@ -146,7 +146,7 @@ pub(in crate::engine) fn explicit_snow_assignment(
     for demand in normalize(
         &cost.mana,
         cost.x_value,
-        cost.extra_generic,
+        cost.extra_mana,
         cost.generic_reduction,
         &cost.flex_payments,
     )? {
@@ -505,7 +505,7 @@ impl GameEngine {
         let initial = normalize(
             &prepared.mana,
             prepared.x_value,
-            prepared.extra_generic,
+            prepared.extra_mana,
             prepared.generic_reduction,
             &prepared.flex_payments,
         )?;

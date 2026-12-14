@@ -1683,9 +1683,7 @@ fn legal_spell_cost_choices(
                         CastCostOptionDef::Mana { cost, .. } => rv1::LegalCastCostOption {
                             kind: rv1::CastCostOptionKind::Mana as i32,
                             additional_mana_cost: cost.to_string(),
-                            maximum_repetitions: option
-                                .multikicker_generic_unit()
-                                .map(|unit| i32::MAX as u32 / unit),
+                            maximum_repetitions: option.multikicker_maximum_repetitions(),
                             selectable: true,
                             ..base
                         },

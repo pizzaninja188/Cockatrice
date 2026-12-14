@@ -526,7 +526,7 @@ pub(in crate::engine) fn plan_mana_payment_with_restricted_reduction(
         player_idx,
         cost,
         x_value,
-        extra_generic,
+        FixedMana::generic(extra_generic),
         generic_reduction,
         flex_payments,
         restricted_selections,
@@ -536,13 +536,15 @@ pub(in crate::engine) fn plan_mana_payment_with_restricted_reduction(
 }
 
 /// Plan using the payer's live as-though permission; all pool entries remain actual mana.
+/// `extra_mana` is fixed-type mana outside the indexed pips (cost increases and folded repeated
+/// fees); its colored part is never reduced.
 #[allow(clippy::too_many_arguments)]
 pub(in crate::engine) fn plan_mana_payment_with_any_color(
     state: &GameState,
     player_idx: usize,
     cost: &ManaCost,
     x_value: u32,
-    extra_generic: u32,
+    extra_mana: FixedMana,
     generic_reduction: u32,
     flex_payments: &[rv1::FlexPipPayment],
     restricted_selections: &[rv1::ManaSpendSelection],
@@ -551,20 +553,22 @@ pub(in crate::engine) fn plan_mana_payment_with_any_color(
 ) -> Result<ManaPaymentPlan, EngineError> {
     let phyrexian = super::demand::validated_phyrexian_choices(cost, flex_payments)?;
 
-    let mut need_color: PoolVec = [0; 6];
-    let mut need_generic = extra_generic;
+    let mut need_color: PoolVec = extra_mana.typed;
+    let mut need_generic = extra_mana.generic;
     let mut snow_pips = 0u32;
     let mut life_cost = 0u32;
     let mut phyrexian_symbols_paid_with_life = 0u32;
     let mut flex: Vec<FlexPip> = Vec::new();
+    // `extra_mana` may already hold a large folded count; saturation cannot make it payable.
+    let add_color = |need: &mut PoolVec, slot: usize| need[slot] = need[slot].saturating_add(1);
     for (i, pip) in cost.pips.iter().enumerate() {
         match pip {
-            ManaSymbol::W => need_color[color_index(ColorPip::W)] += 1,
-            ManaSymbol::U => need_color[color_index(ColorPip::U)] += 1,
-            ManaSymbol::B => need_color[color_index(ColorPip::B)] += 1,
-            ManaSymbol::R => need_color[color_index(ColorPip::R)] += 1,
-            ManaSymbol::G => need_color[color_index(ColorPip::G)] += 1,
-            ManaSymbol::C => need_color[POOL_C] += 1,
+            ManaSymbol::W => add_color(&mut need_color, color_index(ColorPip::W)),
+            ManaSymbol::U => add_color(&mut need_color, color_index(ColorPip::U)),
+            ManaSymbol::B => add_color(&mut need_color, color_index(ColorPip::B)),
+            ManaSymbol::R => add_color(&mut need_color, color_index(ColorPip::R)),
+            ManaSymbol::G => add_color(&mut need_color, color_index(ColorPip::G)),
+            ManaSymbol::C => add_color(&mut need_color, POOL_C),
             ManaSymbol::Generic(n) => need_generic = need_generic.saturating_add(*n),
             ManaSymbol::X => need_generic = need_generic.saturating_add(x_value),
             // CR 107.4h: neither generic nor colored; reductions of generic mana never apply.
@@ -615,13 +619,8 @@ pub(in crate::engine) fn plan_mana_payment_with_any_color(
         // Expand hybrid alternatives before applying generic reductions. The printed colored
         // alternatives remain colored until after reduction, even though actual mana can pay them
         // as any color. Prefer the least-mana valid alternative when several are available.
-        let mut demands = super::demand::normalize(
-            cost,
-            x_value,
-            extra_generic,
-            generic_reduction,
-            flex_payments,
-        )?;
+        let mut demands =
+            super::demand::normalize(cost, x_value, extra_mana, generic_reduction, flex_payments)?;
         demands.sort_by_key(|demand| demand.amounts.iter().map(|&n| u64::from(n)).sum::<u64>());
         demands
     } else {

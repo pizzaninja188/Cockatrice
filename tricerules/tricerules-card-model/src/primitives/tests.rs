@@ -104,15 +104,22 @@ fn multikicker_counted_entry_schema_is_linked_and_fail_closed() {
                             group_id: "multikicker", option_id: "{option}")))))])"#
         )
     };
-    for fee in ["{1}", "{2}"] {
+    // Chalice and Comet Storm repeat generic fees; Skitter of Lizards, Gnarlid Pack and Apex
+    // Hawks repeat generic-plus-colored fees (CR 702.33).
+    for fee in ["{1}", "{2}", "{G}", "{1}{R}", "{1}{W}", "{C}"] {
         let ron = definition("Multikicker", fee, "Self_", "kick");
         crate::CardRegistry::from_chunks_and_tokens(&[&ron], &[])
-            .expect("Chalice and Comet Storm require repeated positive generic kicker fees");
+            .expect("Multikicker requires a repeated positive fixed-type fee");
     }
     for (kind, fee, affected, option) in [
         ("Multikicker", "{0}", "Self_", "kick"),
-        ("Multikicker", "{G}", "Self_", "kick"),
         ("Multikicker", "{X}", "Self_", "kick"),
+        ("Multikicker", "{1}{X}", "Self_", "kick"),
+        ("Multikicker", "{G/U}", "Self_", "kick"),
+        ("Multikicker", "{2/W}", "Self_", "kick"),
+        ("Multikicker", "{R/P}", "Self_", "kick"),
+        ("Multikicker", "{S}", "Self_", "kick"),
+        ("Multikicker", "{2147483647}{R}", "Self_", "kick"),
         ("Multikicker", "{2}", "Self_", "unknown"),
         ("Multikicker", "{2}", "Creatures(())", "kick"),
         ("Kicker", "{2}", "Self_", "kick"),

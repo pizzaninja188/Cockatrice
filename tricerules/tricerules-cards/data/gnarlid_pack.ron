@@ -1,0 +1,37 @@
+// Oracle be6e835c-822e-45ff-a992-249d4d9781dc; source checked 2026-12-13 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// Printing c2716f3a-97ce-419c-9a0f-930cbb660308 and its six 2024-11-08 kicker rulings were checked:
+// https://api.scryfall.com/cards/c2716f3a-97ce-419c-9a0f-930cbb660308/rulings
+// CR 702.33 (Multikicker: pay the whole {1}{G} fee any number of times; "for each time it
+// was kicked" counts those payments), CR 601.2f (the fee is added before generic reductions,
+// which never reduce its colored part), CR 614.1c/614.12 (the entry replacement).
+// A permanent put onto the battlefield without being cast was not kicked and gets no counters.
+(
+  id: "gnarlid_pack",
+  name: "Gnarlid Pack",
+  face_id: "gnarlid_pack",
+  mana_cost: "{1}{G}",
+  types: ["Creature", "Beast"],
+  power: 2,
+  toughness: 2,
+  cast_cost_groups: [(
+    group_id: "multikicker",
+    presentation: OracleLines([1]),
+    options: [Mana(
+      option_id: "kick",
+      presentation: OracleLines([1]),
+      kind: Multikicker,
+      cost: "{1}{G}",
+    )],
+  )],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: EntersWithCounters(
+      counter: PlusOnePlusOne,
+      amount: Count(CastCostPaymentCount(cost: (
+        group_id: "multikicker", option_id: "kick",
+      ))),
+    ),
+  )],
+)

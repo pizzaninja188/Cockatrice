@@ -442,7 +442,9 @@ pub(in crate::engine) struct PreparedPaymentCosts {
     pub transaction: CostTransactionPlan,
     pub mana: ManaCost,
     pub x_value: u32,
-    pub extra_generic: u32,
+    /// Fixed-type mana outside the indexed pips: generic cost increases and folded repeated
+    /// fees such as Multikicker's. Only its generic part is subject to `generic_reduction`.
+    pub extra_mana: FixedMana,
     pub generic_reduction: u32,
     pub flex_payments: Vec<rv1::FlexPipPayment>,
     pub restricted_mana: Vec<rv1::ManaSpendSelection>,
@@ -486,7 +488,7 @@ impl PreparedPaymentCosts {
         let naturally_payable = super::demand::normalize(
             &self.mana,
             self.x_value,
-            self.extra_generic,
+            self.extra_mana,
             self.generic_reduction,
             &self.flex_payments,
         )?
@@ -505,7 +507,7 @@ impl PreparedPaymentCosts {
         Ok(super::demand::normalize(
             &self.mana,
             self.x_value,
-            self.extra_generic,
+            self.extra_mana,
             self.generic_reduction,
             &self.flex_payments,
         )?
@@ -526,7 +528,7 @@ impl PreparedPaymentCosts {
             || self.transaction.player != additional.transaction.player
             || self.transaction.player_idx != additional.transaction.player_idx
             || !additional.mana.pips.is_empty()
-            || additional.extra_generic != 0
+            || !additional.extra_mana.is_empty()
             || additional.generic_reduction != 0
         {
             return Err(EngineError::Illegal(
@@ -633,7 +635,7 @@ impl PreparedPaymentCosts {
             self.transaction.player_idx,
             &self.mana,
             self.x_value,
-            self.extra_generic,
+            self.extra_mana,
             self.generic_reduction,
             &self.flex_payments,
             &self.restricted_mana,
@@ -860,7 +862,7 @@ impl GameEngine {
             },
             mana: cost,
             x_value: 0,
-            extra_generic: 0,
+            extra_mana: FixedMana::default(),
             generic_reduction: 0,
             flex_payments: flex_payments.to_vec(),
             restricted_mana: restricted_mana.to_vec(),
@@ -891,7 +893,7 @@ impl GameEngine {
                 pips: vec![ManaSymbol::Generic(generic_mana_cost)],
             },
             x_value: 0,
-            extra_generic: 0,
+            extra_mana: FixedMana::default(),
             generic_reduction: 0,
             flex_payments: vec![],
             restricted_mana: restricted_mana.to_vec(),
@@ -992,6 +994,8 @@ impl GameEngine {
 
         let mut debits = Vec::with_capacity(costs.len() + cast_cost_groups.len() + 1);
         let mut combined_mana = mana_cost.clone();
+        // Repeated fees fold into counts here so an announced count never allocates per repetition.
+        let mut extra_mana = FixedMana::generic(extra_generic);
         let mut cast_cost_receipts = Vec::new();
         let mut group_selections: HashMap<usize, Vec<&rv1::CastCostGroupSelection>> =
             HashMap::new();
@@ -1036,7 +1040,7 @@ impl GameEngine {
                     .get(selection.option_index as usize)
                     .ok_or(EngineError::Illegal("invalid cast cost option"))?;
                 let repetitions = selection.repetitions.unwrap_or(1);
-                let repeated_unit = option.multikicker_generic_unit();
+                let repeated_unit = option.multikicker_unit();
                 if repetitions == 0 || (repeated_unit.is_none() && repetitions != 1) {
                     return Err(EngineError::Illegal("invalid cast cost repetitions"));
                 }
@@ -1077,9 +1081,11 @@ impl GameEngine {
                             ));
                         }
                         if let Some(unit) = repeated_unit {
+                            // CR 702.33: every repetition pays the whole fee, colored symbols
+                            // included; CR 601.2f adds it before any generic reduction.
                             let fee = unit
                                 .checked_mul(repetitions)
-                                .filter(|fee| *fee <= i32::MAX as u32)
+                                .filter(|fee| fee.total() <= i32::MAX as u64)
                                 .ok_or(EngineError::Illegal(
                                     "Multikicker cost exceeds numeric limit",
                                 ))?;
@@ -1090,7 +1096,9 @@ impl GameEngine {
                                 repetitions,
                                 origin: origin.clone(),
                             });
-                            combined_mana.pips.push(ManaSymbol::Generic(fee));
+                            extra_mana = extra_mana.checked_add(fee).ok_or(
+                                EngineError::Illegal("Multikicker cost exceeds numeric limit"),
+                            )?;
                         } else {
                             combined_mana.pips.extend(cost.pips.iter().cloned());
                         }
@@ -1571,13 +1579,13 @@ impl GameEngine {
         if cast_cost_groups
             .iter()
             .flat_map(|group| &group.options)
-            .any(|option| option.multikicker_generic_unit().is_some())
+            .any(|option| option.multikicker_unit().is_some())
         {
             for reduction in [0, generic_reduction.saturating_add(harmonize_reduction)] {
                 let demands = super::demand::normalize(
                     &combined_mana,
                     x_value,
-                    extra_generic,
+                    extra_mana,
                     reduction,
                     flex_payments,
                 )?;
@@ -1607,7 +1615,7 @@ impl GameEngine {
             },
             mana: combined_mana,
             x_value,
-            extra_generic,
+            extra_mana,
             generic_reduction: generic_reduction.saturating_add(harmonize_reduction),
             flex_payments: flex_payments.to_vec(),
             restricted_mana: restricted_mana.to_vec(),
@@ -2330,7 +2338,7 @@ impl GameEngine {
             waterbend_limit,
             mana: mana_cost,
             x_value,
-            extra_generic,
+            extra_mana: FixedMana::generic(extra_generic),
             generic_reduction: 0,
             flex_payments: flex_payments.to_vec(),
             restricted_mana: restricted_mana.to_vec(),
@@ -3603,7 +3611,7 @@ impl GameEngine {
             },
             mana: cost.clone(),
             x_value: 0,
-            extra_generic: 0,
+            extra_mana: FixedMana::default(),
             generic_reduction: 0,
             flex_payments: flex_payments.to_vec(),
             restricted_mana: restricted_mana.to_vec(),
@@ -3713,7 +3721,7 @@ mod convoke_transaction_tests {
             },
             mana: ManaCost::parse("{1}").unwrap(),
             x_value: 0,
-            extra_generic: 1,
+            extra_mana: FixedMana::generic(1),
             generic_reduction: 0,
             flex_payments: vec![],
             restricted_mana: vec![],
@@ -7070,7 +7078,7 @@ mod convoke_transaction_tests {
             },
             mana: ManaCost::default(),
             x_value: 0,
-            extra_generic: 0,
+            extra_mana: FixedMana::default(),
             generic_reduction: 0,
             flex_payments: vec![],
             restricted_mana: vec![],
@@ -7154,7 +7162,7 @@ mod compleated_history_tests {
             },
             mana: ManaCost::parse(mana_cost).expect("source-backed mana cost fixture"),
             x_value: 0,
-            extra_generic: 0,
+            extra_mana: FixedMana::default(),
             generic_reduction: 0,
             flex_payments: flex_payments.to_vec(),
             restricted_mana: vec![],
