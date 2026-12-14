@@ -1,0 +1,26 @@
+// Oracle 8b4bfdc5-8c0a-40c3-abbf-ada4a536dc34; the seven 2025-06-06 Saga-creature rulings were
+// checked against the pinned source (SHA-256
+// 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d). The upper text box holds
+// the chapter ability; the lower box has no additional ability. No card-specific ruling changes
+// the printed pump.
+// CR 715.1a (Saga creature), 715.2b/715.2c/715.3a/715.3c/715.4, 613.4c (layer-7c pump).
+// Copy from Goblin Wardriver's exclude_self PumpAll and Ambush Paratrooper's YouControl PumpAll.
+(
+  id: "summon:_choco_mog",
+  name: "Summon: Choco/Mog",
+  face_id: "summon_choco_mog",
+  mana_cost: "{2}{W}",
+  types: ["Enchantment", "Creature", "Saga", "Bird", "Moogle"],
+  power: 3,
+  toughness: 3,
+  triggered_abilities: [(
+    ability_id: "chapter_i_ii_iii_iv",
+    presentation: OracleLines([2]),
+    trigger: SagaChapter(chapters: [1, 2, 3, 4]),
+    effect: [PumpAll(
+      filter: (controller: YouControl, exclude_self: true, matching: (kind: Creature)),
+      power: 1,
+      toughness: 0,
+    )],
+  )],
+)

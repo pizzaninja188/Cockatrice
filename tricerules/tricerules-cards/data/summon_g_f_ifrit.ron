@@ -1,0 +1,36 @@
+// Oracle 96d1bfc1-b80f-466f-b07d-df1ab361e8e0; the 2025-06-06 rulings were checked against the
+// pinned source, including the card-specific ruling that the third and fourth chapter abilities
+// are not mana abilities (they use the stack). The lower text box has no additional ability.
+// CR 715.1a (Saga creature), 715.2b/715.2c/715.3a/715.3c/715.4, 701.8 (discard), 121.1 (draw),
+// 106.3/106.4 (mana). The optional-discard-then-draw program is Abandon Attachments' exact shape;
+// the repeated Add {R} is Burn, Burn, Tree and Fern chapter III's AddMana shape.
+(
+  id: "summon:_g.f._ifrit",
+  name: "Summon: G.F. Ifrit",
+  face_id: "summon_g_f_ifrit",
+  mana_cost: "{2}{R}",
+  types: ["Enchantment", "Creature", "Saga", "Demon"],
+  power: 3,
+  toughness: 2,
+  triggered_abilities: [
+    (
+      ability_id: "chapter_i_ii",
+      presentation: OracleLines([2]),
+      trigger: SagaChapter(chapters: [1, 2]),
+      program: Some((body: (steps: [
+        (id: "discard_one", bind: ["discarded"], kind: Perform(Discard(quantity: OptionalExact(1)))),
+        (id: "draw_if_discarded", kind: IfResult(
+          condition: DiscardOutcome(result: "discarded", outcome: ChosenToPay),
+          yes: (steps: [(id: "draw_one", kind: Perform(Draw(count: 1)))]),
+          no: (),
+        )),
+      ]))),
+    ),
+    (
+      ability_id: "chapter_iii_iv",
+      presentation: OracleLines([3]),
+      trigger: SagaChapter(chapters: [3, 4]),
+      effect: [AddMana(amount: (r: 1), retention: EndOfStep)],
+    ),
+  ],
+)

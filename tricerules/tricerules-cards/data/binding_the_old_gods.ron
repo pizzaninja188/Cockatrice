@@ -1,0 +1,42 @@
+// Oracle 4050e5b3-07c2-461c-9852-a2c081c0198d; the seven 2021-02-05 rulings were checked against
+// the pinned source and are the generic Saga rules; no card-specific behavior changes.
+// CR 715.2b/715.3a/715.3c/715.4, 701.7 (destroy), 701.23 (search), 702.2 (deathtouch).
+// "Nonland permanent" is the OR of the five nonland permanent types with Land excluded, so an
+// artifact land is not a legal target. Copy from Feed the Swarm / Ancient Grudge (typed destroy),
+// Rampant Growth's tapped battlefield search and Crash Through's controller-scoped keyword grant.
+(
+  id: "binding_the_old_gods",
+  name: "Binding the Old Gods",
+  face_id: "binding_the_old_gods",
+  mana_cost: "{2}{B}{G}",
+  types: ["Enchantment", "Saga"],
+  triggered_abilities: [
+    (
+      ability_id: "chapter_i",
+      presentation: OracleLines([2]),
+      trigger: SagaChapter(chapters: [1]),
+      effect: [Destroy(subject: Chosen((
+        kind: AnyPermanent,
+        controller: Opponent,
+        permanent_types: [Artifact, Creature, Enchantment, Planeswalker, Battle],
+        excluded_permanent_types: [Land],
+      )))],
+      targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+    ),
+    (
+      ability_id: "chapter_ii",
+      presentation: OracleLines([3]),
+      trigger: SagaChapter(chapters: [2]),
+      effect: [SearchLibrary(
+        filter: Some((required_subtypes: ["Forest"])),
+        destination: Battlefield(tapped: true),
+      )],
+    ),
+    (
+      ability_id: "chapter_iii",
+      presentation: OracleLines([4]),
+      trigger: SagaChapter(chapters: [3]),
+      effect: [GrantKeywordsAll(filter: (controller: YouControl), keywords: [Deathtouch])],
+    ),
+  ],
+)
