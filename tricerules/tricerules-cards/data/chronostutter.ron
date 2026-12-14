@@ -1,0 +1,26 @@
+// Oracle a7c46e5f-6e3a-405b-86fa-404d3b6971db; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 115.1a/601.2c (target creature), 400.3 (owner's library) and 608.2b (stale target). No pinned
+// ruling; the same SecondFromTop placement as Isolation at Orthanc clamps to top for an empty
+// library. Copy of Time Ebb's Program placement with LibraryPlacement::SecondFromTop.
+(
+  id: "chronostutter",
+  name: "Chronostutter",
+  face_id: "chronostutter",
+  mana_cost: "{5}{U}",
+  types: ["Instant"],
+  spell_program: Some(
+    (
+      body: (
+        steps: [
+          (id: "put_in_owners_library",
+            kind: Perform(PutInOwnersLibrary(
+              subject: Chosen((kind: Creature)), placement: SecondFromTop,
+            ))),
+        ],
+      ),
+      target_bindings: [(instruction_id: "put_in_owners_library", role: Subject, target_group_index: 0)],
+    ),
+  ),
+  targeting: Some((groups: [(min: 1, max: 1, effect_indices: [])])),
+)

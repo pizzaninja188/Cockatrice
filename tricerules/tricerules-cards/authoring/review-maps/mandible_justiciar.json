@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "oracle_id": "ee8f3dbd-6e86-46c2-9393-7da6c3c4b46d",
+  "spans": [
+    {
+      "face_id": "mandible_justiciar",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": ["/faces/0/keywords"]
+    },
+    {
+      "face_id": "mandible_justiciar",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": ["/faces/0/triggered_abilities/0"]
+    }
+  ],
+  "primitive_references": [
+    { "symbol": "Keyword::Lifelink", "typed_path": "/faces/0/keywords" },
+    { "symbol": "TriggerCondition::WheneverPermanentEntersBattlefield", "typed_path": "/faces/0/triggered_abilities/0/trigger" },
+    { "symbol": "SpellEffectKind::PumpTarget", "typed_path": "/faces/0/triggered_abilities/0/effect/0" }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    { "test": "scenario q159_batch_a::q159_artifact_pump_mandible_justiciar_lifelink_and_trigger", "covers": "Mandible Justiciar is a 2/1 white artifact creature with lifelink; its own entry does not trigger, another artifact you control gives +1/+1 until end of turn, nonartifact and opponent permanents do not trigger, and the pump expires" },
+    { "test": "mechanic_registry::q159_batch_a::q159_artifact_pump_cards_match_trigger_and_keywords", "covers": "Lifelink, the another-artifact-entry trigger with exclude_source, and the +1/+1 source pump" },
+    { "test": "mechanic_registry::q159_batch_a::q159_cards_fingerprint_match_pinned_oracle_text", "covers": "pinned normalized Oracle fingerprint for mandible_justiciar" }
+  ],
+  "complete_definition_review_confirmed": true
+}

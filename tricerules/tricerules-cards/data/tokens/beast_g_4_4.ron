@@ -1,0 +1,11 @@
+// 4/4 green Beast creature token (Beast Attack, Hunting Pack, Shadowbeast Sighting).
+// Same data-only TokenDefinition shape as beast_g_3_3.ron and elephant_g_5_5.ron.
+(
+    id: "beast_g_4_4",
+    name: "Beast",
+    face_id: "beast",
+    types: ["Creature", "Beast"],
+    colors: [Green],
+    power: 4,
+    toughness: 4,
+)

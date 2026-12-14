@@ -1,0 +1,18 @@
+// Oracle 3f5acd90-199c-4ed3-9c8a-eeac4670d876; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 111.1/111.4 (a 4/4 green Beast creature token), 601.2b (alternative cost), 601.2h (total-cost
+// payment) and 702.34a-d (flashback: cast from the graveyard for the flashback cost, then exile
+// instead of changing zones). The six pinned 2021-03-19 flashback rulings are dispositioned once
+// for the family: the spell always exiles afterward, the flashback cast follows timing
+// restrictions, and the mana value stays the printed cost's value. Copy of Moan of the
+// Unhallowed's face-level flashback field and From Beyond's registered-token creation;
+// beast_g_4_4 mirrors the existing beast_g_3_3 token data.
+(
+  id: "beast_attack",
+  name: "Beast Attack",
+  face_id: "beast_attack",
+  mana_cost: "{2}{G}{G}{G}",
+  flashback_cost: Some("{2}{G}{G}{G}"),
+  types: ["Instant"],
+  spell_effect: [CreateTokens(token: "beast_g_4_4", count: 1)],
+)

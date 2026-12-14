@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "oracle_id": "f05d5632-0a82-45bf-b66e-22cf4080ed5e",
+  "spans": [
+    {
+      "face_id": "shadowbeast_sighting",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": ["/faces/0/spell_effect/0"]
+    },
+    {
+      "face_id": "shadowbeast_sighting",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": ["/faces/0/flashback_cost"]
+    }
+  ],
+  "primitive_references": [
+    { "symbol": "SpellEffectKind::CreateTokens", "typed_path": "/faces/0/spell_effect/0" },
+    { "symbol": "Token::beast_g_4_4", "typed_path": "/faces/0/spell_effect/0/CreateTokens/token" },
+    { "symbol": "CardFaceDef.flashback_cost", "typed_path": "/faces/0/flashback_cost" }
+  ],
+  "tokens": ["beast_g_4_4"],
+  "semantic_fixtures": [
+    { "test": "scenario q159_batch_a::q159_canary_simplest_shadowbeast_sighting_creates_beast_and_flashbacks", "covers": "the normal and flashback casts each create exactly one 4/4 green Beast token for the caster, preserve the printed mana value, and exile the card after flashback" },
+    { "test": "mechanic_registry::q159_batch_a::q159_beast_cards_match_token_and_flashback_or_storm", "covers": "the 4/4 green Beast token creation, printed flashback cost, and registered token identity" },
+    { "test": "mechanic_registry::q159_batch_a::q159_cards_fingerprint_match_pinned_oracle_text", "covers": "pinned normalized Oracle fingerprint for shadowbeast_sighting" }
+  ],
+  "complete_definition_review_confirmed": true
+}
