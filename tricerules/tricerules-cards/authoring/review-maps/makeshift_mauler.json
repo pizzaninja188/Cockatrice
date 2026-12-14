@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "03025ec0-75fe-439d-b0c1-9bdb0f0ff336",
+  "spans": [
+    {
+      "face_id": "makeshift_mauler",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/additional_costs/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AdditionalCost::ExileGraveyardCards",
+      "typed_path": "/faces/0/additional_costs/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q160_batch_a::q160_canary_simplest_makeshift_mauler_exiles_one_creature_card_as_cost",
+      "covers": "simplest canary: actual makeshift_mauler exiles exactly one chosen creature card as a cast cost, leaves other graveyard cards, and resolves as a 4/5"
+    },
+    {
+      "test": "scenario q160_batch_a::q160_additional_exile_creature_cards_resolve_with_printed_characteristics",
+      "covers": "actual makeshift_mauler resolves with its printed 4/5 body after exiling one creature card"
+    },
+    {
+      "test": "scenario q160_batch_a::q160_additional_exile_creature_cards_reject_missing_wrong_stale_or_extra_payments",
+      "covers": "actual makeshift_mauler cannot be cast without a legal creature card or with a noncreature, stale generation, or extra card selection"
+    },
+    {
+      "test": "mechanic_registry::q160_batch_a::q160_additional_exile_cards_match_cost_and_keywords",
+      "covers": "reviewed mandatory exact-count ExileGraveyardCards additional cost"
+    },
+    {
+      "test": "mechanic_registry::q160_batch_a::q160_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle fingerprint for makeshift_mauler"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

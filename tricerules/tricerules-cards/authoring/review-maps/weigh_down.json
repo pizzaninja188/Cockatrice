@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "51f1ceb9-2305-4a4e-b422-7dd7f8deef98",
+  "spans": [
+    {
+      "face_id": "weigh_down",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/additional_costs/0"
+      ]
+    },
+    {
+      "face_id": "weigh_down",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AdditionalCost::ExileGraveyardCards",
+      "typed_path": "/faces/0/additional_costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q160_batch_a::q160_canary_hardest_weigh_down_pays_the_exile_cost_and_shrinks_then_fizzles_on_a_stale_target",
+      "covers": "hardest canary: actual weigh_down pays the exact graveyard exile cost before resolution, gives -3/-3 until cleanup, and does not resolve or refund when its target is destroyed in response"
+    },
+    {
+      "test": "scenario q160_batch_a::q160_additional_exile_creature_cards_reject_missing_wrong_stale_or_extra_payments",
+      "covers": "actual weigh_down rejects missing, noncreature, stale or extra cost selections and rejects a land target without changing state"
+    },
+    {
+      "test": "mechanic_registry::q160_batch_a::q160_additional_exile_cards_match_cost_and_keywords",
+      "covers": "reviewed exact-count ExileGraveyardCards cost and -3/-3 PumpTarget with its creature target group"
+    },
+    {
+      "test": "mechanic_registry::q160_batch_a::q160_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle fingerprint for weigh_down"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

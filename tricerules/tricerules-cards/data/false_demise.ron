@@ -1,0 +1,24 @@
+// Oracle 50ffa9f0-fb3b-4de4-b463-6d7ee8b5e93a; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 303.4a (Aura attach), 400.7 (the returned card is a new object), 603.6c/603.10a (dies trigger
+// from the battlefield) and 608.2b (the ability does nothing if that card has left the graveyard).
+// The card has no pinned card-specific ruling. Copy of Unholy Indenture's WheneverAttachedObjectDies
+// ReturnTriggeredCard shape without entry counters; Rancor provides the AuraAttach base shape.
+(
+  id: "false_demise",
+  name: "False Demise",
+  face_id: "false_demise",
+  mana_cost: "{2}{U}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverAttachedObjectDies,
+    effect: [ReturnTriggeredCard(
+      from: [Graveyard],
+      reference: TriggerObject,
+      controller: AbilityController,
+    )],
+  )],
+)

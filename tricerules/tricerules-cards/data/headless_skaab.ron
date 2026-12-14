@@ -1,0 +1,25 @@
+// Oracle 203365d4-4793-47af-840e-418bd5569d50; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 118.8 and 601.2f-h (additional cost paid as part of casting), 614.1d/614.12 (enters-tapped
+// replacement effect) and 701.13 (exile). Copy of Makeshift Mauler's mandatory additional_costs
+// face field and Clay Revenant's EntersTapped(affected: Self_) static replacement. The two pinned
+// 2013-04-15 rulings require exactly one creature card from the caster's graveyard and confirm
+// that players can respond only after all costs have been paid.
+(
+  id: "headless_skaab",
+  name: "Headless Skaab",
+  face_id: "headless_skaab",
+  mana_cost: "{2}{U}",
+  types: ["Creature", "Zombie", "Warrior"],
+  power: 3,
+  toughness: 6,
+  additional_costs: [ExileGraveyardCards(
+    constraint: ExactCount(1),
+    filter: (card_type: Some(Creature)),
+  )],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: EntersTapped(affected: Self_),
+  )],
+)
