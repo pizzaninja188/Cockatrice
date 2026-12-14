@@ -1,0 +1,69 @@
+{
+  "format_version": 1,
+  "oracle_id": "bbb6867f-7186-41de-9828-21be469178c1",
+  "spans": [
+    {
+      "face_id": "frolicking_familiar",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "frolicking_familiar",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "blow_off_steam",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/1/spell_effect/0",
+        "/faces/1/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverPlayerCastsSpell",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/1/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q153_batch_a::q153_adventure_cards_apply_their_printed_abilities_and_adventure_half",
+      "covers": "the instant-or-sorcery cast trigger pumps Frolicking Familiar; Blow Off Steam deals 1 to the chosen target and exiles the card"
+    },
+    {
+      "test": "scenario q153_batch_a::q153_adventure_canary_simplest_giant_killer_taps_then_chops_after_return",
+      "covers": "shared cohort evidence: the Adventure half exiles the card and the later creature cast is the printed creature"
+    },
+    {
+      "test": "mechanic_registry::q153_batch_a::q153_adventure_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, costs, types and fingerprints for frolicking_familiar_blow_off_steam"
+    },
+    {
+      "test": "mechanic_registry::q153_batch_a::q153_adventure_cards_match_the_printed_creature_and_adventure_shape",
+      "covers": "typed flying, cast trigger and one-damage Adventure half"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

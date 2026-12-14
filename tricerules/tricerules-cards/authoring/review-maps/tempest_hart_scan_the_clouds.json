@@ -1,0 +1,69 @@
+{
+  "format_version": 1,
+  "oracle_id": "5005df36-a100-492d-89b9-e221793cfb56",
+  "spans": [
+    {
+      "face_id": "tempest_hart",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "tempest_hart",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "scan_the_clouds",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/1/spell_program/body/steps/0",
+        "/faces/1/spell_program/body/steps/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Trample",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverPlayerCastsSpell",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/1/spell_program/body/steps/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Discard",
+      "typed_path": "/faces/1/spell_program/body/steps/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q153_batch_a::q153_adventure_canary_hardest_tempest_hart_counts_five_drops_and_loots",
+      "covers": "the mana-value-5 cast trigger adds one +1/+1 counter; Scan the Clouds draws two and discards two, then exiles the card and the later creature is a fresh 3/4"
+    },
+    {
+      "test": "mechanic_registry::q153_batch_a::q153_adventure_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, costs, types and fingerprints for tempest_hart_scan_the_clouds"
+    },
+    {
+      "test": "mechanic_registry::q153_batch_a::q153_adventure_cards_match_the_printed_creature_and_adventure_shape",
+      "covers": "typed trample, mana-value cast trigger and loot program"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

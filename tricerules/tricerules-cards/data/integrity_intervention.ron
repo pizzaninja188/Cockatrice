@@ -1,0 +1,35 @@
+// Oracle 12f252b1-d3da-43af-ab31-0c8a6807c3c4; source/rulings checked 2026-12-13 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 709.1-709.5 (split card), 115.1 (one any-target), 120.3 (damage), 119.3 (life gain),
+// 608.2b (an illegal target stops the whole spell, so no life is gained) and
+// 611.2a/613.4c with 514.2 (until-end-of-turn pump). The 2018-10-05 Intervention ruling is
+// exercised by the family test. The shared 2022-12-08 split rulings are dispositioned once in the
+// family record. Copy of Lightning Helix's damage-plus-life pair and Giant Growth's pump.
+(
+  id: "integrity_intervention",
+  name: "Integrity // Intervention",
+  layout: Split,
+  faces: [
+    (
+      name: "Integrity",
+      face_id: "integrity",
+      mana_cost: "{R/W}",
+      types: ["Instant"],
+      spell_effect: [
+        PumpTarget(power: 2, toughness: 2, subject: Chosen((kind: Creature))),
+      ],
+      targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+    ),
+    (
+      name: "Intervention",
+      face_id: "intervention",
+      mana_cost: "{2}{R}{W}",
+      types: ["Instant"],
+      spell_effect: [
+        DamageTarget(amount: 3, target: (kind: AnyTarget)),
+        GainLife(amount: 3),
+      ],
+      targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+    ),
+  ],
+)

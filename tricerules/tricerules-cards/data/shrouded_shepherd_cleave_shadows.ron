@@ -1,0 +1,44 @@
+// Oracle de52b262-418e-418c-b2aa-8d5a776e3a75; source/rulings checked 2026-12-13 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 716.1-716.3 (Adventurer cards), 603.6a (the entry trigger), 115.1 (one creature-you-control
+// target), 611.2a/613.4c and 514.2 (until-end-of-turn P/T) and 613.4c (the mass shrink).
+// The shared 2023-09-01 Adventurer rulings are dispositioned once in the family record.
+// Copy of Haazda Officer's entry pump and Hysterical Blindness's opponent-only mass shrink.
+(
+  id: "shrouded_shepherd_cleave_shadows",
+  name: "Shrouded Shepherd // Cleave Shadows",
+  layout: Adventure,
+  faces: [
+    (
+      name: "Shrouded Shepherd",
+      face_id: "shrouded_shepherd",
+      mana_cost: "{1}{W}",
+      types: ["Creature", "Spirit", "Warrior"],
+      power: 2,
+      toughness: 2,
+      triggered_abilities: [
+        (
+          ability_id: "triggered_01",
+          presentation: OracleLines([1]),
+          trigger: WhenSelfEntersBattlefield,
+          effect: [PumpTarget(power: 2, toughness: 2, subject: Chosen((kind: Creature, controller: You)))],
+          targeting: Some((groups: [(
+            min: 1,
+            max: 1,
+            prompt: "Choose target creature you control",
+            effect_indices: [0],
+          )])),
+        ),
+      ],
+    ),
+    (
+      name: "Cleave Shadows",
+      face_id: "cleave_shadows",
+      mana_cost: "{1}{B}",
+      types: ["Sorcery", "Adventure"],
+      spell_effect: [
+        PumpAll(filter: (controller: Opponents), power: -1, toughness: -1),
+      ],
+    ),
+  ],
+)
