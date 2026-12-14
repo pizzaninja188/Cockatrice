@@ -1816,3 +1816,6 @@ mod q155_batch_b;
 
 #[path = "../q155_batch_c.rs"]
 mod q155_batch_c;
+
+#[path = "../q156_batch_a.rs"]
+mod q156_batch_a;

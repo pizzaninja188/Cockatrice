@@ -1,0 +1,22 @@
+// Oracle 4e81596c-9225-43d1-bd35-798212144f2c; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 503.1 (upkeep step), 603.2 (triggered ability), 120.3 (damage) and 119.3 (life loss is
+// different from damage). No pinned card-specific ruling.
+// Copy of the reviewed Nettletooth Djinn upkeep-damage shape.
+(
+  id: "juzam_djinn",
+  name: "Juzám Djinn",
+  face_id: "juzam_djinn",
+  mana_cost: "{2}{B}{B}",
+  types: ["Creature", "Djinn"],
+  power: 5,
+  toughness: 5,
+  triggered_abilities: [
+    (
+      ability_id: "upkeep_damage",
+      presentation: OracleLines([1]),
+      trigger: AtBeginningOfUpkeep(),
+      effect: [DamagePlayer(amount: 1, who: Controller)],
+    ),
+  ],
+)

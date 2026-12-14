@@ -1,0 +1,31 @@
+// Oracle a440a4f7-843f-4186-8ca9-df99f6aa321e; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 701.26 (tap/untap), 602.2b (activated ability costs), 601.2h (tap cost is paid on
+// activation) and 115.1 (one artifact, creature, or land target). Pinned 2004-10-04 ruling: the
+// decision to tap or untap is made on resolution.
+// Twitch supplies the TapOrUntap target and branch shape in the activated-ability context.
+(
+  id: "elder_druid",
+  name: "Elder Druid",
+  face_id: "elder_druid",
+  mana_cost: "{3}{G}",
+  types: ["Creature", "Elf", "Cleric", "Druid"],
+  power: 2,
+  toughness: 2,
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([1]),
+      costs: [Mana("{3}{G}"), Tap],
+      effect: [
+        TapOrUntap(target: (kind: AnyPermanent, permanent_types: [Artifact, Creature, Land])),
+      ],
+      targeting: Some((groups: [(
+        min: 1,
+        max: 1,
+        prompt: "Choose target artifact, creature, or land",
+        effect_indices: [0],
+      )])),
+    ),
+  ],
+)
