@@ -1,0 +1,20 @@
+// Pinned Oracle 0639bd82-084f-47d5-b158-05dfc29efa40; Scryfall rulings checked 2026-12-13 (shared
+// investigate rulings only). CR 701.16a/111.10f (investigate creates one Clue), 608.2c (the
+// players who control the most creatures are determined as the spell resolves), 701.8a and
+// 608.2h (then destroy all creatures). Every tied player controls the most, so when every player
+// controls the same number (zero included) every player investigates, as in the Tectonic Hellion
+// ruling of 2019-08-23. Clues are artifacts and survive the destruction.
+(
+  id: "no_witnesses",
+  name: "No Witnesses",
+  face_id: "no_witnesses",
+  mana_cost: "{2}{W}{W}",
+  types: ["Sorcery"],
+  spell_effect: [
+    Investigate(
+      count: 1,
+      who: EachPlayerWho(players: All, predicate: HasMost(metric: CreatureCount)),
+    ),
+    DestroyAll(),
+  ],
+)

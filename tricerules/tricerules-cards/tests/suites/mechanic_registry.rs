@@ -1634,6 +1634,8 @@ mod chosen_mana;
 
 #[path = "../blink.rs"]
 mod blink;
+#[path = "../each_player_who.rs"]
+mod each_player_who;
 #[path = "../graveyard_functioning_triggers.rs"]
 mod graveyard_functioning_triggers;
 #[path = "../issue_349_red_herring.rs"]

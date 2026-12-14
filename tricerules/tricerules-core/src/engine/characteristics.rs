@@ -4766,6 +4766,62 @@ mod tests {
         assert_eq!(count(&engine, more_life), 0, "CR 800.4a");
     }
 
+    #[test]
+    fn static_most_and_fewest_include_ties_and_skip_departed_players() {
+        let mut engine = GameEngine::new(
+            tricerules_cards::registry::global(),
+            561_501,
+            &[0, 1, 2],
+            20,
+            None,
+            true,
+        )
+        .expect("three-player engine");
+        let holds = |engine: &GameEngine, predicate: PlayerPredicate, player: usize| {
+            let player = &engine.state.players[player];
+            super::super::history::player_predicate_holds(
+                &engine.state,
+                predicate,
+                player,
+                engine.state.players[0].id,
+                |player_id, metric| {
+                    let player = engine
+                        .state
+                        .players
+                        .iter()
+                        .find(|player| player.id == player_id && !player.has_lost)?;
+                    (metric == PlayerComparisonMetric::LifeTotal).then_some(i64::from(player.life))
+                },
+            )
+        };
+        let most = PlayerPredicate::HasMost {
+            metric: PlayerComparisonMetric::LifeTotal,
+        };
+        let fewest = PlayerPredicate::HasFewest {
+            metric: PlayerComparisonMetric::LifeTotal,
+        };
+        assert!((0..3).all(|player| holds(&engine, most, player) && holds(&engine, fewest, player)));
+        engine.state.players[1].life = 25;
+        engine.state.players[2].life = 15;
+        assert_eq!(
+            (0..3)
+                .map(|player| holds(&engine, most, player))
+                .collect::<Vec<_>>(),
+            [false, true, false]
+        );
+        assert_eq!(
+            (0..3)
+                .map(|player| holds(&engine, fewest, player))
+                .collect::<Vec<_>>(),
+            [false, false, true]
+        );
+        engine.state.players[1].has_lost = true;
+        assert!(
+            holds(&engine, most, 0),
+            "a departed player's total no longer counts"
+        );
+    }
+
     fn install_changeling_face(engine: &mut GameEngine, face_down: bool) -> ObjectId {
         let oid = engine.state.players[0].library[0];
         let mut face = engine

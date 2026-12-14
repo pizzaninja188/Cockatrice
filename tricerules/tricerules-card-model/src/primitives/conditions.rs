@@ -471,6 +471,13 @@ pub enum PlayerPredicate {
     /// creatures than you" (Voice of Many, Birth of the Imperium) and "less life than you"
     /// (Great Unclean One). Equal values satisfy neither comparison.
     HasFewerThanController { metric: PlayerComparisonMetric },
+    /// No player still in the game has a greater value: "the player who controls the most
+    /// creatures" (No Witnesses) or "the most lands" (Tectonic Hellion). Every tied player
+    /// qualifies, so when all players are equal every player does (Tectonic Hellion ruling,
+    /// 2019-08-23).
+    HasMost { metric: PlayerComparisonMetric },
+    /// No player still in the game has a smaller value ("the fewest creatures"); ties qualify.
+    HasFewest { metric: PlayerComparisonMetric },
 }
 
 impl PlayerPredicate {
@@ -499,7 +506,10 @@ impl PlayerPredicate {
     pub fn reads_battlefield(&self) -> bool {
         matches!(
             self,
-            Self::HasMoreThanController { metric } | Self::HasFewerThanController { metric }
+            Self::HasMoreThanController { metric }
+                | Self::HasFewerThanController { metric }
+                | Self::HasMost { metric }
+                | Self::HasFewest { metric }
                 if metric.reads_battlefield()
         )
     }
@@ -1022,6 +1032,18 @@ mod for_players_tests {
                 "HasFewerThanController(metric: CreatureCount)",
                 PlayerPredicate::HasFewerThanController {
                     metric: PlayerComparisonMetric::CreatureCount,
+                },
+            ),
+            (
+                "HasMost(metric: LandCount)",
+                PlayerPredicate::HasMost {
+                    metric: PlayerComparisonMetric::LandCount,
+                },
+            ),
+            (
+                "HasFewest(metric: LifeTotal)",
+                PlayerPredicate::HasFewest {
+                    metric: PlayerComparisonMetric::LifeTotal,
                 },
             ),
         ] {

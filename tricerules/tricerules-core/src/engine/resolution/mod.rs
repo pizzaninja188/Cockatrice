@@ -953,6 +953,9 @@ fn simple_player_recipients(
         | PlayerRecipient::EachOtherPlayerThanAffectedPlayer
         | PlayerRecipient::AttackingOpponentsOfDefendingPlayer => Vec::new(),
         PlayerRecipient::TriggeringAttackingPlayer => Vec::new(),
+        // Needs live per-player facts; resolved only by `player_recipients`, and admitted only by
+        // the effects that call it (`SpellEffectKind::admits_each_player_who`).
+        PlayerRecipient::EachPlayerWho { .. } => Vec::new(),
         PlayerRecipient::EachOpponent => {
             let mut players = state
                 .players
@@ -1047,6 +1050,28 @@ mod player_recipient_order_tests {
 
 fn player_recipients(cx: &EffectCx<'_>, who: PlayerRecipient) -> Vec<PlayerId> {
     match who {
+        PlayerRecipient::EachPlayerWho { players, predicate } => {
+            // Fixed once, as the instruction begins to resolve (Tectonic Hellion ruling).
+            let engine = &*cx.engine;
+            let mut recipients = engine
+                .state
+                .players
+                .iter()
+                .filter(|player| {
+                    !player.has_lost
+                        && crate::engine::history::relative_player_set_contains(
+                            &engine.state,
+                            players,
+                            cx.controller,
+                            player.id,
+                        )
+                        && engine.player_predicate_holds_now(predicate, player, cx.controller)
+                })
+                .map(|player| player.id)
+                .collect::<Vec<_>>();
+            recipients.sort_by_key(|player| engine.state.apnap_rank(*player));
+            recipients
+        }
         PlayerRecipient::TargetedPlayer { group_index, .. } => {
             target_player_from_group(cx.target_receipts, group_index)
                 .into_iter()

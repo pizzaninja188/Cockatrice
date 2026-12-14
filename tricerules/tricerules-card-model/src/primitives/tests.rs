@@ -1983,7 +1983,12 @@ fn greatest_power_sacrifice_is_a_closed_one_creature_restriction() {
 
 #[test]
 fn choose_and_sacrifice_admits_the_controller_and_rejects_other_recipients() {
-    for players in ["Controller", "EachOpponent", "EachPlayer"] {
+    for players in [
+        "Controller",
+        "EachOpponent",
+        "EachPlayer",
+        "EachPlayerWho(players: All, predicate: HasMost(metric: LandCount))",
+    ] {
         let effect: super::SpellEffectKind = ron::from_str(&format!(
             "ChooseAndSacrifice(players: {players}, count: 1, filter: (kind: AnyPermanent))"
         ))
@@ -1995,7 +2000,7 @@ fn choose_and_sacrifice_admits_the_controller_and_rejects_other_recipients() {
         (
             "DefendingPlayer",
             1,
-            "players must be Controller, EachOpponent, or EachPlayer",
+            "players must be Controller, EachOpponent, EachPlayer, or EachPlayerWho",
         ),
         ("Controller", 0, "count must be positive"),
     ] {

@@ -1,0 +1,25 @@
+// Pinned Oracle e67b8eb2-7b39-4fdb-9ee2-686d1d781cfa; Scryfall rulings 2019-08-23: the players who
+// sacrifice are determined as the ability begins to resolve; every tied player sacrifices (all of
+// them when everyone controls the same number); choices are made in APNAP order with knowledge of
+// earlier choices, then all chosen lands are sacrificed at once. CR 702.10 (haste), 508.1m/603.2
+// (attack trigger), 701.21a (sacrifice).
+(
+  id: "tectonic_hellion",
+  name: "Tectonic Hellion",
+  face_id: "tectonic_hellion",
+  mana_cost: "{5}{R}{R}",
+  types: ["Creature", "Hellion"],
+  power: 8,
+  toughness: 5,
+  keywords: [Haste],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+    effect: [ChooseAndSacrifice(
+      players: EachPlayerWho(players: All, predicate: HasMost(metric: LandCount)),
+      count: 2,
+      filter: (kind: AnyPermanent, permanent_types: [Land]),
+    )],
+  )],
+)

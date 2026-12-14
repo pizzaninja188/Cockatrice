@@ -554,7 +554,37 @@ pub(super) fn player_predicate_holds(
         PlayerPredicate::HasFewerThanController { metric } => comparison_value(controller, metric)
             .zip(comparison_value(player.id, metric))
             .is_some_and(|(reference, value)| value < reference),
+        PlayerPredicate::HasMost { metric } => {
+            holds_extreme_value(state, player, metric, &comparison_value, |value, other| {
+                other > value
+            })
+        }
+        PlayerPredicate::HasFewest { metric } => {
+            holds_extreme_value(state, player, metric, &comparison_value, |value, other| {
+                other < value
+            })
+        }
     }
+}
+
+/// Whether no other player still in the game `beats` this player's value; ties qualify. A player
+/// whose own value cannot be read never qualifies.
+fn holds_extreme_value(
+    state: &GameState,
+    player: &PlayerState,
+    metric: PlayerComparisonMetric,
+    comparison_value: &impl Fn(PlayerId, PlayerComparisonMetric) -> Option<i64>,
+    beats: impl Fn(i64, i64) -> bool,
+) -> bool {
+    let Some(value) = comparison_value(player.id, metric) else {
+        return false;
+    };
+    state
+        .players
+        .iter()
+        .filter(|other| !other.has_lost)
+        .filter_map(|other| comparison_value(other.id, metric))
+        .all(|other| !beats(value, other))
 }
 
 /// Selected players still in the game for whom `holds` is true, each checked on their own
@@ -1847,6 +1877,23 @@ impl GameEngine {
             .collect()
     }
 
+    /// One player's [`PlayerPredicate`] fact against the live game state, relative to
+    /// `controller`. Resolving recipients and counts share this with `ForPlayers` conditions.
+    pub(in crate::engine) fn player_predicate_holds_now(
+        &self,
+        predicate: PlayerPredicate,
+        player: &PlayerState,
+        controller: PlayerId,
+    ) -> bool {
+        player_predicate_holds(
+            &self.state,
+            predicate,
+            player,
+            controller,
+            |player_id, metric| self.player_comparison_value(player_id, metric),
+        )
+    }
+
     fn player_comparison_value(
         &self,
         player_id: PlayerId,
@@ -2133,13 +2180,7 @@ impl GameEngine {
             }
             CountExpression::PlayersMatching { players, predicate } => i64::from(
                 matching_player_count(&self.state, *players, context.controller, |player| {
-                    player_predicate_holds(
-                        &self.state,
-                        *predicate,
-                        player,
-                        context.controller,
-                        |player_id, metric| self.player_comparison_value(player_id, metric),
-                    )
+                    self.player_predicate_holds_now(*predicate, player, context.controller)
                 }),
             ),
             CountExpression::PermanentCardsEnteredGraveyardThisTurn {

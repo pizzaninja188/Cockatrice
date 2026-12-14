@@ -3669,11 +3669,31 @@ pub enum PlayerRecipient {
     EachOpponent,
     /// "each player" — everyone still in the game, controller included. Earthquake's player half.
     EachPlayer,
+    /// "each player who ..." / "each opponent who ...": every player in `players` (relative to
+    /// the resolving controller) still in the game for whom `predicate` holds when the
+    /// instruction begins to resolve, in APNAP order. No Witnesses ("each player who controls the
+    /// most creatures investigates") and Tectonic Hellion ("each player who controls the most
+    /// lands sacrifices two lands"). Admitted only by the effects
+    /// [`SpellEffectKind::admits_each_player_who`] names, which resolve a player set this way.
+    EachPlayerWho {
+        players: RelativePlayerSet,
+        predicate: super::PlayerPredicate,
+    },
 }
 
 impl PlayerRecipient {
     fn is_controller(&self) -> bool {
         *self == Self::Controller
+    }
+
+    fn validate_each_player_who(&self) -> Result<(), String> {
+        match self {
+            Self::EachPlayerWho {
+                players: RelativePlayerSet::TargetedPlayer { .. },
+                ..
+            } => Err("EachPlayerWho does not support TargetedPlayer".into()),
+            _ => Ok(()),
+        }
     }
 }
 
@@ -3761,6 +3781,42 @@ pub(super) fn validate_resolution_sacrifice_cost(
 }
 
 impl SpellEffectKind {
+    /// Every player recipient this effect names directly (nested effects report their own).
+    pub fn player_recipients(&self) -> Vec<PlayerRecipient> {
+        match self {
+            Self::DamagePlayer { who, .. }
+            | Self::Draw { who, .. }
+            | Self::Discard { who, .. }
+            | Self::GainLife { who, .. }
+            | Self::LoseLife { who, .. }
+            | Self::Mill { who, .. }
+            | Self::CreateTokens { who, .. }
+            | Self::Investigate { who, .. }
+            | Self::MayBehold { who, .. }
+            | Self::SearchLibrary { who, .. }
+            | Self::ShuffleLibrary { who, .. }
+            | Self::ChoosePermanents { chooser: who, .. }
+            | Self::ChooseCohortPartition { chooser: who, .. }
+            | Self::ExileTopWithPlayPermission { player: who, .. }
+            | Self::ChooseAndSacrifice { players: who, .. }
+            | Self::ChoosePermanentsByTypeAndSacrificeRest { players: who, .. } => vec![*who],
+            Self::CreateDelayedTrigger {
+                affected_player, ..
+            } => affected_player.iter().copied().collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Effects whose resolution selects its player set through the engine's shared recipient
+    /// resolver and so may name [`PlayerRecipient::EachPlayerWho`]: each selected player
+    /// investigates (No Witnesses) or chooses permanents to sacrifice (Tectonic Hellion).
+    pub fn admits_each_player_who(&self) -> bool {
+        matches!(
+            self,
+            Self::Investigate { .. } | Self::ChooseAndSacrifice { .. }
+        )
+    }
+
     /// Return a characteristic sum that consumes an explicitly bound previous-effect card result.
     /// The finite Program compiler and engine projection use this shared contract to keep the
     /// declared cohort attached to the amount consumer.
@@ -5654,6 +5710,17 @@ impl SpellEffectKind {
         allow_typed_search_result: bool,
         allow_delayed_trigger_this_turn: bool,
     ) -> Result<(), String> {
+        for recipient in self.player_recipients() {
+            if matches!(recipient, PlayerRecipient::EachPlayerWho { .. }) {
+                if !self.admits_each_player_who() {
+                    return Err(
+                        "EachPlayerWho is supported only by Investigate and ChooseAndSacrifice"
+                            .into(),
+                    );
+                }
+                recipient.validate_each_player_who()?;
+            }
+        }
         if matches!(self, Self::DistributeCounters { .. }) {
             return Err(
                 "counter distribution requires a direct nonmodal battlefield loyalty ability"
@@ -7223,9 +7290,10 @@ impl SpellEffectKind {
                     PlayerRecipient::Controller
                         | PlayerRecipient::EachOpponent
                         | PlayerRecipient::EachPlayer
+                        | PlayerRecipient::EachPlayerWho { .. }
                 ) {
                     return Err(
-                        "ChooseAndSacrifice.players must be Controller, EachOpponent, or EachPlayer"
+                        "ChooseAndSacrifice.players must be Controller, EachOpponent, EachPlayer, or EachPlayerWho"
                             .into(),
                     );
                 }

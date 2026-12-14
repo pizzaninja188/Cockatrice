@@ -352,7 +352,8 @@ quantifier: Any | All, predicate: <PlayerPredicate>)`, for example raid
 HasMoreThanController(metric: LandCount))`. Predicates are `HasEnduringStory`, `AttackedThisTurn`,
 `PermanentLeftBattlefieldThisTurn`, `LifeChangedThisTurn(change)`,
 `HasMoreThanController(metric)` and `HasFewerThanController(metric)` (strict: a tie satisfies
-neither). Only players still in the game are selected (CR 800.4a), each is
+neither), and `HasMost(metric)` / `HasFewest(metric)` (no player still in the game has a greater /
+smaller value; every tied player qualifies). Only players still in the game are selected (CR 800.4a), each is
 checked on their own, and an empty selection is false for both quantifiers.
 "For each opponent who ..." counts the same facts instead of quantifying them:
 `PlayersMatching(players: <RelativePlayerSet>, predicate: <PlayerPredicate>)`, a count leaf usable
@@ -362,6 +363,13 @@ times; Voice of Many and Birth of the Imperium compare `CreatureCount`, Great Un
 `LifeTotal`. It is evaluated when the instruction resolves, never counts a player who left the game
 and rejects `TargetedPlayer` (use `ForPlayers` for one chosen player). Kaito's
 `PlayersWhoLostLifeThisTurn` stays separate: it also counts players who have since left the game.
+"Each player who ..." as an effect's recipient is
+`EachPlayerWho(players: <RelativePlayerSet>, predicate: <PlayerPredicate>)`: the players still in
+the game satisfying the predicate as the instruction begins to resolve, in APNAP order. No
+Witnesses investigates for `EachPlayerWho(players: All, predicate: HasMost(metric: CreatureCount))`
+and Tectonic Hellion's `ChooseAndSacrifice` uses `HasMost(metric: LandCount)`. Only `Investigate`
+and `ChooseAndSacrifice` admit it today (`SpellEffectKind::admits_each_player_who`); another
+effect needs its resolution routed through the engine's shared recipient resolver first.
 `validate_live()` performs structural validation; the compiler adds no card-shaped filter
 restrictions. Every bounded battlefield count is `Quantity` over a cohort, distinct names included
 (see "Cohort counts" below). "Other" relative to a trigger's entering object (Valakut's "five other
