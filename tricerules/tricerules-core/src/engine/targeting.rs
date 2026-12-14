@@ -55,7 +55,7 @@ pub(super) fn object_is_excluded(
     state: &GameState,
     exclusions: &[TargetObjectExclusion],
     candidate: ObjectId,
-    source: TargetSourceIdentity,
+    source: &TargetSourceIdentity,
     context: TriggerContext,
 ) -> bool {
     let generation = state
@@ -86,7 +86,7 @@ pub(super) fn cost_target_matches(
     kind: i32,
     oid: ObjectId,
     actor: PlayerId,
-    source: TargetSourceIdentity,
+    source: &TargetSourceIdentity,
 ) -> bool {
     let expected_kind = match filter {
         tricerules_card_model::TargetMatchFilter::Battlefield(_) => rv1::TargetRefKind::Permanent,
@@ -305,7 +305,7 @@ pub(in crate::engine) fn counter_move_target_pair_is_current(
                 role,
                 target.object_id,
                 item.controller,
-                source,
+                &source,
                 item.trigger_context,
             )
     };
@@ -316,7 +316,7 @@ pub(in crate::engine) fn counter_move_target_pair_is_current(
 /// The object that sourced a targeted spell or ability, captured at the moment targets are
 /// chosen. Object ids are stable across zone changes in this engine, so CR 400.7 identity also
 /// requires the source's zone-change generation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct TargetSourceIdentity {
     object_id: ObjectId,
     zone_change_generation: Option<u64>,
@@ -324,102 +324,37 @@ pub(super) struct TargetSourceIdentity {
     locked_qualities: Option<SourceQualities>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-struct SourceQualities {
-    colors: [bool; 5],
-    types: [bool; 8],
+/// The characteristic values protection compares for one source (CR 702.16a), captured from
+/// battlefield characteristics, a spell's cast face, or last known information.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub(super) struct SourceQualities {
+    pub(super) colors: Vec<Color>,
+    /// Card types and subtypes.
+    pub(super) types: Vec<String>,
+    /// CR 702.73a Changeling: every creature type.
+    pub(super) all_creature_types: bool,
 }
 
 impl SourceQualities {
-    fn from_values(colors: &[Color], types: &[String]) -> Self {
-        let mut result = Self::default();
-        for color in colors {
-            result.colors[match color {
-                Color::White => 0,
-                Color::Blue => 1,
-                Color::Black => 2,
-                Color::Red => 3,
-                Color::Green => 4,
-            }] = true;
-        }
-        for (index, card_type) in [
-            ProtectionCardType::Artifact,
-            ProtectionCardType::Creature,
-            ProtectionCardType::Enchantment,
-            ProtectionCardType::Instant,
-            ProtectionCardType::Kindred,
-            ProtectionCardType::Land,
-            ProtectionCardType::Planeswalker,
-            ProtectionCardType::Sorcery,
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            result.types[index] = types.iter().any(|value| value == card_type.as_str());
-        }
-        result
-    }
-
-    fn matches(self, protection: ProtectionQuality) -> bool {
-        match protection {
-            ProtectionQuality::Color(color) => {
-                self.colors[match color {
-                    Color::White => 0,
-                    Color::Blue => 1,
-                    Color::Black => 2,
-                    Color::Red => 3,
-                    Color::Green => 4,
-                }]
-            }
-            ProtectionQuality::CardType(card_type) => {
-                let index = match card_type {
-                    ProtectionCardType::Artifact => 0,
-                    ProtectionCardType::Creature => 1,
-                    ProtectionCardType::Enchantment => 2,
-                    ProtectionCardType::Instant => 3,
-                    ProtectionCardType::Kindred => 4,
-                    ProtectionCardType::Land => 5,
-                    ProtectionCardType::Planeswalker => 6,
-                    ProtectionCardType::Sorcery => 7,
-                };
-                self.types[index]
-            }
+    fn of(characteristics: &Characteristics) -> Self {
+        Self {
+            colors: characteristics.colors.clone(),
+            types: characteristics.types.clone(),
+            all_creature_types: characteristics.all_creature_types,
         }
     }
 
-    fn values(self) -> (Vec<Color>, Vec<String>) {
-        let colors = [
-            Color::White,
-            Color::Blue,
-            Color::Black,
-            Color::Red,
-            Color::Green,
-        ]
-        .into_iter()
-        .enumerate()
-        .filter_map(|(index, color)| self.colors[index].then_some(color))
-        .collect();
-        let types = [
-            ProtectionCardType::Artifact,
-            ProtectionCardType::Creature,
-            ProtectionCardType::Enchantment,
-            ProtectionCardType::Instant,
-            ProtectionCardType::Kindred,
-            ProtectionCardType::Land,
-            ProtectionCardType::Planeswalker,
-            ProtectionCardType::Sorcery,
-        ]
-        .into_iter()
-        .enumerate()
-        .filter(|(index, _)| self.types[*index])
-        .map(|(_, card_type)| card_type.as_str().to_string())
-        .collect();
-        (colors, types)
+    fn subject(&self) -> ProtectionSubject<'_> {
+        ProtectionSubject {
+            colors: &self.colors,
+            types: &self.types,
+            all_creature_types: self.all_creature_types,
+        }
     }
 }
 
 impl TargetSourceIdentity {
-    pub(super) fn object_id(self) -> ObjectId {
+    pub(super) fn object_id(&self) -> ObjectId {
         self.object_id
     }
 
@@ -473,14 +408,13 @@ impl TargetSourceIdentity {
             .and_then(|object| engine.registry.get(&object.card_id))
             .and_then(|definition| definition.face(face_index))
             .map(|face| {
-                let values = super::characteristics::spell_cast_characteristics(
+                SourceQualities::of(&super::characteristics::spell_cast_characteristics(
                     &engine.state,
                     engine.registry,
                     object_id,
                     controller,
                     face,
-                );
-                SourceQualities::from_values(&values.colors, &values.types)
+                ))
             });
         Self {
             locked_qualities,
@@ -519,7 +453,10 @@ impl TargetSourceIdentity {
                         engine.registry,
                         item,
                     )?;
-                    Some(SourceQualities::from_values(&colors, &values.types))
+                    Some(SourceQualities {
+                        colors,
+                        ..SourceQualities::of(&values)
+                    })
                 });
             Self {
                 object_id: item.id,
@@ -537,9 +474,9 @@ impl TargetSourceIdentity {
         }
     }
 
-    fn qualities(self, engine: &GameEngine) -> Option<SourceQualities> {
-        if let Some(qualities) = self.locked_qualities {
-            return Some(qualities);
+    fn qualities(&self, engine: &GameEngine) -> Option<SourceQualities> {
+        if let Some(qualities) = &self.locked_qualities {
+            return Some(qualities.clone());
         }
         let generation = self.zone_change_generation?;
         let current_generation = engine
@@ -559,25 +496,20 @@ impl TargetSourceIdentity {
         {
             return engine
                 .characteristics(self.object_id)
-                .map(|characteristics| {
-                    SourceQualities::from_values(&characteristics.colors, &characteristics.types)
-                });
+                .map(|characteristics| SourceQualities::of(&characteristics));
         }
-        let colors = engine
-            .state
-            .last_known_information
-            .colors(&(self.object_id, generation))?;
-        let types = engine
-            .state
-            .last_known_information
-            .types(&(self.object_id, generation))?;
-        Some(SourceQualities::from_values(colors, types))
+        let key = (self.object_id, generation);
+        let information = &engine.state.last_known_information;
+        Some(SourceQualities {
+            colors: information.colors(&key)?.clone(),
+            types: information.types(&key)?.clone(),
+            all_creature_types: information.all_creature_types(&key).unwrap_or(false),
+        })
     }
 
-    pub(super) fn quality_values(self, engine: &GameEngine) -> (Vec<Color>, Vec<String>) {
-        self.qualities(engine)
-            .map(SourceQualities::values)
-            .unwrap_or_default()
+    /// The source's protection-relevant characteristics; empty when they are unknown.
+    pub(super) fn quality_values(&self, engine: &GameEngine) -> SourceQualities {
+        self.qualities(engine).unwrap_or_default()
     }
 }
 
@@ -629,7 +561,7 @@ pub(super) fn graveyard_target_legal(
     filter: &GraveyardFilter,
     oid: ObjectId,
     caster: PlayerId,
-    source: TargetSourceIdentity,
+    source: &TargetSourceIdentity,
     trigger_context: TriggerContext,
 ) -> bool {
     let Some(obj) = engine.state.objects.get(&oid) else {
@@ -689,7 +621,7 @@ fn object_targetable_by(
     engine: &GameEngine,
     tid: ObjectId,
     caster: PlayerId,
-    source: TargetSourceIdentity,
+    source: &TargetSourceIdentity,
 ) -> bool {
     let Some(_obj) = engine.state.objects.get(&tid) else {
         return true; // object gone — legality checked elsewhere
@@ -711,8 +643,7 @@ fn object_targetable_by(
         if characteristics
             .protections
             .iter()
-            .copied()
-            .any(|protection| source_qualities.matches(protection))
+            .any(|protection| protection.matches(source_qualities.subject()))
         {
             return false;
         }
@@ -789,7 +720,7 @@ pub(super) fn target_role_legality_error(
     role: TargetRole<'_>,
     tid: ObjectId,
     caster: PlayerId,
-    source: TargetSourceIdentity,
+    source: &TargetSourceIdentity,
     trigger_context: TriggerContext,
 ) -> Result<(), EngineError> {
     target_ref_role_legality_error(
@@ -810,7 +741,7 @@ pub(super) fn target_ref_role_legality_error(
     role: TargetRole<'_>,
     target: &rv1::TargetRef,
     caster: PlayerId,
-    source: TargetSourceIdentity,
+    source: &TargetSourceIdentity,
     trigger_context: TriggerContext,
 ) -> Result<(), EngineError> {
     let tid = target.object_id;
@@ -890,7 +821,7 @@ pub(super) fn target_role_legal_at_resolution(
     role: TargetRole<'_>,
     tid: ObjectId,
     caster: PlayerId,
-    source: TargetSourceIdentity,
+    source: &TargetSourceIdentity,
     trigger_context: TriggerContext,
 ) -> bool {
     target_role_legality_error(engine, role, tid, caster, source, trigger_context).is_ok()
@@ -954,7 +885,7 @@ pub(super) fn attachment_filter_legal(
             &engine.state,
             &filter.excluded_objects,
             oid,
-            TargetSourceIdentity::current(engine, attachment_id),
+            &TargetSourceIdentity::current(engine, attachment_id),
             TriggerContext::default(),
         )
         && filter_characteristics_match(engine, filter, oid)
@@ -987,8 +918,7 @@ pub(super) fn attachment_protection_legal(
     !recipient
         .protections
         .iter()
-        .copied()
-        .any(|protection| protection.matches(&attachment.colors, &attachment.types))
+        .any(|protection| protection.matches(attachment.protection_subject()))
 }
 
 /// Current legality for an Equipment already on the battlefield to equip one creature. Target
@@ -1144,7 +1074,7 @@ pub(super) fn target_filter_legal_at_resolution(
     filter: &ObjectFilter,
     tid: ObjectId,
     caster: PlayerId,
-    source: TargetSourceIdentity,
+    source: &TargetSourceIdentity,
     trigger_context: TriggerContext,
 ) -> bool {
     target_filter_legal_with_context(engine, filter, tid, caster, source, trigger_context)
@@ -1158,7 +1088,7 @@ pub(super) fn permanent_choice_filter_legal(
     filter: &ObjectFilter,
     oid: ObjectId,
     chooser: PlayerId,
-    source: TargetSourceIdentity,
+    source: &TargetSourceIdentity,
     trigger_context: TriggerContext,
 ) -> bool {
     permanent_choice_filter_legal_inner(
@@ -1180,7 +1110,7 @@ pub(super) fn permanent_choice_filter_legal_for_control_cohort(
     filter: &ObjectFilter,
     oid: ObjectId,
     chooser: PlayerId,
-    source: TargetSourceIdentity,
+    source: &TargetSourceIdentity,
     trigger_context: TriggerContext,
 ) -> bool {
     permanent_choice_filter_legal_inner(engine, filter, oid, chooser, source, trigger_context, true)
@@ -1191,7 +1121,7 @@ fn permanent_choice_filter_legal_inner(
     filter: &ObjectFilter,
     oid: ObjectId,
     chooser: PlayerId,
-    source: TargetSourceIdentity,
+    source: &TargetSourceIdentity,
     trigger_context: TriggerContext,
     controller_is_in_cohort: bool,
 ) -> bool {
@@ -1241,7 +1171,7 @@ fn target_filter_legal_with_context(
     filter: &ObjectFilter,
     tid: ObjectId,
     caster: PlayerId,
-    source: TargetSourceIdentity,
+    source: &TargetSourceIdentity,
     trigger_context: TriggerContext,
 ) -> bool {
     target_filter_legal_for_ref(
@@ -1262,7 +1192,7 @@ fn target_filter_legal_for_ref(
     filter: &ObjectFilter,
     target: &rv1::TargetRef,
     caster: PlayerId,
-    source: TargetSourceIdentity,
+    source: &TargetSourceIdentity,
     trigger_context: TriggerContext,
 ) -> bool {
     let tid = target.object_id;
@@ -1422,7 +1352,7 @@ pub(super) fn effect_has_legal_target_at_resolution(
     effect: &SpellEffectKind,
     targets: &[ObjectId],
     caster: PlayerId,
-    source: TargetSourceIdentity,
+    source: &TargetSourceIdentity,
 ) -> bool {
     let roles = effect.target_roles();
     if roles.is_empty() {
@@ -1588,7 +1518,7 @@ pub(super) fn validate_damage_division(
 pub(super) fn validate_ability_targets_with_context_and_program(
     engine: &GameEngine,
     caster: PlayerId,
-    source: TargetSourceIdentity,
+    source: &TargetSourceIdentity,
     targets: &[rv1::TargetRef],
     target_context: TargetResolutionContext<'_>,
 ) -> Result<(), EngineError> {
@@ -1599,7 +1529,7 @@ pub(super) fn validate_ability_targets_with_context_and_program(
 pub(super) fn validate_spell_targets(
     engine: &GameEngine,
     caster: PlayerId,
-    source: TargetSourceIdentity,
+    source: &TargetSourceIdentity,
     effects: &[SpellEffectKind],
     targeting: Option<&TargetingDef>,
     targets: &[rv1::TargetRef],
@@ -1610,7 +1540,7 @@ pub(super) fn validate_spell_targets(
 pub(super) fn validate_spell_targets_with_program(
     engine: &GameEngine,
     caster: PlayerId,
-    source: TargetSourceIdentity,
+    source: &TargetSourceIdentity,
     effects: &[SpellEffectKind],
     targeting: Option<&TargetingDef>,
     targets: &[rv1::TargetRef],
@@ -1635,7 +1565,7 @@ fn target_legality_error_for_binding(
     role: TargetRole<'_>,
     target: &rv1::TargetRef,
     caster: PlayerId,
-    source: TargetSourceIdentity,
+    source: &TargetSourceIdentity,
     trigger_context: TriggerContext,
 ) -> Result<(), EngineError> {
     target_ref_role_legality_error(engine, role, target, caster, source, trigger_context)
@@ -1737,7 +1667,7 @@ fn validate_counter_allocation(
 fn validate_grouped_targets(
     engine: &GameEngine,
     caster: PlayerId,
-    source: TargetSourceIdentity,
+    source: &TargetSourceIdentity,
     targets: &[rv1::TargetRef],
     target_context: TargetResolutionContext<'_>,
 ) -> Result<(), EngineError> {
@@ -1749,7 +1679,7 @@ fn validate_grouped_targets(
 pub(super) fn validate_ability_announcement_group(
     engine: &GameEngine,
     caster: PlayerId,
-    source: TargetSourceIdentity,
+    source: &TargetSourceIdentity,
     targets: &[rv1::TargetRef],
     target_context: TargetResolutionContext<'_>,
     group_index: usize,
@@ -1769,7 +1699,7 @@ pub(super) fn validate_ability_announcement_group(
 pub(super) fn ability_announcement_target_is_legal(
     engine: &GameEngine,
     caster: PlayerId,
-    source: TargetSourceIdentity,
+    source: &TargetSourceIdentity,
     target: &rv1::TargetRef,
     target_context: TargetResolutionContext<'_>,
 ) -> bool {
@@ -1814,7 +1744,7 @@ pub(super) fn ability_announcement_target_is_legal(
 fn validate_grouped_targets_at(
     engine: &GameEngine,
     caster: PlayerId,
-    source: TargetSourceIdentity,
+    source: &TargetSourceIdentity,
     targets: &[rv1::TargetRef],
     target_context: TargetResolutionContext<'_>,
     only_group: Option<usize>,
@@ -2339,7 +2269,7 @@ pub(super) fn legal_target_group_has_minimum(group: &rv1::LegalTargetGroup) -> b
 pub(super) fn compute_spell_targets(
     engine: &GameEngine,
     caster: PlayerId,
-    source: TargetSourceIdentity,
+    source: &TargetSourceIdentity,
     effects: &[SpellEffectKind],
     targeting: Option<&TargetingDef>,
     cost_modifiers: &[SpellCostModifier],
@@ -2358,7 +2288,7 @@ pub(super) fn compute_spell_targets(
 pub(super) fn compute_spell_targets_with_program(
     engine: &GameEngine,
     caster: PlayerId,
-    source: TargetSourceIdentity,
+    source: &TargetSourceIdentity,
     effects: &[SpellEffectKind],
     targeting: Option<&TargetingDef>,
     cost_modifiers: &[SpellCostModifier],
@@ -2389,7 +2319,7 @@ pub(super) fn compute_spell_targets_with_program(
 pub(super) fn compute_ability_targets_with_program(
     engine: &GameEngine,
     caster: PlayerId,
-    source: TargetSourceIdentity,
+    source: &TargetSourceIdentity,
     effects: &[SpellEffectKind],
     targeting: Option<&TargetingDef>,
     program: Option<&CompiledProgram>,
@@ -2413,7 +2343,7 @@ pub(super) fn compute_ability_targets_with_program(
 pub(super) fn compute_ability_targets_with_context(
     engine: &GameEngine,
     caster: PlayerId,
-    source: TargetSourceIdentity,
+    source: &TargetSourceIdentity,
     effects: &[SpellEffectKind],
     targeting: Option<&TargetingDef>,
     trigger_context: TriggerContext,
@@ -2432,7 +2362,7 @@ pub(super) fn compute_ability_targets_with_context(
 pub(super) fn compute_ability_targets_with_context_and_program(
     engine: &GameEngine,
     caster: PlayerId,
-    source: TargetSourceIdentity,
+    source: &TargetSourceIdentity,
     effects: &[SpellEffectKind],
     targeting: Option<&TargetingDef>,
     trigger_context: TriggerContext,
@@ -2458,7 +2388,7 @@ pub(super) fn compute_ability_targets_with_context_and_program(
 pub(super) fn compute_copy_targets_with_context_and_program(
     engine: &GameEngine,
     caster: PlayerId,
-    source: TargetSourceIdentity,
+    source: &TargetSourceIdentity,
     effects: &[SpellEffectKind],
     targeting: Option<&TargetingDef>,
     trigger_context: TriggerContext,
@@ -2482,7 +2412,7 @@ pub(super) fn compute_copy_targets_with_context_and_program(
 fn compute_targets_with_context(
     engine: &GameEngine,
     caster: PlayerId,
-    source: TargetSourceIdentity,
+    source: &TargetSourceIdentity,
     target_context: TargetResolutionContext<'_>,
     targeting_cost_action: Option<TargetingCostAction>,
     prune_related_candidates: bool,
@@ -3158,7 +3088,7 @@ mod tests {
                     &filter,
                     oid,
                     player,
-                    source,
+                    &source,
                     TriggerContext::default()
                 ),
                 expected
@@ -3169,7 +3099,7 @@ mod tests {
                     &filter,
                     oid,
                     player,
-                    source,
+                    &source,
                     TriggerContext::default()
                 ),
                 expected
@@ -3270,7 +3200,7 @@ mod tests {
             effect.target_roles()[0],
             artifact,
             0,
-            TargetSourceIdentity::current(&engine, 999),
+            &TargetSourceIdentity::current(&engine, 999),
             TriggerContext::default()
         ));
     }
@@ -3312,7 +3242,7 @@ mod tests {
                 &filter,
                 oid,
                 0,
-                source,
+                &source,
                 TriggerContext::default(),
             )
         };
@@ -3374,7 +3304,7 @@ mod tests {
             TargetRole::GraveyardCard(&filter),
             bear,
             0,
-            source,
+            &source,
             TriggerContext::default()
         ));
         *engine.state.zone_change_generation.entry(bear).or_default() += 1;
@@ -3383,7 +3313,7 @@ mod tests {
             TargetRole::GraveyardCard(&filter),
             bear,
             0,
-            source,
+            &source,
             TriggerContext::default()
         ));
         let context = TriggerContext {
@@ -3399,7 +3329,7 @@ mod tests {
             TargetRole::GraveyardCard(&filter),
             bear,
             0,
-            source,
+            &source,
             context
         ));
         *engine.state.zone_change_generation.entry(bear).or_default() += 1;
@@ -3409,7 +3339,7 @@ mod tests {
                 TargetRole::GraveyardCard(&filter),
                 bear,
                 0,
-                source,
+                &source,
                 context
             ),
             "the death event must not exclude a later incarnation"
@@ -3622,7 +3552,7 @@ mod tests {
         let targets = compute_ability_targets_with_context(
             &engine,
             0,
-            source,
+            &source,
             &effects,
             None,
             TriggerContext::default(),
@@ -3637,7 +3567,7 @@ mod tests {
             &filter,
             target,
             0,
-            source,
+            &source,
             TriggerContext::default()
         ));
         engine.state.turn_history.finish_turn();
@@ -3646,7 +3576,7 @@ mod tests {
             &filter,
             target,
             0,
-            source,
+            &source,
             TriggerContext::default()
         ));
     }
@@ -3683,7 +3613,7 @@ mod tests {
                     &filter,
                     bear,
                     0,
-                    TargetSourceIdentity::current(&engine, 999),
+                    &TargetSourceIdentity::current(&engine, 999),
                     TriggerContext::default()
                 ),
                 "{predicate}"
@@ -3697,7 +3627,7 @@ mod tests {
             &filter,
             bear,
             0,
-            TargetSourceIdentity::current(&engine, 999),
+            &TargetSourceIdentity::current(&engine, 999),
             TriggerContext::default()
         ));
     }
@@ -3755,7 +3685,7 @@ mod tests {
                 &issue_176_graveyard(filter),
                 oid,
                 actor,
-                TargetSourceIdentity::current(&engine, 999),
+                &TargetSourceIdentity::current(&engine, 999),
                 TriggerContext::default(),
             )
         };
@@ -3844,10 +3774,11 @@ mod tests {
 
         assert_eq!(
             source.quality_values(&engine),
-            (
-                vec![tricerules_card_model::Color::Blue],
-                vec!["Artifact".to_string()]
-            )
+            SourceQualities {
+                colors: vec![tricerules_card_model::Color::Blue],
+                types: vec!["Artifact".to_string()],
+                all_creature_types: false,
+            }
         );
     }
 
@@ -3884,7 +3815,7 @@ mod tests {
             &filter,
             target,
             1,
-            source,
+            &source,
             TriggerContext::default()
         ));
         assert!(object_matches_mass_filter(&engine, target, &filter));
@@ -3909,7 +3840,7 @@ mod tests {
             &filter,
             target,
             1,
-            source,
+            &source,
             TriggerContext::default(),
         );
         let mass_legal = object_matches_mass_filter(&engine, target, &filter);
@@ -3994,14 +3925,15 @@ mod tests {
             validate_spell_targets(
                 &engine,
                 10,
-                source,
+                &source,
                 &effects,
                 Some(&targeting),
                 &refs(battlefield[index], graveyard[index]),
             )
             .unwrap();
         }
-        let published = compute_spell_targets(&engine, 10, source, &effects, Some(&targeting), &[]);
+        let published =
+            compute_spell_targets(&engine, 10, &source, &effects, Some(&targeting), &[]);
         // Both groups carry the same cross-group relation: each player's artifact and card share
         // that player's key, so consumers compare keys without deriving control or ownership.
         for (group, related) in [(0, 1), (1, 0)] {
@@ -4038,7 +3970,7 @@ mod tests {
         assert!(validate_spell_targets(
             &engine,
             10,
-            source,
+            &source,
             &effects,
             Some(&targeting),
             &refs(battlefield[1], graveyard[2])
@@ -4074,7 +4006,7 @@ mod tests {
         validate_spell_targets(
             &engine,
             10,
-            source,
+            &source,
             &effects,
             Some(&targeting),
             &refs(battlefield[1], graveyard[2]),
@@ -4083,7 +4015,7 @@ mod tests {
         assert!(validate_spell_targets(
             &engine,
             10,
-            source,
+            &source,
             &effects,
             Some(&targeting),
             &refs(battlefield[1], graveyard[1])
@@ -4092,7 +4024,7 @@ mod tests {
         for &oid in &graveyard {
             engine.state.objects.get_mut(&oid).unwrap().card_id = "grizzly_bears".into();
         }
-        let empty = compute_spell_targets(&engine, 10, source, &effects, Some(&targeting), &[]);
+        let empty = compute_spell_targets(&engine, 10, &source, &effects, Some(&targeting), &[]);
         assert!(
             empty.groups[0].valid_permanent_ids.is_empty(),
             "unmatched first choices are not offered"
@@ -4161,7 +4093,8 @@ mod tests {
             ],
         };
         let source = TargetSourceIdentity::current(&engine, u32::MAX);
-        let published = compute_spell_targets(&engine, 10, source, &effects, Some(&targeting), &[]);
+        let published =
+            compute_spell_targets(&engine, 10, &source, &effects, Some(&targeting), &[]);
         assert_eq!(published.groups.len(), 2);
         assert!(published.groups[0].can_target_self);
         assert!(published.groups[0].can_target_opponent);
@@ -4192,7 +4125,7 @@ mod tests {
         validate_spell_targets(
             &engine,
             10,
-            source,
+            &source,
             &effects,
             Some(&targeting),
             &refs(10, 20),
@@ -4201,7 +4134,7 @@ mod tests {
         assert!(validate_spell_targets(
             &engine,
             10,
-            source,
+            &source,
             &effects,
             Some(&targeting),
             &refs(20, 20),
@@ -4210,7 +4143,7 @@ mod tests {
         assert!(validate_spell_targets(
             &engine,
             10,
-            source,
+            &source,
             &effects,
             Some(&targeting),
             &refs(20, 10),
@@ -4386,7 +4319,7 @@ mod tests {
             &filter,
             bear,
             0,
-            original_source,
+            &original_source,
             TriggerContext::default(),
         ));
 
@@ -4396,7 +4329,7 @@ mod tests {
             &filter,
             bear,
             0,
-            original_source,
+            &original_source,
             TriggerContext::default(),
         ));
         assert!(!target_filter_legal_with_context(
@@ -4404,7 +4337,7 @@ mod tests {
             &filter,
             bear,
             0,
-            TargetSourceIdentity::current(&engine, bear),
+            &TargetSourceIdentity::current(&engine, bear),
             TriggerContext::default(),
         ));
 
@@ -4772,7 +4705,7 @@ mod tests {
                 let targets = compute_spell_targets(
                     &engine,
                     0,
-                    source,
+                    &source,
                     std::slice::from_ref(effect),
                     None,
                     &[],
@@ -4793,7 +4726,7 @@ mod tests {
                 target: ObjectFilter::default(),
                 amount: Amount::Fixed(1),
             }];
-            let targets = compute_spell_targets(&engine, 0, source, &mixed, None, &[]);
+            let targets = compute_spell_targets(&engine, 0, &source, &mixed, None, &[]);
             assert!(targets.groups[0].can_target_self);
             assert!(targets.groups[0].can_target_opponent);
             if zone == Zone::Battlefield {

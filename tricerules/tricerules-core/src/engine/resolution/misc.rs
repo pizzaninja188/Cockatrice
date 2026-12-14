@@ -1195,7 +1195,7 @@ pub(super) fn equip_planeswalker(
         &target,
         target_id,
         cx.top.controller,
-        TargetSourceIdentity::for_stack_item(cx.engine, cx.top),
+        &TargetSourceIdentity::for_stack_item(cx.engine, cx.top),
         cx.top.trigger_context,
     );
     let can_attach = equipment_id != target_id

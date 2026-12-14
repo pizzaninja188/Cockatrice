@@ -4179,7 +4179,7 @@ pub(super) fn move_graveyard_cards(
                 &filter,
                 *oid,
                 cx.controller,
-                super::super::targeting::TargetSourceIdentity::for_stack_item(cx.engine, cx.top),
+                &super::super::targeting::TargetSourceIdentity::for_stack_item(cx.engine, cx.top),
                 cx.top.trigger_context,
             )
         })

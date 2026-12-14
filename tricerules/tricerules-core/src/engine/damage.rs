@@ -25,6 +25,26 @@ pub(crate) struct DamageSourceSnapshot {
     pub label: String,
     pub colors: Vec<Color>,
     pub types: Vec<String>,
+    /// CR 702.73a: the source is every creature type, for subtype protection qualities.
+    #[serde(default)]
+    pub all_creature_types: bool,
+}
+
+impl DamageSourceSnapshot {
+    /// The values a protection quality compares against this source (CR 702.16a, 702.16e).
+    pub(crate) fn protection_subject(&self) -> ProtectionSubject<'_> {
+        ProtectionSubject {
+            colors: &self.colors,
+            types: &self.types,
+            all_creature_types: self.all_creature_types,
+        }
+    }
+
+    fn set_qualities(&mut self, qualities: super::targeting::SourceQualities) {
+        self.colors = qualities.colors;
+        self.types = qualities.types;
+        self.all_creature_types = qualities.all_creature_types;
+    }
 }
 
 #[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
@@ -108,6 +128,7 @@ impl DamageEvent {
                 label: label.into(),
                 colors: Vec::new(),
                 types: Vec::new(),
+                all_creature_types: false,
             },
             recipient,
             amount,
@@ -175,7 +196,7 @@ pub(crate) struct DamageApplicationChoice {
     pub event_index: usize,
 }
 
-#[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
 pub(crate) enum DamageReplacementApplication {
     Effect(u32),
     Protection(ProtectionQuality),
@@ -296,7 +317,7 @@ impl GameEngine {
                 characteristics
                     .protections
                     .into_iter()
-                    .filter(|quality| quality.matches(&event.source.colors, &event.source.types))
+                    .filter(|quality| quality.matches(event.source.protection_subject()))
                     .collect()
             })
             .unwrap_or_default()
@@ -605,9 +626,7 @@ impl GameEngine {
                         TargetSourceIdentity::current(self, spec.event.source.object_id)
                     })
             };
-            let (colors, types) = source.quality_values(self);
-            spec.event.source.colors = colors;
-            spec.event.source.types = types;
+            spec.event.source.set_qualities(source.quality_values(self));
         }
         let pending = PendingDamageBatch {
             damage: damage
@@ -807,7 +826,7 @@ impl GameEngine {
             .copied()
             .unwrap_or(0);
         let source = TargetSourceIdentity::captured(source_object_id, generation);
-        let (colors, types) = source.quality_values(self);
+        let qualities = source.quality_values(self);
         let mut event = DamageEvent::noncombat(
             source_object_id,
             actor,
@@ -817,8 +836,7 @@ impl GameEngine {
         );
         event.source.zone_change_generation = Some(generation);
         event.source.wither = self.effective_has_keyword(source_object_id, Keyword::Wither);
-        event.source.colors = colors;
-        event.source.types = types;
+        event.source.set_qualities(qualities);
         DamageSpec {
             event,
             source_has_deathtouch: self
@@ -910,13 +928,11 @@ impl GameEngine {
                     .filter(|quality| {
                         !damage
                             .applied_applications
-                            .contains(&DamageReplacementApplication::Protection(*quality))
+                            .contains(&DamageReplacementApplication::Protection(quality.clone()))
                     })
                     .map(|quality| {
-                        (
-                            DamageReplacementApplication::Protection(quality),
-                            quality.label(),
-                        )
+                        let label = quality.label();
+                        (DamageReplacementApplication::Protection(quality), label)
                     });
                 effects.chain(doublers).chain(protection).collect()
             })
@@ -989,9 +1005,9 @@ impl GameEngine {
         for (event_index, candidates) in by_event.iter().enumerate() {
             if candidates.len() > 1 {
                 pairs.extend(
-                    candidates
-                        .iter()
-                        .map(|(application, label)| (event_index, *application, label.clone())),
+                    candidates.iter().map(|(application, label)| {
+                        (event_index, application.clone(), label.clone())
+                    }),
                 );
             }
         }
@@ -1008,7 +1024,7 @@ impl GameEngine {
                         .iter()
                         .any(|(candidate, _)| *candidate == application)
                 })
-                .map(|(index, _)| (index, application, effect.source_label.clone()))
+                .map(|(index, _)| (index, application.clone(), effect.source_label.clone()))
                 .collect();
             if occurrences.len() > 1 {
                 for pair in occurrences {
@@ -1056,7 +1072,7 @@ impl GameEngine {
                     .find_map(|(event_index, candidates)| {
                         candidates
                             .first()
-                            .map(|(application, _)| (event_index, *application))
+                            .map(|(application, _)| (event_index, application.clone()))
                     })
             else {
                 return Ok(DamageBatchProgress::Complete(
@@ -1214,8 +1230,8 @@ impl GameEngine {
             )));
             return Ok(true);
         }
-        if let DamageReplacementApplication::Protection(quality) = application {
-            if !self.protection_applications(&event).contains(&quality) {
+        if let DamageReplacementApplication::Protection(quality) = &application {
+            if !self.protection_applications(&event).contains(quality) {
                 return Ok(false);
             }
             let prevented = if self.state.damage_prevention_prohibitions.is_empty() {
@@ -1230,11 +1246,11 @@ impl GameEngine {
             let damage = &mut batch.damage[event_index];
             damage.remaining -= prevented;
             damage.prevented_total = prevented_total;
+            let label = quality.label();
             damage.applied_applications.push(application);
             if prevented > 0 {
                 events.push(ev_log(format!(
-                    "{} prevents {prevented} damage from {}.",
-                    quality.label(),
+                    "{label} prevents {prevented} damage from {}.",
                     event.source.label
                 )));
             }
@@ -1369,7 +1385,7 @@ impl GameEngine {
             self.state.next_replacement_application_id = choice_id.saturating_add(1);
             applications.push(DamageApplicationChoice {
                 choice_id,
-                application,
+                application: application.clone(),
                 event_index,
             });
             candidates.push(choice_id);
@@ -1554,6 +1570,7 @@ impl GameEngine {
         if let Some(characteristics) = self.characteristics(source) {
             event.source.colors = characteristics.colors;
             event.source.types = characteristics.types;
+            event.source.all_creature_types = characteristics.all_creature_types;
         }
     }
 
@@ -4828,7 +4845,7 @@ mod tests {
         assert_eq!(source.controller, 0);
         assert!(source.wither);
         assert_eq!(source.colors, vec![Color::Green]);
-        assert_eq!(source.types, vec!["Creature"]);
+        assert_eq!(source.types, vec!["Creature", "Bear"]);
         assert_eq!(source.label, "Grizzly Bears LKI");
         assert!(completed[0].spec.source_has_deathtouch);
         assert!(completed[0].spec.source_has_lifelink);
@@ -5123,7 +5140,10 @@ mod tests {
         );
         assert_eq!(batch.damage[0].spec.event.source.controller, 0);
         assert_eq!(batch.damage[0].spec.event.source.colors, vec![Color::Green]);
-        assert_eq!(batch.damage[0].spec.event.source.types, vec!["Creature"]);
+        assert_eq!(
+            batch.damage[0].spec.event.source.types,
+            vec!["Creature", "Bear"]
+        );
         assert_eq!(batch.damage[0].spec.event.source.label, "Grizzly Bears LKI");
 
         let first = batch.applications[0].clone();

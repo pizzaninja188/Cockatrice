@@ -179,7 +179,6 @@ impl GameEngine {
                 characteristics
                     .protections
                     .iter()
-                    .copied()
                     .map(ProtectionQuality::label),
             );
         }

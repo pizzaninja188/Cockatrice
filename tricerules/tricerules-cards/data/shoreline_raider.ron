@@ -1,0 +1,14 @@
+// Oracle 79dcc432-e8f5-4f2b-bff8-5ae964714666; source/rulings checked 2026-12-14 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// Scryfall lists no rulings.
+// CR 702.16a-f (protection from a subtype) and 702.73a (a Changeling is every creature type).
+(
+  id: "shoreline_raider",
+  name: "Shoreline Raider",
+  face_id: "shoreline_raider",
+  mana_cost: "{2}{U}",
+  types: ["Creature", "Merfolk"],
+  power: 2,
+  toughness: 2,
+  protections: [Subtype("Kavu")],
+)

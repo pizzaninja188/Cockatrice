@@ -157,6 +157,9 @@ pub(in crate::engine) fn record_last_known_characteristics(
         .record_types((oid, generation), characteristics.types);
     state
         .last_known_information
+        .record_all_creature_types((oid, generation), characteristics.all_creature_types);
+    state
+        .last_known_information
         .record_names((oid, generation), characteristics.names);
 }
 

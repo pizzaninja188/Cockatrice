@@ -3549,7 +3549,7 @@ impl GameEngine {
                         &permanent_filter,
                         oid,
                         pending.deciding_player,
-                        source,
+                        &source,
                         item.trigger_context,
                     )
                 };

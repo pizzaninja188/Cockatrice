@@ -80,7 +80,7 @@ impl GameEngine {
         compute_ability_targets_with_program(
             self,
             pending.actor_player_id,
-            self.announcement_source(pending, internal),
+            &self.announcement_source(pending, internal),
             context.effects,
             context.targeting,
             context.program,
@@ -129,7 +129,7 @@ impl GameEngine {
                 && ability_announcement_target_is_legal(
                     self,
                     pending.actor_player_id,
-                    source,
+                    &source,
                     &canonical_target(target),
                     context,
                 )
@@ -230,7 +230,7 @@ impl GameEngine {
             super::super::targeting::validate_ability_targets_with_context_and_program(
                 self,
                 pending.actor_player_id,
-                self.announcement_source(pending, internal),
+                &self.announcement_source(pending, internal),
                 &targets,
                 self.announcement_context(internal),
             )?;
@@ -372,7 +372,7 @@ impl GameEngine {
         validate_ability_announcement_group(
             self,
             pending.actor_player_id,
-            self.announcement_source(pending, internal),
+            &self.announcement_source(pending, internal),
             &all,
             self.announcement_context(internal),
             group_index as usize,
@@ -605,7 +605,7 @@ impl GameEngine {
                 ability_announcement_target_is_legal(
                     self,
                     pending.actor_player_id,
-                    self.announcement_source(pending, internal),
+                    &self.announcement_source(pending, internal),
                     &canonical_target(target),
                     self.announcement_context(internal),
                 )

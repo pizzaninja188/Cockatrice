@@ -102,6 +102,15 @@ impl Characteristics {
         self.names.iter().any(|candidate| candidate == name)
     }
 
+    /// The values a protection quality compares when this object is the source (CR 702.16a).
+    pub fn protection_subject(&self) -> ProtectionSubject<'_> {
+        ProtectionSubject {
+            colors: &self.colors,
+            types: &self.types,
+            all_creature_types: self.all_creature_types,
+        }
+    }
+
     pub fn primary_name(&self) -> Option<&str> {
         self.names.first().map(String::as_str)
     }
@@ -2920,9 +2929,9 @@ impl CharacteristicsEvaluator<'_> {
                     result.keywords.push(keyword);
                 }
             }
-            if let ContinuousEffectKind::Layer6AddProtection(protection) = effect.kind {
-                if !result.protections.contains(&protection) {
-                    result.protections.push(protection);
+            if let ContinuousEffectKind::Layer6AddProtection(protection) = &effect.kind {
+                if !result.protections.contains(protection) {
+                    result.protections.push(protection.clone());
                 }
             }
         }

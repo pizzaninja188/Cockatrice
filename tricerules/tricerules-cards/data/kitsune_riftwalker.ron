@@ -1,0 +1,15 @@
+// Oracle 87e44296-6c79-4065-aa54-33e508293a79; source/rulings checked 2026-12-14 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// Scryfall lists no rulings.
+// CR 702.16g ("protection from A and from B" is two protection abilities), 702.16a-f, 205.3m
+// (Spirit is a creature type) and 205.3k (Arcane is a spell type).
+(
+  id: "kitsune_riftwalker",
+  name: "Kitsune Riftwalker",
+  face_id: "kitsune_riftwalker",
+  mana_cost: "{1}{W}{W}",
+  types: ["Creature", "Fox", "Wizard"],
+  power: 2,
+  toughness: 1,
+  protections: [Subtype("Spirit"), Subtype("Arcane")],
+)

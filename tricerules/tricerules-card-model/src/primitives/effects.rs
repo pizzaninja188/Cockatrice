@@ -7480,10 +7480,7 @@ impl SpellEffectKind {
                     if options.is_empty() {
                         return Err("protection choice requires at least one quality".into());
                     }
-                    let unique = options
-                        .iter()
-                        .copied()
-                        .collect::<std::collections::HashSet<_>>();
+                    let unique = options.iter().collect::<std::collections::HashSet<_>>();
                     if unique.len() != options.len() {
                         return Err("protection choice repeats a quality".into());
                     }

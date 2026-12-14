@@ -444,7 +444,7 @@ fn issue_198_existing_graveyard_leaves_match_printed_cards() {
                 &filter,
                 oid,
                 0,
-                TargetSourceIdentity::current(&engine, u32::MAX),
+                &TargetSourceIdentity::current(&engine, u32::MAX),
                 TriggerContext::default()
             ),
             expected,
@@ -474,7 +474,7 @@ fn issue_198_graveyard_context_rejects_non_cards_wrong_zones_and_wrong_owners() 
             filter,
             oid,
             actor,
-            TargetSourceIdentity::current(engine, u32::MAX),
+            &TargetSourceIdentity::current(engine, u32::MAX),
             TriggerContext::default(),
         )
     };
@@ -567,7 +567,7 @@ fn issue_524_color_leaves_match_current_graveyard_colors() {
             filter,
             object(engine, card),
             0,
-            TargetSourceIdentity::current(engine, u32::MAX),
+            &TargetSourceIdentity::current(engine, u32::MAX),
             TriggerContext::default(),
         )
     };

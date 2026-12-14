@@ -683,7 +683,7 @@ pub(super) fn tap_chosen_permanents(cx: &mut EffectCx<'_>) -> Result<EffectOutco
                 filter,
                 chosen.object_id,
                 *chooser,
-                source,
+                &source,
                 cx.top.trigger_context,
             )
         {

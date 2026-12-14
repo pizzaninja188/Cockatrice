@@ -1525,7 +1525,7 @@ impl GameEngine {
                             ..Default::default()
                         },
                         controller,
-                        source,
+                        &source,
                         trigger_context,
                     )
                     .is_ok()
@@ -1787,7 +1787,7 @@ impl GameEngine {
                         },
                         &targets,
                         controller,
-                        TargetSourceIdentity::for_stack_item(self, &top),
+                        &TargetSourceIdentity::for_stack_item(self, &top),
                     )
                     .then(|| attachment_recipient_for_target(filter, target))
                     .flatten()
@@ -12565,7 +12565,7 @@ mod attached_subject_tests {
             filter,
             target,
             item.controller,
-            source_identity,
+            &source_identity,
             item.trigger_context,
         ));
         engine.state.stack.push(item.clone());
@@ -12600,7 +12600,7 @@ mod attached_subject_tests {
                 filter,
                 target,
                 item.controller,
-                source_identity,
+                &source_identity,
                 item.trigger_context,
             ),
             "after the prepared-state controller change, hexproof would make a fresh targeting check fail"
@@ -12792,7 +12792,7 @@ mod attached_subject_tests {
                 filter,
                 target,
                 item.controller,
-                source_identity,
+                &source_identity,
                 item.trigger_context,
             ),
             "the current controller can target their hexproof permanent"
@@ -12827,7 +12827,7 @@ mod attached_subject_tests {
                 filter,
                 target,
                 item.controller,
-                source_identity,
+                &source_identity,
                 item.trigger_context,
             ),
             "the same generation returned to its owner is hexproof from the departed controller"
@@ -13543,10 +13543,7 @@ mod source_keyword_tests {
         );
         assert_eq!(source_snapshot.controller, 1);
         assert_eq!(source_snapshot.colors, before.colors);
-        assert_eq!(
-            source_snapshot.types,
-            vec!["Artifact".to_string(), "Creature".to_string()]
-        );
+        assert_eq!(source_snapshot.types, before.types);
         assert!(source_snapshot.wither);
         assert!(completed[0].spec.source_has_deathtouch);
         assert!(completed[0].spec.source_has_lifelink);

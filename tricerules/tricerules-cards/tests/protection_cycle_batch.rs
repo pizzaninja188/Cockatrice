@@ -234,7 +234,7 @@ fn face<'a>(
 #[test]
 fn protection_cycle_batch_maps_definitions() {
     let registry = tricerules_cards::registry::global();
-    for &(id, name, mana, types, supertypes, body, expected, _) in CARDS {
+    for &(id, name, mana, types, supertypes, body, ref expected, _) in CARDS {
         let definition = registry.get(id).unwrap_or_else(|| panic!("missing {id}"));
         assert_eq!(definition.layout, Layout::Normal, "{id}");
         assert_eq!(registry.id_for_name(name), Some(id), "{id}");
@@ -265,7 +265,7 @@ fn protection_cycle_batch_maps_definitions() {
         assert!(f.static_abilities.is_empty(), "{id}");
         assert_eq!(
             f.protections,
-            [expected],
+            std::slice::from_ref(expected),
             "{id}: exactly the printed protection quality"
         );
     }

@@ -371,7 +371,7 @@ impl GameEngine {
         let targets = compute_copy_targets_with_context_and_program(
             self,
             item.controller,
-            source,
+            &source,
             effects,
             targeting,
             trigger_context,
@@ -608,7 +608,7 @@ impl GameEngine {
                 binding.role,
                 target.object_id,
                 item.controller,
-                source,
+                &source,
                 item.trigger_context,
             )?;
         }

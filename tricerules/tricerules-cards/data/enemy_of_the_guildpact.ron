@@ -1,0 +1,15 @@
+// Oracle e5cf7b75-b59b-4cac-bfd2-13e452457d74; source/rulings checked 2026-12-14 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// Scryfall lists no rulings.
+// CR 702.16a-f (protection) and 105.2b (a multicolored object is two or more colors; a hybrid
+// symbol is each of its colors, CR 107.4e).
+(
+  id: "enemy_of_the_guildpact",
+  name: "Enemy of the Guildpact",
+  face_id: "enemy_of_the_guildpact",
+  mana_cost: "{4}{B}",
+  types: ["Creature", "Spirit"],
+  power: 4,
+  toughness: 2,
+  protections: [ColorCount(Multicolored)],
+)

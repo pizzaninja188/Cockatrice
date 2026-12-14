@@ -1,0 +1,14 @@
+// Oracle e8e2e1e9-13a6-4cfd-b9ed-2080e984844d; source/rulings checked 2026-12-14 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// Scryfall lists no rulings.
+// CR 702.16a-f (protection from a subtype) and 702.73a (a Changeling is every creature type).
+(
+  id: "midnight_duelist",
+  name: "Midnight Duelist",
+  face_id: "midnight_duelist",
+  mana_cost: "{W}",
+  types: ["Creature", "Human", "Soldier"],
+  power: 1,
+  toughness: 2,
+  protections: [Subtype("Vampire")],
+)

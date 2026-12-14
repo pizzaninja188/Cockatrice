@@ -307,7 +307,7 @@ impl PermanentPaymentFilter {
                     &engine.state,
                     &filter.excluded_objects,
                     oid,
-                    super::super::targeting::TargetSourceIdentity::captured(
+                    &super::super::targeting::TargetSourceIdentity::captured(
                         source.object_id,
                         source.zone_change_generation,
                     ),

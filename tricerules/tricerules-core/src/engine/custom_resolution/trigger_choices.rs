@@ -126,7 +126,7 @@ impl GameEngine {
                     if let Err(error) = validate_ability_targets_with_context_and_program(
                         self,
                         player,
-                        target_source,
+                        &target_source,
                         &selection.targets,
                         TargetResolutionContext {
                             effects: &mode.effects,
@@ -167,7 +167,7 @@ impl GameEngine {
             validate_ability_targets_with_context_and_program(
                 self,
                 player,
-                target_source,
+                &target_source,
                 targets,
                 TargetResolutionContext {
                     effects: &pending.ability.effect,

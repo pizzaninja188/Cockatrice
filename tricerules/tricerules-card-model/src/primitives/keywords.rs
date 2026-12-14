@@ -66,44 +66,187 @@ impl ProtectionCardType {
     }
 }
 
-/// The quality named by one instance of protection.
+/// CR 205.3k spell types, the instant and sorcery subtypes a protection quality can name.
+const SPELL_TYPES: [&str; 5] = ["Adventure", "Arcane", "Lesson", "Omen", "Trap"];
+
+/// Creature types whose printed plural is the singular word (Kavu, Elk) or irregular (Elves),
+/// as in "protection from [subtype]" text. Every other subtype adds "s" or "es".
+const UNCHANGED_PLURAL_SUBTYPES: [&str; 13] = [
+    "Djinn", "Elk", "Fish", "Kavu", "Kithkin", "Kor", "Merfolk", "Moonfolk", "Samurai", "Sheep",
+    "Treefolk", "Vedalken", "Viashino",
+];
+const IRREGULAR_PLURAL_SUBTYPES: [(&str, &str); 6] = [
+    ("Dwarf", "Dwarves"),
+    ("Elf", "Elves"),
+    ("Mouse", "Mice"),
+    ("Ox", "Oxen"),
+    ("Werewolf", "Werewolves"),
+    ("Wolf", "Wolves"),
+];
+
+/// A subtype named by "protection from [subtype]" (CR 702.16a): a creature type (CR 205.3m)
+/// such as Goblin, or a spell type (CR 205.3k) such as Arcane. Written in its singular form,
+/// as it appears in a type line; deserialization rejects other words so a typo cannot load as
+/// protection from nothing.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
+pub struct ProtectionSubtype(String);
+
+impl TryFrom<String> for ProtectionSubtype {
+    type Error = String;
+
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        Self::new(value)
+    }
+}
+
+impl From<ProtectionSubtype> for String {
+    fn from(value: ProtectionSubtype) -> Self {
+        value.0
+    }
+}
+
+impl ProtectionSubtype {
+    pub fn new(value: impl Into<String>) -> Result<Self, String> {
+        let value = value.into();
+        if crate::is_creature_type(&value) || SPELL_TYPES.contains(&value.as_str()) {
+            Ok(Self(value))
+        } else {
+            Err(format!(
+                "protection subtype {value:?} is not a creature type (CR 205.3m) or spell type \
+                 (CR 205.3k)"
+            ))
+        }
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    fn is_creature_type(&self) -> bool {
+        crate::is_creature_type(&self.0)
+    }
+
+    /// The printed plural: "Goblins", "Elves", "Kavu"; spell types stay singular ("Arcane").
+    fn plural(&self) -> String {
+        let word = self.0.as_str();
+        if !self.is_creature_type() || UNCHANGED_PLURAL_SUBTYPES.contains(&word) {
+            return word.to_string();
+        }
+        if let Some((_, plural)) = IRREGULAR_PLURAL_SUBTYPES
+            .iter()
+            .find(|(singular, _)| *singular == word)
+        {
+            return (*plural).to_string();
+        }
+        if ["s", "x", "ch", "sh"].iter().any(|end| word.ends_with(end)) {
+            format!("{word}es")
+        } else {
+            format!("{word}s")
+        }
+    }
+}
+
+/// CR 105.2a-b color-count categories. Colorless objects are neither (CR 105.2c).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum ColorCountQuality {
+    /// Exactly one color (Guardian of the Guildpact).
+    Monocolored,
+    /// Two or more colors (Enemy of the Guildpact, Argentum Masticore).
+    Multicolored,
+}
+
+impl ColorCountQuality {
+    fn matches(self, colors: &[Color]) -> bool {
+        let mut distinct = Vec::with_capacity(colors.len());
+        for color in colors {
+            if !distinct.contains(color) {
+                distinct.push(*color);
+            }
+        }
+        match self {
+            Self::Monocolored => distinct.len() == 1,
+            Self::Multicolored => distinct.len() >= 2,
+        }
+    }
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::Monocolored => "monocolored",
+            Self::Multicolored => "multicolored",
+        }
+    }
+}
+
+/// The characteristic values of a source that a protection quality is compared with
+/// (CR 702.16a): its colors, its card types and subtypes, and whether a characteristic-defining
+/// ability such as Changeling makes it every creature type (CR 702.73a). Every protection
+/// consumer (targeting, attachment, damage and blocking) builds one of these from its own
+/// snapshot and asks [`ProtectionQuality::matches`].
+#[derive(Debug, Clone, Copy)]
+pub struct ProtectionSubject<'a> {
+    pub colors: &'a [Color],
+    /// Card types and subtypes, as a type line lists them.
+    pub types: &'a [String],
+    pub all_creature_types: bool,
+}
+
+/// The quality named by one instance of protection.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum ProtectionQuality {
     Color(Color),
     CardType(ProtectionCardType),
+    /// "Protection from Goblins", "protection from Arcane".
+    Subtype(ProtectionSubtype),
+    /// "Protection from monocolored", "protection from multicolored".
+    ColorCount(ColorCountQuality),
 }
 
 impl ProtectionQuality {
-    pub fn label(self) -> String {
+    pub fn label(&self) -> String {
         format!("Protection from {}", self.quality_label())
     }
 
-    pub fn choice_label(self) -> &'static str {
+    pub fn choice_label(&self) -> String {
         match self {
-            Self::Color(Color::White) => "White",
-            Self::Color(Color::Blue) => "Blue",
-            Self::Color(Color::Black) => "Black",
-            Self::Color(Color::Red) => "Red",
-            Self::Color(Color::Green) => "Green",
-            Self::CardType(card_type) => card_type.protection_label(),
+            Self::Color(color) => match color {
+                Color::White => "White",
+                Color::Blue => "Blue",
+                Color::Black => "Black",
+                Color::Red => "Red",
+                Color::Green => "Green",
+            }
+            .to_string(),
+            Self::CardType(_) | Self::Subtype(_) | Self::ColorCount(_) => self.quality_label(),
         }
     }
 
-    fn quality_label(self) -> &'static str {
+    fn quality_label(&self) -> String {
         match self {
-            Self::Color(Color::White) => "white",
-            Self::Color(Color::Blue) => "blue",
-            Self::Color(Color::Black) => "black",
-            Self::Color(Color::Red) => "red",
-            Self::Color(Color::Green) => "green",
-            Self::CardType(card_type) => card_type.protection_label(),
+            Self::Color(Color::White) => "white".into(),
+            Self::Color(Color::Blue) => "blue".into(),
+            Self::Color(Color::Black) => "black".into(),
+            Self::Color(Color::Red) => "red".into(),
+            Self::Color(Color::Green) => "green".into(),
+            Self::CardType(card_type) => card_type.protection_label().into(),
+            Self::Subtype(subtype) => subtype.plural(),
+            Self::ColorCount(count) => count.label().into(),
         }
     }
 
-    pub fn matches(self, colors: &[Color], types: &[String]) -> bool {
+    /// Whether a source with these characteristic values has this quality (CR 702.16a).
+    pub fn matches(&self, subject: ProtectionSubject<'_>) -> bool {
         match self {
-            Self::Color(color) => colors.contains(&color),
-            Self::CardType(card_type) => types.iter().any(|value| value == card_type.as_str()),
+            Self::Color(color) => subject.colors.contains(color),
+            Self::CardType(card_type) => subject
+                .types
+                .iter()
+                .any(|value| value == card_type.as_str()),
+            Self::Subtype(subtype) => {
+                subject.types.iter().any(|value| value == subtype.as_str())
+                    || (subject.all_creature_types && subtype.is_creature_type())
+            }
+            Self::ColorCount(count) => count.matches(subject.colors),
         }
     }
 }

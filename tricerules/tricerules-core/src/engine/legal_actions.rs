@@ -85,7 +85,7 @@ pub(super) fn fill_legal(batch: &mut RuledEventBatch, eng: &GameEngine) {
                     let mut t = compute_spell_targets_with_program(
                         eng,
                         p.id,
-                        TargetSourceIdentity::spell_face(eng, oid, face_index, p.id),
+                        &TargetSourceIdentity::spell_face(eng, oid, face_index, p.id),
                         &face.spell_effect,
                         face.targeting.as_ref(),
                         &face.cost_modifiers,
@@ -103,7 +103,7 @@ pub(super) fn fill_legal(batch: &mut RuledEventBatch, eng: &GameEngine) {
                         apply_cast_cost_target_requirements(
                             eng,
                             p.id,
-                            TargetSourceIdentity::spell_face(eng, oid, face_index, p.id),
+                            &TargetSourceIdentity::spell_face(eng, oid, face_index, p.id),
                             face,
                             costs,
                             face.targeting.as_ref(),
@@ -169,7 +169,7 @@ pub(super) fn fill_legal(batch: &mut RuledEventBatch, eng: &GameEngine) {
                                     compute_ability_targets_with_program(
                                         eng,
                                         p.id,
-                                        TargetSourceIdentity::current(eng, poid),
+                                        &TargetSourceIdentity::current(eng, poid),
                                         &mode.effects,
                                         mode.targeting.as_ref(),
                                         None,
@@ -222,7 +222,7 @@ pub(super) fn fill_legal(batch: &mut RuledEventBatch, eng: &GameEngine) {
                         let targets = compute_ability_targets_with_program(
                             eng,
                             p.id,
-                            TargetSourceIdentity::current(eng, poid),
+                            &TargetSourceIdentity::current(eng, poid),
                             &ability.effect,
                             ability.targeting.as_ref(),
                             program,
@@ -285,7 +285,7 @@ pub(super) fn fill_legal(batch: &mut RuledEventBatch, eng: &GameEngine) {
                         compute_ability_targets_with_program(
                             eng,
                             p.id,
-                            TargetSourceIdentity::captured_for_ability(
+                            &TargetSourceIdentity::captured_for_ability(
                                 action.object_id,
                                 action.zone_change_generation,
                                 &ability,
@@ -315,7 +315,7 @@ pub(super) fn fill_legal(batch: &mut RuledEventBatch, eng: &GameEngine) {
             let mut targets = compute_spell_targets_with_program(
                 eng,
                 p.id,
-                TargetSourceIdentity::spell_face(
+                &TargetSourceIdentity::spell_face(
                     eng,
                     action.object_id,
                     action.face_index as usize,
@@ -330,7 +330,7 @@ pub(super) fn fill_legal(batch: &mut RuledEventBatch, eng: &GameEngine) {
                 apply_cast_cost_target_requirements(
                     eng,
                     p.id,
-                    TargetSourceIdentity::spell_face(
+                    &TargetSourceIdentity::spell_face(
                         eng,
                         action.object_id,
                         action.face_index as usize,
@@ -367,7 +367,7 @@ pub(super) fn fill_legal(batch: &mut RuledEventBatch, eng: &GameEngine) {
                 let targets = compute_ability_targets_with_context_and_program(
                     eng,
                     p.id,
-                    TargetSourceIdentity::captured(pt.source_permanent_id, pt.source_zone_change),
+                    &TargetSourceIdentity::captured(pt.source_permanent_id, pt.source_zone_change),
                     &pt.ability.effect,
                     pt.ability.targeting.as_ref(),
                     pt.trigger_context,
@@ -2005,7 +2005,7 @@ fn legal_all_modes_cast_cost(
 fn legal_spell_modes(
     eng: &GameEngine,
     player: PlayerId,
-    target_source: TargetSourceIdentity,
+    target_source: &TargetSourceIdentity,
     card_id: &str,
     face: &CardFace,
     modal: &ModalDef,
@@ -2068,7 +2068,7 @@ fn legal_spell_modes(
 fn apply_cast_cost_target_requirements(
     eng: &GameEngine,
     player: PlayerId,
-    source: TargetSourceIdentity,
+    source: &TargetSourceIdentity,
     face: &CardFace,
     costs: &rv1::LegalCostChoices,
     targeting: Option<&TargetingDef>,
@@ -2494,7 +2494,7 @@ fn legal_hand_actions_for_slots(
                     action.modes = legal_spell_modes(
                         eng,
                         pid,
-                        TargetSourceIdentity::spell_face(eng, oid, face_index, pid),
+                        &TargetSourceIdentity::spell_face(eng, oid, face_index, pid),
                         card_id,
                         face,
                         modal,
@@ -2714,7 +2714,7 @@ pub(super) fn legal_zone_cast_actions(
                     action.modes = legal_spell_modes(
                         eng,
                         pid,
-                        TargetSourceIdentity::spell_face(eng, oid, face_index, pid),
+                        &TargetSourceIdentity::spell_face(eng, oid, face_index, pid),
                         card_id,
                         face,
                         modal,
@@ -2869,7 +2869,7 @@ pub(super) fn legal_zone_cast_actions(
                 let mut targets = compute_spell_targets_with_program(
                     eng,
                     pid,
-                    target_source,
+                    &target_source,
                     &face.spell_effect,
                     face.targeting.as_ref(),
                     &face.cost_modifiers,
@@ -2878,7 +2878,7 @@ pub(super) fn legal_zone_cast_actions(
                 apply_cast_cost_target_requirements(
                     eng,
                     pid,
-                    target_source,
+                    &target_source,
                     face,
                     &cost_choices,
                     face.targeting.as_ref(),
@@ -2902,7 +2902,7 @@ pub(super) fn legal_zone_cast_actions(
                 action.modes = legal_spell_modes(
                     eng,
                     pid,
-                    TargetSourceIdentity::spell_face(eng, object.id, face_index, pid),
+                    &TargetSourceIdentity::spell_face(eng, object.id, face_index, pid),
                     &object.card_id,
                     face,
                     modal,
@@ -3134,7 +3134,7 @@ fn legal_zone_face_cast_actions(
         let mut targets = compute_spell_targets_with_program(
             eng,
             pid,
-            target_source,
+            &target_source,
             &face.spell_effect,
             face.targeting.as_ref(),
             &face.cost_modifiers,
@@ -3143,7 +3143,7 @@ fn legal_zone_face_cast_actions(
         apply_cast_cost_target_requirements(
             eng,
             pid,
-            target_source,
+            &target_source,
             face,
             &cost_choices,
             face.targeting.as_ref(),
@@ -3161,7 +3161,7 @@ fn legal_zone_face_cast_actions(
         action.modes = legal_spell_modes(
             eng,
             pid,
-            TargetSourceIdentity::spell_face(eng, object_id, face_index, pid),
+            &TargetSourceIdentity::spell_face(eng, object_id, face_index, pid),
             card_id,
             face,
             modal,

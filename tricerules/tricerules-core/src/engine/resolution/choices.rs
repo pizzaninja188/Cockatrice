@@ -284,7 +284,7 @@ pub(in crate::engine) fn current_targeted_player_permanent_candidates(
                 filter,
                 *object_id,
                 target_player,
-                source,
+                &source,
                 item.trigger_context,
             ) && constraints.iter().all(|constraint| match constraint {
                 PermanentChoiceConstraint::EquipmentAttachableTo { recipient } => engine
@@ -344,7 +344,7 @@ pub(in crate::engine) fn targeted_player_control_cohort_candidates(
                     filter,
                     member.object_id,
                     target_player,
-                    source,
+                    &source,
                     item.trigger_context,
                 )
             {
@@ -500,7 +500,7 @@ pub(super) fn choose_permanents(
                     &filter,
                     *oid,
                     deciding_player,
-                    source,
+                    &source,
                     cx.top.trigger_context,
                 ) && constraints.iter().all(|constraint| match constraint {
                     PermanentChoiceConstraint::EquipmentAttachableTo { recipient } => cx
@@ -845,7 +845,7 @@ pub(super) fn may_behold(
                 &permanent_filter,
                 *oid,
                 deciding_player,
-                source,
+                &source,
                 cx.top.trigger_context,
             )
         })

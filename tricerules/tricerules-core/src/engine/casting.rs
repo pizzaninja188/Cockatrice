@@ -187,7 +187,7 @@ fn command_satisfies_cast_cost_condition(
 fn validate_cast_cost_target_expansions(
     engine: &GameEngine,
     caster: PlayerId,
-    source: TargetSourceIdentity,
+    source: &TargetSourceIdentity,
     targeting: Option<&TargetingDef>,
     targets: &[rv1::TargetRef],
     selections: &[rv1::CastCostGroupSelection],
@@ -1647,7 +1647,7 @@ impl GameEngine {
                 validate_spell_targets_with_program(
                     self,
                     player,
-                    target_source,
+                    &target_source,
                     &mode.effects,
                     mode.targeting.as_ref(),
                     &selection.targets,
@@ -1656,7 +1656,7 @@ impl GameEngine {
                 validate_cast_cost_target_expansions(
                     self,
                     player,
-                    target_source,
+                    &target_source,
                     mode.targeting.as_ref(),
                     &selection.targets,
                     cast_cost_group_selections,
@@ -1704,7 +1704,7 @@ impl GameEngine {
             validate_spell_targets_with_program(
                 self,
                 player,
-                target_source,
+                &target_source,
                 &face_effects,
                 face_targeting.as_ref(),
                 targets,
@@ -1713,7 +1713,7 @@ impl GameEngine {
             validate_cast_cost_target_expansions(
                 self,
                 player,
-                target_source,
+                &target_source,
                 face_targeting.as_ref(),
                 targets,
                 cast_cost_group_selections,
@@ -1757,7 +1757,7 @@ impl GameEngine {
             )
             .saturating_add(self.spell_target_generic_reduction(
                 player,
-                target_source,
+                &target_source,
                 &public_targets,
                 &cost_modifiers,
             ));
@@ -2493,7 +2493,7 @@ impl GameEngine {
     pub(in crate::engine) fn validate_and_capture_modal_activation(
         &self,
         player: PlayerId,
-        target_source: TargetSourceIdentity,
+        target_source: &TargetSourceIdentity,
         modal: &ModalDef,
         command: &rv1::ActivateAbility,
     ) -> Result<(Vec<rv1::TargetRef>, Vec<ChosenMode>), EngineError> {
@@ -2788,7 +2788,7 @@ impl GameEngine {
             TargetSourceIdentity::captured_for_ability(permanent_id, source_zone_change, &ability);
         let program = self.program_for_activation_occurrence(&effective.occurrence);
         let (activation_targets, chosen_modes) = if let Some(modal) = ability.modal.as_ref() {
-            self.validate_and_capture_modal_activation(player, target_source, modal, command)?
+            self.validate_and_capture_modal_activation(player, &target_source, modal, command)?
         } else {
             if !selected_modes.is_empty() {
                 return Err(EngineError::Illegal(
@@ -2800,7 +2800,7 @@ impl GameEngine {
             validate_ability_targets_with_context_and_program(
                 self,
                 player,
-                target_source,
+                &target_source,
                 targets,
                 TargetResolutionContext {
                     effects: &ability.effect,

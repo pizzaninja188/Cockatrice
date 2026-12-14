@@ -713,7 +713,7 @@ impl GameEngine {
     pub(super) fn targeted_cost_reduction_applications(
         &self,
         actor: PlayerId,
-        source: super::targeting::TargetSourceIdentity,
+        source: &super::targeting::TargetSourceIdentity,
         modifiers: &[SpellCostModifier],
         groups: &[rv1::LegalTargetGroup],
     ) -> Vec<rv1::TargetedCostReductionApplication> {
@@ -918,7 +918,7 @@ impl GameEngine {
     pub(super) fn spell_target_generic_reduction(
         &self,
         player: PlayerId,
-        source: super::targeting::TargetSourceIdentity,
+        source: &super::targeting::TargetSourceIdentity,
         targets: &[rv1::TargetRef],
         modifiers: &[SpellCostModifier],
     ) -> u32 {

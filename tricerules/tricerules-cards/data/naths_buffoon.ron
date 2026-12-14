@@ -1,0 +1,14 @@
+// Oracle da404c9c-3fb0-418c-947f-f42d6aff6899; source/rulings checked 2026-12-14 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// Scryfall lists no rulings.
+// CR 702.16a-f (protection from a subtype) and 702.73a (a Changeling is every creature type).
+(
+  id: "naths_buffoon",
+  name: "Nath's Buffoon",
+  face_id: "naths_buffoon",
+  mana_cost: "{1}{B}",
+  types: ["Creature", "Goblin", "Rogue"],
+  power: 1,
+  toughness: 1,
+  protections: [Subtype("Elf")],
+)

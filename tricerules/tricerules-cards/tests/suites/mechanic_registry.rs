@@ -1595,6 +1595,8 @@ mod issue_553_bone_harvest;
 mod issue_554_any_number_divided_damage;
 #[path = "../issue_555_graveyard_count_cdas.rs"]
 mod issue_555_graveyard_count_cdas;
+#[path = "../issue_558_protection_qualities.rs"]
+mod issue_558_protection_qualities;
 
 #[path = "../q87_batch_a.rs"]
 mod q87_batch_a;

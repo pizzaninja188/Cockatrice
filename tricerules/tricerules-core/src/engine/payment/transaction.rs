@@ -3357,7 +3357,7 @@ impl GameEngine {
                 &self.state,
                 &filter.excluded_objects,
                 oid,
-                super::super::targeting::TargetSourceIdentity::current(self, source),
+                &super::super::targeting::TargetSourceIdentity::current(self, source),
                 TriggerContext::default(),
             )
         }) {
@@ -3403,7 +3403,7 @@ impl GameEngine {
             &self.state,
             &filter.excluded_objects,
             oid,
-            super::super::targeting::TargetSourceIdentity::current(self, source),
+            &super::super::targeting::TargetSourceIdentity::current(self, source),
             TriggerContext::default(),
         ) {
             return false;
@@ -3456,7 +3456,7 @@ impl GameEngine {
             &self.state,
             &filter.excluded_objects,
             oid,
-            super::super::targeting::TargetSourceIdentity::captured(
+            &super::super::targeting::TargetSourceIdentity::captured(
                 source.object_id,
                 source.zone_change_generation,
             ),

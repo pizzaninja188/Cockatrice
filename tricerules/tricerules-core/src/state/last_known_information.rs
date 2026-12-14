@@ -10,6 +10,8 @@ struct LastKnownObject {
     keywords: Option<Vec<Keyword>>,
     colors: Option<Vec<Color>>,
     types: Option<Vec<String>>,
+    /// CR 702.73a: the departed object was every creature type.
+    all_creature_types: Option<bool>,
     names: Option<Vec<String>>,
     controller: Option<PlayerId>,
     counters: Option<BTreeMap<CounterKind, u32>>,
@@ -68,6 +70,14 @@ impl LastKnownInformation {
 
     pub(crate) fn record_types(&mut self, key: (ObjectId, u64), value: Vec<String>) {
         self.objects.entry(key).or_default().types = Some(value);
+    }
+
+    pub fn all_creature_types(&self, key: &(ObjectId, u64)) -> Option<bool> {
+        self.objects.get(key)?.all_creature_types
+    }
+
+    pub(crate) fn record_all_creature_types(&mut self, key: (ObjectId, u64), value: bool) {
+        self.objects.entry(key).or_default().all_creature_types = Some(value);
     }
 
     pub fn names(&self, key: &(ObjectId, u64)) -> Option<&Vec<String>> {

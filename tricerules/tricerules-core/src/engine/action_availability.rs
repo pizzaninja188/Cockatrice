@@ -757,9 +757,9 @@ fn ability_payable(
                             x_value: x,
                             ..Default::default()
                         };
-                        let Ok((targets, _)) = engine
-                            .validate_and_capture_modal_activation(player, source, modal, &command)
-                        else {
+                        let Ok((targets, _)) = engine.validate_and_capture_modal_activation(
+                            player, &source, modal, &command,
+                        ) else {
                             continue;
                         };
                         targets
@@ -767,7 +767,7 @@ fn ability_payable(
                         if super::targeting::validate_ability_targets_with_context_and_program(
                             engine,
                             player,
-                            source,
+                            &source,
                             &targets,
                             super::targeting::TargetResolutionContext {
                                 effects: &ability.effect,

@@ -164,7 +164,7 @@ impl GameEngine {
         let activation_targets = if let Some(modal) = ability.modal.as_ref() {
             self.validate_and_capture_modal_activation(
                 player,
-                TargetSourceIdentity::captured_for_ability(
+                &TargetSourceIdentity::captured_for_ability(
                     source,
                     command.expected_zone_change_generation,
                     &ability,
@@ -182,7 +182,7 @@ impl GameEngine {
             validate_ability_targets_with_context_and_program(
                 self,
                 player,
-                TargetSourceIdentity::captured(source, command.expected_zone_change_generation),
+                &TargetSourceIdentity::captured(source, command.expected_zone_change_generation),
                 &command.targets,
                 TargetResolutionContext {
                     effects: &ability.effect,

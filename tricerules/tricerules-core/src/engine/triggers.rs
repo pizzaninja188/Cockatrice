@@ -3665,7 +3665,7 @@ impl GameEngine {
                     let targets = compute_ability_targets_with_context_and_program(
                         self,
                         controller,
-                        TargetSourceIdentity::captured(source_id, source_zone_change),
+                        &TargetSourceIdentity::captured(source_id, source_zone_change),
                         &mode.effects,
                         mode.targeting.as_ref(),
                         trigger_context,
@@ -3700,7 +3700,7 @@ impl GameEngine {
             Some(compute_ability_targets_with_context_and_program(
                 self,
                 controller,
-                TargetSourceIdentity::captured(source_id, source_zone_change),
+                &TargetSourceIdentity::captured(source_id, source_zone_change),
                 &ability.effect,
                 ability.targeting.as_ref(),
                 trigger_context,

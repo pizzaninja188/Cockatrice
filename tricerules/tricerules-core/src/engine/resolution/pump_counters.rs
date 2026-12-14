@@ -907,14 +907,15 @@ pub(super) fn grant_protection(
                 .copied()
                 .flatten()
             {
-                *options
+                options
                     .get(choice)
+                    .cloned()
                     .ok_or(EngineError::Illegal("protection choice became stale"))?
             } else {
                 let branches = options
                     .into_iter()
                     .map(|option| {
-                        let label = option.choice_label().to_string();
+                        let label = option.choice_label();
                         ResolutionBranchDef {
                             branch_id: tricerules_card_model::ChoiceId::new(
                                 tricerules_card_model::slugify(&label),
@@ -937,6 +938,7 @@ pub(super) fn grant_protection(
         return Ok(EffectOutcome::Continue);
     };
     let target_name = object_display_name(&cx.engine.state, cx.engine.registry, tid);
+    let quality_label = quality.label();
     cx.engine.state.continuous_effects.push(ContinuousEffect {
         trigger_grant_origin: None,
         source_id: effect_source_id,
@@ -947,9 +949,8 @@ pub(super) fn grant_protection(
         timestamp: cx.engine.state.command_index,
     });
     cx.events.push(ev_log(format!(
-        "{} grants {} to {target_name} until end of turn",
+        "{} grants {quality_label} to {target_name} until end of turn",
         cx.spell_label,
-        quality.label()
     )));
     Ok(EffectOutcome::Continue)
 }

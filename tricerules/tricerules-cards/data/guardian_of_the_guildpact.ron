@@ -1,0 +1,15 @@
+// Oracle 20822aa7-5f84-442d-add3-b56167e6eb38; source/rulings checked 2026-12-14 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// Scryfall lists no rulings.
+// CR 702.16a-f (protection) and 105.2a (a monocolored object is exactly one color; colorless
+// objects are not, CR 105.2c).
+(
+  id: "guardian_of_the_guildpact",
+  name: "Guardian of the Guildpact",
+  face_id: "guardian_of_the_guildpact",
+  mana_cost: "{3}{W}",
+  types: ["Creature", "Spirit"],
+  power: 2,
+  toughness: 3,
+  protections: [ColorCount(Monocolored)],
+)

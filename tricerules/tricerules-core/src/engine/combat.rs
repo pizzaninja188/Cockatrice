@@ -1866,7 +1866,7 @@ impl GameEngine {
         if attacker
             .protections
             .iter()
-            .any(|quality| quality.matches(&blocker.colors, &blocker.types))
+            .any(|quality| quality.matches(blocker.protection_subject()))
         {
             return false;
         }
