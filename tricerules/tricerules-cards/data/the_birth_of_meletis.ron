@@ -1,0 +1,38 @@
+// Oracle 1ae54fe7-b1d3-4c13-a8ef-f502cf3eb1a0; Scryfall rulings checked 2026-12-13 against the
+// pinned bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 715.2b (chapter abilities), 715.3a (a Saga enters with a lore counter), 715.3c (precombat-main
+// lore action), 715.4 (sacrifice after the final chapter ability leaves the stack), 701.23 (search,
+// including failing to find), 701.20 (reveal) and 701.24 (shuffle), 111.1 (token) and 702.3
+// (defender). The search is a copy of Lay of the Land's basic-land hand search with the narrower
+// basic Plains predicate; the Wall token is a new token definition on the shipped artifact-creature
+// token path.
+(
+  id: "the_birth_of_meletis",
+  name: "The Birth of Meletis",
+  face_id: "the_birth_of_meletis",
+  mana_cost: "{1}{W}",
+  types: ["Enchantment", "Saga"],
+  triggered_abilities: [
+    (
+      ability_id: "chapter_i",
+      presentation: OracleLines([2]),
+      trigger: SagaChapter(chapters: [1]),
+      effect: [SearchLibrary(
+        filter: Some((card_type: Some(BasicLand), required_subtypes: ["Plains"])),
+        reveal: true,
+      )],
+    ),
+    (
+      ability_id: "chapter_ii",
+      presentation: OracleLines([3]),
+      trigger: SagaChapter(chapters: [2]),
+      effect: [CreateTokens(token: "wall_c_0_4_defender", count: 1)],
+    ),
+    (
+      ability_id: "chapter_iii",
+      presentation: OracleLines([4]),
+      trigger: SagaChapter(chapters: [3]),
+      effect: [GainLife(amount: 2)],
+    ),
+  ],
+)

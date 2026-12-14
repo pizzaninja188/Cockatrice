@@ -1,0 +1,11 @@
+// 0/4 colorless Wall artifact creature token with defender (The Birth of Meletis).
+// CR 111.1/111.4 and 702.3; copy of the shipped artifact-creature token shape with the printed body.
+(
+  id: "wall_c_0_4_defender",
+  name: "Wall",
+  face_id: "wall",
+  types: ["Artifact", "Creature", "Wall"],
+  power: 0,
+  toughness: 4,
+  keywords: [Defender],
+)

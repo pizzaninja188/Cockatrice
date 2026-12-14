@@ -1,0 +1,82 @@
+{
+  "format_version": 1,
+  "oracle_id": "1ae54fe7-b1d3-4c13-a8ef-f502cf3eb1a0",
+  "spans": [
+    {
+      "face_id": "the_birth_of_meletis",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0"
+      ]
+    },
+    {
+      "face_id": "the_birth_of_meletis",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "the_birth_of_meletis",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/1"
+      ]
+    },
+    {
+      "face_id": "the_birth_of_meletis",
+      "start_line": 4,
+      "end_line": 4,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/2"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::SagaChapter",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::SearchLibrary",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/triggered_abilities/1/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/triggered_abilities/2/effect/0"
+    }
+  ],
+  "tokens": [
+    "wall_c_0_4_defender"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q155_batch_a::q155_saga_canary_simplest_birth_of_meletis_tutors_wall_and_gains_two",
+      "covers": "chapter I searches only a basic Plains card and shuffles; chapter II makes one 0/4 colorless artifact Wall with defender; chapter III gains exactly 2 and the Saga is sacrificed"
+    },
+    {
+      "test": "scenario q155_batch_a::q155_saga_birth_of_meletis_fails_to_find_without_a_basic_plains",
+      "covers": "a library without a basic Plains offers no card, the search still shuffles, and the later chapters still resolve"
+    },
+    {
+      "test": "mechanic_registry::q155_batch_a::q155_saga_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type and color for the_birth_of_meletis"
+    },
+    {
+      "test": "mechanic_registry::q155_batch_a::q155_birth_of_meletis_has_the_printed_search_wall_and_life",
+      "covers": "typed basic-Plains search, Wall token and two-life chapter"
+    },
+    {
+      "test": "mechanic_registry::q155_batch_a::q155_saga_tokens_match_the_printed_bodies",
+      "covers": "the new 0/4 colorless artifact Wall token has defender"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

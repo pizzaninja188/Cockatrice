@@ -1,0 +1,11 @@
+// 1/1 green and white Citizen creature token (Origin of the Hulk).
+// CR 111.1/111.4 and 202.2; copy of the shipped citizen_w_1_1 token shape with the printed colors.
+(
+  id: "citizen_gw_1_1",
+  name: "Citizen",
+  face_id: "citizen",
+  types: ["Creature", "Citizen"],
+  colors: [Green, White],
+  power: 1,
+  toughness: 1,
+)
