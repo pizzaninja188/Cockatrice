@@ -1,0 +1,19 @@
+// Oracle 5c68853e-4fb8-465e-b262-e6dbaf972533; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 111.1 (tokens), 707.2 (copiable values), 601.2b (alternative cost) and 601.2h (total-cost payment) and 702.34a-d
+// (flashback: cast from the graveyard for the flashback cost, then exile instead of changing
+// zones). Pinned 2024-11-08 rulings: the token copies the printed creature and not its tapped,
+// countered or attached state; a copied token uses the original token's stated characteristics;
+// X in a copied creature's mana cost is 0; flashback always exiles afterward and follows sorcery
+// timing.
+// Copy of Cackling Counterpart's token-copy shape with the printed {4}{U}{U} cost and {3}{U}
+// flashback cost.
+(
+  id: "self-reflection",
+  name: "Self-Reflection",
+  face_id: "self_reflection",
+  mana_cost: "{4}{U}{U}",
+  flashback_cost: Some("{3}{U}"),
+  types: ["Sorcery"],
+  spell_effect: [CreateTokenCopies(count: 1, source: Chosen((kind: Creature, controller: You)))],
+)

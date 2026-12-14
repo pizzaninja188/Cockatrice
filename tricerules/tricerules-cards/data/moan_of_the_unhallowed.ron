@@ -1,0 +1,16 @@
+// Oracle ce87e5ed-2562-4563-9a5b-bd53c04ec4a5; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 111.1 (tokens), 601.2b (alternative cost) and 601.2h (total-cost payment) and 702.34a-d (flashback: cast from the
+// graveyard for the flashback cost, then exile instead of changing zones). Pinned 2024-11-08
+// rulings: the spell always exiles afterward; the flashback cast follows sorcery timing; the mana
+// value stays the printed cost's value.
+// Copy of Gisa's Bidding's two-Zombie body with a face-level flashback alternative cost.
+(
+  id: "moan_of_the_unhallowed",
+  name: "Moan of the Unhallowed",
+  face_id: "moan_of_the_unhallowed",
+  mana_cost: "{2}{B}{B}",
+  flashback_cost: Some("{5}{B}{B}"),
+  types: ["Sorcery"],
+  spell_effect: [CreateTokens(token: "zombie_b_2_2", count: 2)],
+)

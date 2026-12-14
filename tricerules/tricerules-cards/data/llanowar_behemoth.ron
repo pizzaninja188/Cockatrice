@@ -1,0 +1,25 @@
+// Oracle 4364bef8-f7ec-487c-9b64-b55c4afb864e; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 602.1a/602.2b (activated ability and cost payment), 601.2h (cost is paid on activation),
+// 701.26 (tap) and 611.2a/514.2 (the pump lasts until end of turn). Pinned 2008-04-01 ruling: the
+// ability has no tap symbol in its cost, so a creature that has not been under your control since
+// your most recent turn began (including Llanowar Behemoth itself) may pay the tap cost.
+// Copy of Bramblesnap's tap-creature self-pump shape without a keyword.
+(
+  id: "llanowar_behemoth",
+  name: "Llanowar Behemoth",
+  face_id: "llanowar_behemoth",
+  mana_cost: "{3}{G}{G}",
+  types: ["Creature", "Elemental"],
+  power: 4,
+  toughness: 4,
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([1]),
+    costs: [TapPermanents(
+      constraint: ExactCount(1),
+      filter: (kind: Creature, controller: You),
+    )],
+    effect: [PumpTarget(power: 1, toughness: 1, subject: Source)],
+  )],
+)

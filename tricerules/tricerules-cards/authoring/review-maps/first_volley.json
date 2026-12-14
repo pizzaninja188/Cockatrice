@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "oracle_id": "b6a89457-1581-46d4-b75b-c5b8704d9f6f",
+  "spans": [
+    {
+      "face_id": "first_volley",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": ["/faces/0/spell_effect/0", "/faces/0/spell_effect/1"]
+    }
+  ],
+  "primitive_references": [
+    { "symbol": "SpellEffectKind::DamageTarget", "typed_path": "/faces/0/spell_effect/0" },
+    { "symbol": "SpellEffectKind::DamagePlayer", "typed_path": "/faces/0/spell_effect/1" },
+    { "symbol": "PlayerRecipient::ControllerOfTargetGroup", "typed_path": "/faces/0/spell_effect/1/DamagePlayer/who" }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    { "test": "scenario q157_batch_a::q157_damage_canary_simplest_first_volley_hits_creature_and_controller", "covers": "1 damage to the creature and 1 to its controller" },
+    { "test": "scenario q157_batch_a::q157_damage_spells_fizzle_stale_sole_targets", "covers": "a stale creature target removes the dependent controller damage" },
+    { "test": "mechanic_registry::q157_batch_a::q157_reuse_cohort_identity_matches_the_pinned_bulk", "covers": "pinned identity and printed body for first_volley" },
+    { "test": "mechanic_registry::q157_batch_a::q157_damage_cards_match_the_printed_effect_and_targeting", "covers": "printed 1 and 1 and the target-group controller recipient" },
+    { "test": "mechanic_registry::q157_batch_a::q157_reuse_cohort_fingerprints_match_the_pinned_oracle_text", "covers": "pinned normalized Oracle fingerprint for first_volley" }
+  ],
+  "complete_definition_review_confirmed": true
+}

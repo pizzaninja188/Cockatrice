@@ -1,0 +1,17 @@
+// Oracle ee9f0b29-8a54-4cb8-8e2c-7bd67c2184ba; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 107.3 (X is announced as the spell is cast), 115.4 (any target), 120.3 (damage), 601.2b
+// (alternative cost) and 601.2h (paying the total cost) and 702.34a-d (flashback: cast from the graveyard for the flashback
+// cost, then exile instead of changing zones). Pinned 2021-03-19 rulings: the spell always exiles
+// afterward; the mana value stays the printed cost's value, not the flashback total; flashback
+// follows the card type's timing.
+// Copy of Blaze's X-damage shape plus Ancient Grudge's face-level flashback alternative cost.
+(
+  id: "devils_play",
+  name: "Devil's Play",
+  face_id: "devils_play",
+  mana_cost: "{X}{R}",
+  flashback_cost: Some("{X}{R}{R}{R}"),
+  types: ["Sorcery"],
+  spell_effect: [DamageTarget(amount: "X", target: (kind: AnyTarget))],
+)
