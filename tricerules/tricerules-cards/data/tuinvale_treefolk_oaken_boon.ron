@@ -1,0 +1,36 @@
+// Oracle 09193c40-538c-4154-a671-076eece35e54; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 716.1-716.3 (Adventure), 115.1 (one creature target), 601.2c (target at cast) and 122.1
+// (+1/+1 counters). The shared 2019-10-04 Adventurer rulings are dispositioned once in the family
+// record. Copy of Efflorescence's exact two-counter targeted instruction without the conditional
+// keyword grant.
+(
+  id: "tuinvale_treefolk_oaken_boon",
+  name: "Tuinvale Treefolk // Oaken Boon",
+  layout: Adventure,
+  faces: [
+    (
+      name: "Tuinvale Treefolk",
+      face_id: "tuinvale_treefolk",
+      mana_cost: "{5}{G}",
+      types: ["Creature", "Treefolk", "Druid"],
+      power: 6,
+      toughness: 5,
+    ),
+    (
+      name: "Oaken Boon",
+      face_id: "oaken_boon",
+      mana_cost: "{3}{G}",
+      types: ["Sorcery", "Adventure"],
+      spell_effect: [
+        PutCounters(counter: PlusOnePlusOne, count: 2, subject: Chosen((kind: Creature))),
+      ],
+      targeting: Some((groups: [(
+        min: 1,
+        max: 1,
+        prompt: "Choose target creature",
+        effect_indices: [0],
+      )])),
+    ),
+  ],
+)

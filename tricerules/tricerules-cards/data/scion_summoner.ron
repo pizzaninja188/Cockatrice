@@ -1,0 +1,26 @@
+// Oracle fa60f3a6-5834-4059-adea-dd17366b7885; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.114a-e (Devoid: the card is colorless in every zone) and 603.6a (the entry trigger). No
+// pinned card-specific ruling; the family's shared 2015-08-25 Scion/Devoid disposition applies.
+// Copy of From Beyond's registered Scion token creation plus Complete Disregard's Devoid
+// characteristic-defining ability.
+(
+  id: "scion_summoner",
+  name: "Scion Summoner",
+  face_id: "scion_summoner",
+  mana_cost: "{2}{G}",
+  types: ["Creature", "Eldrazi", "Drone"],
+  power: 2,
+  toughness: 2,
+  characteristic_defining_abilities: [(
+    ability_id: "devoid",
+    presentation: OracleLines([1]),
+    definition: Devoid,
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [CreateTokens(token: "eldrazi_scion_c_1_1", count: 1)],
+  )],
+)

@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "oracle_id": "135eb851-3f2d-45c5-bfb9-49d1e6c98344",
+  "spans": [
+    {
+      "face_id": "folk_medicine",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": ["/faces/0/spell_effect/0"]
+    },
+    {
+      "face_id": "folk_medicine",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": ["/faces/0/flashback_cost"]
+    }
+  ],
+  "primitive_references": [
+    { "symbol": "SpellEffectKind::GainLife", "typed_path": "/faces/0/spell_effect/0" },
+    { "symbol": "CountExpression::BattlefieldCreatures", "typed_path": "/faces/0/spell_effect/0/GainLife/amount" },
+    { "symbol": "CardFaceDef.flashback_cost", "typed_path": "/faces/0/flashback_cost" }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    { "test": "scenario q158_batch_a::q158_life_canary_hardest_folk_medicine_flashbacks_and_exiles", "covers": "the normal cast gains exactly one life per creature you control, the flashback cast gains the same count again, and the card is exiled" },
+    { "test": "mechanic_registry::q158_batch_a::q158_life_cards_match_counted_gain_and_flashback", "covers": "the counted one-life payload and the printed flashback alternative cost" },
+    { "test": "mechanic_registry::q158_batch_a::q158_reuse_cohort_fingerprints_match_the_pinned_oracle_text", "covers": "pinned normalized Oracle fingerprint for folk_medicine" }
+  ],
+  "complete_definition_review_confirmed": true
+}
