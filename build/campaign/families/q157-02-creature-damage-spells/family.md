@@ -125,6 +125,10 @@ corrections only; no card definition or test expectation changed after the delta
 Final post-nit bundle: `review-bundle-q157-02-creature-damage-spells-final`, SHA-256
 `9e1596e612c99ea288bcc49f270da5686587b38c267dd520ab685b1229960b5a`.
 
+Batch queue-v157 covered `q157-01-flashback-compositions`, `q157-02-creature-damage-spells`
+and `q157-03-tap-creature-self-pump` (11 cards; the eight-card protection-quality cohort was
+ejected to issue #558).
+
 Batch gate `verify-2048026d-a121-45ba-8e96-d3660eba95a6` PASS exit 0 via
 `build/campaign/run-final-gate.sh` on the frozen reviewed tree: **13,724 passed / 0 failed / 1
 ignored across 21 suites** (the prior 13,701 baseline plus the twenty-three new q157 tests). The
