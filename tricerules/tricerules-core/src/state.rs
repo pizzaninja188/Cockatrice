@@ -1824,6 +1824,9 @@ pub(crate) enum ProgramValue {
     /// optional-target Exile with no object to watch.
     ExiledObject(Option<TriggerObjectRef>),
     RevealedCardReceipt(RevealedCardReceipt),
+    /// Exact generations of the battlefield permanents one damage instruction actually dealt
+    /// nonzero damage to (CR 120.3), in batch order. An empty vector is a completed receipt.
+    DamagedPermanents(Vec<TriggerObjectRef>),
 }
 
 /// The exact library object publicly revealed and moved to hand by an activated CardProgram.

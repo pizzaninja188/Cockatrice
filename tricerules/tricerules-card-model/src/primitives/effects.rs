@@ -335,6 +335,35 @@ pub enum EffectSubject {
     TargetAlias(String),
 }
 
+/// Which exact permanents one turn-scoped exile-instead replacement watches (CR 614.1a).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ExileInsteadSubject {
+    /// The CR 115 target this effect shares with its targeting group ("that creature"). The
+    /// replacement exists even if the paired damage is prevented. Cards: Lava Coil, Scorching
+    /// Dragonfire.
+    Target(ObjectFilter),
+    /// Each exact permanent incarnation in the bound `DamagedPermanents` Program receipt that
+    /// matches this filter ("a creature dealt damage this way"). Not a target: a player or a
+    /// permanent dealt no damage (prevented, or a stale target) gains nothing, and a redirected
+    /// recipient is watched because the receipt records the actual recipients. Cards:
+    /// Annihilating Fire, Pillar of Flame, Anger of the Gods, Underworld Fires.
+    DealtDamageThisWay(ObjectFilter),
+}
+
+impl ExileInsteadSubject {
+    /// A damage receipt names battlefield permanents only, so its filter selects among them;
+    /// players and non-permanent kinds have no receipt meaning.
+    pub(crate) fn validate_receipt_filter(filter: &ObjectFilter) -> Result<(), String> {
+        filter.validate_characteristic_constraints()?;
+        if !filter.all_terminal_filters_match(|leaf| {
+            matches!(leaf.kind, TargetKind::Creature | TargetKind::AnyPermanent)
+        }) {
+            return Err("DealtDamageThisWay filter must select Creature or AnyPermanent".into());
+        }
+        Ok(())
+    }
+}
+
 /// CR 707: Colorstorm Stallion copies its ability source, Cackling Counterpart copies one chosen
 /// permanent, and Mirrorworks copies the exact permanent observed by its entry trigger. Keep these
 /// distinct so event and source references never acquire targets.
@@ -1426,12 +1455,13 @@ pub enum SpellEffectKind {
         amount: Amount,
         target: ObjectFilter,
     },
-    /// Create a turn-scoped CR 614 replacement for the exact targeted permanent generation:
-    /// if it would be put into a graveyard from the battlefield, exile it instead. This is a
-    /// separate instruction from damage because the replacement still exists when all damage is
-    /// prevented. Cards: Lava Coil and Scorching Dragonfire.
+    /// Create a turn-scoped CR 614.1a replacement for exact permanent generations: if one would
+    /// be put into a graveyard from the battlefield this turn, exile it instead. `subject` names
+    /// which permanents are watched; see [`ExileInsteadSubject`]. This is a separate instruction
+    /// from damage because a targeted replacement still exists when all damage is prevented,
+    /// while a damage-receipt replacement exists only for permanents actually dealt damage.
     ExileIfWouldDieThisTurn {
-        target: ObjectFilter,
+        subject: ExileInsteadSubject,
     },
     /// A chosen creature deals noncombat damage equal to its current power to another chosen
     /// creature. Both roles are targets, but the selected creature rather than the resolving
@@ -4853,6 +4883,9 @@ impl SpellEffectKind {
                 | None => Vec::new(),
             },
             SpellEffectKind::CreateDelayedTriggerThisTurn { .. } => Vec::new(),
+            SpellEffectKind::ExileIfWouldDieThisTurn {
+                subject: ExileInsteadSubject::DealtDamageThisWay(_),
+            } => Vec::new(),
             SpellEffectKind::ApplyCombatRestriction { scope, .. } => match scope {
                 CombatRestrictionScope::Chosen(target) => vec![TargetRole::Filtered(target)],
                 CombatRestrictionScope::Source | CombatRestrictionScope::Matching(_) => Vec::new(),
@@ -4864,7 +4897,9 @@ impl SpellEffectKind {
             SpellEffectKind::DamageTarget { target, .. }
             | SpellEffectKind::CreateWatchedCombatDamageDrawUntilNextTurn { target, .. }
             | SpellEffectKind::DoubleCounters { target }
-            | SpellEffectKind::ExileIfWouldDieThisTurn { target }
+            | SpellEffectKind::ExileIfWouldDieThisTurn {
+                subject: ExileInsteadSubject::Target(target),
+            }
             | SpellEffectKind::DamageTargets { target, .. }
             | SpellEffectKind::DestroyAttached { target, .. }
             | SpellEffectKind::TapOrUntap { target }
@@ -5782,6 +5817,17 @@ impl SpellEffectKind {
             && context != EffectContext::Ability
         {
             return Err("Memory Jar hand cohorts require an ability".into());
+        }
+        if matches!(
+            self,
+            Self::ExileIfWouldDieThisTurn {
+                subject: ExileInsteadSubject::DealtDamageThisWay(_),
+            }
+        ) {
+            return Err(
+                "ExileIfWouldDieThisTurn DealtDamageThisWay requires its typed DamagedPermanents Program input"
+                    .into(),
+            );
         }
         if self.contains_unlowered_target_alias_marker() {
             return Err("target alias markers are valid only in a CardProgram source".into());

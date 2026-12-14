@@ -1,0 +1,17 @@
+// Oracle 3a7fe095-8278-4b1d-bec4-19b35bdcdd1b; Oracle text and rulings fetched from Scryfall 2026-12-14.
+// 2021-03-19 ruling: a creature need not be dealt lethal damage; once dealt damage, it is exiled if it
+// would die for any reason that turn.
+// CR 120.3 (damage to each matching permanent), 614.1a (turn-scoped exile replacement for each
+// permanent actually dealt damage). Untargeted.
+(
+  id: "anger_of_the_gods",
+  name: "Anger of the Gods",
+  face_id: "anger_of_the_gods",
+  mana_cost: "{1}{R}{R}",
+  types: ["Sorcery"],
+  spell_program: Some((body: (steps: [
+    (id: "damage", bind: ["damaged"], kind: Perform(DamageAll(amount: 3))),
+    (id: "exile_instead", input: Some("damaged"),
+      kind: Perform(ExileIfWouldDieThisTurn(subject: DealtDamageThisWay((kind: Creature))))),
+  ]))),
+)

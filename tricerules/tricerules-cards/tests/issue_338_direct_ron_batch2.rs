@@ -211,10 +211,10 @@ fn issue_338_direct_ron_batch2_maps_definitions() {
                 },
             },
             SpellEffectKind::ExileIfWouldDieThisTurn {
-                target: ObjectFilter {
+                subject: tricerules_cards::primitives::ExileInsteadSubject::Target(ObjectFilter {
                     kind: TargetKind::Creature,
                     ..ObjectFilter::default()
-                },
+                }),
             },
         ]
     );

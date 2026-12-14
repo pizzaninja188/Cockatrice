@@ -1,0 +1,17 @@
+// Oracle ed3d113d-f2c3-4ef3-8bdd-ed4824a22ab0; Oracle text and rulings fetched from Scryfall 2026-12-14.
+// 2020-01-24 ruling: creatures and planeswalkers need not be dealt lethal damage; once dealt damage,
+// they are exiled if they would die for any reason that turn.
+// CR 120.3 (damage to each matching permanent), 614.1a (turn-scoped exile replacement for each
+// permanent actually dealt damage). Untargeted.
+(
+  id: "underworld_fires",
+  name: "Underworld Fires",
+  face_id: "underworld_fires",
+  mana_cost: "{1}{R}",
+  types: ["Sorcery"],
+  spell_program: Some((body: (steps: [
+    (id: "damage", bind: ["damaged"], kind: Perform(DamageAll(amount: 1, kind: (any_of: Some([(kind: Creature), (kind: AnyPermanent, permanent_types: [Planeswalker])]))))),
+    (id: "exile_instead", input: Some("damaged"),
+      kind: Perform(ExileIfWouldDieThisTurn(subject: DealtDamageThisWay((kind: AnyPermanent))))),
+  ]))),
+)

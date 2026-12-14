@@ -22127,12 +22127,36 @@ fn program_source_sacrifice_receipt_is_typed_same_block_and_unambiguous() {
         "Performed cannot read ambient prior-effect state"
     );
 
-    let direct_damage = r#"(steps: [(id: "damage_all", kind: Perform(DamageAll(
+    // A direct Program DamageAll leaf is an ordinary leaf (#520): it resumes on the
+    // Program's own stack and publishes a typed DamagedPermanents receipt, which is a
+    // different type from the sacrifice cohort the specialized reflexive child reads.
+    let direct_damage = r#"(steps: [(id: "damage_all", bind: ["damaged"], kind: Perform(DamageAll(
         amount: 6, players: All, kind: (kind: Creature),
     )))], yields: [])"#;
+    let compiled_damage =
+        compile(direct_damage).expect("a direct Program DamageAll leaf publishes its receipt");
+    let [damage] = compiled_damage.body.steps.as_slice() else {
+        panic!("the DamageAll leaf compiles to one step");
+    };
+    assert_eq!(
+        compiled_damage
+            .slot(damage.outputs[0])
+            .expect("DamageAll exposes a typed result")
+            .result_type,
+        crate::primitives::ResultType::DamagedPermanents
+    );
+    let damage_feeds_reflexive = direct_source_sacrifice.replace(
+        r#"(id: "sacrifice", bind: ["sacrificed"], kind: Perform(
+                Sacrifice(subject: Source),
+            ))"#,
+        r#"(id: "sacrifice", bind: ["sacrificed"], kind: Perform(DamageAll(
+                amount: 6, players: All, kind: (kind: Creature),
+            )))"#,
+    );
+    assert_ne!(damage_feeds_reflexive, direct_source_sacrifice);
     assert!(
-        compile(direct_damage).is_err(),
-        "the specialized reflexive child does not admit a direct Program DamageAll leaf"
+        compile(&damage_feeds_reflexive).is_err(),
+        "a DamagedPermanents receipt cannot authorize the sacrifice-gated reflexive child"
     );
 }
 

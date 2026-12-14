@@ -1185,6 +1185,8 @@ mod issue_460_reviewed_instances;
 mod issue_465_token_blockers;
 #[path = "scenario/issue_500_proliferate_cohort.rs"]
 mod issue_500_proliferate_cohort;
+#[path = "scenario/issue_520_damage_receipt_exile.rs"]
+mod issue_520_damage_receipt_exile;
 #[path = "scenario/issue_550_additional_main_phase.rs"]
 mod issue_550_additional_main_phase;
 #[path = "scenario/issue_551_fear.rs"]

@@ -81,6 +81,15 @@ pub(crate) trait ResolutionFacts: std::fmt::Debug {
     fn counter_placements(&self) -> &[CounterPlacementReceipt] {
         &[]
     }
+
+    /// The exact permanents a completed damage instruction dealt damage to, or `None` when no
+    /// damage receipt was published.
+    fn damaged_permanents(&self) -> Option<&[TriggerObjectRef]> {
+        match self.value(|value| matches!(value, ProgramValue::DamagedPermanents(_))) {
+            Some(ProgramValue::DamagedPermanents(objects)) => Some(objects),
+            _ => None,
+        }
+    }
     /// CR 603.12 "when you do": the receipt-bearing action these facts record was performed in
     /// full. A counter placement placed at least one counter; a card action moved at least one
     /// card and did not fall short of its instruction (CR 609.3).
@@ -177,6 +186,9 @@ impl OperationResults {
                 self.record_counter_placements([])
             }
             E::CreateTokens { .. } => self.set(ProgramValue::CreatedTokenBatch(Vec::new())),
+            E::DamageTarget { .. } | E::DamageAll { .. } => {
+                self.set(ProgramValue::DamagedPermanents(Vec::new()))
+            }
             E::CreateTokenCopies {
                 source: TokenCopySource::TriggerObject | TokenCopySource::LinkedExile { .. },
                 ..

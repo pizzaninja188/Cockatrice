@@ -1,0 +1,53 @@
+{
+  "format_version": 1,
+  "oracle_id": "ed3d113d-f2c3-4ef3-8bdd-ed4824a22ab0",
+  "spans": [
+    {
+      "face_id": "underworld_fires",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_program/body/steps/0",
+        "/faces/0/spell_program/body/steps/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DamageAll",
+      "typed_path": "/faces/0/spell_program/body/steps/0/kind/Perform/DamageAll"
+    },
+    {
+      "symbol": "ResultType::DamagedPermanents",
+      "typed_path": "/faces/0/spell_program/body/steps/0/bind"
+    },
+    {
+      "symbol": "SpellEffectKind::ExileIfWouldDieThisTurn",
+      "typed_path": "/faces/0/spell_program/body/steps/1/kind/Perform/ExileIfWouldDieThisTurn"
+    },
+    {
+      "symbol": "ExileInsteadSubject::DealtDamageThisWay",
+      "typed_path": "/faces/0/spell_program/body/steps/1/kind/Perform/ExileIfWouldDieThisTurn/subject/DealtDamageThisWay"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_520_damage_receipt_exile::underworld_fires_exiles_damaged_planeswalkers_and_creatures",
+      "covers": "creatures and planeswalkers dealt 1 damage are exiled when they die this turn"
+    },
+    {
+      "test": "mechanic_registry::issue_520_damage_receipt_exile::issue_520_sweeps_bind_every_damaged_permanent_into_the_replacement",
+      "covers": "reviewed identity, untargeted sweep and receipt-bound replacement filter"
+    },
+    {
+      "test": "mechanic_registry::issue_520_damage_receipt_exile::issue_520_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::issue_520_damage_receipt_exile::issue_520_a_flat_effect_list_cannot_read_a_damage_receipt",
+      "covers": "the receipt consumer requires a typed Program input"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

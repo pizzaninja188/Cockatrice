@@ -706,6 +706,62 @@ impl GameEngine {
         Ok(Some(completed))
     }
 
+    /// CR 120.3: the exact battlefield permanents this committed batch dealt nonzero damage
+    /// to, after replacement and prevention, so redirected recipients count and fully
+    /// prevented ones do not. Players are never members.
+    pub(crate) fn damaged_permanents_receipt(
+        &self,
+        completed: &[CompletedDamage],
+    ) -> Vec<crate::state::TriggerObjectRef> {
+        let mut receipt: Vec<crate::state::TriggerObjectRef> = Vec::new();
+        for damage in completed {
+            let DamageRecipient::Permanent(object_id) = damage.spec.event.recipient else {
+                continue;
+            };
+            let Some(zone_change_generation) = damage.recipient_generation else {
+                continue;
+            };
+            if damage.result.dealt == 0
+                || receipt.iter().any(|member| {
+                    member.object_id == object_id
+                        && member.zone_change_generation == zone_change_generation
+                })
+            {
+                continue;
+            }
+            let Some(controller_at_event) = self.controller_of(object_id).or_else(|| {
+                self.state
+                    .objects
+                    .get(&object_id)
+                    .map(|object| object.controller)
+            }) else {
+                continue;
+            };
+            receipt.push(crate::state::TriggerObjectRef {
+                object_id,
+                zone_change_generation,
+                controller_at_event,
+            });
+        }
+        receipt
+    }
+
+    /// A parked Program operation receives the batch's damage receipt as its completion; a flat
+    /// stack keeps the historical empty completion because no flat consumer reads it.
+    fn parked_damage_completion(
+        &self,
+        stack: &ParkedStackResolution,
+        completed: &[CompletedDamage],
+    ) -> OperationResults {
+        if stack.program().is_some_and(|run| run.in_flight.is_some()) {
+            OperationResults::from_value(crate::state::ProgramValue::DamagedPermanents(
+                self.damaged_permanents_receipt(completed),
+            ))
+        } else {
+            OperationResults::default()
+        }
+    }
+
     pub(super) fn attach_counter_placement_receipts(
         completed: &mut [CompletedDamage],
         receipts: Vec<crate::state::CounterPlacementReceipt>,
@@ -1900,11 +1956,9 @@ impl GameEngine {
                 }
                 DamageBatchContinuation::Stack { stack } => {
                     self.commit_completed_damage_batch(&completed, events)?;
-                    let completed = self.resume_parked_stack_with_completion(
-                        *stack,
-                        OperationResults::default(),
-                        Vec::new(),
-                    )?;
+                    let receipt = self.parked_damage_completion(&stack, &completed);
+                    let completed =
+                        self.resume_parked_stack_with_completion(*stack, receipt, Vec::new())?;
                     events.extend(completed.events);
                 }
                 completion @ DamageBatchContinuation::ManaAbility { .. } => {
@@ -2085,11 +2139,10 @@ impl GameEngine {
                 self.state.combat_damage_priority_pending = true;
                 Ok(finish_with_events(self, events))
             }
-            DamageBatchContinuation::Stack { stack } => self.resume_parked_stack_with_completion(
-                *stack,
-                OperationResults::default(),
-                events,
-            ),
+            DamageBatchContinuation::Stack { stack } => {
+                let receipt = self.parked_damage_completion(&stack, completed);
+                self.resume_parked_stack_with_completion(*stack, receipt, events)
+            }
             DamageBatchContinuation::ManaAbility(resolution) => {
                 self.record_attack_mana_damage_results(
                     resolution.player,

@@ -428,6 +428,10 @@ pub enum ResultType {
     CreatedTokenBatch {
         cardinality: Cardinality,
     },
+    /// Exact generations of the battlefield permanents one damage instruction actually dealt
+    /// nonzero damage to, after replacement and prevention (CR 120.3, 615). Players dealt damage
+    /// are not members. A completed empty receipt is distinct from an unwritten slot.
+    DamagedPermanents,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -4006,6 +4010,9 @@ fn join_result_types(left: &ResultType, right: &ResultType) -> Option<ResultType
         (ResultType::Count(a), ResultType::Count(b)) if a == b => ResultType::Count(*a),
         (ResultType::CardPartition, ResultType::CardPartition) => ResultType::CardPartition,
         (ResultType::TokenCopyBatch, ResultType::TokenCopyBatch) => ResultType::TokenCopyBatch,
+        (ResultType::DamagedPermanents, ResultType::DamagedPermanents) => {
+            ResultType::DamagedPermanents
+        }
         (
             ResultType::CreatedTokenBatch { cardinality: a },
             ResultType::CreatedTokenBatch { cardinality: b },
@@ -5217,6 +5224,31 @@ fn compile_operation(
                     }
                 }
                 validate_program_target_filter(target, "DamageTarget target")?;
+                Ok(vec![ResultType::DamagedPermanents])
+            }
+            // CR 120.3: a sweep's receipt holds every permanent it actually damaged (Anger of
+            // the Gods, Underworld Fires). Amounts stay fixed or the resolving spell's X.
+            SpellEffectKind::DamageAll { amount, .. } => {
+                effect.validate(context)?;
+                validate_program_amount(amount)?;
+                match amount {
+                    Amount::Fixed(_) => {}
+                    Amount::X if context == EffectContext::Spell => {}
+                    _ => {
+                        return Err(
+                            "DamageAll amount must be fixed or X on a resolving spell".into(),
+                        )
+                    }
+                }
+                Ok(vec![ResultType::DamagedPermanents])
+            }
+            // CR 614.1a: "if a creature dealt damage this way would die this turn, exile it
+            // instead" watches the exact receipt members, never a target.
+            SpellEffectKind::ExileIfWouldDieThisTurn {
+                subject: super::ExileInsteadSubject::DealtDamageThisWay(filter),
+            } => {
+                dependency.require(&|actual| matches!(actual, ResultType::DamagedPermanents))?;
+                super::ExileInsteadSubject::validate_receipt_filter(filter)?;
                 Ok(Vec::new())
             }
             SpellEffectKind::DamagePlayer {

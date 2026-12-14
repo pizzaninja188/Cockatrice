@@ -733,6 +733,7 @@ pub(super) fn damage_all(
     let source_has_deathtouch = cx
         .engine
         .resolving_source_has_keyword(cx.top, Keyword::Deathtouch);
+    let parked_stack = cx.parked_stack();
     let engine = &mut *cx.engine;
     let events = &mut *cx.events;
     let spell_label = cx.spell_label;
@@ -762,12 +763,17 @@ pub(super) fn damage_all(
             source_has_lifelink: false,
         })
         .collect();
-    let Some(completed) = engine.process_or_park_damage_batch(cx.top, damage, events)? else {
+    // The parked stack keeps an authored Program's cursor and in-flight receipt across a
+    // damage replacement or prevention choice.
+    let Some(completed) =
+        engine.process_or_park_damage_batch_with_stack(parked_stack, damage, events)?
+    else {
         return Ok(EffectOutcome::Suspended);
     };
-    engine
-        .commit_completed_damage_batch(&completed, events)
-        .unwrap();
+    engine.commit_completed_damage_batch(&completed, events)?;
+    let receipt = engine.damaged_permanents_receipt(&completed);
+    cx.effect_result
+        .set(crate::state::ProgramValue::DamagedPermanents(receipt));
 
     Ok(EffectOutcome::Continue)
 }

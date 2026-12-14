@@ -1,0 +1,53 @@
+{
+  "format_version": 1,
+  "oracle_id": "3dfeb0c5-85d6-48fb-b924-d7b77f4b89d6",
+  "spans": [
+    {
+      "face_id": "yamabushi_s_storm",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_program/body/steps/0",
+        "/faces/0/spell_program/body/steps/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DamageAll",
+      "typed_path": "/faces/0/spell_program/body/steps/0/kind/Perform/DamageAll"
+    },
+    {
+      "symbol": "ResultType::DamagedPermanents",
+      "typed_path": "/faces/0/spell_program/body/steps/0/bind"
+    },
+    {
+      "symbol": "SpellEffectKind::ExileIfWouldDieThisTurn",
+      "typed_path": "/faces/0/spell_program/body/steps/1/kind/Perform/ExileIfWouldDieThisTurn"
+    },
+    {
+      "symbol": "ExileInsteadSubject::DealtDamageThisWay",
+      "typed_path": "/faces/0/spell_program/body/steps/1/kind/Perform/ExileIfWouldDieThisTurn/subject/DealtDamageThisWay"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_520_damage_receipt_exile::yamabushis_storm_watches_creatures_dealt_one_damage",
+      "covers": "each creature dealt 1 damage is exiled if it dies this turn"
+    },
+    {
+      "test": "mechanic_registry::issue_520_damage_receipt_exile::issue_520_sweeps_bind_every_damaged_permanent_into_the_replacement",
+      "covers": "reviewed identity, untargeted sweep and receipt-bound replacement filter"
+    },
+    {
+      "test": "mechanic_registry::issue_520_damage_receipt_exile::issue_520_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::issue_520_damage_receipt_exile::issue_520_a_flat_effect_list_cannot_read_a_damage_receipt",
+      "covers": "the receipt consumer requires a typed Program input"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

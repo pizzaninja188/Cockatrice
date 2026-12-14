@@ -7,7 +7,7 @@
   types: ["Sorcery"],
   spell_effect: [
     DamageTarget(amount: 6, target: (kind: Creature)),
-    ExileIfWouldDieThisTurn(target: (kind: Creature)),
+    ExileIfWouldDieThisTurn(subject: Target((kind: Creature))),
   ],
   targeting: Some((groups: [(
     min: 1,

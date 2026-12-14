@@ -1,0 +1,16 @@
+// Oracle 3dfeb0c5-85d6-48fb-b924-d7b77f4b89d6; Oracle text and rulings fetched from Scryfall 2026-12-14.
+// No rulings published.
+// CR 120.3 (damage to each matching permanent), 614.1a (turn-scoped exile replacement for each
+// permanent actually dealt damage). Untargeted.
+(
+  id: "yamabushis_storm",
+  name: "Yamabushi's Storm",
+  face_id: "yamabushi_s_storm",
+  mana_cost: "{1}{R}",
+  types: ["Sorcery"],
+  spell_program: Some((body: (steps: [
+    (id: "damage", bind: ["damaged"], kind: Perform(DamageAll(amount: 1))),
+    (id: "exile_instead", input: Some("damaged"),
+      kind: Perform(ExileIfWouldDieThisTurn(subject: DealtDamageThisWay((kind: Creature))))),
+  ]))),
+)

@@ -281,6 +281,18 @@ structural path. `ManifestDread -> ManifestedPermanent -> AttachEquipment` remai
 typed receipt, while `AttachEquipment` also supports targeted-subject mechanics on Swordsman and
 Sharp Scoundrel.
 
+For "if a creature (permanent) dealt damage this way would die this turn, exile it instead", bind
+a `DamageTarget` or `DamageAll` result as `DamagedPermanents` and consume it with
+`ExileIfWouldDieThisTurn(input: damaged, subject: DealtDamageThisWay(filter))`, where the filter is
+`(kind: Creature)` or `(kind: AnyPermanent)`. The receipt holds the exact permanent generations
+actually dealt nonzero damage after replacement and prevention (CR 120.3), including through a
+parked CR 616 prevention-order choice; players are never members. The consumer is not a target, so
+any-target damage keeps its full target group, a fully prevented creature gains nothing, and a
+member that already left the battlefield is skipped. Annihilating Fire, Pillar of Flame, Anger of
+the Gods and Underworld Fires use this receipt. "If that creature would die this turn" (Lava Coil,
+Scorching Dragonfire) is instead the target-bound `subject: Target(filter)` in the same group as
+the damage, and survives full prevention; a flat effect list cannot use `DealtDamageThisWay`.
+
 For selected-Equipment attachment, bind the same target group to
 `AttachEquipment(equipment: PreviousEffectObject, creature: Chosen(creature))`. A same-block
 `ChoosePermanents` instruction must declare `min: 0` or `1`, `max: 1`, and an Equipment filter; its

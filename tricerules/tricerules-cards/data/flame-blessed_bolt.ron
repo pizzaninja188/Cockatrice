@@ -14,10 +14,10 @@
       (kind: Creature),
       (kind: AnyPermanent, permanent_types: [Planeswalker]),
     ]))),
-    ExileIfWouldDieThisTurn(target: (any_of: Some([
+    ExileIfWouldDieThisTurn(subject: Target((any_of: Some([
       (kind: Creature),
       (kind: AnyPermanent, permanent_types: [Planeswalker]),
-    ]))),
+    ])))),
   ],
   targeting: Some((groups: [(
     min: 1,

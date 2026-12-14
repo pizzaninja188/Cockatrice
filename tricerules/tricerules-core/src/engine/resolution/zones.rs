@@ -1275,30 +1275,61 @@ pub(super) fn exile_if_would_die_this_turn(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
 ) -> Result<EffectOutcome, EngineError> {
-    let SpellEffectKind::ExileIfWouldDieThisTurn { .. } = effect else {
+    let SpellEffectKind::ExileIfWouldDieThisTurn { subject } = effect else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
-    let Some(object_id) = cx.first_current_battlefield_target(0) else {
-        return Ok(EffectOutcome::Continue);
+    let watched = match subject {
+        tricerules_card_model::primitives::ExileInsteadSubject::Target(_) => {
+            let Some(object_id) = cx.first_current_battlefield_target(0) else {
+                return Ok(EffectOutcome::Continue);
+            };
+            let zone_change_generation = cx
+                .engine
+                .state
+                .zone_change_generation
+                .get(&object_id)
+                .copied()
+                .unwrap_or(0);
+            vec![ActiveDeathReplacement {
+                object_id,
+                zone_change_generation,
+            }]
+        }
+        // CR 614.1a: watch each exact incarnation the bound damage receipt names that still
+        // matches the filter now; a member that already left the battlefield is a new object.
+        tricerules_card_model::primitives::ExileInsteadSubject::DealtDamageThisWay(filter) => cx
+            .previous_effect_result
+            .damaged_permanents()
+            .ok_or(EngineError::ProgramInvariant(
+                "DealtDamageThisWay requires its bound damaged-permanent receipt",
+            ))?
+            .iter()
+            .filter(|member| {
+                cx.engine.object_is_current_battlefield_generation(
+                    member.object_id,
+                    member.zone_change_generation,
+                ) && super::super::targeting::object_matches_scoped_mass_filter(
+                    cx.engine,
+                    member.object_id,
+                    &filter,
+                    cx.controller,
+                )
+            })
+            .map(|member| ActiveDeathReplacement {
+                object_id: member.object_id,
+                zone_change_generation: member.zone_change_generation,
+            })
+            .collect(),
     };
-    let zone_change_generation = cx
-        .engine
-        .state
-        .zone_change_generation
-        .get(&object_id)
-        .copied()
-        .unwrap_or(0);
-    let replacement = ActiveDeathReplacement {
-        object_id,
-        zone_change_generation,
-    };
-    if !cx
-        .engine
-        .state
-        .death_replacement_effects
-        .contains(&replacement)
-    {
-        cx.engine.state.death_replacement_effects.push(replacement);
+    for replacement in watched {
+        if !cx
+            .engine
+            .state
+            .death_replacement_effects
+            .contains(&replacement)
+        {
+            cx.engine.state.death_replacement_effects.push(replacement);
+        }
     }
     Ok(EffectOutcome::Continue)
 }

@@ -152,7 +152,9 @@ fn issue_373_combustion_technique_affine_damage_and_exile_rider() {
                 target: tricerules_cards::primitives::ObjectFilter::default_creature(),
             },
             SpellEffectKind::ExileIfWouldDieThisTurn {
-                target: tricerules_cards::primitives::ObjectFilter::default_creature(),
+                subject: tricerules_cards::primitives::ExileInsteadSubject::Target(
+                    tricerules_cards::primitives::ObjectFilter::default_creature(),
+                ),
             },
         ]
     );

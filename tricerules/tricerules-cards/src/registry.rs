@@ -1169,7 +1169,7 @@ mod tests {
                 amount: Amount::Fixed(amount),
                 target: damage_target,
             }, SpellEffectKind::ExileIfWouldDieThisTurn {
-                target: replacement_target,
+                subject: crate::primitives::ExileInsteadSubject::Target(replacement_target),
             }] = face.spell_effect.as_slice()
             else {
                 panic!("{id} must damage and establish the matching death replacement")

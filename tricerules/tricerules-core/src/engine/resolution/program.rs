@@ -2435,6 +2435,10 @@ fn capture_program_outputs_inner(
                 |value| matches!(value, ProgramValue::TokenCopyBatch(_)),
                 "token-copy instruction did not publish its exact token batch",
             )?,
+            ResultType::DamagedPermanents => required(
+                |value| matches!(value, ProgramValue::DamagedPermanents(_)),
+                "damage instruction did not publish its damaged-permanent receipt",
+            )?,
             ResultType::ExiledObject { cardinality } => {
                 ProgramValue::ExiledObject(optional_physical_output(
                     result

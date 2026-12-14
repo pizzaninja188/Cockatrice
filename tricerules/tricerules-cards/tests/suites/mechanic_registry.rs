@@ -1630,6 +1630,8 @@ mod q96_batch_a;
 mod issue_356_stack_departures;
 #[path = "../issue_357_counter_placement_replacements.rs"]
 mod issue_357_counter_placement_replacements;
+#[path = "../issue_520_damage_receipt_exile.rs"]
+mod issue_520_damage_receipt_exile;
 
 #[path = "../chosen_mana.rs"]
 mod chosen_mana;

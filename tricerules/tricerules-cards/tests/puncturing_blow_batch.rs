@@ -97,8 +97,9 @@ fn puncturing_blow_batch_maps_definitions() {
         assert!(
             matches!(
                 exile,
-                SpellEffectKind::ExileIfWouldDieThisTurn { target }
-                    if target.kind == TargetKind::Creature
+                SpellEffectKind::ExileIfWouldDieThisTurn {
+                    subject: tricerules_cards::primitives::ExileInsteadSubject::Target(target),
+                } if target.kind == TargetKind::Creature
             ),
             "{id}: {:?}",
             f.spell_effect

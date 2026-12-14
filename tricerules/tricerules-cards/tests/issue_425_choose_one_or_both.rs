@@ -309,7 +309,9 @@ fn issue_425_pinecone_strike_binds_the_rider_and_the_artifact_token() {
                 target: ObjectFilter::default_creature(),
             },
             SpellEffectKind::ExileIfWouldDieThisTurn {
-                target: ObjectFilter::default_creature(),
+                subject: tricerules_cards::primitives::ExileInsteadSubject::Target(
+                    ObjectFilter::default_creature(),
+                ),
             },
         ]
     );

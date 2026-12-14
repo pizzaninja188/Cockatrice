@@ -33,7 +33,7 @@
   )],
   spell_effect: [
     DamageTarget(amount: 5, target: (kind: Creature)),
-    ExileIfWouldDieThisTurn(target: (kind: Creature)),
+    ExileIfWouldDieThisTurn(subject: Target((kind: Creature))),
   ],
   targeting: Some((
     groups: [(
