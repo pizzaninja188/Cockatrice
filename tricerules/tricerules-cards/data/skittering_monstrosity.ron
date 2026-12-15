@@ -1,0 +1,25 @@
+// Oracle c6cd6934-b661-455a-8de5-ceb920664bbe; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.2/603.3 (a cast trigger resolves before the spell that caused it, even if that spell is
+// countered by another effect), 701.21a (sacrifice) and 601.2 (announcing a creature spell). The
+// pinned 2021-03-19 ruling confirms the trigger resolves before the spell and even if it is
+// countered. Copy of Arc Runner/Phantasmal Bear's Sacrifice(Source) payload with the shipped
+// WheneverPlayerCastsSpell trigger shape.
+(
+  id: "skittering_monstrosity",
+  name: "Skittering Monstrosity",
+  face_id: "skittering_monstrosity",
+  mana_cost: "{3}{B}{B}",
+  types: ["Creature", "Horror"],
+  power: 5,
+  toughness: 5,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverPlayerCastsSpell(
+      caster: Controller,
+      filter: (card_type: Some(Creature)),
+    ),
+    effect: [Sacrifice(subject: Source)],
+  )],
+)

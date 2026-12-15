@@ -1,0 +1,28 @@
+// Oracle 0baabe39-72ae-47bd-a095-cbf7eb8a6361; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 605.1a/605.3b (targetless mana ability), 106.1a (five colors), 106.6 (restricted mana),
+// 601.2f/601.2h (total cost payment includes additional and alternative costs) and 302.6/602.5a
+// (a land is not a creature needing haste). Two pinned 2009-02-01 rulings: mana produced may be
+// spent on any part of a creature spell's total cost including additional/alternative costs, and
+// cannot be spent on activated abilities that put a creature card onto the battlefield.
+// Copy of Alloy Myr's five-color ProduceMana options with Vodalian Arcanist's cast_spell filter.
+(
+  id: "ancient_ziggurat",
+  name: "Ancient Ziggurat",
+  face_id: "ancient_ziggurat",
+  mana_cost: "",
+  types: ["Land"],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([1]),
+    costs: [Tap],
+    effect: [ProduceMana(
+      options: [(w: 1), (u: 1), (b: 1), (r: 1), (g: 1)],
+      restriction: Some((
+        restriction_id: "restriction_01",
+        presentation: OracleLines([1]),
+        cast_spell: [(card_type: Some(Creature))],
+      )),
+    )],
+  )],
+)

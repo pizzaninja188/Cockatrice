@@ -1,0 +1,77 @@
+{
+  "format_version": 1,
+  "oracle_id": "7d51b860-f7a4-4b13-a83c-134931ae7baf",
+  "spans": [
+    {
+      "face_id": "scavenger_drake",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "scavenger_drake",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverCreatureDies",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "PermanentTypeFilter::Creature",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "CounterKind::PlusOnePlusOne",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q161_batch_a::q161_canary_simplest_scavenger_drake_adds_counter_for_another_creature",
+      "covers": "simplest canary: actual scavenger_drake is a flying 1/1 and its optional dies trigger adds one +1/+1 counter"
+    },
+    {
+      "test": "scenario q161_batch_a::q161_dies_another_counter_cards_cast_and_match_printed_keywords",
+      "covers": "actual scavenger_drake matches its printed cost, 1/1 body, and flying keyword"
+    },
+    {
+      "test": "scenario q161_batch_a::q161_dies_another_counter_cards_trigger_for_any_other_creature_and_may_decline",
+      "covers": "actual scavenger_drake triggers for own and opponent creature deaths, and may decline or accept"
+    },
+    {
+      "test": "scenario q161_batch_a::q161_dies_another_counter_cards_exclude_own_death_and_do_not_save_source_on_simultaneous_death",
+      "covers": "actual scavenger_drake does not trigger for its own death and adds no counter after simultaneous death"
+    },
+    {
+      "test": "mechanic_registry::q161_batch_a::q161_dies_another_counter_cards_match_printed_shape",
+      "covers": "reviewed keyword, AnyPlayer dies watcher, optional may flag and +1/+1 counter payload"
+    },
+    {
+      "test": "mechanic_registry::q161_batch_a::q161_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle fingerprint for scavenger_drake"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

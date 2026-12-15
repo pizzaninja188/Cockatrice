@@ -1,0 +1,26 @@
+// Oracle 7020dc51-8271-40a3-9c4c-ebd40c0b08b2; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 700.4 (dies), 603.6c/603.10a (battlefield-departure trigger and last-known information),
+// 603.5 (optional "you may"), 122.1 (+1/+1 counter) and 702.18 (shroud). This card has no pinned
+// ruling. Copy of Rot Shambler's WheneverCreatureDies/PutCounters shape, widened to AnyPlayer for
+// the printed "another creature dies" scope and given Garruk's Packleader's `may: true`.
+(
+  id: "algae_gharial",
+  name: "Algae Gharial",
+  face_id: "algae_gharial",
+  mana_cost: "{3}{G}",
+  types: ["Creature", "Crocodile"],
+  power: 1,
+  toughness: 1,
+  keywords: [Shroud],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverCreatureDies(
+      controller: AnyPlayer,
+      filter: (permanent_type: Some(Creature), exclude_source: true),
+    ),
+    effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source)],
+    may: true,
+  )],
+)
