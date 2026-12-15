@@ -215,6 +215,7 @@ mod chosen_opponents;
 mod combat;
 mod continuous;
 use continuous::EffectiveActivatedAbility;
+pub(crate) mod connive;
 mod copying;
 mod counters;
 mod custom_resolution;
@@ -1275,6 +1276,13 @@ enum GameEvent {
     /// CR 701.44b: one completed explore action. The exact permanent generation and controller
     /// are retained even when no counter or library action was possible.
     Explored {
+        object: TriggerObjectRef,
+    },
+    /// CR 701.50f: one completed connive action (connive 0 emits none, CR 701.50e). The exact
+    /// permanent generation and its event-time controller are retained even when it left the
+    /// battlefield first (CR 701.50b). Glorious Purpose and Ultron, Unlimited observe conniving;
+    /// no trigger reads it yet.
+    Connived {
         object: TriggerObjectRef,
     },
     /// CR 700.13: one completed original cast, activation, or triggered stack placement.

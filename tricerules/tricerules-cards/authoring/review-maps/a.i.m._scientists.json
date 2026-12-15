@@ -1,0 +1,82 @@
+{
+  "format_version": 1,
+  "oracle_id": "fa732888-5b7d-4087-a6e5-1db1c98fbd4c",
+  "spans": [
+    {
+      "face_id": "a_i_m_scientists",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    },
+    {
+      "face_id": "a_i_m_scientists",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Connive",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/Connive/subject"
+    },
+    {
+      "symbol": "ActivatedAbility::source_zone",
+      "typed_path": "/faces/0/activated_abilities/0/source_zone"
+    },
+    {
+      "symbol": "Cost::DiscardSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::SearchLibrary",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_303_connive::issue_303_entry_connivers_count_only_a_nonland_discard_and_publish_their_keywords",
+      "covers": "a.i.m._scientists connives on entry: draw, discard any hand card, +1/+1 counter only for a nonland discard; printed body and keywords"
+    },
+    {
+      "test": "mechanic_registry::issue_303_connive::issue_303_maps_definitions",
+      "covers": "reviewed identity, cost, types, body and keywords of a.i.m._scientists"
+    },
+    {
+      "test": "scenario issue_303_connive::issue_303_aim_scientists_basic_landcycling_from_hand",
+      "covers": "{2}, discard from hand: search for a basic land card, reveal it, put it into hand"
+    },
+    {
+      "test": "mechanic_registry::issue_303_connive::issue_303_aim_scientists_connives_and_has_basic_landcycling",
+      "covers": "typed entry connive and Hand-zone basic landcycling costs and search"
+    },
+    {
+      "test": "mechanic_registry::issue_303_connive::issue_303_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for a.i.m._scientists"
+    },
+    {
+      "test": "mechanic_registry::issue_303_connive::issue_303_connive_count_defaults_to_one_and_round_trips_explicit_counts",
+      "covers": "\"connives\" is the typed Connive keyword action with count 1"
+    },
+    {
+      "test": "mechanic_registry::issue_303_connive::issue_303_registry_rejects_connive_zero_and_unsupported_subjects",
+      "covers": "registry rejects connive 0 and subjects the engine cannot resolve"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

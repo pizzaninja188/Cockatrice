@@ -40,6 +40,10 @@ fn default_one() -> u32 {
     1
 }
 
+fn default_amount_one() -> Amount {
+    Amount::Fixed(1)
+}
+
 /// One persistent static effect carried by an emblem marker. Kaito demonstrates the creature
 /// modifier form; Ral demonstrates a spell-keyword grant. Emblems have no zone or permanent
 /// characteristics, so these effects live on the marker rather than in battlefield layers.
@@ -2571,6 +2575,18 @@ pub enum SpellEffectKind {
     Explore {
         subject: EffectSubject,
     },
+    /// CR 701.50: the subject connives `count`. Its controller draws `count` cards, discards
+    /// `count` cards, then puts one +1/+1 counter on it for each nonland card discarded; plain
+    /// "connives" is connive 1 (CR 701.50a), "connives X" is connive N (CR 701.50d). Covers
+    /// source-bound instructions (Raffine's Informant, Hypnotic Grifter) and chosen permanents
+    /// (Mob Lookout, Spymaster's Vault). The engine snapshots the exact object generation and its
+    /// controller as resolution begins, so a departed subject still connives through last known
+    /// information but receives no counter (CR 701.50b). Connive 0 is no event (CR 701.50e).
+    Connive {
+        subject: EffectSubject,
+        #[serde(default = "default_amount_one")]
+        count: Amount,
+    },
     PutCounters {
         counter: CounterKind,
         count: Amount,
@@ -4422,6 +4438,7 @@ impl SpellEffectKind {
             | Self::PutInOwnersLibrary { subject, .. }
             | Self::Regenerate { subject }
             | Self::Explore { subject }
+            | Self::Connive { subject, .. }
             | Self::PutCounters { subject, .. }
             | Self::RemoveCounters { subject, .. }
             | Self::RemoveAllCounters { subject, .. }
@@ -4865,6 +4882,7 @@ impl SpellEffectKind {
             | SpellEffectKind::PutInOwnersLibrary { subject, .. }
             | SpellEffectKind::Regenerate { subject }
             | SpellEffectKind::Explore { subject }
+            | SpellEffectKind::Connive { subject, .. }
             | SpellEffectKind::PutCounters { subject, .. }
             | SpellEffectKind::DistributeCounters { subject, .. }
             | SpellEffectKind::RemoveCounters { subject, .. }
@@ -5720,6 +5738,7 @@ impl SpellEffectKind {
             | Self::PutInOwnersLibrary { subject, .. }
             | Self::Regenerate { subject }
             | Self::Explore { subject }
+            | Self::Connive { subject, .. }
             | Self::PutCounters { subject, .. }
             | Self::RemoveCounters { subject, .. }
             | Self::RemoveAllCounters { subject, .. }
@@ -6503,6 +6522,23 @@ impl SpellEffectKind {
                 }
             }
         }
+        if let SpellEffectKind::Connive { subject, count } = self {
+            // Both keyword actions resolve one generation-bound permanent; other subjects need
+            // their own event-time identity contract before they are admitted.
+            match subject {
+                EffectSubject::Source | EffectSubject::Chosen(_) => {}
+                EffectSubject::AttachedObject
+                | EffectSubject::TriggerObject
+                | EffectSubject::PreviousEffectObject
+                | EffectSubject::PreviousEffectObjects
+                | EffectSubject::TargetAlias(_) => {
+                    return Err("Connive requires Source or Chosen subject".into());
+                }
+            }
+            if *count == Amount::Fixed(0) {
+                return Err("Connive requires a positive or variable count".into());
+            }
+        }
         if let SpellEffectKind::CreateTokenCopies {
             source,
             copy_exception,
@@ -7055,6 +7091,9 @@ impl SpellEffectKind {
                 ..
             } | SpellEffectKind::Explore {
                 subject: EffectSubject::Source,
+            } | SpellEffectKind::Connive {
+                subject: EffectSubject::Source,
+                ..
             } | SpellEffectKind::RemoveCounters {
                 subject: EffectSubject::Source
                     | EffectSubject::AttachedObject
@@ -7257,6 +7296,10 @@ impl SpellEffectKind {
             }
             | SpellEffectKind::Explore {
                 subject: EffectSubject::Chosen(target),
+            }
+            | SpellEffectKind::Connive {
+                subject: EffectSubject::Chosen(target),
+                ..
             } => {
                 if !target.is_permanent_only() {
                     Err(format!(

@@ -1560,6 +1560,25 @@ an ordered sequence as separate `Draw` and `Discard` program instructions, addin
 activated-ability and triggered-ability programs, including the target signatures described above,
 are admitted.
 
+### Connive
+
+"[This creature] connives" is `Connive(subject: Source)`. "Target creature you control connives" is
+`Connive(subject: Chosen((kind: Creature, controller: You)))` with a one-target group. "Connives N" or
+"connives X" adds `count:` as an `Amount`, such as `count: 2` or Spymaster's Vault's
+`count: Count(CreatureDeathsThisTurn)`. An omitted `count` is 1. The engine runs CR 701.50 as one
+keyword action. The controller draws N, then discards exactly N chosen from the whole hand (fewer if
+the hand is smaller). Then the subject gets one +1/+1 counter for each nonland card discarded this
+way, counted from the discard receipt, so a hidden Library of Leng discard still counts. Draw
+replacements, the discard choice and counter replacements can each pause the action. It resumes
+through `ParkedStackResolution::leaf_action` without a new completion variant, and nobody receives
+priority between the discard and the counter. A subject that has left the battlefield still makes its
+controller draw and discard (CR 701.50b) but gets no counter. A count of 0 does nothing
+(CR 701.50e), and an authored `count: 0` is rejected. Only `Source` and `Chosen` subjects are
+accepted, and `Connive` is not yet in the resolution-program whitelist. The engine fires
+`GameEvent::Connived` but no trigger observes it yet, so "whenever a creature you control connives"
+cards still need that observer. The reviewed owners are the twelve issue #303 cards in
+`tests/issue_303_connive.rs`.
+
 ### Creature scopes
 
 "Creatures you control get ...", "other Goblins have ..." and other untargeted creature sets use

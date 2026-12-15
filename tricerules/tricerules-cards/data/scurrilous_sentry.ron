@@ -1,0 +1,29 @@
+// Oracle 52bfcb09-007c-47d8-8038-692e7dd8f922; source/rulings checked 2026-12-15 against the pinned Scryfall bulk
+// SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.111 (menace), 603.6a/508.3a (entry and attack triggers) and 701.50a/f (connive).
+// Connive rulings (2022-04-29): no player acts between the discard and the counter; no discard
+// means no counter; a departed conniver still connives but gets no counter.
+(
+  id: "scurrilous_sentry",
+  name: "Scurrilous Sentry",
+  face_id: "scurrilous_sentry",
+  mana_cost: "{3}{B}",
+  types: ["Creature", "Human", "Knight", "Rogue"],
+  power: 2,
+  toughness: 3,
+  keywords: [Menace],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [Connive(subject: Source)],
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([2]),
+      trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+      effect: [Connive(subject: Source)],
+    ),
+  ],
+)

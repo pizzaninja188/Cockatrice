@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "8f1c21d6-bf85-4e31-a978-6423c40650d2",
+  "spans": [
+    {
+      "face_id": "atlantean_skirmisher",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverSelfAttacks",
+      "typed_path": "/faces/0/triggered_abilities/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Connive",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/Connive/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_303_connive::issue_303_attack_connivers_connive_when_they_attack",
+      "covers": "atlantean_skirmisher connives when it attacks and gets a counter for a nonland discard"
+    },
+    {
+      "test": "mechanic_registry::issue_303_connive::issue_303_maps_definitions",
+      "covers": "reviewed identity, cost, types, body and keywords of atlantean_skirmisher"
+    },
+    {
+      "test": "mechanic_registry::issue_303_connive::issue_303_attack_connivers_connive_themselves_whenever_they_attack",
+      "covers": "typed WheneverSelfAttacks trigger with a single Source Connive"
+    },
+    {
+      "test": "mechanic_registry::issue_303_connive::issue_303_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for atlantean_skirmisher"
+    },
+    {
+      "test": "mechanic_registry::issue_303_connive::issue_303_connive_count_defaults_to_one_and_round_trips_explicit_counts",
+      "covers": "\"connives\" is the typed Connive keyword action with count 1"
+    },
+    {
+      "test": "mechanic_registry::issue_303_connive::issue_303_registry_rejects_connive_zero_and_unsupported_subjects",
+      "covers": "registry rejects connive 0 and subjects the engine cannot resolve"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

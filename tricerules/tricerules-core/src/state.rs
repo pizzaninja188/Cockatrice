@@ -1408,6 +1408,11 @@ pub struct ParkedStackResolution {
     /// stacks record their receipt directly as the next primitive's `previous_result`.
     #[serde(default)]
     completion: Option<OperationResults>,
+    /// A multistep instruction whose own draws, discards, or counter placements parked this
+    /// stack. Those shared sub-operations finish through `resume_parked_stack`, which returns
+    /// control to this action before the stack's next instruction runs (CR 608.2c).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    leaf_action: Option<Box<crate::engine::connive::InFlightLeafAction>>,
 }
 
 /// How a parked stack resumes. Callers must handle both shapes, so a continuation cannot
@@ -1456,6 +1461,7 @@ impl ParkedStackResolution {
             previous_result: OperationResults::default(),
             program: None,
             completion: None,
+            leaf_action: None,
         }
     }
 
@@ -1475,6 +1481,7 @@ impl ParkedStackResolution {
             previous_result,
             program: None,
             completion: None,
+            leaf_action: None,
         }
     }
 
@@ -1490,6 +1497,7 @@ impl ParkedStackResolution {
             previous_result,
             program: Some(program),
             completion: None,
+            leaf_action: None,
         }
     }
 
@@ -1517,6 +1525,10 @@ impl ParkedStackResolution {
 
     /// Decompose for resumption by the engine's single resume entry point.
     pub(crate) fn into_resume(self) -> ParkedResume {
+        debug_assert!(
+            self.leaf_action.is_none(),
+            "an in-flight multistep instruction must resume through resume_parked_stack"
+        );
         match self.program {
             None => ParkedResume::Flat {
                 item: self.item,
@@ -1549,6 +1561,7 @@ impl ParkedStackResolution {
         self.previous_result = source.previous_result.clone();
         self.program = source.program.clone();
         self.completion = source.completion.clone();
+        self.leaf_action = source.leaf_action.clone();
     }
 
     pub(crate) fn restore_execution_from_owned(&mut self, source: Self) {
@@ -1556,6 +1569,30 @@ impl ParkedStackResolution {
         self.previous_result = source.previous_result;
         self.program = source.program;
         self.completion = source.completion;
+        self.leaf_action = source.leaf_action;
+    }
+
+    /// Hand the next shared sub-operation's resume back to one in-flight multistep action.
+    pub(crate) fn with_leaf_action(
+        mut self,
+        action: crate::engine::connive::InFlightLeafAction,
+    ) -> Self {
+        self.leaf_action = Some(Box::new(action));
+        self
+    }
+
+    /// Detach the in-flight multistep action together with the receipt its finished
+    /// sub-operation recorded. The stack keeps its outer execution context untouched.
+    pub(crate) fn take_leaf_action(
+        &mut self,
+    ) -> Option<(crate::engine::connive::InFlightLeafAction, OperationResults)> {
+        let action = self.leaf_action.take()?;
+        let receipt = if self.program.is_some() {
+            self.completion.take().unwrap_or_default()
+        } else {
+            std::mem::take(&mut self.previous_result)
+        };
+        Some((*action, receipt))
     }
 
     /// Choose where a flat effect list resumes (a Program resumes from its own cursor).

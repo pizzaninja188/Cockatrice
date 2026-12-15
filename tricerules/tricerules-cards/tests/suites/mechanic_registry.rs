@@ -1600,6 +1600,8 @@ mod issue_557_preparation_cards;
 #[path = "../issue_558_protection_qualities.rs"]
 mod issue_558_protection_qualities;
 
+#[path = "../issue_303_connive.rs"]
+mod issue_303_connive;
 #[path = "../issue_559_ability_source_library_top.rs"]
 mod issue_559_ability_source_library_top;
 

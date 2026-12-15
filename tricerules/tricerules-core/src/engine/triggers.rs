@@ -2596,6 +2596,7 @@ impl GameEngine {
                 .collect(),
             GameEvent::Investigated { .. } => Vec::new(),
             GameEvent::Explored { .. } => Vec::new(),
+            GameEvent::Connived { .. } => Vec::new(),
             GameEvent::TargetsChosen {
                 controller: targeting_controller,
                 source: targeting_source,
@@ -3572,6 +3573,7 @@ impl GameEngine {
             GameEvent::Surveilled { player } => Some(*player),
             GameEvent::Investigated { player } => Some(*player),
             GameEvent::Explored { object } => Some(object.controller_at_event),
+            GameEvent::Connived { object } => Some(object.controller_at_event),
             GameEvent::LibrarySearched { searcher, .. } => Some(*searcher),
             GameEvent::CrimeCommitted { player } => Some(*player),
             GameEvent::Blighted(receipt) => Some(receipt.player),

@@ -1,0 +1,25 @@
+// Oracle 47654b36-b215-4333-aa70-d88d627447e3; source/rulings checked 2026-12-15 against the pinned Scryfall bulk
+// SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (entry trigger), 115.1 (target) and 701.50a/f (connive by the target's controller).
+// Connive rulings (2022-04-29): no player acts between the discard and the counter; no discard
+// means no counter; a departed conniver still connives but gets no counter.
+(
+  id: "mob_lookout",
+  name: "Mob Lookout",
+  face_id: "mob_lookout",
+  mana_cost: "{1}{U/B}",
+  types: ["Creature", "Human", "Rogue", "Villain"],
+  power: 0,
+  toughness: 3,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [Connive(subject: Chosen((kind: Creature, controller: You)))],
+    targeting: Some((groups: [(
+      min: 1,
+      max: 1,
+      effect_indices: [0],
+    )])),
+  )],
+)

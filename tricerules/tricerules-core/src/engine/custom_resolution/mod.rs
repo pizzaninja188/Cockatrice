@@ -3733,9 +3733,14 @@ impl GameEngine {
     /// `ParkedStackResolution::record_operation_completion`.
     pub(in crate::engine) fn resume_parked_stack(
         &mut self,
-        stack: ParkedStackResolution,
+        mut stack: ParkedStackResolution,
         mut ev: Vec<rv1::RuledEvent>,
     ) -> Result<RuledEventBatch, EngineError> {
+        // A multistep instruction (connive) whose own draw, discard, or counter placement parked
+        // this stack finishes before any later instruction runs.
+        if let Some((action, receipt)) = stack.take_leaf_action() {
+            return self.resume_leaf_action(stack, action, receipt, ev);
+        }
         // The root of an unfinished linked-exile play occurrence (for example an authored
         // Program Play) first finishes or advances that occurrence, which owns its saved stack
         // and resumes it once no linked card remains to offer.

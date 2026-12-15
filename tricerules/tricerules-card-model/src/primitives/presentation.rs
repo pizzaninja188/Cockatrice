@@ -347,6 +347,18 @@ pub(super) fn simple_effects(effects: &[SpellEffectKind]) -> Option<String> {
                     target[..1].make_ascii_uppercase();
                     format!("{target} explores.")
                 }
+                SpellEffectKind::Connive {
+                    subject: EffectSubject::Chosen(target),
+                    count: Amount::Fixed(count),
+                } => {
+                    let mut target = simple_target(target)?;
+                    target[..1].make_ascii_uppercase();
+                    if *count == 1 {
+                        format!("{target} connives.")
+                    } else {
+                        format!("{target} connives {count}.")
+                    }
+                }
                 SpellEffectKind::Scry {
                     count: Amount::Fixed(count),
                 } => format!("Scry {count}."),

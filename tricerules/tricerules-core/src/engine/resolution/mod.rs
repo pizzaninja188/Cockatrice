@@ -75,6 +75,7 @@ mod boompile;
 mod chosen_tap_tests;
 #[cfg(test)]
 mod chosen_untap_tests;
+mod connive;
 mod damage;
 mod destruction;
 #[cfg(test)]
@@ -434,6 +435,73 @@ fn execute_leaf(
 }
 
 impl EffectCx<'_> {
+    /// The one permanent a keyword action such as explore (CR 701.44) or connive (CR 701.50)
+    /// acts on: the chosen target's exact receipt generation or the resolving item's source
+    /// generation, with its current controller, or its last known controller once that
+    /// incarnation has left the battlefield (CR 701.50b). `None` means no such object or
+    /// controller exists, so the action does nothing.
+    fn keyword_action_subject(
+        &self,
+        subject: &EffectSubject,
+    ) -> Result<Option<TriggerObjectRef>, EngineError> {
+        let (object_id, zone_change_generation) = match subject {
+            EffectSubject::Chosen(_) => {
+                let Some(object_id) = self
+                    .targets_by_role
+                    .first()
+                    .and_then(|targets| targets.first())
+                    .copied()
+                else {
+                    return Ok(None);
+                };
+                let Some(zone_change_generation) = self
+                    .target_receipt_in_role(object_id, 0)
+                    .and_then(|receipt| receipt.zone_change_generation)
+                else {
+                    return Ok(None);
+                };
+                (object_id, zone_change_generation)
+            }
+            EffectSubject::Source => {
+                let Some(object_id) = self.top.source_permanent_id else {
+                    return Ok(None);
+                };
+                let Some(controller_at_event) = source_controller(self.engine, self.top) else {
+                    return Ok(None);
+                };
+                return Ok(Some(TriggerObjectRef {
+                    object_id,
+                    zone_change_generation: self.top.source_zone_change,
+                    controller_at_event,
+                }));
+            }
+            _ => {
+                return Err(EngineError::Illegal(
+                    "keyword action requires a Source or Chosen subject",
+                ))
+            }
+        };
+        let controller_at_event = if self
+            .engine
+            .object_is_current_battlefield_generation(object_id, zone_change_generation)
+        {
+            self.engine.controller_of(object_id)
+        } else {
+            self.engine
+                .state
+                .last_known_information
+                .controller(&(object_id, zone_change_generation))
+                .copied()
+        };
+        Ok(
+            controller_at_event.map(|controller_at_event| TriggerObjectRef {
+                object_id,
+                zone_change_generation,
+                controller_at_event,
+            }),
+        )
+    }
+
     fn parked_stack(&self) -> ParkedStackResolution {
         let previous_result = self.resume_previous_result.cloned().unwrap_or_default();
         let mut program = self.program_state.clone();

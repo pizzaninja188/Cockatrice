@@ -1,0 +1,66 @@
+{
+  "format_version": 1,
+  "oracle_id": "47654b36-b215-4333-aa70-d88d627447e3",
+  "spans": [
+    {
+      "face_id": "mob_lookout",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0",
+        "/faces/0/triggered_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Connive",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Chosen",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/Connive/subject"
+    },
+    {
+      "symbol": "TargetingSpec",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_303_connive::issue_303_mob_lookout_makes_its_target_connive",
+      "covers": "the target creature you control connives and gets the counter; Mob Lookout itself does not"
+    },
+    {
+      "test": "scenario issue_303_connive::issue_303_mob_lookout_cannot_target_an_opponents_creature",
+      "covers": "an opponent's creature is not a legal target"
+    },
+    {
+      "test": "mechanic_registry::issue_303_connive::issue_303_mob_lookout_makes_target_creature_you_control_connive",
+      "covers": "typed Chosen creature-you-control subject and one-target group"
+    },
+    {
+      "test": "mechanic_registry::issue_303_connive::issue_303_maps_definitions",
+      "covers": "reviewed identity, cost, types and body of mob_lookout"
+    },
+    {
+      "test": "mechanic_registry::issue_303_connive::issue_303_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for mob_lookout"
+    },
+    {
+      "test": "mechanic_registry::issue_303_connive::issue_303_connive_count_defaults_to_one_and_round_trips_explicit_counts",
+      "covers": "\"connives\" is the typed Connive keyword action with count 1"
+    },
+    {
+      "test": "mechanic_registry::issue_303_connive::issue_303_registry_rejects_connive_zero_and_unsupported_subjects",
+      "covers": "registry rejects connive 0 and subjects the engine cannot resolve"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

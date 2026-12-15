@@ -1,0 +1,21 @@
+// Oracle d7ae0009-3747-4f3a-a613-3e640b0219a0; source/rulings checked 2026-12-15 against the pinned Scryfall bulk
+// SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9 (flying), 603.6a (entry trigger) and 701.50a/f (connive).
+// Connive rulings (2022-04-29): no player acts between the discard and the counter; no discard
+// means no counter; a departed conniver still connives but gets no counter.
+(
+  id: "echo_inspector",
+  name: "Echo Inspector",
+  face_id: "echo_inspector",
+  mana_cost: "{3}{U}",
+  types: ["Creature", "Bird", "Rogue"],
+  power: 2,
+  toughness: 3,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [Connive(subject: Source)],
+  )],
+)

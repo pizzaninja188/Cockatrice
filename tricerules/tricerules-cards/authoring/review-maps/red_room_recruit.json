@@ -1,0 +1,77 @@
+{
+  "format_version": 1,
+  "oracle_id": "4e60c38c-cbf5-4ff7-8fff-634f7e3086cc",
+  "spans": [
+    {
+      "face_id": "red_room_recruit",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Connive",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/Connive/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_303_connive::issue_303_canary_entry_connive_draws_discards_a_nonland_and_adds_one_counter",
+      "covers": "draws first, asks for the discard before any counter, then one +1/+1 counter for a nonland discard"
+    },
+    {
+      "test": "scenario issue_303_connive::issue_303_entry_only_connivers_do_not_connive_on_attack",
+      "covers": "an entry-only conniver has no attack trigger"
+    },
+    {
+      "test": "scenario issue_303_connive::issue_303_library_of_leng_hidden_discard_still_counts_as_nonland",
+      "covers": "a hidden Library of Leng discard still counts its nonland card"
+    },
+    {
+      "test": "scenario issue_303_connive::issue_303_counter_replacements_order_the_connive_counter_then_resolution_finishes",
+      "covers": "Hardened Scales and Corpsejack Menace modify the connive counter in the chosen order"
+    },
+    {
+      "test": "scenario issue_303_connive::issue_303_a_draw_replacement_prompt_parks_connive_before_its_discard",
+      "covers": "a draw replacement prompt parks the connive before its discard and then resumes it"
+    },
+    {
+      "test": "scenario issue_303_connive::issue_303_entry_connivers_count_only_a_nonland_discard_and_publish_their_keywords",
+      "covers": "red_room_recruit connives on entry: draw, discard any hand card, +1/+1 counter only for a nonland discard; printed body and keywords"
+    },
+    {
+      "test": "mechanic_registry::issue_303_connive::issue_303_maps_definitions",
+      "covers": "reviewed identity, cost, types, body and keywords of red_room_recruit"
+    },
+    {
+      "test": "mechanic_registry::issue_303_connive::issue_303_entry_connivers_connive_themselves_once_as_they_enter",
+      "covers": "typed WhenSelfEntersBattlefield trigger with a single Source Connive of count 1"
+    },
+    {
+      "test": "mechanic_registry::issue_303_connive::issue_303_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for red_room_recruit"
+    },
+    {
+      "test": "mechanic_registry::issue_303_connive::issue_303_connive_count_defaults_to_one_and_round_trips_explicit_counts",
+      "covers": "\"connives\" is the typed Connive keyword action with count 1"
+    },
+    {
+      "test": "mechanic_registry::issue_303_connive::issue_303_registry_rejects_connive_zero_and_unsupported_subjects",
+      "covers": "registry rejects connive 0 and subjects the engine cannot resolve"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

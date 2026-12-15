@@ -5614,57 +5614,8 @@ pub(super) fn explore(
     let SpellEffectKind::Explore { subject } = effect else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
-    let explorer = match subject {
-        EffectSubject::Chosen(_) => {
-            let Some(object_id) = cx
-                .targets_by_role
-                .first()
-                .and_then(|targets| targets.first())
-                .copied()
-            else {
-                return Ok(EffectOutcome::Continue);
-            };
-            let Some(zone_change_generation) = cx
-                .target_receipt_in_role(object_id, 0)
-                .and_then(|receipt| receipt.zone_change_generation)
-            else {
-                return Ok(EffectOutcome::Continue);
-            };
-            let is_current_battlefield_incarnation = cx
-                .engine
-                .object_is_current_battlefield_generation(object_id, zone_change_generation);
-            let controller_at_event = if is_current_battlefield_incarnation {
-                cx.engine.controller_of(object_id)
-            } else {
-                cx.engine
-                    .state
-                    .last_known_information
-                    .controller(&(object_id, zone_change_generation))
-                    .copied()
-            };
-            let Some(controller_at_event) = controller_at_event else {
-                return Ok(EffectOutcome::Continue);
-            };
-            TriggerObjectRef {
-                object_id,
-                zone_change_generation,
-                controller_at_event,
-            }
-        }
-        EffectSubject::Source => {
-            let Some(object_id) = cx.top.source_permanent_id else {
-                return Ok(EffectOutcome::Continue);
-            };
-            let Some(controller_at_event) = super::source_controller(cx.engine, cx.top) else {
-                return Ok(EffectOutcome::Continue);
-            };
-            TriggerObjectRef {
-                object_id,
-                zone_change_generation: cx.top.source_zone_change,
-                controller_at_event,
-            }
-        }
-        _ => return Err(EngineError::Illegal("unsupported Explore subject")),
+    let Some(explorer) = cx.keyword_action_subject(&subject)? else {
+        return Ok(EffectOutcome::Continue);
     };
     let controller = explorer.controller_at_event;
     let explorer_is_current_battlefield_incarnation =

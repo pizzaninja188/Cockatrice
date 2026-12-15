@@ -847,17 +847,16 @@ fn resolve_batch_review_draft(draft_directory: &Path, map_path: &Path) -> Result
     let stem = map_path
         .file_stem()
         .ok_or_else(|| format!("review map has no filename stem: {}", map_path.display()))?;
-    let root_draft = draft_directory.join(stem).with_extension("ron");
-    let multiface_draft = draft_directory
-        .join("multiface")
-        .join(stem)
-        .with_extension("ron");
     let stem_text = stem.to_string_lossy();
+    // Append the extension rather than `with_extension`: a dotted card id such as
+    // `a.i.m._scientists` would otherwise lose everything after its last dot.
+    let file_name = format!("{stem_text}.ron");
+    let root_draft = draft_directory.join(&file_name);
+    let multiface_draft = draft_directory.join("multiface").join(&file_name);
     let generated_draft = draft_directory
         .join("generated")
         .join(super::bucket(&stem_text).to_string())
-        .join(stem)
-        .with_extension("ron");
+        .join(&file_name);
     let candidates = [root_draft, multiface_draft, generated_draft];
     let existing = candidates
         .iter()
@@ -936,7 +935,7 @@ fn run_with_confirmation(
                 ));
             }
             write_new(
-                &output.join(stem).with_extension("packet.json"),
+                &output.join(format!("{}.packet.json", stem.to_string_lossy())),
                 packet.as_bytes(),
                 &data_dir,
             )?;
@@ -1238,6 +1237,28 @@ mod tests {
             missing.unwrap_err().contains("no review draft at"),
             "missing root, multiface, and generated drafts are an error"
         );
+    }
+
+    #[test]
+    fn batch_existing_review_keeps_every_dot_of_a_dotted_card_id() {
+        // `a.i.m._scientists` must not resolve as `a.i.m.ron` (Path::with_extension).
+        let root = std::env::temp_dir().join(format!(
+            "card-review-dotted-stem-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let drafts = root.join("drafts");
+        let stem = "a.i.m._scientists";
+        let root_draft = drafts.join(format!("{stem}.ron"));
+        fs::create_dir_all(&drafts).unwrap();
+        fs::write(&root_draft, "()").unwrap();
+        let map_path = root.join("maps").join(format!("{stem}.json"));
+        let resolved = resolve_batch_review_draft(&drafts, &map_path);
+        fs::remove_dir_all(&root).unwrap();
+        assert_eq!(resolved.unwrap(), root_draft);
     }
 
     #[test]

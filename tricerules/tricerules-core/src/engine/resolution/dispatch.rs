@@ -125,6 +125,7 @@ pub(super) fn execute_effect(
         effect @ SpellEffectKind::Discover { .. } => zones::discover(cx, effect)?,
         effect @ SpellEffectKind::Cascade { .. } => zones::cascade(cx, effect)?,
         effect @ SpellEffectKind::Explore { .. } => zones::explore(cx, effect)?,
+        effect @ SpellEffectKind::Connive { .. } => connive::connive(cx, effect)?,
         SpellEffectKind::ManifestDread => zones::manifest_dread(cx)?,
         SpellEffectKind::LookChooseBattlefield {
             count,
