@@ -1,0 +1,49 @@
+{
+  "format_version": 1,
+  "oracle_id": "4eafe158-abff-43e9-aeae-596430c5ce21",
+  "spans": [
+    {
+      "face_id": "scar",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q166_batch_a::q166_canary_simplest_scar_puts_minus_one_minus_one_counter_with_hybrid_mana",
+      "covers": "actual Scar pays either hybrid color, puts one -1/-1 counter on a target creature, annihilates a +1/+1 counter, persists, kills at zero toughness, rejects a land, and fizzles a stale target"
+    },
+    {
+      "test": "scenario q166_batch_a::q166_scar_uses_either_hybrid_color_and_annihilates_counters",
+      "covers": "actual Scar pays either hybrid color, puts one -1/-1 counter on a target creature, annihilates a +1/+1 counter, persists, kills at zero toughness, rejects a land, and fizzles a stale target"
+    },
+    {
+      "test": "mechanic_registry::q166_batch_a::q166_single_target_removal_match_printed_shape",
+      "covers": "actual Scar pays either hybrid color, puts one -1/-1 counter on a target creature, annihilates a +1/+1 counter, persists, kills at zero toughness, rejects a land, and fizzles a stale target"
+    },
+    {
+      "test": "mechanic_registry::q166_batch_a::q166_batch_identities_match_the_pinned_bulk",
+      "covers": "actual Scar pays either hybrid color, puts one -1/-1 counter on a target creature, annihilates a +1/+1 counter, persists, kills at zero toughness, rejects a land, and fizzles a stale target"
+    },
+    {
+      "test": "mechanic_registry::q166_batch_a::q166_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "actual Scar pays either hybrid color, puts one -1/-1 counter on a target creature, annihilates a +1/+1 counter, persists, kills at zero toughness, rejects a land, and fizzles a stale target"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,49 @@
+{
+  "format_version": 1,
+  "oracle_id": "d940611f-f84d-43fa-82d6-eecb4fb54164",
+  "spans": [
+    {
+      "face_id": "multiply_by_zero",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::SetBasePowerToughness",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q166_batch_a::q166_multiply_by_zero_sets_base_zero_zero_with_counters_and_expires",
+      "covers": "actual Multiply by Zero sets base P/T to 0/0 until cleanup, kills zero toughness, overrides prior base setters and a CDA, keeps counters, rejects a land, and fizzles a stale target"
+    },
+    {
+      "test": "scenario q166_batch_a::q166_multiply_by_zero_kills_at_zero_overrides_cda_and_fizzles_stale_target",
+      "covers": "actual Multiply by Zero sets base P/T to 0/0 until cleanup, kills zero toughness, overrides prior base setters and a CDA, keeps counters, rejects a land, and fizzles a stale target"
+    },
+    {
+      "test": "mechanic_registry::q166_batch_a::q166_single_target_removal_match_printed_shape",
+      "covers": "actual Multiply by Zero sets base P/T to 0/0 until cleanup, kills zero toughness, overrides prior base setters and a CDA, keeps counters, rejects a land, and fizzles a stale target"
+    },
+    {
+      "test": "mechanic_registry::q166_batch_a::q166_batch_identities_match_the_pinned_bulk",
+      "covers": "actual Multiply by Zero sets base P/T to 0/0 until cleanup, kills zero toughness, overrides prior base setters and a CDA, keeps counters, rejects a land, and fizzles a stale target"
+    },
+    {
+      "test": "mechanic_registry::q166_batch_a::q166_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "actual Multiply by Zero sets base P/T to 0/0 until cleanup, kills zero toughness, overrides prior base setters and a CDA, keeps counters, rejects a land, and fizzles a stale target"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

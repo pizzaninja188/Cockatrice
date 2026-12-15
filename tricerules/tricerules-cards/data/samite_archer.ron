@@ -1,0 +1,29 @@
+// Oracle 5322a218-6a0c-4d86-835a-c87eb52aaf6a; source/rulings checked 2026-12-15 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 602.1/602.2 and 302.6 (two separate tap abilities, each requiring an untapped source),
+// CR 615.1a/615.7 (one-point prevention shield), 115.4 (any target), 120.2/120.3 (damage to
+// creatures and players), 514.2 (the shield expires at cleanup) and 608.2b (stale target).
+// No pinned ruling. Copy of Alabaster Wall's prevention shield plus Prodigal Pyromancer's ping.
+(
+  id: "samite_archer",
+  name: "Samite Archer",
+  face_id: "samite_archer",
+  mana_cost: "{1}{W}{U}",
+  types: ["Creature", "Human", "Cleric", "Archer"],
+  power: 1,
+  toughness: 1,
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([1]),
+      costs: [Tap],
+      effect: [PreventNextDamage(amount: 1, target: (kind: AnyTarget))],
+    ),
+    (
+      ability_id: "activated_02",
+      presentation: OracleLines([2]),
+      costs: [Tap],
+      effect: [DamageTarget(amount: 1, target: (kind: AnyTarget))],
+    ),
+  ],
+)

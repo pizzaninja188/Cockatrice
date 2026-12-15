@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "3996aa0c-3322-43be-bbaf-7b66836a8ff4",
+  "spans": [
+    {
+      "face_id": "magus_of_the_disk",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "magus_of_the_disk",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::EntersTapped",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "SpellEffectKind::DestroyAll",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q166_batch_a::q166_magus_of_the_disk_enters_tapped_and_sweeps_the_printed_permanent_types",
+      "covers": "actual Magus of the Disk enters tapped, sweeps artifacts/creatures/enchantments across players, preserves lands/planeswalkers/indestructible permanents, and survives when indestructible or regenerated"
+    },
+    {
+      "test": "scenario q166_batch_a::q166_magus_of_the_disk_survives_its_own_sweep_when_indestructible_or_regenerated",
+      "covers": "actual Magus of the Disk enters tapped, sweeps artifacts/creatures/enchantments across players, preserves lands/planeswalkers/indestructible permanents, and survives when indestructible or regenerated"
+    },
+    {
+      "test": "mechanic_registry::q166_batch_a::q166_tap_utility_creatures_match_printed_shape",
+      "covers": "actual Magus of the Disk enters tapped, sweeps artifacts/creatures/enchantments across players, preserves lands/planeswalkers/indestructible permanents, and survives when indestructible or regenerated"
+    },
+    {
+      "test": "mechanic_registry::q166_batch_a::q166_batch_identities_match_the_pinned_bulk",
+      "covers": "actual Magus of the Disk enters tapped, sweeps artifacts/creatures/enchantments across players, preserves lands/planeswalkers/indestructible permanents, and survives when indestructible or regenerated"
+    },
+    {
+      "test": "mechanic_registry::q166_batch_a::q166_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "actual Magus of the Disk enters tapped, sweeps artifacts/creatures/enchantments across players, preserves lands/planeswalkers/indestructible permanents, and survives when indestructible or regenerated"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

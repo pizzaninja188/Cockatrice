@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "44d30168-8203-4a8e-a11f-b4a068231e55",
+  "spans": [
+    {
+      "face_id": "cathartic_adept",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::MillTargetPlayer",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q166_batch_a::q166_canary_simplest_cathartic_adept_mills_one_card_from_target_player",
+      "covers": "actual Cathartic Adept taps to mill exactly one card from the chosen player and enforces summoning sickness/target/control"
+    },
+    {
+      "test": "scenario q166_batch_a::q166_cathartic_adept_mills_self_or_opponent_and_requires_tap_target_and_control",
+      "covers": "actual Cathartic Adept taps to mill exactly one card from the chosen player and enforces summoning sickness/target/control"
+    },
+    {
+      "test": "mechanic_registry::q166_batch_a::q166_tap_utility_creatures_match_printed_shape",
+      "covers": "actual Cathartic Adept taps to mill exactly one card from the chosen player and enforces summoning sickness/target/control"
+    },
+    {
+      "test": "mechanic_registry::q166_batch_a::q166_batch_identities_match_the_pinned_bulk",
+      "covers": "actual Cathartic Adept taps to mill exactly one card from the chosen player and enforces summoning sickness/target/control"
+    },
+    {
+      "test": "mechanic_registry::q166_batch_a::q166_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "actual Cathartic Adept taps to mill exactly one card from the chosen player and enforces summoning sickness/target/control"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

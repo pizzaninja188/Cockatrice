@@ -1,0 +1,14 @@
+// Oracle 4eafe158-abff-43e9-aeae-596430c5ce21; source/rulings checked 2026-12-15 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 115.1/601.2c (one creature target), CR 107.4e (either black or red pays {B/R}),
+// CR 122.1/122.3 (a -1/-1 counter and +1/+1/-1/-1 annihilation), CR 613.4c (layer 7c) and
+// CR 608.2b (stale target fizzles). No pinned ruling. Copy of Blight Rot's -1/-1 counter effect.
+(
+  id: "scar",
+  name: "Scar",
+  face_id: "scar",
+  mana_cost: "{B/R}",
+  types: ["Instant"],
+  spell_effect: [PutCounters(counter: MinusOneMinusOne, count: 1, subject: Chosen((kind: Creature)))],
+  targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+)
