@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "3eb49097-42f8-4388-907d-32a738749d8a",
+  "spans": [
+    {
+      "face_id": "krakilin",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "krakilin",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::EntersWithCounters",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "Amount::X",
+      "typed_path": "/faces/0/static_abilities/0/definition/EntersWithCounters/amount"
+    },
+    {
+      "symbol": "CounterKind::PlusOnePlusOne",
+      "typed_path": "/faces/0/static_abilities/0/definition/EntersWithCounters/counter"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Regenerate",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/Regenerate/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q165_batch_a::q165_krakilin_enters_with_x_counters_and_regenerates_once",
+      "covers": "actual Krakilin enters with X counters, activates its printed regeneration cost, replaces one destruction and yields to the second"
+    },
+    {
+      "test": "scenario q165_batch_a::q165_krakilin_x_zero_enters_as_a_zero_zero_and_dies",
+      "covers": "actual Krakilin at X=0 has no counters and dies to state-based actions"
+    },
+    {
+      "test": "mechanic_registry::q165_batch_a::q165_batch_identities_match_the_pinned_bulk",
+      "covers": "printed identity and characteristics"
+    },
+    {
+      "test": "mechanic_registry::q165_batch_a::q165_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

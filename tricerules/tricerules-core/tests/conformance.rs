@@ -295,6 +295,11 @@ fn resolution_answer(choice: &ResolutionChoiceRequired) -> Result<RuledCommand, 
             return Err("mana choice needs funded deciding-player fixture".into());
         }
         answer.decision = ResolutionChoiceDecision::PayMana as i32;
+    } else if choice.choice_kind == ChoiceKind::SpecialCast as i32 {
+        // Ichor Slick's cycling ability discards the card and raises its madness offer. The
+        // generic driver declines the optional cast; the family scenario exercises both decline
+        // and the cast-for-madness branch.
+        answer.decision = ResolutionChoiceDecision::Decline as i32;
     } else {
         if !choice.combat_defender_options.is_empty() {
             return Err("specialized resolution selection shape".into());

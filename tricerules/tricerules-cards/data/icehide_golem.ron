@@ -1,0 +1,16 @@
+// Oracle 29b925e9-1e98-471c-9b23-e0372ac86485; source/rulings checked 2026-12-15 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 107.4h ({S} is paid only with mana from a snow source), 205.4g (snow supertype), 109.3 and
+// 202.1: the reminder line is not an ability; the printed mana cost, supertype, type line, power
+// and toughness are the complete card. Copy of Arcum's Astrolabe's reviewed `{S}` cost/snow shape
+// with the vanilla Grizzly Bears body. No pinned ruling.
+(
+  id: "icehide_golem",
+  name: "Icehide Golem",
+  face_id: "icehide_golem",
+  mana_cost: "{S}",
+  supertypes: ["Snow"],
+  types: ["Artifact", "Creature", "Golem"],
+  power: 2,
+  toughness: 2,
+)

@@ -1,0 +1,21 @@
+// Oracle 684b2026-1589-4f59-bd72-5795fae44c1c; source/rulings checked 2026-12-15 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 514.1 (maximum hand size during cleanup) and 613.11 (the static rule modification). Pinned
+// 2009-10-01 ruling: multiple hand-size modifiers apply in timestamp order; the latest wins.
+// -> EXERCISED with Twenty-Toed Toad's fixed twenty-card limit in both entry orders: the later
+//    hand-size effect determines the cleanup limit.
+// Copy of Decanter of Endless Water's `MaximumHandSize(players: Controller, maximum: Unlimited)`.
+(
+  id: "graceful_adept",
+  name: "Graceful Adept",
+  face_id: "graceful_adept",
+  mana_cost: "{2}{U}",
+  types: ["Creature", "Human", "Wizard"],
+  power: 1,
+  toughness: 3,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: MaximumHandSize(players: Controller, maximum: Unlimited),
+  )],
+)

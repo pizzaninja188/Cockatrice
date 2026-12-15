@@ -1,0 +1,25 @@
+// Oracle 3eb49097-42f8-4388-907d-32a738749d8a; source/rulings checked 2026-12-15 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 107.3a-b (X is chosen as the spell is cast), 122.1 (+1/+1 counters), 602.1/602.2 (activated
+// ability), 701.19a-b (regeneration shield) and 118.3 (the printed mana cost). No pinned ruling.
+// Two shipped typed entries: Endless One's X entry counters and Carnassid's Regenerate(Source).
+(
+  id: "krakilin",
+  name: "Krakilin",
+  face_id: "krakilin",
+  mana_cost: "{X}{G}{G}",
+  types: ["Creature", "Beast"],
+  power: 0,
+  toughness: 0,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: EntersWithCounters(counter: PlusOnePlusOne, amount: "X"),
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [Mana("{1}{G}")],
+    effect: [Regenerate(subject: Source)],
+  )],
+)

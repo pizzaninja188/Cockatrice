@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "ae24b863-974c-4efa-ab41-23cfa1906c54",
+  "spans": [
+    {
+      "face_id": "blight_grenade",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting/groups/0"
+      ]
+    },
+    {
+      "face_id": "blight_grenade",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpAll",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "TargetGroupDef",
+      "typed_path": "/faces/0/targeting/groups/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q165_batch_a::q165_canary_simplest_blight_grenade_destroys_then_shrinks_all_creatures",
+      "covers": "actual Blight Grenade destroys the chosen creature, then shrinks every remaining creature, with cleanup expiry"
+    },
+    {
+      "test": "scenario q165_batch_a::q165_blight_grenade_stale_target_fizzles_before_the_sweep",
+      "covers": "actual Blight Grenade rejects a land target and a stale target prevents the whole spell from resolving"
+    },
+    {
+      "test": "mechanic_registry::q165_batch_a::q165_batch_identities_match_the_pinned_bulk",
+      "covers": "printed identity and characteristics"
+    },
+    {
+      "test": "mechanic_registry::q165_batch_a::q165_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

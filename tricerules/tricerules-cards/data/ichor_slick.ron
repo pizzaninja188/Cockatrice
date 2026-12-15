@@ -1,0 +1,34 @@
+// Oracle 7a36fc2e-bb02-4222-a335-4c80e380e690; source/rulings checked 2026-12-15 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 611.2a/514.2 (until end of turn), 613.4c (layer-7c shrink), 702.29a-b (cycling is a hand-zone
+// activated ability), 702.35a-d (madness discards into exile and casts from there) and 115.1/601.2c
+// (the spell's single target is chosen as it is cast). Pinned 2022-12-08 rulings:
+// -> EXERCISED: cycling then choosing to cast for madness happens before the cycling draw.
+// -> EXERCISED: a madness card discarded to cycling counts as discarded and is exiled first.
+// -> REUSED: the shipped q98_creature_damage_alchemists_greeting_casts_for_its_printed_madness_cost
+//    test proves a sorcery cast for madness ignores sorcery timing.
+// The remaining pinned madness rulings are exercised by the shipped issue_197 and queue-v73 tests;
+// cost-discard ordering and the printed mana value are reused there.
+// Three shipped typed entries: Bewilder's `PumpTarget`, Angelsong's cycling hand ability and
+// Alchemist's Greeting's `Madness` static.
+(
+  id: "ichor_slick",
+  name: "Ichor Slick",
+  face_id: "ichor_slick",
+  mana_cost: "{2}{B}",
+  types: ["Sorcery"],
+  spell_effect: [PumpTarget(power: -3, toughness: -3, subject: Chosen((kind: Creature)))],
+  targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    source_zone: Hand,
+    costs: [Mana("{2}"), DiscardSelf],
+    effect: [Draw(count: 1)],
+  )],
+  static_abilities: [(
+    ability_id: "madness",
+    presentation: OracleLines([3]),
+    definition: Madness(cost: "{3}{B}"),
+  )],
+)
