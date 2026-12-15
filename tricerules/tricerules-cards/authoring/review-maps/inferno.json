@@ -1,0 +1,49 @@
+{
+  "format_version": 1,
+  "oracle_id": "69e2df4e-c7f3-4c3a-be5b-1c4afb29cead",
+  "spans": [
+    {
+      "face_id": "inferno",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DamageAll",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamagePlayer",
+      "typed_path": "/faces/0/spell_effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q167_batch_a::q167_canary_simplest_inferno_deals_six_to_each_creature_and_player",
+      "covers": "actual Inferno consumes exactly {5}{R}{R}, deals 6 damage without targets to each creature and each player, kills 5/5 and 6/6 creatures, leaves 7/7 creatures with 6 marked damage, and clears damage at cleanup"
+    },
+    {
+      "test": "scenario q167_batch_a::q167_inferno_casts_at_instant_timing",
+      "covers": "actual Inferno is cast during the opponent's turn as an Instant"
+    },
+    {
+      "test": "mechanic_registry::q167_batch_a::q167_mass_damage_sweeps_match_printed_shape",
+      "covers": "reviewed identity and DamageAll(Creature, 6) + DamagePlayer(EachPlayer, 6)"
+    },
+    {
+      "test": "mechanic_registry::q167_batch_a::q167_batch_identities_match_the_pinned_bulk",
+      "covers": "pinned identity, name, mana cost, colors and types"
+    },
+    {
+      "test": "mechanic_registry::q167_batch_a::q167_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

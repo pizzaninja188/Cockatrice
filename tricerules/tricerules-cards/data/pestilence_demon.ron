@@ -1,0 +1,27 @@
+// Oracle 2572add6-c0b1-44bd-8713-1e94e3fe69d6; source/rulings checked 2026-12-15 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9a-b (Flying), 602.1/602.2 (activation), 118.3 (activation cost), 120.2/120.3 (damage to
+// creatures and players), 119.3 (damage causes loss of life), 704.5g (lethal damage) and 514.2
+// (damage clears at cleanup). Pinned 2010-06-15 ruling: it deals 1 damage to itself, as well as
+// to each other creature and each player. -> EXERCISED by q167_pestilence_demon_flies_and_damages_every_creature_and_player.
+// Copy of Fire Tempest's DamageAll/DamagePlayer(EachPlayer) pair at 1 damage with the printed
+// Flying keyword and {B} activated cost.
+(
+  id: "pestilence_demon",
+  name: "Pestilence Demon",
+  face_id: "pestilence_demon",
+  mana_cost: "{5}{B}{B}{B}",
+  types: ["Creature", "Demon"],
+  power: 7,
+  toughness: 6,
+  keywords: [Flying],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [Mana("{B}")],
+    effect: [
+      DamageAll(amount: 1, kind: (kind: Creature)),
+      DamagePlayer(amount: 1, who: EachPlayer),
+    ],
+  )],
+)

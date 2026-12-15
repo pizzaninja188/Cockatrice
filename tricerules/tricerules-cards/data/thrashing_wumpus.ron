@@ -1,0 +1,25 @@
+// Oracle ef220824-fab4-4d8e-9ba4-65ff5ba1db66; source/rulings checked 2026-12-15 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 602.1/602.2 (activation), 118.3 (activation cost), 120.2/120.3 (damage to creatures and
+// players), 119.3 (damage causes loss of life), 704.5g (lethal damage) and 514.2 (damage clears
+// at cleanup). No pinned ruling.
+// Copy of Fire Tempest's DamageAll/DamagePlayer(EachPlayer) pair at 1 damage as a repeatable
+// {B} activated ability with no tap cost.
+(
+  id: "thrashing_wumpus",
+  name: "Thrashing Wumpus",
+  face_id: "thrashing_wumpus",
+  mana_cost: "{3}{B}{B}",
+  types: ["Creature", "Beast"],
+  power: 3,
+  toughness: 3,
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([1]),
+    costs: [Mana("{B}")],
+    effect: [
+      DamageAll(amount: 1, kind: (kind: Creature)),
+      DamagePlayer(amount: 1, who: EachPlayer),
+    ],
+  )],
+)

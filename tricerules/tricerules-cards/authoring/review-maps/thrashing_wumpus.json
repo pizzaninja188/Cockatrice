@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "ef220824-fab4-4d8e-9ba4-65ff5ba1db66",
+  "spans": [
+    {
+      "face_id": "thrashing_wumpus",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageAll",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamagePlayer",
+      "typed_path": "/faces/0/activated_abilities/0/effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q167_batch_a::q167_thrashing_wumpus_activates_without_tap_and_damages_everything",
+      "covers": "actual Thrashing Wumpus casts for {3}{B}{B} as a 3/3 Beast, rejects unpaid activation, and repeats its tap-free {B} activation three times while damaging each creature and each player, including itself until lethal self-damage"
+    },
+    {
+      "test": "mechanic_registry::q167_batch_a::q167_mass_damage_sweeps_match_printed_shape",
+      "covers": "reviewed identity and {B} activated DamageAll(Creature, 1) + DamagePlayer(EachPlayer, 1)"
+    },
+    {
+      "test": "mechanic_registry::q167_batch_a::q167_batch_identities_match_the_pinned_bulk",
+      "covers": "pinned identity, name, mana cost, colors, types and 3/3 body"
+    },
+    {
+      "test": "mechanic_registry::q167_batch_a::q167_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

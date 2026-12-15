@@ -1,0 +1,16 @@
+// Oracle 69e2df4e-c7f3-4c3a-be5b-1c4afb29cead; source/rulings checked 2026-12-15 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 120.2/120.3 (damage to creatures and players), 119.3 (damage causes loss of life), 704.5g
+// (lethal damage) and 514.2 (damage clears at cleanup). No pinned ruling.
+// Copy of Fire Tempest's reviewed DamageAll/DamagePlayer(EachPlayer) pair at printed 6 damage.
+(
+  id: "inferno",
+  name: "Inferno",
+  face_id: "inferno",
+  mana_cost: "{5}{R}{R}",
+  types: ["Instant"],
+  spell_effect: [
+    DamageAll(amount: 6, kind: (kind: Creature)),
+    DamagePlayer(amount: 6, who: EachPlayer),
+  ],
+)

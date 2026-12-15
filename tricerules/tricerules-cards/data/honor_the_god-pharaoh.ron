@@ -1,0 +1,22 @@
+// Oracle 5ce7780d-8a32-44c2-b779-aae732f5b05d; source/rulings checked 2026-12-15 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 118.8 and 601.2f-h (mandatory discard additional cost), 121.1 (draw), 608.2c (printed order)
+// and 701.47a-b (amass Zombies). Pinned 2019-05-03: exactly one card must be discarded. Pinned
+// 2023-06-16 rulings: amass creates a 0/0 black Zombie Army if needed, chooses among Armies, puts
+// N counters on it and adds Zombie if needed; the token enters as 0/0 before receiving counters.
+// -> EXERCISED: no Army creates the 0/0 token with one +1/+1 counter; existing/multiple Army
+// choices are covered by the q167 actual-card scenarios.
+// Copy of Callous Dismissal's face-level Amass plus Divination's Draw(count: 2) and Electric
+// Revelation's flat DiscardCard cost.
+(
+  id: "honor_the_god-pharaoh",
+  name: "Honor the God-Pharaoh",
+  face_id: "honor_the_god_pharaoh",
+  mana_cost: "{2}{R}",
+  types: ["Sorcery"],
+  additional_costs: [DiscardCard],
+  spell_effect: [
+    Draw(count: 2),
+    Amass(subtype: Zombie, count: 1),
+  ],
+)

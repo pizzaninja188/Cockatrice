@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "2572add6-c0b1-44bd-8713-1e94e3fe69d6",
+  "spans": [
+    {
+      "face_id": "pestilence_demon",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "pestilence_demon",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageAll",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamagePlayer",
+      "typed_path": "/faces/0/activated_abilities/0/effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q167_batch_a::q167_pestilence_demon_flies_and_damages_every_creature_and_player",
+      "covers": "actual Pestilence Demon casts for {5}{B}{B}{B} as a flying 7/6 Demon, rejects unpaid activation, and for {B} deals 1 damage to each creature and each player including itself per the pinned 2010-06-15 ruling"
+    },
+    {
+      "test": "mechanic_registry::q167_batch_a::q167_mass_damage_sweeps_match_printed_shape",
+      "covers": "reviewed identity, Flying keyword and {B} activated DamageAll(Creature, 1) + DamagePlayer(EachPlayer, 1)"
+    },
+    {
+      "test": "mechanic_registry::q167_batch_a::q167_batch_identities_match_the_pinned_bulk",
+      "covers": "pinned identity, name, mana cost, colors, types and 7/6 body"
+    },
+    {
+      "test": "mechanic_registry::q167_batch_a::q167_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
