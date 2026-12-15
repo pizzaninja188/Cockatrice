@@ -202,6 +202,7 @@ impl OperationResults {
             | E::ChooseHandCards { .. }
             | E::ChooseLinkedExiledCard { .. }
             | E::Sacrifice { .. }
+            | E::ChooseAndSacrifice { .. }
             | E::MoveGraveyardCards { .. }
             | E::Destroy { .. }
             | E::DestroyPreventingRegeneration { .. } => self.record_cards([])?,

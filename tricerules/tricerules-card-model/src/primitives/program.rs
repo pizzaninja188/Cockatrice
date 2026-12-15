@@ -4430,8 +4430,23 @@ fn compile_operation(
                 effect.validate(context)?;
                 Ok(Vec::new())
             }
+            // CR 400.7 / 608.2b: "put this permanent on top of its owner's library" names the
+            // exact source incarnation the ability came from. The runtime moves that object
+            // only while its zone-change generation is current; a source that already left the
+            // battlefield stays where it went (Sensei's Divining Top ruling 2016-06-08). Shuffle
+            // is excluded: CR 701.24c would still shuffle a departed source's owner's library,
+            // which a single-object placement cannot express.
+            SpellEffectKind::PutInOwnersLibrary {
+                subject: EffectSubject::Source,
+                placement,
+            } if context == EffectContext::Ability
+                && *placement != super::LibraryPlacement::Shuffle =>
+            {
+                effect.validate(context)?;
+                Ok(Vec::new())
+            }
             SpellEffectKind::PutInOwnersLibrary { .. } => Err(
-                "PutInOwnersLibrary in a resolution program supports a bound single chosen target, or an ability-owned AttachedObject Shuffle".into(),
+                "PutInOwnersLibrary in a resolution program supports a bound single chosen target, an ability-owned Source placed without shuffling, or an ability-owned AttachedObject Shuffle".into(),
             ),
             SpellEffectKind::Destroy { .. } if context == EffectContext::Spell => Err(
                 "spell_program Destroy requires a chosen permanent target with one explicit Subject binding".into(),

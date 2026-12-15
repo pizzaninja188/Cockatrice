@@ -771,6 +771,10 @@ no input result and binds or yields no output. The reviewed owners are Cavern St
 trigger and Greedy Freebooter's Scry 1 followed by its Treasure creation. This bounded Program subset
 does not add trigger-observer support for `Whenever you scry`, change who can see or answer the
 existing private prompt, or admit additional card definitions.
+A `Look` partition whose `top_min` equals its `count` ("look at the top N cards, then put them back in
+any order", Sensei's Divining Top's `LibraryPartition(count: 3, top_min: 3, top_max: Some(3), kind:
+Look)`) asks no graveyard question: two or more looked-at cards go straight to the shared ordering
+choice, and a single card completes without a prompt.
 Surveil (`LibraryPartition(top_min: 0, top_max: None, kind: Surveil)`) is a resultless spell-Program
 leaf for any fixed positive count; Uncharted Voyage surveils 1 and Drag the Canal surveils 2. The
 controller's private top-N partition uses the same continuation for every count (CR 701.25a).
@@ -1159,7 +1163,27 @@ spell_program: Some((
 targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target creature", effect_indices: [])])),
 ```
 
-The only admitted ability-Program form is `PutInOwnersLibrary(AttachedObject, Shuffle)`. It uses the
+Ability Programs also admit `PutInOwnersLibrary(Source, placement)` for every placement except
+`Shuffle`: "put this permanent on top of its owner's library". It moves the exact source incarnation
+the ability came from (CR 400.7, 608.2b) and does nothing once that object has left the battlefield,
+so the rest of the ability still resolves and the departed card stays in its new zone (Sensei's
+Divining Top ruling 2016-06-08). Order relative to earlier instructions is the Program's: Top's
+`Draw(count: 1)` then the Source placement draws first. A Source `Shuffle` is rejected because
+CR 701.24c would still shuffle a departed source's owner's library, which this single-object
+placement does not express. Wayward Soul and Fencer Clique use the activated form; Shivan Wumpus
+and Argothian Wurm gate it behind an `IfResult` on an optional sacrifice receipt (below). Spell
+Programs and legacy effect lists still reject a Source subject.
+
+`ChooseAndSacrifice(optional: true)` is "may sacrifice": each recipient, in APNAP order, chooses
+from none up to `count` matching permanents they control, and a later recipient is still asked
+after an earlier one sacrifices (CR 101.4; Shivan Wumpus ruling 2007-02-01). A player with no
+candidate is not asked. All chosen permanents are then sacrificed at once, and the bound
+`CardResultCohort(Sacrifice)` receipt holds exactly those permanents, completing empty when everyone
+declines. "If a player does" is `IfResult(CardResultCount(result: .., min: Some(1)))` over that
+receipt. The flag defaults to `false` and is serialized only when set, so existing mandatory
+definitions keep their shape.
+
+The other admitted ability-Program form is `PutInOwnersLibrary(AttachedObject, Shuffle)`. It uses the
 ability source's current attachment when one remains, or the source incarnation's captured
 departure last-known attachment when the Aura has left. That record retains the attached object's
 owner, ObjectId, and zone-change generation: a stale target is never replaced by the same physical

@@ -2834,9 +2834,15 @@ pub enum SpellEffectKind {
         #[serde(default = "ObjectFilter::default_creature")]
         filter: ObjectFilter,
     },
-    /// CR 101.4/101.4b and 701.21a: each recipient chooses up to `count` matching permanents,
-    /// then all chosen permanents are sacrificed simultaneously. Portal to Phyrexia uses
-    /// EachOpponent/3/Creature; Fleshbag Marauder uses EachPlayer/1/Creature.
+    /// CR 101.4/101.4b and 701.21a: each recipient, in APNAP order, chooses `count` matching
+    /// permanents they control (all of them when they control fewer), then all chosen
+    /// permanents are sacrificed simultaneously. Portal to Phyrexia uses EachOpponent/3/Creature;
+    /// Fleshbag Marauder uses EachPlayer/1/Creature.
+    ///
+    /// `optional` is "may sacrifice": each recipient chooses anywhere from none up to `count`,
+    /// and every later recipient still gets the choice after an earlier one sacrifices. Shivan
+    /// Wumpus and Argothian Wurm use EachPlayer/1/Land and gate the rest of their trigger on the
+    /// typed sacrifice receipt being nonempty ("if a player does").
     ChooseAndSacrifice {
         players: PlayerRecipient,
         count: u32,
@@ -2844,6 +2850,8 @@ pub enum SpellEffectKind {
         filter: ObjectFilter,
         #[serde(default, skip_serializing_if = "SacrificeRestriction::is_none")]
         restriction: SacrificeRestriction,
+        #[serde(default, skip_serializing_if = "is_false")]
+        optional: bool,
     },
     /// Each affected player chooses one permanent for each listed type, then the unchosen
     /// in-scope permanents are sacrificed simultaneously. Liliana, Dreadhorde General uses
@@ -7329,6 +7337,7 @@ impl SpellEffectKind {
                 count,
                 filter,
                 restriction,
+                optional: _,
             } => {
                 filter.validate_characteristic_constraints()?;
                 if !matches!(

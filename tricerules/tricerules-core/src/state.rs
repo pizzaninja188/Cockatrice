@@ -3173,7 +3173,10 @@ pub struct PendingPlayerSetDiscard {
 pub struct PendingPlayerSacrificeChoice {
     pub player: PlayerId,
     pub candidate_generations: Vec<(ObjectId, u64)>,
-    pub required: u32,
+    /// Inclusive bounds on how many candidates this player selects. A mandatory sacrifice has
+    /// `min == max`; an optional ("may sacrifice") one has `min == 0`.
+    pub min: u32,
+    pub max: u32,
 }
 
 /// A public accepted selection, bound to the exact battlefield object incarnation.
@@ -3193,6 +3196,9 @@ pub struct PendingPlayerSetSacrifice {
     pub count: u32,
     pub filter: ObjectFilter,
     pub restriction: tricerules_card_model::primitives::SacrificeRestriction,
+    /// "May sacrifice": every chooser may select none, so a choice is always offered to a player
+    /// with at least one candidate.
+    pub optional: bool,
 }
 
 /// Original player-set subject and the selected live player who answers any remaining choices.

@@ -234,11 +234,17 @@ impl GameEngine {
                 &excluded,
                 sacrifice.restriction,
             );
-            choice.required = sacrifice
-                .count
-                .min(choice.candidate_generations.len() as u32);
-            if choice.candidate_generations.len() as u32 > sacrifice.count {
+            let available = choice.candidate_generations.len() as u32;
+            choice.max = sacrifice.count.min(available);
+            choice.min = if sacrifice.optional { 0 } else { choice.max };
+            // A mandatory choice is forced when the player has no more candidates than the
+            // count; an optional one is a real decision whenever any candidate exists.
+            if available > sacrifice.count || (sacrifice.optional && available > 0) {
                 return true;
+            }
+            if sacrifice.optional {
+                sacrifice.current += 1;
+                continue;
             }
             for (object_id, zone_change_generation) in &choice.candidate_generations {
                 sacrifice
@@ -291,11 +297,8 @@ impl GameEngine {
                     })
             })
             .collect::<Vec<_>>();
-        let selection_prompt = resolution::permanent_choice_prompt(
-            &sacrifice.filter,
-            choice.required,
-            choice.required,
-        );
+        let selection_prompt =
+            resolution::permanent_choice_prompt(&sacrifice.filter, choice.min, choice.max);
         let prompt = if sacrifice.restriction == SacrificeRestriction::GreatestPower {
             format!(
                 "P{}: Choose a creature with greatest power to sacrifice.",
@@ -328,8 +331,8 @@ impl GameEngine {
                     candidate_object_ids: candidates.clone(),
                     candidate_card_ids,
                     candidate_names,
-                    min: choice.required,
-                    max: choice.required,
+                    min: choice.min,
+                    max: choice.max,
                     candidate_selectable: vec![true; candidates.len()],
                     accepted_permanent_selections,
                     ..Default::default()
@@ -342,8 +345,8 @@ impl GameEngine {
             PendingResolutionPresentation {
                 source_object_id: stack.item.id,
                 candidates,
-                min: choice.required,
-                max: choice.required,
+                min: choice.min,
+                max: choice.max,
                 ordered: false,
                 prompt,
                 choice_kind: rv1::ChoiceKind::PermanentObjects,
@@ -382,7 +385,7 @@ impl GameEngine {
                 )
             });
         let legal = choice.player == pending.deciding_player
-            && chosen.len() == choice.required as usize
+            && (choice.min as usize..=choice.max as usize).contains(&chosen.len())
             && chosen.iter().all(|object_id| {
                 if current_greatest.as_ref().is_some_and(|candidates| {
                     !candidates

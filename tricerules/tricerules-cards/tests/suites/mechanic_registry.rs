@@ -1600,6 +1600,9 @@ mod issue_557_preparation_cards;
 #[path = "../issue_558_protection_qualities.rs"]
 mod issue_558_protection_qualities;
 
+#[path = "../issue_559_ability_source_library_top.rs"]
+mod issue_559_ability_source_library_top;
+
 #[path = "../q87_batch_a.rs"]
 mod q87_batch_a;
 

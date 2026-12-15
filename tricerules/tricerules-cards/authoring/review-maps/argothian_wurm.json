@@ -1,0 +1,87 @@
+{
+  "format_version": 1,
+  "oracle_id": "f8aa1893-60e5-439e-9316-872a9f6b6c94",
+  "spans": [
+    {
+      "face_id": "argothian_wurm",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "argothian_wurm",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/program/body/steps/0",
+        "/faces/0/triggered_abilities/0/program/body/steps/1",
+        "/faces/0/triggered_abilities/0/program/body/steps/1/kind/IfResult/yes/steps/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Trample",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ChooseAndSacrifice",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/ChooseAndSacrifice"
+    },
+    {
+      "symbol": "PlayerRecipient::EachPlayer",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/ChooseAndSacrifice/players"
+    },
+    {
+      "symbol": "InstructionKind::IfResult",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/1/kind/IfResult"
+    },
+    {
+      "symbol": "SpellEffectKind::PutInOwnersLibrary",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/1/kind/IfResult/yes/steps/0/kind/Perform/PutInOwnersLibrary"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/1/kind/IfResult/yes/steps/0/kind/Perform/PutInOwnersLibrary/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_559_ability_source_library_top::issue_559_wumpus_stays_when_every_player_declines",
+      "covers": "ruling: each player in APNAP order may sacrifice up to one land; if all decline, argothian_wurm stays"
+    },
+    {
+      "test": "scenario issue_559_ability_source_library_top::issue_559_every_player_still_gets_the_option_after_one_sacrifices",
+      "covers": "ruling: after the active player sacrifices, the next player is still asked and both lands are sacrificed"
+    },
+    {
+      "test": "scenario issue_559_ability_source_library_top::issue_559_wumpus_skips_a_player_without_lands",
+      "covers": "a player with no lands is not asked"
+    },
+    {
+      "test": "mechanic_registry::issue_559_ability_source_library_top::issue_559_wumpus_cohort_offers_every_player_an_optional_land_sacrifice",
+      "covers": "typed ETB trigger, optional each-player land sacrifice and receipt-gated Source top of argothian_wurm"
+    },
+    {
+      "test": "mechanic_registry::issue_559_ability_source_library_top::issue_559_choose_and_sacrifice_serializes_optional_only_when_set",
+      "covers": "the optional flag round-trips and mandatory definitions keep their serialized shape"
+    },
+    {
+      "test": "mechanic_registry::issue_559_ability_source_library_top::issue_559_maps_definitions",
+      "covers": "reviewed identity, cost, types, body and keywords of argothian_wurm"
+    },
+    {
+      "test": "mechanic_registry::issue_559_ability_source_library_top::issue_559_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for argothian_wurm"
+    },
+    {
+      "test": "mechanic_registry::issue_559_ability_source_library_top::issue_559_ability_programs_admit_single_object_source_placements",
+      "covers": "registry admits the ability-owned Source placement and rejects a Source shuffle"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

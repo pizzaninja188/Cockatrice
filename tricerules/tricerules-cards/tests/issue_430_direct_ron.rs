@@ -239,6 +239,7 @@ fn issue_430_tragedy_feaster_maps_trample_ward_and_unless_sacrifice() {
                 ..ObjectFilter::default()
             },
             restriction: SacrificeRestriction::None,
+            optional: false,
         }
     );
 }

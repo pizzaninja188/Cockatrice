@@ -414,6 +414,7 @@ pub(super) fn choose_and_sacrifice(
         count,
         filter,
         restriction,
+        optional,
     } = effect
     else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
@@ -423,7 +424,8 @@ pub(super) fn choose_and_sacrifice(
         .map(|player| crate::state::PendingPlayerSacrificeChoice {
             player,
             candidate_generations: Vec::new(),
-            required: 0,
+            min: 0,
+            max: 0,
         })
         .collect();
     let mut sacrifice = crate::state::PendingPlayerSetSacrifice {
@@ -433,6 +435,7 @@ pub(super) fn choose_and_sacrifice(
         count,
         filter,
         restriction,
+        optional,
     };
     let stack = cx.parked_stack();
     if cx

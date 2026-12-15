@@ -6088,6 +6088,21 @@ fn begin_library_partition(
     let effective_top_max = top_max.unwrap_or(n).min(n);
     let destination_min = n - effective_top_max;
     let destination_max = n - effective_top_min;
+    if destination_max == 0 {
+        // "Look at the top N cards, then put them back in any order" (Sensei's Divining Top,
+        // Index): no card may leave the top, so the only decision is their order. Skip the
+        // empty destination question and ask for the order directly; one card needs no answer.
+        return begin_library_partition_order_only(
+            engine,
+            events,
+            stack,
+            controller,
+            spell_label,
+            candidates,
+            candidate_generations,
+            kind,
+        );
+    }
     let (prompt, choice_kind, candidate_selectable) = match kind {
         PendingLibraryPartitionKind::Scry => (
             format!(
@@ -6171,6 +6186,80 @@ fn begin_library_partition(
             looked_at: candidates,
             candidate_generations,
             stage: PendingLibraryPartitionStage::ChooseDestination,
+            kind,
+        },
+    ));
+    Ok(EffectOutcome::Suspended)
+}
+
+/// The ordering-only form of a top-library partition whose bounds keep every looked-at card on
+/// top. It parks directly in the shared ordering stage, so the answer and its stale-cohort checks
+/// are the same as the second interrupt of any other partition.
+#[allow(clippy::too_many_arguments)]
+fn begin_library_partition_order_only(
+    engine: &mut GameEngine,
+    events: &mut Vec<rv1::RuledEvent>,
+    stack: ParkedStackResolution,
+    controller: PlayerId,
+    spell_label: &str,
+    candidates: Vec<ObjectId>,
+    candidate_generations: Vec<(ObjectId, u64)>,
+    kind: PendingLibraryPartitionKind,
+) -> Result<EffectOutcome, EngineError> {
+    let n = candidates.len() as u32;
+    let (candidate_card_ids, candidate_names) = candidate_identities(engine, &candidates);
+    events.push(ev_log(format!(
+        "P{controller} looks at {n} ({spell_label})."
+    )));
+    events.push(ev_log_private(
+        format!("P{controller} looks at {}.", candidate_names.join(", ")),
+        controller,
+    ));
+    if n < 2 {
+        return Ok(EffectOutcome::Continue);
+    }
+    let prompt = format!(
+        "Look at the top {n} cards and put them back in any order: click all {n} in order — the \
+         last one you click is the next card you draw."
+    );
+    let choice_kind = rv1::ChoiceKind::LibraryLook;
+    events.push(rv1::RuledEvent {
+        ev: Some(rv1::ruled_event::Ev::ResolutionChoiceRequired(
+            rv1::ResolutionChoiceRequired {
+                resolution_prompt_id: 0,
+                deciding_player_id: controller,
+                source_object_id: stack.item.id,
+                prompt_text: prompt.clone(),
+                choice_kind: choice_kind as i32,
+                candidate_object_ids: candidates.clone(),
+                candidate_card_ids,
+                candidate_names,
+                min: n,
+                max: n,
+                ordered: true,
+                candidate_selectable: vec![true; n as usize],
+                ..Default::default()
+            },
+        )),
+    });
+    let source_object_id = stack.item.id;
+    engine.state.pending_resolution = Some(PendingResolution::new_choice(
+        controller,
+        PendingResolutionPresentation {
+            source_object_id,
+            candidates: candidates.clone(),
+            min: n,
+            max: n,
+            ordered: true,
+            unique_names: false,
+            prompt,
+            choice_kind,
+        },
+        ResolutionContinuation::LibraryPartition {
+            stack,
+            looked_at: candidates,
+            candidate_generations,
+            stage: PendingLibraryPartitionStage::OrderTop,
             kind,
         },
     ));

@@ -1,0 +1,27 @@
+// Oracle 58374ee4-0497-4d12-847c-0f67555f8399; source/rulings checked 2026-12-15 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// Scryfall lists no rulings.
+// CR 702.9 (flying), 602.2 (activation), 400.7 and 608.2b (the ability moves only the exact source
+// incarnation it came from; a source that already left the battlefield is not moved again).
+(
+  id: "fencer_clique",
+  name: "Fencer Clique",
+  face_id: "fencer_clique",
+  mana_cost: "{2}{U}{U}",
+  types: ["Creature", "Faerie", "Soldier"],
+  power: 3,
+  toughness: 2,
+  keywords: [Flying],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{U}")],
+      effect: [],
+      program: Some((body: (steps: [
+        (id: "put_source_on_top",
+          kind: Perform(PutInOwnersLibrary(subject: Source, placement: Top))),
+      ]))),
+    ),
+  ],
+)

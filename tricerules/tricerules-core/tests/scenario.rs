@@ -2900,3 +2900,6 @@ mod each_player_who;
 
 #[path = "scenario/multikicker_colored_fee.rs"]
 mod multikicker_colored_fee;
+
+#[path = "scenario/issue_559_ability_source_library_top.rs"]
+mod issue_559_ability_source_library_top;

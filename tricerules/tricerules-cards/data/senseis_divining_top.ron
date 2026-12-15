@@ -1,0 +1,33 @@
+// Oracle 13575cf9-65c1-4861-b21e-eb2155e07766; source/rulings checked 2026-12-15 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 602.2 (activation), 400.7 and 608.2b (the tap ability names this exact source incarnation),
+// 121.1 (draw). Pinned rulings 2016-06-08: the second ability may be activated in response to the
+// first, so you draw, put Top on top of your library, then look at the top three (Top included)
+// and rearrange them; if Top leaves the battlefield while its second ability is on the stack, you
+// still draw a card and Top stays in the zone it moved to.
+(
+  id: "senseis_divining_top",
+  name: "Sensei's Divining Top",
+  face_id: "senseis_divining_top",
+  mana_cost: "{1}",
+  types: ["Artifact"],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([1]),
+      costs: [Mana("{1}")],
+      effect: [LibraryPartition(count: 3, top_min: 3, top_max: Some(3), kind: Look)],
+    ),
+    (
+      ability_id: "activated_02",
+      presentation: OracleLines([2]),
+      costs: [Tap],
+      effect: [],
+      program: Some((body: (steps: [
+        (id: "draw_one", kind: Perform(Draw(count: 1))),
+        (id: "put_source_on_top",
+          kind: Perform(PutInOwnersLibrary(subject: Source, placement: Top))),
+      ]))),
+    ),
+  ],
+)
