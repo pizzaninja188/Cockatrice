@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "cf3b79cc-ce97-48e9-a578-625e323d1b62",
+  "spans": [
+    {
+      "face_id": "mystic_enforcer",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/protections"
+      ]
+    },
+    {
+      "face_id": "mystic_enforcer",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ProtectionQuality::Color",
+      "typed_path": "/faces/0/protections"
+    },
+    {
+      "symbol": "StaticAbilityDef::ConditionalSelfModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier"
+    },
+    {
+      "symbol": "GameCondition::Quantity",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/condition/Quantity"
+    },
+    {
+      "symbol": "CountExpression::GraveyardCards",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/condition/Quantity/count/GraveyardCards"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q168_batch_a::q168_mystic_enforcer_protects_only_from_black_with_threshold",
+      "covers": "actual Mystic Enforcer casts as a green-white 3/3 with protection from black, reaches 6/6 flying at threshold, rejects a black spell, and takes red damage"
+    },
+    {
+      "test": "scenario q168_batch_a::q168_threshold_mystics_apply_printed_bonus_and_keywords",
+      "covers": "actual Mystic Enforcer applies its printed +3/+3 and flying only at seven own graveyard cards"
+    },
+    {
+      "test": "scenario q168_batch_a::q168_threshold_mystics_marked_damage_becomes_lethal_below_seven",
+      "covers": "pinned 2022-12-08 ruling: marked damage stays and becomes lethal when the graveyard falls below seven"
+    },
+    {
+      "test": "mechanic_registry::q168_batch_a::q168_threshold_mystics_match_printed_shape",
+      "covers": "reviewed Mystic Enforcer black protection and +3/+3 threshold static"
+    },
+    {
+      "test": "mechanic_registry::q168_batch_a::q168_batch_identities_match_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, types and body"
+    },
+    {
+      "test": "mechanic_registry::q168_batch_a::q168_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

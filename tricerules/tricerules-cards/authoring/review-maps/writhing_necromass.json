@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "7f6505a1-ab8b-468b-a5de-33451598b464",
+  "spans": [
+    {
+      "face_id": "writhing_necromass",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cost_modifiers/0"
+      ]
+    },
+    {
+      "face_id": "writhing_necromass",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellCostModifier::GenericReduction",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "CountExpression::Cohort",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "Keyword::Deathtouch",
+      "typed_path": "/faces/0/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q168_batch_a::q168_writhing_necromass_has_deathtouch_and_printed_body_after_reduction",
+      "covers": "actual Writhing Necromass pays reduced {4}{B}, resolves as the printed 5/5 Deathtouch Zombie Giant, and keeps mana value 7"
+    },
+    {
+      "test": "scenario q168_batch_a::q168_graveyard_creature_reduction_counts_only_owned_creature_cards_and_floors_colored_mana",
+      "covers": "actual Writhing Necromass ignores noncreature and opponent graveyard cards and floors at {B} with seven own creature cards"
+    },
+    {
+      "test": "mechanic_registry::q168_batch_a::q168_graveyard_creature_reduction_matches_printed_shape",
+      "covers": "reviewed Writhing Necromass identity, GenericReduction and Deathtouch keyword"
+    },
+    {
+      "test": "mechanic_registry::q168_batch_a::q168_batch_identities_match_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, types and printed body"
+    },
+    {
+      "test": "mechanic_registry::q168_batch_a::q168_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

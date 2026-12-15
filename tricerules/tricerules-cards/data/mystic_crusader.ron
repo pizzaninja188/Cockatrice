@@ -1,0 +1,26 @@
+// Oracle 937d663d-c9a7-4312-a4cc-fcb54faa92bc; source/rulings checked 2026-12-15 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.16b-f (protection from black and from red), 611.3a/613.4c (live layer-7c threshold
+// bonus), 613.1f (layer-6 flying grant) and 207.2c (Threshold is an ability word). No pinned
+// ruling. Copy of Paladin en-Vec's two-color protections plus Krosan Beast's GraveyardCards
+// threshold ConditionalSelfModifier at the printed +1/+1 and flying on the 2/1 body.
+(
+  id: "mystic_crusader",
+  name: "Mystic Crusader",
+  face_id: "mystic_crusader",
+  mana_cost: "{1}{W}{W}",
+  types: ["Creature", "Human", "Nomad", "Mystic"],
+  power: 2,
+  toughness: 1,
+  protections: [Color(Black), Color(Red)],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: ConditionalSelfModifier(
+      condition: Quantity(count: GraveyardCards(owners: Controller), min: Some(7)),
+      delta_power: 1,
+      delta_toughness: 1,
+      keywords: [Flying],
+    ),
+  )],
+)

@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "5a47b99d-19dd-4830-89ee-35f4a74aa656",
+  "spans": [
+    {
+      "face_id": "mystic_zealot",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::ConditionalSelfModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier"
+    },
+    {
+      "symbol": "GameCondition::Quantity",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/condition/Quantity"
+    },
+    {
+      "symbol": "CountExpression::GraveyardCards",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/condition/Quantity/count/GraveyardCards"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q168_batch_a::q168_canary_simplest_mystic_zealot_turns_on_threshold_at_seven",
+      "covers": "actual Mystic Zealot casts for {3}{W}, has printed 2/4 at six cards, and gains +1/+1 and flying at seven own graveyard cards"
+    },
+    {
+      "test": "scenario q168_batch_a::q168_threshold_mystics_apply_printed_bonus_and_keywords",
+      "covers": "actual Mystic Zealot ignores opponents' graveyards, turns the printed threshold bonus on at seven and off below seven"
+    },
+    {
+      "test": "scenario q168_batch_a::q168_threshold_mystics_marked_damage_becomes_lethal_below_seven",
+      "covers": "pinned 2022-12-08 ruling: marked damage stays and becomes lethal when the graveyard falls below seven"
+    },
+    {
+      "test": "mechanic_registry::q168_batch_a::q168_threshold_mystics_match_printed_shape",
+      "covers": "reviewed Mystic Zealot threshold static and printed identity"
+    },
+    {
+      "test": "mechanic_registry::q168_batch_a::q168_batch_identities_match_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, types and body"
+    },
+    {
+      "test": "mechanic_registry::q168_batch_a::q168_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

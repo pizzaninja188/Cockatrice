@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "d3d59704-569d-42a7-8b31-8a31b9c0395f",
+  "spans": [
+    {
+      "face_id": "mystic_penitent",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "mystic_penitent",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Vigilance",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::ConditionalSelfModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier"
+    },
+    {
+      "symbol": "GameCondition::Quantity",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/condition/Quantity"
+    },
+    {
+      "symbol": "CountExpression::GraveyardCards",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/condition/Quantity/count/GraveyardCards"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q168_batch_a::q168_threshold_mystics_apply_printed_bonus_and_keywords",
+      "covers": "actual Mystic Penitent casts for {W}, has printed Vigilance, and applies its +1/+1 and flying threshold at seven own graveyard cards"
+    },
+    {
+      "test": "mechanic_registry::q168_batch_a::q168_threshold_mystics_match_printed_shape",
+      "covers": "reviewed Mystic Penitent Vigilance keyword and threshold static"
+    },
+    {
+      "test": "mechanic_registry::q168_batch_a::q168_batch_identities_match_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, types and body"
+    },
+    {
+      "test": "mechanic_registry::q168_batch_a::q168_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

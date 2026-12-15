@@ -1,0 +1,20 @@
+// Oracle 5f2628e3-e29a-4d77-bc27-6e1ce240d192; source/rulings checked 2026-12-15 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 601.2f (generic reduction locked before payment), 108.2/404.1 (graveyard cards owned by the
+// caster) and 107.1b (cost can't fall below the colored {G}). Pinned 2025-01-24 rulings: the
+// ability can't reduce the total cost below {G}; casting commits the cost before opponents can act.
+// Copy of Cryptic Serpent's GenericReduction(GraveyardCards Creature count) with the printed 10/10
+// Zombie Treefolk body at {7}{G}.
+(
+  id: "ghoultree",
+  name: "Ghoultree",
+  face_id: "ghoultree",
+  mana_cost: "{7}{G}",
+  types: ["Creature", "Zombie", "Treefolk"],
+  power: 10,
+  toughness: 10,
+  cost_modifiers: [GenericReduction(amount: Count(GraveyardCards(
+    owners: Controller,
+    filter: Some((card_type: Some(Creature))),
+  )))],
+)

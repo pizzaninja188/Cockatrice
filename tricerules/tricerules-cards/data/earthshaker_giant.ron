@@ -1,0 +1,28 @@
+// Oracle cd6250ae-9079-4a62-8a70-0d94fbac21bc; source/rulings checked 2026-12-15 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (entry trigger), 611.2c (the affected other creatures are fixed at resolution),
+// 613.4c (layer-7c pump), 613.1f (layer-6 keyword grant), 514.2 (cleanup expiry) and 702.19
+// (Trample). No pinned ruling. Copy of Overrun/Inspiring Captain's control-wide pump plus
+// Loxodon Partisan's exclude-self scope, with the printed 6/6 Trample Giant Druid body.
+(
+  id: "earthshaker_giant",
+  name: "Earthshaker Giant",
+  face_id: "earthshaker_giant",
+  mana_cost: "{4}{G}{G}",
+  types: ["Creature", "Giant", "Druid"],
+  power: 6,
+  toughness: 6,
+  keywords: [Trample],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [
+      PumpAll(filter: (controller: YouControl, exclude_self: true), power: 3, toughness: 3),
+      GrantKeywordsAll(
+        filter: (controller: YouControl, exclude_self: true),
+        keywords: [Trample],
+      ),
+    ],
+  )],
+)

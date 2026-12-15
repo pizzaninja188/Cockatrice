@@ -1,0 +1,69 @@
+{
+  "format_version": 1,
+  "oracle_id": "bb4507c1-1e5d-48b5-8fc0-1d26bd1c9e72",
+  "spans": [
+    {
+      "face_id": "overwhelming_remorse",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cost_modifiers/0"
+      ]
+    },
+    {
+      "face_id": "overwhelming_remorse",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellCostModifier::GenericReduction",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "CountExpression::Cohort",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Exile",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q168_batch_a::q168_canary_hardest_overwhelming_remorse_reduces_and_exiles_creature_or_planeswalker",
+      "covers": "actual Overwhelming Remorse counts only creature cards, floors at {B}, exiles a target creature and a target planeswalker, and keeps mana value 5"
+    },
+    {
+      "test": "scenario q168_batch_a::q168_overwhelming_remorse_exiles_only_creature_or_planeswalker_and_fizzles_stale_targets",
+      "covers": "actual Overwhelming Remorse rejects land/artifact/enchantment targets without spending mana and fizzles a departed target"
+    },
+    {
+      "test": "scenario q168_batch_a::q168_graveyard_creature_reduction_counts_only_owned_creature_cards_and_floors_colored_mana",
+      "covers": "actual Overwhelming Remorse ignores noncreature and opponent graveyard cards and floors at {B}"
+    },
+    {
+      "test": "mechanic_registry::q168_batch_a::q168_graveyard_creature_reduction_matches_printed_shape",
+      "covers": "reviewed Overwhelming Remorse GenericReduction, Exile creature-or-planeswalker effect and target group"
+    },
+    {
+      "test": "mechanic_registry::q168_batch_a::q168_batch_identities_match_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors and Instant type"
+    },
+    {
+      "test": "mechanic_registry::q168_batch_a::q168_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
