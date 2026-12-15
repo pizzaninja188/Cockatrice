@@ -1,0 +1,35 @@
+// Oracle 8b9043d3-a1c6-4f49-9c49-ef78bbfbd4ac; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 115.1a/601.2c (up to three card targets from one graveyard, chosen at announcement),
+// 701.14 (exile), 608.2b (stale targets are ignored while remaining legal targets are still
+// affected), 702.29a (cycling is a hand-zone activated ability) and 118.3 (cycling cost). No
+// pinned ruling for Scarab Feast; the identical wording on Rapid Decay has the 2004-10-04
+// partial-target ruling. Copy of Qutrub Forayer's MoveGraveyardCards-to-Exile SameGraveyard
+// target group widened to up to three, plus Secluded Steppe's reviewed hand-zone Cycling {W}
+// shape at the printed {B} cost.
+(
+  id: "scarab_feast",
+  name: "Scarab Feast",
+  face_id: "scarab_feast",
+  mana_cost: "{B}",
+  types: ["Instant"],
+  spell_effect: [
+    MoveGraveyardCards(
+      filter: (owner: AnyPlayer),
+      destination: Exile,
+      linked_exile_id: None,
+    ),
+  ],
+  targeting: Some((groups: [
+    (min: 0, max: 3, effect_indices: [0], relation: Some(SameGraveyard)),
+  ])),
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      source_zone: Hand,
+      costs: [Mana("{B}"), DiscardSelf],
+      effect: [Draw(count: 1)],
+    ),
+  ],
+)

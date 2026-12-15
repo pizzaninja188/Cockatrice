@@ -1,0 +1,65 @@
+{
+  "format_version": 1,
+  "oracle_id": "16aea5b3-9f43-4852-b8b8-80e87909b794",
+  "spans": [
+    {
+      "face_id": "cat_burglar",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::ChooseHandCards",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "HandCardAction::Discard",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/ChooseHandCards/action"
+    },
+    {
+      "symbol": "TargetKind::AnyPlayer",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/ChooseHandCards/target/kind"
+    },
+    {
+      "symbol": "ActivationTiming::SorcerySpeed",
+      "typed_path": "/faces/0/activated_abilities/0/timing"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/activated_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q163_batch_a::q163_discard_sorcery_speed_cards_cast_and_discard",
+      "covers": "actual Cat Burglar casts for {3}{B} with its 2/2 body and taps for {2}{B} to make the targeted opponent discard a card of their choice"
+    },
+    {
+      "test": "scenario q163_batch_a::q163_discard_sorcery_speed_cards_self_target_empty_hand_and_restrictions",
+      "covers": "actual Cat Burglar can target the controller, handles an empty hand, and rejects combat timing, tapped-source and underfunded activations atomically"
+    },
+    {
+      "test": "mechanic_registry::q163_batch_a::q163_discard_cards_match_printed_shape",
+      "covers": "reviewed identity, characteristics and typed printed shape"
+    },
+    {
+      "test": "mechanic_registry::q163_batch_a::q163_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

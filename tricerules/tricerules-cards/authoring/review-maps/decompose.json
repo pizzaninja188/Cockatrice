@@ -1,0 +1,61 @@
+{
+  "format_version": 1,
+  "oracle_id": "12c2b6bb-05f8-4291-b9a5-c4ddb7a69b9e",
+  "spans": [
+    {
+      "face_id": "decompose",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::MoveGraveyardCards",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "GraveyardOwner::AnyPlayer",
+      "typed_path": "/faces/0/spell_effect/0/MoveGraveyardCards/filter/owner"
+    },
+    {
+      "symbol": "GraveyardDestination::Exile",
+      "typed_path": "/faces/0/spell_effect/0/MoveGraveyardCards/destination"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    },
+    {
+      "symbol": "TargetGroupRelation::SameGraveyard",
+      "typed_path": "/faces/0/targeting/groups/0/relation"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q163_batch_a::q163_canary_simplest_decompose_exiles_up_to_three_from_one_graveyard",
+      "covers": "simplest canary: actual Decompose casts for {1}{B} and exiles three target cards from one graveyard"
+    },
+    {
+      "test": "scenario q163_batch_a::q163_exile_graveyard_three_cards_exile_up_to_three_and_cycle",
+      "covers": "actual Decompose exiles a targeted card from an opponent's graveyard and zero targets exiles nothing"
+    },
+    {
+      "test": "scenario q163_batch_a::q163_exile_graveyard_three_cards_reject_illegal_and_stale_paths",
+      "covers": "actual Decompose rejects four targets, mixed graveyards and non-graveyard targets; fizzles on stale sole targets and still exiles remaining legal targets"
+    },
+    {
+      "test": "mechanic_registry::q163_batch_a::q163_exile_graveyard_cards_match_printed_shape",
+      "covers": "reviewed identity, characteristics and typed printed shape"
+    },
+    {
+      "test": "mechanic_registry::q163_batch_a::q163_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,85 @@
+{
+  "format_version": 1,
+  "oracle_id": "2c769dfc-79be-4fcb-840c-b72cafdd0a23",
+  "spans": [
+    {
+      "face_id": "rapid_decay",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "rapid_decay",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::MoveGraveyardCards",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "GraveyardOwner::AnyPlayer",
+      "typed_path": "/faces/0/spell_effect/0/MoveGraveyardCards/filter/owner"
+    },
+    {
+      "symbol": "GraveyardDestination::Exile",
+      "typed_path": "/faces/0/spell_effect/0/MoveGraveyardCards/destination"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    },
+    {
+      "symbol": "TargetGroupRelation::SameGraveyard",
+      "typed_path": "/faces/0/targeting/groups/0/relation"
+    },
+    {
+      "symbol": "AbilitySourceZone::Hand",
+      "typed_path": "/faces/0/activated_abilities/0/source_zone"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::DiscardSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q163_batch_a::q163_canary_hardest_rapid_decay_exiles_remaining_targets_and_cycles",
+      "covers": "hardest canary: actual Rapid Decay exiles the remaining legal target after one target leaves and cycles for {2}"
+    },
+    {
+      "test": "scenario q163_batch_a::q163_exile_graveyard_three_cards_exile_up_to_three_and_cycle",
+      "covers": "actual Rapid Decay exiles a targeted card from an opponent's graveyard, accepts zero targets and cycles with exact printed cost"
+    },
+    {
+      "test": "scenario q163_batch_a::q163_exile_graveyard_three_cards_reject_illegal_and_stale_paths",
+      "covers": "actual Rapid Decay rejects four targets, mixed graveyards, non-graveyard targets and underfunded or graveyard-zone cycling, and fizzles cleanly on stale targets"
+    },
+    {
+      "test": "mechanic_registry::q163_batch_a::q163_exile_graveyard_cards_match_printed_shape",
+      "covers": "reviewed identity, characteristics and typed printed shape"
+    },
+    {
+      "test": "mechanic_registry::q163_batch_a::q163_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
