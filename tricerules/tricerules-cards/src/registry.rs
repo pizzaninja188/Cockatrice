@@ -145,6 +145,40 @@ mod tests {
             .is_empty());
     }
 
+    /// CR 903.4: a generated color choice prints no mana symbol, whatever its size. Each card's
+    /// expected identity is the pinned Scryfall `color_identity`.
+    #[test]
+    fn commander_color_identity_ignores_every_generated_mana_choice() {
+        use crate::Color::{Black, Green, Red};
+        let registry = super::global();
+        let identity = |id: &str| {
+            registry
+                .get(id)
+                .unwrap_or_else(|| panic!("{id} is shipped"))
+                .color_identity()
+        };
+        for (id, expected) in [
+            // "two mana of any one color"
+            ("gift_of_paradise", vec![Green]),
+            ("new_horizons", vec![Green]),
+            ("transdimensional_bovine", vec![Green]),
+            ("traitorous_greed", vec![Red]),
+            // "three mana of any one color"
+            ("gilded_lotus", vec![]),
+            ("coveted_jewel", vec![]),
+            // "two mana of different colors"
+            ("interplanar_beacon", vec![]),
+            // "two mana in any combination of colors"
+            ("manamorphose", vec![Red, Green]),
+            // Printed fixed symbols still count, including multi-mana and partial color lists.
+            ("dwarven_ruins", vec![Red]),
+            ("basal_thrull", vec![Black]),
+            ("talisman_of_impulse", vec![Red, Green]),
+        ] {
+            assert_eq!(identity(id), expected, "{id}");
+        }
+    }
+
     #[test]
     fn class_section_linked_exile_pairs_are_validated_as_sibling_abilities() {
         let card = r#"(

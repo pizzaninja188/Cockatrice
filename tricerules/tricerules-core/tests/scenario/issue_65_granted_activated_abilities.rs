@@ -79,13 +79,13 @@ fn gift_grants_its_land_controller_an_annotated_undoable_mana_ability() {
         ability_texts(&mut engine, opponent_land),
         vec![
             "{T}: Add {G}.".to_string(),
-            "{T}: Add {W}{W} or {U}{U} or {B}{B} or {R}{R} or {G}{G}.".to_string(),
+            "{T}: Add two mana of any one color.".to_string(),
         ],
         "printed ability precedes the granted ability"
     );
     assert_eq!(
         zone_view_rules_annotation_labels(&mut engine, 1, opponent_land),
-        vec!["{T}: Add {W}{W} or {U}{U} or {B}{B} or {R}{R} or {G}{G}."],
+        vec!["{T}: Add two mana of any one color."],
         "only the nonintrinsic ability is annotated"
     );
 

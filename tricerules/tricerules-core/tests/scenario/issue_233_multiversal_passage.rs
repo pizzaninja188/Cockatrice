@@ -261,10 +261,7 @@ fn basic_land_setting_replaces_old_land_subtypes_and_copiable_abilities_but_not_
     resolve_entire_stack_two_player(&mut engine);
     assert_eq!(
         ability_texts(&mut engine, watery_grave),
-        vec![
-            "{T}: Add {G}.",
-            "{T}: Add {W}{W} or {U}{U} or {B}{B} or {R}{R} or {G}{G}."
-        ]
+        vec!["{T}: Add {G}.", "{T}: Add two mana of any one color."]
     );
 
     engine.state.continuous_effects.push(ContinuousEffect {

@@ -6852,6 +6852,33 @@ fn library_moving_mana_output_uses_the_stack_and_rejects_mana_ability_outputs() 
     }
 }
 
+/// Mana abilities describe their output through the same [`crate::ManaChoice`] reading as
+/// stack mana and color identity: Gift of Paradise, Interplanar Beacon, and a `{C}`-or-any land.
+#[test]
+fn mana_ability_output_describes_every_generated_choice() {
+    let text = |options: &str| {
+        let effect: SpellEffectKind = ron::from_str(&format!("ProduceMana(options: {options})"))
+            .unwrap_or_else(|error| panic!("parse: {error} in {options}"));
+        super::presentation::simple_effects(std::slice::from_ref(&effect)).expect("described")
+    };
+    assert_eq!(
+        text("[(w: 2), (u: 2), (b: 2), (r: 2), (g: 2)]"),
+        "Add two mana of any one color."
+    );
+    assert_eq!(
+        text(
+            "[(w: 1, u: 1), (w: 1, b: 1), (w: 1, r: 1), (w: 1, g: 1), (u: 1, b: 1), \
+             (u: 1, r: 1), (u: 1, g: 1), (b: 1, r: 1), (b: 1, g: 1), (r: 1, g: 1)]"
+        ),
+        "Add two mana of different colors."
+    );
+    assert_eq!(
+        text("[(c: 1), (w: 1), (u: 1), (b: 1), (r: 1), (g: 1)]"),
+        "Add {C} or one mana of any color."
+    );
+    assert_eq!(text("[(w: 1), (u: 1)]"), "Add {W} or {U}.");
+}
+
 /// `AddChosenMana` is the stack counterpart of multi-option mana: Chromatic Sphere's five single
 /// colors, Manamorphose's fifteen two-mana combinations and "two mana of any one color".
 #[test]

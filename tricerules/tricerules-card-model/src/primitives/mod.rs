@@ -11,6 +11,7 @@ mod costs;
 mod count_wire;
 mod effects;
 mod keywords;
+mod mana_choice;
 mod presentation;
 mod program;
 mod target_prompt;
@@ -23,6 +24,7 @@ pub use conditions::*;
 pub use costs::*;
 pub use effects::*;
 pub use keywords::*;
+pub use mana_choice::ManaChoice;
 pub use program::*;
 pub use targeting::*;
 pub(crate) use targeting::{

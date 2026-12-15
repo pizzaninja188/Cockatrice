@@ -1714,57 +1714,12 @@ fn push_triggered_ability_mana_colors(collected: &mut Vec<Color>, ability: &Trig
     }
 }
 
+/// CR 903.4: only printed mana symbols count. [`crate::ManaChoice`] separates them from the
+/// enumerated options of a generated color choice ("two mana of any one color"), which print none.
 fn push_mana_output_colors(collected: &mut Vec<Color>, options: &[crate::ManaAmount]) {
-    // The current mana-output schema represents "one mana of any color" as five mutually
-    // exclusive, single-color options. Those generated possibilities are not colored symbols in
-    // Oracle text and must not make colorless cards five-color. Fixed output symbols on other
-    // options do appear in the rules text and contribute to color identity.
-    let colors = [
-        Color::White,
-        Color::Blue,
-        Color::Black,
-        Color::Red,
-        Color::Green,
-    ];
-    let has_any_color_choice = colors.iter().all(|color| {
-        options
-            .iter()
-            .any(|amount| single_color_mana_output(amount) == Some(*color))
-    });
-
-    for option in options {
-        if has_any_color_choice && single_color_mana_output(option).is_some() {
-            continue;
-        }
-        if option.w > 0 {
-            collected.push(Color::White);
-        }
-        if option.u > 0 {
-            collected.push(Color::Blue);
-        }
-        if option.b > 0 {
-            collected.push(Color::Black);
-        }
-        if option.r > 0 {
-            collected.push(Color::Red);
-        }
-        if option.g > 0 {
-            collected.push(Color::Green);
-        }
+    for choice in crate::ManaChoice::read(options) {
+        collected.extend(choice.printed_colors());
     }
-}
-
-fn single_color_mana_output(amount: &crate::ManaAmount) -> Option<Color> {
-    Some(
-        match (amount.w, amount.u, amount.b, amount.r, amount.g, amount.c) {
-            (1, 0, 0, 0, 0, 0) => Color::White,
-            (0, 1, 0, 0, 0, 0) => Color::Blue,
-            (0, 0, 1, 0, 0, 0) => Color::Black,
-            (0, 0, 0, 1, 0, 0) => Color::Red,
-            (0, 0, 0, 0, 1, 0) => Color::Green,
-            _ => return None,
-        },
-    )
 }
 
 /// Visit the mana costs represented by the typed Oracle-text tree. Presentation strings are

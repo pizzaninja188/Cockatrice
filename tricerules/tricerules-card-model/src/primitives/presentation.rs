@@ -5,7 +5,7 @@
 
 use super::{
     AbilityCost, Amount, CardTypeFilter, EffectSubject, LibraryPartitionKind, LifeAmount,
-    ManaAmount, ManaRetention, ObjectFilter, PlayerRecipient, SearchDestination,
+    ManaAmount, ManaChoice, ManaRetention, ObjectFilter, PlayerRecipient, SearchDestination,
     SearchZoneSelection, SpellEffectKind, TargetController, TargetKind, ZoneCardFilter,
 };
 
@@ -13,50 +13,12 @@ fn mana_text(amount: &ManaAmount) -> String {
     amount.symbol_text()
 }
 
-/// "one mana of any color", "two mana of any one color", "two mana in any combination of
-/// colors", or the options joined with "or". Shared by mana-ability and stack-resolving output.
+/// Every printed alternative of a mana output joined with "or", such as "{C} or one mana of any
+/// color". Shared by mana-ability and stack-resolving output.
 fn mana_options_text(options: &[ManaAmount]) -> String {
-    const COLORS: usize = 5;
-    let colored = |amount: &ManaAmount| [amount.w, amount.u, amount.b, amount.r, amount.g];
-    let total = |amount: &ManaAmount| colored(amount).iter().sum::<u32>();
-    let word = |count: u32| match count {
-        1 => "one".to_string(),
-        2 => "two".to_string(),
-        3 => "three".to_string(),
-        count => count.to_string(),
-    };
-    let size = options.first().map(total).unwrap_or(0);
-    let uniform = size > 0
-        && options
-            .iter()
-            .all(|amount| amount.c == 0 && total(amount) == size);
-    if uniform {
-        let distinct = |count: usize| {
-            options
-                .iter()
-                .enumerate()
-                .all(|(index, amount)| !options[..index].contains(amount))
-                && options.len() == count
-        };
-        let one_color = options
-            .iter()
-            .all(|amount| colored(amount).iter().filter(|&&n| n > 0).count() == 1);
-        if one_color && distinct(COLORS) {
-            return if size == 1 {
-                "one mana of any color".into()
-            } else {
-                format!("{} mana of any one color", word(size))
-            };
-        }
-        // Multisets of `size` drawn from five colors: C(size + 4, 4).
-        let combinations = (1..=4).fold(1usize, |acc, k| acc * (size as usize + k) / k);
-        if size > 1 && distinct(combinations) {
-            return format!("{} mana in any combination of colors", word(size));
-        }
-    }
-    options
+    ManaChoice::read(options)
         .iter()
-        .map(mana_text)
+        .map(ManaChoice::text)
         .collect::<Vec<_>>()
         .join(" or ")
 }
@@ -229,22 +191,7 @@ pub(super) fn simple_effects(effects: &[SpellEffectKind]) -> Option<String> {
                     restriction,
                     conditional: None,
                 } if !options.is_empty() => {
-                    let any_color = options.len() == 5
-                        && ['W', 'U', 'B', 'R', 'G'].into_iter().all(|color| {
-                            options
-                                .iter()
-                                .any(|amount| mana_text(amount) == format!("{{{color}}}"))
-                        });
-                    let output = if any_color {
-                        "one mana of any color".into()
-                    } else {
-                        options
-                            .iter()
-                            .map(mana_text)
-                            .collect::<Vec<_>>()
-                            .join(" or ")
-                    };
-                    let mut text = format!("Add {output}.");
+                    let mut text = format!("Add {}.", mana_options_text(options));
                     if let Some(restriction) = restriction {
                         text.push_str(&format!(" {}.", restriction.fallback_label()));
                     }
@@ -253,25 +200,17 @@ pub(super) fn simple_effects(effects: &[SpellEffectKind]) -> Option<String> {
                 SpellEffectKind::ProduceManaPerSourceCounter { counter, options }
                     if !options.is_empty() =>
                 {
-                    let any_color = options.len() == 5
-                        && ['W', 'U', 'B', 'R', 'G'].into_iter().all(|color| {
-                            options
-                                .iter()
-                                .any(|amount| mana_text(amount) == format!("{{{color}}}"))
-                        });
-                    if any_color {
+                    if ManaChoice::read(options) == [ManaChoice::AnyOneColor { amount: 1 }] {
                         format!(
                             "Choose a color. Add one mana of that color for each {} counter on this source.",
                             counter.label()
                         )
                     } else {
-                        let output =
-                        options
-                            .iter()
-                            .map(mana_text)
-                            .collect::<Vec<_>>()
-                            .join(" or ");
-                        format!("Add {output} for each {} counter on this source.", counter.label())
+                        format!(
+                            "Add {} for each {} counter on this source.",
+                            mana_options_text(options),
+                            counter.label()
+                        )
                     }
                 }
                 SpellEffectKind::ProduceSplitManaFromRemovedStorageCounters {

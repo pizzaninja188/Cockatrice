@@ -3312,8 +3312,9 @@ pub struct ConditionalSearchDestination {
 /// [`SpellEffectKind::ProduceMana`] carries a `Vec<ManaAmount>` of *options*; with one option the
 /// ability produces it unconditionally (basic Forest `(g: 1)`, Sol Ring `(c: 2)`, Llanowar Elves
 /// `(g: 1)`), with several the activating player picks one (a dual land's two colors; "any color"
-/// enumerated as five single-color options). Serde defaults every field to 0 so RON lists only the
-/// nonzero types (`(g: 1)`, `(w: 1, u: 1)`).
+/// enumerated as five single-color options). [`super::ManaChoice`] reads such an enumeration back
+/// as its printed phrase. Serde defaults every field to 0 so RON lists only the nonzero types
+/// (`(g: 1)`, `(w: 1, u: 1)`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct ManaAmount {
     #[serde(default, skip_serializing_if = "is_zero_u32")]

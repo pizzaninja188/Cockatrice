@@ -46,7 +46,7 @@ pub use primitives::{
     CounterKind, CounterRemovalPaymentSource, CreatureTypeChange, DelayedTokenSacrificeTiming,
     DiscardResultOutcome, DrawCountChoiceAlternative, EffectContext, EffectDuration, EffectOp,
     EnduringPermanent, Evasion, GainControlDuration, GameCondition, Instruction, InstructionKind,
-    Keyword, LibraryPartitionKind, ManaAmount, ManaSpendFilter, ManaSpendingEffect,
+    Keyword, LibraryPartitionKind, ManaAmount, ManaChoice, ManaSpendFilter, ManaSpendingEffect,
     ManaSpendingRestriction, MassPlayerSet, ObjectCastCostKind, ObjectCharacteristic,
     ObjectContributionKind, ObjectPaymentConstraint, PermanentChoiceConstraint,
     PermanentDesignation, PermanentTypeFilter, PlayerComparisonMetric, PlayerPredicate,
