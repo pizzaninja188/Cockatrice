@@ -1,0 +1,30 @@
+// Oracle db756a16-3db6-4bde-bbc2-ecee3ee9d9d3; Scryfall rulings checked 2026-12-15.
+// CR 603.6a (entry trigger), 508.1/603.2 (attack trigger) and 701.63a (endure). "Enters or
+// attacks" is one Oracle line authored as two triggered abilities sharing its presentation.
+(
+  id: "inspirited_vanguard",
+  name: "Inspirited Vanguard",
+  face_id: "inspirited_vanguard",
+  mana_cost: "{4}{G}",
+  types: ["Creature", "Human", "Soldier"],
+  power: 3,
+  toughness: 2,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      program: Some((body: (steps: [
+        (id: "endure", kind: Endure(subject: Source, amount: 2)),
+      ]))),
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([1]),
+      trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+      program: Some((body: (steps: [
+        (id: "endure", kind: Endure(subject: Source, amount: 2)),
+      ]))),
+    ),
+  ],
+)

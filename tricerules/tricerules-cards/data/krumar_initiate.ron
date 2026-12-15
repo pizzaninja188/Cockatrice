@@ -1,0 +1,22 @@
+// Oracle 65a7fb13-77b9-44ea-9e0e-34daef82eb69; Scryfall rulings checked 2026-12-15.
+// CR 107.3 (X announced with the activation), 119.4 (pay life only from a large enough life
+// total), 602.5d (sorcery timing) and 701.63a/b (endure X; endure 0 does nothing).
+(
+  id: "krumar_initiate",
+  name: "Krumar Initiate",
+  face_id: "krumar_initiate",
+  mana_cost: "{1}{B}",
+  types: ["Creature", "Human", "Cleric"],
+  power: 2,
+  toughness: 2,
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([1]),
+    costs: [Mana("{X}{B}"), Tap, PayXLife],
+    effect: [],
+    timing: SorcerySpeed,
+    program: Some((body: (steps: [
+      (id: "endure", kind: Endure(subject: Source, amount: "X")),
+    ]))),
+  )],
+)

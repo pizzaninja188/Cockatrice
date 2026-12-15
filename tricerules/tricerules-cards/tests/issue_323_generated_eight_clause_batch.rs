@@ -28,6 +28,7 @@ fn treasure_effect() -> SpellEffectKind {
         who: PlayerRecipient::Controller,
         tapped: false,
         sacrifice_timing: None,
+        power_toughness: None,
     }
 }
 

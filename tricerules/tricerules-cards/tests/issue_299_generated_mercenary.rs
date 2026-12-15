@@ -52,6 +52,7 @@ fn issue_299_registers_exactly_the_reviewed_dies_mercenary_cohort() {
                 who: PlayerRecipient::Controller,
                 tapped: false,
                 sacrifice_timing: None,
+                power_toughness: None,
             }]
         );
     };

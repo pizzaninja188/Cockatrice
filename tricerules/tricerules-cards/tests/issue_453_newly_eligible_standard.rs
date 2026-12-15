@@ -800,6 +800,7 @@ fn issue_453_etb_triggers_keep_exact_shapes() {
             who: PlayerRecipient::Controller,
             tapped: false,
             sacrifice_timing: None,
+            power_toughness: None,
         }]
     );
     assert!(registry.is_token("food"));

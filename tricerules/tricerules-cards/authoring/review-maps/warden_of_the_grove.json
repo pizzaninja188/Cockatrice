@@ -1,0 +1,80 @@
+{
+  "format_version": 1,
+  "oracle_id": "13bf8103-3db3-4ee6-a6bb-441aabfd9e41",
+  "spans": [
+    {
+      "face_id": "warden_of_the_grove",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    },
+    {
+      "face_id": "warden_of_the_grove",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/1",
+        "/faces/0/triggered_abilities/1/program/body/steps/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::AtBeginningOfEndStep",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverPermanentEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/1/trigger"
+    },
+    {
+      "symbol": "InstructionKind::Endure",
+      "typed_path": "/faces/0/triggered_abilities/1/program/body/steps/0/kind/Endure"
+    },
+    {
+      "symbol": "CountExpression::SourceTotalCounterCount",
+      "typed_path": "/faces/0/triggered_abilities/1/program/body/steps/0/kind/Endure/amount"
+    }
+  ],
+  "tokens": [
+    "spirit_w_x_x"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_347_endure_cohort::issue_347_warden_of_the_grove_makes_the_entering_creature_endure_its_counter_total",
+      "covers": "another nontoken creature entering endures X = Warden's counter total, chosen by that creature's controller (counters chosen)"
+    },
+    {
+      "test": "scenario issue_347_endure_cohort::issue_347_warden_of_the_grove_uses_last_known_counters_and_endure_zero_does_nothing",
+      "covers": "X = 0 does nothing; a removed Warden's last-known counters size the Spirit"
+    },
+    {
+      "test": "mechanic_registry::issue_347_endure_cohort::issue_347_warden_of_the_grove_grows_and_makes_entering_creatures_endure_its_counters",
+      "covers": "typed end-step counter trigger and other-nontoken-creature entry trigger with TriggerObject Endure SourceTotalCounterCount"
+    },
+    {
+      "test": "mechanic_registry::issue_347_endure_cohort::issue_347_maps_definitions",
+      "covers": "reviewed identity, cost, types, body and keywords of warden_of_the_grove"
+    },
+    {
+      "test": "mechanic_registry::issue_347_endure_cohort::issue_347_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for warden_of_the_grove"
+    },
+    {
+      "test": "mechanic_registry::issue_347_endure_cohort::issue_347_every_cohort_card_creates_only_the_sized_endure_spirit",
+      "covers": "the endure Spirit is the white Creature Spirit token sized N/N by each endure (CR 111.4)"
+    },
+    {
+      "test": "mechanic_registry::issue_347_endure_cohort::issue_347_registry_rejects_unsupported_endure_and_pay_x_life_shapes",
+      "covers": "registry rejects endure 0, a trigger-object endure without an observed permanent, and PayXLife without an announced {X}"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -293,6 +293,7 @@ fn issue_426_modes_expose_exact_effects_and_target_prompts() {
             who: tricerules_cards::primitives::PlayerRecipient::Controller,
             tapped: false,
             sacrifice_timing: None,
+            power_toughness: None,
         }]
     );
     assert_eq!(

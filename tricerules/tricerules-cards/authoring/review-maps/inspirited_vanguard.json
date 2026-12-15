@@ -1,0 +1,65 @@
+{
+  "format_version": 1,
+  "oracle_id": "db756a16-3db6-4bde-bbc2-ecee3ee9d9d3",
+  "spans": [
+    {
+      "face_id": "inspirited_vanguard",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/program/body/steps/0",
+        "/faces/0/triggered_abilities/1",
+        "/faces/0/triggered_abilities/1/program/body/steps/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverSelfAttacks",
+      "typed_path": "/faces/0/triggered_abilities/1/trigger"
+    },
+    {
+      "symbol": "InstructionKind::Endure",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Endure"
+    },
+    {
+      "symbol": "InstructionKind::Endure",
+      "typed_path": "/faces/0/triggered_abilities/1/program/body/steps/0/kind/Endure"
+    }
+  ],
+  "tokens": [
+    "spirit_w_x_x"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_347_endure_cohort::issue_347_inspirited_vanguard_endures_two_on_entry_and_on_attack",
+      "covers": "entering endures 2 (2/2 Spirit chosen) and attacking endures 2 (two counters chosen)"
+    },
+    {
+      "test": "mechanic_registry::issue_347_endure_cohort::issue_347_inspirited_vanguard_endures_two_on_entry_and_on_attack",
+      "covers": "\"enters or attacks\" is two typed triggers sharing Oracle line 1, each a Source Endure 2"
+    },
+    {
+      "test": "mechanic_registry::issue_347_endure_cohort::issue_347_maps_definitions",
+      "covers": "reviewed identity, cost, types, body and keywords of inspirited_vanguard"
+    },
+    {
+      "test": "mechanic_registry::issue_347_endure_cohort::issue_347_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for inspirited_vanguard"
+    },
+    {
+      "test": "mechanic_registry::issue_347_endure_cohort::issue_347_every_cohort_card_creates_only_the_sized_endure_spirit",
+      "covers": "the endure Spirit is the white Creature Spirit token sized N/N by each endure (CR 111.4)"
+    },
+    {
+      "test": "mechanic_registry::issue_347_endure_cohort::issue_347_registry_rejects_unsupported_endure_and_pay_x_life_shapes",
+      "covers": "registry rejects endure 0, a trigger-object endure without an observed permanent, and PayXLife without an announced {X}"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

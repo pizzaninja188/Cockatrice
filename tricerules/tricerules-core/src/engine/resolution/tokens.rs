@@ -271,6 +271,7 @@ pub(super) fn create_tokens(
         who,
         tapped,
         sacrifice_timing,
+        power_toughness,
     } = effect
     else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
@@ -304,10 +305,23 @@ pub(super) fn create_tokens(
         AmountContext::for_stack_item(&item, controller)
             .with_previous_effect_result(cx.previous_effect_result),
     );
+    // CR 111.4: an effect-defined size is fixed once, as this instruction resolves, and becomes
+    // part of every created token's copiable values.
+    let sized = match &power_toughness {
+        Some(size) => {
+            let size = engine.resolve_amount(
+                size,
+                AmountContext::for_stack_item(&item, controller)
+                    .with_previous_effect_result(cx.previous_effect_result),
+            );
+            Some(engine.sized_token_values(&token, size)?)
+        }
+        None => None,
+    };
     let Some(created) = engine.create_tokens(
         TokenCreationRequest {
             token_id: &token,
-            copy: None,
+            copy: sized.as_ref(),
             count,
             recipients,
             spell_label,
@@ -364,6 +378,41 @@ pub(super) fn investigate(
 }
 
 impl GameEngine {
+    /// The registered token's values with the creating effect's N/N size (CR 111.4). These are
+    /// the token's own copiable values, not a copy effect: the token is created from them.
+    fn sized_token_values(
+        &self,
+        token_id: &str,
+        size: u32,
+    ) -> Result<TokenCopySnapshot, EngineError> {
+        let definition = self
+            .registry
+            .get(token_id)
+            .ok_or_else(|| EngineError::MissingCard(token_id.to_string()))?;
+        let mut face = definition.primary_face().clone();
+        if !face.is_creature {
+            return Err(EngineError::Illegal(
+                "a sized token must be a creature token",
+            ));
+        }
+        let size = i32::try_from(size).unwrap_or(i32::MAX);
+        face.power = Some(size);
+        face.toughness = Some(size);
+        Ok(TokenCopySnapshot {
+            token_id: token_id.to_string(),
+            values: CopiableValues {
+                source_card_id: token_id.to_string(),
+                source_face_index: 0,
+                face,
+                prototyped: false,
+                display_name: definition.name.clone(),
+                room_faces: None,
+            },
+            faces: None,
+            face_up_index: 0,
+        })
+    }
+
     /// CR 701.16a: perform each investigate action in order. Every action creates its own Clue
     /// batch (token replacements such as doublers apply per action) and completes before the next
     /// begins. Returns `None` when a Clue entry parked for a CR 616 choice; the parked batch

@@ -783,6 +783,7 @@ pub(super) fn activated_ability_info(
             },
             AbilityCost::Blight { count } => format!("Blight {count}"),
             AbilityCost::PayLife { amount } => format!("Pay {amount} life"),
+            AbilityCost::PayXLife => "Pay X life".to_string(),
             AbilityCost::PayCommanderColorIdentityLife => eng
                 .activated_life_cost(controller, std::slice::from_ref(cost))
                 .map(|amount| format!("Pay {amount} life"))
@@ -1516,6 +1517,7 @@ pub(super) fn legal_ability_cost_choices(
             }
             AbilityCost::Tap
             | AbilityCost::PayLife { .. }
+            | AbilityCost::PayXLife
             | AbilityCost::PayCommanderColorIdentityLife
             | AbilityCost::Mana(_)
             | AbilityCost::RemoveXStorageCountersFromSource

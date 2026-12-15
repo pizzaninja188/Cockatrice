@@ -265,7 +265,8 @@ impl<'a, F: FnMut(PresentationNode<'_, 'a>)> FaceVisitor<'_, F> {
     fn block(&mut self, owner: &PresentationPath, block: &'a AuthoredBlock) {
         for instruction in &block.steps {
             match &instruction.kind {
-                InstructionKind::ImportCastPayment => {}
+                // Endure has no authored presentation key; its two branches use generated labels.
+                InstructionKind::ImportCastPayment | InstructionKind::Endure { .. } => {}
                 InstructionKind::Perform(effect) => self.effect(owner, effect),
                 InstructionKind::If { yes, no, .. } | InstructionKind::IfResult { yes, no, .. } => {
                     self.block(owner, yes);

@@ -179,6 +179,7 @@ fn issue_310_cards_preserve_exact_faces_abilities_and_presentation_fingerprints(
                     who: PlayerRecipient::Controller,
                     tapped: false,
                     sacrifice_timing: None,
+                    power_toughness: None,
                 }]
             );
         }

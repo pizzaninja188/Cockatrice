@@ -29,6 +29,7 @@ fn issue_256_registers_all_eleven_generated_cards_with_typed_triggers() {
                 who: PlayerRecipient::Controller,
                 tapped: false,
                 sacrifice_timing: None,
+                power_toughness: None,
             }]
         );
     }
@@ -48,6 +49,7 @@ fn issue_256_registers_all_eleven_generated_cards_with_typed_triggers() {
                 who: PlayerRecipient::Controller,
                 tapped: false,
                 sacrifice_timing: None,
+                power_toughness: None,
             }]
         );
     }
@@ -68,6 +70,7 @@ fn issue_256_registers_all_eleven_generated_cards_with_typed_triggers() {
             who: PlayerRecipient::Controller,
             tapped: false,
             sacrifice_timing: None,
+            power_toughness: None,
         }]
     );
 

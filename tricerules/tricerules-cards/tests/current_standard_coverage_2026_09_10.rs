@@ -110,6 +110,7 @@ fn mountain_kings_return_composes_recruit_reanimation_and_counter_chapters() {
                 who: tricerules_cards::primitives::PlayerRecipient::Controller,
                 tapped: false,
                 sacrifice_timing: None,
+                power_toughness: None,
             })
     ));
     assert!(matches!(

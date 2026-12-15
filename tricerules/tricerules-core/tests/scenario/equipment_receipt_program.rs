@@ -121,6 +121,7 @@ fn generic_equipment_receipt_registry() -> &'static tricerules_cards::CardRegist
             who,
             tapped,
             sacrifice_timing,
+            ..
         } = effect.as_mut()
         else {
             panic!("the token-producing instruction creates tokens");

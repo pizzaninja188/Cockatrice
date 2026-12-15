@@ -129,6 +129,7 @@ fn assert_token_trigger(
             who: PlayerRecipient::Controller,
             tapped: false,
             sacrifice_timing: None,
+            power_toughness: None,
         }]
     );
 }

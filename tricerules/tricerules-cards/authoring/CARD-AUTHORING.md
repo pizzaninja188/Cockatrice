@@ -1579,6 +1579,31 @@ accepted, and `Connive` is not yet in the resolution-program whitelist. The engi
 cards still need that observer. The reviewed owners are the twelve issue #303 cards in
 `tests/issue_303_connive.rs`.
 
+### Endure
+
+"[This creature] endures N" is the program instruction `Endure(subject: Source, amount: N)`, and
+"it endures X" for an observed permanent (Warden of the Grove's entering creature) is
+`Endure(subject: TriggerObject, amount: ...)`. `amount` is any program `Amount`, such as `2`,
+`"X"` for an activation's announced X (write it quoted: a bare `X` parses as `EventCount`), or
+`Count(SourceTotalCounterCount)`. `subject` defaults to `Source`. Do not author the two outcomes
+as a `Choose` by hand. The compiler expands `Endure` into one nonoptional resolution choice made by
+the enduring permanent's controller (last-known controller once it has left): exactly N +1/+1
+counters on that permanent, or one N/N white Spirit creature token for that controller (CR 701.63a).
+The counters branch is live only while the permanent can receive N counters, so a departed or
+counter-prohibited permanent creates the Spirit without a prompt. Endure 0 does nothing
+(CR 701.63b): an authored fixed 0 is rejected and a dynamic 0 offers no branch. The Spirit is the
+single `spirit_w_x_x` token, sized by `CreateTokens.power_toughness` (CR 111.4), so there is no
+per-size Spirit token. `TriggerObject` endure needs a trigger that observes a permanent entering or
+leaving the battlefield. `Endure` is ability-only; it cannot consume or bind results, and its leaves
+take the reserved ids `<id>_counters` and `<id>_spirit`. Review maps point at
+`.../program/body/steps/N/kind/Endure`. The reviewed owners are the issue #142/#459 cards and the
+six issue #347 cards in `tests/issue_347_endure_cohort.rs`.
+
+"Pay X life" in an activation cost is `PayXLife`, beside a `Mana` cost that contains `{X}`
+(Krumar Initiate: `costs: [Mana("{X}{B}"), Tap, PayXLife]`). It pays life equal to the announced X
+together with any other life cost (CR 119.4), pays nothing for X = 0, and is rejected without an
+`{X}` mana cost or when repeated.
+
 ### Creature scopes
 
 "Creatures you control get ...", "other Goblins have ..." and other untargeted creature sets use

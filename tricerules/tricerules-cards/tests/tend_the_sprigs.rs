@@ -154,6 +154,7 @@ fn tend_the_sprigs_has_the_exact_post_search_land_or_treefolk_program() {
             who: PlayerRecipient::Controller,
             tapped: false,
             sacrifice_timing: None,
+            power_toughness: None,
         }
     );
     assert!(no.steps.is_empty());

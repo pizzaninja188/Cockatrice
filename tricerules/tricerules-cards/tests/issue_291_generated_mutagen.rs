@@ -75,6 +75,7 @@ fn issue_291_cards_have_exact_allowlisted_etb_mutagen_shape() {
                 who: PlayerRecipient::Controller,
                 tapped: false,
                 sacrifice_timing: None,
+                power_toughness: None,
             }],
             "{id} effect"
         );

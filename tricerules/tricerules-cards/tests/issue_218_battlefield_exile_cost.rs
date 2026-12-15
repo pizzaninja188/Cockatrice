@@ -93,6 +93,7 @@ fn issue_218_sapling_nursery_has_exact_affinity_landfall_and_activation_shape() 
             who: PlayerRecipient::Controller,
             tapped: false,
             sacrifice_timing: None,
+            power_toughness: None,
         }] if token == "treefolk_g_3_4_reach"
     ));
 

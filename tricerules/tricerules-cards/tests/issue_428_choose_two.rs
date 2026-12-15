@@ -123,6 +123,7 @@ fn issue_428_human_and_food_modes_create_their_exact_registered_tokens() {
             who: PlayerRecipient::Controller,
             tapped: false,
             sacrifice_timing: None,
+            power_toughness: None,
         }]
     );
     assert_eq!(
@@ -133,6 +134,7 @@ fn issue_428_human_and_food_modes_create_their_exact_registered_tokens() {
             who: PlayerRecipient::Controller,
             tapped: false,
             sacrifice_timing: None,
+            power_toughness: None,
         }]
     );
 

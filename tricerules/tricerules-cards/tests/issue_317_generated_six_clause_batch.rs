@@ -128,6 +128,7 @@ fn issue_317_careening_mine_cart_keeps_crew_and_attacks_for_treasure() {
             who: PlayerRecipient::Controller,
             tapped: false,
             sacrifice_timing: None,
+            power_toughness: None,
         }]
     );
     assert!(ability.targeting.is_none());
@@ -322,6 +323,7 @@ fn issue_317_cunning_maneuver_pumps_then_creates_a_clue() {
                 who: PlayerRecipient::Controller,
                 tapped: false,
                 sacrifice_timing: None,
+                power_toughness: None,
             },
         ]
     );

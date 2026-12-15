@@ -206,6 +206,7 @@ fn issue_465_token_blockers_maps_definitions() {
             who: PlayerRecipient::Controller,
             tapped: false,
             sacrifice_timing: None,
+            power_toughness: None,
         }
     );
     assert!(create_token.bind.is_empty());

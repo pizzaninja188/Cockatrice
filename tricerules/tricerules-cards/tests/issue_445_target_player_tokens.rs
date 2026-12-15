@@ -81,6 +81,7 @@ fn issue_445_token_modes_bind_the_recipient_to_one_player_target() {
             who,
             tapped: false,
             sacrifice_timing: None,
+            power_toughness: None,
         }] = mode.effects.as_slice()
         else {
             panic!(

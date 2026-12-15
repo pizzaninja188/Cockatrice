@@ -132,7 +132,8 @@ fn validate_spell_program_cast_snapshot_references(
                     visit_block(yes, cast_condition_count)?;
                     visit_block(no, cast_condition_count)?;
                 }
-                crate::primitives::InstructionKind::DrawCountChoice { .. } => {}
+                crate::primitives::InstructionKind::DrawCountChoice { .. }
+                | crate::primitives::InstructionKind::Endure { .. } => {}
                 crate::primitives::InstructionKind::ImportCastPayment
                 | crate::primitives::InstructionKind::Perform(_) => {}
             }
@@ -178,17 +179,48 @@ fn visit_compiled_program_effects(
     Ok(())
 }
 
+/// Every token an effect creates exists, and a creation-defined size names a creature token.
+/// The Endure Spirit's printed 0/0 is never meaningful, so it is created only with a size.
+fn validate_created_tokens(
+    effect: &SpellEffectKind,
+    tokens: &HashMap<String, CardDefinition>,
+) -> Result<(), String> {
+    for token in effect.referenced_token_ids() {
+        if !tokens.contains_key(token) {
+            return Err(format!("CreateTokens references unknown token '{token}'"));
+        }
+    }
+    if let SpellEffectKind::CreateTokens {
+        token,
+        power_toughness,
+        ..
+    } = effect
+    {
+        if power_toughness.is_some()
+            && !tokens
+                .get(token)
+                .is_some_and(|definition| definition.primary_face().is_creature)
+        {
+            return Err(format!(
+                "CreateTokens power_toughness requires a creature token, not '{token}'"
+            ));
+        }
+        if power_toughness.is_none() && token == crate::primitives::ENDURE_SPIRIT_TOKEN_ID {
+            return Err(format!(
+                "CreateTokens of '{token}' requires power_toughness: the creating effect sets its size"
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn validate_compiled_program_admission(
     program: &CompiledProgram,
     tokens: &HashMap<String, CardDefinition>,
 ) -> Result<(), String> {
     let mut consumed_bindings = vec![false; program.target_bindings.len()];
     visit_compiled_program_effects(&program.body, &mut |instruction, effect| {
-        for token in effect.referenced_token_ids() {
-            if !tokens.contains_key(token) {
-                return Err(format!("CreateTokens references unknown token '{token}'"));
-            }
-        }
+        validate_created_tokens(effect, tokens)?;
         let roles = program_effect_target_roles(effect);
         for role_index in 0..roles.len() {
             let binding_index = program
@@ -290,6 +322,9 @@ fn compile_authored_program_owner(
             ProgramRequiredInput::TriggerBattlefieldObject => {
                 trigger.is_some_and(TriggerCondition::supplies_battlefield_event_object)
             }
+            ProgramRequiredInput::TriggerPermanentObject => trigger.is_some_and(|trigger| {
+                trigger.observes_permanent_entry() || trigger.supplies_battlefield_event_object()
+            }),
             ProgramRequiredInput::TriggerActivatedStackObject => {
                 matches!(
                     trigger,
@@ -971,11 +1006,7 @@ fn validate_scoped_grant_tokens(
             .flat_map(|ability| &ability.effect)
         {
             visit_scoped_grant_effect(effect, &mut |effect| {
-                for token in effect.referenced_token_ids() {
-                    if !tokens.contains_key(token) {
-                        return Err(format!("CreateTokens references unknown token '{token}'"));
-                    }
-                }
+                validate_created_tokens(effect, tokens)?;
                 Ok(())
             })?;
         }
@@ -1139,6 +1170,7 @@ fn ability_cost_result_actions(costs: &[AbilityCost]) -> Vec<CardResultAction> {
             }
             AbilityCost::Tap
             | AbilityCost::PayLife { .. }
+            | AbilityCost::PayXLife
             | AbilityCost::PayCommanderColorIdentityLife
             | AbilityCost::ReturnUnblockedAttacker
             | AbilityCost::ReturnTappedCreature
@@ -2869,6 +2901,11 @@ fn visit_authored_program_effects(
                     })?;
                 }
             }
+            crate::primitives::InstructionKind::Endure { subject, amount } => {
+                for alternative in subject.alternatives(amount) {
+                    visit(&alternative)?;
+                }
+            }
             crate::primitives::InstructionKind::ImportCastPayment => {}
         }
     }
@@ -4028,14 +4065,12 @@ impl CardRegistry {
                         reason,
                     })?;
                 for effect in &ability.effect {
-                    for token in effect.referenced_token_ids() {
-                        if !reg.tokens.contains_key(token) {
-                            return Err(RegistryError::InvalidCard {
-                                id: id.clone(),
-                                reason: format!("CreateTokens references unknown token '{token}'"),
-                            });
+                    validate_created_tokens(effect, &reg.tokens).map_err(|reason| {
+                        RegistryError::InvalidCard {
+                            id: id.clone(),
+                            reason,
                         }
-                    }
+                    })?;
                 }
             }
             for ability in face.triggered_abilities.iter().chain(
@@ -4142,14 +4177,12 @@ impl CardRegistry {
                             reason,
                         }
                     })?;
-                    for token in effect.referenced_token_ids() {
-                        if !reg.tokens.contains_key(token) {
-                            return Err(RegistryError::InvalidCard {
-                                id: id.clone(),
-                                reason: format!("CreateTokens references unknown token '{token}'"),
-                            });
+                    validate_created_tokens(effect, &reg.tokens).map_err(|reason| {
+                        RegistryError::InvalidCard {
+                            id: id.clone(),
+                            reason,
                         }
-                    }
+                    })?;
                 }
                 SpellEffectKind::validate_list(&ability.effect).map_err(|reason| {
                     RegistryError::InvalidCard {
@@ -4869,14 +4902,12 @@ impl CardRegistry {
                             });
                         }
                     }
-                    for token in effect.referenced_token_ids() {
-                        if !reg.tokens.contains_key(token) {
-                            return Err(RegistryError::InvalidCard {
-                                id: card.id.clone(),
-                                reason: format!("CreateTokens references unknown token '{token}'"),
-                            });
+                    validate_created_tokens(effect, &reg.tokens).map_err(|reason| {
+                        RegistryError::InvalidCard {
+                            id: card.id.clone(),
+                            reason,
                         }
-                    }
+                    })?;
                 }
                 for modal in face
                     .modal_spell
@@ -4894,16 +4925,12 @@ impl CardRegistry {
                     )
                 {
                     for effect in modal.modes.iter().flat_map(|mode| &mode.effects) {
-                        for token in effect.referenced_token_ids() {
-                            if !reg.tokens.contains_key(token) {
-                                return Err(RegistryError::InvalidCard {
-                                    id: card.id.clone(),
-                                    reason: format!(
-                                        "CreateTokens references unknown token '{token}'"
-                                    ),
-                                });
+                        validate_created_tokens(effect, &reg.tokens).map_err(|reason| {
+                            RegistryError::InvalidCard {
+                                id: card.id.clone(),
+                                reason,
                             }
-                        }
+                        })?;
                     }
                 }
             }

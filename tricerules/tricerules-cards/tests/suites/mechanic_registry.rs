@@ -1659,3 +1659,6 @@ mod multikicker_colored_fee;
 mod odyssey_eggs;
 #[path = "../players_matching_count.rs"]
 mod players_matching_count;
+
+#[path = "../issue_347_endure_cohort.rs"]
+mod issue_347_endure_cohort;

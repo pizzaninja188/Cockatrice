@@ -179,12 +179,21 @@ fn issue_459_endure_one_offers_both_branches_and_applies_the_choice() {
         1,
         "the counter branch adds exactly one +1/+1 counter"
     );
-    assert!(battlefield_token_oids(&counters_engine, 0, "spirit_w_1_1").is_empty());
+    assert!(battlefield_token_oids(
+        &counters_engine,
+        0,
+        tricerules_cards::primitives::ENDURE_SPIRIT_TOKEN_ID
+    )
+    .is_empty());
 
     let mut token_engine = semantic::main_phase(459_201);
     cast_fortress_to_choice(&mut token_engine);
     semantic::accepted(&mut token_engine, 0, &select_branch(1));
-    let tokens = battlefield_token_oids(&token_engine, 0, "spirit_w_1_1");
+    let tokens = battlefield_token_oids(
+        &token_engine,
+        0,
+        tricerules_cards::primitives::ENDURE_SPIRIT_TOKEN_ID,
+    );
     assert_eq!(
         tokens.len(),
         1,
@@ -221,7 +230,15 @@ fn issue_459_endure_counter_branch_falls_back_to_the_spirit_when_the_source_leav
         engine.state.pending_resolution.is_none(),
         "a dead source forces the Spirit branch without a prompt"
     );
-    assert_eq!(battlefield_token_oids(&engine, 0, "spirit_w_1_1").len(), 1);
+    assert_eq!(
+        battlefield_token_oids(
+            &engine,
+            0,
+            tricerules_cards::primitives::ENDURE_SPIRIT_TOKEN_ID
+        )
+        .len(),
+        1
+    );
 }
 
 #[test]

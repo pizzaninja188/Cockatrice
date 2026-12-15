@@ -108,6 +108,7 @@ fn issue_287_registers_both_generated_recruit_etb_cards_with_exact_programs() {
                 who: PlayerRecipient::Controller,
                 tapped: false,
                 sacrifice_timing: None,
+                power_toughness: None,
             }))
         );
         assert!(no.steps.is_empty());

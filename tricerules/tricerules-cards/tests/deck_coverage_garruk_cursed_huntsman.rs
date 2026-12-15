@@ -74,6 +74,7 @@ fn garruk_zero_creates_two_exact_wolves_with_a_death_trigger() {
         matches!(ability.effect.as_slice(), [SpellEffectKind::CreateTokens {
         token, count: Amount::Fixed(2), who: PlayerRecipient::Controller,
         tapped: false, sacrifice_timing: None,
+        power_toughness: None,
     }] if token == "wolf_bg_2_2_garruk_loyalty")
     );
 

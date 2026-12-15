@@ -181,6 +181,7 @@ fn ant_mans_army_registry_has_mandatory_food_or_treasure_choose() {
             who: PlayerRecipient::Controller,
             tapped: false,
             sacrifice_timing: None,
+            power_toughness: None,
         },
     );
     assert_eq!(branches[1].cost, ResolutionCost::None);
@@ -194,6 +195,7 @@ fn ant_mans_army_registry_has_mandatory_food_or_treasure_choose() {
             who: PlayerRecipient::Controller,
             tapped: false,
             sacrifice_timing: None,
+            power_toughness: None,
         },
     );
 }

@@ -209,6 +209,7 @@ fn issue_338_direct_ron_batch_maps_definitions() {
                 who: PlayerRecipient::Controller,
                 tapped: false,
                 sacrifice_timing: None,
+                power_toughness: None,
             },
         ]
     );

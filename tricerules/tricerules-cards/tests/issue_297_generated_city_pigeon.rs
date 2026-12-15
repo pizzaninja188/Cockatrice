@@ -52,6 +52,7 @@ fn assert_food_leave_trigger(face: &tricerules_cards::CardFace, card_id: &str) {
             who: PlayerRecipient::Controller,
             tapped: false,
             sacrifice_timing: None,
+            power_toughness: None,
         }],
         "{card_id} effect"
     );

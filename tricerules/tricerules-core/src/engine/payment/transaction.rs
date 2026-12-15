@@ -1925,6 +1925,12 @@ impl GameEngine {
                 AbilityCost::PayLife { amount } => {
                     debits.push(CostDebit::Life { amount: *amount });
                 }
+                // CR 107.3 / 119.4: X = 0 pays no life; the combined life check covers the rest.
+                AbilityCost::PayXLife => {
+                    if x_value > 0 {
+                        debits.push(CostDebit::Life { amount: x_value });
+                    }
+                }
                 AbilityCost::PayCommanderColorIdentityLife => {
                     let amount = self
                         .activated_life_cost(player, std::slice::from_ref(cost))

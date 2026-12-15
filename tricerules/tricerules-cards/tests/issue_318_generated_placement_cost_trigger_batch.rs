@@ -169,6 +169,7 @@ fn issue_318_edgewall_pack_keeps_menace_and_creates_the_blockless_rat() {
             who: tricerules_cards::primitives::PlayerRecipient::Controller,
             tapped: false,
             sacrifice_timing: None,
+            power_toughness: None,
         }]
     );
 }

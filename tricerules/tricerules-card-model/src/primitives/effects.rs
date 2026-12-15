@@ -1347,6 +1347,10 @@ fn default_put_permanent_from_hand_up_to_count() -> u32 {
 /// Registry token id of the predefined Clue token (CR 111.10f) that `Investigate` creates.
 pub const CLUE_TOKEN_ID: &str = "clue";
 
+/// Registry token id of the white Spirit creature token that endure creates (CR 701.63a). Its
+/// printed 0/0 is never used: every creation sets its size through `CreateTokens::power_toughness`.
+pub const ENDURE_SPIRIT_TOKEN_ID: &str = "spirit_w_x_x";
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SpellEffectKind {
     /// Triskaidekaphile and Twenty-Toed Toad check public thresholds as their triggers resolve.
@@ -2527,6 +2531,12 @@ pub enum SpellEffectKind {
         tapped: bool,
         #[serde(default)]
         sacrifice_timing: Option<DelayedTokenSacrificeTiming>,
+        /// CR 111.4: the creating effect defines an N/N creature token, replacing the registered
+        /// definition's power and toughness as copiable values (CR 707.2). Endure's N/N Spirit
+        /// (CR 701.63a) and "create an X/X" makers such as Gelatinous Genesis use it. The amount
+        /// is fixed once as the instruction resolves.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        power_toughness: Option<Amount>,
     },
     /// CR 701.16a: each recipient investigates `count` times ([`CLUE_TOKEN_ID`]). Each investigate is a separate
     /// keyword action that creates one registry-defined Clue token (CR 111.10f), so "investigate
@@ -3932,7 +3942,14 @@ impl SpellEffectKind {
             }
             _ => None,
         };
-        amount.into_iter()
+        // A created token's size is a second amount after its count; `next()` stays the count.
+        let token_size = match self {
+            Self::CreateTokens {
+                power_toughness, ..
+            } => power_toughness.as_ref(),
+            _ => None,
+        };
+        amount.into_iter().chain(token_size)
     }
 
     /// Inspect a conditional consumer without changing its outer result context.

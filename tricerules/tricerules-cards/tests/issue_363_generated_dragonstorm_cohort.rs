@@ -216,6 +216,7 @@ fn issue_363_teeming_dragonstorm_creates_two_white_soldiers() {
             who: PlayerRecipient::Controller,
             tapped: false,
             sacrifice_timing: None,
+            power_toughness: None,
         }]
     );
     assert_shared_dragon_return(face);

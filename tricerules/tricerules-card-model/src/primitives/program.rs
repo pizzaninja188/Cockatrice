@@ -114,6 +114,9 @@ pub enum ProgramRequiredInput {
     /// The battlefield incarnation a dies or leaves-the-battlefield trigger observed, whose
     /// current or last-known characteristics an amount reads (`ConditionObjectRef::TriggerObject`).
     TriggerBattlefieldObject,
+    /// A permanent the trigger observed entering or leaving the battlefield, acted on through
+    /// its current incarnation or last-known controller (Warden of the Grove's "it endures X").
+    TriggerPermanentObject,
 }
 
 impl ProgramOwnerId {
@@ -185,7 +188,67 @@ pub enum InstructionKind {
         branches: Vec<AuthoredChooseBranch>,
         otherwise: AuthoredBlock,
     },
+    /// CR 701.63a: `subject` endures `amount`. Its controller (last-known if it has left) puts
+    /// that many +1/+1 counters on it or creates one N/N white Spirit creature token. Counters
+    /// are offered only while the permanent can receive them (the rulings' forced Spirit), and
+    /// endure 0 does nothing (CR 701.63b). The instruction id is also its choice id. It compiles
+    /// to the ordinary `Choose` node, so delegation, replay and prompts stay shared.
+    Endure {
+        #[serde(default)]
+        subject: EnduringPermanent,
+        amount: Amount,
+    },
 }
+
+/// The permanent an `Endure` instruction names. Fortress Kin-Guard and Anafenza endure
+/// themselves; Warden of the Grove makes the creature whose entry it observed endure.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum EnduringPermanent {
+    #[default]
+    Source,
+    TriggerObject,
+}
+
+impl EnduringPermanent {
+    pub fn subject(self) -> EffectSubject {
+        match self {
+            Self::Source => EffectSubject::Source,
+            Self::TriggerObject => EffectSubject::TriggerObject,
+        }
+    }
+
+    /// CR 701.63a: the enduring permanent's controller chooses and creates the Spirit.
+    pub fn controller(self) -> PlayerRecipient {
+        match self {
+            Self::Source => PlayerRecipient::SourceController,
+            Self::TriggerObject => PlayerRecipient::TriggerObjectController,
+        }
+    }
+
+    /// The two exact alternatives of one endure action, in offered order: the counters, then
+    /// the Spirit. Compilation, presentation and registry walkers all read this one shape.
+    pub fn alternatives(self, amount: &Amount) -> [SpellEffectKind; 2] {
+        [
+            SpellEffectKind::PutCounters {
+                counter: super::CounterKind::PlusOnePlusOne,
+                count: amount.clone(),
+                subject: self.subject(),
+            },
+            SpellEffectKind::CreateTokens {
+                token: super::ENDURE_SPIRIT_TOKEN_ID.to_string(),
+                count: Amount::Fixed(1),
+                who: self.controller(),
+                tapped: false,
+                sacrifice_timing: None,
+                power_toughness: Some(amount.clone()),
+            },
+        ]
+    }
+}
+
+/// Branch ids of the compiled endure choice, matching [`EnduringPermanent::alternatives`].
+pub const ENDURE_COUNTERS_BRANCH: &str = "counters";
+pub const ENDURE_SPIRIT_BRANCH: &str = "spirit";
 
 /// One ordered finite draw-count option in an authored `DrawCountChoice` shorthand.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -559,8 +622,15 @@ pub enum CompiledChooseRequirement {
     Always,
     GameCondition(GameCondition),
     CastCostReceipt(CastCostReceiptCondition),
-    /// The exact source object can receive counters at this resolution point.
-    SourceCanReceiveCounters,
+    /// `subject` can receive counters at this resolution point and `count` resolves to at
+    /// least one, so the counter placement would put a counter on it.
+    CanReceiveCounters {
+        subject: EffectSubject,
+        count: Amount,
+    },
+    /// `amount` resolves to at least one at this resolution point. Endure 0 offers neither
+    /// alternative (CR 701.63b).
+    AmountIsPositive(Amount),
     /// The event-captured TriggerObject remains a legal linked-Exile subject under the existing
     /// object-generation and zone rules.
     TriggerObjectCanBeLinkedExiled,
@@ -598,6 +668,11 @@ fn validate_block_capability_frames(block: &AuthoredBlock) -> Result<(), String>
                 validate_block_capability_frames(otherwise)?;
                 for branch in branches {
                     validate_block_capability_frames(&branch.body)?;
+                }
+            }
+            InstructionKind::Endure { subject, amount } => {
+                for alternative in subject.alternatives(amount) {
+                    alternative.validate_capability_frame("CardProgram")?;
                 }
             }
             InstructionKind::ImportCastPayment | InstructionKind::DrawCountChoice { .. } => {}
@@ -1004,7 +1079,7 @@ fn normalize_program_block(
                     },
                 };
             }
-            InstructionKind::ImportCastPayment => {}
+            InstructionKind::ImportCastPayment | InstructionKind::Endure { .. } => {}
         }
     }
     Ok(())
@@ -2173,6 +2248,102 @@ fn compile_group_inputs(
 }
 
 impl Compiler<'_> {
+    /// CR 701.63: one endure action is the ordinary resolution `Choose` between its two exact
+    /// alternatives. The leaves compile through the normal Perform path, so every effect-level
+    /// admission rule (inputs, recipients, amounts) applies to them as authored effects.
+    fn compile_endure(
+        &mut self,
+        instruction: &Instruction,
+        subject: EnduringPermanent,
+        amount: &Amount,
+    ) -> Result<CompiledInstructionKind, String> {
+        let id = &instruction.id;
+        if instruction.input.is_some() || !instruction.bind.is_empty() {
+            return Err(format!(
+                "Endure instruction '{id}' cannot consume or bind Program results"
+            ));
+        }
+        if self.context != EffectContext::Ability {
+            return Err(format!(
+                "Endure instruction '{id}' requires an ability program, whose source or event object endures"
+            ));
+        }
+        if *amount == Amount::Fixed(0) {
+            return Err(format!(
+                "Endure instruction '{id}' cannot endure a fixed 0, which does nothing (CR 701.63b)"
+            ));
+        }
+        let choice = ChoiceId::new(id.clone())
+            .map_err(|reason| format!("Endure instruction '{id}': {reason}"))?;
+        if !self.choice_ids.insert(choice.clone()) {
+            return Err(format!("duplicate Choose choice id '{choice}' in program"));
+        }
+        let [counters, spirit] = subject.alternatives(amount);
+        let requirements = [
+            CompiledChooseRequirement::CanReceiveCounters {
+                subject: subject.subject(),
+                count: amount.clone(),
+            },
+            CompiledChooseRequirement::AmountIsPositive(amount.clone()),
+        ];
+        // The typed instruction fixes both leaves, so it admits them itself instead of
+        // widening the general operation whitelist: only the amount and the subject vary.
+        validate_program_amount(amount)
+            .map_err(|reason| format!("Endure instruction '{id}' amount: {reason}"))?;
+        if subject == EnduringPermanent::TriggerObject {
+            self.required_inputs
+                .insert(ProgramRequiredInput::TriggerPermanentObject);
+        }
+        let mut branches = Vec::with_capacity(2);
+        for ((branch_id, effect), requirement) in [
+            (ENDURE_COUNTERS_BRANCH, counters),
+            (ENDURE_SPIRIT_BRANCH, spirit),
+        ]
+        .into_iter()
+        .zip(requirements)
+        {
+            effect
+                .validate(self.context)
+                .map_err(|reason| format!("Endure instruction '{id}' {branch_id}: {reason}"))?;
+            let leaf_id = format!("{id}_{branch_id}");
+            if !self.instruction_ids.insert(leaf_id.clone()) {
+                return Err(format!("duplicate or empty instruction id '{leaf_id}'"));
+            }
+            let instruction_address = self.next_instruction_address;
+            self.next_instruction_address = self
+                .next_instruction_address
+                .checked_add(1)
+                .ok_or_else(|| "program instruction address exceeds u32".to_string())?;
+            branches.push(CompiledChooseBranch {
+                branch_id: ChoiceId::new(branch_id).expect("static endure branch id"),
+                presentation: ChoicePresentation::Generated,
+                cost: ResolutionCost::None,
+                requirement,
+                body: CompiledBlock {
+                    steps: vec![CompiledInstruction {
+                        instruction_address,
+                        id: leaf_id,
+                        outputs: Vec::new(),
+                        input: None,
+                        kind: CompiledInstructionKind::Perform(Box::new(effect)),
+                    }],
+                    yields: Vec::new(),
+                },
+            });
+        }
+        Ok(CompiledInstructionKind::Choose {
+            choice,
+            chooser: subject.controller(),
+            optional: false,
+            departure_policy: ChooseDeparturePolicy::DelegateNonCostChoice,
+            branches,
+            otherwise: CompiledBlock {
+                steps: Vec::new(),
+                yields: Vec::new(),
+            },
+        })
+    }
+
     fn compile_block(
         &mut self,
         authored: &AuthoredBlock,
@@ -2235,6 +2406,11 @@ impl Compiler<'_> {
                         instruction.id
                     ));
                 }
+                InstructionKind::Endure { subject, amount } => (
+                    None,
+                    Vec::new(),
+                    self.compile_endure(instruction, *subject, amount)?,
+                ),
                 InstructionKind::Perform(effect) => {
                     if effect.contains_chain_veil_permission() {
                         return Err("Chain Veil permission is not admitted in a Program".into());
@@ -2661,7 +2837,7 @@ impl Compiler<'_> {
                                 if exact_linked_exile_profile {
                                     CompiledChooseRequirement::TriggerObjectCanBeLinkedExiled
                                 } else {
-                                    CompiledChooseRequirement::SourceCanReceiveCounters
+                                    source_counter_requirement(&branch.body)
                                 }
                             }
                         };
@@ -6433,6 +6609,24 @@ fn exact_source_counter_body(body: &AuthoredBlock) -> bool {
     )
 }
 
+/// The compiled requirement of a branch already admitted by [`exact_source_counter_body`].
+fn source_counter_requirement(body: &AuthoredBlock) -> CompiledChooseRequirement {
+    let [Instruction {
+        kind: InstructionKind::Perform(effect),
+        ..
+    }] = body.steps.as_slice()
+    else {
+        unreachable!("exact_source_counter_body admitted one Perform step");
+    };
+    let SpellEffectKind::PutCounters { count, subject, .. } = effect.as_ref() else {
+        unreachable!("exact_source_counter_body admitted one PutCounters step");
+    };
+    CompiledChooseRequirement::CanReceiveCounters {
+        subject: subject.clone(),
+        count: count.clone(),
+    }
+}
+
 fn is_trigger_object_linked_exile(effect: &SpellEffectKind) -> bool {
     matches!(
         effect,
@@ -7247,6 +7441,7 @@ mod scalar_program_input_tests {
                     who: PlayerRecipient::Controller,
                     tapped: false,
                     sacrifice_timing: None,
+                    power_toughness: None,
                 },
             )]);
             assert!(
@@ -7314,6 +7509,7 @@ mod scalar_program_input_tests {
                             who: PlayerRecipient::Controller,
                             tapped: false,
                             sacrifice_timing: None,
+                            power_toughness: None,
                         },
                     ),
                 ],

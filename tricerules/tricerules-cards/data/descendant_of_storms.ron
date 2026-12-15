@@ -1,0 +1,32 @@
+// Oracle ca773c52-ca64-463c-99cf-e71b59d2cff7; Scryfall rulings checked 2026-12-15.
+// CR 508.1/603.2 (attack trigger), 118.12 (optional "you may pay ... If you do") and 701.63a
+// (endure). Ruling (2025-04-04): the cost can't be paid more than once per trigger.
+(
+  id: "descendant_of_storms",
+  name: "Descendant of Storms",
+  face_id: "descendant_of_storms",
+  mana_cost: "{W}",
+  types: ["Creature", "Human", "Soldier"],
+  power: 2,
+  toughness: 1,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+    program: Some((body: (steps: [
+      (id: "choose_pay", kind: Choose(
+        choice: "pay_1w",
+        chooser: Controller,
+        optional: true,
+        branches: [(
+          branch_id: "pay_1w",
+          cost: Mana("{1}{W}"),
+          body: (steps: [
+            (id: "endure", kind: Endure(subject: Source, amount: 1)),
+          ]),
+        )],
+        otherwise: (),
+      )),
+    ]))),
+  )],
+)

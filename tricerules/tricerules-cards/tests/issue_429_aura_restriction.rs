@@ -445,6 +445,7 @@ fn issue_429_friendly_neighborhood_creates_citizens_and_pumps_per_creature() {
             who: PlayerRecipient::Controller,
             tapped: false,
             sacrifice_timing: None,
+            power_toughness: None,
         }]
     );
     assert!(trigger.targeting.is_none());

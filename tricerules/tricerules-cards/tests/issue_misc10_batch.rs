@@ -297,6 +297,7 @@ fn issue_misc10_batch_maps_definitions() {
                 who: PlayerRecipient::Controller,
                 tapped: false,
                 sacrifice_timing: None,
+                power_toughness: None,
             }
         ]
     );

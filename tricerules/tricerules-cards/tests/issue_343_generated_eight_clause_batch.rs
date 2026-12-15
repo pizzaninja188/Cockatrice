@@ -243,6 +243,7 @@ fn issue_343_collectors_vault_loots_then_creates_a_treasure() {
                 who: PlayerRecipient::Controller,
                 tapped: false,
                 sacrifice_timing: None,
+                power_toughness: None,
             },
         ]
     );

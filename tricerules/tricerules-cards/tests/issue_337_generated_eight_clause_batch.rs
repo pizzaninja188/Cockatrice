@@ -238,6 +238,7 @@ fn issue_337_rapacious_dragon_keeps_flying_and_makes_two_treasures() {
             who: PlayerRecipient::Controller,
             tapped: false,
             sacrifice_timing: None,
+            power_toughness: None,
         }]
     );
 }

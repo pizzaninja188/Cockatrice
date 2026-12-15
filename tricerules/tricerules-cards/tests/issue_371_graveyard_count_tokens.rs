@@ -74,6 +74,7 @@ fn create_tokens(token: &str, count: Amount, tapped: bool) -> SpellEffectKind {
         who: PlayerRecipient::Controller,
         tapped,
         sacrifice_timing: None,
+        power_toughness: None,
     }
 }
 
@@ -351,6 +352,7 @@ fn issue_371_hydra_troopers_branches_villain_or_mill() {
                 who: PlayerRecipient::Controller,
                 tapped: true,
                 sacrifice_timing: None,
+                power_toughness: None,
             } if token == "villain_b_2_1_menace")
     ));
     let [mill] = no.steps.as_slice() else {
@@ -596,6 +598,7 @@ fn issue_371_revenge_and_final_days_payloads_are_exact() {
                 who: PlayerRecipient::Controller,
                 tapped: true,
                 sacrifice_timing: None,
+                power_toughness: None,
             } if token == "horror_b_2_2" && *count == graveyard_count(creature_filter()))
     ));
     let [fallback_create] = no.steps.as_slice() else {
@@ -610,6 +613,7 @@ fn issue_371_revenge_and_final_days_payloads_are_exact() {
                 who: PlayerRecipient::Controller,
                 tapped: true,
                 sacrifice_timing: None,
+                power_toughness: None,
             } if token == "horror_b_2_2")
     ));
 }

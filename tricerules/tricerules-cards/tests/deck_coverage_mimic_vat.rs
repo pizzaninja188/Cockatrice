@@ -275,6 +275,7 @@ fn mimic_vat_typed_copy_batch_checks_consumer_input_and_result_type() {
         who: PlayerRecipient::Controller,
         tapped: false,
         sacrifice_timing: None,
+        power_toughness: None,
     };
     let kyoshi_owner = ProgramOwnerId::ability(AbilityDefinitionId {
         card_id: "kyoshi_battle_fan".into(),

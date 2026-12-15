@@ -5,6 +5,8 @@ use tricerules_proto::ruled::v1::{
     ruled_command::Cmd, ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice,
 };
 
+const SPIRIT: &str = tricerules_cards::primitives::ENDURE_SPIRIT_TOKEN_ID;
+
 fn engine(seed: u64) -> GameEngine {
     let decks = Some(vec![
         std::iter::repeat_n("forest".to_string(), 20).collect(),
@@ -88,6 +90,31 @@ fn noncreature_endure_engine_with_counter(
     prohibit_counters: bool,
     counter: &str,
 ) -> GameEngine {
+    // The typed endure action, or (for another counter kind) the authored resolution Choose
+    // with an EffectsApplicable counter branch that the same machinery executes.
+    let program = if counter == "PlusOnePlusOne" {
+        r#"(body: (steps: [(id: "endure", kind: Endure(subject: Source, amount: 1))]))"#.to_string()
+    } else {
+        format!(
+            r#"(body: (steps: [(id: "choose_endure", kind: Choose(
+                choice: "endure", chooser: SourceController, optional: false,
+                branches: [
+                    (branch_id: "counters", cost: None,
+                        requirement: EffectsApplicable,
+                        body: (steps: [(id: "put_counter", kind: Perform(PutCounters(
+                            counter: {counter}, count: 1, subject: Source,
+                        )))], yields: [])),
+                    (branch_id: "spirit", cost: None,
+                        requirement: Always,
+                        body: (steps: [(id: "create_spirit", kind: Perform(CreateTokens(
+                            token: "spirit_w_x_x", count: 1, who: SourceController,
+                            power_toughness: Some(1),
+                        )))], yields: [])),
+                ],
+                otherwise: (steps: [], yields: []),
+            ))], yields: []), target_bindings: [])"#
+        )
+    };
     let static_ability = if prohibit_counters {
         r#"static_abilities: [(ability_id: "static_01", presentation: Fallback,
             definition: ProhibitCounters(affected: Self_))],"#
@@ -99,23 +126,7 @@ fn noncreature_endure_engine_with_counter(
             mana_cost: "{{0}}", types: ["Artifact"], {static_ability}
             triggered_abilities: [(ability_id: "triggered_01", presentation: Fallback,
                 trigger: WhenSelfEntersBattlefield, effect: [],
-                program: Some((body: (steps: [(id: "choose_endure", kind: Choose(
-                    choice: "endure", chooser: SourceController, optional: false,
-                    branches: [
-                        (branch_id: "counters", cost: None,
-                            requirement: EffectsApplicable,
-                            body: (steps: [(id: "put_counter", kind: Perform(PutCounters(
-                                counter: {counter}, count: 1, subject: Source,
-                            )))], yields: [])),
-                        (branch_id: "spirit", cost: None,
-                            requirement: Always,
-                            body: (steps: [(id: "create_spirit", kind: Perform(CreateTokens(
-                                token: "spirit_w_1_1", count: 1, who: SourceController,
-                                tapped: false, sacrifice_timing: None,
-                            )))], yields: [])),
-                    ],
-                    otherwise: (steps: [], yields: []),
-                ))], yields: []), target_bindings: [])))]
+                program: Some({program}))]
         )"#
     );
     let registry = Box::leak(Box::new(
@@ -125,7 +136,7 @@ fn noncreature_endure_engine_with_counter(
                 include_str!("../../../tricerules-cards/data/forest.ron"),
             ],
             &[include_str!(
-                "../../../tricerules-cards/data/tokens/spirit_w_1_1.ron"
+                "../../../tricerules-cards/data/tokens/spirit_w_x_x.ron"
             )],
         )
         .expect("synthetic noncreature Endure fixture compiles"),
@@ -147,23 +158,9 @@ fn zombie_endure_reanimation_engine(seed: u64) -> GameEngine {
             mana_cost: "{{2}}{{B}}", types: ["Creature", "Zombie"], power: 2, toughness: 1,
             triggered_abilities: [(ability_id: "triggered_01", presentation: Fallback,
                 trigger: WhenSelfEntersBattlefield, effect: [],
-                program: Some((body: (steps: [(id: "choose_endure", kind: Choose(
-                    choice: "endure", chooser: SourceController, optional: false,
-                    branches: [
-                        (branch_id: "counters", cost: None,
-                            requirement: EffectsApplicable,
-                            body: (steps: [(id: "put_counter", kind: Perform(PutCounters(
-                                counter: PlusOnePlusOne, count: 1, subject: Source,
-                            )))], yields: [])),
-                        (branch_id: "spirit", cost: None,
-                            requirement: Always,
-                            body: (steps: [(id: "create_spirit", kind: Perform(CreateTokens(
-                                token: "spirit_w_1_1", count: 1, who: SourceController,
-                                tapped: false, sacrifice_timing: None,
-                            )))], yields: [])),
-                    ],
-                    otherwise: (steps: [], yields: []),
-                ))], yields: []), target_bindings: []))) ]
+                program: Some((body: (steps: [
+                    (id: "endure", kind: Endure(subject: Source, amount: 1)),
+                ])))) ]
         )"#
     );
     let registry = Box::leak(Box::new(
@@ -175,7 +172,7 @@ fn zombie_endure_reanimation_engine(seed: u64) -> GameEngine {
                 include_str!("../../../tricerules-cards/data/lightning_bolt.ron"),
             ],
             &[include_str!(
-                "../../../tricerules-cards/data/tokens/spirit_w_1_1.ron"
+                "../../../tricerules-cards/data/tokens/spirit_w_x_x.ron"
             )],
         )
         .expect("synthetic Zombie Endure fixture and existing instant spells compile"),
@@ -208,11 +205,12 @@ fn issue_142_endure_cards_are_registered() {
 
 #[test]
 fn endure_one_two_and_three_offer_both_branches_and_apply_the_choice() {
-    for (seed, card_id, amount, token_id) in [
-        (142_001, "kin-tree_nurturer", 1, "spirit_w_1_1"),
-        (142_002, "sandskitter_outrider", 2, "spirit_w_2_2"),
-        (142_003, "dusyut_earthcarver", 3, "spirit_w_3_3"),
+    for (seed, card_id, amount) in [
+        (142_001, "kin-tree_nurturer", 1),
+        (142_002, "sandskitter_outrider", 2),
+        (142_003, "dusyut_earthcarver", 3),
     ] {
+        let token_id = SPIRIT;
         let mut counters_engine = engine(seed);
         let source = cast_endure_creature(&mut counters_engine, card_id);
         pass_both_players(&mut counters_engine);
@@ -242,7 +240,12 @@ fn endure_one_two_and_three_offer_both_branches_and_apply_the_choice() {
         token_engine
             .apply_scenario_command(0, &select_branch(1))
             .expect("choose Spirit");
-        assert_eq!(battlefield_token_oids(&token_engine, 0, token_id).len(), 1);
+        let [spirit] = battlefield_token_oids(&token_engine, 0, token_id)[..] else {
+            panic!("endure {amount} creates exactly one Spirit");
+        };
+        // CR 701.63a: endure N creates an N/N white Spirit creature token.
+        assert_eq!(token_engine.effective_power(spirit), Some(amount));
+        assert_eq!(token_engine.effective_toughness(spirit), Some(amount));
     }
 }
 
@@ -271,7 +274,7 @@ fn removed_source_forces_the_spirit_fallback_without_a_prompt() {
 
     pass_both_players(&mut engine);
     assert!(engine.state.pending_resolution.is_none());
-    assert_eq!(battlefield_token_oids(&engine, 0, "spirit_w_1_1").len(), 1);
+    assert_eq!(battlefield_token_oids(&engine, 0, SPIRIT).len(), 1);
 }
 
 #[test]
@@ -293,8 +296,8 @@ fn source_controller_chooses_and_receives_the_spirit() {
     engine
         .apply_scenario_command(1, &select_branch(1))
         .expect("source controller chooses Spirit");
-    assert_eq!(battlefield_token_oids(&engine, 1, "spirit_w_2_2").len(), 1);
-    assert!(battlefield_token_oids(&engine, 0, "spirit_w_2_2").is_empty());
+    assert_eq!(battlefield_token_oids(&engine, 1, SPIRIT).len(), 1);
+    assert!(battlefield_token_oids(&engine, 0, SPIRIT).is_empty());
 }
 
 #[test]
@@ -319,8 +322,8 @@ fn source_controller_lki_routes_forced_fallback_after_source_leaves() {
     pass_both_players(&mut engine);
 
     assert!(engine.state.pending_resolution.is_none());
-    assert_eq!(battlefield_token_oids(&engine, 1, "spirit_w_1_1").len(), 1);
-    assert!(battlefield_token_oids(&engine, 0, "spirit_w_1_1").is_empty());
+    assert_eq!(battlefield_token_oids(&engine, 1, SPIRIT).len(), 1);
+    assert!(battlefield_token_oids(&engine, 0, SPIRIT).is_empty());
 }
 
 #[test]
@@ -385,7 +388,7 @@ fn effects_applicable_source_counter_branch_applies_a_charge_counter() {
         1,
         "the existing source counter effect applies the authored kind"
     );
-    assert!(battlefield_token_oids(&engine, 0, "spirit_w_1_1").is_empty());
+    assert!(battlefield_token_oids(&engine, 0, SPIRIT).is_empty());
     assert!(engine.state.pending_resolution.is_none());
     assert!(engine.state.stack.is_empty());
 }
@@ -405,7 +408,7 @@ fn prohibited_endure_counter_branch_auto_falls_back_without_a_prompt() {
         engine.state.objects[&source].counter_count(CounterKind::PlusOnePlusOne),
         0
     );
-    assert_eq!(battlefield_token_oids(&engine, 0, "spirit_w_1_1").len(), 1);
+    assert_eq!(battlefield_token_oids(&engine, 0, SPIRIT).len(), 1);
     assert!(engine.state.stack.is_empty());
 }
 
@@ -503,8 +506,8 @@ fn old_endure_lki_uses_p1_after_the_same_card_returns_under_p0() {
         engine.state.pending_resolution.is_none(),
         "the old generation's counter choice is inapplicable and auto-falls back"
     );
-    assert_eq!(battlefield_token_oids(&engine, 1, "spirit_w_1_1").len(), 1);
-    assert!(battlefield_token_oids(&engine, 0, "spirit_w_1_1").is_empty());
+    assert_eq!(battlefield_token_oids(&engine, 1, SPIRIT).len(), 1);
+    assert!(battlefield_token_oids(&engine, 0, SPIRIT).is_empty());
     assert_eq!(
         engine.state.objects[&source].counter_count(CounterKind::PlusOnePlusOne),
         1,
@@ -616,7 +619,7 @@ fn leave_and_return_generation_forces_fallback_and_stale_counter_choice_is_resto
     engine
         .apply_scenario_command(0, &select_branch(1))
         .expect("fallback remains legal");
-    assert_eq!(battlefield_token_oids(&engine, 0, "spirit_w_1_1").len(), 1);
+    assert_eq!(battlefield_token_oids(&engine, 0, SPIRIT).len(), 1);
     assert_eq!(
         engine
             .state
@@ -638,7 +641,7 @@ fn endure_replay_is_deterministic_for_the_same_seed_and_commands() {
             .apply_scenario_command(0, &select_branch(0))
             .expect("choose counters");
         (
-            battlefield_token_oids(&engine, 0, "spirit_w_3_3").len(),
+            battlefield_token_oids(&engine, 0, SPIRIT).len(),
             engine
                 .state
                 .objects

@@ -231,6 +231,7 @@ fn issue_336_magic_pot_exiles_any_graveyard_card_and_keeps_its_dies_treasure() {
             who: PlayerRecipient::Controller,
             tapped: false,
             sacrifice_timing: None,
+            power_toughness: None,
         }]
     );
     assert!(trigger.targeting.is_none());
@@ -415,6 +416,7 @@ fn issue_336_gold_pan_keeps_treasure_anthem_and_equip() {
             who: PlayerRecipient::Controller,
             tapped: false,
             sacrifice_timing: None,
+            power_toughness: None,
         }]
     );
     assert!(trigger.targeting.is_none());

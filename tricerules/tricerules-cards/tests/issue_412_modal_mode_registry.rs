@@ -265,6 +265,7 @@ fn issue_412_three_mode_spells_expose_every_bullet() {
                 who: PlayerRecipient::Controller,
                 tapped: false,
                 sacrifice_timing: None,
+                power_toughness: None,
             },
         ]
     );
@@ -288,6 +289,7 @@ fn issue_412_three_mode_spells_expose_every_bullet() {
             who: PlayerRecipient::Controller,
             tapped: false,
             sacrifice_timing: None,
+            power_toughness: None,
         }]
     );
     assert_modal_schema("unforgiving_aim", &aim);

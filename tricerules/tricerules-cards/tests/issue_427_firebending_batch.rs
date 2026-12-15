@@ -236,6 +236,7 @@ fn issue_427_azula_on_the_hunt_registers_both_attack_triggers() {
                 who: PlayerRecipient::Controller,
                 tapped: false,
                 sacrifice_timing: None,
+                power_toughness: None,
             },
         ]
     );

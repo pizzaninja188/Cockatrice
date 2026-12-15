@@ -10733,6 +10733,7 @@ fn spell_program_create_tokens_accepts_typed_graveyard_count() {
                     who: PlayerRecipient::Controller,
                     tapped: true,
                     sacrifice_timing: None,
+                    power_toughness: None,
                 } if token == "horror_b_2_2"
                     && filter.card_type == Some(crate::primitives::CardTypeFilter::Creature)
             )
@@ -20793,6 +20794,7 @@ fn replicating_ring_program_admits_source_night_threshold_remove_and_tokens() {
                         who: crate::primitives::PlayerRecipient::Controller,
                         tapped: false,
                         sacrifice_timing: None,
+                        power_toughness: None,
                     } if token == "replicated_ring")
             )
     ));
@@ -25500,4 +25502,160 @@ fn program_choose_card_onto_the_battlefield_requires_a_permanent_card_filter() {
     .unwrap_err()
     .to_string();
     assert!(error.contains("only permanent cards"), "{error}");
+}
+
+#[test]
+fn typed_endure_compiles_its_own_two_leaves_and_rejects_unsupported_shapes() {
+    use crate::primitives::{
+        Amount, CompiledChooseRequirement, CompiledInstructionKind, CompiledProgram,
+        CountExpression, EffectContext, EffectSubject, PlayerRecipient, ProgramRequiredInput,
+        SpellEffectKind, ENDURE_SPIRIT_TOKEN_ID,
+    };
+
+    let owner = |context: EffectContext| match context {
+        EffectContext::Spell => crate::ProgramOwnerId::Face(crate::CardFaceDefinitionId {
+            card_id: "endure_fixture".into(),
+            face_id: crate::CardFaceId::new("endure_fixture").unwrap(),
+        }),
+        _ => crate::ProgramOwnerId::ability(crate::AbilityDefinitionId {
+            card_id: "endure_fixture".into(),
+            face_id: crate::CardFaceId::new("endure_fixture").unwrap(),
+            ability_path: vec![crate::AbilityId::new("triggered_01").unwrap()],
+        }),
+    };
+    let compile = |context: EffectContext, steps: &str| {
+        let program: crate::CardProgram =
+            ron::from_str(&format!("(body: (steps: [{steps}]))")).expect("fixture parses");
+        CompiledProgram::compile(owner(context), context, &program)
+    };
+
+    // CR 701.63a: the enduring permanent's controller chooses; for an observed permanent that
+    // is the trigger object's controller, and the trigger must supply that permanent.
+    let compiled = compile(
+        EffectContext::Ability,
+        r#"(id: "endure", kind: Endure(subject: TriggerObject, amount: Count(SourceTotalCounterCount)))"#,
+    )
+    .expect("a trigger-object endure X compiles");
+    assert_eq!(
+        compiled.required_inputs.to_vec(),
+        [ProgramRequiredInput::TriggerPermanentObject]
+    );
+    let [choose] = compiled.body.steps.as_slice() else {
+        panic!("one choice");
+    };
+    let CompiledInstructionKind::Choose {
+        choice,
+        chooser,
+        optional,
+        branches,
+        otherwise,
+        ..
+    } = &choose.kind
+    else {
+        panic!("Endure compiles to Choose");
+    };
+    assert_eq!(choice.as_str(), "endure");
+    assert_eq!(*chooser, PlayerRecipient::TriggerObjectController);
+    assert!(!optional && otherwise.steps.is_empty());
+    let amount = Amount::Count(CountExpression::SourceTotalCounterCount);
+    let [counters, spirit] = branches.as_slice() else {
+        panic!("counters and Spirit");
+    };
+    assert_eq!(
+        counters.requirement,
+        CompiledChooseRequirement::CanReceiveCounters {
+            subject: EffectSubject::TriggerObject,
+            count: amount.clone(),
+        }
+    );
+    assert_eq!(
+        spirit.requirement,
+        CompiledChooseRequirement::AmountIsPositive(amount.clone())
+    );
+    let leaf = |branch: &crate::primitives::CompiledChooseBranch| {
+        let [step] = branch.body.steps.as_slice() else {
+            panic!("one leaf");
+        };
+        assert!(step.outputs.is_empty() && step.input.is_none());
+        let CompiledInstructionKind::Perform(effect) = &step.kind else {
+            panic!("a performed leaf");
+        };
+        (
+            step.id.clone(),
+            step.instruction_address,
+            effect.as_ref().clone(),
+        )
+    };
+    let (counters_id, counters_address, counters_effect) = leaf(counters);
+    let (spirit_id, spirit_address, spirit_effect) = leaf(spirit);
+    assert_eq!(
+        (counters_id.as_str(), spirit_id.as_str()),
+        ("endure_counters", "endure_spirit")
+    );
+    assert_eq!(
+        (choose.instruction_address, counters_address, spirit_address),
+        (0, 1, 2),
+        "pre-order addresses cover both generated leaves"
+    );
+    assert_eq!(
+        counters_effect,
+        SpellEffectKind::PutCounters {
+            counter: crate::primitives::CounterKind::PlusOnePlusOne,
+            count: amount.clone(),
+            subject: EffectSubject::TriggerObject,
+        }
+    );
+    assert!(matches!(
+        spirit_effect,
+        SpellEffectKind::CreateTokens {
+            ref token,
+            count: Amount::Fixed(1),
+            who: PlayerRecipient::TriggerObjectController,
+            tapped: false,
+            power_toughness: Some(ref size),
+            ..
+        } if token == ENDURE_SPIRIT_TOKEN_ID && *size == amount
+    ));
+
+    // A source endure needs no trigger input and its source's controller chooses.
+    let source = compile(
+        EffectContext::Ability,
+        r#"(id: "endure", kind: Endure(amount: "X"))"#,
+    )
+    .expect("the default subject is the source");
+    assert!(source.required_inputs.is_empty());
+    assert!(matches!(
+        &source.body.steps[0].kind,
+        CompiledInstructionKind::Choose {
+            chooser: PlayerRecipient::SourceController,
+            ..
+        }
+    ));
+
+    for (context, steps, needle) in [
+        (
+            EffectContext::Ability,
+            r#"(id: "endure", kind: Endure(subject: Source, amount: 0))"#,
+            "cannot endure a fixed 0",
+        ),
+        (
+            EffectContext::Spell,
+            r#"(id: "endure", kind: Endure(subject: Source, amount: 1))"#,
+            "requires an ability program",
+        ),
+        (
+            EffectContext::Ability,
+            r#"(id: "endure", bind: ["result"], kind: Endure(subject: Source, amount: 1))"#,
+            "cannot consume or bind",
+        ),
+        (
+            EffectContext::Ability,
+            r#"(id: "endure", kind: Endure(subject: Source, amount: 1)),
+               (id: "endure_counters", kind: Perform(GainLife(amount: 1)))"#,
+            "duplicate or empty instruction id 'endure_counters'",
+        ),
+    ] {
+        let error = compile(context, steps).expect_err(steps);
+        assert!(error.contains(needle), "{steps}: {error}");
+    }
 }

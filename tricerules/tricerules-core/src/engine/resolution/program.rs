@@ -1072,6 +1072,13 @@ impl GameEngine {
                                 "source-controller Choose has no current or last-known source controller",
                             ))?
                         }
+                        // CR 701.63a: an observed permanent's controller makes its endure choice,
+                        // read from last-known information once it has left the battlefield.
+                        tricerules_card_model::primitives::PlayerRecipient::TriggerObjectController => {
+                            super::trigger_object_controller(self, top).ok_or(EngineError::Illegal(
+                                "trigger-object-controller Choose has no current or last-known controller",
+                            ))?
+                        }
                         tricerules_card_model::primitives::PlayerRecipient::AffectedPlayer => {
                             top.trigger_context.affected_player.ok_or(
                                 EngineError::ProgramInvariant(
@@ -1623,13 +1630,12 @@ crate::state::ResolutionContinuation::EquipmentReceiptAttach {
             CompiledChooseRequirement::CastCostReceipt(condition) => {
                 top.cast_cost_condition_matches(condition)
             }
-            CompiledChooseRequirement::SourceCanReceiveCounters => {
-                super::pump_counters::can_put_counters(
-                    self,
-                    top,
-                    &[],
-                    &tricerules_card_model::primitives::EffectSubject::Source,
-                )
+            CompiledChooseRequirement::CanReceiveCounters { subject, count } => {
+                self.resolve_amount(count, AmountContext::for_stack_item(top, top.controller)) > 0
+                    && super::pump_counters::can_put_counters(self, top, &[], subject)
+            }
+            CompiledChooseRequirement::AmountIsPositive(amount) => {
+                self.resolve_amount(amount, AmountContext::for_stack_item(top, top.controller)) > 0
             }
             CompiledChooseRequirement::TriggerObjectCanBeLinkedExiled => {
                 super::resolve_zone_effect_subject(
@@ -2612,6 +2618,15 @@ fn validate_program_unit_inputs(
     {
         return Err(EngineError::ProgramInvariant(
             "resolution program is missing its observed battlefield-object reference",
+        ));
+    }
+    if compiled
+        .required_inputs
+        .contains(&ProgramRequiredInput::TriggerPermanentObject)
+        && top.trigger_context.observed_object.is_none()
+    {
+        return Err(EngineError::ProgramInvariant(
+            "resolution program is missing its observed permanent reference",
         ));
     }
     Ok(())

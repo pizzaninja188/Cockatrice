@@ -386,6 +386,7 @@ fn issue_377_control_clause_payloads_are_exact() {
             who: PlayerRecipient::Controller,
             tapped: false,
             sacrifice_timing: None,
+            power_toughness: None,
         }]
     );
     assert_eq!(swarmweaver.primary_face().static_abilities.len(), 4);

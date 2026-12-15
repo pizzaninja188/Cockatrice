@@ -73,6 +73,7 @@ fn issue_259_registers_all_thirteen_generated_cards_with_exact_typed_etbs() {
                 who: PlayerRecipient::Controller,
                 tapped: false,
                 sacrifice_timing: None,
+                power_toughness: None,
             }]
         );
     }

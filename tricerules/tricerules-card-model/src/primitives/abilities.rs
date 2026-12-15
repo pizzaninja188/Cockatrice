@@ -703,6 +703,17 @@ impl ActivatedAbilityDef {
             AbilityCost::Mana(mana) | AbilityCost::Waterbend(mana) => mana.has_x(),
             _ => false,
         });
+        let pay_x_life_count = self
+            .costs
+            .iter()
+            .filter(|cost| matches!(cost, AbilityCost::PayXLife))
+            .count();
+        if pay_x_life_count > 1 || (pay_x_life_count == 1 && !has_mana_x_cost) {
+            return Err(
+                "PayXLife must appear once, on an activated ability whose mana cost announces X"
+                    .into(),
+            );
+        }
         if self.costs.contains(&AbilityCost::LoyaltyX)
             && (has_mana_x_cost || has_storage_counter_split_mana || has_x_storage_counter_cost)
         {
@@ -2769,6 +2780,9 @@ fn program_performs_any(
                             .any(|branch| block_performs_any(&branch.body, predicate))
                 }
                 crate::primitives::InstructionKind::DrawCountChoice { .. } => false,
+                crate::primitives::InstructionKind::Endure { subject, amount } => {
+                    subject.alternatives(amount).iter().any(predicate)
+                }
                 crate::primitives::InstructionKind::ImportCastPayment => false,
             })
     }
@@ -2808,6 +2822,7 @@ fn program_contains_activated_reveal_receipt_effect(program: &crate::CardProgram
                         || branches.iter().any(|branch| block_contains(&branch.body))
                 }
                 crate::primitives::InstructionKind::DrawCountChoice { .. }
+                | crate::primitives::InstructionKind::Endure { .. }
                 | crate::primitives::InstructionKind::ImportCastPayment => false,
             })
     }

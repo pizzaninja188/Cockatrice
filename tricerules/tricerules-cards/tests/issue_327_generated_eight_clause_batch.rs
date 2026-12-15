@@ -320,6 +320,7 @@ fn issue_327_voracious_vermin_keeps_the_rat_etb_and_dies_counter() {
             who: PlayerRecipient::Controller,
             tapped: false,
             sacrifice_timing: None,
+            power_toughness: None,
         }]
     );
 

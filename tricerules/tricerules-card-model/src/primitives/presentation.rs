@@ -456,20 +456,46 @@ pub(super) fn simple_effects(effects: &[SpellEffectKind]) -> Option<String> {
                 SpellEffectKind::Regenerate {
                     subject: EffectSubject::Source,
                 } => "Regenerate this creature.".into(),
+                // A source's own counters, endure's counters on an observed permanent, or a
+                // resolution-time count.
                 SpellEffectKind::PutCounters {
                     counter,
-                    count: Amount::Fixed(count),
-                    subject: EffectSubject::Source,
+                    count,
+                    subject: subject @ (EffectSubject::Source | EffectSubject::TriggerObject),
                 } => {
-                    if *count == 1 {
-                        format!("Put a {} counter on this permanent.", counter.label())
+                    let recipient = if *subject == EffectSubject::Source {
+                        "this permanent"
                     } else {
-                        format!(
-                            "Put {count} {} counters on this permanent.",
-                            counter.label()
-                        )
+                        "that permanent"
+                    };
+                    match count {
+                        Amount::Fixed(1) => {
+                            format!("Put a {} counter on {recipient}.", counter.label())
+                        }
+                        Amount::Fixed(count) => {
+                            format!("Put {count} {} counters on {recipient}.", counter.label())
+                        }
+                        Amount::X | Amount::Count(_) => {
+                            format!("Put X {} counters on {recipient}.", counter.label())
+                        }
+                        _ => return None,
                     }
                 }
+                // CR 701.63a: the endure alternative names its N/N Spirit.
+                SpellEffectKind::CreateTokens {
+                    token,
+                    count: Amount::Fixed(1),
+                    power_toughness: Some(size),
+                    ..
+                } if token == super::ENDURE_SPIRIT_TOKEN_ID => match size {
+                    Amount::Fixed(size) => {
+                        format!("Create a {size}/{size} white Spirit creature token.")
+                    }
+                    Amount::X | Amount::Count(_) => {
+                        "Create an X/X white Spirit creature token.".into()
+                    }
+                    _ => return None,
+                },
                 SpellEffectKind::PutCountersAllPlaneswalkers {
                     counter,
                     count: Amount::Fixed(1),

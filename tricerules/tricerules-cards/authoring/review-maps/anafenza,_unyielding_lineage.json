@@ -1,0 +1,83 @@
+{
+  "format_version": 1,
+  "oracle_id": "659bc01c-fa60-4d00-bdad-5bca1d2a978f",
+  "spans": [
+    {
+      "face_id": "anafenza_unyielding_lineage",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "anafenza_unyielding_lineage",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "anafenza_unyielding_lineage",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/program/body/steps/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flash",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::FirstStrike",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverCreatureDies",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "InstructionKind::Endure",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Endure"
+    }
+  ],
+  "tokens": [
+    "spirit_w_x_x"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_347_endure_cohort::issue_347_anafenza_endures_two_for_another_nontoken_creature_you_control_dying",
+      "covers": "another nontoken creature you control dying makes Anafenza endure 2 (counters chosen); an opponent's creature dying does not trigger"
+    },
+    {
+      "test": "scenario issue_347_endure_cohort::issue_347_anafenza_dying_alongside_others_endures_for_each_through_a_spirit",
+      "covers": "dying alongside other nontoken creatures triggers for each; the departed Anafenza can't take counters, so each endure creates a 2/2 Spirit"
+    },
+    {
+      "test": "mechanic_registry::issue_347_endure_cohort::issue_347_anafenza_endures_two_whenever_another_nontoken_creature_you_control_dies",
+      "covers": "typed other-nontoken-creature-you-control dies trigger with one Source Endure 2"
+    },
+    {
+      "test": "mechanic_registry::issue_347_endure_cohort::issue_347_maps_definitions",
+      "covers": "reviewed identity, cost, types, body and keywords of anafenza,_unyielding_lineage"
+    },
+    {
+      "test": "mechanic_registry::issue_347_endure_cohort::issue_347_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for anafenza,_unyielding_lineage"
+    },
+    {
+      "test": "mechanic_registry::issue_347_endure_cohort::issue_347_every_cohort_card_creates_only_the_sized_endure_spirit",
+      "covers": "the endure Spirit is the white Creature Spirit token sized N/N by each endure (CR 111.4)"
+    },
+    {
+      "test": "mechanic_registry::issue_347_endure_cohort::issue_347_registry_rejects_unsupported_endure_and_pay_x_life_shapes",
+      "covers": "registry rejects endure 0, a trigger-object endure without an observed permanent, and PayXLife without an announced {X}"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

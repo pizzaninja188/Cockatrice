@@ -268,6 +268,7 @@ fn issue_359_unfortunate_accident_maps_every_printed_clause() {
             who: tricerules_cards::primitives::PlayerRecipient::Controller,
             tapped: false,
             sacrifice_timing: None,
+            power_toughness: None,
         }]
     );
     assert!(mercenary_mode.targeting.is_none());

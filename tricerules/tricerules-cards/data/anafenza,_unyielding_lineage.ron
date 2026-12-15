@@ -1,0 +1,27 @@
+// Oracle 659bc01c-fa60-4d00-bdad-5bca1d2a978f; Scryfall rulings checked 2026-12-15.
+// CR 702.8 (flash), 702.7 (first strike), 700.4/603.10a (dies triggers look back) and
+// 701.63a/b (endure). Rulings (2025-04-04): if Anafenza dies at the same time as other nontoken
+// creatures you control, it triggers for each of them; the counters can't be put on a departed
+// Anafenza, so each of those endures creates the 2/2 Spirit.
+(
+  id: "anafenza,_unyielding_lineage",
+  name: "Anafenza, Unyielding Lineage",
+  face_id: "anafenza_unyielding_lineage",
+  mana_cost: "{2}{W}",
+  supertypes: ["Legendary"],
+  types: ["Creature", "Spirit", "Soldier"],
+  power: 2,
+  toughness: 2,
+  keywords: [Flash, FirstStrike],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: WheneverCreatureDies(
+      controller: Controller,
+      filter: (permanent_type: Some(Creature), exclude_source: true, token: Some(false)),
+    ),
+    program: Some((body: (steps: [
+      (id: "endure", kind: Endure(subject: Source, amount: 2)),
+    ]))),
+  )],
+)

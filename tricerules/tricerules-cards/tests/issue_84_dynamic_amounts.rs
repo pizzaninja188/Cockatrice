@@ -173,6 +173,7 @@ fn issue_84_cards_have_complete_oracle_characteristics_and_shared_amounts() {
             who: PlayerRecipient::Controller,
             tapped: false,
             sacrifice_timing: None,
+            power_toughness: None,
         }]
     );
 }

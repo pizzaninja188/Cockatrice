@@ -21,7 +21,7 @@ use crate::common;
 use common::FaceExpectation;
 use tricerules_cards::primitives::{
     ActivationLimit, CounterKind, DelayedTokenSacrificeTiming, EffectSubject, ManaAmount,
-    PlayerRecipient, ResolutionBranchRequirement, ResolutionCost, SpellEffectKind,
+    PlayerRecipient, ResolutionCost, SpellEffectKind,
 };
 use tricerules_cards::{
     AbilityCost, AbilityPresentation, AbilitySourceZone, ActivationTiming, Amount, CardFace,
@@ -157,44 +157,16 @@ fn issue_459_abzan_devotee_owns_the_tri_color_mana_and_graveyard_abilities_in_or
 }
 
 #[test]
-fn issue_459_all_four_fixed_endure_owners_use_the_ordered_program_contract() {
-    for (id, line, count, counter_branch, token_branch, token_id, branch_presentation) in [
-        (
-            "kin-tree_nurturer",
-            2,
-            1,
-            "put_a_1_1_counter_on_kin_tree_nurturer",
-            "create_a_1_1_white_spirit_creature_token",
-            "spirit_w_1_1",
-            tricerules_cards::ChoicePresentation::Generated,
-        ),
-        (
-            "sandskitter_outrider",
-            2,
-            2,
-            "put_two_1_1_counters_on_sandskitter_outrider",
-            "create_a_2_2_white_spirit_creature_token",
-            "spirit_w_2_2",
-            tricerules_cards::ChoicePresentation::Generated,
-        ),
-        (
-            "dusyut_earthcarver",
-            2,
-            3,
-            "put_three_1_1_counters_on_dusyut_earthcarver",
-            "create_a_3_3_white_spirit_creature_token",
-            "spirit_w_3_3",
-            tricerules_cards::ChoicePresentation::Generated,
-        ),
-        (
-            "fortress_kin-guard",
-            1,
-            1,
-            "put_a_1_1_counter_on_source",
-            "create_a_1_1_white_spirit_creature_token",
-            "spirit_w_1_1",
-            tricerules_cards::ChoicePresentation::OracleLines(vec![1]),
-        ),
+fn issue_459_all_four_fixed_endure_owners_use_the_typed_endure_instruction() {
+    use tricerules_cards::primitives::{
+        ChooseDeparturePolicy, CompiledChooseRequirement, CompiledInstructionKind,
+        EnduringPermanent, ENDURE_SPIRIT_TOKEN_ID,
+    };
+    for (id, line, count) in [
+        ("kin-tree_nurturer", 2, 1),
+        ("sandskitter_outrider", 2, 2),
+        ("dusyut_earthcarver", 2, 3),
+        ("fortress_kin-guard", 1, 1),
     ] {
         let face = face(id);
         let [ability] = face.triggered_abilities.as_slice() else {
@@ -211,97 +183,112 @@ fn issue_459_all_four_fixed_endure_owners_use_the_ordered_program_contract() {
             tricerules_cards::TriggerCondition::WhenSelfEntersBattlefield,
             "{id}"
         );
-        assert!(
-            ability.effect.is_empty(),
-            "{id} must move to its Program body"
-        );
-        let program = ability
-            .program
-            .as_ref()
-            .unwrap_or_else(|| panic!("{id} must use the ordered Endure program"));
-        assert!(program.target_bindings.is_empty(), "{id}");
-        assert!(program.body.yields.is_empty(), "{id}");
-        let [choose] = program.body.steps.as_slice() else {
-            panic!("{id} must have one top-level choice");
+        assert!(ability.effect.is_empty(), "{id} endures from its Program");
+        let program = ability.program.as_ref().expect("Endure Program");
+        let [endure] = program.body.steps.as_slice() else {
+            panic!("{id} must have one endure instruction");
         };
-        assert!(choose.bind.is_empty() && choose.input.is_none(), "{id}");
-        let InstructionKind::Choose {
+        assert_eq!(
+            endure.kind,
+            InstructionKind::Endure {
+                subject: EnduringPermanent::Source,
+                amount: Amount::Fixed(count),
+            },
+            "{id}"
+        );
+
+        // CR 701.63a: the typed action compiles to the shared resolution Choose between exactly
+        // N +1/+1 counters on the source and one N/N white Spirit under its controller.
+        let owner =
+            tricerules_cards::ProgramOwnerId::ability(tricerules_cards::AbilityDefinitionId {
+                card_id: id.to_owned(),
+                face_id: face.face_id.clone(),
+                ability_path: vec![ability.ability_id.clone()],
+            });
+        let compiled = tricerules_cards::registry::global()
+            .compiled_program_for_owner(&owner)
+            .unwrap_or_else(|| panic!("{id} compiles its Endure Program"));
+        let [choose] = compiled.body.steps.as_slice() else {
+            panic!("{id} compiles to one choice");
+        };
+        let CompiledInstructionKind::Choose {
             choice,
             chooser,
             optional,
+            departure_policy,
             branches,
             otherwise,
         } = &choose.kind
         else {
-            panic!("{id} must use Program Choose");
+            panic!("{id} endure compiles to Choose");
         };
         assert_eq!(choice.as_str(), "endure", "{id}");
         assert_eq!(*chooser, PlayerRecipient::SourceController, "{id}");
         assert!(!optional, "{id}");
-        assert!(
-            otherwise.steps.is_empty() && otherwise.yields.is_empty(),
-            "{id}"
+        assert_eq!(
+            *departure_policy,
+            ChooseDeparturePolicy::DelegateNonCostChoice
         );
+        assert!(otherwise.steps.is_empty(), "{id}");
         let [counters, spirit] = branches.as_slice() else {
-            panic!("{id} must retain exactly its counter and token branches");
+            panic!("{id} offers exactly the counters and the Spirit");
         };
-        assert_eq!(counters.branch_id.as_str(), counter_branch, "{id}");
-        assert_eq!(spirit.branch_id.as_str(), token_branch, "{id}");
-        assert_eq!(counters.presentation, branch_presentation, "{id}");
-        assert_eq!(spirit.presentation, branch_presentation, "{id}");
-        assert_eq!(counters.cost, ResolutionCost::None, "{id}");
-        assert_eq!(spirit.cost, ResolutionCost::None, "{id}");
+        assert_eq!(counters.branch_id.as_str(), "counters");
+        assert_eq!(spirit.branch_id.as_str(), "spirit");
+        assert_eq!(counters.cost, ResolutionCost::None);
+        assert_eq!(spirit.cost, ResolutionCost::None);
         assert_eq!(
             counters.requirement,
-            ResolutionBranchRequirement::EffectsApplicable,
-            "{id}"
+            CompiledChooseRequirement::CanReceiveCounters {
+                subject: EffectSubject::Source,
+                count: Amount::Fixed(count),
+            }
         );
         assert_eq!(
             spirit.requirement,
-            ResolutionBranchRequirement::Always,
-            "{id}"
+            CompiledChooseRequirement::AmountIsPositive(Amount::Fixed(count))
         );
-        let [counter_step] = counters.body.steps.as_slice() else {
-            panic!("{id} counter branch must remain one leaf");
-        };
-        assert!(
-            counter_step.bind.is_empty() && counter_step.input.is_none(),
-            "{id}"
-        );
-        assert!(counters.body.yields.is_empty(), "{id}");
-        let InstructionKind::Perform(effect) = &counter_step.kind else {
-            panic!("{id} counter branch must be a resultless PutCounters leaf");
+        let leaf = |branch: &tricerules_cards::primitives::CompiledChooseBranch| {
+            let [step] = branch.body.steps.as_slice() else {
+                panic!("{id} endure branches are single resultless leaves");
+            };
+            assert!(step.outputs.is_empty() && step.input.is_none());
+            let CompiledInstructionKind::Perform(effect) = &step.kind else {
+                panic!("{id} endure branches perform one effect");
+            };
+            effect.as_ref().clone()
         };
         assert_eq!(
-            effect.as_ref(),
-            &SpellEffectKind::PutCounters {
+            leaf(counters),
+            SpellEffectKind::PutCounters {
                 counter: CounterKind::PlusOnePlusOne,
                 count: Amount::Fixed(count),
                 subject: EffectSubject::Source,
             },
             "{id}"
         );
-        let [token_step] = spirit.body.steps.as_slice() else {
-            panic!("{id} token branch must remain one leaf");
-        };
-        assert!(
-            token_step.bind.is_empty() && token_step.input.is_none(),
-            "{id}"
-        );
-        assert!(spirit.body.yields.is_empty(), "{id}");
-        let InstructionKind::Perform(effect) = &token_step.kind else {
-            panic!("{id} token branch must be a resultless CreateTokens leaf");
-        };
         assert_eq!(
-            effect.as_ref(),
-            &SpellEffectKind::CreateTokens {
-                token: token_id.into(),
+            leaf(spirit),
+            SpellEffectKind::CreateTokens {
+                token: ENDURE_SPIRIT_TOKEN_ID.into(),
                 count: Amount::Fixed(1),
                 who: PlayerRecipient::SourceController,
                 tapped: false,
                 sacrifice_timing: None,
+                power_toughness: Some(Amount::Fixed(count)),
             },
             "{id}"
+        );
+        assert_eq!(
+            counters.fallback_label(),
+            match count {
+                1 => "Put a +1/+1 counter on this permanent.".to_string(),
+                n => format!("Put {n} +1/+1 counters on this permanent."),
+            }
+        );
+        assert_eq!(
+            spirit.fallback_label(),
+            format!("Create a {count}/{count} white Spirit creature token.")
         );
     }
 }

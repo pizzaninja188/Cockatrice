@@ -1,0 +1,32 @@
+// Oracle 13bf8103-3db3-4ee6-a6bb-441aabfd9e41; Scryfall rulings checked 2026-12-15.
+// CR 513.1/603.2 (end-step trigger), 603.6a (entry observer) and 701.63a/b (endure X; the
+// entering creature's controller chooses). Ruling (2025-04-04): X is determined on resolution,
+// from Warden's last-known counters if it has left the battlefield.
+(
+  id: "warden_of_the_grove",
+  name: "Warden of the Grove",
+  face_id: "warden_of_the_grove",
+  mana_cost: "{2}{G}",
+  types: ["Creature", "Hydra"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: AtBeginningOfEndStep(),
+      effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source)],
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([2]),
+      trigger: WheneverPermanentEntersBattlefield(
+        controller: Controller,
+        filter: (permanent_type: Some(Creature), exclude_source: true, token: Some(false)),
+      ),
+      program: Some((body: (steps: [
+        (id: "endure", kind: Endure(subject: TriggerObject, amount: Count(SourceTotalCounterCount))),
+      ]))),
+    ),
+  ],
+)

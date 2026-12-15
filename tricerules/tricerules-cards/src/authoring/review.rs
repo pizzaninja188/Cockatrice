@@ -506,6 +506,10 @@ fn collect_token_references(value: &Value, tokens: &mut BTreeSet<String>) {
                 if key == "Investigate" {
                     tokens.insert(crate::primitives::CLUE_TOKEN_ID.to_string());
                 }
+                // CR 701.63a: every endure can create its sized white Spirit.
+                if key == "Endure" {
+                    tokens.insert(crate::primitives::ENDURE_SPIRIT_TOKEN_ID.to_string());
+                }
                 if key == "CreateTokenBatch" {
                     if let Some(ids) = value.get("tokens").and_then(Value::as_array) {
                         tokens.extend(ids.iter().filter_map(Value::as_str).map(str::to_string));
@@ -1028,6 +1032,43 @@ mod tests {
             false,
         )
         .unwrap();
+    }
+
+    #[test]
+    fn endure_requires_its_implied_spirit_token_review_dependency() {
+        let name = "Enduring Insight";
+        let spans = json!([{"face_id":"enduring_insight", "start_line":1, "end_line":1,
+            "typed_paths":["/faces/0/triggered_abilities/0"]}]);
+        let draft = "(id: \"enduring_insight\", name: \"Enduring Insight\", face_id: \"enduring_insight\", mana_cost: \"{1}{W}\", types: [\"Creature\"], power: 1, toughness: 1, triggered_abilities: [(ability_id: \"triggered_01\", presentation: OracleLines([1]), trigger: WhenSelfEntersBattlefield, effect: [], program: Some((body: (steps: [(id: \"endure\", kind: Endure(subject: Source, amount: 1))]))))])";
+        let text = "When this creature enters, it endures 1.";
+        let mut review: Value = serde_json::from_str(&map(name, spans)).unwrap();
+        review["primitive_references"] = json!([]);
+        let packet = |review: &Value| {
+            build_packet(
+                vec![{
+                    let mut card = source("oracle-endure", name, text);
+                    card["mana_cost"] = json!("{1}{W}");
+                    card["type_line"] = json!("Creature");
+                    card["colors"] = json!(["W"]);
+                    card["power"] = json!("1");
+                    card["toughness"] = json!("1");
+                    card
+                }],
+                Path::new("draft.ron"),
+                draft,
+                &review.to_string(),
+                "fixture",
+                false,
+            )
+        };
+        let error = packet(&review).unwrap_err();
+        assert!(
+            error.contains("do not match typed token references")
+                && error.contains(crate::primitives::ENDURE_SPIRIT_TOKEN_ID),
+            "{error}"
+        );
+        review["tokens"] = json!([crate::primitives::ENDURE_SPIRIT_TOKEN_ID]);
+        packet(&review).unwrap();
     }
 
     #[test]

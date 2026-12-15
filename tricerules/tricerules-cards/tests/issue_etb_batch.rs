@@ -34,6 +34,7 @@ fn token(token: &str, count: u32) -> SpellEffectKind {
         who: PlayerRecipient::Controller,
         tapped: false,
         sacrifice_timing: None,
+        power_toughness: None,
     }
 }
 

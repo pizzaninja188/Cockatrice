@@ -640,6 +640,7 @@ fn issue_424_butcher_modes_bind_the_rat_token_another_sacrifice_and_team_menace(
                 who: tricerules_cards::primitives::PlayerRecipient::Controller,
                 tapped: false,
                 sacrifice_timing: None,
+                power_toughness: None,
             } if token == "rat_b_1_1_cant_block")
     ));
 

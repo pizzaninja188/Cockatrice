@@ -153,6 +153,7 @@ fn issue_dies_batch_maps_definitions() {
             who: tricerules_cards::primitives::PlayerRecipient::Controller,
             tapped: false,
             sacrifice_timing: None,
+            power_toughness: None,
         }))
     );
 

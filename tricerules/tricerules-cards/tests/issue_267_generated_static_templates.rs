@@ -264,6 +264,7 @@ fn issue_267_trigger_and_spell_effects_keep_exact_filters_and_order() {
             who: PlayerRecipient::Controller,
             tapped: false,
             sacrifice_timing: None,
+            power_toughness: None,
         }] if token == "rat_b_1_1_cant_block"
     ));
 

@@ -87,7 +87,8 @@ fn pilot_draw_mappings_are_exact() {
                 count: Amount::Fixed(1),
                 who: PlayerRecipient::Controller,
                 tapped: false,
-                sacrifice_timing: None
+                sacrifice_timing: None,
+                power_toughness: None,
             },
         ]
     );
