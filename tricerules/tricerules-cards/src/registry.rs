@@ -179,6 +179,41 @@ mod tests {
         }
     }
 
+    /// CR 903.4 reads every printed position, whatever authoring path holds it: a program's
+    /// resolution payment, a land's CR 305.6 intrinsic basic-type mana, and a color indicator.
+    /// Firebending's `{R}` is reminder text (CR 702.189a / 903.4c). Expected values are the
+    /// pinned Scryfall `color_identity`.
+    #[test]
+    fn commander_color_identity_reads_programs_land_types_indicators_and_not_reminders() {
+        use crate::Color::{Black, Blue, Green, Red, White};
+        let registry = super::global();
+        for (id, expected) in [
+            ("koya,_death_from_above", vec![White, Black]),
+            ("hedge_maze", vec![Blue, Green]),
+            ("thundering_falls", vec![Blue, Red]),
+            ("breeding_pool", vec![Blue, Green]),
+            ("dryad_arbor", vec![Green]),
+            ("tundra_tank", vec![Black]),
+            ("azula,_on_the_hunt", vec![Black]),
+            ("rough_rhino_cavalry", vec![Red]),
+        ] {
+            assert_eq!(
+                registry
+                    .get(id)
+                    .unwrap_or_else(|| panic!("{id} is shipped"))
+                    .color_identity(),
+                expected,
+                "{id}"
+            );
+        }
+        let arbor = registry.get("dryad_arbor").expect("Dryad Arbor");
+        assert_eq!(
+            arbor.primary_face().colors(),
+            vec![Green],
+            "CR 204 indicator"
+        );
+    }
+
     #[test]
     fn class_section_linked_exile_pairs_are_validated_as_sibling_abilities() {
         let card = r#"(

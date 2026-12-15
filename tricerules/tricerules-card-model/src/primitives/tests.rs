@@ -5179,16 +5179,14 @@ fn unrestricted_mana_can_carry_a_validated_spell_keyword_effect() {
 
 #[test]
 fn firebending_uses_a_resolving_combat_retained_mana_effect() {
-    let effect = SpellEffectKind::AddMana {
-        amount: ManaAmount {
-            r: 2,
-            ..Default::default()
-        },
-        retention: ManaRetention::EndOfCombat,
-    };
+    let effect = SpellEffectKind::Firebending { amount: 2 };
 
     assert!(effect.validate(EffectContext::Ability).is_ok());
+    assert!(effect.could_add_mana_to_pool());
     assert!(!matches!(effect, SpellEffectKind::ProduceMana { .. }));
+    assert!(SpellEffectKind::Firebending { amount: 0 }
+        .validate(EffectContext::Ability)
+        .is_err());
 }
 
 #[test]
@@ -7987,7 +7985,7 @@ fn simple_fallbacks_cover_synthetic_choices_and_keep_unknown_instructions_whole(
         "{T}: Add one mana of any color."
     );
     let ability: super::TriggeredAbilityDef = ron::from_str(
-        r#"(ability_id: "triggered_01", presentation: Fallback, trigger: WheneverSelfAttacks(minimum_other_attackers: 0), effect: [AddMana(amount: (r: 2), retention: EndOfCombat)])"#,
+        r#"(ability_id: "triggered_01", presentation: Fallback, trigger: WheneverSelfAttacks(minimum_other_attackers: 0), effect: [Firebending(amount: 2)])"#,
     ).unwrap();
     assert_eq!(
         ability.fallback_text("Firebender"),

@@ -934,6 +934,16 @@ impl CardFace {
         if let Some(indicator) = &self.color_indicator {
             collected.extend(indicator.iter().copied());
         }
+        // CR 305.6: a land with a basic land type has "{T}: Add [symbol]" whether or not its
+        // text box prints it. Breeding Pool authors that ability and Hedge Maze leaves it to the
+        // engine's derivation; identity must not depend on which (pinned Scryfall agrees).
+        if self.types.iter().any(|card_type| card_type == "Land") {
+            for land_type in crate::BasicLandType::ALL {
+                if self.types.iter().any(|value| value == land_type.as_str()) {
+                    push_mana_output_colors(&mut collected, &[land_type.mana()]);
+                }
+            }
+        }
         for cda in &self.characteristic_defining_abilities {
             if let CharacteristicDefiningAbility::DefinesColors { colors } = &cda.definition {
                 collected.extend(colors.iter().copied());
@@ -1001,16 +1011,12 @@ impl CardFace {
                 _ => {}
             }
         }
-        for effect in &self.spell_effect {
-            push_effect_mana_colors(&mut collected, effect);
-        }
-        if let Some(modal) = &self.modal_spell {
-            for mode in &modal.modes {
-                for effect in &mode.effects {
-                    push_effect_mana_colors(&mut collected, effect);
-                }
-            }
-        }
+        push_resolution_mana_colors(
+            &mut collected,
+            &self.spell_effect,
+            self.spell_program.as_ref(),
+            self.modal_spell.as_ref(),
+        );
 
         // Keep a canonical order so equivalent identities hash and serialize identically.
         [
@@ -1696,21 +1702,84 @@ fn push_activated_ability_mana_colors(collected: &mut Vec<Color>, ability: &Acti
             push_mana_cost_colors(collected, cost);
         }
     }
-    for effect in &ability.effect {
-        push_effect_mana_colors(collected, effect);
-    }
+    push_resolution_mana_colors(
+        collected,
+        &ability.effect,
+        ability.program.as_ref(),
+        ability.modal.as_ref(),
+    );
 }
 
 fn push_triggered_ability_mana_colors(collected: &mut Vec<Color>, ability: &TriggeredAbilityDef) {
-    for effect in &ability.effect {
+    push_resolution_mana_colors(
+        collected,
+        &ability.effect,
+        ability.program.as_ref(),
+        ability.modal.as_ref(),
+    );
+}
+
+/// Every resolution body an ability or spell can author: the legacy effect list, an authored
+/// program, and modal modes. Each is mutually exclusive in practice; visiting all of them keeps
+/// identity independent of which authoring path a card uses.
+fn push_resolution_mana_colors(
+    collected: &mut Vec<Color>,
+    effects: &[SpellEffectKind],
+    program: Option<&CardProgram>,
+    modal: Option<&ModalDef>,
+) {
+    for effect in effects {
         push_effect_mana_colors(collected, effect);
     }
-    if let Some(modal) = &ability.modal {
-        for mode in &modal.modes {
-            for effect in &mode.effects {
-                push_effect_mana_colors(collected, effect);
-            }
+    if let Some(program) = program {
+        push_program_block_mana_colors(collected, &program.body);
+    }
+    for mode in modal.iter().flat_map(|modal| &modal.modes) {
+        for effect in &mode.effects {
+            push_effect_mana_colors(collected, effect);
         }
+    }
+}
+
+/// Program instructions perform ordinary effects, and a resolution choice may carry a printed
+/// payment such as Koya, Death from Above's "you may pay {3}{B}".
+fn push_program_block_mana_colors(
+    collected: &mut Vec<Color>,
+    block: &crate::primitives::AuthoredBlock,
+) {
+    use crate::primitives::InstructionKind;
+    for instruction in &block.steps {
+        match &instruction.kind {
+            InstructionKind::Perform(effect) => push_effect_mana_colors(collected, effect),
+            InstructionKind::If { yes, no, .. } | InstructionKind::IfResult { yes, no, .. } => {
+                push_program_block_mana_colors(collected, yes);
+                push_program_block_mana_colors(collected, no);
+            }
+            InstructionKind::Choose {
+                branches,
+                otherwise,
+                ..
+            } => {
+                for branch in branches {
+                    push_resolution_cost_colors(collected, &branch.cost);
+                    push_program_block_mana_colors(collected, &branch.body);
+                }
+                push_program_block_mana_colors(collected, otherwise);
+            }
+            InstructionKind::ImportCastPayment
+            | InstructionKind::DrawCountChoice { .. }
+            | InstructionKind::Endure { .. } => {}
+        }
+    }
+}
+
+fn push_resolution_cost_colors(
+    collected: &mut Vec<Color>,
+    cost: &crate::primitives::ResolutionCost,
+) {
+    use crate::primitives::ResolutionCost;
+    if let ResolutionCost::Mana(cost) | ResolutionCost::Waterbend(cost) = cost {
+        push_mana_cost_colors(collected, cost);
     }
 }
 
@@ -1751,6 +1820,8 @@ fn push_effect_mana_colors(collected: &mut Vec<Color>, effect: &SpellEffectKind)
         SpellEffectKind::AddChosenMana { options, .. } => {
             push_mana_output_colors(collected, options);
         }
+        // CR 702.189a / 903.4c: firebending's `{R}` is reminder text, not a printed symbol.
+        SpellEffectKind::Firebending { .. } => {}
         SpellEffectKind::Conditional { effect, .. }
         | SpellEffectKind::ConditionalCastCost { effect, .. } => {
             push_effect_mana_colors(collected, effect);
@@ -1767,17 +1838,17 @@ fn push_effect_mana_colors(collected: &mut Vec<Color>, effect: &SpellEffectKind)
         }
         SpellEffectKind::GrantTriggeredAbility { ability, .. }
         | SpellEffectKind::CreateTriggeredEmblem { ability, .. }
-        | SpellEffectKind::CreateDelayedTrigger { ability, .. } => {
-            for effect in &ability.effect {
-                push_effect_mana_colors(collected, effect);
-            }
-            if let Some(modal) = &ability.modal {
-                for mode in &modal.modes {
-                    for effect in &mode.effects {
-                        push_effect_mana_colors(collected, effect);
-                    }
-                }
-            }
+        | SpellEffectKind::CreateDelayedTrigger { ability, .. }
+        | SpellEffectKind::CreateDelayedTriggerThisTurn { ability }
+        | SpellEffectKind::CreateWatchedCombatDamageDrawUntilNextTurn { ability, .. } => {
+            push_triggered_ability_mana_colors(collected, ability);
+        }
+        SpellEffectKind::ApplyPermanentModifier {
+            modifier: crate::primitives::ResolvingPermanentModifier::GrantActivatedAbility(ability),
+            ..
+        } => push_activated_ability_mana_colors(collected, ability),
+        SpellEffectKind::CounterTriggeringStackObjectUnlessPays { cost } => {
+            push_resolution_cost_colors(collected, cost);
         }
         SpellEffectKind::ExileWithOwnerCastPermission {
             alternative_cost, ..

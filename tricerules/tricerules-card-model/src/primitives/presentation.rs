@@ -324,6 +324,13 @@ pub(super) fn simple_effects(effects: &[SpellEffectKind]) -> Option<String> {
                         ""
                     }
                 ),
+                SpellEffectKind::Firebending { amount } => format!(
+                    "Add {}. This mana lasts until end of combat.",
+                    mana_text(&ManaAmount {
+                        r: *amount,
+                        ..ManaAmount::default()
+                    })
+                ),
                 SpellEffectKind::AddChosenMana { options, retention } => format!(
                     "Add {}.{}",
                     mana_options_text(options),

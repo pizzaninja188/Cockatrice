@@ -40,10 +40,7 @@ fn firebending_ability(
         .filter(|ability| {
             matches!(
                 ability.effect.as_slice(),
-                [SpellEffectKind::AddMana {
-                    amount,
-                    retention: tricerules_cards::primitives::ManaRetention::EndOfCombat,
-                }] if amount.r == red
+                [SpellEffectKind::Firebending { amount }] if *amount == red
             )
         })
         .collect::<Vec<_>>();

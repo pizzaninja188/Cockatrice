@@ -149,6 +149,8 @@ pub struct SourcePresentationFace {
 pub struct SourcePresentationCard {
     pub name: String,
     pub faces: Vec<SourcePresentationFace>,
+    /// The record's CR 903.4 `color_identity`, in WUBRG order; `None` when absent or unreadable.
+    pub color_identity: Option<Vec<crate::Color>>,
 }
 
 pub fn normalized_oracle_text_sha256(text: &str) -> String {
@@ -200,7 +202,71 @@ pub fn source_presentation_card(card: &Value) -> Option<SourcePresentationCard> 
     Some(SourcePresentationCard {
         name: name.to_string(),
         faces,
+        color_identity: source_color_identity(card),
     })
+}
+
+fn source_color_identity(card: &Value) -> Option<Vec<crate::Color>> {
+    let symbols = card.get("color_identity")?.as_array()?;
+    let mut colors = symbols
+        .iter()
+        .map(|symbol| match symbol.as_str()? {
+            "W" => Some(crate::Color::White),
+            "U" => Some(crate::Color::Blue),
+            "B" => Some(crate::Color::Black),
+            "R" => Some(crate::Color::Red),
+            "G" => Some(crate::Color::Green),
+            _ => None,
+        })
+        .collect::<Option<Vec<_>>>()?;
+    colors.sort_by_key(|color| *color as u8);
+    Some(colors)
+}
+
+/// CR 903.4: every shipped card's computed Commander color identity must equal its pinned
+/// source record's. Identity is read from typed rules data, so a mismatch means a printed
+/// position the identity walk does not reach, a missing color indicator, or reminder text
+/// authored as if it were printed. Ambiguous or unsourced cards are covered by other checks.
+pub fn check_color_identities(
+    registry: &CardRegistry,
+    sources: &PresentationSources,
+) -> Result<(), String> {
+    let letters = |colors: &[crate::Color]| -> String {
+        colors
+            .iter()
+            .map(|color| match color {
+                crate::Color::White => 'W',
+                crate::Color::Blue => 'U',
+                crate::Color::Black => 'B',
+                crate::Color::Red => 'R',
+                crate::Color::Green => 'G',
+            })
+            .collect()
+    };
+    let mut mismatches = registry
+        .definitions()
+        .filter(|definition| !registry.is_token(&definition.id))
+        .filter_map(|definition| {
+            let expected = sources.cards.get(&definition.id)?.color_identity.as_ref()?;
+            let computed = definition.color_identity();
+            (&computed != expected).then(|| {
+                format!(
+                    "{}: computed {{{}}}, source {{{}}}",
+                    definition.id,
+                    letters(&computed),
+                    letters(expected)
+                )
+            })
+        })
+        .collect::<Vec<_>>();
+    if mismatches.is_empty() {
+        return Ok(());
+    }
+    mismatches.sort();
+    Err(format!(
+        "Commander color identity differs from the pinned source:\n{}",
+        mismatches.join("\n")
+    ))
 }
 
 /// Pinned presentation sources keyed by registry card id.
@@ -477,6 +543,33 @@ mod tests {
     use flate2::Compression;
     use serde_json::json;
     use std::io::Write;
+
+    /// The corpus guard reports a computed identity that differs from the source record and
+    /// accepts one that matches; the draft below has no printed red, so a red source fails.
+    #[test]
+    fn color_identity_check_names_each_card_whose_identity_differs() {
+        let registry = crate::registry::from_authoring_draft(
+            r#"(id: "identity_fixture", name: "Identity Fixture", face_id: "identity_fixture",
+                mana_cost: "{1}{G}", types: ["Creature", "Elf"], power: 1, toughness: 1)"#,
+        )
+        .expect("fixture parses");
+        let source = |identity: &str| {
+            let mut sources = PresentationSources::default();
+            sources.add(
+                "identity_fixture",
+                None,
+                &json!({"name": "Identity Fixture", "layout": "normal",
+                    "oracle_text": "Fixture.", "color_identity": [identity]}),
+            );
+            sources
+        };
+        check_color_identities(&registry, &source("G")).expect("matching identity");
+        let error = check_color_identities(&registry, &source("R")).expect_err("mismatch");
+        assert!(
+            error.contains("identity_fixture: computed {G}, source {R}"),
+            "{error}"
+        );
+    }
 
     #[test]
     fn provenance_uses_verified_bulk_metadata_instead_of_wall_clock() {

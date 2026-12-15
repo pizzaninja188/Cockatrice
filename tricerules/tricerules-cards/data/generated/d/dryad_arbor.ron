@@ -3,6 +3,7 @@
   id: "dryad_arbor",
   name: "Dryad Arbor",
   face_id: "dryad_arbor",
+  color_indicator: Some([Green]),
   types: ["Land", "Creature", "Forest", "Dryad"],
   power: 1,
   toughness: 1,

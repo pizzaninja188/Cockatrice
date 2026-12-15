@@ -198,10 +198,11 @@ fn run() -> Result<Value, String> {
         }
         source::check_presentation_registry(&registry_path, &expected)?;
         source::check_presentation_registry(&fragments_path, &expected_fragments)?;
+        source::check_color_identities(&registry, &sources)?;
         return Ok(
             json!({"mode":"check","presentation_sources":sources.cards.len(),
             "path":registry_path,"fragments_path":fragments_path,"provenance":provenance,
-            "meaning":"Verified source metadata, presentation mappings, fingerprints and fragment offsets; no files changed"}),
+            "meaning":"Verified source metadata, presentation mappings, fingerprints, fragment offsets and color identities; no files changed"}),
         );
     }
     if command == "presentation-audit" {

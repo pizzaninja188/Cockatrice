@@ -1431,8 +1431,17 @@ pub(super) fn add_mana(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
 ) -> Result<EffectOutcome, EngineError> {
-    let SpellEffectKind::AddMana { amount, retention } = effect else {
-        return Err(EngineError::Illegal("resolution dispatch mismatch"));
+    let (amount, retention) = match effect {
+        SpellEffectKind::AddMana { amount, retention } => (amount, retention),
+        // CR 702.189a: firebending N adds N {R} that lasts until end of combat.
+        SpellEffectKind::Firebending { amount } => (
+            tricerules_card_model::ManaAmount {
+                r: amount,
+                ..Default::default()
+            },
+            tricerules_card_model::primitives::ManaRetention::EndOfCombat,
+        ),
+        _ => return Err(EngineError::Illegal("resolution dispatch mismatch")),
     };
     add_mana_to_controller(cx, amount, retention)
 }

@@ -7,8 +7,8 @@
 //! 118.7/118.7a, 601.2f, 611.3, and 702.73a govern the color, cost, static, and Changeling cases.
 
 use tricerules_cards::primitives::{
-    Amount, CardTypeFilter, GameCondition, ManaAmount, ManaRetention, RelativePlayerSet,
-    SpellCostFilter, SpellEffectKind, StaticAbilityDef, TriggerCondition,
+    Amount, CardTypeFilter, GameCondition, RelativePlayerSet, SpellCostFilter, SpellEffectKind,
+    StaticAbilityDef, TriggerCondition,
 };
 use tricerules_cards::{AbilityPresentation, CardRegistry, Color, Keyword, Layout};
 
@@ -288,16 +288,7 @@ fn issue_341_batch_maps_definitions() {
             first_time_each_turn: false,
         }
     );
-    assert_eq!(
-        trigger.effect,
-        [SpellEffectKind::AddMana {
-            amount: ManaAmount {
-                r: 1,
-                ..Default::default()
-            },
-            retention: ManaRetention::EndOfCombat,
-        }]
-    );
+    assert_eq!(trigger.effect, [SpellEffectKind::Firebending { amount: 1 }]);
 }
 
 #[test]

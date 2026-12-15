@@ -2739,6 +2739,14 @@ pub enum SpellEffectKind {
         amount: ManaAmount,
         retention: ManaRetention,
     },
+    /// CR 702.189a firebending N's output: add N {R}, kept until end of combat. It resolves
+    /// exactly as `AddMana { amount: (r: N), retention: EndOfCombat }`, but its mana comes from a
+    /// keyword whose only `{R}` is reminder text, so it contributes no color identity (CR
+    /// 903.4c). Rough Rhino Cavalry and Tundra Tank share it; printed "add {R}... until end of
+    /// combat" (Avatar Roku) stays `AddMana`.
+    Firebending {
+        amount: u32,
+    },
     /// Add one of `options` while this spell or non-mana ability resolves, chosen by its
     /// controller at that time (CR 608.2). The stack counterpart of a multi-option
     /// [`ProduceMana`](Self::ProduceMana): Chromatic Sphere offers one mana of each color and
@@ -5099,6 +5107,7 @@ impl SpellEffectKind {
             | SpellEffectKind::ProduceManaPerSourceCounter { .. }
             | SpellEffectKind::ProduceSplitManaFromRemovedStorageCounters { .. }
             | SpellEffectKind::AddMana { .. }
+            | SpellEffectKind::Firebending { .. }
             | SpellEffectKind::AddChosenMana { .. }
             | SpellEffectKind::GiveControlOfSourceToAttackingPlayer
             | SpellEffectKind::MayBehold { .. }
@@ -5302,6 +5311,7 @@ impl SpellEffectKind {
     pub(crate) fn could_add_mana_to_pool(&self) -> bool {
         match self {
             Self::AddMana { .. }
+            | Self::Firebending { .. }
             | Self::AddChosenMana { .. }
             | Self::ProduceMana { .. }
             | Self::ProduceManaFromOpponentLands { .. }
@@ -7961,6 +7971,9 @@ impl SpellEffectKind {
                     .all(|count| count == 0) =>
             {
                 Err("AddMana requires at least one mana".into())
+            }
+            SpellEffectKind::Firebending { amount: 0 } => {
+                Err("Firebending requires at least one mana (CR 702.189a)".into())
             }
             SpellEffectKind::AddChosenMana { options, .. } => {
                 if options.len() < 2 {

@@ -26,7 +26,7 @@
       ability_id: "triggered_01",
       presentation: OracleLines([1]),
       trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
-      effect: [AddMana(amount: (r: 1), retention: EndOfCombat)],
+      effect: [Firebending(amount: 1)],
     ),
     (
       ability_id: "triggered_02",
