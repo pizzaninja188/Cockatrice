@@ -1,0 +1,40 @@
+{
+  "format_version": 1,
+  "oracle_id": "613b824e-39d1-4c6e-a19c-c915abdc860b",
+  "spans": [
+    {
+      "face_id": "index",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::LibraryPartition",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q162_batch_a::q162_index_and_gilt_leaf_seer_use_printed_counts_and_costs",
+      "covers": "actual Index casts for {U} and parks a private look at five cards"
+    },
+    {
+      "test": "scenario q162_batch_a::q162_library_reorder_short_library_looks_at_only_available_cards",
+      "covers": "actual Index looks at only the available cards of a short library"
+    },
+    {
+      "test": "mechanic_registry::q162_batch_a::q162_library_reorder_cards_match_printed_shape",
+      "covers": "reviewed five-card LibraryPartition look of Index"
+    },
+    {
+      "test": "mechanic_registry::q162_batch_a::q162_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

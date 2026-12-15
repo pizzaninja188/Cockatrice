@@ -1,0 +1,72 @@
+{
+  "format_version": 1,
+  "oracle_id": "739d93c4-8d7b-4a54-bb6e-1d283e333392",
+  "spans": [
+    {
+      "face_id": "aven_fateshaper",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "aven_fateshaper",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "aven_fateshaper",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::LibraryPartition",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::LibraryPartition",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q162_batch_a::q162_canary_hardest_aven_fateshaper_etb_and_activated_look_four",
+      "covers": "hardest canary: actual Aven Fateshaper has flying, parks the entry look at four, and its {4}{U} activation parks the same private look without tapping or moving its source"
+    },
+    {
+      "test": "scenario q162_batch_a::q162_library_reorder_etb_cards_look_privately_and_reorder_top",
+      "covers": "actual card casts at its printed cost, parks a private LibraryPartition look, and applies the submitted any-order top choice"
+    },
+    {
+      "test": "mechanic_registry::q162_batch_a::q162_library_reorder_cards_match_printed_shape",
+      "covers": "reviewed Flying, entry trigger and {4}{U} activated look of Aven Fateshaper"
+    },
+    {
+      "test": "mechanic_registry::q162_batch_a::q162_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

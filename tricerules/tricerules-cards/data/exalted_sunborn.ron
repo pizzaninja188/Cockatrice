@@ -1,0 +1,25 @@
+// Oracle 43febbcd-ecbe-4edb-ad90-7fc6dc381d05; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9a-b (Flying), 702.15a-b (Lifelink), 702.185a-d (Warp), 614.5/616 (token-creation
+// replacement) and 111.1/111.4 (created tokens enter under their creator's control). The pinned
+// 2025-07-25 ruling confirms doubled tokens keep the original creation properties, including
+// tapped/attacking and counters. Copy of Doubling Season's token static with the printed Warp
+// field and Flying/Lifelink keywords.
+(
+  id: "exalted_sunborn",
+  name: "Exalted Sunborn",
+  face_id: "exalted_sunborn",
+  mana_cost: "{3}{W}{W}",
+  warp_cost: Some("{1}{W}"),
+  types: ["Creature", "Angel", "Wizard"],
+  power: 4,
+  toughness: 5,
+  keywords: [Flying, Lifelink],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: DoubleTokensCreatedUnderYourControl,
+    ),
+  ],
+)

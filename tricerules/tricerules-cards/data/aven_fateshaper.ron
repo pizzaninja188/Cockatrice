@@ -1,0 +1,32 @@
+// Oracle 739d93c4-8d7b-4a54-bb6e-1d283e333392; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9a-b (Flying), 603.6a (entry trigger), 602.1/602.2 (activated ability and its {4}{U}
+// cost), 701.20e (private look), 401.4 (library order) and 609.3 (short library). No pinned ruling.
+// Two independent typed entries: Sage Aven's four-card Look entry trigger and the same
+// LibraryPartition Look primitive at the printed {4}{U} activated cost.
+(
+  id: "aven_fateshaper",
+  name: "Aven Fateshaper",
+  face_id: "aven_fateshaper",
+  mana_cost: "{6}{U}",
+  types: ["Creature", "Bird", "Wizard"],
+  power: 4,
+  toughness: 5,
+  keywords: [Flying],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [LibraryPartition(count: 4, top_min: 4, top_max: Some(4), kind: Look)],
+    ),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([3]),
+      costs: [Mana("{4}{U}")],
+      effect: [LibraryPartition(count: 4, top_min: 4, top_max: Some(4), kind: Look)],
+    ),
+  ],
+)

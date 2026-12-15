@@ -1,0 +1,70 @@
+{
+  "format_version": 1,
+  "oracle_id": "e9975888-c75f-471e-a70d-17449e92226d",
+  "spans": [
+    {
+      "face_id": "pain_101",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1",
+        "/faces/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::GrantKeywords",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantTriggeredAbility",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q162_batch_a::q162_pain_101_token_target_triggers_but_does_not_return",
+      "covers": "pinned token ruling: actual Pain 101's granted dies trigger fires for a token but the token ceases to exist and does not return"
+    },
+    {
+      "test": "scenario q162_batch_a::q162_dies_return_cards_apply_printed_bonuses_and_gain_life_once",
+      "covers": "actual Pain 101 applies its printed bonus, grants deathtouch only where printed, and gains life only when printed"
+    },
+    {
+      "test": "scenario q162_batch_a::q162_dies_return_cards_return_dead_creature_tapped_with_printed_counters_once",
+      "covers": "actual Pain 101 returns the exact dead creature tapped with its printed entry counter and only once"
+    },
+    {
+      "test": "scenario q162_batch_a::q162_dies_return_cards_return_opponents_creature_under_its_owners_control",
+      "covers": "actual Pain 101 returns an opponent's creature under that owner's control"
+    },
+    {
+      "test": "scenario q162_batch_a::q162_dies_return_cards_reject_noncreature_and_fizzle_on_stale_target",
+      "covers": "actual Pain 101 rejects a noncreature target and fizzles without grant or life gain on a stale target"
+    },
+    {
+      "test": "scenario q162_batch_a::q162_dies_return_cards_expire_at_cleanup",
+      "covers": "actual Pain 101 expires its granted return at cleanup"
+    },
+    {
+      "test": "scenario q162_batch_a::q162_dies_return_cards_affect_only_the_targeted_creature",
+      "covers": "actual card affects only the targeted creature; an untargeted bystander's P/T and deathtouch are unchanged and its death produces no return trigger"
+    },
+    {
+      "test": "mechanic_registry::q162_batch_a::q162_dies_return_cards_match_printed_shape",
+      "covers": "reviewed printed effects and dies-return grant of Pain 101"
+    },
+    {
+      "test": "mechanic_registry::q162_batch_a::q162_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

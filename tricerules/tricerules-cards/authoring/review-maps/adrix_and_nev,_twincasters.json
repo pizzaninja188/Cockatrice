@@ -1,0 +1,72 @@
+{
+  "format_version": 1,
+  "oracle_id": "12a6cad9-eb42-43bd-9e68-aaf862cd83db",
+  "spans": [
+    {
+      "face_id": "adrix_and_nev_twincasters",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "adrix_and_nev_twincasters",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverSelfBecomesTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::CounterTriggeringStackObjectUnlessPays",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/CounterTriggeringStackObjectUnlessPays"
+    },
+    {
+      "symbol": "StaticAbilityDef::DoubleTokensCreatedUnderYourControl",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q162_batch_a::q162_canary_simplest_adrix_and_nev_ward_and_doubles_created_tokens",
+      "covers": "simplest canary: actual Adrix and Nev triggers Ward {2} to stop Murder and doubles two created Soldiers to four"
+    },
+    {
+      "test": "scenario q162_batch_a::q162_adrix_and_nev_ward_can_be_paid_to_let_the_spell_resolve",
+      "covers": "paying Ward {2} lets Murder resolve and destroy Adrix and Nev"
+    },
+    {
+      "test": "scenario q162_batch_a::q162_token_doubling_cards_cast_and_match_printed_characteristics",
+      "covers": "actual Adrix and Nev casts at its printed cost with its 2/2 body and no printed keyword"
+    },
+    {
+      "test": "scenario q162_batch_a::q162_token_doubling_cards_double_only_their_controllers_created_tokens",
+      "covers": "actual Adrix and Nev doubles only its controller's created tokens, not the opponent's"
+    },
+    {
+      "test": "scenario q162_batch_a::q162_token_doubling_cards_preserve_tapped_and_multi_kind_created_tokens",
+      "covers": "actual Adrix and Nev preserves tapped token creation and doubles each kind of a multi-kind batch"
+    },
+    {
+      "test": "scenario q162_batch_a::q162_token_doubling_cards_double_attacking_tokens_and_keep_the_end_step_sacrifice",
+      "covers": "actual card preserves tapped-and-attacking token creation and the delayed next-end-step sacrifice on doubled attacking Warrior tokens"
+    },
+    {
+      "test": "mechanic_registry::q162_batch_a::q162_token_doubling_cards_match_printed_shape",
+      "covers": "reviewed Ward {2} program and token-doubling static of Adrix and Nev"
+    },
+    {
+      "test": "mechanic_registry::q162_batch_a::q162_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
