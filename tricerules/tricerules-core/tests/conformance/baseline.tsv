@@ -574,6 +574,8 @@ charging_strifeknight	0	cast	exercised
 charity_extractor	0	cast	exercised
 charmed_sleep	0	cast	exercised
 chase_inspiration	0	cast	exercised
+cheerful_osteomancer_raise_dead	0	cast	exercised
+cheerful_osteomancer_raise_dead	1	cast	intentional: face unavailable from hand
 child_of_night	0	cast	exercised
 child_of_the_volcano	0	cast	exercised
 chitin_gravestalker	0	ability:0	exercised
@@ -1442,6 +1444,8 @@ goblin_chieftain	0	cast	exercised
 goblin_deathraiders	0	cast	exercised
 goblin_firebomb	0	ability:0	exercised
 goblin_firebomb	0	cast	exercised
+goblin_glasswright_craft_with_pride	0	cast	exercised
+goblin_glasswright_craft_with_pride	1	cast	intentional: face unavailable from hand
 goblin_hero	0	cast	exercised
 goblin_oriflamme	0	cast	exercised
 goblin_piker	0	cast	exercised
@@ -1650,6 +1654,8 @@ holy_cow	0	cast	exercised
 holy_strength	0	cast	exercised
 honey_mammoth	0	cast	exercised
 honor	0	cast	exercised
+honorbound_page_forums_favor	0	cast	exercised
+honorbound_page_forums_favor	1	cast	intentional: face unavailable from hand
 hop_to_it	0	cast	exercised
 hopeful_vigil	0	ability:0	exercised
 hopeful_vigil	0	cast	exercised
@@ -1936,6 +1942,8 @@ lakeshore_apothecary	0	cast	exercised
 lakeside_shack	0	ability:0	exercised
 lakeside_shack	0	land	exercised
 land_leeches	0	cast	exercised
+landscape_painter_vibrant_idea	0	cast	exercised
+landscape_painter_vibrant_idea	1	cast	intentional: face unavailable from hand
 lantern_kami	0	cast	exercised
 large_bear	0	cast	exercised
 larval_scoutlander	0	ability:0	exercised
@@ -3309,6 +3317,8 @@ strixhaven_skycoach	0	ability:0	exercised
 strixhaven_skycoach	0	cast	exercised
 stroke_of_midnight	0	cast	exercised
 stuck_in_summoners_sanctum	0	cast	exercised
+studious_first-year_rampant_growth	0	cast	exercised
+studious_first-year_rampant_growth	1	cast	intentional: face unavailable from hand
 stump_stomp_burnwillow_clearing	0	cast	exercised
 stump_stomp_burnwillow_clearing	1	ability:0	exercised
 stump_stomp_burnwillow_clearing	1	land	exercised

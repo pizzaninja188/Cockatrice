@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "5ba7abbc-f6e8-40c2-800b-11efd10cca5b",
+  "spans": [
+    {
+      "face_id": "landscape_painter",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "vibrant_idea",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/1/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::EntersPrepared",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/1/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_557_preparation_cards::issue_557_landscape_painter_vibrant_idea_draws_exactly_two_cards",
+      "covers": "Landscape Painter enters prepared as a 2/1; an unpaid Vibrant Idea cast is rejected and leaves it prepared; the paid {4}{U} copy unprepares it and draws exactly two"
+    },
+    {
+      "test": "mechanic_registry::issue_557_preparation_cards::issue_557_maps_definitions",
+      "covers": "reviewed Preparation layout, face identities, printed characteristics and the source-scoped EntersPrepared static of Landscape Painter"
+    },
+    {
+      "test": "mechanic_registry::issue_557_preparation_cards::issue_557_inset_spells_reuse_their_reviewed_single_face_definitions",
+      "covers": "Vibrant Idea is exactly the reviewed Divination two-card draw definition"
+    },
+    {
+      "test": "mechanic_registry::issue_557_preparation_cards::issue_557_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprints for both faces of Landscape Painter"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

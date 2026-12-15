@@ -158,7 +158,7 @@ impl ModalDef {
     }
 }
 
-/// Physical card layout (CR 709/710/712/715/720). Drives how many faces a card has and how each
+/// Physical card layout (CR 709/710/712/716/721/723). Drives how many faces a card has and how each
 /// face becomes castable. `Normal` is the overwhelming majority — one face, authored flat.
 /// The multi-face variants author [`RawCardDefinition::faces`] explicitly.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -175,12 +175,12 @@ pub enum Layout {
     ModalDfc,
     /// CR 712 transforming DFC: front cast, transforms in place to the back (werewolves, Delver).
     Transform,
-    /// CR 715: cast the adventure (spell) half, then later the creature half from exile.
+    /// CR 716: cast the adventure (spell) half, then later the creature half from exile.
     Adventure,
-    /// CR 720: cast either the normal permanent characteristics or the inset instant/sorcery
+    /// CR 721: cast either the normal permanent characteristics or the inset instant/sorcery
     /// characteristics; a resolving Omen is shuffled into its owner's library.
     Omen,
-    /// CR 722: only the base face is castable; preparing creates an inset-face copy in exile.
+    /// CR 723: only the base face is castable; preparing creates an inset-face copy in exile.
     Preparation,
     /// CR 710: one card, two states stacked on one face (older Kamigawa flip cards).
     Flip,

@@ -9,7 +9,7 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
 use super::source::normalized_oracle_text_sha256;
-use super::{normalize_name, parse_type_line, str_field};
+use super::{normalize_name, parse_type_line, source_faces, source_layout, str_field};
 
 const FORMAT_VERSION: u32 = 1;
 
@@ -126,27 +126,6 @@ struct NearbyDefinition {
     matched_attributes: Vec<String>,
 }
 
-struct SourceFace<'a> {
-    value: &'a Value,
-    name: &'a str,
-}
-
-fn source_faces(card: &Value) -> Vec<SourceFace<'_>> {
-    match card.get("card_faces").and_then(Value::as_array) {
-        Some(faces) if !faces.is_empty() => faces
-            .iter()
-            .map(|face| SourceFace {
-                value: face,
-                name: str_field(face, "name"),
-            })
-            .collect(),
-        _ => vec![SourceFace {
-            value: card,
-            name: str_field(card, "name"),
-        }],
-    }
-}
-
 fn identity_signature(card: &Value) -> String {
     let mut parts = vec![
         normalize_name(str_field(card, "name")),
@@ -237,40 +216,6 @@ fn select_source<'a>(
     }
 }
 
-fn source_layout(source: &Value) -> Option<&'static str> {
-    let layout = source.get("layout")?.as_str()?;
-    match layout {
-        // Case, Class, and Prototype are rules treatments on one physical face. Prototype's
-        // alternative mana cost/P/T live in CardFace.prototype, not in the layout enum. Sagas
-        // also use the single-face authored definition model.
-        "normal" | "case" | "class" | "prototype" | "saga" => Some("Normal"),
-        "split" => Some("Split"),
-        "room" => Some("Room"),
-        "modal_dfc" => Some("ModalDfc"),
-        "transform" => Some("Transform"),
-        "adventure" => {
-            // Scryfall transports Omen cards with layout "adventure". Classify by the exact
-            // back face type line, matching the generator's source normalization, and fail
-            // closed when the face data is absent or malformed.
-            let faces = source.get("card_faces")?.as_array()?;
-            if faces.len() != 2 {
-                return None;
-            }
-            let back_type_line = faces[1].get("type_line")?.as_str()?.trim();
-            if back_type_line.is_empty() {
-                return None;
-            }
-            let is_omen = back_type_line
-                .split_once('—')
-                .map(|(_, subtypes)| subtypes.split_whitespace().any(|subtype| subtype == "Omen"))
-                .unwrap_or(false);
-            Some(if is_omen { "Omen" } else { "Adventure" })
-        }
-        "flip" => Some("Flip"),
-        _ => None,
-    }
-}
-
 fn definition_json(definition: &CardDefinition) -> Result<Value, String> {
     Ok(json!({
         "id": definition.id,
@@ -300,15 +245,10 @@ fn validate_identity(definition: &CardDefinition, source: &Value) -> Result<(), 
             ));
         }
     }
-    let expected_layout = source_layout(source).ok_or_else(|| {
-        format!(
-            "unsupported source layout {:?}",
-            str_field(source, "layout")
-        )
-    })?;
-    if format!("{:?}", definition.layout) != expected_layout {
+    let expected_layout = source_layout(source)?.layout;
+    if definition.layout != expected_layout {
         return Err(format!(
-            "draft layout {:?} does not match source layout {expected_layout}",
+            "draft layout {:?} does not match source layout {expected_layout:?}",
             definition.layout
         ));
     }
@@ -1049,67 +989,6 @@ mod tests {
             "{paths:?}"
         );
         assert!(entries.iter().all(|entry| entry.face_id == "arcane_denial"));
-    }
-
-    #[test]
-    fn prototype_source_layout_uses_the_single_face_definition_model() {
-        let mut prototype = source("oracle-prototype", "Prototype", "");
-        prototype["layout"] = json!("prototype");
-        assert_eq!(source_layout(&prototype), Some("Normal"));
-
-        let mut case = source("oracle-case", "Case", "");
-        case["layout"] = json!("case");
-        assert_eq!(source_layout(&case), Some("Normal"));
-
-        let mut saga = source("oracle-saga", "Saga", "");
-        saga["layout"] = json!("saga");
-        assert_eq!(source_layout(&saga), Some("Normal"));
-
-        let mut transform = source("oracle-transform", "Transform", "");
-        transform["layout"] = json!("transform");
-        assert_eq!(source_layout(&transform), Some("Transform"));
-    }
-
-    #[test]
-    fn adventure_transport_layout_uses_exact_backface_omen_subtype_and_fails_closed() {
-        let mut omen = source("oracle-omen", "Stormshriek Feral // Flush Out", "");
-        omen["layout"] = json!("adventure");
-        omen["card_faces"] = json!([
-            {"type_line": "Creature — Beast"},
-            {"type_line": "Sorcery — Omen"}
-        ]);
-        assert_eq!(source_layout(&omen), Some("Omen"));
-
-        let mut adventure = source("oracle-adventure", "Adventure Card", "");
-        adventure["layout"] = json!("adventure");
-        adventure["card_faces"] = json!([
-            {"type_line": "Instant — Adventure"},
-            {"type_line": "Creature — Human Knight"}
-        ]);
-        assert_eq!(source_layout(&adventure), Some("Adventure"));
-
-        let mut non_exact_omen = source("oracle-non-exact", "Non Exact", "");
-        non_exact_omen["layout"] = json!("adventure");
-        non_exact_omen["card_faces"] = json!([
-            {"type_line": "Creature — Beast"},
-            {"type_line": "Creature — Omenwolf"}
-        ]);
-        assert_eq!(source_layout(&non_exact_omen), Some("Adventure"));
-
-        let mut malformed = source("oracle-malformed", "Malformed", "");
-        malformed["layout"] = json!("adventure");
-        assert_eq!(source_layout(&malformed), None);
-        malformed["card_faces"] = json!([{ "type_line": "Instant — Adventure" }]);
-        assert_eq!(source_layout(&malformed), None);
-        malformed["card_faces"] = json!([
-            {"type_line": "Instant — Adventure"},
-            {"type_line": ""}
-        ]);
-        assert_eq!(source_layout(&malformed), None);
-
-        let mut unknown = source("oracle-unknown", "Unknown", "");
-        unknown["layout"] = json!("future_layout");
-        assert_eq!(source_layout(&unknown), None);
     }
 
     #[test]

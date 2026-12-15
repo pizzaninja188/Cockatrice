@@ -1,0 +1,23 @@
+// Goblin Glasswright // Craft with Pride — Preparation, CR 723. Oracle 23c3de07-8aa2-48e9-848c-50b5a40bd133;
+// source/rulings checked 2026-12-14 against the pinned Scryfall bulk
+// SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6; the 2026-03-20
+// Preparation rulings are the shared CR 723 behavior proven by issue #180.
+// CR 111.10f and 701.6a (Treasure token); copy of Strike It Rich's Treasure creation.
+(
+  id: "goblin_glasswright_craft_with_pride",
+  name: "Goblin Glasswright // Craft with Pride",
+  layout: Preparation,
+  faces: [
+    (
+      face_id: "goblin_glasswright", name: "Goblin Glasswright", mana_cost: "{1}{R}",
+      types: ["Creature", "Goblin", "Sorcerer"], power: 2, toughness: 2,
+      static_abilities: [(
+        ability_id: "enters_prepared", presentation: OracleLines([1]), definition: EntersPrepared,
+      )],
+    ),
+    (
+      face_id: "craft_with_pride", name: "Craft with Pride", mana_cost: "{R}", types: ["Sorcery"],
+      spell_effect: [CreateTokens(token: "treasure", count: 1)],
+    ),
+  ],
+)

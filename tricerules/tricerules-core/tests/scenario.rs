@@ -1199,6 +1199,8 @@ mod issue_553_library_arrangement;
 mod issue_554_any_number_divided_damage;
 #[path = "scenario/issue_555_graveyard_count_cdas.rs"]
 mod issue_555_graveyard_count_cdas;
+#[path = "scenario/issue_557_preparation_cards.rs"]
+mod issue_557_preparation_cards;
 #[path = "scenario/issue_558_protection_qualities.rs"]
 mod issue_558_protection_qualities;
 

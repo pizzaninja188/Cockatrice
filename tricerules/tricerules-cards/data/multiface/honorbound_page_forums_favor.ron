@@ -1,0 +1,28 @@
+// Honorbound Page // Forum's Favor — Preparation, CR 723. Oracle 66ee56b9-aca8-4efa-b9b5-50717e0784a7;
+// source/rulings checked 2026-12-14 against the pinned Scryfall bulk
+// SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6; the 2026-03-20
+// Preparation rulings are the shared CR 723 behavior proven by issue #180.
+// CR 702.7 (first strike), 115.1a (one target shared by both effects), 613.4c (layer 7c pump)
+// and 514.2 (both end at cleanup); copy of Angelic Blessing's pump-and-keyword shape.
+(
+  id: "honorbound_page_forums_favor",
+  name: "Honorbound Page // Forum's Favor",
+  layout: Preparation,
+  faces: [
+    (
+      face_id: "honorbound_page", name: "Honorbound Page", mana_cost: "{3}{W}",
+      types: ["Creature", "Cat", "Cleric"], power: 3, toughness: 3, keywords: [FirstStrike],
+      static_abilities: [(
+        ability_id: "enters_prepared", presentation: OracleLines([2]), definition: EntersPrepared,
+      )],
+    ),
+    (
+      face_id: "forums_favor", name: "Forum's Favor", mana_cost: "{W}", types: ["Sorcery"],
+      spell_effect: [
+        PumpTarget(power: 1, toughness: 0, subject: Chosen((kind: Creature))),
+        GrantKeywords(subject: Chosen((kind: Creature)), keywords: [Flying]),
+      ],
+      targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0, 1])])),
+    ),
+  ],
+)

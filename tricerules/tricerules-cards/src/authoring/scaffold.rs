@@ -6,8 +6,11 @@ use std::path::{Component, Path, PathBuf};
 use serde::Serialize;
 use serde_json::Value;
 
-use super::{canonical_face_id, normalize_name, parse_type_line, str_field};
-use crate::{external_oracle_lines, portable_file_stem, slugify};
+use super::{
+    canonical_face_id, normalize_name, parse_type_line, source_faces, source_layout, str_field,
+    SourceFace,
+};
+use crate::{external_oracle_lines, portable_file_stem, slugify, Layout};
 
 #[derive(Debug, Clone, Copy)]
 pub enum Selection<'a> {
@@ -97,27 +100,6 @@ struct ExistingEntry {
 struct AmbiguousEntry {
     requested_name: String,
     oracle_ids: Vec<String>,
-}
-
-struct SourceFace<'a> {
-    value: &'a Value,
-    name: &'a str,
-}
-
-fn source_faces(card: &Value) -> Vec<SourceFace<'_>> {
-    match card.get("card_faces").and_then(Value::as_array) {
-        Some(faces) if !faces.is_empty() => faces
-            .iter()
-            .map(|face| SourceFace {
-                value: face,
-                name: str_field(face, "name"),
-            })
-            .collect(),
-        _ => vec![SourceFace {
-            value: card,
-            name: str_field(card, "name"),
-        }],
-    }
 }
 
 fn normalized_lines(value: &Value) -> Vec<String> {
@@ -213,58 +195,22 @@ fn source_slug_index(cards: &BTreeMap<String, Value>) -> BTreeMap<String, BTreeS
     index
 }
 
-#[derive(Clone, Copy)]
-enum ScaffoldLayout {
-    Normal,
-    Split,
-    ModalDfc,
-    Transform,
-    Adventure,
-    Omen,
-}
-
-impl ScaffoldLayout {
-    fn ron_name(self) -> Option<&'static str> {
-        match self {
-            Self::Normal => None,
-            Self::Split => Some("Split"),
-            Self::ModalDfc => Some("ModalDfc"),
-            Self::Transform => Some("Transform"),
-            Self::Adventure => Some("Adventure"),
-            Self::Omen => Some("Omen"),
-        }
+/// Scaffolds emit face skeletons only, so every multi-face [`Layout`] is supported generically.
+/// Single-face treatments (Saga, Class, Case, Prototype) are rejected: their chapters, levels,
+/// case conditions and prototype characteristics need fields the skeleton cannot propose.
+fn validate_layout(card: &Value) -> Result<Layout, String> {
+    let source = source_layout(card)?;
+    if let Some(treatment) = source.treatment {
+        return Err(format!("unsupported single-face treatment {treatment:?}"));
     }
-}
-
-fn validate_layout(card: &Value) -> Result<ScaffoldLayout, String> {
-    let layout = match str_field(card, "layout") {
-        "normal" => ScaffoldLayout::Normal,
-        "split" => ScaffoldLayout::Split,
-        "modal_dfc" => ScaffoldLayout::ModalDfc,
-        "transform" => ScaffoldLayout::Transform,
-        "adventure" => {
-            let faces = source_faces(card);
-            if faces.get(1).is_some_and(|face| {
-                parse_type_line(str_field(face.value, "type_line"))
-                    .2
-                    .iter()
-                    .any(|subtype| subtype == "Omen")
-            }) {
-                ScaffoldLayout::Omen
-            } else {
-                ScaffoldLayout::Adventure
-            }
-        }
-        other => return Err(format!("unsupported layout {other:?}")),
-    };
     let faces = source_faces(card);
-    match layout {
-        ScaffoldLayout::Normal if faces.len() == 1 => {}
-        ScaffoldLayout::Normal => return Err("normal layout must contain exactly one face".into()),
+    match source.layout {
+        Layout::Normal if faces.len() == 1 => {}
+        Layout::Normal => return Err("normal layout must contain exactly one face".into()),
         _ if faces.len() == 2 => {}
         _ => return Err("supported multiface layouts require exactly two faces".into()),
     }
-    Ok(layout)
+    Ok(source.layout)
 }
 
 fn validate_face(face: &SourceFace<'_>) -> Result<(), String> {
@@ -452,10 +398,10 @@ fn render(card: &Value, provenance: &str) -> Result<ScaffoldFile, String> {
     let mut output = format!(
         "// INCOMPLETE AUTHORING SCAFFOLD; not registry-loadable until every TODO and sentinel is resolved.\n// Source: {provenance}\n// Oracle ID: {oracle_id:?}\n// Scryfall ID: {scryfall_id:?}\n// Scryfall: {scryfall_uri:?}\n// Rulings: {rulings_uri:?}\n(\n  id: {id:?},\n  name: {name:?},\n"
     );
-    match layout.ron_name() {
-        None => push_face_fields(&mut output, &faces[0], "  ", false),
-        Some(layout_name) => {
-            output.push_str(&format!("  layout: {layout_name},\n  faces: [\n"));
+    match layout {
+        Layout::Normal => push_face_fields(&mut output, &faces[0], "  ", false),
+        layout => {
+            output.push_str(&format!("  layout: {layout:?},\n  faces: [\n"));
             for face in &faces {
                 output.push_str("    (\n");
                 push_face_fields(&mut output, face, "      ", true);
@@ -752,7 +698,7 @@ mod tests {
     }
 
     #[test]
-    fn supported_multiface_layouts_and_omen_have_stable_face_identity() {
+    fn every_multiface_layout_scaffolds_with_stable_face_identity() {
         let layouts = [
             ("split", "Split", "Instant", "Sorcery"),
             (
@@ -769,6 +715,19 @@ mod tests {
                 "Instant — Adventure",
             ),
             ("adventure", "Omen", "Creature — Elf", "Sorcery — Omen"),
+            (
+                "prepare",
+                "Preparation",
+                "Creature — Bear Wizard",
+                "Sorcery",
+            ),
+            ("room", "Room", "Enchantment — Room", "Enchantment — Room"),
+            (
+                "flip",
+                "Flip",
+                "Creature — Human Monk",
+                "Legendary Creature — Human Monk",
+            ),
         ];
         for (index, (source_layout, expected, front_type, back_type)) in
             layouts.into_iter().enumerate()
@@ -970,6 +929,12 @@ mod tests {
         .unwrap();
         let manifest: Value = serde_json::from_str(&output.manifest_json).unwrap();
         assert_eq!(manifest["rejected"].as_array().unwrap().len(), 2);
+        assert!(manifest["rejected"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|entry| entry["requested_name"] == "Unsupported Saga"
+                && entry["reason"] == "unsupported single-face treatment Saga"));
         assert_eq!(manifest["ambiguous"].as_array().unwrap().len(), 1);
         assert_eq!(manifest["already_implemented"].as_array().unwrap().len(), 1);
         assert!(output.files.is_empty());

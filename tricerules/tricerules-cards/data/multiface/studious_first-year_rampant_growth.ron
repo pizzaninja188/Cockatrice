@@ -1,0 +1,31 @@
+// Studious First-Year // Rampant Growth — Preparation, CR 723. Oracle 58b0c737-0a84-4f9a-b3b7-300c5de43874;
+// source/rulings checked 2026-12-14 against the pinned Scryfall bulk
+// SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6; the 2026-03-20
+// Preparation rulings are the shared CR 723 behavior proven by issue #180.
+// CR 701.23 (search may fail to find), 701.24a (shuffle after search); copy of Rampant Growth's
+// tapped basic-land search program.
+(
+  id: "studious_first-year_rampant_growth",
+  name: "Studious First-Year // Rampant Growth",
+  layout: Preparation,
+  faces: [
+    (
+      face_id: "studious_first_year", name: "Studious First-Year", mana_cost: "{G}",
+      types: ["Creature", "Bear", "Wizard"], power: 1, toughness: 1,
+      static_abilities: [(
+        ability_id: "enters_prepared", presentation: OracleLines([1]), definition: EntersPrepared,
+      )],
+    ),
+    (
+      face_id: "rampant_growth", name: "Rampant Growth", mana_cost: "{1}{G}", types: ["Sorcery"],
+      spell_program: Some((body: (steps: [
+        (id: "search_tapped_basic", kind: Perform(SearchLibrary(
+          filter: Some((card_type: Some(BasicLand))),
+          zones: Fixed([Library]),
+          destination: Battlefield(tapped: true),
+          selection_bounds: Some((min: 0, max: 1)),
+        ))),
+      ]))),
+    ),
+  ],
+)

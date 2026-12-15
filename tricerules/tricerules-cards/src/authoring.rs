@@ -44,6 +44,105 @@ pub fn parse_type_line(type_line: &str) -> (Vec<String>, Vec<String>, Vec<String
     (supertypes, types, subtypes)
 }
 
+/// One printed face of an Oracle bulk record: its `card_faces` entry, or the record itself for a
+/// single-face card.
+pub(crate) struct SourceFace<'a> {
+    pub(crate) value: &'a Value,
+    pub(crate) name: &'a str,
+}
+
+pub(crate) fn source_faces(card: &Value) -> Vec<SourceFace<'_>> {
+    match card.get("card_faces").and_then(Value::as_array) {
+        Some(faces) if !faces.is_empty() => faces
+            .iter()
+            .map(|face| SourceFace {
+                value: face,
+                name: str_field(face, "name"),
+            })
+            .collect(),
+        _ => vec![SourceFace {
+            value: card,
+            name: str_field(card, "name"),
+        }],
+    }
+}
+
+/// A single-face Scryfall layout whose rules treatment lives in face fields rather than in
+/// [`Layout`]: the definition is authored with the [`Layout::Normal`] model.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SingleFaceTreatment {
+    /// CR 720: Case enchantments.
+    Case,
+    /// CR 717: Class enchantments.
+    Class,
+    /// CR 719: the alternative cost and P/T live in `CardFace::prototype`.
+    Prototype,
+    /// CR 715: Saga chapter abilities.
+    Saga,
+}
+
+/// The authored definition model an Oracle bulk record requires. Every authoring tool classifies
+/// Scryfall's `layout` string through [`source_layout`], so review, scaffold and clone cannot
+/// disagree about which [`Layout`] a source needs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SourceLayout {
+    pub layout: Layout,
+    pub treatment: Option<SingleFaceTreatment>,
+}
+
+/// Classifies an Oracle bulk record's Scryfall `layout`, failing closed for display-only layouts,
+/// layouts the definition model does not represent, and malformed Adventure/Omen face data.
+pub fn source_layout(card: &Value) -> Result<SourceLayout, String> {
+    let plain = |layout| {
+        Ok(SourceLayout {
+            layout,
+            treatment: None,
+        })
+    };
+    let treated = |treatment| {
+        Ok(SourceLayout {
+            layout: Layout::Normal,
+            treatment: Some(treatment),
+        })
+    };
+    match str_field(card, "layout") {
+        "normal" => plain(Layout::Normal),
+        "case" => treated(SingleFaceTreatment::Case),
+        "class" => treated(SingleFaceTreatment::Class),
+        "prototype" => treated(SingleFaceTreatment::Prototype),
+        "saga" => treated(SingleFaceTreatment::Saga),
+        "split" => plain(Layout::Split),
+        "room" => plain(Layout::Room),
+        "modal_dfc" => plain(Layout::ModalDfc),
+        "transform" => plain(Layout::Transform),
+        "flip" => plain(Layout::Flip),
+        "prepare" => plain(Layout::Preparation),
+        // Scryfall transports Omen cards (CR 721) with layout "adventure". Classify by the exact
+        // back-face subtype and fail closed when the face data is absent or malformed.
+        "adventure" => {
+            let faces = card
+                .get("card_faces")
+                .and_then(Value::as_array)
+                .filter(|faces| faces.len() == 2)
+                .ok_or("adventure layout requires exactly two card_faces")?;
+            let back_type_line = str_field(&faces[1], "type_line").trim();
+            if back_type_line.is_empty() {
+                return Err("adventure layout back face is missing type_line".into());
+            }
+            let is_omen = parse_type_line(back_type_line)
+                .2
+                .iter()
+                .any(|subtype| subtype == "Omen");
+            plain(if is_omen {
+                Layout::Omen
+            } else {
+                Layout::Adventure
+            })
+        }
+        other => Err(format!("unsupported source layout {other:?}")),
+    }
+}
+
 fn canonical_face_id(name: &str) -> Result<CardFaceId, String> {
     let mut id = String::new();
     let mut separator_pending = false;
@@ -195,7 +294,11 @@ pub fn exact_source<'a>(cards: &'a [Value], name: &str) -> Result<&'a Value, Str
 
 pub fn clone_draft(text: &str, source: &Value) -> Result<(String, Value), String> {
     let mut raw = raw_card(text)?;
-    if raw.layout != Layout::Normal || source["layout"] != "normal" {
+    let plain_normal = SourceLayout {
+        layout: Layout::Normal,
+        treatment: None,
+    };
+    if raw.layout != Layout::Normal || source_layout(source) != Ok(plain_normal) {
         return Err("clone currently supports normal single-face cards only; use the existing scaffold for other layouts".into());
     }
     let name = source["name"].as_str().ok_or("missing source name")?;
@@ -340,6 +443,107 @@ impl ResearchEntry {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn layout_source(layout: &str, back_type_line: Option<&str>) -> Value {
+        let mut card = json!({"name": "Fixture", "layout": layout});
+        if let Some(back) = back_type_line {
+            card["card_faces"] = json!([
+                {"name": "Front", "type_line": "Creature — Beast"},
+                {"name": "Back", "type_line": back}
+            ]);
+        }
+        card
+    }
+
+    /// The Scryfall spelling that carries each [`Layout`]. The exhaustive match fails to compile
+    /// when a new layout is added, forcing a classification arm (issue #557: `prepare` was
+    /// missed when `Layout::Preparation` shipped).
+    fn scryfall_spelling(layout: Layout) -> (&'static str, Option<&'static str>) {
+        match layout {
+            Layout::Normal => ("normal", None),
+            Layout::Split => ("split", None),
+            Layout::Room => ("room", None),
+            Layout::ModalDfc => ("modal_dfc", None),
+            Layout::Transform => ("transform", None),
+            Layout::Adventure => ("adventure", Some("Instant — Adventure")),
+            Layout::Omen => ("adventure", Some("Sorcery — Omen")),
+            Layout::Preparation => ("prepare", None),
+            Layout::Flip => ("flip", None),
+        }
+    }
+
+    #[test]
+    fn every_definition_layout_is_reachable_from_its_scryfall_layout() {
+        for layout in [
+            Layout::Normal,
+            Layout::Split,
+            Layout::Room,
+            Layout::ModalDfc,
+            Layout::Transform,
+            Layout::Adventure,
+            Layout::Omen,
+            Layout::Preparation,
+            Layout::Flip,
+        ] {
+            let (spelling, back) = scryfall_spelling(layout);
+            assert_eq!(
+                source_layout(&layout_source(spelling, back)),
+                Ok(SourceLayout {
+                    layout,
+                    treatment: None
+                }),
+                "{spelling}"
+            );
+        }
+    }
+
+    #[test]
+    fn single_face_treatments_use_the_normal_definition_model() {
+        for (spelling, treatment) in [
+            ("case", SingleFaceTreatment::Case),
+            ("class", SingleFaceTreatment::Class),
+            ("prototype", SingleFaceTreatment::Prototype),
+            ("saga", SingleFaceTreatment::Saga),
+        ] {
+            assert_eq!(
+                source_layout(&layout_source(spelling, None)),
+                Ok(SourceLayout {
+                    layout: Layout::Normal,
+                    treatment: Some(treatment)
+                }),
+                "{spelling}"
+            );
+        }
+    }
+
+    #[test]
+    fn adventure_transport_uses_exact_back_face_omen_subtype_and_fails_closed() {
+        let classify = |back| source_layout(&layout_source("adventure", back)).map(|s| s.layout);
+        assert_eq!(classify(Some("Creature — Omenwolf")), Ok(Layout::Adventure));
+        assert!(classify(None).is_err());
+        assert!(classify(Some("")).is_err());
+        let mut one_face = layout_source("adventure", None);
+        one_face["card_faces"] = json!([{"name": "Only", "type_line": "Instant — Adventure"}]);
+        assert!(source_layout(&one_face).is_err());
+    }
+
+    #[test]
+    fn display_only_and_unknown_layouts_are_rejected() {
+        for spelling in [
+            "token",
+            "emblem",
+            "art_series",
+            "meld",
+            "leveler",
+            "future",
+            "",
+        ] {
+            assert!(
+                source_layout(&layout_source(spelling, None)).is_err(),
+                "{spelling:?}"
+            );
+        }
+    }
 
     #[test]
     fn queue_freshness_tracks_content_membership_and_missing_dependencies() {
