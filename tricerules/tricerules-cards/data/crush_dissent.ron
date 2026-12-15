@@ -1,0 +1,20 @@
+// Pinned Oracle 3ece897d-5b52-4fca-9f97-d7e864134c0b; source/rulings checked 2026-12-14 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 701.6 (counter), 118.12/118.12a (optional payment on resolution), 608.2b (a stale sole target
+// fizzles the spell), 608.2c (printed counter then amass) and 701.47a-b (amass). Pinned 2019-05-03
+// ruling: still amass 2 if the target spell's controller pays {2}. Pinned 2023-06-16 ruling: if
+// the only target is illegal at resolution, the spell won't resolve and won't amass Zombies.
+// Copy of Mindstatic's CounterTargetSpell optional {2} payment plus the shipped face-level
+// Amass(subtype: Zombie, count: 2) spell effect.
+(
+  id: "crush_dissent",
+  name: "Crush Dissent",
+  face_id: "crush_dissent",
+  mana_cost: "{3}{U}",
+  types: ["Instant"],
+  spell_effect: [
+    CounterTargetSpell(spell_filter: (), unless_controller_pays: Some(2)),
+    Amass(subtype: Zombie, count: 2),
+  ],
+  targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+)

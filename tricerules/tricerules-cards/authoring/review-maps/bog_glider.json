@@ -1,0 +1,72 @@
+{
+  "format_version": 1,
+  "oracle_id": "6bff9d3a-a98d-4060-8409-4b81ce5aab15",
+  "spans": [
+    {
+      "face_id": "bog_glider",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "bog_glider",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::SacrificePermanent",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::SearchLibrary",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SearchDestination::Battlefield",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/SearchLibrary/destination"
+    },
+    {
+      "symbol": "CardTypeFilter::NonlandPermanent",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/SearchLibrary/filter/card_type"
+    },
+    {
+      "symbol": "ZoneCardFilter.required_subtypes: [\"Mercenary\"]",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/SearchLibrary/filter/required_subtypes"
+    },
+    {
+      "symbol": "ZoneCardFilter.max_mana_value",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/SearchLibrary/filter/max_mana_value"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q164_batch_a::q164_mercenary_search_bog_glider_sacrifices_land_for_capped_search",
+      "covers": "actual Bog Glider casts for {2}{B} with its flying 1/1 body, taps and sacrifices a controlled land to privately search exactly the MV2 Cateran Persuader onto the battlefield untapped, and rejects nonland or opponent land selections, a missing selection even with a legal land available, and a tapped source atomically"
+    },
+    {
+      "test": "mechanic_registry::q164_batch_a::q164_mercenary_search_cards_match_printed_shape",
+      "covers": "reviewed identity, characteristics and typed printed shape"
+    },
+    {
+      "test": "mechanic_registry::q164_batch_a::q164_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

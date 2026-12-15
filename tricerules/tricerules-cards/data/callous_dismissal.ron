@@ -1,0 +1,20 @@
+// Pinned Oracle 9219b7d5-642d-4470-a7c4-f3e56bfae8c7; source/rulings checked 2026-12-14 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 115.1 (one nonland permanent target), 608.2b (a stale sole target fizzles the spell before
+// any later instruction), 608.2c (printed bounce then amass) and 701.47a-b (amass). Pinned
+// 2023-06-16 ruling: if the only target is illegal at resolution, the spell won't resolve and
+// won't amass Zombies.
+// Copy of Whoosh!'s nonland-permanent ReturnToOwnersHand plus the shipped face-level
+// Amass(subtype: Zombie, count: 1) spell effect.
+(
+  id: "callous_dismissal",
+  name: "Callous Dismissal",
+  face_id: "callous_dismissal",
+  mana_cost: "{1}{U}",
+  types: ["Sorcery"],
+  spell_effect: [
+    ReturnToOwnersHand(subject: Chosen((kind: AnyPermanent, excluded_permanent_types: [Land]))),
+    Amass(subtype: Zombie, count: 1),
+  ],
+  targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target nonland permanent", effect_indices: [0])])),
+)

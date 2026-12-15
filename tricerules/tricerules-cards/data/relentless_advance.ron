@@ -1,0 +1,15 @@
+// Pinned Oracle f54573d1-9950-46c3-b8f1-cd6f081d62ad; source/rulings checked 2026-12-14 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 701.47a-b (amass: create a 0/0 black Zombie Army token if needed, choose an Army you control,
+// put N +1/+1 counters on it, and add the printed subtype if absent) and 122.1 (counters).
+// Pinned 2023-06-16 rulings: the Army token enters as a 0/0 before receiving counters, the
+// controller chooses among multiple Armies, and amass Zombies is the current errata wording.
+// Copy of the shipped Goblin-town Flunkies / Lazotep Reaver Amass effect on a spell face.
+(
+  id: "relentless_advance",
+  name: "Relentless Advance",
+  face_id: "relentless_advance",
+  mana_cost: "{3}{U}",
+  types: ["Sorcery"],
+  spell_effect: [Amass(subtype: Zombie, count: 3)],
+)

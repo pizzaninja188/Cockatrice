@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "b77217b8-22d1-4dec-a5b4-18fccfcb70e9",
+  "spans": [
+    {
+      "face_id": "stamina",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "stamina",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "stamina",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "Keyword::Vigilance",
+      "typed_path": "/faces/0/static_abilities/0/definition/AttachedModifier/keywords/0"
+    },
+    {
+      "symbol": "AbilityCost::SacrificeSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Regenerate",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::AttachedObject",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/Regenerate/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q164_batch_a::q164_aura_regeneration_cycle_modifiers_vigilance_and_shield_expiry",
+      "covers": "actual Stamina casts for {2}{G}, grants vigilance while attached, ends the grant when sacrificed as the regeneration cost, creates one shield and expires at cleanup"
+    },
+    {
+      "test": "scenario q164_batch_a::q164_aura_regeneration_cycle_reject_land_and_stale_targets",
+      "covers": "actual Stamina rejects a land target atomically without spending mana and fizzles to the graveyard on a stale creature target without attaching or granting anything"
+    },
+    {
+      "test": "mechanic_registry::q164_batch_a::q164_aura_regeneration_cycle_match_printed_shape",
+      "covers": "reviewed identity, characteristics and typed printed shape"
+    },
+    {
+      "test": "mechanic_registry::q164_batch_a::q164_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

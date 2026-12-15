@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "9219b7d5-642d-4470-a7c4-f3e56bfae8c7",
+  "spans": [
+    {
+      "face_id": "callous_dismissal",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "callous_dismissal",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::ReturnToOwnersHand",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::Amass",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "ArmySubtype::Zombie",
+      "typed_path": "/faces/0/spell_effect/1/Amass/subtype"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q164_batch_a::q164_amass_zombie_spells_callous_dismissal_bounces_nonland_and_amasses",
+      "covers": "actual Callous Dismissal casts for {1}{U}, returns an opponent nonland permanent to its owner hand, rejects land targets, fizzles without amass on a stale sole target (2023-06-16), and amasses Zombies 1 on resolution"
+    },
+    {
+      "test": "mechanic_registry::q164_batch_a::q164_amass_zombie_spells_match_printed_shape",
+      "covers": "reviewed identity, characteristics and typed printed shape"
+    },
+    {
+      "test": "mechanic_registry::q164_batch_a::q164_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

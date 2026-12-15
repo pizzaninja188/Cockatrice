@@ -1,0 +1,26 @@
+// Pinned Oracle 3a7c2e32-8585-4f7f-8635-199e3c6cd8a9; source/rulings checked 2026-12-14 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 115.1d (one opponent target), 701.20 (revealing the hand), 701.9 (discard), 608.2c (printed
+// order) and 701.47a-b (amass). Pinned 2019-05-03 ruling: still amass 1 if that player has no
+// nonland cards to discard. Pinned 2023-06-16 rulings: an illegal sole target fizzles the spell
+// without amass; multiple Armies require the controller's choice.
+// Copy of Distress's ChooseHandCards controller-chosen public-reveal nonland discard plus the
+// shipped Amass(Zombie, 1) spell effect.
+(
+  id: "toll_of_the_invasion",
+  name: "Toll of the Invasion",
+  face_id: "toll_of_the_invasion",
+  mana_cost: "{2}{B}",
+  types: ["Sorcery"],
+  spell_effect: [
+    ChooseHandCards(action: Discard,
+      count: 1,
+      target: (kind: OpponentPlayer),
+      chooser: Controller,
+      card_filter: Some(Nonland),
+      visibility: PublicReveal,
+    ),
+    Amass(subtype: Zombie, count: 1),
+  ],
+  targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+)

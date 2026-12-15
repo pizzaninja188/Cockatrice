@@ -1,0 +1,30 @@
+// Pinned Oracle 6bff9d3a-a98d-4060-8409-4b81ce5aab15; source/rulings checked 2026-12-14 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9a-b (Flying), 602.1/602.2 (activation), 107.5/118.3 ({T} cost), 701.21a (sacrificing a
+// land as a cost), 701.23a-b (a filtered library search may fail to find) and 701.24 (shuffle).
+// Pinned 2004-10-04 ruling: because the search requires a certain quality, the player may decline
+// to find the card.
+// Copy of Blood-Toll Harpy's Flying keyword, Zuran Orb's land-sacrifice filter with the shipped
+// {T} cost, and Cateran Kidnappers' Mercenary tutor at mana-value cap 2.
+(
+  id: "bog_glider",
+  name: "Bog Glider",
+  face_id: "bog_glider",
+  mana_cost: "{2}{B}",
+  types: ["Creature", "Human", "Mercenary"],
+  power: 1,
+  toughness: 1,
+  keywords: [Flying],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [
+      Tap,
+      SacrificePermanent(filter: (kind: AnyPermanent, controller: You, permanent_types: [Land])),
+    ],
+    effect: [SearchLibrary(
+      filter: Some((card_type: Some(NonlandPermanent), required_subtypes: ["Mercenary"], max_mana_value: Some(2))),
+      destination: Battlefield(tapped: false),
+    )],
+  )],
+)

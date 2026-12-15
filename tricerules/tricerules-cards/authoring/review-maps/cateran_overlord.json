@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "c2223cdf-419d-4153-9551-705557461664",
+  "spans": [
+    {
+      "face_id": "cateran_overlord",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    },
+    {
+      "face_id": "cateran_overlord",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::SacrificePermanent",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Regenerate",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/1/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/1/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::SearchLibrary",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0"
+    },
+    {
+      "symbol": "SearchDestination::Battlefield",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0/SearchLibrary/destination"
+    },
+    {
+      "symbol": "CardTypeFilter::NonlandPermanent",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0/SearchLibrary/filter/card_type"
+    },
+    {
+      "symbol": "ZoneCardFilter.required_subtypes: [\"Mercenary\"]",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0/SearchLibrary/filter/required_subtypes"
+    },
+    {
+      "symbol": "ZoneCardFilter.max_mana_value",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0/SearchLibrary/filter/max_mana_value"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q164_batch_a::q164_mercenary_search_cateran_overlord_sacrifices_regenerates_and_searches",
+      "covers": "actual Cateran Overlord casts for {4}{B}{B}{B} with its 7/5 body, sacrifices a controlled creature (including itself) to regenerate the source with a shield that replaces one destruction, rejects an opponent creature, and taps for {6} to search a Mercenary permanent with mana value 6 or less onto the battlefield untapped"
+    },
+    {
+      "test": "mechanic_registry::q164_batch_a::q164_mercenary_search_cards_match_printed_shape",
+      "covers": "reviewed identity, characteristics and typed printed shape"
+    },
+    {
+      "test": "mechanic_registry::q164_batch_a::q164_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

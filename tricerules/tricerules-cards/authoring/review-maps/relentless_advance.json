@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "f54573d1-9950-46c3-b8f1-cd6f081d62ad",
+  "spans": [
+    {
+      "face_id": "relentless_advance",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::Amass",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "ArmySubtype::Zombie",
+      "typed_path": "/faces/0/spell_effect/0/Amass/subtype"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q164_batch_a::q164_canary_simplest_relentless_advance_amasses_zombies_three",
+      "covers": "simplest canary: actual Relentless Advance casts for {3}{U}, creates one black 3/3 Zombie Army token with three +1/+1 counters, and rejects an underfunded cast atomically"
+    },
+    {
+      "test": "scenario q164_batch_a::q164_amass_zombie_spells_existing_multiple_and_opponent_armies",
+      "covers": "actual Relentless Advance chooses among multiple Armies with a public prompt, rejects a stale choice, adds three counters and Zombie to the chosen Army, and leaves the unchosen and opponent Armies untouched"
+    },
+    {
+      "test": "mechanic_registry::q164_batch_a::q164_amass_zombie_spells_match_printed_shape",
+      "covers": "reviewed identity, characteristics and typed printed shape"
+    },
+    {
+      "test": "mechanic_registry::q164_batch_a::q164_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
