@@ -212,6 +212,12 @@ mod tests {
             vec![Green],
             "CR 204 indicator"
         );
+        // Identity is not color: a land's basic types give it identity (CR 305.6 / 903.4) but
+        // it stays colorless (CR 105.2c), as its colors come only from cost, indicator or CDA.
+        for id in ["hedge_maze", "thundering_falls", "breeding_pool"] {
+            let land = registry.get(id).expect("shipped land");
+            assert!(land.primary_face().colors().is_empty(), "{id} is colorless");
+        }
     }
 
     #[test]
