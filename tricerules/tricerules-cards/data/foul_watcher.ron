@@ -1,0 +1,33 @@
+// Oracle checked 2026-12-15 against the pinned Scryfall bulk SHA-256
+// 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6. The card has no pinned rulings.
+// CR 603.6a (enters-the-battlefield trigger), 701.25 (surveil), 300.1/604.1/611.3a/613.4c
+// (delirium static P/T modifier) and 702.9a-b (Flying). Copy of Watcher in the Mist's surveil 1
+// entry trigger and Spineseeker Centipede's distinct-card-types graveyard condition at +1/+0.
+(
+  id: "foul_watcher",
+  name: "Foul Watcher",
+  face_id: "foul_watcher",
+  mana_cost: "{1}{U}",
+  types: ["Creature", "Nightmare", "Bird"],
+  power: 1,
+  toughness: 2,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [LibraryPartition(count: 1, top_min: 0, top_max: None, kind: Surveil)],
+  )],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([3]),
+    definition: ConditionalSelfModifier(
+      condition: Quantity(
+        count: GraveyardCards(owners: Controller, aggregate: DistinctCardTypes),
+        min: Some(4),
+      ),
+      delta_power: 1,
+      delta_toughness: 0,
+    ),
+  )],
+)

@@ -1,0 +1,92 @@
+{
+  "format_version": 1,
+  "oracle_id": "bc606d13-6c01-4f22-a514-1d0a16ec4cf6",
+  "spans": [
+    {
+      "face_id": "serpent_skin",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "serpent_skin",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "serpent_skin",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "serpent_skin",
+      "start_line": 4,
+      "end_line": 4,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flash",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Regenerate",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::AttachedObject",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/Regenerate/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q171_batch_a::q171_canary_hardest_serpent_skin_flashes_and_regenerates",
+      "covers": "actual Serpent Skin is rejected at sorcery timing without Flash's control check for Regeneration, then casts with Flash on the opponent's turn for {2}{G}, gives +1/+1 and activates {G} regeneration"
+    },
+    {
+      "test": "scenario q171_batch_a::q171_aura_regenerate_cards_match_costs_modifiers_and_shield_expiry",
+      "covers": "actual Serpent Skin gives +1/+1, creates one shield and expires it at cleanup while staying attached"
+    },
+    {
+      "test": "scenario q171_batch_a::q171_aura_regenerate_cards_reject_land_and_stale_targets",
+      "covers": "Serpent Skin rejects a land target atomically and fizzles on a stale creature target without attaching"
+    },
+    {
+      "test": "mechanic_registry::q171_batch_a::q171_aura_regenerate_grants_match_printed_shape",
+      "covers": "reviewed Flash keyword, AuraAttach, AttachedModifier +1/+1, {G} regeneration ability and presentation lines"
+    },
+    {
+      "test": "mechanic_registry::q171_batch_a::q171_batch_identities_match_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, types and printed body"
+    },
+    {
+      "test": "mechanic_registry::q171_batch_a::q171_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,27 @@
+// Oracle checked 2026-12-15 against the pinned Scryfall bulk SHA-256
+// 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6. The card has no pinned rulings.
+// CR 300.1 (card types), 604.1/611.3a (continuous reevaluation), 613.4c (layer-7c P/T modifier) and
+// 702.2 (Deathtouch). Copy of Spineseeker Centipede's distinct-card-types graveyard condition at
+// the printed +2/+2 with printed Deathtouch.
+(
+  id: "gnarlwood_dryad",
+  name: "Gnarlwood Dryad",
+  face_id: "gnarlwood_dryad",
+  mana_cost: "{G}",
+  types: ["Creature", "Dryad", "Horror"],
+  power: 1,
+  toughness: 1,
+  keywords: [Deathtouch],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: ConditionalSelfModifier(
+      condition: Quantity(
+        count: GraveyardCards(owners: Controller, aggregate: DistinctCardTypes),
+        min: Some(4),
+      ),
+      delta_power: 2,
+      delta_toughness: 2,
+    ),
+  )],
+)
