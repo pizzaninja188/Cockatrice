@@ -1,0 +1,61 @@
+{
+  "format_version": 1,
+  "oracle_id": "f42d4556-5be2-4861-9f88-1b630b43eff2",
+  "spans": [
+    {
+      "face_id": "isolate",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::Exile",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "ObjectFilter.min_mana_value",
+      "typed_path": "/faces/0/spell_effect/0/Exile/subject/Chosen/min_mana_value"
+    },
+    {
+      "symbol": "ObjectFilter.max_mana_value",
+      "typed_path": "/faces/0/spell_effect/0/Exile/subject/Chosen/max_mana_value"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q177_batch_a::q177_filtered_exile_cards_cast_at_exact_costs_and_exile_matching_permanents",
+      "covers": "actual isolate casts at its exact printed cost, applies its printed filter and destination, rejects illegal/player/underfunded casts, and fizzles on stale or rechecked targets"
+    },
+    {
+      "test": "scenario q177_batch_a::q177_filtered_exile_cards_reject_nonmatching_targets_players_underfunded_and_stale",
+      "covers": "actual isolate casts at its exact printed cost, applies its printed filter and destination, rejects illegal/player/underfunded casts, and fizzles on stale or rechecked targets"
+    },
+    {
+      "test": "scenario q177_batch_a::q177_filtered_exile_cards_recheck_target_characteristics_on_resolution",
+      "covers": "actual isolate casts at its exact printed cost, applies its printed filter and destination, rejects illegal/player/underfunded casts, and fizzles on stale or rechecked targets"
+    },
+    {
+      "test": "mechanic_registry::q177_batch_a::q177_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type, colors, color identity, mana value and absence of permanent characteristics for isolate"
+    },
+    {
+      "test": "mechanic_registry::q177_batch_a::q177_filtered_exile_spells_match_printed_shapes",
+      "covers": "exact typed Exile effect, target filter and one-target group for isolate"
+    },
+    {
+      "test": "mechanic_registry::q177_batch_a::q177_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for isolate"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
