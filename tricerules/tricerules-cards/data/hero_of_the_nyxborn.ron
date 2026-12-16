@@ -1,0 +1,34 @@
+// Oracle 19e483e7-a0a5-4164-a5ea-dab51c07a3d7; source/rulings checked 2026-12-15 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (entry trigger), 111.1 (tokens), 608.2c (the controller follows the instruction),
+// 603.2/115.9b (cast spell targeting this creature triggers), 603.2c (once per spell),
+// 611.2c/613.4c/514.2 (team +1/+0 on creatures controlled then, ending at cleanup) and 115.9b
+// (copying or retargeting is not casting).
+// Four pinned 2020-01-24 rulings: the heroic ability resolves before the targeting spell and even
+// if it is countered; it does not trigger for a copied spell or changed target; it triggers once
+// per spell naming this creature more than once; later-controlled creatures do not get +1/+0.
+// Two independent typed entries: Daysquad Marshal's human_soldier_w_1_1 CreateTokens ETB and
+// Fabled Hero's WheneverSelfBecomesTarget(SpellCast, Controller) plus Overcome's PumpAll(YouControl).
+(
+  id: "hero_of_the_nyxborn",
+  name: "Hero of the Nyxborn",
+  face_id: "hero_of_the_nyxborn",
+  mana_cost: "{1}{R}{W}",
+  types: ["Enchantment", "Creature", "Human", "Soldier"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [CreateTokens(token: "human_soldier_w_1_1", count: 1)],
+    ),
+    (
+      ability_id: "heroic",
+      presentation: OracleLines([2]),
+      trigger: WheneverSelfBecomesTarget(source: SpellCast, source_controller: Controller),
+      effect: [PumpAll(filter: (controller: YouControl), power: 1, toughness: 0)],
+    ),
+  ],
+)

@@ -1,0 +1,28 @@
+// Oracle 711893a5-2f4c-4957-90f5-2b1d6492b175; source/rulings checked 2026-12-15 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9a-b (Flying), 603.2/115.9b (cast spell targeting this creature triggers), 603.2c (once
+// per spell), 611.2c/613.4c/514.2 (team +1/+0 on creatures controlled then, ending at cleanup) and
+// 115.9b (copying or retargeting is not casting).
+// Four pinned 2020-01-24 rulings: resolves before the targeting spell and even if it is countered;
+// does not trigger for a copied spell or changed target; triggers once per spell naming this
+// creature more than once; later-controlled creatures do not get +1/+0.
+// Copy of War-Wing Siren's Flying keyword and Fabled Hero's WheneverSelfBecomesTarget(SpellCast,
+// Controller), with Overcome's PumpAll(YouControl, +1/+0), on the printed 1/4 Human Soldier at {3}{W}.
+(
+  id: "hero_of_the_winds",
+  name: "Hero of the Winds",
+  face_id: "hero_of_the_winds",
+  mana_cost: "{3}{W}",
+  types: ["Creature", "Human", "Soldier"],
+  power: 1,
+  toughness: 4,
+  keywords: [Flying],
+  triggered_abilities: [
+    (
+      ability_id: "heroic",
+      presentation: OracleLines([2]),
+      trigger: WheneverSelfBecomesTarget(source: SpellCast, source_controller: Controller),
+      effect: [PumpAll(filter: (controller: YouControl), power: 1, toughness: 0)],
+    ),
+  ],
+)

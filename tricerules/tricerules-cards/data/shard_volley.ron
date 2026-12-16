@@ -1,0 +1,18 @@
+// Oracle 3d19ab38-fb32-4f2b-b68c-28db4a6864c6; source/rulings checked 2026-12-15 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 118.8 and 601.2f-h (sacrifice is an additional cost paid while casting), 701.21 (sacrifice),
+// 115.1a/601.2c (any target), 120.2b/120.3e (damage source and marked damage) and 608.2b (a
+// departed sole target fizzles while the paid cost stays paid). No pinned ruling.
+// Two independent typed entries: Infernal Plunge's mandatory `additional_costs: [SacrificePermanent]`
+// filtered to a controlled land, and Lightning Bolt's DamageTarget(amount: 3, AnyTarget) payload.
+(
+  id: "shard_volley",
+  name: "Shard Volley",
+  face_id: "shard_volley",
+  mana_cost: "{R}",
+  types: ["Instant"],
+  additional_costs: [
+    SacrificePermanent(filter: (kind: AnyPermanent, controller: You, permanent_types: [Land])),
+  ],
+  spell_effect: [DamageTarget(amount: 3, target: (kind: AnyTarget))],
+)

@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "0996d48a-f92a-4aaf-b8a3-f7ec8ff986ca",
+  "spans": [
+    {
+      "face_id": "magma_rift",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/additional_costs/0"
+      ]
+    },
+    {
+      "face_id": "magma_rift",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AdditionalCost::SacrificePermanent",
+      "typed_path": "/faces/0/additional_costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q169_batch_a::q169_magma_rift_deals_five_to_target_creature_only",
+      "covers": "actual Magma Rift casts for {2}{R} with a land sacrifice, deals exactly 5 to a target creature (lethal to 2/5, marked on 2/6), and rejects a player target without paying costs"
+    },
+    {
+      "test": "scenario q169_batch_a::q169_sacrifice_land_spells_require_one_land_and_reject_other_payments",
+      "covers": "actual Magma Rift rejects casts without a land, with a nonland sacrifice and with two sacrifice selections without spending mana"
+    },
+    {
+      "test": "scenario q169_batch_a::q169_sacrifice_land_spells_fizzle_stale_target_but_keep_paid_land",
+      "covers": "actual Magma Rift keeps the paid land sacrifice when its target departs and the spell fizzles"
+    },
+    {
+      "test": "mechanic_registry::q169_batch_a::q169_sacrifice_land_spells_match_printed_shape",
+      "covers": "reviewed AdditionalCost::SacrificePermanent land filter and DamageTarget creature-only payload"
+    },
+    {
+      "test": "mechanic_registry::q169_batch_a::q169_batch_identities_match_the_pinned_bulk",
+      "covers": "pinned identity, cost, color, types and mana value"
+    },
+    {
+      "test": "mechanic_registry::q169_batch_a::q169_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

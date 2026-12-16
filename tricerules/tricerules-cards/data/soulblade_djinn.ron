@@ -1,0 +1,28 @@
+// Oracle a598e6ce-21ee-49c1-989e-ee864208262f; source/rulings checked 2026-12-15 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9a-b (Flying), 601.2a/603.2 (cast trigger), 611.2c/613.4c/514.2 (team +1/+1 on creatures
+// controlled then, ending at cleanup) and 115.1 (no targets).
+// Two pinned 2015-06-22 rulings: the trigger goes on the stack above the spell and resolves before
+// it; any noncreature spell triggers, including artifacts/enchantments, while an artifact creature
+// spell and a land play do not.
+// Copy of Wing Commando's Flying and Nimble-Blade Khenra's WheneverPlayerCastsSpell(Controller,
+// Noncreature) with Inspiring Captain's PumpAll(YouControl, +1/+1) on the printed 4/3 Djinn at
+// {3}{U}{U}.
+(
+  id: "soulblade_djinn",
+  name: "Soulblade Djinn",
+  face_id: "soulblade_djinn",
+  mana_cost: "{3}{U}{U}",
+  types: ["Creature", "Djinn"],
+  power: 4,
+  toughness: 3,
+  keywords: [Flying],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WheneverPlayerCastsSpell(caster: Controller, filter: (card_type: Some(Noncreature))),
+      effect: [PumpAll(filter: (controller: YouControl), power: 1, toughness: 1)],
+    ),
+  ],
+)

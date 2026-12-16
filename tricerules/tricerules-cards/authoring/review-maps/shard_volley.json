@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "3d19ab38-fb32-4f2b-b68c-28db4a6864c6",
+  "spans": [
+    {
+      "face_id": "shard_volley",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/additional_costs/0"
+      ]
+    },
+    {
+      "face_id": "shard_volley",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AdditionalCost::SacrificePermanent",
+      "typed_path": "/faces/0/additional_costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q169_batch_a::q169_canary_hardest_shard_volley_sacrifices_land_and_damages_any_target",
+      "covers": "actual Shard Volley casts for {R} with a land sacrifice and deals exactly 3 damage to a creature, a player and a planeswalker"
+    },
+    {
+      "test": "scenario q169_batch_a::q169_sacrifice_land_spells_require_one_land_and_reject_other_payments",
+      "covers": "actual Shard Volley rejects casts without a land, with a nonland sacrifice and with two sacrifice selections without spending mana"
+    },
+    {
+      "test": "scenario q169_batch_a::q169_sacrifice_land_spells_fizzle_stale_target_but_keep_paid_land",
+      "covers": "actual Shard Volley keeps the paid land sacrifice when its target departs and the spell fizzles"
+    },
+    {
+      "test": "mechanic_registry::q169_batch_a::q169_sacrifice_land_spells_match_printed_shape",
+      "covers": "reviewed AdditionalCost::SacrificePermanent land filter and DamageTarget any-target payload"
+    },
+    {
+      "test": "mechanic_registry::q169_batch_a::q169_batch_identities_match_the_pinned_bulk",
+      "covers": "pinned identity, cost, color, types and mana value"
+    },
+    {
+      "test": "mechanic_registry::q169_batch_a::q169_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
