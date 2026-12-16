@@ -1,0 +1,21 @@
+// Oracle c1d0537b-954f-4d3b-b9fe-1dd7ffaa1197; source/rulings checked 2026-12-16 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// Rulings (2021-03-19): a creature stays blocked if either creature later gains or loses shadow;
+// every evasion ability of an attacker must be satisfied; multiple instances of shadow are redundant.
+// CR 702.28b (shadow: blocks and is blocked only by creatures with shadow) and 508.1d (this
+// creature must be declared as an attacker whenever it is able).
+(
+  id: "dauthi_slayer",
+  name: "Dauthi Slayer",
+  face_id: "dauthi_slayer",
+  mana_cost: "{B}{B}",
+  types: ["Creature", "Dauthi", "Soldier"],
+  power: 2,
+  toughness: 2,
+  keywords: [Shadow],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: SelfCombatRestriction(restriction: (must_attack: true)),
+  )],
+)

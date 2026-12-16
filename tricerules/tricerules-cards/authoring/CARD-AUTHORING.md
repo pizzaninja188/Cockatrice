@@ -2288,9 +2288,11 @@ Keywords carry their CR citation and behavior in the appropriate engine subsyste
 keywords already cross the wire as strings; do not add protobuf solely to publish a new keyword.
 Append a new `Keyword` variant at the end of the enum (keyword-counter choice IDs follow its
 declaration order). Two exhaustive matches then make you classify it: `permanent_presentation_rank`
-decides whether and where a permanent publishes it, and combat's `keyword_permits_blocker` decides
-whether it restricts blockers (Flying, Intimidate and Fear do; count rules such as Menace live in
-the block graph instead).
+decides whether and where a permanent publishes it, and combat's `keyword_permits_block` decides,
+for the attacker's copy and the blocker's copy separately, whether it restricts a block (Flying,
+Intimidate and Fear restrict who may block their holder; Shadow restricts both sides, so a creature
+with shadow also can't block one without it; count rules such as Menace live in the block graph
+instead). Also decide `can_be_keyword_counter` from the CR 122.1b list.
 Power/toughness counters other than +1/+1 and -1/-1 are one kind, `PowerToughness((power: X,
 toughness: Y))` (CR 122.1a): Lightning Serpent's +1/+0 is `(power: 1, toughness: 0)` and Wall of
 Roots' -0/-1 is `(power: 0, toughness: -1)`. Every such counter applies in layer 7c. Loading rejects

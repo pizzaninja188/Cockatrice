@@ -696,7 +696,7 @@ mod replicating_ring_tests {
             .collect();
         let distinct: std::collections::BTreeSet<_> = ids.iter().copied().collect();
         assert_eq!(distinct.len(), ids.len());
-        let highest_keyword = counter_option_id(CounterKind::Keyword(Keyword::Fear));
+        let highest_keyword = counter_option_id(CounterKind::Keyword(Keyword::Shadow));
         assert!(ids.iter().all(|id| *id > highest_keyword));
     }
 }

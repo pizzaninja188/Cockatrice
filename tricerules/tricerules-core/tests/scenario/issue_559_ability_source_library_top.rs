@@ -59,10 +59,15 @@ fn blue(e: &mut GameEngine, amount: u32) {
     );
 }
 
-/// Wayward Soul and Fencer Clique: `{U}: Put this creature on top of its owner's library.`
+/// Wayward Soul, Fencer Clique and Thalakos Mistfolk: `{U}: Put this creature on top of its
+/// owner's library.`
 #[test]
 fn issue_559_activated_self_top_puts_the_creature_on_top_of_its_owners_library() {
-    for (seed, card) in [(559_001, "wayward_soul"), (559_002, "fencer_clique")] {
+    for (seed, card) in [
+        (559_001, "wayward_soul"),
+        (559_002, "fencer_clique"),
+        (559_009, "thalakos_mistfolk"),
+    ] {
         let mut e = engine(seed);
         let creature = permanent(&mut e, 0, card);
         let before = generation(&e, creature);

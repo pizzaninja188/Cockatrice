@@ -2910,5 +2910,8 @@ mod multikicker_colored_fee;
 #[path = "scenario/issue_559_ability_source_library_top.rs"]
 mod issue_559_ability_source_library_top;
 
+#[path = "scenario/issue_559_shadow.rs"]
+mod issue_559_shadow;
+
 #[path = "scenario/issue_561_attacking_self_statics.rs"]
 mod issue_561_attacking_self_statics;

@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "c1d0537b-954f-4d3b-b9fe-1dd7ffaa1197",
+  "spans": [
+    {
+      "face_id": "dauthi_slayer",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "dauthi_slayer",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Shadow",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::SelfCombatRestriction",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_559_shadow::issue_559_shadow_attackers_are_blocked_only_by_creatures_with_shadow",
+      "covers": "actual dauthi_slayer publishes shadow; a creature without shadow can't block it and a creature with shadow can"
+    },
+    {
+      "test": "scenario issue_559_shadow::issue_559_shadow_creatures_block_only_creatures_with_shadow",
+      "covers": "dauthi_slayer can't block a creature without shadow but can block one with shadow"
+    },
+    {
+      "test": "scenario issue_559_shadow::issue_559_dauthi_slayer_attacks_each_combat_if_able",
+      "covers": "omitting the able actual dauthi_slayer from attackers is rejected; declaring it is accepted"
+    },
+    {
+      "test": "mechanic_registry::issue_559_shadow::issue_559_dauthi_slayer_maps_attacks_each_combat",
+      "covers": "typed must-attack restriction of dauthi_slayer"
+    },
+    {
+      "test": "mechanic_registry::issue_559_shadow::issue_559_shadow_cards_map_identity_body_and_printed_shadow",
+      "covers": "reviewed identity, cost, types, body and printed shadow of dauthi_slayer"
+    },
+    {
+      "test": "mechanic_registry::issue_559_shadow::issue_559_shadow_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for dauthi_slayer"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

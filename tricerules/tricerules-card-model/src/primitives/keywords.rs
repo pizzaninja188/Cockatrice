@@ -312,13 +312,16 @@ pub enum Keyword {
     /// CR 702.36b: this creature can't be blocked except by artifact creatures and/or black
     /// creatures. Multiple instances are redundant (CR 702.36c).
     Fear,
+    /// CR 702.28b: this creature can't be blocked by creatures without shadow, and it can't block
+    /// creatures without shadow. Multiple instances are redundant (CR 702.28c).
+    Shadow,
 }
 
 impl Keyword {
     /// Whether this keyword may be represented by a keyword counter under CR 122.1b.
     ///
     /// Keep this list narrower than the engine's general keyword vocabulary: defender, flash,
-    /// intimidate, and shroud are rules keywords, but they are not keyword-counter kinds.
+    /// intimidate, fear and shroud are rules keywords, but they are not keyword-counter kinds.
     pub fn can_be_keyword_counter(self) -> bool {
         matches!(
             self,
@@ -334,6 +337,7 @@ impl Keyword {
                 | Keyword::DoubleStrike
                 | Keyword::Indestructible
                 | Keyword::Hexproof
+                | Keyword::Shadow
         )
     }
 
@@ -363,6 +367,7 @@ impl Keyword {
             Keyword::Partner => "Partner",
             Keyword::ChooseABackground => "Choose a Background",
             Keyword::Fear => "Fear",
+            Keyword::Shadow => "Shadow",
         }
     }
 
@@ -375,19 +380,20 @@ impl Keyword {
             Keyword::Reach => Some(1),
             Keyword::Intimidate => Some(2),
             Keyword::Fear => Some(3),
-            Keyword::Vigilance => Some(4),
-            Keyword::Lifelink => Some(5),
-            Keyword::Haste => Some(6),
-            Keyword::Deathtouch => Some(7),
-            Keyword::Menace => Some(8),
-            Keyword::Trample => Some(9),
-            Keyword::FirstStrike => Some(10),
-            Keyword::DoubleStrike => Some(11),
-            Keyword::Indestructible => Some(12),
-            Keyword::Hexproof => Some(13),
-            Keyword::Shroud => Some(14),
-            Keyword::Defender => Some(15),
-            Keyword::Flash => Some(16),
+            Keyword::Shadow => Some(4),
+            Keyword::Vigilance => Some(5),
+            Keyword::Lifelink => Some(6),
+            Keyword::Haste => Some(7),
+            Keyword::Deathtouch => Some(8),
+            Keyword::Menace => Some(9),
+            Keyword::Trample => Some(10),
+            Keyword::FirstStrike => Some(11),
+            Keyword::DoubleStrike => Some(12),
+            Keyword::Indestructible => Some(13),
+            Keyword::Hexproof => Some(14),
+            Keyword::Shroud => Some(15),
+            Keyword::Defender => Some(16),
+            Keyword::Flash => Some(17),
             Keyword::Wither
             | Keyword::Convoke
             | Keyword::ReadAhead

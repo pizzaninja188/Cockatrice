@@ -1,7 +1,7 @@
 //! Issue #559: an ability Program may put its own source on top of (or elsewhere in) its owner's
 //! library, and `ChooseAndSacrifice` has an optional "may sacrifice" form. Five complete cards:
 //! Sensei's Divining Top, Wayward Soul, Fencer Clique, Shivan Wumpus and Argothian Wurm.
-//! Thalakos Mistfolk waits for the Shadow keyword.
+//! Thalakos Mistfolk, which also needs the Shadow keyword, is mapped in `issue_559_shadow`.
 //! Each fingerprint is SHA-256 of the exact pinned normalized Oracle text.
 
 use tricerules_cards::primitives::{

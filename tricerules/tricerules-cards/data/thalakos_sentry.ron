@@ -1,0 +1,15 @@
+// Oracle ca65b908-e6fe-4ca3-8ecd-247df957aa0f; source/rulings checked 2026-12-16 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// Rulings (2021-03-19): a creature stays blocked if either creature later gains or loses shadow;
+// every evasion ability of an attacker must be satisfied; multiple instances of shadow are redundant.
+// CR 702.28b (shadow: blocks and is blocked only by creatures with shadow).
+(
+  id: "thalakos_sentry",
+  name: "Thalakos Sentry",
+  face_id: "thalakos_sentry",
+  mana_cost: "{1}{U}",
+  types: ["Creature", "Thalakos", "Soldier"],
+  power: 1,
+  toughness: 2,
+  keywords: [Shadow],
+)

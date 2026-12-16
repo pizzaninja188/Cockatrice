@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "6ccb3ac8-0509-431b-a196-d3cbf4fa80ae",
+  "spans": [
+    {
+      "face_id": "soltari_foot_soldier",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Shadow",
+      "typed_path": "/faces/0/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_559_shadow::issue_559_shadow_attackers_are_blocked_only_by_creatures_with_shadow",
+      "covers": "actual soltari_foot_soldier publishes shadow; a creature without shadow can't block it and a creature with shadow can"
+    },
+    {
+      "test": "scenario issue_559_shadow::issue_559_shadow_creatures_block_only_creatures_with_shadow",
+      "covers": "soltari_foot_soldier can't block a creature without shadow but can block one with shadow"
+    },
+    {
+      "test": "scenario issue_559_shadow::issue_559_shadow_counter_grants_shadow_and_a_later_loss_keeps_the_block",
+      "covers": "actual soltari_foot_soldier stays blocked by a creature that lost its shadow counter and takes its damage"
+    },
+    {
+      "test": "scenario issue_559_shadow::issue_559_shadow_and_flying_must_both_be_satisfied",
+      "covers": "actual soltari_foot_soldier with a flying counter can be blocked only by a creature with both shadow and flying"
+    },
+    {
+      "test": "mechanic_registry::issue_559_shadow::issue_559_shadow_cards_map_identity_body_and_printed_shadow",
+      "covers": "reviewed identity, cost, types, body and printed shadow of soltari_foot_soldier"
+    },
+    {
+      "test": "mechanic_registry::issue_559_shadow::issue_559_shadow_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for soltari_foot_soldier"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

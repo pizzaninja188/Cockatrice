@@ -1,0 +1,40 @@
+{
+  "format_version": 1,
+  "oracle_id": "ca65b908-e6fe-4ca3-8ecd-247df957aa0f",
+  "spans": [
+    {
+      "face_id": "thalakos_sentry",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Shadow",
+      "typed_path": "/faces/0/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_559_shadow::issue_559_shadow_attackers_are_blocked_only_by_creatures_with_shadow",
+      "covers": "actual thalakos_sentry publishes shadow; a creature without shadow can't block it and a creature with shadow can"
+    },
+    {
+      "test": "scenario issue_559_shadow::issue_559_shadow_creatures_block_only_creatures_with_shadow",
+      "covers": "thalakos_sentry can't block a creature without shadow but can block one with shadow"
+    },
+    {
+      "test": "mechanic_registry::issue_559_shadow::issue_559_shadow_cards_map_identity_body_and_printed_shadow",
+      "covers": "reviewed identity, cost, types, body and printed shadow of thalakos_sentry"
+    },
+    {
+      "test": "mechanic_registry::issue_559_shadow::issue_559_shadow_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for thalakos_sentry"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

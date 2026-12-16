@@ -1,0 +1,15 @@
+// Oracle 6ccb3ac8-0509-431b-a196-d3cbf4fa80ae; source/rulings checked 2026-12-16 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// Rulings (2021-03-19): a creature stays blocked if either creature later gains or loses shadow;
+// every evasion ability of an attacker must be satisfied; multiple instances of shadow are redundant.
+// CR 702.28b (shadow: blocks and is blocked only by creatures with shadow).
+(
+  id: "soltari_foot_soldier",
+  name: "Soltari Foot Soldier",
+  face_id: "soltari_foot_soldier",
+  mana_cost: "{W}",
+  types: ["Creature", "Soltari", "Soldier"],
+  power: 1,
+  toughness: 1,
+  keywords: [Shadow],
+)

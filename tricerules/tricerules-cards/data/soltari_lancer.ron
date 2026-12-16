@@ -1,0 +1,26 @@
+// Oracle d2cbd71a-841b-4ff2-a794-247a030e0233; source/rulings checked 2026-12-16 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// Rulings (2021-03-19): a creature stays blocked if either creature later gains or loses shadow;
+// every evasion ability of an attacker must be satisfied; multiple instances of shadow are redundant.
+// Ruling (2008-04-01): first strike is a static ability that applies whenever the Lancer is
+// attacking.
+// CR 702.28b (shadow: blocks and is blocked only by creatures with shadow); 508.1k/506.4/511.3
+// (attacking from declaration until removed from combat or combat ends), 611.3a (the static effect
+// follows that status) and 702.7b/613.1f (first strike is granted in layer 6).
+(
+  id: "soltari_lancer",
+  name: "Soltari Lancer",
+  face_id: "soltari_lancer",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Soltari", "Knight"],
+  power: 2,
+  toughness: 2,
+  keywords: [Shadow],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: ConditionalSelfModifier(condition: ObjectInCombat(object: Source, role: Attacking), keywords: [FirstStrike]),
+    ),
+  ],
+)

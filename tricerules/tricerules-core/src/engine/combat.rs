@@ -1856,10 +1856,19 @@ impl GameEngine {
         }) {
             return false;
         }
-        if !attacker
+        // CR 509.1b: an evasion keyword may restrict the pair from either side (shadow binds the
+        // blocker too, CR 702.28b), so both creatures' keywords are consulted.
+        let attacker_side = attacker
             .keywords
             .iter()
-            .all(|&keyword| keyword_permits_blocker(keyword, attacker, blocker))
+            .map(|&keyword| (keyword, BlockSide::Attacker));
+        let blocker_side = blocker
+            .keywords
+            .iter()
+            .map(|&keyword| (keyword, BlockSide::Blocker));
+        if !attacker_side
+            .chain(blocker_side)
+            .all(|(keyword, side)| keyword_permits_block(keyword, side, attacker, blocker))
         {
             return false;
         }
@@ -3330,21 +3339,30 @@ pub(super) fn has_combat_role(
     }
 }
 
-/// CR 509.1b: whether one evasion keyword on `attacker` permits `blocker` to block it. Exhaustive,
-/// so every new keyword states whether it restricts blockers. Counts (menace) and
-/// declaration-wide rules live in [`BlockGraph`], not here.
-fn keyword_permits_blocker(
+/// Which creature of a proposed attacker/blocker pair carries the keyword being checked.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum BlockSide {
+    Attacker,
+    Blocker,
+}
+
+/// CR 509.1b: whether one keyword on the `side` creature permits `blocker` to block `attacker`.
+/// Exhaustive over keyword and side, so every new keyword states whether it restricts the pair
+/// from the attacker's side, the blocker's side, or both. Counts (menace) and declaration-wide
+/// rules live in [`BlockGraph`], not here.
+fn keyword_permits_block(
     keyword: Keyword,
+    side: BlockSide,
     attacker: &Characteristics,
     blocker: &Characteristics,
 ) -> bool {
-    match keyword {
+    match (keyword, side) {
         // CR 702.9b: only creatures with flying and/or reach.
-        Keyword::Flying => {
+        (Keyword::Flying, BlockSide::Attacker) => {
             blocker.has_keyword(Keyword::Flying) || blocker.has_keyword(Keyword::Reach)
         }
         // CR 702.13b: artifact creatures and/or creatures sharing a color with the attacker.
-        Keyword::Intimidate => {
+        (Keyword::Intimidate, BlockSide::Attacker) => {
             blocker.is_artifact()
                 || attacker
                     .colors
@@ -3352,26 +3370,36 @@ fn keyword_permits_blocker(
                     .any(|color| blocker.colors.contains(color))
         }
         // CR 702.36b: artifact creatures and/or black creatures.
-        Keyword::Fear => blocker.is_artifact() || blocker.colors.contains(&Color::Black),
-        Keyword::Wither
-        | Keyword::Convoke
-        | Keyword::Reach
-        | Keyword::Vigilance
-        | Keyword::Lifelink
-        | Keyword::Haste
-        | Keyword::Deathtouch
-        | Keyword::Menace
-        | Keyword::Trample
-        | Keyword::FirstStrike
-        | Keyword::DoubleStrike
-        | Keyword::Indestructible
-        | Keyword::Hexproof
-        | Keyword::Shroud
-        | Keyword::Defender
-        | Keyword::Flash
-        | Keyword::ReadAhead
-        | Keyword::Partner
-        | Keyword::ChooseABackground => true,
+        (Keyword::Fear, BlockSide::Attacker) => {
+            blocker.is_artifact() || blocker.colors.contains(&Color::Black)
+        }
+        // CR 702.28b: shadow on either creature requires shadow on the other.
+        (Keyword::Shadow, BlockSide::Attacker) => blocker.has_keyword(Keyword::Shadow),
+        (Keyword::Shadow, BlockSide::Blocker) => attacker.has_keyword(Keyword::Shadow),
+        // Flying, intimidate and fear restrict only who may block their holder.
+        (Keyword::Flying | Keyword::Intimidate | Keyword::Fear, BlockSide::Blocker) => true,
+        (
+            Keyword::Wither
+            | Keyword::Convoke
+            | Keyword::Reach
+            | Keyword::Vigilance
+            | Keyword::Lifelink
+            | Keyword::Haste
+            | Keyword::Deathtouch
+            | Keyword::Menace
+            | Keyword::Trample
+            | Keyword::FirstStrike
+            | Keyword::DoubleStrike
+            | Keyword::Indestructible
+            | Keyword::Hexproof
+            | Keyword::Shroud
+            | Keyword::Defender
+            | Keyword::Flash
+            | Keyword::ReadAhead
+            | Keyword::Partner
+            | Keyword::ChooseABackground,
+            _,
+        ) => true,
     }
 }
 

@@ -1607,6 +1607,9 @@ mod issue_303_connive;
 #[path = "../issue_559_ability_source_library_top.rs"]
 mod issue_559_ability_source_library_top;
 
+#[path = "../issue_559_shadow.rs"]
+mod issue_559_shadow;
+
 #[path = "../q87_batch_a.rs"]
 mod q87_batch_a;
 

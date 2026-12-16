@@ -1,0 +1,23 @@
+// Oracle 5fdde593-54cb-4186-974b-df4383f7efe2; source/rulings checked 2026-12-16 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// Rulings (2021-03-19): a creature stays blocked if either creature later gains or loses shadow;
+// every evasion ability of an attacker must be satisfied; multiple instances of shadow are redundant.
+// CR 702.28b (shadow: blocks and is blocked only by creatures with shadow); 602.2 (activated
+// ability), 701.8a (destroy), 115.1 (target) and 608.2b (a target that lost shadow is illegal on
+// resolution).
+(
+  id: "dauthi_cutthroat",
+  name: "Dauthi Cutthroat",
+  face_id: "dauthi_cutthroat",
+  mana_cost: "{1}{B}",
+  types: ["Creature", "Dauthi", "Minion"],
+  power: 1,
+  toughness: 1,
+  keywords: [Shadow],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [Mana("{1}{B}"), Tap],
+    effect: [Destroy(subject: Chosen((kind: Creature, required_keywords: [Shadow])))],
+  )],
+)

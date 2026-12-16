@@ -1,0 +1,29 @@
+// Oracle c836f8e4-6154-4c7a-a8dd-165ff74f9115; source/rulings checked 2026-12-16 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// Rulings (2021-03-19): a creature stays blocked if either creature later gains or loses shadow;
+// every evasion ability of an attacker must be satisfied; multiple instances of shadow are redundant.
+// CR 702.28b (shadow: blocks and is blocked only by creatures with shadow); 602.2 (activation),
+// 400.7 and 608.2b (the ability moves only the exact source incarnation it came from; a source that
+// already left the battlefield is not moved again).
+(
+  id: "thalakos_mistfolk",
+  name: "Thalakos Mistfolk",
+  face_id: "thalakos_mistfolk",
+  mana_cost: "{2}{U}",
+  types: ["Creature", "Thalakos", "Illusion"],
+  power: 2,
+  toughness: 1,
+  keywords: [Shadow],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{U}")],
+      effect: [],
+      program: Some((body: (steps: [
+        (id: "put_source_on_top",
+          kind: Perform(PutInOwnersLibrary(subject: Source, placement: Top))),
+      ]))),
+    ),
+  ],
+)
