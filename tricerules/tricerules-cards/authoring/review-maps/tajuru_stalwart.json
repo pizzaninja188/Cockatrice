@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "ac87cc33-4a71-471b-917d-6a92721ea0b9",
+  "spans": [
+    {
+      "face_id": "tajuru_stalwart",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::EntersWithCounters",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "CountExpression::ManaColorsSpentToCast",
+      "typed_path": "/faces/0/static_abilities/0/definition/EntersWithCounters/amount"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q170_batch_a::q170_canary_simplest_tajuru_stalwart_counts_colors_spent",
+      "covers": "actual Tajuru Stalwart enters as 1/2 for one color and 3/4 for three colors of mana spent"
+    },
+    {
+      "test": "scenario q170_batch_a::q170_converge_cast_without_paying_mana_spends_zero_colors",
+      "covers": "pinned 2015-08-25 ruling: Tajuru Stalwart cast through cascade without paying mana enters as 0/1 with zero counters"
+    },
+    {
+      "test": "scenario q170_batch_a::q170_converge_noncast_entry_has_zero_counters",
+      "covers": "non-cast Tajuru Stalwart enters as printed 0/1 with zero counters"
+    },
+    {
+      "test": "scenario q170_batch_a::q170_converge_rejects_illegal_payment_preserving_state",
+      "covers": "actual Tajuru Stalwart rejects a payment without green and preserves state"
+    },
+    {
+      "test": "mechanic_registry::q170_batch_a::q170_converge_entry_counters_match_printed_shape",
+      "covers": "reviewed typed shape and presentation lines"
+    },
+    {
+      "test": "mechanic_registry::q170_batch_a::q170_batch_identities_match_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, types and printed body"
+    },
+    {
+      "test": "mechanic_registry::q170_batch_a::q170_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

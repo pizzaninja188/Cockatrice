@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "6a68fcaf-b1e8-451d-8e1c-b47db55c83cc",
+  "spans": [
+    {
+      "face_id": "rancorous_archaic",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "rancorous_archaic",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Reach",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Trample",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::EntersWithCounters",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "CountExpression::ManaColorsSpentToCast",
+      "typed_path": "/faces/0/static_abilities/0/definition/EntersWithCounters/amount"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q170_batch_a::q170_converge_cards_count_colors_and_keep_bodies",
+      "covers": "actual Rancorous Archaic gets 0 counters for colorless mana, 1 for green and 5 for five colors while keeping Reach and Trample"
+    },
+    {
+      "test": "scenario q170_batch_a::q170_converge_noncast_entry_has_zero_counters",
+      "covers": "non-cast Rancorous Archaic enters as printed 2/2 with zero counters"
+    },
+    {
+      "test": "scenario q170_batch_a::q170_converge_rejects_illegal_payment_preserving_state",
+      "covers": "actual Rancorous Archaic rejects an unpayable {{5}} pool and preserves state"
+    },
+    {
+      "test": "mechanic_registry::q170_batch_a::q170_converge_entry_counters_match_printed_shape",
+      "covers": "reviewed typed shape and presentation lines"
+    },
+    {
+      "test": "mechanic_registry::q170_batch_a::q170_batch_identities_match_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, types and printed body"
+    },
+    {
+      "test": "mechanic_registry::q170_batch_a::q170_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

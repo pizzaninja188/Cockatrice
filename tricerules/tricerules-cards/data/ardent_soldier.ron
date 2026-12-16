@@ -1,0 +1,35 @@
+// Oracle a56d301b-8f4c-4f12-8ee0-34c6b66faee0; source/rulings checked 2026-12-15 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.33a-e (kicker is an optional additional cost; the spell is kicked iff that cost was paid),
+// 614.1c/614.12 (the entry replacement), 122.1 (+1/+1 counters) and 702.20 (vigilance). Six pinned
+// 2024-11-08 kicker rulings: kicked activation, single payment, total-cost arithmetic, copied
+// kicked spells, non-cast permanents, and copy-permanents not being kicked. The printed Vigilance
+// keyword uses the shipped Keyword::Vigilance field and the kicker group plus linked
+// EntersWithCounters replacement use Viashino Branchrider's reviewed shape.
+(
+  id: "ardent_soldier",
+  name: "Ardent Soldier",
+  face_id: "ardent_soldier",
+  mana_cost: "{1}{W}",
+  types: ["Creature", "Human", "Soldier"],
+  power: 1,
+  toughness: 2,
+  keywords: [Vigilance],
+  cast_cost_groups: [(
+    group_id: "kicker",
+    presentation: OracleLines([1]),
+    options: [Mana(option_id: "kicker", presentation: OracleLines([1]), kind: Kicker, cost: "{2}")],
+  )],
+  static_abilities: [(
+    ability_id: "kicked_counters",
+    presentation: OracleLines([3]),
+    definition: EntersWithCounters(
+      counter: PlusOnePlusOne,
+      amount: 1,
+      cast_cost_condition: Some((
+        group_id: "kicker",
+        option_id: "kicker",
+      )),
+    ),
+  )],
+)

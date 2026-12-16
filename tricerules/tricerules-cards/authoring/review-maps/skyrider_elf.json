@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "c71f19be-aabc-44ef-a62b-57522b3a2c98",
+  "spans": [
+    {
+      "face_id": "skyrider_elf",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "skyrider_elf",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::EntersWithCounters",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "CountExpression::ManaColorsSpentToCast",
+      "typed_path": "/faces/0/static_abilities/0/definition/EntersWithCounters/amount"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q170_batch_a::q170_canary_hardest_skyrider_elf_x_and_five_colors",
+      "covers": "actual Skyrider Elf with X=0 and two colors enters 2/2, with X=3 and five colors enters 5/5, keeping Flying"
+    },
+    {
+      "test": "scenario q170_batch_a::q170_converge_noncast_entry_has_zero_counters",
+      "covers": "non-cast Skyrider Elf gets zero counters and dies as a printed 0/0"
+    },
+    {
+      "test": "mechanic_registry::q170_batch_a::q170_converge_entry_counters_match_printed_shape",
+      "covers": "reviewed typed shape and presentation lines"
+    },
+    {
+      "test": "mechanic_registry::q170_batch_a::q170_batch_identities_match_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, types and printed body"
+    },
+    {
+      "test": "mechanic_registry::q170_batch_a::q170_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
