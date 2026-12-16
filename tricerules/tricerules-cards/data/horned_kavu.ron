@@ -1,0 +1,33 @@
+// Oracle 14817050-9f2d-453f-b36b-e6429fa29165; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.6a (enters trigger), 603.3d/608.2c-d (choose on resolution, not target), 400.7 (the
+// returned card is a new object) and 105.2 (red or green creature filter). Pinned 2004-10-04
+// ruling: you choose the creature to return on resolution; the ability does not target.
+// Copy of Whitemane Lion's choose-and-return program with the shared red-or-green any_of filter.
+(
+  id: "horned_kavu",
+  name: "Horned Kavu",
+  face_id: "horned_kavu",
+  mana_cost: "{R}{G}",
+  types: ["Creature", "Kavu"],
+  power: 3,
+  toughness: 4,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    program: Some((body: (steps: [
+      (id: "choose_creature", bind: ["creature"], kind: Perform(ChoosePermanents(
+        filter: (any_of: Some([
+          (kind: Creature, controller: You, is_color: Some(Red)),
+          (kind: Creature, controller: You, is_color: Some(Green)),
+        ])),
+        min: 1,
+        max: 1,
+      ))),
+      (id: "return_creature", input: Some("creature"), kind: Perform(
+        ReturnToOwnersHand(subject: PreviousEffectObject))),
+    ]))),
+  )],
+)

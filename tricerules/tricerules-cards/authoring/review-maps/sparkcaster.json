@@ -1,0 +1,131 @@
+{
+  "format_version": 1,
+  "oracle_id": "84c912e8-6a92-47f7-88b6-e777bd0bb424",
+  "spans": [
+    {
+      "face_id": "sparkcaster",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/program"
+      ]
+    },
+    {
+      "face_id": "sparkcaster",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/1",
+        "/faces/0/triggered_abilities/1/effect/0",
+        "/faces/0/triggered_abilities/1/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "InstructionKind::Perform",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind"
+    },
+    {
+      "symbol": "SpellEffectKind::ChoosePermanents",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/ChoosePermanents"
+    },
+    {
+      "symbol": "ObjectFilter.kind",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/ChoosePermanents/filter/any_of/0/kind"
+    },
+    {
+      "symbol": "ObjectFilter.controller",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/ChoosePermanents/filter/any_of/0/controller"
+    },
+    {
+      "symbol": "Color::Red",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/ChoosePermanents/filter/any_of/0/is_color"
+    },
+    {
+      "symbol": "Color::Green",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/ChoosePermanents/filter/any_of/1/is_color"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnToOwnersHand",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/1/kind/Perform/ReturnToOwnersHand"
+    },
+    {
+      "symbol": "EffectSubject::PreviousEffectObject",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/1/kind/Perform/ReturnToOwnersHand/subject"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/1/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/triggered_abilities/1/effect/0"
+    },
+    {
+      "symbol": "Amount::Fixed",
+      "typed_path": "/faces/0/triggered_abilities/1/effect/0/DamageTarget/amount"
+    },
+    {
+      "symbol": "TargetKind::AnyPlayer",
+      "typed_path": "/faces/0/triggered_abilities/1/effect/0/DamageTarget/target/any_of/0/kind"
+    },
+    {
+      "symbol": "TargetKind::AnyPermanent",
+      "typed_path": "/faces/0/triggered_abilities/1/effect/0/DamageTarget/target/any_of/1/kind"
+    },
+    {
+      "symbol": "PermanentTypeFilter::Planeswalker",
+      "typed_path": "/faces/0/triggered_abilities/1/effect/0/DamageTarget/target/any_of/1/permanent_types/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/1/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q172_batch_a::q172_sparkcaster_damage_trigger_fizzles_on_stale_planeswalker_target",
+      "covers": "actual Sparkcaster's damage trigger fizzles without damaging either player when its chosen planeswalker leaves before resolution, while the independent return trigger still returns a chosen red or green creature"
+    },
+    {
+      "test": "scenario q172_batch_a::q172_canary_hardest_sparkcaster_orders_both_entry_triggers_and_damages",
+      "covers": "actual Sparkcaster casts for {2}{R}{G}, keeps its 5/3 body, lets the controller order both simultaneous enter triggers, returns a red or green creature you control on resolution and deals one damage to the chosen player or planeswalker"
+    },
+    {
+      "test": "scenario q172_batch_a::q172_sparkcaster_damage_trigger_targets_player_or_planeswalker_and_rejects_creatures",
+      "covers": "actual Sparkcaster's second trigger targets opposing and controlled planeswalkers and the controller as a player, while rejecting a creature target"
+    },
+    {
+      "test": "scenario q172_batch_a::q172_rg_etb_return_cards_match_printed_costs_bodies_and_keywords",
+      "covers": "actual card casts for its exact printed cost, matches its printed body and keyword, returns the chosen creature and deals Sparkcaster's printed damage"
+    },
+    {
+      "test": "scenario q172_batch_a::q172_rg_etb_return_cards_filter_red_or_green_controlled_creatures",
+      "covers": "actual card offers only red or green creatures you control, including the source, and excludes blue, colorless and opponent-controlled creatures"
+    },
+    {
+      "test": "scenario q172_batch_a::q172_rg_etb_return_resolves_without_targeting_after_source_leaves",
+      "covers": "actual card's return trigger does not target and still resolves after the source leaves the battlefield"
+    },
+    {
+      "test": "mechanic_registry::q172_batch_a::q172_rg_etb_return_matches_printed_programs_and_second_trigger",
+      "covers": "reviewed enter trigger, red-or-green controlled-creature filter, resolution choice program, keyword and Sparkcaster damage trigger"
+    },
+    {
+      "test": "mechanic_registry::q172_batch_a::q172_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line and printed body from the pinned bulk"
+    },
+    {
+      "test": "mechanic_registry::q172_batch_a::q172_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
