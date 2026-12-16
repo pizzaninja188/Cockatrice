@@ -1,0 +1,17 @@
+// Oracle 9a6e5834-a89c-44af-b297-1b8ccbfbc907; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.88 (Rebound), 611.2a/514.2 (team +2/+1 until end of turn), 611.2c (only the creatures
+// controlled as it resolves are affected). The nine pinned rulings include the 2017-11-17
+// resolution-time control ruling and the 2015-02-25 Rebound league: hand-cast resolution exiles
+// and offers a free next-upkeep cast that ignores the Sorcery type timing restriction; casts from
+// other zones and copies gain no Rebound. Copy of Inspired Charge's team pump with printed Rebound.
+(
+  id: "great_teachers_decree",
+  name: "Great Teacher's Decree",
+  face_id: "great_teachers_decree",
+  mana_cost: "{3}{W}",
+  types: ["Sorcery"],
+  spell_keywords: [Rebound],
+  spell_effect: [PumpAll(filter: (controller: YouControl), power: 2, toughness: 1)],
+)

@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "9a6e5834-a89c-44af-b297-1b8ccbfbc907",
+  "spans": [
+    {
+      "face_id": "great_teachers_decree",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "great_teachers_decree",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_keywords/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::PumpAll",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellKeyword::Rebound",
+      "typed_path": "/faces/0/spell_keywords/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "mechanic_registry::q174_batch_a::q174_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line, color/color identity, mana value, power/toughness and canonical registry id"
+    },
+    {
+      "test": "mechanic_registry::q174_batch_a::q174_rebound_spells_match_printed_rebound_shapes",
+      "covers": "reviewed Rebound keyword and printed spell-effect shape for Great Teacher's Decree"
+    },
+    {
+      "test": "mechanic_registry::q174_batch_a::q174_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "scenario q174_batch_a::q174_rebound_cards_cast_at_exact_costs_and_offer_free_recast_at_next_upkeep",
+      "covers": "actual Great Teacher's Decree casts for its exact printed cost, resolves to exile and offers its next-upkeep Rebound cast"
+    },
+    {
+      "test": "scenario q174_batch_a::q174_rebound_great_teachers_decree_only_pumps_creatures_controlled_as_it_resolves",
+      "covers": "actual Great Teacher's Decree pumps only controlled creatures as it resolves and expires at cleanup"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

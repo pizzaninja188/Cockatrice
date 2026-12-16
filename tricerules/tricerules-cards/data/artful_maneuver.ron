@@ -1,0 +1,18 @@
+// Oracle 7b58920e-3e90-44ed-a0e9-4cb1b7359a5b; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.88 (Rebound), 611.2a/514.2 (until-end-of-turn +2/+2), 115.1/608.2b (target/stale target).
+// The eight pinned 2015-02-25 rulings: a hand cast resolving is exiled and offered free at the
+// next upkeep; a spell cast from another zone or a copy gains no Rebound; an all-targets-illegal
+// or countered spell goes to the graveyard without Rebound; timing restrictions based on type are
+// ignored for the upkeep cast. Copy of Giant Growth's pump shape with printed Rebound.
+(
+  id: "artful_maneuver",
+  name: "Artful Maneuver",
+  face_id: "artful_maneuver",
+  mana_cost: "{1}{W}",
+  types: ["Instant"],
+  spell_keywords: [Rebound],
+  spell_effect: [PumpTarget(power: 2, toughness: 2, subject: Chosen((kind: Creature)))],
+  targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+)

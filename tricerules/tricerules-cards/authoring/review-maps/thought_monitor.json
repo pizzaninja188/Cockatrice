@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "9deded8b-cec4-4ede-a50b-131404d456d4",
+  "spans": [
+    {
+      "face_id": "thought_monitor",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cost_modifiers/0"
+      ]
+    },
+    {
+      "face_id": "thought_monitor",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "thought_monitor",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellCostModifier::BattlefieldCountGenericReduction",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "mechanic_registry::q174_batch_a::q174_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line, color/color identity, mana value, power/toughness and canonical registry id"
+    },
+    {
+      "test": "mechanic_registry::q174_batch_a::q174_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "scenario q174_batch_a::q174_affinity_thought_monitor_is_a_2_2_flyer_that_draws_two",
+      "covers": "actual Thought Monitor is a 2/2 artifact Construct with flying that draws two on entry"
+    },
+    {
+      "test": "scenario q174_batch_a::q174_affinity_cards_cast_at_full_printed_cost_without_matching_permanents",
+      "covers": "actual Thought Monitor casts for its full printed cost without matching permanents"
+    },
+    {
+      "test": "scenario q174_batch_a::q174_affinity_opposing_matching_permanents_never_reduce_or_partially_spend",
+      "covers": "actual Thought Monitor ignores an opponent's artifacts and rejects a partial payment"
+    },
+    {
+      "test": "mechanic_registry::q174_batch_a::q174_affinity_cards_match_printed_cost_modifiers",
+      "covers": "reviewed artifact affinity modifier, flying keyword and draw-two trigger"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,41 @@
+// Oracle e09661d4-858b-43a8-b6a4-ba76f7a69777; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.6a (enters trigger), 115.1/608.2b (target creature includes this creature and stale
+// target), 400.3 (owner's hand), 601.2i/603.2 (Spirit-or-Arcane cast trigger), 603.3 and optional
+// self return. The pinned 2005-06-01 ruling: if there are no other creatures as Kiri-Onna enters,
+// its trigger must target Kiri-Onna itself. Copy of Separatist Voidmage's targeted return plus
+// Guardian of Solitude's Spirit-or-Arcane cast filter with optional self return to hand.
+(
+  id: "kiri-onna",
+  name: "Kiri-Onna",
+  face_id: "kiri_onna",
+  mana_cost: "{4}{U}",
+  types: ["Creature", "Spirit"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [ReturnToOwnersHand(subject: Chosen((kind: Creature)))],
+      targeting: Some((groups: [
+        (min: 1, max: 1, prompt: "Choose target creature", effect_indices: [0]),
+      ])),
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([2]),
+      trigger: WheneverPlayerCastsSpell(
+        caster: Controller,
+        filter: (any_of: Some([
+          (required_subtypes: ["Spirit"]),
+          (required_subtypes: ["Arcane"]),
+        ])),
+      ),
+      effect: [ReturnToOwnersHand(subject: Source)],
+      may: true,
+    ),
+  ],
+)
