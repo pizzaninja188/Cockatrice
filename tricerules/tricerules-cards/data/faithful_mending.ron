@@ -1,0 +1,21 @@
+// Oracle b997a982-09e1-4ae1-a972-3c2e5f101e8c; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 119.3 (gain 2 life), 121.1/121.2 (draw two cards), 402.2 (a player's hand is private),
+// 514.1 (cleanup discard), 608.2c (printed order: gain, draw two, then discard two) and
+// 702.34a-d (flashback alternative graveyard cost and exile). The six pinned 2025-06-06
+// flashback rulings confirm cost calculation, timing and exile. Copy of Nourish's GainLife with
+// Faithless Looting's draw-then-discard spell sequence and flashback shape.
+(
+  id: "faithful_mending",
+  name: "Faithful Mending",
+  face_id: "faithful_mending",
+  mana_cost: "{W}{U}",
+  flashback_cost: Some("{1}{W}{U}"),
+  types: ["Instant"],
+  spell_effect: [
+    GainLife(amount: 2),
+    Draw(count: 2),
+    Discard(quantity: Exact(2)),
+  ],
+)

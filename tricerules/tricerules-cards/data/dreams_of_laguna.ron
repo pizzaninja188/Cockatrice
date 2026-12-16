@@ -1,0 +1,19 @@
+// Oracle e060bf7a-f266-40b4-9772-e243dcbf965b; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 701.25 (surveil 1), 121.1 (draw), 608.2c (printed order: surveil then draw) and 702.34a-d
+// (flashback alternative graveyard cost and exile after leaving the stack). The six pinned
+// 2025-06-06 flashback rulings confirm cost calculation, timing and exile. Copy of Curate's
+// LibraryPartition(Surveil) then Draw with Firebolt's face-level flashback shape.
+(
+  id: "dreams_of_laguna",
+  name: "Dreams of Laguna",
+  face_id: "dreams_of_laguna",
+  mana_cost: "{1}{U}",
+  flashback_cost: Some("{3}{U}"),
+  types: ["Instant"],
+  spell_effect: [
+    LibraryPartition(count: 1, top_min: 0, top_max: None, kind: Surveil),
+    Draw(count: 1),
+  ],
+)

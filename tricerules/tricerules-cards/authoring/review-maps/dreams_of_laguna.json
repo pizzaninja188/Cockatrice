@@ -1,0 +1,65 @@
+{
+  "format_version": 1,
+  "oracle_id": "e060bf7a-f266-40b4-9772-e243dcbf965b",
+  "spans": [
+    {
+      "face_id": "dreams_of_laguna",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1"
+      ]
+    },
+    {
+      "face_id": "dreams_of_laguna",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/flashback_cost"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::LibraryPartition",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "LibraryPartitionKind::Surveil",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "CardFace::flashback_cost",
+      "typed_path": "/faces/0/flashback_cost"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q176_batch_a::q176_canary_flashback_hardest_dreams_of_laguna_surveils_and_flashbacks",
+      "covers": "actual Dreams of Laguna surveils one, draws, flashes back for {3}{U} and exiles"
+    },
+    {
+      "test": "scenario q176_batch_a::q176_flashback_spells_reject_opponent_targets_underfunded_casts_and_stale_targets",
+      "covers": "actual Dreams of Laguna rejects an underfunded normal or flashback cast"
+    },
+    {
+      "test": "mechanic_registry::q176_batch_a::q176_flashback_spells_match_printed_shapes",
+      "covers": "reviewed printed cost, flashback cost, surveil and draw shape"
+    },
+    {
+      "test": "mechanic_registry::q176_batch_a::q176_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors and mana value"
+    },
+    {
+      "test": "mechanic_registry::q176_batch_a::q176_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

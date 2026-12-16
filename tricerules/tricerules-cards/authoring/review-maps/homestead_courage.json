@@ -1,0 +1,66 @@
+{
+  "format_version": 1,
+  "oracle_id": "203eb24c-f135-44e2-bdae-80b7b3d0fb15",
+  "spans": [
+    {
+      "face_id": "homestead_courage",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "homestead_courage",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/flashback_cost"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywords",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    },
+    {
+      "symbol": "CardFace::flashback_cost",
+      "typed_path": "/faces/0/flashback_cost"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q176_batch_a::q176_canary_flashback_simplest_homestead_courage_counters_and_vigilance",
+      "covers": "actual Homestead Courage adds a +1/+1 counter, grants vigilance until cleanup and flashes back for {W} to exile"
+    },
+    {
+      "test": "scenario q176_batch_a::q176_flashback_spells_reject_opponent_targets_underfunded_casts_and_stale_targets",
+      "covers": "actual Homestead Courage rejects an opponent target and underfunded casts and fizzles on a stale target"
+    },
+    {
+      "test": "mechanic_registry::q176_batch_a::q176_flashback_spells_match_printed_shapes",
+      "covers": "reviewed printed cost, flashback cost, counter and vigilance shape"
+    },
+    {
+      "test": "mechanic_registry::q176_batch_a::q176_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors and mana value"
+    },
+    {
+      "test": "mechanic_registry::q176_batch_a::q176_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

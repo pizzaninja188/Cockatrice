@@ -1,0 +1,17 @@
+// Oracle cad19ad2-3ea9-43f5-bb5a-b0793402fab0; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 615.12 (damage can't be prevented this turn), 702.34a-d (flashback graveyard alternative
+// cost and exile after leaving the stack) and 514.2 (the effect expires at cleanup). The eight
+// pinned 2004/2021 rulings confirm replacement/redirection interaction, flashback cost, timing
+// and exile. Copy of Impractical Joke's DamageCantBePreventedThisTurn with Firebolt's face-level
+// flashback shape.
+(
+  id: "flaring_pain",
+  name: "Flaring Pain",
+  face_id: "flaring_pain",
+  mana_cost: "{1}{R}",
+  flashback_cost: Some("{R}"),
+  types: ["Instant"],
+  spell_effect: [DamageCantBePreventedThisTurn],
+)

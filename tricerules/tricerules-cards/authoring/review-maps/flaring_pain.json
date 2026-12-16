@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "cad19ad2-3ea9-43f5-bb5a-b0793402fab0",
+  "spans": [
+    {
+      "face_id": "flaring_pain",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "flaring_pain",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/flashback_cost"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DamageCantBePreventedThisTurn",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "CardFace::flashback_cost",
+      "typed_path": "/faces/0/flashback_cost"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q176_batch_a::q176_flaring_pain_stops_prevention_and_flashbacks",
+      "covers": "actual Flaring Pain stops prevention for the turn, flashes back for {R}, exiles and lets cleanup expire the prohibition"
+    },
+    {
+      "test": "scenario q176_batch_a::q176_flashback_spells_reject_opponent_targets_underfunded_casts_and_stale_targets",
+      "covers": "actual Flaring Pain rejects an underfunded normal or flashback cast"
+    },
+    {
+      "test": "mechanic_registry::q176_batch_a::q176_flashback_spells_match_printed_shapes",
+      "covers": "reviewed printed cost, flashback cost and damage-prevention prohibition shape"
+    },
+    {
+      "test": "mechanic_registry::q176_batch_a::q176_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors and mana value"
+    },
+    {
+      "test": "mechanic_registry::q176_batch_a::q176_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
