@@ -1,0 +1,80 @@
+{
+  "format_version": 1,
+  "oracle_id": "f6e75db5-b119-4401-942c-bbaeeb694761",
+  "spans": [
+    {
+      "face_id": "embermage_goblin",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "embermage_goblin",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "InstructionKind::Choose",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose"
+    },
+    {
+      "symbol": "SpellEffectKind::SearchLibrary",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/body/steps/0/kind/Perform/SearchLibrary"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "mechanic_registry::q173_batch_a::q173_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors and printed body of Embermage Goblin"
+    },
+    {
+      "test": "mechanic_registry::q173_batch_a::q173_named_etb_search_matches_printed_programs",
+      "covers": "reviewed exact-name optional search program and presentation for Embermage Goblin"
+    },
+    {
+      "test": "mechanic_registry::q173_batch_a::q173_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for embermage_goblin"
+    },
+    {
+      "test": "scenario q173_batch_a::q173_named_etb_search_cards_match_printed_costs_bodies_and_keywords",
+      "covers": "actual Embermage Goblin casts for its printed cost and has its printed body and keyword"
+    },
+    {
+      "test": "scenario q173_batch_a::q173_named_etb_search_cards_find_only_their_named_card",
+      "covers": "actual Embermage Goblin finds only its own exact printed name, reveals it to hand and shuffles"
+    },
+    {
+      "test": "scenario q173_batch_a::q173_named_etb_search_cards_may_decline_without_searching",
+      "covers": "actual Embermage Goblin may decline the optional search without shuffling"
+    },
+    {
+      "test": "scenario q173_batch_a::q173_canary_hardest_embermage_goblin_searches_and_pings",
+      "covers": "hardest canary casts, searches and taps for 1 damage to any target after summoning sickness"
+    },
+    {
+      "test": "scenario q173_batch_a::q173_named_etb_search_cards_exercise_avarax_pump_and_embermage_ping",
+      "covers": "actual Embermage Goblin rejects missing targets and pings a creature for exactly 1"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

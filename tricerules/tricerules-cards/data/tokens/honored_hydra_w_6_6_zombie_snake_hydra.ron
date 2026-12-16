@@ -1,0 +1,21 @@
+// CR 702.128a and the 2017-04-18 Honored Hydra rulings: the token copies the printed card except it is
+// a white Zombie with no mana cost. The card's graveyard ability is retained for copy fidelity
+// and is inert on a token.
+(
+  id: "honored_hydra_w_6_6_zombie_snake_hydra",
+  name: "Honored Hydra",
+  face_id: "honored_hydra_w_6_6_zombie_snake_hydra",
+  types: ["Creature", "Snake", "Hydra", "Zombie"],
+  colors: [White],
+  power: 6,
+  toughness: 6,
+  keywords: [Trample],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: Fallback,
+    source_zone: Graveyard,
+    costs: [Mana("{3}{G}"), ExileSelf],
+    effect: [CreateTokens(token: "honored_hydra_w_6_6_zombie_snake_hydra", count: 1)],
+    timing: SorcerySpeed,
+  )],
+)

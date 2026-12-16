@@ -1,0 +1,16 @@
+// Oracle 58dde1b0-bb01-4f72-9408-21c0404c1cfd; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 701.23 (search and failing to find in a hidden zone), 701.20 (reveal) and 701.24
+// (shuffle). Copy of Lay of the Land's direct hand search with the printed filter. No pinned ruling.
+(
+  id: "eerie_procession",
+  name: "Eerie Procession",
+  face_id: "eerie_procession",
+  mana_cost: "{2}{U}",
+  types: ["Sorcery", "Arcane"],
+  spell_effect: [SearchLibrary(
+    filter: Some((required_subtypes: ["Arcane"])),
+    reveal: true,
+  )],
+)

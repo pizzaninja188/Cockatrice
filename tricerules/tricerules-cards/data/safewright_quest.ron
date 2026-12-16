@@ -1,0 +1,19 @@
+// Oracle 003c48d4-0303-4970-8637-47ae060385aa; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 701.23 (search and failing to find in a hidden zone), 701.20 (reveal) and 701.24
+// (shuffle). Copy of Lay of the Land's direct hand search with the printed filter. No pinned ruling.
+(
+  id: "safewright_quest",
+  name: "Safewright Quest",
+  face_id: "safewright_quest",
+  mana_cost: "{G/W}",
+  types: ["Sorcery"],
+  spell_effect: [SearchLibrary(
+    filter: Some((any_of: Some([
+      (required_subtypes: ["Forest"]),
+      (required_subtypes: ["Plains"]),
+    ]))),
+    reveal: true,
+  )],
+)

@@ -1,0 +1,82 @@
+{
+  "format_version": 1,
+  "oracle_id": "c872012d-b598-4076-8385-2e3771c0306f",
+  "spans": [
+    {
+      "face_id": "aven_initiate",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "aven_initiate",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilitySourceZone::Graveyard",
+      "typed_path": "/faces/0/activated_abilities/0/source_zone"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::ExileSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "ActivationTiming::SorcerySpeed",
+      "typed_path": "/faces/0/activated_abilities/0/timing"
+    }
+  ],
+  "tokens": [
+    "aven_initiate_w_3_2_zombie_bird_warrior"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "mechanic_registry::q173_batch_a::q173_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors and printed body of Aven Initiate"
+    },
+    {
+      "test": "mechanic_registry::q173_batch_a::q173_embalm_cards_match_printed_graveyard_abilities",
+      "covers": "reviewed embalm graveyard ability, cost, sorcery timing and token creation for Aven Initiate"
+    },
+    {
+      "test": "mechanic_registry::q173_batch_a::q173_embalm_tokens_carry_exact_white_zombie_copies",
+      "covers": "token copies the printed name, white color, types, body, keywords and abilities for Aven Initiate"
+    },
+    {
+      "test": "mechanic_registry::q173_batch_a::q173_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for aven_initiate"
+    },
+    {
+      "test": "scenario q173_batch_a::q173_embalm_cards_match_printed_costs_bodies_and_keywords",
+      "covers": "actual Aven Initiate rejects a colorless-only cast and casts for its exact printed cost with printed body and keywords"
+    },
+    {
+      "test": "scenario q173_batch_a::q173_embalm_cards_create_exact_white_zombie_copy_tokens",
+      "covers": "actual Aven Initiate exiles as a cost and creates its exact white Zombie copy without copying counters or tap state"
+    },
+    {
+      "test": "scenario q173_batch_a::q173_embalm_only_as_a_sorcery_and_rejects_bad_payments",
+      "covers": "actual Aven Initiate rejects wrong-actor and insufficient-payment activations and enforces sorcery timing"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

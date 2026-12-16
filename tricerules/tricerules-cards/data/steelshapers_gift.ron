@@ -1,0 +1,16 @@
+// Oracle d9abda7e-6ca2-42ea-ab24-c542e57014f1; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 701.23 (search and failing to find in a hidden zone), 701.20 (reveal) and 701.24
+// (shuffle). Copy of Lay of the Land's direct hand search with the printed filter. No pinned ruling.
+(
+  id: "steelshapers_gift",
+  name: "Steelshaper's Gift",
+  face_id: "steelshapers_gift",
+  mana_cost: "{W}",
+  types: ["Sorcery"],
+  spell_effect: [SearchLibrary(
+    filter: Some((required_subtypes: ["Equipment"])),
+    reveal: true,
+  )],
+)
