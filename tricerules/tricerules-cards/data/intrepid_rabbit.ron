@@ -1,0 +1,34 @@
+// Oracle 7ed4afc9-959a-4868-8f4a-2221bea1ba32; source and rulings checked 2026-12-15 against
+// the pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings (2024-07-26).
+// CR 702.175a-b (offspring), 601.2b/f (announced additional cost), 603.4 (intervening if),
+// 707.9b (1/1 copy exception), 603.6a (entry trigger), 611.2c (until-end-of-turn pump).
+(
+  id: "intrepid_rabbit",
+  name: "Intrepid Rabbit",
+  face_id: "intrepid_rabbit",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Rabbit", "Soldier"],
+  power: 3,
+  toughness: 2,
+  cast_cost_groups: [(
+    group_id: "offspring",
+    presentation: OracleLines([1]),
+    options: [Mana(option_id: "offspring", presentation: OracleLines([1]), kind: Offspring, cost: "{1}")],
+  )],
+  triggered_abilities: [
+    (
+      ability_id: "offspring",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      intervening_if: Some(SelfCastCostPaid((group_id: "offspring", option_id: "offspring"))),
+      effect: [CreateTokenCopies(count: 1, source: Source, copy_exception: Some((power: 1, toughness: 1)))],
+    ),
+    (
+      ability_id: "enters_pump",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [PumpTarget(power: 1, toughness: 1, subject: Chosen((kind: Creature, controller: You)))],
+      targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target creature you control", effect_indices: [0])])),
+    ),
+  ],
+)

@@ -548,6 +548,10 @@ pub enum ManaCostChoiceKind {
     /// CR 702.33: announce any number of repetitions of a positive fixed-type fee, generic for
     /// Everflowing Chalice and generic-plus-colored for Skitter of Lizards.
     Multikicker,
+    /// CR 702.175a: "You may pay an additional [cost] as you cast this spell." The linked entry
+    /// trigger reads the receipt through `GameCondition::SelfCastCostPaid`. Each instance is paid
+    /// at most once and separately (CR 702.175b); Manifold Mouse and Warren Warleader share it.
+    Offspring,
 }
 
 /// Rules identity of an object paid as an announced optional or additional cast cost. The
@@ -665,6 +669,18 @@ impl CastCostGroupDef {
         }) && (self.min != 0 || self.max != 1 || self.options.len() != 1)
         {
             return Err("Multikicker must be one optional cast-cost option".into());
+        }
+        if self.options.iter().any(|option| {
+            matches!(
+                option,
+                CastCostOptionDef::Mana {
+                    kind: ManaCostChoiceKind::Offspring,
+                    ..
+                }
+            )
+        }) && (self.min != 0 || self.max != 1 || self.options.len() != 1)
+        {
+            return Err("Offspring must be one optional cast-cost option".into());
         }
         let mut option_ids = std::collections::HashSet::new();
         for option in &self.options {
@@ -827,6 +843,7 @@ impl CastCostOptionDef {
                 ManaCostChoiceKind::AdditionalPayment => format!("Pay {cost}"),
                 ManaCostChoiceKind::Kicker => format!("Kicker {cost}"),
                 ManaCostChoiceKind::Multikicker => format!("Multikicker {cost}"),
+                ManaCostChoiceKind::Offspring => format!("Offspring {cost}"),
             },
             Self::Behold { option_id, .. } => choice_fallback("Behold", option_id),
             Self::DiscardCard { .. } => "Discard a card".into(),

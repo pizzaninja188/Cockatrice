@@ -1,0 +1,141 @@
+{
+  "format_version": 1,
+  "oracle_id": "8d72ddb3-ef6e-4847-b6d4-5d85b1dd5802",
+  "spans": [
+    {
+      "face_id": "starscape_cleric",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cast_cost_groups/0",
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "starscape_cleric",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "starscape_cleric",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "starscape_cleric",
+      "start_line": 4,
+      "end_line": 4,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CastCostOptionDef::Mana",
+      "typed_path": "/faces/0/cast_cost_groups/0/options/0"
+    },
+    {
+      "symbol": "ManaCostChoiceKind::Offspring",
+      "typed_path": "/faces/0/cast_cost_groups/0/options/0"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "GameCondition::SelfCastCostPaid",
+      "typed_path": "/faces/0/triggered_abilities/0/intervening_if"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokenCopies",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TokenCopyException",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::SelfCombatRestriction",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverPlayerGainsLife",
+      "typed_path": "/faces/0/triggered_abilities/1/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::LoseLife",
+      "typed_path": "/faces/0/triggered_abilities/1/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario flying_cant_block_batch::flying_cant_block_batch_cards_have_flying_and_cannot_block",
+      "covers": "printed 2/1 flying body with the published can't-block restriction"
+    },
+    {
+      "test": "scenario flying_cant_block_batch::flying_cant_block_batch_cards_are_rejected_as_blockers",
+      "covers": "the engine never offers and rejects Starscape Cleric as a blocker"
+    },
+    {
+      "test": "scenario flying_cant_block_batch::flying_cant_block_batch_cards_allow_other_creatures_to_block",
+      "covers": "the restriction applies only to Starscape Cleric"
+    },
+    {
+      "test": "scenario q79_gain_life_drain::q79_gain_life_drain_cards_all_drain_each_opponent_once_per_event",
+      "covers": "one life-gain event makes each opponent lose exactly 1 life"
+    },
+    {
+      "test": "scenario issue_321_offspring::paid_offspring_creates_a_one_one_token_copy_with_the_printed_abilities",
+      "covers": "paying the offspring cost creates one 1/1 token copy of the entering creature with its printed name and abilities; the token's own offspring does not trigger"
+    },
+    {
+      "test": "scenario issue_321_offspring::unpaid_offspring_creates_no_token",
+      "covers": "an unpaid offspring cost records no receipt and creates no token"
+    },
+    {
+      "test": "scenario issue_321_offspring::offspring_cost_that_cannot_be_paid_rejects_the_cast_atomically",
+      "covers": "an unaffordable offspring cost rejects the cast without moving the card or spending mana"
+    },
+    {
+      "test": "scenario issue_321_offspring::offspring_copies_its_source_after_it_leaves_before_the_trigger_resolves",
+      "covers": "the token copies the source's last-known copiable values after it dies in response (2024-07-26 ruling)"
+    },
+    {
+      "test": "scenario issue_321_offspring::copied_offspring_spell_keeps_the_payment_for_its_own_entry",
+      "covers": "a copy of a paid offspring spell keeps the payment (CR 707.10)"
+    },
+    {
+      "test": "scenario issue_321_offspring::a_permanent_copy_of_a_paid_offspring_creature_does_not_trigger",
+      "covers": "a Clone copying a paid offspring creature has no offspring payment"
+    },
+    {
+      "test": "scenario issue_321_offspring::the_offspring_token_triggers_its_own_enters_ability",
+      "covers": "the 1/1 token copy's own enters ability triggers while its offspring does not"
+    },
+    {
+      "test": "mechanic_registry::issue_321_offspring::issue_321_offspring_cards_share_one_optional_cost_and_linked_entry_copy",
+      "covers": "reviewed identity, printed offspring cost, optional single-option group and the linked 1/1 source copy"
+    },
+    {
+      "test": "mechanic_registry::issue_321_offspring::issue_321_registry_admits_the_linked_shape_and_rejects_unlinked_or_repeatable_offspring",
+      "covers": "registry rejects mandatory or grouped offspring and an unlinked or non-entry SelfCastCostPaid"
+    },
+    {
+      "test": "mechanic_registry::issue_321_offspring::issue_321_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

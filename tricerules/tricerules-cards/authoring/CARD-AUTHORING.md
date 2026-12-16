@@ -2152,6 +2152,31 @@ cast_cost_expansion: Some((
 all_modes_cast_cost: Some((group_id: "teamwork", option_id: "teamwork_4")),
 ```
 
+A permanent's own trigger that asks whether its spell paid a cost ("if it was bargained", "if its
+offspring cost was paid") uses `SelfCastCostPaid` as the trigger's `intervening_if`. When a cast
+spell becomes a permanent, the engine copies that spell's cast-cost receipts into a ledger keyed by
+the permanent's object and zone-change generation. The condition therefore reads only the
+incarnation that entered from that cast. A Clone copying the permanent, the same card after a
+blink, or a token copy has no receipt. The registry rejects a `SelfCastCostPaid` whose group or
+option is not declared on the same face. Offspring (CR 702.175) is one optional, single-option
+group (the default `min: 0, max: 1`) with `kind: Offspring`, linked to a self-entry `CreateTokenCopies` with a 1/1 copy exception
+(Intrepid Rabbit):
+
+```ron
+cast_cost_groups: [(
+  group_id: "offspring",
+  presentation: OracleLines([1]),
+  options: [Mana(option_id: "offspring", presentation: OracleLines([1]), kind: Offspring, cost: "{1}")],
+)],
+triggered_abilities: [(
+  ability_id: "offspring",
+  presentation: OracleLines([1]),
+  trigger: WhenSelfEntersBattlefield,
+  intervening_if: Some(SelfCastCostPaid((group_id: "offspring", option_id: "offspring"))),
+  effect: [CreateTokenCopies(count: 1, source: Source, copy_exception: Some((power: 1, toughness: 1)))],
+)],
+```
+
 Resolution-time branches use typed Program `Choose` steps, with each branch's `presentation`
 mapped to the printed line. See [Finite authored programs](#finite-authored-programs).
 

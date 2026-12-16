@@ -40,11 +40,13 @@ pub enum GameCondition {
     /// Sunderflock's self-entry intervening condition: the trigger's controller cast the
     /// spell that became this permanent. Spell copies do not satisfy this condition.
     SelfWasCast,
-    /// Wilds of Eldraine self-entry intervening condition: the entering spell's Bargain cost was
-    /// declared. Troublemaker Ouphe and Realm-Scorcher Hellkite use this for self-entry triggers.
-    /// A copy of a bargained spell inherits this choice (CR 707.2); a permanent copy effect does
-    /// not.
-    SelfWasBargained,
+    /// Self-entry intervening condition over one announced cast-cost option of the spell that
+    /// became this permanent (CR 601.2b, 607.2i): "if it was bargained" (Troublemaker Ouphe),
+    /// "if its offspring cost was paid" (CR 702.175a), "if it was kicked" and "if the gift was
+    /// promised" (CR 702.174b). The option must belong to this face's own cast-cost groups. A
+    /// copy of the spell inherits the choice (CR 707.10); a permanent copy effect and a token
+    /// that was never a spell do not.
+    SelfCastCostPaid(CastCostReceiptCondition),
     /// Kodama of the East Tree's CR 603.4 condition: the exact permanent observed on entry was
     /// not put onto the battlefield by this same triggered ability occurrence.
     TriggerObjectWasNotPutWithThisAbility,
@@ -133,7 +135,7 @@ const TRIGGER_OBJECT_CONDITION_UNSUPPORTED: &str =
 impl GameCondition {
     pub(crate) fn requires_self_entry_spell_context(&self) -> bool {
         self.any_node_matches(|condition| {
-            matches!(condition, Self::SelfWasCast | Self::SelfWasBargained)
+            matches!(condition, Self::SelfWasCast | Self::SelfCastCostPaid(_))
         })
     }
 
@@ -244,6 +246,19 @@ impl GameCondition {
         self.validate()
     }
 
+    /// Every linked cast-cost option this condition reads from the permanent's entering spell.
+    /// The registry checks each against the same face's announced cast-cost groups.
+    pub(crate) fn self_cast_cost_conditions(&self) -> Vec<&CastCostReceiptCondition> {
+        match self {
+            Self::SelfCastCostPaid(condition) => vec![condition],
+            Self::AllOf(branches) | Self::AnyOf(branches) => branches
+                .iter()
+                .flat_map(Self::self_cast_cost_conditions)
+                .collect(),
+            _ => Vec::new(),
+        }
+    }
+
     /// Return whether this condition or any nested disjunct satisfies a structural predicate.
     /// Registry consumers use this to keep context-specific authoring restrictions recursive.
     pub(crate) fn any_node_matches(
@@ -343,9 +358,12 @@ impl GameCondition {
             | GameCondition::CastSnapshot { .. }
             | GameCondition::CastOrigin { .. }
             | GameCondition::SelfWasCast
-            | GameCondition::SelfWasBargained
             | GameCondition::TriggerObjectWasNotPutWithThisAbility
             | GameCondition::TriggeringSpellManaSpent { .. } => Ok(()),
+            GameCondition::SelfCastCostPaid(condition) => {
+                condition.group_id.validate()?;
+                condition.option_id.validate()
+            }
             GameCondition::ObjectTapped { object, .. } => {
                 validate_condition_object_reference(object)
             }

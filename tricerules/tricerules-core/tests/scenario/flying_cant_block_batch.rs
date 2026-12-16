@@ -15,7 +15,7 @@ struct Case {
     toughness: u32,
 }
 
-fn cases() -> [Case; 5] {
+fn cases() -> [Case; 6] {
     [
         Case {
             id: "aesthir_glider",
@@ -40,6 +40,11 @@ fn cases() -> [Case; 5] {
         Case {
             id: "nightshade_stinger",
             power: 1,
+            toughness: 1,
+        },
+        Case {
+            id: "starscape_cleric",
+            power: 2,
             toughness: 1,
         },
     ]

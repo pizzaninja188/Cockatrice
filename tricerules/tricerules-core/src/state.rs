@@ -31,8 +31,8 @@ use tricerules_card_model::primitives::{
 use tricerules_card_model::primitives::{PlayerRecipient, ResolutionBranchDef, ResolutionCost};
 pub use tricerules_card_model::AbilityDefinitionId;
 use tricerules_card_model::{
-    is_creature_type, AbilityLinkId, CardFace, ChoiceId, DiscardResultOutcome, ExiledCohortId,
-    ManaCost, ManaSymbol, ModeId, ProgramOwnerId,
+    is_creature_type, AbilityLinkId, CardFace, CastCostOptionRef, ChoiceId, DiscardResultOutcome,
+    ExiledCohortId, ManaCost, ManaSymbol, ModeId, ProgramOwnerId,
 };
 use tricerules_proto::ruled::v1::{
     CardsRevealed, ChoiceKind, ResolutionChoiceRequired, RuledEvent, TokenCreated,
@@ -507,14 +507,14 @@ pub struct TriggerContext {
 }
 
 /// Cast-time facts retained for the permanent that a spell becomes. Copies of spells inherit
-/// their announced choices (CR 707.2), but permanent copy effects do not. The fact expires on the
-/// next zone change; an already-created trigger retains its event-time copy.
+/// their announced choices (CR 707.10), but permanent copy effects do not. The fact expires on the
+/// next zone change; an already-created trigger retains its event-time copy. The announced cast
+/// costs themselves live in [`GameState::entered_spell_cast_costs`] under the same incarnation.
 #[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SpellEntryFact {
     pub object_id: ObjectId,
     pub zone_change_generation: u64,
     pub caster: Option<PlayerId>,
-    pub bargained: bool,
 }
 
 /// The game entity an Aura or Equipment is attached to. Players are represented explicitly;
@@ -4808,6 +4808,11 @@ pub struct GameState {
     pub(crate) next_game_rule_timestamp: u64,
     /// Live, generation-bound spell-entry facts; self-entry triggers retain a separate snapshot.
     pub(crate) spell_entry_facts: HashMap<ObjectId, SpellEntryFact>,
+    /// Every announced cast-cost option of the spell that became each permanent incarnation,
+    /// keyed by object then zone-change generation (CR 601.2b, 607.2i). Bargain, kicker, gift and
+    /// offspring conditions on the permanent read it. The incarnation key never changes meaning,
+    /// so a self-entry trigger still reads its permanent's costs after it leaves (CR 603.4).
+    pub(crate) entered_spell_cast_costs: HashMap<ObjectId, BTreeMap<u64, Vec<CastCostOptionRef>>>,
     /// Incremented whenever a battlefield permanent changes face/status in place.
     pub face_change_generation: HashMap<ObjectId, u64>,
     /// Public CR 709.5 designations for battlefield Rooms. Absence means the object is not a

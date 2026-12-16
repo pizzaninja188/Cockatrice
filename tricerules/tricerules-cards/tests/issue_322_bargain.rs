@@ -5,9 +5,11 @@ use tricerules_cards::CardRegistry;
 
 #[test]
 fn bargain_self_entry_condition_deserializes_as_typed_rules_data() {
-    let condition: GameCondition = ron::from_str("SelfWasBargained")
+    let source =
+        r#"SelfCastCostPaid((group_id:"bargain",option_id:"bargain",expected_selected:true))"#;
+    let condition: GameCondition = ron::from_str(source)
         .expect("self-entry bargain conditions should be authorable in card RON");
-    assert_eq!(ron::to_string(&condition).unwrap(), "SelfWasBargained");
+    assert_eq!(ron::to_string(&condition).unwrap(), source);
 }
 
 #[test]
@@ -52,7 +54,13 @@ fn the_four_complete_bargain_cards_register_with_optional_receipts_and_shared_ta
         assert_eq!(filter.any_of.as_ref().unwrap().len(), 2, "{id}");
         if id == "troublemaker_ouphe" {
             assert!(face.triggered_abilities.iter().any(|ability| {
-                ability.intervening_if == Some(GameCondition::SelfWasBargained)
+                matches!(
+                    &ability.intervening_if,
+                    Some(GameCondition::SelfCastCostPaid(condition))
+                        if condition.group_id.as_str() == "bargain"
+                            && condition.option_id.as_str() == "bargain"
+                            && condition.expected_selected
+                )
             }));
         } else {
             assert!(

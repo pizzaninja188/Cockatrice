@@ -15,7 +15,7 @@ struct Case {
     body: (u32, u32),
 }
 
-fn cases() -> [Case; 5] {
+fn cases() -> [Case; 6] {
     [
         Case {
             id: "arlinns_wolf",
@@ -36,6 +36,10 @@ fn cases() -> [Case; 5] {
         Case {
             id: "steel_leaf_champion",
             body: (5, 4),
+        },
+        Case {
+            id: "rust-shield_rampager",
+            body: (4, 4),
         },
     ]
 }

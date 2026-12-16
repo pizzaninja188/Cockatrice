@@ -25,7 +25,7 @@
       "typed_path": "/faces/0/cast_cost_groups/0/options/0"
     },
     {
-      "symbol": "GameCondition::SelfWasBargained",
+      "symbol": "GameCondition::SelfCastCostPaid",
       "typed_path": "/faces/0/triggered_abilities/0/intervening_if"
     },
     {
@@ -45,7 +45,7 @@
     },
     {
       "test": "scenario issue_322_bargain::unbargained_ouphe_and_a_permanent_copy_have_no_bargain_trigger",
-      "covers": "an unbargained Ouphe and a Clone permanent copy do not satisfy SelfWasBargained"
+      "covers": "an unbargained Ouphe and a Clone permanent copy do not satisfy SelfCastCostPaid for the Bargain option"
     },
     {
       "test": "mechanic_registry::issue_322_bargain::the_four_complete_bargain_cards_register_with_optional_receipts_and_shared_targets",

@@ -1,0 +1,37 @@
+// Oracle d0be5969-0442-4557-a5fc-bee56e1835c2; source and rulings checked 2026-12-15 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings (2024-07-26). CR
+// 702.175a-b (offspring), 601.2b/f (announced additional cost), 603.4 (intervening if), 707.9b (1/1
+// copy exception), 603.6a (entry trigger) and 701.20a (reveal).
+(
+  id: "thundertrap_trainer",
+  name: "Thundertrap Trainer",
+  face_id: "thundertrap_trainer",
+  mana_cost: "{1}{U}",
+  types: ["Creature", "Otter", "Wizard"],
+  power: 1,
+  toughness: 2,
+  cast_cost_groups: [(
+    group_id: "offspring",
+    presentation: OracleLines([1]),
+    options: [Mana(option_id: "offspring", presentation: OracleLines([1]), kind: Offspring, cost: "{4}")],
+  )],
+  triggered_abilities: [
+    (
+      ability_id: "offspring",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      intervening_if: Some(SelfCastCostPaid((group_id: "offspring", option_id: "offspring"))),
+      effect: [CreateTokenCopies(count: 1, source: Source, copy_exception: Some((power: 1, toughness: 1)))],
+    ),
+    (
+      ability_id: "enters_look",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [LookChooseToHand(
+        count: 4,
+        filter: Some((excluded_card_types: [Creature, Land])),
+        bottom_order: Random,
+      )],
+    ),
+  ],
+)

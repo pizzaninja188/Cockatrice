@@ -111,6 +111,8 @@ mod issue_281_etb_recursion;
 mod issue_294_direct_ron;
 #[path = "../issue_296_every_draw.rs"]
 mod issue_296_every_draw;
+#[path = "../issue_321_offspring.rs"]
+mod issue_321_offspring;
 #[path = "../issue_322_bargain.rs"]
 mod issue_322_bargain;
 #[path = "../issue_338_additional_costs.rs"]

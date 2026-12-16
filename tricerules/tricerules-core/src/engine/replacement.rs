@@ -3749,17 +3749,33 @@ impl GameEngine {
             self.state.chosen_creature_types.push(record);
         }
         self.state.continuous_effects.extend(spell_effects);
-        let bargained = event.cast_cost_receipts.iter().any(|receipt| {
-            receipt.object_cost_kind == Some(tricerules_card_model::ObjectCastCostKind::Bargain)
-        });
-        if event.cast_by.is_some() || bargained {
+        // A spell copy was not cast but keeps its announced costs (CR 707.10). Permanent copy
+        // effects and tokens that were never spells record neither fact.
+        let generation = self.state.zone_change_generation[&event.object_id];
+        let cast_cost_options: Vec<_> = event
+            .cast_cost_receipts
+            .iter()
+            .filter_map(|receipt| {
+                Some(tricerules_card_model::CastCostOptionRef {
+                    group_id: receipt.group_id.clone()?,
+                    option_id: receipt.option_id.clone()?,
+                })
+            })
+            .collect();
+        if !cast_cost_options.is_empty() {
+            self.state
+                .entered_spell_cast_costs
+                .entry(event.object_id)
+                .or_default()
+                .insert(generation, cast_cost_options);
+        }
+        if let Some(caster) = event.cast_by {
             self.state.spell_entry_facts.insert(
                 event.object_id,
                 crate::state::SpellEntryFact {
                     object_id: event.object_id,
-                    zone_change_generation: self.state.zone_change_generation[&event.object_id],
-                    caster: event.cast_by,
-                    bargained,
+                    zone_change_generation: generation,
+                    caster: Some(caster),
                 },
             );
         }

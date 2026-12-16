@@ -25,7 +25,7 @@
     ability_id: "bargained_etb",
     presentation: OracleLines([2]),
     trigger: WhenSelfEntersBattlefield,
-    intervening_if: Some(SelfWasBargained),
+    intervening_if: Some(SelfCastCostPaid((group_id: "bargain", option_id: "bargain"))),
     effect: [Exile(subject: Chosen((
       kind: AnyPermanent,
       controller: Opponent,

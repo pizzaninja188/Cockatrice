@@ -1486,20 +1486,19 @@ impl GameEngine {
                         && fact.zone_change_generation == context.source_zone_change
                         && fact.caster == Some(context.controller)
                 }),
-            GameCondition::SelfWasBargained => trigger_context
-                .or_else(|| context.stack_item.map(|item| &item.trigger_context))
-                .and_then(|trigger| trigger.entering_spell)
-                .or_else(|| {
-                    self.state
-                        .spell_entry_facts
-                        .get(&context.source_object_id)
-                        .copied()
-                })
-                .is_some_and(|fact| {
-                    fact.object_id == context.source_object_id
-                        && fact.zone_change_generation == context.source_zone_change
-                        && fact.bargained
-                }),
+            GameCondition::SelfCastCostPaid(condition) => {
+                self.state
+                    .entered_spell_cast_costs
+                    .get(&context.source_object_id)
+                    .and_then(|by_generation| by_generation.get(&context.source_zone_change))
+                    .is_some_and(|options| {
+                        options.iter().any(|option| {
+                            option.group_id == condition.group_id
+                                && option.option_id == condition.option_id
+                        })
+                    })
+                    == condition.expected_selected
+            }
             GameCondition::TriggerObjectWasNotPutWithThisAbility => trigger_context
                 .or_else(|| context.stack_item.map(|item| &item.trigger_context))
                 .and_then(|trigger| trigger.entry_cause_matches_trigger_ability)
@@ -2322,7 +2321,6 @@ impl GameEngine {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::state::SpellEntryFact;
 
     fn life_changed_this_turn(
         state: &GameState,
@@ -5874,7 +5872,7 @@ mod tests {
     }
 
     #[test]
-    fn self_was_bargained_uses_the_matching_spell_entry_generation() {
+    fn self_cast_cost_paid_reads_only_the_matching_incarnation_and_option() {
         let mut engine = GameEngine::new(
             tricerules_cards::registry::global(),
             67_011,
@@ -5895,46 +5893,52 @@ mod tests {
             stack_item: None,
             previous_effect_result: None,
         };
-        let bargained_entry = SpellEntryFact {
-            object_id: 77,
-            zone_change_generation: 4,
-            caster: Some(0),
-            bargained: true,
+        let option = |group: &str, option: &str| tricerules_card_model::CastCostOptionRef {
+            group_id: tricerules_card_model::ChoiceId::new(group).unwrap(),
+            option_id: tricerules_card_model::ChoiceId::new(option).unwrap(),
         };
-        let condition = GameCondition::SelfWasBargained;
+        let paid = |expected_selected| {
+            GameCondition::SelfCastCostPaid(tricerules_card_model::CastCostReceiptCondition {
+                group_id: tricerules_card_model::ChoiceId::new("offspring").unwrap(),
+                option_id: tricerules_card_model::ChoiceId::new("offspring").unwrap(),
+                expected_selected,
+            })
+        };
 
-        engine.state.spell_entry_facts.insert(77, bargained_entry);
-        assert!(engine.condition_holds(&condition, context));
+        // No record: a permanent that was never a spell, or a permanent copy effect.
+        assert!(!engine.condition_holds(&paid(true), context));
+        assert!(engine.condition_holds(&paid(false), context));
 
-        engine.state.spell_entry_facts.insert(
+        engine.state.entered_spell_cast_costs.insert(
             77,
-            SpellEntryFact {
-                zone_change_generation: 3,
-                ..bargained_entry
-            },
-        );
-        assert!(!engine.condition_holds(&condition, context));
-
-        engine.state.spell_entry_facts.insert(
-            77,
-            SpellEntryFact {
-                bargained: false,
-                ..bargained_entry
-            },
+            [
+                (3, vec![option("offspring", "offspring")]),
+                (4, vec![option("kicker", "kicker")]),
+            ]
+            .into(),
         );
         assert!(
-            !engine.condition_holds(&condition, context),
-            "a permanent-copy entry has no Bargain payment"
+            !engine.condition_holds(&paid(true), context),
+            "an earlier incarnation's payment and another option do not count"
         );
 
-        let entry_trigger = TriggerContext {
-            entering_spell: Some(bargained_entry),
-            ..TriggerContext::default()
-        };
-        assert!(engine.condition_holds_with_trigger_context(
-            &condition,
-            context,
-            Some(&entry_trigger)
-        ));
+        engine
+            .state
+            .entered_spell_cast_costs
+            .get_mut(&77)
+            .unwrap()
+            .get_mut(&4)
+            .unwrap()
+            .push(option("offspring", "offspring"));
+        assert!(engine.condition_holds(&paid(true), context));
+        assert!(!engine.condition_holds(&paid(false), context));
+        assert!(
+            engine.condition_holds_with_trigger_context(
+                &paid(true),
+                context,
+                Some(&TriggerContext::default())
+            ),
+            "the incarnation key, not the live entry fact, carries the payment"
+        );
     }
 }

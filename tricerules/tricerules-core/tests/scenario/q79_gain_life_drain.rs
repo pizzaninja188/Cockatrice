@@ -18,6 +18,7 @@ fn engine(seed: u64) -> GameEngine {
                 "epicure_of_blood",
                 "cliffhaven_vampire",
                 "dina,_soul_steeper",
+                "starscape_cleric",
                 "hill_giant",
                 "grizzly_bears",
             ],
@@ -119,6 +120,7 @@ fn q79_gain_life_drain_cards_all_drain_each_opponent_once_per_event() {
         "epicure_of_blood",
         "cliffhaven_vampire",
         "dina,_soul_steeper",
+        "starscape_cleric",
     ]
     .into_iter()
     .enumerate()

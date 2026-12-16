@@ -1,0 +1,35 @@
+// Oracle 76c2e0b4-d4fa-4e98-b363-0a76eb481304; source and rulings checked 2026-12-15 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings (2024-07-26). CR
+// 702.175a-b (offspring), 601.2b/f (announced additional cost), 603.4 (intervening if), 707.9b (1/1
+// copy exception), 702.9 (flying), 603.6a (entry trigger) and 611.2c (until-end-of-turn grant).
+(
+  id: "finch_formation",
+  name: "Finch Formation",
+  face_id: "finch_formation",
+  mana_cost: "{2}{U}",
+  types: ["Creature", "Bird", "Scout"],
+  power: 2,
+  toughness: 2,
+  keywords: [Flying],
+  cast_cost_groups: [(
+    group_id: "offspring",
+    presentation: OracleLines([1]),
+    options: [Mana(option_id: "offspring", presentation: OracleLines([1]), kind: Offspring, cost: "{3}")],
+  )],
+  triggered_abilities: [
+    (
+      ability_id: "offspring",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      intervening_if: Some(SelfCastCostPaid((group_id: "offspring", option_id: "offspring"))),
+      effect: [CreateTokenCopies(count: 1, source: Source, copy_exception: Some((power: 1, toughness: 1)))],
+    ),
+    (
+      ability_id: "enters_grant_flying",
+      presentation: OracleLines([3]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [GrantKeywords(subject: Chosen((kind: Creature, controller: You)), keywords: [Flying])],
+      targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target creature you control", effect_indices: [0])])),
+    ),
+  ],
+)

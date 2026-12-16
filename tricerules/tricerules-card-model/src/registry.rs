@@ -3833,6 +3833,16 @@ fn validate_face_identity(face: &CardFace) -> Result<(), String> {
             return Err(format!("duplicate cast cost group id '{}'", group.group_id));
         }
     }
+    // CR 607.2i: "if its [cost] was paid" is linked to this face's own announced cost.
+    for ability in face_triggered_abilities(face) {
+        for condition in ability
+            .intervening_if
+            .iter()
+            .flat_map(GameCondition::self_cast_cost_conditions)
+        {
+            validate_cast_cost_condition(&face.cast_cost_groups, condition)?;
+        }
+    }
     let mut linked_costs = HashSet::new();
     if let Some(modal) = &face.modal_spell {
         if let Some(link) = &modal.all_modes_cast_cost {
