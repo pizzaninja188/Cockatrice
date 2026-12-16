@@ -1,0 +1,25 @@
+// Oracle 5f7c6fa9-4208-4dc8-a75b-9586200d8e19; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.2/603.6a (another creature enters trigger), 611.2a/611.2c (until-end-of-turn pump and
+// resolution-time affected set), 613.4c (layer-7c pump) and 109.5 ("you" is the controller).
+// No pinned ruling. Copy of Mutant Town Musicians' another-creature-enters trigger with the
+// printed +1/+1 self pump.
+(
+  id: "attended_socialite",
+  name: "Attended Socialite",
+  face_id: "attended_socialite",
+  mana_cost: "{1}{G}",
+  types: ["Creature", "Elf", "Druid"],
+  power: 2,
+  toughness: 1,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverPermanentEntersBattlefield(
+      controller: Controller,
+      filter: (permanent_type: Some(Creature), exclude_source: true),
+    ),
+    effect: [PumpTarget(power: 1, toughness: 1, subject: Source)],
+  )],
+)

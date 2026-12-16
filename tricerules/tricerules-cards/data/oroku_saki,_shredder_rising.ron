@@ -1,0 +1,25 @@
+// Oracle d14f620c-0fbd-485c-9fe4-34949e742147; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.190a-d (sneak timing, return cost, tapped and attacking), 510.2/603.2 (combat damage to
+// a player trigger), 121.1 (draw) and 119.3/118.3 (controller loses 1 life). The three pinned
+// rulings: sneak timing after blockers; the entered creature was never declared attacking; the
+// returned attacker fixes its defender. Copy of Moonglove Extractor's combat-damage draw/lose
+// pair with the printed sneak_cost.
+(
+  id: "oroku_saki,_shredder_rising",
+  name: "Oroku Saki, Shredder Rising",
+  face_id: "oroku_saki_shredder_rising",
+  mana_cost: "{2}{B}",
+  sneak_cost: Some("{1}{B}"),
+  supertypes: ["Legendary"],
+  types: ["Creature", "Human", "Ninja"],
+  power: 3,
+  toughness: 1,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverSelfDealsCombatDamageToPlayer,
+    effect: [Draw(count: 1), LoseLife(amount: Fixed(1))],
+  )],
+)

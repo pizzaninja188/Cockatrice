@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "e1e0dc37-20c9-4236-ae01-e0891ce83afb",
+  "spans": [
+    {
+      "face_id": "devilish_valet",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "devilish_valet",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Trample",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverPermanentEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "mechanic_registry::q175_batch_a::q175_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line, color/color identity, mana value and canonical registry id"
+    },
+    {
+      "test": "mechanic_registry::q175_batch_a::q175_alliance_cards_match_printed_triggers_and_effects",
+      "covers": "reviewed Alliance trigger and typed effect shape"
+    },
+    {
+      "test": "mechanic_registry::q175_batch_a::q175_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "scenario q175_batch_a::q175_devilish_valet_doubles_power_on_each_trigger_and_expires",
+      "covers": "actual Devilish Valet doubles current power 1 to 2 then 2 to 4 on separate triggers, keeps toughness, and expires at cleanup"
+    },
+    {
+      "test": "scenario q175_batch_a::q175_alliance_cards_cast_at_exact_costs_and_ignore_self_and_opponent_entries",
+      "covers": "exact printed cost, body, Trample/Haste and self/opponent exclusion"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,24 @@
+// Oracle 0a2fbdd3-4940-4bbf-ae19-f6d00d7ff294; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 700.14 (expend 4 observes actual mana spent on spells once per turn), 611.2a/514.2
+// (until-end-of-turn +2/+1 expansion) and 702.19 (trample). The three pinned rulings: only the
+// exact fourth total mana spent on spells that turn crosses the threshold once; mana spent before
+// the source entered still counts; reduced or alternative costs count only mana actually paid.
+// Copy of Bakersbane Duo's WheneverPlayerExpendsMana(amount: 4) trigger with the printed pump.
+(
+  id: "junkblade_bruiser",
+  name: "Junkblade Bruiser",
+  face_id: "junkblade_bruiser",
+  mana_cost: "{3}{R/G}{R/G}",
+  types: ["Creature", "Raccoon", "Berserker"],
+  power: 4,
+  toughness: 5,
+  keywords: [Trample],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverPlayerExpendsMana(amount: 4),
+    effect: [PumpTarget(power: 2, toughness: 1, subject: Source)],
+  )],
+)

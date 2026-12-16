@@ -1,0 +1,24 @@
+// Oracle 34edbf1b-0826-49f1-a04d-15cc8c543b22; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.2/603.6a (another creature you control enters), 120.3a (damage to each opponent) and
+// 109.5 ("you" is the source's controller). No pinned ruling. Copy of Teapot Slinger's
+// DamagePlayer(EachOpponent) expend effect onto its newest printed alliance trigger shape.
+(
+  id: "witty_roastmaster",
+  name: "Witty Roastmaster",
+  face_id: "witty_roastmaster",
+  mana_cost: "{2}{R}",
+  types: ["Creature", "Devil", "Citizen"],
+  power: 3,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverPermanentEntersBattlefield(
+      controller: Controller,
+      filter: (permanent_type: Some(Creature), exclude_source: true),
+    ),
+    effect: [DamagePlayer(amount: 1, who: EachOpponent)],
+  )],
+)

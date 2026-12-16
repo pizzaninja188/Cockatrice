@@ -1,0 +1,65 @@
+{
+  "format_version": 1,
+  "oracle_id": "b46647a1-0c91-451b-8c0b-be8fe02faee2",
+  "spans": [
+    {
+      "face_id": "elektra_daughter_of_the_hand",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/sneak_cost"
+      ]
+    },
+    {
+      "face_id": "elektra_daughter_of_the_hand",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "sneak_cost",
+      "typed_path": "/faces/0/sneak_cost"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "mechanic_registry::q175_batch_a::q175_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line, color/color identity, mana value and canonical registry id"
+    },
+    {
+      "test": "mechanic_registry::q175_batch_a::q175_sneak_cards_match_printed_costs_and_abilities",
+      "covers": "reviewed sneak alternative cost, printed keywords and typed abilities"
+    },
+    {
+      "test": "mechanic_registry::q175_batch_a::q175_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "scenario q175_batch_a::q175_canary_sneak_hardest_elektra_sneaks_and_destroys_small_creature",
+      "covers": "actual Elektra advertises and pays the exact {1}{B}{B} Sneak cost after blockers, returns an unblocked attacker, enters tapped and attacking, rejects a power-6 target and destroys the chosen power-2 opposing creature"
+    },
+    {
+      "test": "scenario q175_batch_a::q175_elektra_restricts_targets_and_stale_target_stays_dead",
+      "covers": "normal cast pays the exact printed {2}{B}{B} cost, enters untapped and not attacking with a 3/3 body, rejects own creatures and power-4 targets, allows exactly power 3, and leaves a stale target dead"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

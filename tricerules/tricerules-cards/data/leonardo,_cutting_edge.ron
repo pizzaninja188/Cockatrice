@@ -1,0 +1,27 @@
+// Oracle 933fe6e5-8d00-4411-aa54-7780382c1ea6; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.190a-d (sneak), 702.15b (lifelink causes its controller to gain life), 119.3/603.2
+// (life-gain trigger) and 122.1 (+1/+1 counter on the source). The eight pinned rulings: separate
+// lifelink damage events trigger separately; one multi-permanent damage event triggers once;
+// simultaneous lethal damage does not save Leonardo; teammate life gain does not trigger; sneak
+// timing/entered-attacking/returned-defender rules. Copy of Blood Researcher's life-gain counter
+// with printed Lifelink and sneak_cost.
+(
+  id: "leonardo,_cutting_edge",
+  name: "Leonardo, Cutting Edge",
+  face_id: "leonardo_cutting_edge",
+  mana_cost: "{1}{W}",
+  sneak_cost: Some("{W}"),
+  supertypes: ["Legendary"],
+  types: ["Creature", "Mutant", "Ninja", "Turtle"],
+  power: 1,
+  toughness: 1,
+  keywords: [Lifelink],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: WheneverPlayerGainsLife(),
+    effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source)],
+  )],
+)

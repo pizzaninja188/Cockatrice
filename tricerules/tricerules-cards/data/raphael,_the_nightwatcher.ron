@@ -1,0 +1,28 @@
+// Oracle 8c1e5b25-ee5a-4ea9-a715-08dd1a4f51c4; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.190a-d (sneak alternative cost in the declare blockers step returning an unblocked
+// attacker), 508.4/506.3 (enters tapped and attacking the same defender without attacking),
+// 611.3b/613.1f (source-bound static keyword grant while on the battlefield) and 702.4 (double
+// strike). The three pinned rulings: sneak timing after blockers and before damage; the entered
+// creature is attacking without having attacked; the returned attacker fixes the defender.
+// Copy of Blade Historian's attacking-creature double-strike anthem with printed sneak_cost.
+(
+  id: "raphael,_the_nightwatcher",
+  name: "Raphael, the Nightwatcher",
+  face_id: "raphael_the_nightwatcher",
+  mana_cost: "{2}{R}{R}",
+  sneak_cost: Some("{1}{R}{R}"),
+  supertypes: ["Legendary"],
+  types: ["Creature", "Mutant", "Ninja", "Turtle"],
+  power: 2,
+  toughness: 3,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: AnthemKeyword(
+      filter: (controller: YouControl, matching: (kind: Creature, combat_role: Some(Attacking))),
+      keyword: DoubleStrike,
+    ),
+  )],
+)
