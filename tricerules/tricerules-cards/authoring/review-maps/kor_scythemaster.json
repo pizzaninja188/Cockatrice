@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "21083222-12b6-4892-8078-1859140b7cc3",
+  "spans": [
+    {
+      "face_id": "kor_scythemaster",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::ConditionalSelfModifier",
+      "typed_path": "/faces/0/static_abilities/0"
+    },
+    {
+      "symbol": "GameCondition::ObjectInCombat",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/condition"
+    },
+    {
+      "symbol": "CombatRole::Attacking",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/condition/ObjectInCombat/role"
+    },
+    {
+      "symbol": "Keyword::FirstStrike",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_561_attacking_self_statics::issue_561_first_strike_applies_only_while_the_source_is_attacking",
+      "covers": "printed body; first strike absent before declaration, present from declaration, kills or damages a 2/2 blocker in the first-strike step, not shared with another attacker, gone after combat"
+    },
+    {
+      "test": "scenario issue_561_attacking_self_statics::issue_561_a_blocking_source_does_not_have_first_strike",
+      "covers": "blocking does not grant first strike; damage is simultaneous"
+    },
+    {
+      "test": "mechanic_registry::issue_561_attacking_self_statics::issue_561_cards_share_one_attacking_self_static",
+      "covers": "reviewed identity, printed characteristics and typed definition of kor_scythemaster"
+    },
+    {
+      "test": "mechanic_registry::issue_561_attacking_self_statics::issue_561_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for kor_scythemaster"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

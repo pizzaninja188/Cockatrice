@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "e8ec9ba4-dc6b-437d-863f-5ec37f4ae9cd",
+  "spans": [
+    {
+      "face_id": "vivid_flying_fish",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::ConditionalSelfModifier",
+      "typed_path": "/faces/0/static_abilities/0"
+    },
+    {
+      "symbol": "GameCondition::ObjectInCombat",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/condition"
+    },
+    {
+      "symbol": "CombatRole::Attacking",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/condition/ObjectInCombat/role"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_561_attacking_self_statics::issue_561_attacking_flyers_have_flying_only_while_attacking",
+      "covers": "flying only from attack declaration; a ground creature cannot block it, a flyer can"
+    },
+    {
+      "test": "mechanic_registry::issue_561_attacking_self_statics::issue_561_cards_share_one_attacking_self_static",
+      "covers": "reviewed identity, printed characteristics and typed definition of vivid_flying_fish"
+    },
+    {
+      "test": "mechanic_registry::issue_561_attacking_self_statics::issue_561_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for vivid_flying_fish"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

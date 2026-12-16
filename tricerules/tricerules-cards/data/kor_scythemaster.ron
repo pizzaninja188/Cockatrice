@@ -1,0 +1,22 @@
+// Oracle 21083222-12b6-4892-8078-1859140b7cc3; source/rulings checked 2026-12-16 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// No card-specific rulings.
+// CR 508.1k / 506.4 / 511.3 (attacking from declaration until removed from combat or combat ends)
+// and 611.3a (the static effect follows that status continuously).
+// CR 702.7b / 613.1f: first strike is granted in layer 6.
+(
+  id: "kor_scythemaster",
+  name: "Kor Scythemaster",
+  face_id: "kor_scythemaster",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Kor", "Soldier", "Ally"],
+  power: 3,
+  toughness: 1,
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: ConditionalSelfModifier(condition: ObjectInCombat(object: Source, role: Attacking), keywords: [FirstStrike]),
+    ),
+  ],
+)

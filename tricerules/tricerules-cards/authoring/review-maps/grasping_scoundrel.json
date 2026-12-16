@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "d8c3298f-da96-46ee-8b46-ce1d0df95f62",
+  "spans": [
+    {
+      "face_id": "grasping_scoundrel",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::ConditionalSelfModifier",
+      "typed_path": "/faces/0/static_abilities/0"
+    },
+    {
+      "symbol": "GameCondition::ObjectInCombat",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/condition"
+    },
+    {
+      "symbol": "CombatRole::Attacking",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/condition/ObjectInCombat/role"
+    },
+    {
+      "symbol": "ConditionalSelfModifier.delta_power",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/delta_power"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_561_attacking_self_statics::issue_561_attacking_power_bonuses_apply_only_during_the_attack",
+      "covers": "1/1 before attacking, 2/1 while attacking and in combat damage, 1/1 after combat; another attacker unchanged"
+    },
+    {
+      "test": "mechanic_registry::issue_561_attacking_self_statics::issue_561_cards_share_one_attacking_self_static",
+      "covers": "reviewed identity, printed characteristics and typed definition of grasping_scoundrel"
+    },
+    {
+      "test": "mechanic_registry::issue_561_attacking_self_statics::issue_561_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for grasping_scoundrel"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

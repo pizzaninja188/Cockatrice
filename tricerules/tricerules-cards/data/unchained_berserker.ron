@@ -1,0 +1,23 @@
+// Oracle 32e7befb-c083-4e17-aaeb-7247f317bbcf; source/rulings checked 2026-12-16 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// No card-specific rulings.
+// CR 508.1k / 506.4 / 511.3 (attacking from declaration until removed from combat or combat ends)
+// and 611.3a (the static effect follows that status continuously).
+// CR 702.16b-f (protection from white) and 613.4c (the +2/+0 is a layer-7c modifier).
+(
+  id: "unchained_berserker",
+  name: "Unchained Berserker",
+  face_id: "unchained_berserker",
+  mana_cost: "{1}{R}",
+  types: ["Creature", "Human", "Berserker"],
+  power: 1,
+  toughness: 1,
+  protections: [Color(White)],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: ConditionalSelfModifier(condition: ObjectInCombat(object: Source, role: Attacking), delta_power: 2),
+    ),
+  ],
+)

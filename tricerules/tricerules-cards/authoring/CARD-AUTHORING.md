@@ -1636,6 +1636,20 @@ pipeline evaluates them in CR 613.8 order. The registry rejects a wrapper condit
 (`SelfCombatRestriction`) predicates are not "as long as" conditions and also stay on the variant.
 Review-map typed paths point at `/faces/N/static_abilities/M/condition`.
 
+A layered variant's condition is checked whenever characteristics are derived, with only the
+static's own source to bind. The registry therefore rejects, at any `AllOf`/`AnyOf` depth, the
+predicates that evaluator cannot define: `ObjectMatches` (an object's derived characteristics
+would need CR 613.8 dependency order), `ObjectWasDealtDamageThisTurn`, and `ObjectTapped` or
+`ObjectInCombat` on any object other than `Source`. Source status that is not a characteristic
+(CR 109.3) reads through those two leaves. "As long as it's attacking" is
+`ObjectInCombat(object: Source, role: Attacking)` (CR 508.1k, 506.4, 511.3): Kor Scythemaster has
+first strike, Kitesail Corsair has flying and Grasping Scoundrel gets +1/+0 through
+`ConditionalSelfModifier(condition: ObjectInCombat(object: Source, role: Attacking), keywords:
+[FirstStrike])` or `delta_power: 1`. `Blocking` and `AttackingOrBlocking` use the same
+`CombatRole` as `ObjectFilter.combat_role`. In resolution and intervening-if contexts the leaf may
+also bind a chosen target; a bound object that left the battlefield, or a later incarnation of it,
+is in no combat role.
+
 ### Entering doesn't cause triggers
 
 "[Permanents] entering don't cause abilities to trigger" is

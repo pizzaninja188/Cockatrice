@@ -1664,3 +1664,6 @@ mod players_matching_count;
 
 #[path = "../issue_347_endure_cohort.rs"]
 mod issue_347_endure_cohort;
+
+#[path = "../issue_561_attacking_self_statics.rs"]
+mod issue_561_attacking_self_statics;

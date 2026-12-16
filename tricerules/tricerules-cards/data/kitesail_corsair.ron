@@ -1,0 +1,23 @@
+// Oracle 6103f294-f920-4307-af80-d44cc71167fd; source/rulings checked 2026-12-16 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// 2024-11-08 ruling: it has flying immediately after it attacks, so restrictions on flyers attacking don't
+// apply but "whenever a creature with flying attacks" abilities trigger.
+// CR 508.1k / 506.4 / 511.3 (attacking from declaration until removed from combat or combat ends)
+// and 611.3a (the static effect follows that status continuously).
+// CR 702.9b / 613.1f: flying is granted in layer 6 and restricts blockers.
+(
+  id: "kitesail_corsair",
+  name: "Kitesail Corsair",
+  face_id: "kitesail_corsair",
+  mana_cost: "{1}{U}",
+  types: ["Creature", "Human", "Pirate"],
+  power: 2,
+  toughness: 1,
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: ConditionalSelfModifier(condition: ObjectInCombat(object: Source, role: Attacking), keywords: [Flying]),
+    ),
+  ],
+)

@@ -1,0 +1,80 @@
+{
+  "format_version": 1,
+  "oracle_id": "ae86965c-3330-48bf-abf7-3142c61099ea",
+  "spans": [
+    {
+      "face_id": "purraj_of_urborg",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "purraj_of_urborg",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::ConditionalSelfModifier",
+      "typed_path": "/faces/0/static_abilities/0"
+    },
+    {
+      "symbol": "GameCondition::ObjectInCombat",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/condition"
+    },
+    {
+      "symbol": "CombatRole::Attacking",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/condition/ObjectInCombat/role"
+    },
+    {
+      "symbol": "Keyword::FirstStrike",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverPlayerCastsSpell",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellCastFilter.is_color",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger/WheneverPlayerCastsSpell/filter"
+    },
+    {
+      "symbol": "InstructionKind::Choose",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose"
+    },
+    {
+      "symbol": "ResolutionCost::Mana",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/cost"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/body/steps/0/kind/Perform/PutCounters"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_561_attacking_self_statics::issue_561_first_strike_applies_only_while_the_source_is_attacking",
+      "covers": "printed body; first strike absent before declaration, present from declaration, kills or damages a 2/2 blocker in the first-strike step, not shared with another attacker, gone after combat"
+    },
+    {
+      "test": "scenario issue_561_attacking_self_statics::issue_561_purraj_of_urborg_pays_black_for_a_counter_or_declines",
+      "covers": "a black spell offers the {B} payment; paying adds one +1/+1 counter, declining adds none and pays nothing"
+    },
+    {
+      "test": "mechanic_registry::issue_561_attacking_self_statics::issue_561_cards_share_one_attacking_self_static",
+      "covers": "reviewed identity, printed characteristics and typed definition of purraj_of_urborg"
+    },
+    {
+      "test": "mechanic_registry::issue_561_attacking_self_statics::issue_561_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for purraj_of_urborg"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,22 @@
+// Oracle e8ec9ba4-dc6b-437d-863f-5ec37f4ae9cd; source/rulings checked 2026-12-16 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// No card-specific rulings.
+// CR 508.1k / 506.4 / 511.3 (attacking from declaration until removed from combat or combat ends)
+// and 611.3a (the static effect follows that status continuously).
+// CR 702.9b / 613.1f: flying is granted in layer 6 and restricts blockers.
+(
+  id: "vivid_flying_fish",
+  name: "Vivid Flying Fish",
+  face_id: "vivid_flying_fish",
+  mana_cost: "{1}{U}",
+  types: ["Creature", "Fish", "Lizard"],
+  power: 1,
+  toughness: 1,
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: ConditionalSelfModifier(condition: ObjectInCombat(object: Source, role: Attacking), keywords: [Flying]),
+    ),
+  ],
+)

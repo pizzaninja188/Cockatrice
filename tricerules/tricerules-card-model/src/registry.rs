@@ -1513,6 +1513,12 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                         id: card.id.clone(),
                         reason,
                     })?;
+                condition
+                    .validate_continuous_evaluation()
+                    .map_err(|reason| RegistryError::InvalidCard {
+                        id: card.id.clone(),
+                        reason,
+                    })?;
             }
             for granted in triggered_abilities {
                 if granted.trigger.is_delayed_only()

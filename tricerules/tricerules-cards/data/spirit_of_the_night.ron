@@ -1,0 +1,26 @@
+// Oracle 73016220-2436-4072-96dd-65c0cb05fff4; source/rulings checked 2026-12-16 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// No card-specific rulings.
+// CR 508.1k / 506.4 / 511.3 (attacking from declaration until removed from combat or combat ends)
+// and 611.3a (the static effect follows that status continuously).
+// CR 702.9b (flying), 702.19b (trample), 702.10b (haste), 702.16b-f (protection from black) and
+// 702.7b / 613.1f (first strike in layer 6).
+(
+  id: "spirit_of_the_night",
+  name: "Spirit of the Night",
+  face_id: "spirit_of_the_night",
+  mana_cost: "{6}{B}{B}{B}",
+  supertypes: ["Legendary"],
+  types: ["Creature", "Demon", "Spirit"],
+  power: 6,
+  toughness: 5,
+  keywords: [Flying, Trample, Haste],
+  protections: [Color(Black)],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: ConditionalSelfModifier(condition: ObjectInCombat(object: Source, role: Attacking), keywords: [FirstStrike]),
+    ),
+  ],
+)

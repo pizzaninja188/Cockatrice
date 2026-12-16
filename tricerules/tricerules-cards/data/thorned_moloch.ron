@@ -1,0 +1,30 @@
+// Oracle d2a49109-6db8-4f08-828c-da7a456a78a7; source/rulings checked 2026-12-16 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// No card-specific rulings.
+// CR 508.1k / 506.4 / 511.3 (attacking from declaration until removed from combat or combat ends)
+// and 611.3a (the static effect follows that status continuously).
+// CR 702.108a-b (Prowess), 514.2 (the pump ends at cleanup) and 702.7b / 613.1f (first strike).
+(
+  id: "thorned_moloch",
+  name: "Thorned Moloch",
+  face_id: "thorned_moloch",
+  mana_cost: "{2}{R}",
+  types: ["Creature", "Lizard"],
+  power: 2,
+  toughness: 2,
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: ConditionalSelfModifier(condition: ObjectInCombat(object: Source, role: Attacking), keywords: [FirstStrike]),
+    ),
+  ],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WheneverPlayerCastsSpell(caster: Controller, filter: (card_type: Some(Noncreature))),
+      effect: [PumpTarget(power: 1, toughness: 1, subject: Source)],
+    ),
+  ],
+)

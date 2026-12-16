@@ -1142,6 +1142,7 @@ fn lower_alias_condition(
         }
         GameCondition::ObjectWasDealtDamageThisTurn { object }
         | GameCondition::ObjectTapped { object, .. }
+        | GameCondition::ObjectInCombat { object, .. }
         | GameCondition::ObjectMatches { object, .. } => {
             lower_alias_condition_object(object, state)?;
         }

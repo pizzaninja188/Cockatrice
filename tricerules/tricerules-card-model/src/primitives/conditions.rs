@@ -86,6 +86,17 @@ pub enum GameCondition {
         object: ConditionObjectRef,
         tapped: bool,
     },
+    /// Whether a bound object is currently in combat in `role` (CR 506.4): attacking from its
+    /// declaration (CR 508.1k) or from entering the battlefield attacking (CR 508.4), blocking
+    /// from its declaration (CR 509.1g), until it is removed from combat or combat ends
+    /// (CR 506.4, 511.3). Combat role is a status, not a characteristic (CR 109.3), so a layered
+    /// static effect reads it without any CR 613.8 dependency: Kor Scythemaster has first strike
+    /// and Grasping Scoundrel gets +1/+0 "as long as it's attacking". An object that left the
+    /// battlefield, or a later incarnation of it (CR 400.7), is in no combat role.
+    ObjectInCombat {
+        object: ConditionObjectRef,
+        role: CombatRole,
+    },
     /// Inspect the current derived characteristics of an exact object already bound by this
     /// stack item. Depressurize and Yip Yip! use this after an earlier instruction without
     /// adding the secondary predicate to cast-time target legality.
@@ -300,10 +311,41 @@ impl GameCondition {
         &self,
         writes: impl IntoIterator<Item = super::CharacteristicLayer>,
     ) -> Result<(), String> {
+        self.validate_continuous_evaluation()?;
         let reads = self.layered_reads();
         writes.into_iter().try_for_each(|writes| {
             reads.validate_for(super::StaticReadConsumer::LayeredEffectCondition { writes })
         })
+    }
+
+    /// A continuous effect's condition is checked whenever its characteristics are derived,
+    /// with only the effect's source to bind an object to (CR 611.3a). Reject the predicates that
+    /// evaluator cannot define, so they cannot load as an effect that silently never applies:
+    /// an object reference other than `Source`, an object's derived characteristics (whose
+    /// dependency order CR 613.8 would require), and per-turn damage history. Layer-free source
+    /// status reads through [`Self::ObjectTapped`] and [`Self::ObjectInCombat`].
+    pub(crate) fn validate_continuous_evaluation(&self) -> Result<(), String> {
+        let reason = match self {
+            Self::AllOf(branches) | Self::AnyOf(branches) => {
+                return branches
+                    .iter()
+                    .try_for_each(Self::validate_continuous_evaluation)
+            }
+            Self::ObjectTapped { object, .. } | Self::ObjectInCombat { object, .. }
+                if *object != ConditionObjectRef::Source =>
+            {
+                "a continuous-effect condition can bind only its Source object"
+            }
+            Self::ObjectMatches { .. } => {
+                "a continuous-effect condition cannot read an object's derived characteristics \
+                 through ObjectMatches; use ObjectTapped or ObjectInCombat for source status"
+            }
+            Self::ObjectWasDealtDamageThisTurn { .. } => {
+                "a continuous-effect condition cannot read per-turn damage history"
+            }
+            _ => return Ok(()),
+        };
+        Err(reason.into())
     }
 
     pub(crate) fn validate_cast_snapshot_reference(&self, count: usize) -> Result<(), String> {
@@ -364,7 +406,8 @@ impl GameCondition {
                 condition.group_id.validate()?;
                 condition.option_id.validate()
             }
-            GameCondition::ObjectTapped { object, .. } => {
+            GameCondition::ObjectTapped { object, .. }
+            | GameCondition::ObjectInCombat { object, .. } => {
                 validate_condition_object_reference(object)
             }
             GameCondition::ControlsCreatureTiedForGreatestPower => Ok(()),

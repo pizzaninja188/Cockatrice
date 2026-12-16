@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "32e7befb-c083-4e17-aaeb-7247f317bbcf",
+  "spans": [
+    {
+      "face_id": "unchained_berserker",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/protections"
+      ]
+    },
+    {
+      "face_id": "unchained_berserker",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Protection::Color",
+      "typed_path": "/faces/0/protections"
+    },
+    {
+      "symbol": "StaticAbilityDef::ConditionalSelfModifier",
+      "typed_path": "/faces/0/static_abilities/0"
+    },
+    {
+      "symbol": "GameCondition::ObjectInCombat",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/condition"
+    },
+    {
+      "symbol": "CombatRole::Attacking",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/condition/ObjectInCombat/role"
+    },
+    {
+      "symbol": "ConditionalSelfModifier.delta_power",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/delta_power"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_561_attacking_self_statics::issue_561_attacking_power_bonuses_apply_only_during_the_attack",
+      "covers": "1/1 before attacking, 3/1 while attacking and in combat damage, 1/1 after combat"
+    },
+    {
+      "test": "scenario issue_561_attacking_self_statics::issue_561_unchained_berserker_keeps_printed_protection_from_white",
+      "covers": "a white spell cannot target it"
+    },
+    {
+      "test": "mechanic_registry::issue_561_attacking_self_statics::issue_561_cards_share_one_attacking_self_static",
+      "covers": "reviewed identity, printed characteristics and typed definition of unchained_berserker"
+    },
+    {
+      "test": "mechanic_registry::issue_561_attacking_self_statics::issue_561_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for unchained_berserker"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

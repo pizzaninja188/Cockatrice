@@ -1592,6 +1592,24 @@ impl GameEngine {
                 });
                 observed_tapped == Some(*tapped)
             }
+            // CR 506.4 / 400.7: only the bound incarnation, still on the battlefield, can hold a
+            // combat role; a source that left is in no combat and has no last-known role.
+            GameCondition::ObjectInCombat { object, role } => self
+                .condition_object_identity(object.clone(), context)
+                .is_some_and(|(object_id, expected_generation)| {
+                    self.state
+                        .objects
+                        .get(&object_id)
+                        .is_some_and(|candidate| candidate.zone == Zone::Battlefield)
+                        && self
+                            .state
+                            .zone_change_generation
+                            .get(&object_id)
+                            .copied()
+                            .unwrap_or(0)
+                            == expected_generation
+                        && super::combat::has_combat_role(&self.state, object_id, *role)
+                }),
             GameCondition::ObjectMatches { object, filter } => self
                 .condition_object_identity(object.clone(), context)
                 .is_some_and(|(object_id, expected_generation)| {
@@ -2418,6 +2436,77 @@ mod tests {
                 predicate: PlayerPredicate::PermanentLeftBattlefieldThisTurn
             }
         ));
+    }
+
+    #[test]
+    fn issue_561_object_in_combat_reads_the_bound_live_incarnation() {
+        use tricerules_card_model::CombatRole;
+        let mut engine = GameEngine::new_with_default_decks(
+            tricerules_cards::registry::global(),
+            561_001,
+            &[0, 1],
+            20,
+        )
+        .unwrap();
+        let creature = engine.state.players[0].library.pop_back().unwrap();
+        engine.state.objects.get_mut(&creature).unwrap().zone = Zone::Battlefield;
+        engine.state.players[0].battlefield.push(creature);
+        let generation = engine
+            .state
+            .zone_change_generation
+            .get(&creature)
+            .copied()
+            .unwrap_or(0);
+        let context = ConditionContext {
+            controller: 0,
+            source_object_id: creature,
+            source_zone_change: generation,
+            resolving_spell_id: None,
+            stack_item: None,
+            previous_effect_result: None,
+        };
+        let holds = |engine: &GameEngine, role| {
+            engine.condition_holds(
+                &GameCondition::ObjectInCombat {
+                    object: ConditionObjectRef::Source,
+                    role,
+                },
+                context,
+            )
+        };
+        assert!(!holds(&engine, CombatRole::Attacking), "no combat yet");
+        engine.state.combat = Some(CombatState {
+            attacking: vec![creature],
+            attack_assignments: HashMap::new(),
+            blockers: HashMap::new(),
+            blocking: Vec::new(),
+            damage_assignments: HashMap::new(),
+            trample_player_damage: HashMap::new(),
+            damage_assignment_needed: false,
+            attackers_declared: true,
+            blockers_declared_by: Vec::new(),
+            blockers_declared: false,
+            assign_combat_damage_phase: false,
+            first_strike_attackers: Vec::new(),
+            first_strike_blockers: HashMap::new(),
+            first_strike_damage_done: false,
+        });
+        assert!(holds(&engine, CombatRole::Attacking));
+        assert!(holds(&engine, CombatRole::AttackingOrBlocking));
+        assert!(!holds(&engine, CombatRole::Blocking));
+        // CR 400.7: a later incarnation of the same object is not the bound attacker.
+        engine
+            .state
+            .zone_change_generation
+            .insert(creature, generation + 1);
+        assert!(!holds(&engine, CombatRole::Attacking));
+        engine
+            .state
+            .zone_change_generation
+            .insert(creature, generation);
+        // CR 506.4: an object off the battlefield holds no combat role.
+        engine.state.objects.get_mut(&creature).unwrap().zone = Zone::Graveyard;
+        assert!(!holds(&engine, CombatRole::Attacking));
     }
 
     #[test]

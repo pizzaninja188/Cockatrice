@@ -3315,6 +3315,21 @@ pub(super) fn is_attacking_or_blocking(state: &GameState, oid: ObjectId) -> bool
     is_attacking(state, oid) || is_blocking(state, oid)
 }
 
+/// CR 506.4: whether `oid` currently holds `role` in the active combat. Filters and
+/// conditions share this one reading of combat status.
+pub(super) fn has_combat_role(
+    state: &GameState,
+    oid: ObjectId,
+    role: tricerules_card_model::CombatRole,
+) -> bool {
+    use tricerules_card_model::CombatRole;
+    match role {
+        CombatRole::Attacking => is_attacking(state, oid),
+        CombatRole::Blocking => is_blocking(state, oid),
+        CombatRole::AttackingOrBlocking => is_attacking_or_blocking(state, oid),
+    }
+}
+
 /// CR 509.1b: whether one evasion keyword on `attacker` permits `blocker` to block it. Exhaustive,
 /// so every new keyword states whether it restricts blockers. Counts (menace) and
 /// declaration-wide rules live in [`BlockGraph`], not here.

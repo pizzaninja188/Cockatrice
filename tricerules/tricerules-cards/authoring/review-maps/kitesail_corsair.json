@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "6103f294-f920-4307-af80-d44cc71167fd",
+  "spans": [
+    {
+      "face_id": "kitesail_corsair",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::ConditionalSelfModifier",
+      "typed_path": "/faces/0/static_abilities/0"
+    },
+    {
+      "symbol": "GameCondition::ObjectInCombat",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/condition"
+    },
+    {
+      "symbol": "CombatRole::Attacking",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/condition/ObjectInCombat/role"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_561_attacking_self_statics::issue_561_attacking_flyers_have_flying_only_while_attacking",
+      "covers": "flying immediately after it attacks (2024-11-08 ruling); a ground creature cannot block it, a flyer can"
+    },
+    {
+      "test": "scenario issue_561_attacking_self_statics::issue_561_a_blocking_kitesail_corsair_cannot_block_a_flyer",
+      "covers": "a defending Corsair has no flying and cannot block a flyer"
+    },
+    {
+      "test": "mechanic_registry::issue_561_attacking_self_statics::issue_561_cards_share_one_attacking_self_static",
+      "covers": "reviewed identity, printed characteristics and typed definition of kitesail_corsair"
+    },
+    {
+      "test": "mechanic_registry::issue_561_attacking_self_statics::issue_561_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for kitesail_corsair"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

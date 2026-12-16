@@ -1938,6 +1938,17 @@ impl CharacteristicsEvaluator<'_> {
                     .map(|candidate| candidate.tapped)
                     == Some(*tapped)
             }
+            // CR 506.4 / 611.3a: combat status is not a characteristic, so it is read live
+            // without dependency ordering. Registry admission binds only the source here.
+            GameCondition::ObjectInCombat { object, role } => {
+                matches!(object, ConditionObjectRef::Source)
+                    && self
+                        .state
+                        .objects
+                        .get(&source_oid)
+                        .is_some_and(|candidate| candidate.zone == Zone::Battlefield)
+                    && super::combat::has_combat_role(self.state, source_oid, *role)
+            }
             GameCondition::ObservedObjectNameIsUnique => false,
             GameCondition::Quantity { count, .. } => {
                 let context = ConditionContext {
@@ -2859,13 +2870,7 @@ pub(super) fn permanent_matches_filter_characteristics(
         }
     }
     if let Some(role) = filter.combat_role {
-        use tricerules_card_model::CombatRole;
-        let matches = match role {
-            CombatRole::Attacking => super::combat::is_attacking(state, oid),
-            CombatRole::Blocking => super::combat::is_blocking(state, oid),
-            CombatRole::AttackingOrBlocking => super::combat::is_attacking_or_blocking(state, oid),
-        };
-        if !matches {
+        if !super::combat::has_combat_role(state, oid, role) {
             return false;
         }
     }
