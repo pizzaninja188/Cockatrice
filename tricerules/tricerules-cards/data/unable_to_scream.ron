@@ -13,8 +13,8 @@
       set_toughness: 2,
       remove_all_abilities: true,
     )),
-    (ability_id: "static_02", presentation: OracleLines([3]), definition: ProhibitSpecialAction(
-      action: TurnFaceUp,
+    (ability_id: "static_02", presentation: OracleLines([3]), definition: ProhibitPermanentChange(
+      change: TurnFaceUp,
       affected: AttachedPermanent,
     )),
   ],

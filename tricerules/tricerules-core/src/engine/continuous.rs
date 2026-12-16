@@ -1178,12 +1178,12 @@ impl GameEngine {
                 | StaticAbilityDef::SpellGenericReduction { .. } => {
                     // Evaluated live while an action's targets and total cost are finalized.
                 }
-                StaticAbilityDef::ProhibitSpecialAction { action, affected } => {
+                StaticAbilityDef::ProhibitPermanentChange { change, affected } => {
                     let affected = match affected {
-                        SpecialActionAffected::AttachedPermanent => {
+                        ProhibitedPermanentScope::AttachedPermanent => {
                             AffectedScope::AttachedTo(object_id)
                         }
-                        SpecialActionAffected::Permanents(filter) => {
+                        ProhibitedPermanentScope::Permanents(filter) => {
                             AffectedScope::PermanentsMatching {
                                 reference_player: controller,
                                 filter,
@@ -1193,7 +1193,7 @@ impl GameEngine {
                     };
                     self.state.continuous_effects.push(static_effect(
                         affected,
-                        ContinuousEffectKind::ProhibitSpecialAction(action),
+                        ContinuousEffectKind::ProhibitPermanentChange(change),
                         ability_condition,
                     ));
                 }
@@ -1977,16 +1977,18 @@ impl GameEngine {
         changed
     }
 
-    pub(super) fn special_action_prohibited(
+    /// CR 101.2: whether a static "can't" ability currently forbids `change` for this
+    /// permanent. Every path that would make the change consults this one predicate.
+    pub(super) fn permanent_change_prohibited(
         &self,
         object_id: ObjectId,
-        action: SpecialActionKind,
+        change: ProhibitedPermanentChange,
     ) -> bool {
         let Some(characteristics) = self.characteristics(object_id) else {
             return false;
         };
         self.state.continuous_effects.iter().any(|effect| {
-            if !matches!(effect.kind, ContinuousEffectKind::ProhibitSpecialAction(kind) if kind == action)
+            if !matches!(effect.kind, ContinuousEffectKind::ProhibitPermanentChange(kind) if kind == change)
                 || !super::characteristics::effect_affects(
                     &self.state,
                     self.registry,

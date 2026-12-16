@@ -172,6 +172,7 @@ fn battlefield(
         requires_any_counter,
         required_designations,
         excluded_designations,
+        face_down,
     } = filter;
     if let Some(branches) = any_of {
         return alternatives(
@@ -187,6 +188,9 @@ fn battlefield(
     let mut adjectives = Vec::new();
     if let Some(tapped) = tapped {
         adjectives.push(if *tapped { "tapped" } else { "untapped" }.into());
+    }
+    if let Some(face_down) = face_down {
+        adjectives.push(if *face_down { "face-down" } else { "face-up" }.into());
     }
     if let Some(combat_role) = combat_role {
         adjectives.push(

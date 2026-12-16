@@ -5,9 +5,9 @@ use crate::primitives::{
     CastCostReceiptCondition, CharacteristicLayer, CompiledProgram, DamagePreventionDirection,
     DamagePreventionSubject, EffectContext, FaceChangeAction, GameCondition, MaximumHandSizeRule,
     ObjectContributionKind, ObjectFilter, PermanentEventFilter, ProgramCastPaymentProfile,
-    ProgramRequiredInput, RelativePlayerSet, SpecialActionAffected, SpellEffectKind, SpellKeyword,
-    StaticAbilityDef, TargetController, TargetKind, TargetSchema, TargetingDef, TokenCopySource,
-    TriggerCondition, ZoneCardFilter,
+    ProgramRequiredInput, ProhibitedPermanentScope, RelativePlayerSet, SpellEffectKind,
+    SpellKeyword, StaticAbilityDef, TargetController, TargetKind, TargetSchema, TargetingDef,
+    TokenCopySource, TriggerCondition, ZoneCardFilter,
 };
 use crate::token_def::TokenDefinition;
 use crate::{AbilityDefinitionId, ManaSymbol, ProgramOwnerId};
@@ -2221,20 +2221,22 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                     .into(),
             });
         }
-        if let StaticAbilityDef::ProhibitSpecialAction { affected, .. } = ability {
-            if matches!(affected, SpecialActionAffected::AttachedPermanent) && !attachment_source {
+        if let StaticAbilityDef::ProhibitPermanentChange { affected, .. } = ability {
+            if matches!(affected, ProhibitedPermanentScope::AttachedPermanent) && !attachment_source
+            {
                 return Err(RegistryError::InvalidCard {
                     id: card.id.clone(),
                     reason:
-                        "attached special-action prohibition requires an Aura or Equipment source"
+                        "attached permanent-change prohibition requires an Aura or Equipment source"
                             .into(),
                 });
             }
-            if let SpecialActionAffected::Permanents(filter) = affected {
+            if let ProhibitedPermanentScope::Permanents(filter) = affected {
                 if filter.any_terminal_filter_matches(|leaf| !leaf.excluded_objects.is_empty()) {
                     return Err(RegistryError::InvalidCard {
                         id: card.id.clone(),
-                        reason: "special-action scopes do not bind object exclusions".into(),
+                        reason: "permanent-change prohibition scopes do not bind object exclusions"
+                            .into(),
                     });
                 }
                 filter

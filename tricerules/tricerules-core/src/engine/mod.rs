@@ -64,16 +64,15 @@ use tricerules_card_model::primitives::{
     PermanentEventFilter, PermanentTypeFilter, PlayerComparisonMetric, PlayerCountAggregate,
     PlayerLifeAggregate, PlayerPredicate, PlayerQuantifier, PlayerRecipient, PowerComparison,
     PowerToughnessCharacteristic, PreventedDamageClass, PreventedDamageSourceFilter,
-    PreventionAmountBasis, ProtectionGrant, ProtectionQuality, ProtectionSubject, PtScale,
-    PtScaleBasis, RelativePlayerSet, ResolutionCost, ResolvingEffectDuration,
-    ResolvingPermanentModifier, ReturnController, SearchDestination, SearchSelectionSlot,
-    SearchZoneSelection, SpecialActionAffected, SpecialActionKind, SpecialActionManaPurpose,
-    SpellCastFilter, SpellCastOrigin, SpellCostFilter, SpellCostModifier, SpellEffectKind,
-    SpellKeyword, SpellManaSpentComparison, StackSpellFilter, StaticAbilityDef,
-    StaticDamagePreventionAmount, StaticEmblemEffect, TapTriggerCardinality, TargetController,
-    TargetKind, TargetOwner, TargetingCostAction, TargetingCostProtected, TargetingDef,
-    TargetingSourceFilter, TriggerCondition, TriggeredAbilityDef, TriggeredCardReference,
-    ZoneCardFilter,
+    PreventionAmountBasis, ProhibitedPermanentChange, ProhibitedPermanentScope, ProtectionGrant,
+    ProtectionQuality, ProtectionSubject, PtScale, PtScaleBasis, RelativePlayerSet, ResolutionCost,
+    ResolvingEffectDuration, ResolvingPermanentModifier, ReturnController, SearchDestination,
+    SearchSelectionSlot, SearchZoneSelection, SpecialActionManaPurpose, SpellCastFilter,
+    SpellCastOrigin, SpellCostFilter, SpellCostModifier, SpellEffectKind, SpellKeyword,
+    SpellManaSpentComparison, StackSpellFilter, StaticAbilityDef, StaticDamagePreventionAmount,
+    StaticEmblemEffect, TapTriggerCardinality, TargetController, TargetKind, TargetOwner,
+    TargetingCostAction, TargetingCostProtected, TargetingDef, TargetingSourceFilter,
+    TriggerCondition, TriggeredAbilityDef, TriggeredCardReference, ZoneCardFilter,
 };
 use tricerules_card_model::{
     is_creature_type, mode_fallback, CardDefinition, CardFace, CardRegistry,
@@ -269,6 +268,7 @@ mod spell_keywords;
 mod state_based;
 mod targeting;
 mod triggers;
+mod turn_face_up;
 mod turn_structure;
 #[cfg(test)]
 mod untap_clock_tests;
@@ -2308,7 +2308,9 @@ impl GameEngine {
         if object.zone != Zone::Battlefield || object.controller != player || !object.face_down {
             return Err(EngineError::Illegal("permanent cannot be turned face up"));
         }
-        if self.special_action_prohibited(command.object_id, SpecialActionKind::TurnFaceUp) {
+        if self
+            .permanent_change_prohibited(command.object_id, ProhibitedPermanentChange::TurnFaceUp)
+        {
             return Err(EngineError::Illegal(
                 "turning this permanent face up is prohibited",
             ));
@@ -2322,31 +2324,13 @@ impl GameEngine {
                 "manifested card is not a creature with a payable mana cost",
             ))?;
         let payment = self.commit_cost_transaction(plan)?;
-        self.state
-            .objects
-            .get_mut(&command.object_id)
-            .expect("validated permanent")
-            .face_down = false;
-        self.state.next_game_rule_timestamp = self.state.next_game_rule_timestamp.saturating_add(1);
-        self.state
-            .battlefield_entry_timestamps
-            .insert(command.object_id, self.state.next_game_rule_timestamp);
-        *self
-            .state
-            .face_change_generation
-            .entry(command.object_id)
-            .or_insert(0) += 1;
-        self.emit_static_abilities_on_enter(command.object_id);
         let mut events = payment.move_events;
-        events.push(rv1::RuledEvent {
-            ev: Some(rv1::ruled_event::Ev::FaceChanged(rv1::FaceChanged {
-                object_id: command.object_id,
-                controller_player_id: player,
-                face_up_index: 0,
-                face_down: false,
-            })),
-        });
-        self.reconcile_combat_characteristics(&mut events);
+        let outcome = self.turn_permanent_face_up(command.object_id, &mut events);
+        debug_assert_eq!(
+            outcome,
+            turn_face_up::FaceUpOutcome::TurnedFaceUp,
+            "a validated face-up special action turns its creature card face up"
+        );
         Ok(events::finish_with_events(self, events))
     }
 

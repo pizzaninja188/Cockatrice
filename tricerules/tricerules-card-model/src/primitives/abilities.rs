@@ -3385,17 +3385,22 @@ impl AbilitySourceZone {
     }
 }
 
-/// Engine special actions that a static ability may prohibit. This is deliberately distinct
-/// from spells and activated abilities: turn-face-up actions do not use the stack (CR 116.2b).
+/// A change to a permanent that a static "can't" ability forbids (CR 101.2). The prohibition
+/// governs the change itself, whatever instructs it: turning face up is forbidden both as the
+/// morph/disguise/manifest/cloak special action (CR 116.2b) and as a spell or ability effect
+/// (Break Open, Ixidor). Unable to Scream and Karlov Watchdog prohibit `TurnFaceUp`; the
+/// 2024-02-02 Showstopping Surprise ruling confirms a face-down creature that "can't be turned
+/// face up for any reason" stays face down under an effect. "Can't transform" (Immerwolf) is
+/// the next change of this family.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum SpecialActionKind {
+pub enum ProhibitedPermanentChange {
     TurnFaceUp,
 }
 
-/// Permanent cohort affected by a special-action prohibition. The target-filter form supports
+/// Permanent cohort affected by a permanent-change prohibition. The target-filter form supports
 /// Karlov Watchdog-style controller and turn conditions without hard-coding a second card.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub enum SpecialActionAffected {
+pub enum ProhibitedPermanentScope {
     AttachedPermanent,
     Permanents(#[serde(default)] Box<ObjectFilter>),
 }
@@ -3829,12 +3834,12 @@ pub enum StaticAbilityDef {
         spell_filter: Option<SpellCostFilter>,
         amount: Amount,
     },
-    /// Prohibit an engine special action for a dynamically evaluated permanent scope. Unable to
-    /// Scream uses `AttachedPermanent`; Karlov Watchdog uses a controller-filtered scope plus an
-    /// active-player wrapper condition.
-    ProhibitSpecialAction {
-        action: SpecialActionKind,
-        affected: SpecialActionAffected,
+    /// Forbid a permanent change (see [`ProhibitedPermanentChange`]) for a dynamically
+    /// evaluated permanent scope. Unable to Scream uses `AttachedPermanent`; Karlov Watchdog uses
+    /// a controller-filtered scope plus an active-player wrapper condition.
+    ProhibitPermanentChange {
+        change: ProhibitedPermanentChange,
+        affected: ProhibitedPermanentScope,
     },
     /// CR 602.5: while this Aura is attached to a permanent, players can't begin to activate
     /// abilities of that permanent. The abilities remain present; Stuck in Summoner's
@@ -4235,7 +4240,7 @@ impl StaticAbilityDef {
             Self::MaximumHandSize { .. }
                 | Self::AdditionalTriggeredAbilityInstances { .. }
                 | Self::SpellGenericReduction { .. }
-                | Self::ProhibitSpecialAction { .. }
+                | Self::ProhibitPermanentChange { .. }
                 | Self::LibraryTopPermission { .. }
         )
     }

@@ -1,0 +1,38 @@
+// Oracle a7d20fb0-005b-4bcc-9592-cdbd3fbdd43a; Oracle text and rulings fetched from Scryfall 2026-12-16.
+// CR 708.8 (turning face up), 603.7 (delayed triggered ability created on resolution) and
+// 701.21a (only a permanent you still control is sacrificed). The delayed sacrifice is created
+// even if the target could not be turned face up. 2004-10-04 ruling: activated during an end
+// step, the creature is sacrificed at the next turn's end step.
+(
+  id: "skirk_alarmist",
+  name: "Skirk Alarmist",
+  face_id: "skirk_alarmist",
+  mana_cost: "{1}{R}",
+  types: ["Creature", "Human", "Wizard"],
+  power: 1,
+  toughness: 2,
+  keywords: [Haste],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [Tap],
+    effect: [
+      TurnFaceUp(subject: Chosen((kind: Creature, controller: You, face_down: true))),
+      CreateDelayedTrigger(
+        subject: Some(Chosen((kind: Creature, controller: You, face_down: true))),
+        ability: (
+          ability_id: "delayed_01",
+          presentation: OracleLines([2]),
+          trigger: AtBeginningOfNextEndStep,
+          effect: [Sacrifice(subject: TriggerObject)],
+        ),
+      ),
+    ],
+    targeting: Some((groups: [(
+      min: 1,
+      max: 1,
+      prompt: "Choose target face-down creature you control",
+      effect_indices: [0, 1],
+    )])),
+  )],
+)

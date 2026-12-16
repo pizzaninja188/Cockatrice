@@ -577,6 +577,11 @@ fn rich_board(e: &mut GameEngine, case: &Case) {
     raiders.set_counter(CounterKind::Bounty, 1);
     permanent(e, 1, "banishing_light");
     permanent(e, 1, "vivid_grove");
+    // Each player: a face-down creature (CR 708.2) for "target face-down creature" filters.
+    for player in 0..2 {
+        let manifested = creature(e, player, "serra_angel");
+        e.state.objects.get_mut(&manifested).unwrap().face_down = true;
+    }
     // Both graveyards: one card of each relevant type plus a Goblin, Elf, multicolored,
     // Villain/Hero and planeswalker card. Player 0 also gets two copies of the case card for
     // costs that exile other same-named cards.

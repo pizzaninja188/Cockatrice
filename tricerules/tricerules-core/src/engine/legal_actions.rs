@@ -1023,7 +1023,7 @@ fn legal_permanent_actions(eng: &GameEngine, player: PlayerId) -> Vec<rv1::Legal
             .copied()
             .unwrap_or(0);
         if object.face_down
-            && !eng.special_action_prohibited(object_id, SpecialActionKind::TurnFaceUp)
+            && !eng.permanent_change_prohibited(object_id, ProhibitedPermanentChange::TurnFaceUp)
         {
             if let Some(face) = eng
                 .registry

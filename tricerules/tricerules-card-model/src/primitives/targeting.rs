@@ -2165,6 +2165,7 @@ fn default_creature_filter() -> ObjectFilter {
 /// - `(kind: Creature, is_color: Green)` — green creature (Perish, Virtue's Ruin)
 /// - `(kind: Creature, combat_role: AttackingOrBlocking)` — Divine Verdict, Hunt Down
 /// - `(kind: Creature, combat_role: Blocking)` — Dark Endurance
+/// - `(kind: Creature, face_down: Some(true))` — "target face-down creature" (Break Open)
 /// - `(kind: Creature, controller: You)` — "target creature you control" (Equip, Regenerate,
 ///   many activated abilities). Enforced at targeting time relative to the activating player.
 /// - `(kind: AnyPermanent, controller: Opponent, permanent_types: [Artifact, Enchantment])` —
@@ -2291,6 +2292,12 @@ pub struct ObjectFilter {
     /// not suspected". The negative counterpart to `required_designations`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub excluded_designations: Vec<PermanentDesignation>,
+    /// CR 110.5 / 708.2: if `Some(true)`, the permanent must currently be face down; `Some(false)`
+    /// requires face up. Face-up/face-down is a status, not a characteristic, so this reads no
+    /// layer. Break Open and Ixidor, Reality Sculptor target face-down creatures; Ixidor's
+    /// anthem also scopes "face-down creatures" with it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub face_down: Option<bool>,
 }
 
 impl ObjectFilter {
@@ -2389,6 +2396,7 @@ impl ObjectFilter {
                 || self.requires_any_counter
                 || !self.required_designations.is_empty()
                 || !self.excluded_designations.is_empty()
+                || self.face_down.is_some()
                 || self
                     .excluded_objects
                     .contains(&TargetObjectExclusion::AttachedObject))
@@ -2529,6 +2537,7 @@ impl ObjectFilter {
             || self.requires_any_counter
             || !self.required_designations.is_empty()
             || !self.excluded_designations.is_empty()
+            || self.face_down.is_some()
             || self.tapped.is_some()
             || self.combat_role.is_some()
             || self.not_color.is_some()
@@ -2659,6 +2668,7 @@ impl ObjectFilter {
             requires_any_counter: _,
             required_designations: _,
             excluded_designations: _,
+            face_down: _,
         } = self;
         // Ownership never changes (CR 108.3); counters, damage history, tokenness and
         // designations (CR 701.60b) are not characteristics.
@@ -2877,7 +2887,7 @@ mod tests {
     fn issue_176_rejects_unbound_object_exclusions() {
         for body in [
             "spell_effect: [ApplyCombatRestriction(scope: Matching((kind: Creature, excluded_objects: [AttachedObject])), restriction: (cant_block: true))]",
-            "static_abilities: [(ability_id: \"static_01\", presentation: Fallback, definition: ProhibitSpecialAction(action: TurnFaceUp, affected: Permanents((kind: AnyPermanent, excluded_objects: [AttachedObject]))))]",
+            "static_abilities: [(ability_id: \"static_01\", presentation: Fallback, definition: ProhibitPermanentChange(change: TurnFaceUp, affected: Permanents((kind: AnyPermanent, excluded_objects: [AttachedObject]))))]",
         ] {
             let card = format!(r#"(id: "test", name: "Test", face_id: "test", types: ["Enchantment"], {body})"#);
             let error = crate::CardRegistry::from_chunks_and_tokens(&[&card], &[]).unwrap_err();

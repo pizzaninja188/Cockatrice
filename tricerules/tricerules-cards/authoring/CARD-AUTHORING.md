@@ -1626,7 +1626,7 @@ A layer-free "as long as X" (CR 604.1, 611.3a) goes on the static ability wrappe
 `ability_id` and `presentation`: `(ability_id: "static_01", presentation: OracleLines([2]),
 condition: Some(ActivePlayer(players: Opponents)), definition: SpellGenericReduction(...))`. The
 wrapper accepts it only on `MaximumHandSize`, `AdditionalTriggeredAbilityInstances`,
-`SpellGenericReduction`, `ProhibitSpecialAction` and `LibraryTopPermission`
+`SpellGenericReduction`, `ProhibitPermanentChange` and `LibraryTopPermission`
 (`StaticAbilityDef::accepts_ability_condition`). It is validated once with `validate_live` and
 checked live each time the rule is queried. Layer-dependent conditions (`AnthemPt`,
 `AnthemKeyword`, `AttachedModifier`, `GrantTriggeredAbilityToPermanents`,
@@ -1770,6 +1770,27 @@ selected face and applicable current color effects, including for spell copies.
 with `kind: AnyPermanent` and `permanent_types: [Creature, Enchantment]`. Owner restrictions
 require permanent-only kinds and must appear within each leaf of an OR filter. Context-free
 mass, combat, and entry-copy filters reject relative ownership rather than silently ignoring it.
+
+### Face-down permanents and turning face up
+
+Face up or face down is a status (CR 110.5), not a characteristic, so it reads no layer.
+
+- `ObjectFilter.face_down: true` (`false` for face up) needs a permanent-only kind. "Target
+  face-down creature an opponent controls" is `(kind: Creature, controller: Opponent,
+  face_down: true)` (Break Open); Ixidor's "Face-down creatures get +1/+1" is
+  `AnthemPt(filter: (matching: (kind: Creature, face_down: true)), ...)`.
+- `TurnFaceUp(subject)` is the spell or ability instruction "turn ... face up" (CR 708.8). It takes
+  the same subjects as `SetSuspected`. It pays no morph, disguise or mana cost and needs no
+  creature card (2004-10-04 Break Open ruling), so a manifested land turns face up as a land.
+  Skirk Alarmist pairs it with `CreateDelayedTrigger` on the same target group
+  (`effect_indices: [0, 1]`) and `Sacrifice(subject: TriggerObject)`.
+- The engine has one transition for turning face up, shared by this effect and the
+  special action (CR 116.2b). It applies `ProhibitPermanentChange(change: TurnFaceUp, affected)`
+  ("can't be turned face up": Unable to Scream, Karlov Watchdog) to every route. It also handles a
+  manifested or cloaked instant or sorcery card, which is revealed and stays face down
+  (CR 701.40g / 701.58g). Do not check either rule in a card or a new route.
+- "When this is turned face up" triggers and "turned face up this turn" history (Kaust, Eyes of
+  the Glade) are not modeled yet.
 
 ### Permanent designations
 

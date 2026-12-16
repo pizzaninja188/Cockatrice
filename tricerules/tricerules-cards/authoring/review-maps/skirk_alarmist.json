@@ -1,0 +1,58 @@
+{
+  "format_version": 1,
+  "oracle_id": "a7d20fb0-005b-4bcc-9592-cdbd3fbdd43a",
+  "spans": [
+    {
+      "face_id": "skirk_alarmist",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "skirk_alarmist",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/effect/0",
+        "/faces/0/activated_abilities/0/effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::TurnFaceUp",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateDelayedTrigger",
+      "typed_path": "/faces/0/activated_abilities/0/effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_441_turn_face_up_effects::issue_441_skirk_alarmist_turns_your_creature_face_up_then_sacrifices_it_at_the_end_step",
+      "covers": "actual skirk_alarmist is cast and taps the same turn (haste), rejects an opponent's face-down creature, turns your face-down Serra Angel face up and sacrifices it at the beginning of the end step"
+    },
+    {
+      "test": "mechanic_registry::issue_441_turn_face_up::issue_441_skirk_alarmist_maps_turn_face_up_then_a_delayed_sacrifice_of_the_same_target",
+      "covers": "reviewed identity, body, haste, {T} cost, turn-face-up effect and next-end-step sacrifice of the same target of skirk_alarmist"
+    },
+    {
+      "test": "mechanic_registry::issue_441_turn_face_up::issue_441_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for skirk_alarmist"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

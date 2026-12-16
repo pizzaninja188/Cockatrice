@@ -418,8 +418,10 @@ impl GameEngine {
                 if !object.face_down {
                     return Err(EngineError::Illegal("permanent cannot be turned face up"));
                 }
-                if self.special_action_prohibited(command.object_id, SpecialActionKind::TurnFaceUp)
-                {
+                if self.permanent_change_prohibited(
+                    command.object_id,
+                    ProhibitedPermanentChange::TurnFaceUp,
+                ) {
                     return Err(EngineError::Illegal(
                         "turning this permanent face up is prohibited",
                     ));

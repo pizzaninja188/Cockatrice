@@ -469,6 +469,34 @@ pub(super) fn set_suspected(
     Ok(EffectOutcome::Continue)
 }
 
+/// CR 708.8: turn each current subject face up through the shared transition, which owns
+/// prohibitions and the CR 701.40g reveal. A subject already face up is unchanged.
+pub(super) fn turn_face_up(
+    cx: &mut EffectCx<'_>,
+    effect: SpellEffectKind,
+) -> Result<EffectOutcome, EngineError> {
+    let SpellEffectKind::TurnFaceUp { subject } = effect else {
+        return Err(EngineError::Illegal("resolution dispatch mismatch"));
+    };
+    for id in cx.resolve_battlefield_subjects(&subject) {
+        let outcome = cx.engine.turn_permanent_face_up(id, cx.events);
+        let subject_name = object_display_name(&cx.engine.state, cx.engine.registry, id);
+        match outcome {
+            super::super::turn_face_up::FaceUpOutcome::TurnedFaceUp => cx.events.push(ev_log(
+                format!("{} turns {subject_name} face up", cx.spell_label),
+            )),
+            super::super::turn_face_up::FaceUpOutcome::RevealedAndLeftFaceDown => {
+                cx.events.push(ev_log(format!(
+                    "{}: the revealed card can't be turned face up and stays face down",
+                    cx.spell_label
+                )))
+            }
+            super::super::turn_face_up::FaceUpOutcome::Unchanged => {}
+        }
+    }
+    Ok(EffectOutcome::Continue)
+}
+
 pub(super) fn gain_control(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,

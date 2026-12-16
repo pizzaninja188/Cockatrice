@@ -6,9 +6,10 @@ use super::{
     CombatDamageTriggerCardinality, ConditionObjectRef, CountExpression, CreatureScopeFilter,
     DamageDivision, EventZone, GameCondition, GraveyardDestination, GraveyardFilter, Keyword,
     LifeAmount, ObjectCharacteristic, ObjectFilter, PermanentTypeFilter, PowerComparison,
-    PowerToughnessCharacteristic, ProtectionQuality, ReflexiveTriggeredAbilityDef, ResultType,
-    SpecialActionKind, SpellKeyword, StackSpellFilter, TargetController, TargetKind, TargetRole,
-    TriggerCondition, TriggeredAbilityDef, TypeLineAddition, TypeLineReplacement,
+    PowerToughnessCharacteristic, ProhibitedPermanentChange, ProtectionQuality,
+    ReflexiveTriggeredAbilityDef, ResultType, SpellKeyword, StackSpellFilter, TargetController,
+    TargetKind, TargetRole, TriggerCondition, TriggeredAbilityDef, TypeLineAddition,
+    TypeLineReplacement,
 };
 #[cfg(test)]
 use super::{BattlefieldCreatureCountFilter, CreatureEventFilter, PermanentEventFilter};
@@ -1826,6 +1827,15 @@ pub enum SpellEffectKind {
     SetSuspected {
         subject: EffectSubject,
         suspected: bool,
+    },
+    /// CR 708.8: turn `subject` face up as a spell or ability instruction. Unlike the special
+    /// action (CR 116.2b, 701.40b) no cost is paid and the card need not be a creature card, but
+    /// a "can't be turned face up" prohibition still stops it (CR 101.2), and a manifested or
+    /// cloaked instant or sorcery card is revealed and stays face down (CR 701.40g / 701.58g).
+    /// A face-up subject is left unchanged. Break Open and Ixidor, Reality Sculptor choose any
+    /// face-down creature in their filters; Skirk Alarmist chooses one you control.
+    TurnFaceUp {
+        subject: EffectSubject,
     },
     /// CR 701.60a: every suspected permanent matching `filter` controlled by `players` is no
     /// longer suspected, snapshotted as the effect resolves. Absolving Lammasu clears every
@@ -4146,6 +4156,8 @@ impl SpellEffectKind {
             } | SpellEffectKind::SetSuspected {
                 subject: EffectSubject::AttachedObject,
                 ..
+            } | SpellEffectKind::TurnFaceUp {
+                subject: EffectSubject::AttachedObject,
             } | SpellEffectKind::Regenerate {
                 subject: EffectSubject::AttachedObject,
             } | SpellEffectKind::Fight {
@@ -4219,6 +4231,8 @@ impl SpellEffectKind {
             } | SpellEffectKind::SetSuspected {
                 subject: EffectSubject::TriggerObject,
                 ..
+            } | SpellEffectKind::TurnFaceUp {
+                subject: EffectSubject::TriggerObject,
             } | SpellEffectKind::Regenerate {
                 subject: EffectSubject::TriggerObject,
             } | SpellEffectKind::Fight {
@@ -4452,6 +4466,7 @@ impl SpellEffectKind {
             | Self::Untap { subject }
             | Self::SetPrepared { subject, .. }
             | Self::SetSuspected { subject, .. }
+            | Self::TurnFaceUp { subject }
             | Self::RemoveAllAbilities { subject, .. }
             | Self::GrantKeywords { subject, .. }
             | Self::GrantKeywordChoice { subject, .. }
@@ -4893,6 +4908,7 @@ impl SpellEffectKind {
             | SpellEffectKind::Untap { subject }
             | SpellEffectKind::SetPrepared { subject, .. }
             | SpellEffectKind::SetSuspected { subject, .. }
+            | SpellEffectKind::TurnFaceUp { subject }
             | SpellEffectKind::GrantKeywords { subject, .. }
             | SpellEffectKind::ApplyPermanentModifier { subject, .. }
             | SpellEffectKind::RemoveAllAbilities { subject, .. }
@@ -5753,6 +5769,7 @@ impl SpellEffectKind {
             | Self::Untap { subject }
             | Self::SetPrepared { subject, .. }
             | Self::SetSuspected { subject, .. }
+            | Self::TurnFaceUp { subject }
             | Self::RemoveAllAbilities { subject, .. }
             | Self::GrantKeywords { subject, .. }
             | Self::GrantKeywordChoice { subject, .. }
@@ -7185,6 +7202,10 @@ impl SpellEffectKind {
                     | EffectSubject::AttachedObject
                     | EffectSubject::TriggerObject,
                 ..
+            } | SpellEffectKind::TurnFaceUp {
+                subject: EffectSubject::Source
+                    | EffectSubject::AttachedObject
+                    | EffectSubject::TriggerObject,
             } | SpellEffectKind::Tap {
                 subject: EffectSubject::Source
                     | EffectSubject::AttachedObject
@@ -7304,6 +7325,9 @@ impl SpellEffectKind {
             | SpellEffectKind::SetSuspected {
                 subject: EffectSubject::Chosen(target),
                 ..
+            }
+            | SpellEffectKind::TurnFaceUp {
+                subject: EffectSubject::Chosen(target),
             }
             | SpellEffectKind::ReturnToOwnersHand {
                 subject: EffectSubject::Chosen(target),
@@ -8961,8 +8985,9 @@ pub enum ContinuousEffectKind {
     Layer7bSetPower {
         power: i64,
     },
-    /// CR 101.2 / 116.2: prohibit a non-stack special action for affected permanents.
-    ProhibitSpecialAction(SpecialActionKind),
+    /// CR 101.2: affected permanents can't undergo this change, whether a special action
+    /// (CR 116.2b) or an effect would make it.
+    ProhibitPermanentChange(ProhibitedPermanentChange),
     /// CR 602.5: affected permanents retain their activated abilities, but players can't begin
     /// activating them while this rule-changing effect applies.
     ProhibitActivatedAbilities,

@@ -1163,6 +1163,8 @@ mod issue_430_direct_ron;
 mod issue_433_multicolored_count;
 #[path = "scenario/issue_434_tapped_scopes.rs"]
 mod issue_434_tapped_scopes;
+#[path = "scenario/issue_441_turn_face_up_effects.rs"]
+mod issue_441_turn_face_up_effects;
 #[path = "scenario/issue_444_commands.rs"]
 mod issue_444_commands;
 #[path = "scenario/issue_445_target_player_tokens.rs"]
@@ -1197,6 +1199,7 @@ mod issue_520_damage_receipt_exile;
 mod issue_550_additional_main_phase;
 #[path = "scenario/issue_551_fear.rs"]
 mod issue_551_fear;
+
 #[path = "scenario/issue_552_power_toughness_counters.rs"]
 mod issue_552_power_toughness_counters;
 #[path = "scenario/issue_553_library_arrangement.rs"]

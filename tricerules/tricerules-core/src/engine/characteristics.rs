@@ -2829,6 +2829,9 @@ pub(super) fn permanent_matches_filter_characteristics(
     if filter
         .tapped
         .is_some_and(|required| object.tapped != required)
+        || filter
+            .face_down
+            .is_some_and(|required| object.face_down != required)
     {
         return false;
     }

@@ -1,0 +1,14 @@
+// Oracle 1fcec3b2-47ba-4c56-9ce1-a4807e8ad262; Oracle text and rulings fetched from Scryfall 2026-12-16.
+// CR 708.8 (turning a face-down permanent face up), 101.2 (a "can't be turned face up" ability
+// still applies) and 701.40g (a manifested instant or sorcery card is revealed and stays face
+// down). 2004-10-04 ruling: no morph cost is paid.
+(
+  id: "break_open",
+  name: "Break Open",
+  face_id: "break_open",
+  mana_cost: "{1}{R}",
+  types: ["Instant"],
+  spell_effect: [
+    TurnFaceUp(subject: Chosen((kind: Creature, controller: Opponent, face_down: true))),
+  ],
+)
