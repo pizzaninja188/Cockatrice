@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "7280b7c5-e4d0-4a20-8634-5e240e6b3ca0",
+  "spans": [
+    {
+      "face_id": "zodiac_rooster",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/evasions/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Evasion::Landwalk",
+      "typed_path": "/faces/0/evasions/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q182_batch_a::q182_keyword_only_creatures_cast_at_exact_costs_with_printed_characteristics",
+      "covers": "actual Zodiac Rooster casts for its exact printed cost as a 2/1 Bird Creature Bird with exact colors, supertypes, types, keywords, evasions and protections"
+    },
+    {
+      "test": "scenario q182_batch_a::q182_canary_keyword_only_simplest_zodiac_rooster_plainswalks_past_a_plains",
+      "covers": "actual Zodiac Rooster casts for {1}{G} as a 2/1 Bird and cannot be blocked while the defender controls a Plains"
+    },
+    {
+      "test": "scenario q182_batch_a::q182_keyword_only_landwalk_creatures_evade_only_the_defenders_matching_land",
+      "covers": "actual Zodiac Rooster is unblockable only with a defending Plains; a wrong land or own Plains leaves it blockable"
+    },
+    {
+      "test": "mechanic_registry::q182_batch_a::q182_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value, supertypes, types, P/T and keywords for zodiac_rooster"
+    },
+    {
+      "test": "mechanic_registry::q182_batch_a::q182_keyword_only_cards_match_printed_shapes",
+      "covers": "exact printed characteristic fields, empty ability lists, evasions, protections and color indicator for zodiac_rooster"
+    },
+    {
+      "test": "mechanic_registry::q182_batch_a::q182_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for zodiac_rooster"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

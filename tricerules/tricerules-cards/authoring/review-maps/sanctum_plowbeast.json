@@ -1,0 +1,107 @@
+{
+  "format_version": 1,
+  "oracle_id": "ff3fae6e-d8a1-46b3-a6cc-fb4e8800ee68",
+  "spans": [
+    {
+      "face_id": "sanctum_plowbeast",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "sanctum_plowbeast",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/effect/0",
+        "/faces/0/activated_abilities/1",
+        "/faces/0/activated_abilities/1/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Defender",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::DiscardSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::SearchLibrary",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SearchDestination::Hand",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/1/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::DiscardSelf",
+      "typed_path": "/faces/0/activated_abilities/1/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::SearchLibrary",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0"
+    },
+    {
+      "symbol": "SearchDestination::Hand",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q182_batch_a::q182_canary_double_typecycling_hardest_sanctum_plowbeast_defends_and_cycles_for_plains_or_island",
+      "covers": "actual Sanctum Plowbeast casts for {4}{W}{U} as a 3/6 Artifact Creature Beast with Defender and cycles for Plains and Island, finding basic and nonbasic matching lands"
+    },
+    {
+      "test": "scenario q182_batch_a::q182_double_typecycling_cards_cast_at_exact_printed_costs_and_characteristics",
+      "covers": "actual Sanctum Plowbeast casts for its exact printed cost as a 3/6 Artifact Creature Beast Artifact Creature Beast and has the exact printed keywords and P/T"
+    },
+    {
+      "test": "scenario q182_batch_a::q182_double_typecycling_both_abilities_find_basic_and_nonbasic_lands_without_drawing",
+      "covers": "actual Sanctum Plowbeast activates ability 0 (Plainscycling) and ability 1 (Islandcycling) from hand, pays {2} and discards itself, finds a matching basic or nonbasic land with the stated land type, publicly reveals the found land and shuffles the library, rejects the wrong subtype, draws no card, and preserves opponent zones and both life totals"
+    },
+    {
+      "test": "scenario q182_batch_a::q182_double_typecycling_cards_may_decline_and_shuffle_without_drawing",
+      "covers": "actual Sanctum Plowbeast declines the Plainscycling or Islandcycling search, shuffles the library, leaves the matching land in place, and draws/finds nothing"
+    },
+    {
+      "test": "scenario q182_batch_a::q182_double_typecycling_cards_reject_underfunded_and_invalid_zone_activations",
+      "covers": "actual Sanctum Plowbeast rejects an underfunded activation with one mana and a battlefield-zone activation atomically without spending mana or moving the card, and cannot activate both printed landcycling abilities"
+    },
+    {
+      "test": "scenario q182_batch_a::q182_landcycling_discard_triggers_a_shipped_cycle_or_discard_observer",
+      "covers": "actual Sanctum Plowbeast discards to landcycling while Hekma Sentinels is on the battlefield, creating exactly one discard trigger that pumps Hekma Sentinels once before the search resolves"
+    },
+    {
+      "test": "scenario q182_batch_a::q182_double_typecycling_keywords_have_printed_combat_behavior",
+      "covers": "actual Sanctum Plowbeast's printed Defender forbids attacking"
+    },
+    {
+      "test": "mechanic_registry::q182_batch_a::q182_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value, supertypes, types, P/T, keywords and ability counts for sanctum_plowbeast"
+    },
+    {
+      "test": "mechanic_registry::q182_batch_a::q182_double_typecycling_cards_match_printed_shapes",
+      "covers": "exact printed shape, two hand-zone landcycling SearchLibrary abilities, subtype filters and keywords for sanctum_plowbeast"
+    },
+    {
+      "test": "mechanic_registry::q182_batch_a::q182_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for sanctum_plowbeast"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

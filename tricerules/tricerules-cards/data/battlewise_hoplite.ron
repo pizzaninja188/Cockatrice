@@ -1,0 +1,33 @@
+// Oracle 416de3dd-c15d-4596-9386-5cac53302724; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.2/115.9b (heroic triggers on a cast spell with this creature as a target), 603.2c (one
+// trigger per spell), 122.1 (+1/+1 counter), 701.22 (Scry) and 608.2c (a resolving ability
+// performs its instructions in order). Seven pinned 2013-09-15 rulings: heroic resolves before
+// the targeting spell, triggers once per spell, and does not trigger for a copy or changed
+// target; scry may keep cards on top or put them on the bottom, orders returned cards as
+// chosen, and an ability with targets does not resolve at all if all its targets are illegal.
+// The targetless heroic trigger has no separate targets so its scry always runs; the sequence
+// ruling is exercised by the counter landing before the scry choice.
+// Copy of Setessan Oathsworn's WheneverSelfBecomesTarget(SpellCast, Controller) with
+// PutCounters on Source followed by Augury Owl's Scry(1).
+(
+  id: "battlewise_hoplite",
+  name: "Battlewise Hoplite",
+  face_id: "battlewise_hoplite",
+  mana_cost: "{W}{U}",
+  types: ["Creature", "Human", "Soldier"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [
+    (
+      ability_id: "heroic",
+      presentation: OracleLines([1]),
+      trigger: WheneverSelfBecomesTarget(source: SpellCast, source_controller: Controller),
+      effect: [
+        PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source),
+        Scry(count: 1),
+      ],
+    ),
+  ],
+)

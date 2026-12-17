@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "e7c07e41-3654-47da-afe3-88aae4c034b6",
+  "spans": [
+    {
+      "face_id": "righteous_avengers",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/evasions/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Evasion::Landwalk",
+      "typed_path": "/faces/0/evasions/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q182_batch_a::q182_keyword_only_creatures_cast_at_exact_costs_with_printed_characteristics",
+      "covers": "actual Righteous Avengers casts for its exact printed cost as a 3/1 Human Soldier Creature Human Soldier with exact colors, supertypes, types, keywords, evasions and protections"
+    },
+    {
+      "test": "scenario q182_batch_a::q182_keyword_only_landwalk_creatures_evade_only_the_defenders_matching_land",
+      "covers": "actual Righteous Avengers casts for {4}{W} as a 3/1 Human Soldier with Plainswalk and is unblockable only while the defending player controls a Plains"
+    },
+    {
+      "test": "mechanic_registry::q182_batch_a::q182_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value, supertypes, types, P/T and keywords for righteous_avengers"
+    },
+    {
+      "test": "mechanic_registry::q182_batch_a::q182_keyword_only_cards_match_printed_shapes",
+      "covers": "exact printed characteristic fields, empty ability lists, evasions, protections and color indicator for righteous_avengers"
+    },
+    {
+      "test": "mechanic_registry::q182_batch_a::q182_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for righteous_avengers"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

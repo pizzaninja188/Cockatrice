@@ -1,0 +1,17 @@
+// Oracle e7c07e41-3654-47da-afe3-88aae4c034b6; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.14a-c (plainswalk: can't be blocked while the defending player controls a Plains),
+// 107.4 (mana cost) and 202.1/205.1a/208.1 (printed characteristics). No pinned ruling. Copy of
+// Elite Cat Warrior's Evasion::Landwalk field with the printed Plains subtype and the printed
+// {4}{W} 3/1 Human Soldier characteristics.
+(
+  id: "righteous_avengers",
+  name: "Righteous Avengers",
+  face_id: "righteous_avengers",
+  mana_cost: "{4}{W}",
+  types: ["Creature", "Human", "Soldier"],
+  power: 3,
+  toughness: 1,
+  evasions: [Landwalk(land_subtype: "Plains")],
+)
