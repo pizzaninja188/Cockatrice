@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "dd36aea8-9f1c-4daf-86f6-ab9307279ce7",
+  "spans": [
+    {
+      "face_id": "minotaur_skullcleaver",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "minotaur_skullcleaver",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q184_batch_a::q184_canary_etb_pump_simplest_minotaur_skullcleaver",
+      "covers": "canary simplest: actual Minotaur Skullcleaver casts at exact cost, has haste, gets +2/+0 until cleanup"
+    },
+    {
+      "test": "scenario q184_batch_a::q184_etb_team_cards_apply_printed_modifiers_and_scope",
+      "covers": "actual Minotaur Skullcleaver casts at exact {2}{R}, has haste, gets +2/+0 only on itself, and expires at cleanup"
+    },
+    {
+      "test": "scenario q184_batch_a::q184_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual Minotaur Skullcleaver rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q184_batch_a::q184_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value, types and keywords for minotaur_skullcleaver"
+    },
+    {
+      "test": "mechanic_registry::q184_batch_a::q184_etb_team_cards_match_printed_shapes",
+      "covers": "exact printed shape for minotaur_skullcleaver: Haste plus WhenSelfEntersBattlefield PumpTarget(+2/+0, Source)"
+    },
+    {
+      "test": "mechanic_registry::q184_batch_a::q184_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for minotaur_skullcleaver"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

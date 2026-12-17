@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "066e7379-d439-41cb-a8c9-60964040b110",
+  "spans": [
+    {
+      "face_id": "tattered_mummy",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfDies",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::LoseLife",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q184_batch_a::q184_dies_simple_untargeted_cards_apply_printed_effects",
+      "covers": "actual Tattered Mummy dies and each opponent loses exactly 2 life while its controller is untouched"
+    },
+    {
+      "test": "scenario q184_batch_a::q184_dies_simple_effects_use_controller_scope_in_three_players",
+      "covers": "actual Tattered Mummy controlled by player 0 makes both opponents lose 2 and controlled by player 1 makes the other two players lose 2 relative to its controller"
+    },
+    {
+      "test": "scenario q184_batch_a::q184_dies_simple_exile_is_not_dying",
+      "covers": "exiling Tattered Mummy is not dying and causes no life loss"
+    },
+    {
+      "test": "scenario q184_batch_a::q184_dies_simple_cards_cast_at_exact_costs_and_printed_bodies",
+      "covers": "actual Tattered Mummy casts at its exact printed cost with printed body"
+    },
+    {
+      "test": "scenario q184_batch_a::q184_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual Tattered Mummy rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q184_batch_a::q184_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value, types and keywords for tattered_mummy"
+    },
+    {
+      "test": "mechanic_registry::q184_batch_a::q184_dies_simple_cards_match_printed_shapes",
+      "covers": "exact printed shape for tattered_mummy: WhenSelfDies trigger with LoseLife(Fixed(2), EachOpponent) and no targeting"
+    },
+    {
+      "test": "mechanic_registry::q184_batch_a::q184_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for tattered_mummy"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

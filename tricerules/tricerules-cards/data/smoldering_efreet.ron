@@ -1,0 +1,20 @@
+// Oracle 789b6a61-656e-40c0-be78-9c89c4ecfb0b; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 700.4/603.6c and 608.2h (dies trigger with last-known source), 120.3 (damage to the
+// controller) and 119.3 (life total change). No pinned ruling. Copy of Sell-Sword Brute.
+(
+  id: "smoldering_efreet",
+  name: "Smoldering Efreet",
+  face_id: "smoldering_efreet",
+  mana_cost: "{1}{R}",
+  types: ["Creature", "Efreet", "Monk"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfDies,
+    effect: [DamagePlayer(amount: 2)],
+  )],
+)
