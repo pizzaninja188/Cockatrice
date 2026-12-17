@@ -1,0 +1,25 @@
+// Oracle b12cbda1-ac09-49eb-96b3-a4df27bc37ea; Oracle text and the two 2025-04-04 Mobilize rulings
+// checked against Scryfall on 2026-12-17. CR 702.181 (mobilize), 101.2 and 601.3 (a player can't
+// begin to cast a spell an effect prohibits), 604.1/611.3a ("during your turn" is the static's
+// live condition). Mobilize copies Dalkovan Packbeasts with two Warriors.
+(
+  id: "voice_of_victory",
+  name: "Voice of Victory",
+  face_id: "voice_of_victory",
+  mana_cost: "{1}{W}",
+  types: ["Creature", "Human", "Bard"],
+  power: 1,
+  toughness: 3,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    condition: Some(ActivePlayer(players: Controller)),
+    definition: ProhibitSpellCasts((players: Opponents)),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+    effect: [CreateAttackingTokens(token: "warrior_r_1_1", count: 2, sacrifice_timing: Some(NextEndStep))],
+  )],
+)

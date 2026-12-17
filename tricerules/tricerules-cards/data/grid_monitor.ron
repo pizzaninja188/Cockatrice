@@ -1,0 +1,18 @@
+// Oracle b947b9a7-7a42-447d-b3fd-e20dba8a8f41; Oracle text and the 2004-12-01 and 2008-04-01 rulings
+// checked against Scryfall on 2026-12-17: an artifact creature spell is a creature spell, only the
+// controller is affected, and creatures can still be put onto the battlefield without being cast.
+// CR 101.2 and 601.3.
+(
+  id: "grid_monitor",
+  name: "Grid Monitor",
+  face_id: "grid_monitor",
+  mana_cost: "{4}",
+  types: ["Artifact", "Creature", "Construct"],
+  power: 4,
+  toughness: 6,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: ProhibitSpellCasts((players: Controller, spell_type: Some(Creature))),
+  )],
+)

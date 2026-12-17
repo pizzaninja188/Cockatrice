@@ -97,6 +97,6 @@ fn narset_exact_identity_and_all_three_loyalty_abilities() {
             effects,
         }] if emblem_id == "narset_transcendent_emblem"
             && display_name == "Narset Transcendent Emblem"
-            && effects == &[StaticEmblemEffect::OpponentsCantCastNoncreatureSpells]
+            && effects == &[StaticEmblemEffect::ProhibitSpellCasts(tricerules_cards::primitives::SpellCastProhibition { players: tricerules_cards::primitives::RelativePlayerSet::Opponents, spell_type: Some(tricerules_cards::primitives::CardTypeFilter::Noncreature) })]
     ));
 }

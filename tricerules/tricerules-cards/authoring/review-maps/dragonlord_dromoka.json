@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "82cdd612-3322-4372-810f-1ff106ea8e6a",
+  "spans": [
+    {
+      "face_id": "dragonlord_dromoka",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "dragonlord_dromoka",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "dragonlord_dromoka",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::SpellCannotBeCountered",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Lifelink",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::ProhibitSpellCasts",
+      "typed_path": "/faces/0/static_abilities/1/definition"
+    },
+    {
+      "symbol": "GameCondition::ActivePlayer",
+      "typed_path": "/faces/0/static_abilities/1/condition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_420_spell_cast_prohibitions::issue_420_dragonlord_dromoka_cant_be_countered_and_then_stops_opponents_on_its_turn",
+      "covers": "actual dragonlord_dromoka on the stack can still be targeted by Counterspell, is not countered and enters as a 5/7; then the opponent cannot cast Opt during its controller's turn"
+    },
+    {
+      "test": "mechanic_registry::issue_420_spell_cast_prohibitions::issue_420_dragonlord_dromoka_maps_its_three_lines",
+      "covers": "reviewed legendary identity, body, flying and lifelink, the uncounterable static and the turn-scoped opponents prohibition"
+    },
+    {
+      "test": "mechanic_registry::issue_420_spell_cast_prohibitions::issue_420_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

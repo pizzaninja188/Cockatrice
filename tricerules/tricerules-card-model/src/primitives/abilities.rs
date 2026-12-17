@@ -1966,6 +1966,35 @@ pub enum SpellCastOrigin {
     Exile,
 }
 
+/// CR 101.2 / 601.3: a rule that the selected players can't begin to cast spells matching
+/// `spell_type`, relative to the player who controls the prohibition. One prohibition type
+/// serves both providers: a permanent's static ability ([`StaticAbilityDef::ProhibitSpellCasts`];
+/// Voice of Victory and Dragonlord Dromoka limit opponents during their controller's turn
+/// through the wrapper condition, Steel Golem limits its controller's creature spells) and an
+/// emblem ([`super::StaticEmblemEffect::ProhibitSpellCasts`]; Narset Transcendent limits
+/// opponents' noncreature spells).
+///
+/// The spell type is read from the face that would be cast, so CR 601.3a/601.3e choices such as
+/// a modal face, a Prototype or a face-down cast are each judged by their own characteristics.
+/// A prohibition doesn't stop permanents from being put onto the battlefield without casting.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpellCastProhibition {
+    pub players: RelativePlayerSet,
+    /// `None` prohibits every spell.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spell_type: Option<CardTypeFilter>,
+}
+
+impl SpellCastProhibition {
+    pub(crate) fn validate(&self) -> Result<(), String> {
+        if matches!(self.players, RelativePlayerSet::TargetedPlayer { .. }) {
+            return Err("a spell-cast prohibition cannot name an unbound target player".into());
+        }
+        Ok(())
+    }
+}
+
 /// Event-time spell predicates shared by Magebane Lizard, Harnesser of Storms and
 /// Chancellor of Tales. Fields combine with AND; any_of is a deduplicated OR.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -3731,6 +3760,10 @@ pub enum StaticAbilityDef {
     ProhibitLifeGain {
         players: RelativePlayerSet,
     },
+    /// CR 101.2 / 601.3: selected players can't cast matching spells while this ability applies.
+    /// "During your turn" is the wrapper condition `ActivePlayer(players: Controller)`. Queried
+    /// whenever a cast is offered or begun, never materialized as a layer effect.
+    ProhibitSpellCasts(SpellCastProhibition),
     /// CR 614.12 / 707.5: as this permanent enters, its controller may replace its copiable
     /// values with those of a live battlefield permanent matching `filter`. This is a selection,
     /// not a target; Clone and Stunt Double therefore ignore hexproof and shroud.
@@ -4251,6 +4284,7 @@ impl StaticAbilityDef {
                 | Self::SpellGenericReduction { .. }
                 | Self::ProhibitPermanentChange { .. }
                 | Self::LibraryTopPermission { .. }
+                | Self::ProhibitSpellCasts(_)
         )
     }
 }

@@ -2215,7 +2215,7 @@ fn disguise_hand_action(
         return None;
     }
     let face_down = super::face_down::face_down_spell_face();
-    if !eng.spell_cast_permitted_by_emblems(pid, face_down)
+    if !eng.spell_cast_permitted(pid, face_down)
         || !eng.legendary_spell_cast_allowed(pid, face_down)
     {
         return None;
@@ -2280,7 +2280,7 @@ fn hand_prototype_variant(
     action: &rv1::LegalHandAction,
 ) -> Option<rv1::LegalHandAction> {
     let prototype_face = face.prototyped_face()?;
-    if !eng.spell_cast_permitted_by_emblems(pid, &prototype_face) {
+    if !eng.spell_cast_permitted(pid, &prototype_face) {
         return None;
     }
     let mut prototype = action.clone();
@@ -2305,7 +2305,7 @@ fn zone_prototype_variant(
     maximum_mana_value: Option<u32>,
 ) -> Option<rv1::LegalZoneCastAction> {
     let prototype_face = face.prototyped_face()?;
-    if !eng.spell_cast_permitted_by_emblems(pid, &prototype_face) {
+    if !eng.spell_cast_permitted(pid, &prototype_face) {
         return None;
     }
     if maximum_mana_value.is_some_and(|maximum| prototype_face.mana_cost.mana_value() > maximum) {
@@ -2508,10 +2508,10 @@ fn legal_hand_actions_for_slots(
             if combat_decl_lock {
                 continue;
             }
-            let face_cast_permitted = eng.spell_cast_permitted_by_emblems(pid, face);
-            let prototype_cast_permitted = face.prototyped_face().is_some_and(|prototype_face| {
-                eng.spell_cast_permitted_by_emblems(pid, &prototype_face)
-            });
+            let face_cast_permitted = eng.spell_cast_permitted(pid, face);
+            let prototype_cast_permitted = face
+                .prototyped_face()
+                .is_some_and(|prototype_face| eng.spell_cast_permitted(pid, &prototype_face));
             if !face_cast_permitted && !prototype_cast_permitted {
                 continue;
             }
@@ -2696,10 +2696,10 @@ pub(super) fn legal_zone_cast_actions(
             if face.is_land {
                 continue;
             }
-            let face_cast_permitted = eng.spell_cast_permitted_by_emblems(pid, face);
-            let prototype_cast_permitted = face.prototyped_face().is_some_and(|prototype_face| {
-                eng.spell_cast_permitted_by_emblems(pid, &prototype_face)
-            });
+            let face_cast_permitted = eng.spell_cast_permitted(pid, face);
+            let prototype_cast_permitted = face
+                .prototyped_face()
+                .is_some_and(|prototype_face| eng.spell_cast_permitted(pid, &prototype_face));
             if !face_cast_permitted && !prototype_cast_permitted {
                 continue;
             }
@@ -2857,10 +2857,9 @@ pub(super) fn legal_zone_cast_actions(
                     .is_none_or(|maximum| prototype.mana_cost.mana_value() <= maximum)
             });
             let normal_cast_permitted =
-                normal_within_mana_value && eng.spell_cast_permitted_by_emblems(pid, face);
+                normal_within_mana_value && eng.spell_cast_permitted(pid, face);
             let prototype_cast_permitted = face.prototyped_face().is_some_and(|prototype_face| {
-                prototype_within_mana_value
-                    && eng.spell_cast_permitted_by_emblems(pid, &prototype_face)
+                prototype_within_mana_value && eng.spell_cast_permitted(pid, &prototype_face)
             });
             if !normal_cast_permitted && !prototype_cast_permitted {
                 continue;
@@ -3113,11 +3112,11 @@ fn legal_zone_face_cast_actions(
         .copied()
         .unwrap_or(0);
     let legendary = matches!(legendary_zone, Some(Zone::Graveyard | Zone::Exile));
-    let face_cast_permitted = eng.spell_cast_permitted_by_emblems(pid, face);
+    let face_cast_permitted = eng.spell_cast_permitted(pid, face);
     let prototype_cast_permitted = !legendary
-        && face.prototyped_face().is_some_and(|prototype_face| {
-            eng.spell_cast_permitted_by_emblems(pid, &prototype_face)
-        });
+        && face
+            .prototyped_face()
+            .is_some_and(|prototype_face| eng.spell_cast_permitted(pid, &prototype_face));
     if !face_cast_permitted && !prototype_cast_permitted {
         return Vec::new();
     }
@@ -3638,7 +3637,7 @@ fn legal_labels(eng: &GameEngine, pid: PlayerId) -> Vec<String> {
                             v.push(format!("Play land {name} (hand idx {i})"));
                         }
                     }
-                } else if !combat_decl_lock && eng.spell_cast_permitted_by_emblems(pid, face) {
+                } else if !combat_decl_lock && eng.spell_cast_permitted(pid, face) {
                     let costs = legal_spell_cost_choices(eng, pid, oid, cid, face, None);
                     let cast_ok = eng.legendary_spell_cast_allowed(pid, face)
                         && face_cast_timing_available(face, &costs, instant_ok, sorcery_ok);

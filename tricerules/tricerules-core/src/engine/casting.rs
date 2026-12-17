@@ -402,21 +402,63 @@ impl GameEngine {
         Ok(self.eligible_restricted_mana_for_spell(prepared.idx, &face))
     }
 
-    pub(super) fn spell_cast_permitted_by_emblems(
-        &self,
-        caster: PlayerId,
-        face: &CardFace,
-    ) -> bool {
-        face.is_creature
-            || !self.state.static_emblems.iter().any(|emblem| {
-                self.state.are_opponents(caster, emblem.controller)
-                    && emblem.effects.iter().any(|effect| {
-                        matches!(
-                            effect,
-                            StaticEmblemEffect::OpponentsCantCastNoncreatureSpells
-                        )
-                    })
+    /// CR 101.2 / 601.3: whether `caster` may begin to cast `face`, the face that would be cast
+    /// (CR 601.3a/601.3e). One query serves both providers of [`SpellCastProhibition`]: emblems
+    /// function from the command zone (CR 114.4), and battlefield static abilities function while
+    /// their wrapper condition holds, read live so "during your turn" follows the turn. Every
+    /// cast offer and every begin/commit revalidation goes through here.
+    pub(super) fn spell_cast_permitted(&self, caster: PlayerId, face: &CardFace) -> bool {
+        let prohibits =
+            |controller: PlayerId,
+             prohibition: &tricerules_card_model::primitives::SpellCastProhibition| {
+                super::history::relative_player_set_contains(
+                    &self.state,
+                    prohibition.players,
+                    controller,
+                    caster,
+                ) && prohibition
+                    .spell_type
+                    .is_none_or(|spell_type| face.matches_card_type(spell_type))
+            };
+        let by_emblem = self.state.static_emblems.iter().any(|emblem| {
+            emblem.effects.iter().any(|effect| {
+                matches!(
+                    effect,
+                    StaticEmblemEffect::ProhibitSpellCasts(prohibition)
+                        if prohibits(emblem.controller, prohibition)
+                )
             })
+        });
+        if by_emblem {
+            return false;
+        }
+        // Most boards carry no prohibition: settle that from the memoized static-source scan
+        // before evaluating each source's live wrapper condition.
+        let any_static = self
+            .battlefield_static_sources()
+            .iter()
+            .flat_map(|source| &source.abilities)
+            .any(|ability| matches!(ability, StaticAbilityDef::ProhibitSpellCasts(_)));
+        !any_static
+            || !self
+                .state
+                .players
+                .iter()
+                .flat_map(|participant| participant.battlefield.iter().copied())
+                .any(|oid| {
+                    let Some(controller) = self.controller_of(oid) else {
+                        return false;
+                    };
+                    self.applying_layer_free_static_definitions(oid)
+                        .iter()
+                        .any(|ability| {
+                            matches!(
+                                ability,
+                                StaticAbilityDef::ProhibitSpellCasts(prohibition)
+                                    if prohibits(controller, prohibition)
+                            )
+                        })
+                })
     }
 
     pub(super) fn hand_without_mana_cost_permitted(&self, caster: PlayerId) -> bool {
@@ -463,11 +505,11 @@ impl GameEngine {
         } else {
             (*face).clone()
         };
-        if self.spell_cast_permitted_by_emblems(pending.caster, &face) {
+        if self.spell_cast_permitted(pending.caster, &face) {
             Ok(())
         } else {
             Err(EngineError::Illegal(
-                "an emblem prohibits this opponent from casting noncreature spells",
+                "a rule or effect prohibits this player from casting this spell",
             ))
         }
     }
@@ -497,7 +539,7 @@ impl GameEngine {
                 !face.is_land
                     && face.supertypes.iter().any(|s| s == "Legendary")
                     && self.legendary_spell_cast_allowed(cast.caster, face)
-                    && self.spell_cast_permitted_by_emblems(cast.caster, face)
+                    && self.spell_cast_permitted(cast.caster, face)
             });
         let valid_origin = match cast.original_zone {
             Zone::Hand | Zone::Graveyard => cast.original_holder == cast.caster,
@@ -1406,9 +1448,9 @@ impl GameEngine {
         } else {
             (face, characteristic_face)
         };
-        if !self.spell_cast_permitted_by_emblems(player, &characteristic_face) {
+        if !self.spell_cast_permitted(player, &characteristic_face) {
             return Err(EngineError::Illegal(
-                "an emblem prohibits this opponent from casting noncreature spells",
+                "a rule or effect prohibits this player from casting this spell",
             ));
         }
         if !self.legendary_spell_cast_allowed(player, face) {

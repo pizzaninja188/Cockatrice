@@ -27,7 +27,7 @@ const EMBLEM_ARTIFACT_RON: &str = r#"(
         effect: [CreateStaticEmblem(
             emblem_id: "narset_emblem_capability_fixture",
             display_name: "Narset Emblem Capability Fixture",
-            effects: [OpponentsCantCastNoncreatureSpells],
+            effects: [ProhibitSpellCasts((players: Opponents, spell_type: Some(Noncreature)))],
         )],
     )],
 )"#;
@@ -503,7 +503,14 @@ fn narset_phase_d_three_player_game(seed: u64, create_emblem: bool) -> (GameEngi
             .iter()
             .any(|effect| matches!(
                 effect,
-                tricerules_card_model::primitives::StaticEmblemEffect::OpponentsCantCastNoncreatureSpells
+                tricerules_card_model::primitives::StaticEmblemEffect::ProhibitSpellCasts(
+                    tricerules_card_model::primitives::SpellCastProhibition {
+                        players: tricerules_card_model::primitives::RelativePlayerSet::Opponents,
+                        spell_type: Some(
+                            tricerules_card_model::primitives::CardTypeFilter::Noncreature
+                        )
+                    }
+                )
             )));
     }
 
@@ -630,7 +637,14 @@ fn narset_phase_d_inject_emblem(engine: &mut GameEngine, controller: i32) -> u32
             emblem_id: "narset_phase_d_test_emblem".into(),
             display_name: "Narset Phase D Test Emblem".into(),
             effects: vec![
-                tricerules_card_model::primitives::StaticEmblemEffect::OpponentsCantCastNoncreatureSpells,
+                tricerules_card_model::primitives::StaticEmblemEffect::ProhibitSpellCasts(
+                    tricerules_card_model::primitives::SpellCastProhibition {
+                        players: tricerules_card_model::primitives::RelativePlayerSet::Opponents,
+                        spell_type: Some(
+                            tricerules_card_model::primitives::CardTypeFilter::Noncreature,
+                        ),
+                    },
+                ),
             ],
             triggered_ability: None,
         });
@@ -762,8 +776,7 @@ fn narset_phase_d_emblem_blocks_both_opponents_across_turns_but_preserves_other_
                 .expect_err("an opposing emblem rejects this normal noncreature Begin");
             let reason = format!("{rejected:?}");
             assert!(
-                reason
-                    .contains("an emblem prohibits this opponent from casting noncreature spells"),
+                reason.contains("a rule or effect prohibits this player from casting this spell"),
                 "the Begin failure is specifically the emblem restriction: {reason}"
             );
             assert_eq!(restricted.state.command_index, command_index_before);
@@ -1174,7 +1187,7 @@ fn narset_phase_d_emblem_revalidates_locked_payment_without_debit_and_preserves_
         rejected_commit.expect_err("the newly prohibited locked cast cannot commit");
     let reason = format!("{rejected_commit:?}");
     assert!(
-        reason.contains("an emblem prohibits this opponent from casting noncreature spells"),
+        reason.contains("a rule or effect prohibits this player from casting this spell"),
         "CommitSpellCast must fail specifically on the current emblem restriction: {reason}"
     );
     assert_eq!(engine.state.command_index, revision);
@@ -1416,7 +1429,12 @@ fn narset_phase_d_regression_resolve_emblem_ability(
         .expect("the resolved ability creates its controller's persistent emblem");
     assert!(emblem.effects.iter().any(|effect| matches!(
         effect,
-        tricerules_card_model::primitives::StaticEmblemEffect::OpponentsCantCastNoncreatureSpells
+        tricerules_card_model::primitives::StaticEmblemEffect::ProhibitSpellCasts(
+            tricerules_card_model::primitives::SpellCastProhibition {
+                players: tricerules_card_model::primitives::RelativePlayerSet::Opponents,
+                spell_type: Some(tricerules_card_model::primitives::CardTypeFilter::Noncreature)
+            }
+        )
     )));
     emblem.object_id
 }
@@ -1639,7 +1657,7 @@ fn narset_phase_d_regression_assert_atomic_begin_rejection(
     };
     if emblem_reason_required {
         assert!(
-            rejection.contains("an emblem prohibits this opponent from casting noncreature spells"),
+            rejection.contains("a rule or effect prohibits this player from casting this spell"),
             "rejection must identify the emblem prohibition, got: {rejection}"
         );
     }

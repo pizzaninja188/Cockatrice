@@ -1,0 +1,28 @@
+// Oracle 82cdd612-3322-4372-810f-1ff106ea8e6a; Oracle text checked against Scryfall on 2026-12-17
+// (no rulings). CR 113.6g / 701.6 (this spell can't be countered), 702.9 (flying), 702.15
+// (lifelink), 101.2 and 601.3 (cast prohibition), 604.1/611.3a ("during your turn" is the
+// static's live condition). Carnage Tyrant's uncounterable static plus Voice of Victory's rule.
+(
+  id: "dragonlord_dromoka",
+  name: "Dragonlord Dromoka",
+  face_id: "dragonlord_dromoka",
+  mana_cost: "{4}{G}{W}",
+  supertypes: ["Legendary"],
+  types: ["Creature", "Elder", "Dragon"],
+  power: 5,
+  toughness: 7,
+  keywords: [Flying, Lifelink],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: SpellCannotBeCountered,
+    ),
+    (
+      ability_id: "static_02",
+      presentation: OracleLines([3]),
+      condition: Some(ActivePlayer(players: Controller)),
+      definition: ProhibitSpellCasts((players: Opponents)),
+    ),
+  ],
+)

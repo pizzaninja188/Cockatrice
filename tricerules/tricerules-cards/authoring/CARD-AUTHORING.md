@@ -1626,8 +1626,8 @@ A layer-free "as long as X" (CR 604.1, 611.3a) goes on the static ability wrappe
 `ability_id` and `presentation`: `(ability_id: "static_01", presentation: OracleLines([2]),
 condition: Some(ActivePlayer(players: Opponents)), definition: SpellGenericReduction(...))`. The
 wrapper accepts it only on `MaximumHandSize`, `AdditionalTriggeredAbilityInstances`,
-`SpellGenericReduction`, `ProhibitPermanentChange` and `LibraryTopPermission`
-(`StaticAbilityDef::accepts_ability_condition`). It is validated once with `validate_live` and
+`SpellGenericReduction`, `ProhibitPermanentChange`, `LibraryTopPermission` and
+`ProhibitSpellCasts` (`StaticAbilityDef::accepts_ability_condition`). It is validated once with `validate_live` and
 checked live each time the rule is queried. Layer-dependent conditions (`AnthemPt`,
 `AnthemKeyword`, `AttachedModifier`, `GrantTriggeredAbilityToPermanents`,
 `ConditionalPermanentTransformation`, `ConditionalSelfModifier`) stay on their variant, so the layer
@@ -1649,6 +1649,22 @@ first strike, Kitesail Corsair has flying and Grasping Scoundrel gets +1/+0 thro
 `CombatRole` as `ObjectFilter.combat_role`. In resolution and intervening-if contexts the leaf may
 also bind a chosen target; a bound object that left the battlefield, or a later incarnation of it,
 is in no combat role.
+
+### Spell-cast prohibitions
+
+"[Players] can't cast [type] spells" (CR 101.2, 601.3) is one `SpellCastProhibition(players:
+RelativePlayerSet, spell_type: Option<CardTypeFilter>)`, relative to the prohibition's controller.
+A permanent carries it as `StaticAbilityDef::ProhibitSpellCasts(...)`; an emblem carries the same
+value as `StaticEmblemEffect::ProhibitSpellCasts(...)`. Steel Golem is `ProhibitSpellCasts((players:
+Controller, spell_type: Some(Creature)))`, Narset Transcendent's emblem `(players: Opponents,
+spell_type: Some(Noncreature))`. "Your opponents can't cast spells during your turn" (Voice of
+Victory, Dragonlord Dromoka) is `(players: Opponents)` with the wrapper condition
+`Some(ActivePlayer(players: Controller))`. The engine reads every functioning prohibition through
+one query at each cast offer and each begin/commit, judging the face that would be cast (so a
+face-down, Prototype or modal-face cast is judged by its own characteristics, CR 601.3a/601.3e).
+An unbound `TargetedPlayer` is rejected. Not covered: "only during their own turn" (relative to
+the caster rather than the controller), name, color or mana-value spell predicates, and
+activation prohibitions.
 
 ### Entering doesn't cause triggers
 

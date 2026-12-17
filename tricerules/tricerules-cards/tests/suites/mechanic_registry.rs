@@ -1616,6 +1616,9 @@ mod issue_559_ability_source_library_top;
 #[path = "../issue_559_shadow.rs"]
 mod issue_559_shadow;
 
+#[path = "../issue_420_spell_cast_prohibitions.rs"]
+mod issue_420_spell_cast_prohibitions;
+
 #[path = "../q87_batch_a.rs"]
 mod q87_batch_a;
 

@@ -286,7 +286,7 @@ pub(super) fn create_static_emblem(
             StaticEmblemEffect::PlaneswalkerLoyaltyInstantTiming => {
                 // The marker retains this permission for the loyalty-timing query.
             }
-            StaticEmblemEffect::OpponentsCantCastNoncreatureSpells => {}
+            StaticEmblemEffect::ProhibitSpellCasts(_) => {}
             StaticEmblemEffect::CastSpellsFromHandWithoutPayingManaCost => {}
             StaticEmblemEffect::PreventAllButOneDamageToYouAndYourPlaneswalkers => {
                 // The marker supplies lifetime identity, not a physical replacement source.

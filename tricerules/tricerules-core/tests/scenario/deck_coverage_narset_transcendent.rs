@@ -2039,7 +2039,12 @@ fn narset_resolve_actual_minus_nine(engine: &mut GameEngine, controller: i32, na
     assert_eq!(emblem.controller, controller);
     assert!(emblem.effects.iter().any(|effect| matches!(
         effect,
-        tricerules_card_model::primitives::StaticEmblemEffect::OpponentsCantCastNoncreatureSpells
+        tricerules_card_model::primitives::StaticEmblemEffect::ProhibitSpellCasts(
+            tricerules_card_model::primitives::SpellCastProhibition {
+                players: tricerules_card_model::primitives::RelativePlayerSet::Opponents,
+                spell_type: Some(tricerules_card_model::primitives::CardTypeFilter::Noncreature)
+            }
+        )
     )));
 }
 
@@ -2295,7 +2300,7 @@ fn narset_reject_opponent_noncreature_atomically(
         .expect_err("the opposing emblem blocks the noncreature BeginSpellCast");
     let reason = format!("{rejected:?}");
     assert!(
-        reason.contains("an emblem prohibits this opponent from casting noncreature spells"),
+        reason.contains("a rule or effect prohibits this player from casting this spell"),
         "the rejection comes from Narset's emblem restriction: {reason}"
     );
     assert_eq!(engine.state.command_index, command_index_before);

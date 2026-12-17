@@ -160,7 +160,7 @@ impl GameEngine {
                 !face.is_land
                     && face.supertypes.iter().any(|s| s == "Legendary")
                     && self.legendary_spell_cast_allowed(player, face)
-                    && self.spell_cast_permitted_by_emblems(player, face)
+                    && self.spell_cast_permitted(player, face)
             })
     }
 

@@ -1,0 +1,36 @@
+{
+  "format_version": 1,
+  "oracle_id": "b947b9a7-7a42-447d-b3fd-e20dba8a8f41",
+  "spans": [
+    {
+      "face_id": "grid_monitor",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::ProhibitSpellCasts",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_420_spell_cast_prohibitions::issue_420_golems_stop_only_their_controllers_creature_spells",
+      "covers": "an opponent's grid_monitor doesn't stop Grizzly Bears; with its own grid_monitor the controller is offered neither Grizzly Bears nor the artifact creature Ornithopter and both casts are rejected, Divination still resolves, and after Murder destroys it both creature spells are cast"
+    },
+    {
+      "test": "mechanic_registry::issue_420_spell_cast_prohibitions::issue_420_golems_map_a_controller_creature_spell_prohibition",
+      "covers": "reviewed identity and body of grid_monitor and its unconditional controller creature-spell prohibition"
+    },
+    {
+      "test": "mechanic_registry::issue_420_spell_cast_prohibitions::issue_420_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1049,6 +1049,7 @@ impl GameEngine {
                 | StaticAbilityDef::AdditionalTriggeredAbilityInstances { .. }
                 | StaticAbilityDef::EnteringDoesntCauseTriggers { .. }
                 | StaticAbilityDef::ProhibitLifeGain { .. }
+                | StaticAbilityDef::ProhibitSpellCasts(_)
                 | StaticAbilityDef::ProhibitCounters { .. }
                 | StaticAbilityDef::LimitAttackers { .. }
                 | StaticAbilityDef::AttackTax { .. }

@@ -397,7 +397,14 @@ fn kaya_resolution_cast_revalidates_legendary_sorcery_and_narset_restrictions_at
                 controller: 1,
                 emblem_id: "narset".into(),
                 display_name: "Narset Emblem".into(),
-                effects: vec![StaticEmblemEffect::OpponentsCantCastNoncreatureSpells],
+                effects: vec![StaticEmblemEffect::ProhibitSpellCasts(
+                    tricerules_card_model::primitives::SpellCastProhibition {
+                        players: tricerules_card_model::primitives::RelativePlayerSet::Opponents,
+                        spell_type: Some(
+                            tricerules_card_model::primitives::CardTypeFilter::Noncreature,
+                        ),
+                    },
+                )],
                 triggered_ability: None,
             });
         }

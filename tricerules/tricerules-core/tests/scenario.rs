@@ -2918,5 +2918,8 @@ mod issue_559_ability_source_library_top;
 #[path = "scenario/issue_559_shadow.rs"]
 mod issue_559_shadow;
 
+#[path = "scenario/issue_420_spell_cast_prohibitions.rs"]
+mod issue_420_spell_cast_prohibitions;
+
 #[path = "scenario/issue_561_attacking_self_statics.rs"]
 mod issue_561_attacking_self_statics;

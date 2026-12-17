@@ -26,7 +26,7 @@
         effect: [CreateStaticEmblem(
             emblem_id: "narset_transcendent_emblem",
             display_name: "Narset Transcendent Emblem",
-            effects: [OpponentsCantCastNoncreatureSpells],
+            effects: [ProhibitSpellCasts((players: Opponents, spell_type: Some(Noncreature)))],
         )],
     )],
 )

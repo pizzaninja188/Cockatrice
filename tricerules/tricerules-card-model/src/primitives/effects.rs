@@ -73,8 +73,9 @@ pub enum StaticEmblemEffect {
     /// activate planeswalker loyalty abilities at instant timing. The permission lives on the
     /// controller-owned command-zone emblem marker.
     PlaneswalkerLoyaltyInstantTiming,
-    /// Narset Transcendent's emblem prevents opponents from casting noncreature spells.
-    OpponentsCantCastNoncreatureSpells,
+    /// CR 114.4: an emblem's spell-cast prohibition functions from the command zone. Narset
+    /// Transcendent's emblem prohibits its controller's opponents from casting noncreature spells.
+    ProhibitSpellCasts(super::SpellCastProhibition),
     /// Tamiyo, Field Researcher's persistent hand-only alternative casting permission.
     /// The casting method also matches Omniscience's mechanic; this provider is an emblem.
     CastSpellsFromHandWithoutPayingManaCost,
@@ -6174,7 +6175,9 @@ impl SpellEffectKind {
                     }
                     StaticEmblemEffect::PreventAllButOneDamageToYouAndYourPlaneswalkers => {}
                     StaticEmblemEffect::PlaneswalkerLoyaltyInstantTiming => {}
-                    StaticEmblemEffect::OpponentsCantCastNoncreatureSpells => {}
+                    StaticEmblemEffect::ProhibitSpellCasts(prohibition) => {
+                        prohibition.validate()?;
+                    }
                     StaticEmblemEffect::CastSpellsFromHandWithoutPayingManaCost => {}
                 }
             }
