@@ -1,0 +1,84 @@
+{
+  "format_version": 1,
+  "oracle_id": "419c2ae1-fec7-4c27-a7a0-99f777abb4de",
+  "spans": [
+    {
+      "face_id": "soul_manipulation",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "soul_manipulation",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "soul_manipulation",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "SpellEffectKind::CounterTargetSpell",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/0/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::MoveGraveyardCards",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/1/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q185_batch_a::q185_canary_modal_one_or_both_hardest_soul_manipulation",
+      "covers": "canary hardest: actual Soul Manipulation chooses both modes, counters the targeted creature spell and returns a graveyard creature card at exact {1}{U}{B}"
+    },
+    {
+      "test": "scenario q185_batch_a::q185_soul_manipulation_counters_only_creature_spells_and_chooses_targets_simultaneously",
+      "covers": "actual Soul Manipulation counters only creature spells, rejects noncreature spells, returns only own creature cards, rejects no-mode and stale-zone targets, and exercises the pinned 2009-05-01 simultaneous-target ruling"
+    },
+    {
+      "test": "scenario q185_batch_a::q185_modal_one_or_both_stale_targets_keep_the_other_mode",
+      "covers": "actual Soul Manipulation keeps the counter mode when the graveyard return target leaves"
+    },
+    {
+      "test": "scenario q185_batch_a::q185_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual soul_manipulation rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q185_batch_a::q185_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value and types for soul_manipulation"
+    },
+    {
+      "test": "mechanic_registry::q185_batch_a::q185_modal_one_or_both_spells_match_printed_shapes",
+      "covers": "exact printed choose-one-or-both modal shape and payloads for soul_manipulation"
+    },
+    {
+      "test": "mechanic_registry::q185_batch_a::q185_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for soul_manipulation"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

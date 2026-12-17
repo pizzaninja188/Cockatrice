@@ -1,0 +1,80 @@
+{
+  "format_version": 1,
+  "oracle_id": "8cd3815d-92a6-4336-9da7-b18b1afd5460",
+  "spans": [
+    {
+      "face_id": "fortuitous_find",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "fortuitous_find",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "fortuitous_find",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "SpellEffectKind::MoveGraveyardCards",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/0/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::MoveGraveyardCards",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/1/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q185_batch_a::q185_fortuitous_find_and_remember_the_fallen_return_printed_graveyard_filters",
+      "covers": "actual Fortuitous Find casts at exact {2}{B}, returns only an own-graveyard artifact or creature card in each mode, returns both when choosing both, and rejects wrong types and opponent graveyards atomically"
+    },
+    {
+      "test": "scenario q185_batch_a::q185_modal_one_or_both_stale_targets_keep_the_other_mode",
+      "covers": "actual Fortuitous Find keeps the creature mode when the artifact graveyard target leaves"
+    },
+    {
+      "test": "scenario q185_batch_a::q185_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual fortuitous_find rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q185_batch_a::q185_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value and types for fortuitous_find"
+    },
+    {
+      "test": "mechanic_registry::q185_batch_a::q185_modal_one_or_both_spells_match_printed_shapes",
+      "covers": "exact printed choose-one-or-both modal shape and payloads for fortuitous_find"
+    },
+    {
+      "test": "mechanic_registry::q185_batch_a::q185_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for fortuitous_find"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

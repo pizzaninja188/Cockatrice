@@ -1,0 +1,45 @@
+// Oracle 57831c07-6915-4579-b3e1-de93a3664444; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.3c/700.2b (triggered choose-one mode on the stack), 122.1 (+1/+1 counter), 400.3 (return
+// to owner's hand), 702.9 (flying) and 608.2b. The two pinned 2014-11-24 rulings: a target mode
+// cannot be chosen when no legal target exists, and the mode is fixed once the trigger is on the
+// stack even if the source leaves in response. Copy of the Downwind Ambusher triggered modal form
+// with Defiant Ogre's self counter and Unsummon's ReturnToOwnersHand payload.
+(
+  id: "aven_surveyor",
+  name: "Aven Surveyor",
+  face_id: "aven_surveyor",
+  mana_cost: "{3}{U}{U}",
+  types: ["Creature", "Bird", "Scout"],
+  power: 2,
+  toughness: 2,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2, 3, 4]),
+    trigger: WhenSelfEntersBattlefield,
+    modal: Some((min_modes: 1, max_modes: 1, modes: [
+      (
+        mode_id: "counter",
+        presentation: OracleLines([3]),
+        effects: [PutCounters(
+          counter: PlusOnePlusOne,
+          count: 1,
+          subject: Source,
+        )],
+      ),
+      (
+        mode_id: "return_creature",
+        presentation: OracleLines([4]),
+        effects: [ReturnToOwnersHand(subject: Chosen((kind: Creature)))],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target creature",
+          effect_indices: [0],
+        )])),
+      ),
+    ])),
+  )],
+)

@@ -1,0 +1,84 @@
+{
+  "format_version": 1,
+  "oracle_id": "7deae378-9291-487e-9f0b-1deaf37218a8",
+  "spans": [
+    {
+      "face_id": "inquisitor_exarch",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "inquisitor_exarch",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0/modal/modes/0"
+      ]
+    },
+    {
+      "face_id": "inquisitor_exarch",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0/modal/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/triggered_abilities/0/modal"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/triggered_abilities/0/modal/modes/0/effects/0"
+    },
+    {
+      "symbol": "SpellEffectKind::TargetPlayerLosesLife",
+      "typed_path": "/faces/0/triggered_abilities/0/modal/modes/1/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/modal/modes/1/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q185_batch_a::q185_canary_etb_modal_simplest_inquisitor_exarch",
+      "covers": "canary simplest: actual Inquisitor Exarch casts for {W}{W}, gains 2 for its controller or makes the targeted opponent lose 2, with printed 2/2 body"
+    },
+    {
+      "test": "scenario q185_batch_a::q185_inquisitor_exarch_scopes_printed_life_modes",
+      "covers": "actual Inquisitor Exarch gain mode is controller-only, drain mode targets only an opponent and rejects own player and creature targets"
+    },
+    {
+      "test": "scenario q185_batch_a::q185_etb_modal_creatures_cast_at_exact_costs_and_print_printed_bodies",
+      "covers": "actual inquisitor_exarch casts at its exact printed cost with its printed body and keywords and preserves opponent zones"
+    },
+    {
+      "test": "scenario q185_batch_a::q185_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual inquisitor_exarch rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q185_batch_a::q185_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value, types and keywords for inquisitor_exarch"
+    },
+    {
+      "test": "mechanic_registry::q185_batch_a::q185_etb_modal_creatures_match_printed_shapes",
+      "covers": "exact printed triggered choose-one modal shape and two payloads for inquisitor_exarch"
+    },
+    {
+      "test": "mechanic_registry::q185_batch_a::q185_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for inquisitor_exarch"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

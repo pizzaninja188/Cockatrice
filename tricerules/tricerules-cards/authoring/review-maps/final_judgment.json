@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "69ef9308-bc25-4f3c-a5fd-1ebaed6e4842",
+  "spans": [
+    {
+      "face_id": "final_judgment",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::ExileAll",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q185_batch_a::q185_mass_sweeps_apply_printed_battlefield_sweeps",
+      "covers": "actual Final Judgment casts for {4}{W}{W} and exiles every creature on both sides (including an indestructible creature) into each owner's exile while noncreatures survive"
+    },
+    {
+      "test": "scenario q185_batch_a::q185_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual final_judgment rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q185_batch_a::q185_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value and types for final_judgment"
+    },
+    {
+      "test": "mechanic_registry::q185_batch_a::q185_mass_sweeps_match_printed_shapes",
+      "covers": "exact printed mass-sweep typed shape for final_judgment"
+    },
+    {
+      "test": "mechanic_registry::q185_batch_a::q185_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for final_judgment"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

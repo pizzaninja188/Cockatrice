@@ -1,0 +1,46 @@
+// Oracle 828fe0c0-e280-4a8b-9e49-68cb34c2da97; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f6256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.3c/700.2b (triggered choose-one mode on the stack), 122.1 (+1/+1 counter), 701.34
+// (proliferate), 608.2c and 608.2b. The seven pinned rulings: the Druid may target itself
+// (2019-05-03); an ability triggering on proliferate triggers even with zero chosen recipients;
+// every existing counter kind on a chosen object is added together; responses occur only before
+// resolution; +1/+1 and -1/-1 counters annihilate pairwise; any permanent/player with a counter
+// may be chosen; and choosing zero recipients is legal (2023-02-04). Copy of the Downwind Ambusher
+// triggered modal form with Subtle Strike's targeted PutCounters and Steady Progress's Proliferate.
+(
+  id: "pollenbright_druid",
+  name: "Pollenbright Druid",
+  face_id: "pollenbright_druid",
+  mana_cost: "{1}{G}",
+  types: ["Creature", "Elf", "Druid"],
+  power: 1,
+  toughness: 1,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1, 2, 3]),
+    trigger: WhenSelfEntersBattlefield,
+    modal: Some((min_modes: 1, max_modes: 1, modes: [
+      (
+        mode_id: "counter",
+        presentation: OracleLines([2]),
+        effects: [PutCounters(
+          counter: PlusOnePlusOne,
+          count: 1,
+          subject: Chosen((kind: Creature)),
+        )],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target creature",
+          effect_indices: [0],
+        )])),
+      ),
+      (
+        mode_id: "proliferate",
+        presentation: OracleLines([3]),
+        effects: [Proliferate],
+      ),
+    ])),
+  )],
+)

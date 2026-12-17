@@ -1,0 +1,12 @@
+// Oracle a8432372-672b-4bf7-9000-17e43356f149; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 701.13a (exile the simultaneous graveyard cohort), 406.1 and 608.2c. No pinned ruling.
+// Copy of Farewell's graveyards ExileGraveyards(players: All) mode as a standalone sorcery.
+(
+  id: "morningtide",
+  name: "Morningtide",
+  face_id: "morningtide",
+  mana_cost: "{1}{W}",
+  types: ["Sorcery"],
+  spell_effect: [ExileGraveyards(players: All)],
+)

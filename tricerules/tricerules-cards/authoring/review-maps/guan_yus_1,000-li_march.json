@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "a1b87d5d-9493-4001-8c7e-553f40de61ea",
+  "spans": [
+    {
+      "face_id": "guan_yus_1_000_li_march",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DestroyAll",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q185_batch_a::q185_mass_sweeps_apply_printed_battlefield_sweeps",
+      "covers": "actual Guan Yu's 1,000-Li March casts for {4}{W}{W} and destroys only tapped creatures on both sides while untapped creatures and a tapped land survive"
+    },
+    {
+      "test": "scenario q185_batch_a::q185_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual guan_yus_1,000-li_march rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q185_batch_a::q185_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value and types for guan_yus_1,000-li_march"
+    },
+    {
+      "test": "mechanic_registry::q185_batch_a::q185_mass_sweeps_match_printed_shapes",
+      "covers": "exact printed mass-sweep typed shape for guan_yus_1,000-li_march"
+    },
+    {
+      "test": "mechanic_registry::q185_batch_a::q185_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for guan_yus_1,000-li_march"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
