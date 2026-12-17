@@ -1,0 +1,77 @@
+{
+  "format_version": 1,
+  "oracle_id": "1d705d77-4b1a-4a17-b3b7-e502f2f6f6e6",
+  "spans": [
+    {
+      "face_id": "komas_faithful",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "komas_faithful",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Lifelink",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfDies",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Mill",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "PlayerRecipient::EachPlayer",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/Mill/who"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q179_batch_a::q179_komas_faithful_lifelink_gains_life_when_dealing_damage",
+      "covers": "actual komas_faithful casts for its exact printed cost, has its printed body and keywords, rejects an underfunded cast, does not trigger when exiled, mills exactly its printed count and players (including a short library), and preserves bystander zones and life totals"
+    },
+    {
+      "test": "scenario q179_batch_a::q179_dies_mill_cards_cast_at_exact_costs_and_have_printed_bodies",
+      "covers": "actual komas_faithful casts for its exact printed cost, has its printed body and keywords, rejects an underfunded cast, does not trigger when exiled, mills exactly its printed count and players (including a short library), and preserves bystander zones and life totals"
+    },
+    {
+      "test": "scenario q179_batch_a::q179_dies_mill_cards_reject_underfunded_casts_and_do_not_trigger_on_exile",
+      "covers": "actual komas_faithful casts for its exact printed cost, has its printed body and keywords, rejects an underfunded cast, does not trigger when exiled, mills exactly its printed count and players (including a short library), and preserves bystander zones and life totals"
+    },
+    {
+      "test": "scenario q179_batch_a::q179_dies_mill_cards_mill_exactly_their_printed_cards",
+      "covers": "actual komas_faithful casts for its exact printed cost, has its printed body and keywords, rejects an underfunded cast, does not trigger when exiled, mills exactly its printed count and players (including a short library), and preserves bystander zones and life totals"
+    },
+    {
+      "test": "scenario q179_batch_a::q179_dies_mill_cards_mill_as_much_as_possible_when_library_is_short",
+      "covers": "actual komas_faithful casts for its exact printed cost, has its printed body and keywords, rejects an underfunded cast, does not trigger when exiled, mills exactly its printed count and players (including a short library), and preserves bystander zones and life totals"
+    },
+    {
+      "test": "mechanic_registry::q179_batch_a::q179_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness, keywords and trigger count for komas_faithful"
+    },
+    {
+      "test": "mechanic_registry::q179_batch_a::q179_dies_mill_creatures_match_printed_shapes",
+      "covers": "exact printed typed shape, trigger contract and effect parameters for komas_faithful"
+    },
+    {
+      "test": "mechanic_registry::q179_batch_a::q179_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for komas_faithful"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

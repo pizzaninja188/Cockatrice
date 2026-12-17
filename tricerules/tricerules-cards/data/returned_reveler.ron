@@ -1,0 +1,21 @@
+// Oracle f90df69a-d53f-44b1-833a-5223d2e6c296; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.6c/603.10a (a dies trigger looks back in time), 700.4 (dies) and 701.17a-b (each player
+// mills; a short library mills as many cards as possible). No pinned ruling. Copy of Forsaken
+// Drifters's WhenSelfDies -> Mill trigger with who: EachPlayer and the printed 1B 1/3 body.
+(
+  id: "returned_reveler",
+  name: "Returned Reveler",
+  face_id: "returned_reveler",
+  mana_cost: "{1}{B}",
+  types: ["Creature", "Zombie", "Satyr"],
+  power: 1,
+  toughness: 3,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfDies,
+    effect: [Mill(count: 3, who: EachPlayer)],
+  )],
+)

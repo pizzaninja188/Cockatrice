@@ -1,0 +1,67 @@
+{
+  "format_version": 1,
+  "oracle_id": "4b5f30a6-b0fb-4dcb-85d5-1db1bba73737",
+  "spans": [
+    {
+      "face_id": "valorous_steed",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "valorous_steed",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Vigilance",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [
+    "knight_w_2_2_vigilance"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q179_batch_a::q179_canary_etb_token_hardest_valorous_steed_creates_vigilant_knight",
+      "covers": "actual valorous_steed casts for its exact printed cost, has its printed body and keywords, creates exactly one printed token with its exact name/types/colors/P-T/keywords under its controller, rejects an underfunded cast, and preserves hand, library, opponent and life totals"
+    },
+    {
+      "test": "scenario q179_batch_a::q179_etb_token_cards_cast_at_exact_costs_and_create_exact_tokens",
+      "covers": "actual valorous_steed casts for its exact printed cost, has its printed body and keywords, creates exactly one printed token with its exact name/types/colors/P-T/keywords under its controller, rejects an underfunded cast, and preserves hand, library, opponent and life totals"
+    },
+    {
+      "test": "scenario q179_batch_a::q179_etb_token_cards_reject_underfunded_casts_without_creating_tokens",
+      "covers": "actual valorous_steed casts for its exact printed cost, has its printed body and keywords, creates exactly one printed token with its exact name/types/colors/P-T/keywords under its controller, rejects an underfunded cast, and preserves hand, library, opponent and life totals"
+    },
+    {
+      "test": "mechanic_registry::q179_batch_a::q179_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness, keywords and trigger count for valorous_steed"
+    },
+    {
+      "test": "mechanic_registry::q179_batch_a::q179_etb_token_creatures_match_printed_shapes",
+      "covers": "exact printed typed shape, trigger contract and effect parameters for valorous_steed"
+    },
+    {
+      "test": "mechanic_registry::q179_batch_a::q179_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for valorous_steed"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

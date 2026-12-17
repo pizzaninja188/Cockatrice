@@ -1,0 +1,21 @@
+// Oracle e9a420d4-a834-4a14-b874-1db96624d8ef; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.6c/603.10a (a dies trigger looks back in time), 115.1 (target player at announcement),
+// 701.17a-b (mill; a short library mills as many cards as possible) and 608.2b (stale target). No
+// pinned ruling. Copy of Returned Centaur's MillTargetPlayer trigger with the printed 4U 3/3 body.
+(
+  id: "rotcrown_ghoul",
+  name: "Rotcrown Ghoul",
+  face_id: "rotcrown_ghoul",
+  mana_cost: "{4}{U}",
+  types: ["Creature", "Zombie"],
+  power: 3,
+  toughness: 3,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfDies,
+    effect: [MillTargetPlayer(count: 5, target: (kind: AnyPlayer))],
+  )],
+)

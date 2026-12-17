@@ -1,0 +1,22 @@
+// Oracle 27083627-a5d0-4fc6-9e66-fa44803ef080; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.17 (reach), 603.6a (enters-the-battlefield trigger) and 111.10 (token creation). No
+// pinned ruling. Copy of Ferocious Pup's CreateTokens(wolf_g_2_2) entry trigger with the printed
+// 4G 4/1 body and Reach keyword.
+(
+  id: "elturgard_ranger",
+  name: "Elturgard Ranger",
+  face_id: "elturgard_ranger",
+  mana_cost: "{4}{G}",
+  types: ["Creature", "Human", "Elf", "Ranger"],
+  power: 4,
+  toughness: 1,
+  keywords: [Reach],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [CreateTokens(token: "wolf_g_2_2", count: 1)],
+  )],
+)

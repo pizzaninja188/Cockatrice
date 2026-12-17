@@ -1,0 +1,21 @@
+// Oracle 8551e1df-47eb-419e-8dd2-e96b9a450912; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.6c/603.10a (a dies trigger looks back in time), 700.4 (dies) and 701.17a-b (mill; a
+// short library mills as many cards as possible). No pinned ruling. Copy of Forsaken Drifters's
+// WhenSelfDies -> Mill(count: 4) trigger with the printed 2G 4/2 body.
+(
+  id: "burrowing_razormaw",
+  name: "Burrowing Razormaw",
+  face_id: "burrowing_razormaw",
+  mana_cost: "{2}{G}",
+  types: ["Creature", "Beast"],
+  power: 4,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfDies,
+    effect: [Mill(count: 4)],
+  )],
+)

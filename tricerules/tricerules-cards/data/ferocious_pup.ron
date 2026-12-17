@@ -1,0 +1,21 @@
+// Oracle a1112750-8d38-49e0-ab1c-77110b2bbc4d; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.6a (enters-the-battlefield trigger) and 111.10 (creating a token under its controller).
+// No pinned ruling. Copy of Bestial Menace's CreateTokens(wolf_g_2_2) with Hopeful Vigil's
+// WhenSelfEntersBattlefield trigger.
+(
+  id: "ferocious_pup",
+  name: "Ferocious Pup",
+  face_id: "ferocious_pup",
+  mana_cost: "{2}{G}",
+  types: ["Creature", "Wolf"],
+  power: 0,
+  toughness: 1,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [CreateTokens(token: "wolf_g_2_2", count: 1)],
+  )],
+)

@@ -1,0 +1,28 @@
+// Oracle 3160dada-d59f-4f23-8420-ba14f9df7514; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.19 (trample), 603.6a (enters trigger), 115.1d/608.2c-d (the named cards are chosen
+// during resolution, not targeted), 701.23 (search and failing to find), 701.20 (reveal) and
+// 701.24 (shuffle). No pinned ruling. Copy of Skyshroud Sentinel's optional exact-name search
+// trigger with the printed 4GG 4/3 body and Trample keyword.
+(
+  id: "nesting_wurm",
+  name: "Nesting Wurm",
+  face_id: "nesting_wurm",
+  mana_cost: "{4}{G}{G}",
+  types: ["Creature", "Wurm"],
+  power: 4,
+  toughness: 3,
+  keywords: [Trample],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [SearchLibrary(
+      filter: Some((exact_name: Some("Nesting Wurm"))),
+      optional: true,
+      count: 3,
+      reveal: true,
+    )],
+  )],
+)

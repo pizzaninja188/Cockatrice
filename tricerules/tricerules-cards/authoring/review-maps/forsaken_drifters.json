@@ -1,0 +1,61 @@
+{
+  "format_version": 1,
+  "oracle_id": "4e94f685-f392-40a8-8ad4-683351877fd9",
+  "spans": [
+    {
+      "face_id": "forsaken_drifters",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfDies",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Mill",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q179_batch_a::q179_canary_dies_mill_simplest_forsaken_drifters_mills_four",
+      "covers": "actual forsaken_drifters casts for its exact printed cost, has its printed body and keywords, rejects an underfunded cast, does not trigger when exiled, mills exactly its printed count and players (including a short library), and preserves bystander zones and life totals"
+    },
+    {
+      "test": "scenario q179_batch_a::q179_dies_mill_cards_cast_at_exact_costs_and_have_printed_bodies",
+      "covers": "actual forsaken_drifters casts for its exact printed cost, has its printed body and keywords, rejects an underfunded cast, does not trigger when exiled, mills exactly its printed count and players (including a short library), and preserves bystander zones and life totals"
+    },
+    {
+      "test": "scenario q179_batch_a::q179_dies_mill_cards_reject_underfunded_casts_and_do_not_trigger_on_exile",
+      "covers": "actual forsaken_drifters casts for its exact printed cost, has its printed body and keywords, rejects an underfunded cast, does not trigger when exiled, mills exactly its printed count and players (including a short library), and preserves bystander zones and life totals"
+    },
+    {
+      "test": "scenario q179_batch_a::q179_dies_mill_cards_mill_exactly_their_printed_cards",
+      "covers": "actual forsaken_drifters casts for its exact printed cost, has its printed body and keywords, rejects an underfunded cast, does not trigger when exiled, mills exactly its printed count and players (including a short library), and preserves bystander zones and life totals"
+    },
+    {
+      "test": "scenario q179_batch_a::q179_dies_mill_cards_mill_as_much_as_possible_when_library_is_short",
+      "covers": "actual forsaken_drifters casts for its exact printed cost, has its printed body and keywords, rejects an underfunded cast, does not trigger when exiled, mills exactly its printed count and players (including a short library), and preserves bystander zones and life totals"
+    },
+    {
+      "test": "mechanic_registry::q179_batch_a::q179_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness, keywords and trigger count for forsaken_drifters"
+    },
+    {
+      "test": "mechanic_registry::q179_batch_a::q179_dies_mill_creatures_match_printed_shapes",
+      "covers": "exact printed typed shape, trigger contract and effect parameters for forsaken_drifters"
+    },
+    {
+      "test": "mechanic_registry::q179_batch_a::q179_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for forsaken_drifters"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
