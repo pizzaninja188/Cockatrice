@@ -1,0 +1,77 @@
+{
+  "format_version": 1,
+  "oracle_id": "4b854749-f3a5-4199-bbfa-83090b8ccc25",
+  "spans": [
+    {
+      "face_id": "centaur_battlemaster",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverSelfBecomesTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "TargetingSourceFilter::SpellCast",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "CounterKind::PlusOnePlusOne",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q181_batch_a::q181_canary_heroic_simplest_centaur_battlemaster_puts_three_counters_before_spell",
+      "covers": "actual Centaur Battlemaster casts for {3}{G}{G} as a 3/3 Centaur Warrior, its heroic trigger puts three +1/+1 counters before Giant Growth resolves (6/6 then 9/9 after +3/+3), and hand/library counts and both life totals are preserved"
+    },
+    {
+      "test": "scenario q181_batch_a::q181_heroic_cards_cast_at_exact_costs_and_resolve_before_targeting_spell",
+      "covers": "actual Centaur Battlemaster casts for its exact printed cost as a 3/3 Centaur Warrior, and when targeted by Giant Growth its heroic effect resolves before Giant Growth (three +1/+1 counters, 6/6 before and 9/9 after Giant Growth), after which Giant Growth resolves to the printed final state while the opponent hand/library and printed life totals are asserted"
+    },
+    {
+      "test": "scenario q181_batch_a::q181_heroic_cards_ignore_non_targeting_and_opponent_spells",
+      "covers": "actual Centaur Battlemaster does not trigger its heroic ability for Lightning Bolt aimed at the opponent (opponent 20 to 17) or for an opponent's Giant Growth targeting it (body becomes base +3/+3), preserving the controller hand/library and asserted life totals"
+    },
+    {
+      "test": "scenario q181_batch_a::q181_heroic_trigger_fires_once_for_multiple_target_references",
+      "covers": "actual Centaur Battlemaster triggers its heroic ability only once when Seeds of Strength names it three times: exactly one heroic effect (three +1/+1 counters) plus the three +1/+1 instances, ending with three counters once and final 9/9, with opponent hand/library and life totals asserted"
+    },
+    {
+      "test": "scenario q181_batch_a::q181_heroic_trigger_does_not_repeat_for_a_copied_targeting_spell",
+      "covers": "actual Centaur Battlemaster does not trigger again when Twincast copies Giant Growth targeting it: exactly one heroic effect (three +1/+1 counters) plus both Giant Growth resolutions, ending with one set of three counters and final 12/12, with opponent hand/library and printed life totals asserted"
+    },
+    {
+      "test": "scenario q181_batch_a::q181_heroic_cards_reject_underfunded_casts_atomically",
+      "covers": "actual Centaur Battlemaster rejects an underfunded cast atomically with no mana spent, card left in hand, no trigger or stack entry, and unchanged life totals"
+    },
+    {
+      "test": "scenario q181_batch_a::q181_heroic_trigger_resolves_before_giant_growth_when_giant_growth_is_countered",
+      "covers": "actual Centaur Battlemaster resolves its heroic effect before Giant Growth and still applies it when an opponent counters Giant Growth (three +1/+1 counters and final 6/6), leaving Giant Growth in the graveyard with an empty stack while preserving controller/opponent hand counts and printed life totals"
+    },
+    {
+      "test": "mechanic_registry::q181_batch_a::q181_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness, keywords and ability counts for centaur_battlemaster"
+    },
+    {
+      "test": "mechanic_registry::q181_batch_a::q181_heroic_cards_match_printed_shapes",
+      "covers": "exact printed heroic trigger, effect parameters/print shape and keywords for centaur_battlemaster"
+    },
+    {
+      "test": "mechanic_registry::q181_batch_a::q181_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for centaur_battlemaster"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

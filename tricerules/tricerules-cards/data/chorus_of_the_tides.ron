@@ -1,0 +1,29 @@
+// Oracle 48925016-8a55-4efb-84c7-dc5001baa58e; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.9a-b (flying), 603.2/115.9b (heroic triggers on a cast spell with this creature as a
+// target), 603.2c (one trigger per spell), 701.22 (Scry) and 401.2 (private library look).
+// Seven pinned 2013-09-15 rulings dispositioned in the family record: the heroic trigger resolves
+// before the targeting spell, triggers once per spell, and does not trigger for a copied spell or
+// changed target; scry reveals nothing, allows keeping all looked-at cards on top or putting them
+// on the bottom, and orders returned cards as chosen. No other scry-specific behavior applies to
+// this targetless triggered ability. Copy of Setessan Oathsworn's heroic trigger with Augury Owl's
+// printed scry count one and Flying.
+(
+  id: "chorus_of_the_tides",
+  name: "Chorus of the Tides",
+  face_id: "chorus_of_the_tides",
+  mana_cost: "{3}{U}",
+  types: ["Creature", "Siren"],
+  power: 3,
+  toughness: 2,
+  keywords: [Flying],
+  triggered_abilities: [
+    (
+      ability_id: "heroic",
+      presentation: OracleLines([2]),
+      trigger: WheneverSelfBecomesTarget(source: SpellCast, source_controller: Controller),
+      effect: [Scry(count: 1)],
+    ),
+  ],
+)

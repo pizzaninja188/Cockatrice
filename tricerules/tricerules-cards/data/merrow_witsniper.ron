@@ -1,0 +1,22 @@
+// Oracle 79f8378a-fb50-4178-be53-b6926bc1cba5; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.6a (enters-the-battlefield trigger), 115.1 (target player at announcement),
+// 701.17a-b (mill that player's library; a short library mills as many as possible) and
+// 608.2b (stale target). No pinned ruling. Copy of Homarid Explorer's target-player mill
+// trigger at the printed one card.
+(
+  id: "merrow_witsniper",
+  name: "Merrow Witsniper",
+  face_id: "merrow_witsniper",
+  mana_cost: "{U}",
+  types: ["Creature", "Merfolk", "Rogue"],
+  power: 1,
+  toughness: 1,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [MillTargetPlayer(count: 1, target: (kind: AnyPlayer))],
+  )],
+)

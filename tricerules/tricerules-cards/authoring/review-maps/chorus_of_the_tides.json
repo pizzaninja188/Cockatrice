@@ -1,0 +1,85 @@
+{
+  "format_version": 1,
+  "oracle_id": "48925016-8a55-4efb-84c7-dc5001baa58e",
+  "spans": [
+    {
+      "face_id": "chorus_of_the_tides",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "chorus_of_the_tides",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverSelfBecomesTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "TargetingSourceFilter::SpellCast",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Scry",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q181_batch_a::q181_canary_heroic_hardest_chorus_of_the_tides_flies_and_scries_before_spell",
+      "covers": "actual Chorus of the Tides casts for {3}{U} as a Flying 3/2 Siren, its heroic scry 1 parks a private controller choice (rejecting two candidates and putting the top card on bottom) before Giant Growth resolves to 6/5, with exact library length and preserved life totals"
+    },
+    {
+      "test": "scenario q181_batch_a::q181_heroic_cards_cast_at_exact_costs_and_resolve_before_targeting_spell",
+      "covers": "actual Chorus of the Tides casts for its exact printed cost as a 3/2 Siren with Flying, and when targeted by Giant Growth its heroic effect resolves before Giant Growth (one scry 1 choice kept on top, 3/2 before and 6/5 after Giant Growth), after which Giant Growth resolves to the printed final state while the opponent hand/library and printed life totals are asserted"
+    },
+    {
+      "test": "scenario q181_batch_a::q181_heroic_cards_ignore_non_targeting_and_opponent_spells",
+      "covers": "actual Chorus of the Tides does not trigger its heroic ability for Lightning Bolt aimed at the opponent (opponent 20 to 17) or for an opponent's Giant Growth targeting it (body becomes base +3/+3), preserving the controller hand/library and asserted life totals"
+    },
+    {
+      "test": "scenario q181_batch_a::q181_heroic_trigger_fires_once_for_multiple_target_references",
+      "covers": "actual Chorus of the Tides triggers its heroic ability only once when Seeds of Strength names it three times: exactly one heroic effect (one scry 1 choice) plus the three +1/+1 instances, ending with one scry 1 prompt with the top card kept, final 6/5, with opponent hand/library and life totals asserted"
+    },
+    {
+      "test": "scenario q181_batch_a::q181_heroic_trigger_does_not_repeat_for_a_copied_targeting_spell",
+      "covers": "actual Chorus of the Tides does not trigger again when Twincast copies Giant Growth targeting it: exactly one heroic effect (one scry 1 choice) plus both Giant Growth resolutions, ending with one scry 1 prompt and final 9/8, with opponent hand/library and printed life totals asserted"
+    },
+    {
+      "test": "scenario q181_batch_a::q181_heroic_cards_reject_underfunded_casts_atomically",
+      "covers": "actual Chorus of the Tides rejects an underfunded cast atomically with no mana spent, card left in hand, no trigger or stack entry, and unchanged life totals"
+    },
+    {
+      "test": "scenario q181_batch_a::q181_heroic_trigger_resolves_before_giant_growth_when_giant_growth_is_countered",
+      "covers": "actual Chorus of the Tides resolves its heroic effect before Giant Growth and still applies it when an opponent counters Giant Growth (one scry 1 choice and final 3/2), leaving Giant Growth in the graveyard with an empty stack while preserving controller/opponent hand counts and printed life totals"
+    },
+    {
+      "test": "mechanic_registry::q181_batch_a::q181_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness, keywords and ability counts for chorus_of_the_tides"
+    },
+    {
+      "test": "mechanic_registry::q181_batch_a::q181_heroic_cards_match_printed_shapes",
+      "covers": "exact printed heroic trigger, effect parameters/print shape and keywords for chorus_of_the_tides"
+    },
+    {
+      "test": "mechanic_registry::q181_batch_a::q181_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for chorus_of_the_tides"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,69 @@
+{
+  "format_version": 1,
+  "oracle_id": "f84637f0-1a04-4fd1-85d9-8e8f5d444800",
+  "spans": [
+    {
+      "face_id": "triton_fortune_hunter",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverSelfBecomesTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "TargetingSourceFilter::SpellCast",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q181_batch_a::q181_heroic_cards_cast_at_exact_costs_and_resolve_before_targeting_spell",
+      "covers": "actual Triton Fortune Hunter casts for its exact printed cost as a 2/2 Merfolk Soldier, and when targeted by Giant Growth its heroic effect resolves before Giant Growth (draw exactly one card, 2/2 before and 5/5 after Giant Growth), after which Giant Growth resolves to the printed final state while the opponent hand/library and printed life totals are asserted"
+    },
+    {
+      "test": "scenario q181_batch_a::q181_heroic_cards_ignore_non_targeting_and_opponent_spells",
+      "covers": "actual Triton Fortune Hunter does not trigger its heroic ability for Lightning Bolt aimed at the opponent (opponent 20 to 17) or for an opponent's Giant Growth targeting it (body becomes base +3/+3), preserving the controller hand/library and asserted life totals"
+    },
+    {
+      "test": "scenario q181_batch_a::q181_heroic_trigger_fires_once_for_multiple_target_references",
+      "covers": "actual Triton Fortune Hunter triggers its heroic ability only once when Seeds of Strength names it three times: exactly one heroic effect (draw exactly one card) plus the three +1/+1 instances, ending with draw one card once, hand +1 and library -1, final 5/5, with opponent hand/library and life totals asserted"
+    },
+    {
+      "test": "scenario q181_batch_a::q181_heroic_trigger_does_not_repeat_for_a_copied_targeting_spell",
+      "covers": "actual Triton Fortune Hunter does not trigger again when Twincast copies Giant Growth targeting it: exactly one heroic effect (draw exactly one card) plus both Giant Growth resolutions, ending with one draw, hand +1 and library -1, final 8/8, with opponent hand/library and printed life totals asserted"
+    },
+    {
+      "test": "scenario q181_batch_a::q181_heroic_cards_reject_underfunded_casts_atomically",
+      "covers": "actual Triton Fortune Hunter rejects an underfunded cast atomically with no mana spent, card left in hand, no trigger or stack entry, and unchanged life totals"
+    },
+    {
+      "test": "scenario q181_batch_a::q181_heroic_trigger_resolves_before_giant_growth_when_giant_growth_is_countered",
+      "covers": "actual Triton Fortune Hunter resolves its heroic effect before Giant Growth and still applies it when an opponent counters Giant Growth (draw one card (controller hand +1, library -1) and final 2/2), leaving Giant Growth in the graveyard with an empty stack while asserting the controller hand +1 and library -1, opponent hand count and printed life totals"
+    },
+    {
+      "test": "mechanic_registry::q181_batch_a::q181_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness, keywords and ability counts for triton_fortune_hunter"
+    },
+    {
+      "test": "mechanic_registry::q181_batch_a::q181_heroic_cards_match_printed_shapes",
+      "covers": "exact printed heroic trigger, effect parameters/print shape and keywords for triton_fortune_hunter"
+    },
+    {
+      "test": "mechanic_registry::q181_batch_a::q181_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for triton_fortune_hunter"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
