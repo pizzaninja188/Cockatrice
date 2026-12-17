@@ -1,0 +1,58 @@
+{
+  "format_version": 1,
+  "oracle_id": "1fde570c-aa96-45ca-a6be-f59c8e4f4b6a",
+  "spans": [
+    {
+      "face_id": "hunted_witness",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfDies",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [
+    "soldier_w_1_1_lifelink"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q178_batch_a::q178_canary_dies_hardest_hunted_witness_makes_a_lifelink_soldier",
+      "covers": "actual hunted_witness casts at its exact printed cost, dies into its exact printed token under the dying creature controller, does not trigger on exile, and rejects an underfunded cast"
+    },
+    {
+      "test": "scenario q178_batch_a::q178_dies_token_cards_cast_and_create_exact_tokens",
+      "covers": "actual hunted_witness casts at its exact printed cost, dies into its exact printed token under the dying creature controller, does not trigger on exile, and rejects an underfunded cast"
+    },
+    {
+      "test": "scenario q178_batch_a::q178_dies_token_cards_reject_underfunded_and_do_not_trigger_on_exile",
+      "covers": "actual hunted_witness casts at its exact printed cost, dies into its exact printed token under the dying creature controller, does not trigger on exile, and rejects an underfunded cast"
+    },
+    {
+      "test": "scenario q178_batch_a::q178_dies_token_cards_credit_the_dying_creatures_controller",
+      "covers": "actual hunted_witness casts at its exact printed cost, dies into its exact printed token under the dying creature controller, does not trigger on exile, and rejects an underfunded cast"
+    },
+    {
+      "test": "mechanic_registry::q178_batch_a::q178_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness and trigger count for hunted_witness"
+    },
+    {
+      "test": "mechanic_registry::q178_batch_a::q178_dies_token_creatures_match_printed_shapes",
+      "covers": "exact printed typed shape, target filter and trigger contract for hunted_witness"
+    },
+    {
+      "test": "mechanic_registry::q178_batch_a::q178_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for hunted_witness"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

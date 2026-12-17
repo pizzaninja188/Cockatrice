@@ -1,0 +1,22 @@
+// Oracle a30907c0-fbde-4fd3-a8c7-f304305fcea7; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.6c/603.10a (a dies trigger looks back in time when the creature leaves the battlefield),
+// 111.1/111.10 (token creation) and 702.9a-b (flying). No pinned ruling. Copy of Tukatongue
+// Thallid's WhenSelfDies -> CreateTokens trigger with the existing 1/1 white Spirit token with
+// flying.
+(
+  id: "doomed_traveler",
+  name: "Doomed Traveler",
+  face_id: "doomed_traveler",
+  mana_cost: "{W}",
+  types: ["Creature", "Human", "Soldier"],
+  power: 1,
+  toughness: 1,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfDies,
+    effect: [CreateTokens(token: "spirit_w_1_1_flying", count: 1)],
+  )],
+)
