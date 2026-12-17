@@ -1,0 +1,73 @@
+{
+  "format_version": 1,
+  "oracle_id": "71ae3bc0-28da-4e91-bffd-a49fe545b7a9",
+  "spans": [
+    {
+      "face_id": "treasure_hunter",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::MoveGraveyardCards",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "GraveyardDestination::Hand",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/MoveGraveyardCards/destination"
+    },
+    {
+      "symbol": "GraveyardOwner::Controller",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/MoveGraveyardCards/filter/owner"
+    },
+    {
+      "symbol": "CardTypeFilter::Artifact",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/MoveGraveyardCards/filter/card/card_type"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q180_batch_a::q180_canary_graveyard_return_simplest_treasure_hunter_returns_artifact_card",
+      "covers": "actual Treasure Hunter casts for {2}{W} as a 2/2, rejects opponent artifact and own creature targets while pending, accepts and returns the chosen own artifact to hand, and preserves other graveyard cards and the source"
+    },
+    {
+      "test": "scenario q180_batch_a::q180_graveyard_return_cards_cast_at_exact_costs_and_return_matching_card_types",
+      "covers": "actual Treasure Hunter casts for {2}{W} as a 2/2, rejects an opponent artifact and an own creature, returns the chosen own artifact card to hand, and preserves other zones"
+    },
+    {
+      "test": "scenario q180_batch_a::q180_graveyard_return_cards_may_decline_optional_return",
+      "covers": "actual Treasure Hunter accepts a legal own artifact target then declines the optional return, leaving it in the graveyard with hand size and source unchanged"
+    },
+    {
+      "test": "scenario q180_batch_a::q180_graveyard_return_cards_reject_underfunded_casts",
+      "covers": "actual Treasure Hunter rejects an underfunded {2}{W} cast atomically: no mana spent, card stays in hand, graveyard/stack/life totals unchanged"
+    },
+    {
+      "test": "scenario q180_batch_a::q180_graveyard_return_cards_fizzle_on_stale_target",
+      "covers": "actual Treasure Hunter targets an own artifact card that Purify the Grave exiles in response; the stale trigger resolves without returning it and preserves the source and zones"
+    },
+    {
+      "test": "mechanic_registry::q180_batch_a::q180_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness, keywords and trigger count for treasure_hunter"
+    },
+    {
+      "test": "mechanic_registry::q180_batch_a::q180_graveyard_return_creatures_match_printed_shapes",
+      "covers": "exact printed typed shape, trigger contract and effect parameters for treasure_hunter"
+    },
+    {
+      "test": "mechanic_registry::q180_batch_a::q180_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for treasure_hunter"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

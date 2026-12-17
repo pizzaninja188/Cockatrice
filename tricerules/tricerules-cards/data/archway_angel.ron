@@ -1,0 +1,29 @@
+// Oracle f2cf087a-d89a-4145-9394-945ce41c8cca; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.9a-b (flying), 603.6a (entry trigger), 608.2h (count controlled Gates as the trigger
+// resolves) and 119.3 (life gain). No pinned ruling. Copy of Festival of Trokin's counted
+// GainLife payload with a coefficient of two and a Gate-subtype battlefield permanent count,
+// plus the printed 5W 3/4 Angel body.
+(
+  id: "archway_angel",
+  name: "Archway Angel",
+  face_id: "archway_angel",
+  mana_cost: "{5}{W}",
+  types: ["Creature", "Angel"],
+  power: 3,
+  toughness: 4,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [GainLife(amount: Count(Affine(terms: [(
+      coefficient: 2,
+      quantity: BattlefieldPermanents(filter: (
+        controllers: Controller,
+        matching: (kind: AnyPermanent, required_subtypes: ["Gate"]),
+      )),
+    )])))],
+  )],
+)

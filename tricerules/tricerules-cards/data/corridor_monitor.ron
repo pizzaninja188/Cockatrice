@@ -1,0 +1,23 @@
+// Oracle 07b6ee55-a77e-4ba7-9ab7-8a8375c7acc9; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.6a (entry trigger), 115.1/603.3d (one artifact-or-creature-you-control target announced
+// on the stack), 701.26 (untap; an untapped target is legal and the effect is a no-op) and
+// 608.2b (stale target). No pinned ruling. Copy of Seeker of Skybreak's targeted Untap(subject:
+// Chosen) effect on a WhenSelfEntersBattlefield trigger with the printed controlled
+// artifact-or-creature target filter and the printed 1U 1/4 artifact-creature body.
+(
+  id: "corridor_monitor",
+  name: "Corridor Monitor",
+  face_id: "corridor_monitor",
+  mana_cost: "{1}{U}",
+  types: ["Artifact", "Creature", "Construct"],
+  power: 1,
+  toughness: 4,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [Untap(subject: Chosen((kind: AnyPermanent, permanent_types: [Artifact, Creature], controller: You)))],
+  )],
+)

@@ -1,0 +1,22 @@
+// Oracle 414c97a3-cf31-4145-a431-3b1ad4343947; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.6a (entry trigger), 115.1/603.3d (one creature target announced on the stack), 701.26
+// (untap; an untapped target is legal and the effect is a no-op) and 608.2b (stale target). No
+// pinned ruling. Copy of Seeker of Skybreak's targeted Untap(subject: Chosen) effect on a
+// WhenSelfEntersBattlefield trigger with the printed 3W 3/3 body.
+(
+  id: "sparring_mummy",
+  name: "Sparring Mummy",
+  face_id: "sparring_mummy",
+  mana_cost: "{3}{W}",
+  types: ["Creature", "Zombie"],
+  power: 3,
+  toughness: 3,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [Untap(subject: Chosen((kind: Creature)))],
+  )],
+)

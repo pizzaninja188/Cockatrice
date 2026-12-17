@@ -1,0 +1,31 @@
+// Oracle 6fe35d1f-20b6-4fa8-a318-79e2d415701a; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.9a-b (flying), 603.6a (entry trigger), 608.2h (count other controlled creatures as the
+// trigger resolves) and 119.3 (life gain). Pinned 2012-05-01 ruling: the amount of life gained
+// is based on the number of other creatures you control when the ability resolves -> EXERCISED
+// by the family resolution-time and count tests. Copy of Speakeasy Server's counted GainLife
+// trigger with a coefficient of two and the printed 4WW 4/4 Angel body.
+(
+  id: "goldnight_redeemer",
+  name: "Goldnight Redeemer",
+  face_id: "goldnight_redeemer",
+  mana_cost: "{4}{W}{W}",
+  types: ["Creature", "Angel"],
+  power: 4,
+  toughness: 4,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [GainLife(amount: Count(Affine(terms: [(
+      coefficient: 2,
+      quantity: BattlefieldCreatures(filter: (
+        controllers: Controller,
+        exclude_source: true,
+        matching: (kind: Creature),
+      )),
+    )])))],
+  )],
+)

@@ -1,0 +1,29 @@
+// Oracle 6ee9802a-7a44-49c7-93d9-f75c4d42e71e; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.9a-b (flying), 603.6a (entry trigger), 603.5/603.3d (optional trigger targets a
+// graveyard card when put on the stack), 400.7 (new object after the move) and 608.2b (stale
+// target). Pinned 2008-10-01 ruling: colored artifacts are colored in all zones and otherwise
+// behave as artifacts -> EXERCISED by returning the colored artifact card and asserting its
+// graveyard-to-hand movement. Copy of Cadaver Imp's optional MoveGraveyardCards trigger with
+// the printed artifact-card filter, Flying keyword and 3W 2/3 artifact-creature body.
+(
+  id: "sanctum_gargoyle",
+  name: "Sanctum Gargoyle",
+  face_id: "sanctum_gargoyle",
+  mana_cost: "{3}{W}",
+  types: ["Artifact", "Creature", "Gargoyle"],
+  power: 2,
+  toughness: 3,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [MoveGraveyardCards(
+      filter: (card: Some((card_type: Some(Artifact)))),
+      destination: Hand,
+    )],
+    may: true,
+  )],
+)

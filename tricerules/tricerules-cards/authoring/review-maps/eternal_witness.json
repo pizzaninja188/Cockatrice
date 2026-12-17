@@ -1,0 +1,73 @@
+{
+  "format_version": 1,
+  "oracle_id": "30b24e8e-3b0e-4d8e-90f3-f66eb7c1858c",
+  "spans": [
+    {
+      "face_id": "eternal_witness",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::MoveGraveyardCards",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "GraveyardDestination::Hand",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/MoveGraveyardCards/destination"
+    },
+    {
+      "symbol": "GraveyardOwner::Controller",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/MoveGraveyardCards/filter/owner"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q180_batch_a::q180_canary_graveyard_return_hardest_eternal_witness_returns_any_own_graveyard_card",
+      "covers": "actual Eternal Witness casts for {1}{G}{G} as a 2/1, rejects an opponent graveyard target, and optionally returns a chosen own instant card to hand while leaving another own card in the graveyard"
+    },
+    {
+      "test": "scenario q180_batch_a::q180_graveyard_return_cards_cast_at_exact_costs_and_return_matching_card_types",
+      "covers": "actual Eternal Witness casts for {1}{G}{G} as a 2/1, rejects an opponent graveyard target, returns a chosen own instant card to hand, and preserves another own card and the opponent graveyard"
+    },
+    {
+      "test": "scenario q180_batch_a::q180_graveyard_return_cards_may_decline_optional_return",
+      "covers": "actual Eternal Witness accepts a legal own graveyard target then declines the optional return, leaving the card in the graveyard with hand size and source unchanged"
+    },
+    {
+      "test": "scenario q180_batch_a::q180_graveyard_return_cards_reject_underfunded_casts",
+      "covers": "actual Eternal Witness rejects an underfunded {1}{G}{G} cast atomically: no mana spent, card stays in hand, graveyard/stack/life totals unchanged"
+    },
+    {
+      "test": "scenario q180_batch_a::q180_eternal_witness_returns_each_own_graveyard_card_type",
+      "covers": "actual Eternal Witness legally returns a chosen own creature, land, or instant card for its unrestricted own-graveyard filter while preserving a distractor card"
+    },
+    {
+      "test": "scenario q180_batch_a::q180_eternal_witness_can_return_the_reanimating_spell",
+      "covers": "Zombify reanimates Eternal Witness; its entry trigger legally targets the resolving Zombify card in the graveyard and returns Zombify to hand"
+    },
+    {
+      "test": "mechanic_registry::q180_batch_a::q180_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness, keywords and trigger count for eternal_witness"
+    },
+    {
+      "test": "mechanic_registry::q180_batch_a::q180_graveyard_return_creatures_match_printed_shapes",
+      "covers": "exact printed typed shape, trigger contract and effect parameters for eternal_witness"
+    },
+    {
+      "test": "mechanic_registry::q180_batch_a::q180_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for eternal_witness"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
