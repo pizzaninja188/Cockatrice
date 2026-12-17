@@ -1540,6 +1540,14 @@ pub enum SpellEffectKind {
     TakeExtraTurns {
         count: u32,
     },
+    /// CR 725.1: "End the turn." Triggered abilities waiting to be put on the stack cease to
+    /// exist (725.1a). Once the resolving object's instructions finish, every object on the
+    /// stack is exiled, including the resolving one (725.1b), state-based actions are checked
+    /// without priority (725.1c), and the game skips straight to the cleanup step, removing
+    /// creatures from combat and skipping every phase, step and added phase in between
+    /// (725.1d-e). Abilities that trigger during the process wait for that cleanup step
+    /// (725.1f). Time Stop, Ultima and Sundial of the Infinite share this instruction.
+    EndTheTurn,
     /// CR 500.8: "After this phase, there is an additional combat phase", optionally "followed by
     /// an additional main phase". The phases are added directly after the phase in which this
     /// instruction resolves; of several created after the same phase, the most recent occurs
@@ -5139,6 +5147,7 @@ impl SpellEffectKind {
             | SpellEffectKind::SiegeDefeat
             | SpellEffectKind::ExileGraveyards { .. }
             | SpellEffectKind::TakeExtraTurns { .. }
+            | SpellEffectKind::EndTheTurn
             | SpellEffectKind::AdditionalCombatPhase { .. }
             | SpellEffectKind::None => Vec::new(),
         }

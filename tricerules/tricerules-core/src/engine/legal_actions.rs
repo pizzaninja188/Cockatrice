@@ -2664,7 +2664,7 @@ pub(super) fn legal_zone_cast_actions(
     if !special
         && (eng.state.opening.is_some()
             || eng.state.blocking_choice().is_some()
-            || eng.state.turn_step == TurnStep::Cleanup
+            || super::priority::cleanup_withholds_priority(&eng.state)
             || eng.state.priority_player_id() != pid
             || priority_locked_for_combat_declaration(&eng.state)
             || eng.state.combat.as_ref().is_some_and(|combat| {

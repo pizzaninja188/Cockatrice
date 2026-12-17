@@ -1649,6 +1649,8 @@ mod q95_batch_a;
 #[path = "../q96_batch_a.rs"]
 mod q96_batch_a;
 
+#[path = "../issue_355_end_the_turn.rs"]
+mod issue_355_end_the_turn;
 #[path = "../issue_356_stack_departures.rs"]
 mod issue_356_stack_departures;
 #[path = "../issue_357_counter_placement_replacements.rs"]

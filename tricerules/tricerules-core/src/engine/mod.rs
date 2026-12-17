@@ -1989,6 +1989,7 @@ impl GameEngine {
             extra_turn_queue: Vec::new(),
             normal_turn_resume_player: None,
             phase_schedule: PhaseSchedule::default(),
+            turn_ending: None,
             turn_step: TurnStep::Upkeep,
             turn: 1,
             turn_instance: 1,
@@ -3323,6 +3324,12 @@ impl GameEngine {
             && self.state.pending_attack_declaration.is_none()
             && self.state.pending_ability_activation.is_none()
         {
+            // CR 725.1: a resolution that ended the turn has now completed. The process skips to
+            // the cleanup step before anyone could receive priority after that resolution.
+            self.finish_ending_the_turn(&mut b.events)?;
+            if self.state.is_terminal() {
+                return Ok(self.finish_terminal_batch(b));
+            }
             self.commit_pending_library_losses();
             self.sweep_life();
             if self.state.is_terminal() {

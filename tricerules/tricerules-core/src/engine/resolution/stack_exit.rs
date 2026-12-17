@@ -31,7 +31,13 @@ impl GameEngine {
         spell_label: String,
         events: &mut Vec<rv1::RuledEvent>,
     ) -> Result<ResolutionProgress, EngineError> {
+        let ended_turn = self
+            .state
+            .turn_ending
+            .as_ref()
+            .is_some_and(|ending| ending.resolving == self.stack_exit_reference(&stack.item));
         let exit_reason = match exit {
+            DeferredStackExit::Resolved if ended_turn => StackExitReason::EndedTurn,
             DeferredStackExit::Resolved => StackExitReason::Resolved,
             DeferredStackExit::DidNotResolve => StackExitReason::DidNotResolve,
         };
@@ -187,7 +193,7 @@ impl GameEngine {
             && self.stack_backing_object_is_current(item)
     }
 
-    fn stack_exit_reference(&self, item: &StackItem) -> StackObjectRef {
+    pub(super) fn stack_exit_reference(&self, item: &StackItem) -> StackObjectRef {
         let zone_change_generation = match item.cast_occurrence {
             Some(occurrence) if occurrence.object_id == item.id => {
                 occurrence.zone_change_generation
@@ -540,9 +546,12 @@ impl GameEngine {
             .is_some();
 
         let physical_owner = transaction.physical_owner;
+        // CR 725.1b: an object that ended the turn is exiled with the rest of the stack.
+        let ended_turn = transaction.exit == StackExitReason::EndedTurn;
         let destination = if selected_option == Some(StackExitReplacementKind::Omen) {
             rv1::StackResolveDestination::Library
-        } else if top.cast_method.exiles_on_leave_stack()
+        } else if ended_turn
+            || top.cast_method.exiles_on_leave_stack()
             || selected_option == Some(StackExitReplacementKind::Adventure)
             || selected_option == Some(StackExitReplacementKind::Rebound)
             || is_resolved_self_exiling_copy
@@ -562,7 +571,8 @@ impl GameEngine {
         if has_stack_object {
             let zone = if selected_option == Some(StackExitReplacementKind::Omen) {
                 Zone::Library
-            } else if top.cast_method.exiles_on_leave_stack()
+            } else if ended_turn
+                || top.cast_method.exiles_on_leave_stack()
                 || selected_option == Some(StackExitReplacementKind::Adventure)
                 || selected_option == Some(StackExitReplacementKind::Rebound)
             {

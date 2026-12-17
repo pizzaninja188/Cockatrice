@@ -277,7 +277,7 @@ impl GameEngine {
         command: &rv1::BeginAbilityActivation,
     ) -> Result<RuledEventBatch, EngineError> {
         if self.state.priority_player_id() != player
-            || self.state.turn_step == TurnStep::Cleanup
+            || super::priority::cleanup_withholds_priority(&self.state)
             || self.state.blocking_choice().is_some()
             || self.state.pending_spell_cast.is_some()
             || self.state.pending_ability_activation.is_some()

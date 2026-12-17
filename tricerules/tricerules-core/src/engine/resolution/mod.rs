@@ -115,7 +115,7 @@ mod retained_exile_tests;
 mod stack_ops;
 pub(in crate::engine) use program::equipment_receipt_choice_event;
 pub(super) use pump_counters::materialize_resolving_modifier;
-pub(super) use stack_ops::{counter_stack_object, counter_stack_object_ref};
+pub(super) use stack_ops::{counter_stack_object, counter_stack_object_ref, exile_stack_object};
 mod observers;
 mod tokens;
 mod zone_movement;

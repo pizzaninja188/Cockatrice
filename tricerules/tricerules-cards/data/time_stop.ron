@@ -1,0 +1,16 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle 55bc6a7e-2356-48f0-a93a-8bf19044ee4b; Scryfall rulings (2004-12-01, 2007-07-15) checked
+// 2026-12-17: every spell and ability on the stack is exiled, Time Stop included, even those
+// that can't be countered (exiling is not countering); attackers and blockers leave combat;
+// state-based actions are checked without priority; the game skips to the cleanup step, which
+// happens in full; abilities that trigger during the process go on the stack in that cleanup
+// step, followed by another cleanup step; "at the beginning of the end step" abilities do not
+// trigger this turn. CR 725.1a-f (ending the turn), 514 (cleanup step).
+(
+  id: "time_stop",
+  name: "Time Stop",
+  face_id: "time_stop",
+  mana_cost: "{4}{U}{U}",
+  types: ["Instant"],
+  spell_effect: [EndTheTurn],
+)

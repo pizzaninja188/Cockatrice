@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "79d46e09-2548-440f-9c02-3c3dc39a0cd1",
+  "spans": [
+    {
+      "face_id": "sundial_of_the_infinite",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "GameCondition::ActivePlayer",
+      "typed_path": "/faces/0/activated_abilities/0/conditions/0"
+    },
+    {
+      "symbol": "SpellEffectKind::EndTheTurn",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_355_end_the_turn::issue_355_sundial_of_the_infinite_ends_only_its_controllers_turn",
+      "covers": "activated during your turn in response to your own spell, the spell is exiled and the turn ends; activation is refused during an opponent's turn"
+    },
+    {
+      "test": "mechanic_registry::issue_355_end_the_turn::issue_355_registers_complete_sundial_of_the_infinite",
+      "covers": "reviewed identity, the printed {1} and tap costs, the during-your-turn condition and the EndTheTurn effect"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

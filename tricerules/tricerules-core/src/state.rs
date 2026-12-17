@@ -441,6 +441,15 @@ pub struct StackObjectRef {
     pub zone_change_generation: Option<u64>,
 }
 
+/// CR 725.1: the turn is ending because `resolving` told it to. The resolving object finishes
+/// its instructions first, then leaves the stack for exile with everything else on it.
+#[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
+pub(crate) struct TurnEnding {
+    pub(crate) resolving: StackObjectRef,
+    /// The resolving object's display label, for the public log.
+    pub(crate) label: String,
+}
+
 /// Event-time identity and controller of the spell observed as a target. This is distinct from
 /// `targeting_stack_object`, which identifies the spell or ability that chose the target.
 #[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
@@ -4441,6 +4450,9 @@ pub(crate) struct ScheduledRebound {
 pub(crate) enum StackExitReason {
     Resolved,
     DidNotResolve,
+    /// The object ended the turn as it resolved, so it is exiled with the rest of the stack
+    /// instead of leaving it as a resolved spell (CR 725.1b). No resolution replacement applies.
+    EndedTurn,
 }
 
 #[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
@@ -4915,6 +4927,9 @@ pub struct GameState {
     pub(crate) normal_turn_resume_player: Option<PlayerId>,
     /// CR 500.8 additional phases created during the current turn.
     pub(crate) phase_schedule: PhaseSchedule,
+    /// CR 725.1: an effect ended the turn while this stack object was resolving. Set by the
+    /// instruction and consumed once that resolution has completed.
+    pub(crate) turn_ending: Option<TurnEnding>,
     pub turn_step: TurnStep,
     pub turn: u32,
     /// Monotonic across every player's turn; unlike `turn`, this never repeats across seats.

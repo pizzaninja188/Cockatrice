@@ -1,0 +1,41 @@
+{
+  "format_version": 1,
+  "oracle_id": "c9a45c28-826e-4e6e-8adc-1368ea1af11a",
+  "spans": [
+    {
+      "face_id": "ultima",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DestroyAll",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "ObjectFilter.permanent_types",
+      "typed_path": "/faces/0/spell_effect/0/DestroyAll/kind/permanent_types"
+    },
+    {
+      "symbol": "SpellEffectKind::EndTheTurn",
+      "typed_path": "/faces/0/spell_effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_355_end_the_turn::issue_355_ultima_triggers_from_its_destruction_cease_to_exist_but_later_ones_wait_for_cleanup",
+      "covers": "every artifact and creature of every player is destroyed and Ultima is exiled; a dies ability that triggered on the destruction ceases to exist (ruling); an Aura put into the graveyard by state-based actions during the process triggers, and its ability is put on the stack in cleanup, followed by another cleanup step"
+    },
+    {
+      "test": "mechanic_registry::issue_355_end_the_turn::issue_355_registers_complete_ultima",
+      "covers": "reviewed identity, the artifact-or-creature DestroyAll cohort without a regeneration clause, then EndTheTurn"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

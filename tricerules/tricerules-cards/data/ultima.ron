@@ -1,0 +1,20 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle c9a45c28-826e-4e6e-8adc-1368ea1af11a; Scryfall rulings (2025-06-06) checked 2026-12-17:
+// abilities that triggered on the destruction cease to exist with everything on the stack,
+// Ultima included; attackers and blockers leave combat; state-based actions are checked without
+// priority; the game skips to the cleanup step, and abilities that trigger during the process go
+// on the stack in that cleanup step, followed by another cleanup step. CR 701.8 (destroy),
+// 725.1a-f (ending the turn), 514 (cleanup step).
+// Copy of Wrath of God's DestroyAll with the printed artifact-or-creature cohort and no
+// regeneration clause, then EndTheTurn.
+(
+  id: "ultima",
+  name: "Ultima",
+  face_id: "ultima",
+  mana_cost: "{3}{W}{W}",
+  types: ["Sorcery"],
+  spell_effect: [
+    DestroyAll(kind: (kind: AnyPermanent, permanent_types: [Artifact, Creature])),
+    EndTheTurn,
+  ],
+)

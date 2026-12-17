@@ -116,6 +116,13 @@ impl PhaseSchedule {
             .unwrap_or_else(|| ending.normal_successor())
     }
 
+    /// CR 725.1d: the turn is ending, so no added phase still to occur happens and the
+    /// ordinary sequence does not resume. The cleanup step that follows then ends the turn.
+    pub(crate) fn skip_remaining_phases(&mut self) {
+        self.pending.clear();
+        self.resume = None;
+    }
+
     /// Whether no additional phase is current or still to occur this turn.
     pub(crate) fn is_empty(&self) -> bool {
         self.pending.is_empty() && self.resume.is_none()

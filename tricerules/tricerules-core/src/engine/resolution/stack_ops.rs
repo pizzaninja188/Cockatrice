@@ -518,6 +518,24 @@ pub(crate) fn counter_stack_object(
     )
 }
 
+/// Exile one stack object without countering it, so "can't be countered" does not protect it
+/// (CR 725.1b and the Time Stop rulings). An ability or a copy of a spell leaves no card behind.
+pub(crate) fn exile_stack_object(
+    engine: &mut GameEngine,
+    target_id: ObjectId,
+    label: &str,
+    events: &mut Vec<rv1::RuledEvent>,
+) -> Result<Option<StackItem>, EngineError> {
+    remove_stack_object(
+        engine,
+        target_id,
+        StackDeparture::Removed,
+        Zone::Exile,
+        label,
+        events,
+    )
+}
+
 /// The display name of a stack object for departure logs.
 fn stack_object_label(engine: &GameEngine, target: &StackItem) -> String {
     engine

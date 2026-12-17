@@ -1,0 +1,22 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle 79d46e09-2548-440f-9c02-3c3dc39a0cd1; Scryfall rulings (2011-09-22) checked 2026-12-17:
+// every spell and ability on the stack is exiled, which is not countering; the earliest
+// activation is in your upkeep, with upkeep triggers already on the stack; beginning-of-step
+// abilities for skipped steps (other than upkeep) wait for the next turn's step; abilities that
+// trigger during the process go on the stack in the cleanup step. CR 602.5b (activation
+// restriction), 725.1a-f (ending the turn), 514 (cleanup step).
+// Copy of Aeolipile's {1}, {T} costs with Foggy Swamp Vinebender's during-your-turn condition.
+(
+  id: "sundial_of_the_infinite",
+  name: "Sundial of the Infinite",
+  face_id: "sundial_of_the_infinite",
+  mana_cost: "{2}",
+  types: ["Artifact"],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([1]),
+    costs: [Mana("{1}"), Tap],
+    conditions: [ActivePlayer(players: Controller)],
+    effect: [EndTheTurn],
+  )],
+)

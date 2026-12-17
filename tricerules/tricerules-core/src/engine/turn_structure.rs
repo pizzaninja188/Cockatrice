@@ -1,14 +1,17 @@
-//! Phase boundaries (CR 500.1, 500.5, 500.8).
+//! Phase boundaries (CR 500.1, 500.5, 500.8) and ending the turn (CR 725.1).
 //!
 //! Every transition from one phase to the next goes through [`GameEngine::end_phase`], which
 //! asks the turn's [`crate::state::PhaseSchedule`] what follows. Steps inside a phase still
 //! advance in `adv_on_empty_stack`; only the entry into each phase lives here, so an ordinary
 //! phase and an additional one begin identically ("at the beginning of combat" triggers, the
 //! saga precombat-main action and priority all follow from the phase itself).
+//!
+//! An effect that ends the turn interrupts that sequence instead: the game skips straight to
+//! the cleanup step, which then ends the turn through the ordinary cleanup path.
 
-use super::events::{ev_phase, ev_priority_changed};
+use super::events::{ev_log, ev_phase, ev_priority_changed};
 use super::*;
-use crate::state::{AdditionalPhase, PhaseSuccessor, TurnPhase};
+use crate::state::{AdditionalPhase, PhaseSuccessor, StackObjectRef, TurnEnding, TurnPhase};
 use tricerules_card_model::primitives::{AdditionalPhaseAnchor, CurrentPhaseCondition};
 
 impl GameEngine {
@@ -80,6 +83,84 @@ impl GameEngine {
             }
             PhaseSuccessor::EndOfTurn => Ok(false),
         }
+    }
+
+    /// CR 725.1a, as an "end the turn" instruction resolves: abilities that triggered before
+    /// the process began and are still waiting to be put on the stack cease to exist. The rest
+    /// of the process waits until `resolving` has finished its instructions, because it is
+    /// exiled with everything else on the stack ([`Self::finish_ending_the_turn`]). A second
+    /// "end the turn" in the same resolution adds nothing.
+    pub(super) fn begin_ending_the_turn(&mut self, resolving: StackObjectRef, label: &str) {
+        if self.state.turn_ending.is_some() {
+            return;
+        }
+        self.state.staged_trigger_groups.clear();
+        self.state.turn_ending = Some(TurnEnding {
+            resolving,
+            label: label.to_owned(),
+        });
+    }
+
+    /// CR 725.1b-f, once the object that ended the turn has finished resolving and left the
+    /// stack for exile. Runs at the command boundary, so no player receives priority between
+    /// that resolution and the cleanup step it skips to.
+    pub(super) fn finish_ending_the_turn(
+        &mut self,
+        events: &mut Vec<rv1::RuledEvent>,
+    ) -> Result<(), EngineError> {
+        let Some(ending) = self.state.turn_ending.take() else {
+            return Ok(());
+        };
+        events.push(ev_log(format!("{} ends the turn.", ending.label)));
+        // CR 725.1b: exile every other object on the stack. Exiling is not countering, so
+        // "can't be countered" does not keep anything there.
+        let stack = self
+            .state
+            .stack
+            .iter()
+            .rev()
+            .map(|item| item.id)
+            .collect::<Vec<_>>();
+        for id in stack {
+            super::resolution::exile_stack_object(self, id, &ending.label, events)?;
+        }
+        // CR 725.1c: state-based actions, without priority and without putting the abilities
+        // they trigger on the stack.
+        self.commit_pending_library_losses();
+        self.sweep_life();
+        if self.state.is_terminal() {
+            return Ok(());
+        }
+        self.reconcile_departed_players(events)?;
+        self.apply_sbas(events)?;
+        if self.state.is_terminal() {
+            return Ok(());
+        }
+        // CR 725.1d-e: the current phase and step end, creatures leave combat, and the game
+        // skips straight to the cleanup step past every phase and step in between, including
+        // phases added this turn (CR 500.8) and the end step with its "at the beginning of the
+        // end step" abilities. Ending the turn during cleanup begins a new cleanup step.
+        self.clear_all_mana_pools();
+        self.state.combat = None;
+        self.state.combat_damage_priority_pending = false;
+        self.state.phase_schedule.skip_remaining_phases();
+        self.state.turn_step = TurnStep::Cleanup;
+        self.state.cleanup_priority_active = false;
+        self.state.cleanup_sba_performed = false;
+        self.state.cleanup_discard_player = None;
+        if let Some(index) = self.state.player_idx(self.state.active_player_id()) {
+            self.state.priority_idx = index;
+        }
+        self.state.passes_since_stack_change = 0;
+        // Unlike an end step that ends normally, the skip is announced: clients and the relay
+        // leave combat and the stack display, and show the ending phase.
+        events.push(ev_phase(self, rv1::PhaseId::Cleanup));
+        // CR 725.1f, 514: the cleanup step happens in full. Abilities that triggered during the
+        // process are put on the stack in it and the active player gets priority; another
+        // cleanup step follows before the turn ends.
+        let batch = self.start_cleanup_or_roll_turn(std::mem::take(events))?;
+        *events = batch.events;
+        Ok(())
     }
 
     fn begin_phase(

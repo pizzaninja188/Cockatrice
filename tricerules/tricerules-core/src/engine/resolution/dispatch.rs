@@ -93,6 +93,11 @@ pub(super) fn execute_effect(
             cx.engine.schedule_extra_turns(cx.controller, count);
             EffectOutcome::Continue
         }
+        SpellEffectKind::EndTheTurn => {
+            let resolving = cx.engine.stack_exit_reference(cx.top);
+            cx.engine.begin_ending_the_turn(resolving, cx.spell_label);
+            EffectOutcome::Continue
+        }
         SpellEffectKind::AdditionalCombatPhase {
             after,
             followed_by_main_phase,

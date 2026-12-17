@@ -247,6 +247,7 @@ pub(super) fn simple_effects(effects: &[SpellEffectKind]) -> Option<String> {
                 SpellEffectKind::TakeExtraTurns { count } if *count > 1 => {
                     format!("Take {count} extra turns after this one.")
                 }
+                SpellEffectKind::EndTheTurn => "End the turn.".into(),
                 SpellEffectKind::AdditionalCombatPhase {
                     after,
                     followed_by_main_phase,

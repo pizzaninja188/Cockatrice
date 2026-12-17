@@ -160,6 +160,15 @@ inside `AllOf` with `ActivePlayer(players: Controller)` for "your". Phases ancho
 phase ("after the second main phase this turn"), several added combats, and attack rules scoped to
 an added combat are not yet supported (#550).
 
+"End the turn." is the instruction `EndTheTurn` (CR 725.1), in a spell's `spell_effect` or an
+ability's `effect` (Time Stop, Ultima, Sundial of the Infinite). Author it where the card prints
+it: abilities waiting to go on the stack when it resolves cease to exist, but the resolving object
+still finishes its remaining instructions. The engine then exiles it and everything else on the
+stack, checks state-based actions without priority, removes creatures from combat and skips to the
+cleanup step, past the end step and any added phases. Abilities that trigger during that process
+go on the stack in the cleanup step. Never approximate it with counters, phase skips or
+`TakeExtraTurns`. "End the combat phase" (CR 725.2, Mandate of Peace) is not yet supported.
+
 The [selected implementation examples](capabilities/README.md) are an optional navigation aid,
 not a capability inventory or required research step. Use an entry when it helps find an analogue;
 if it provides only a loose match, continue directly to definitions and tests. Ordinary authoring

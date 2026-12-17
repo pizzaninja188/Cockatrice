@@ -52,6 +52,13 @@ pub(super) fn sorcery_speed_available(state: &GameState, player: PlayerId) -> bo
         && player == state.active_player_id()
 }
 
+/// CR 514.3: no player receives priority in the cleanup step, so nothing can be cast or
+/// activated there, except in the window CR 514.3a opens when state-based actions were performed
+/// or abilities triggered (including after an effect ended the turn, CR 725.1f).
+pub(super) fn cleanup_withholds_priority(state: &GameState) -> bool {
+    state.turn_step == TurnStep::Cleanup && !state.cleanup_priority_active
+}
+
 pub(super) fn instant_timing_step_allowed(state: &GameState) -> bool {
     matches!(
         state.turn_step,
@@ -65,7 +72,7 @@ pub(super) fn instant_timing_step_allowed(state: &GameState) -> bool {
             | TurnStep::CombatDamage
             | TurnStep::EndCombat
             | TurnStep::EndStep
-    ) || (state.turn_step == TurnStep::Cleanup && state.cleanup_priority_active)
+    ) || (state.turn_step == TurnStep::Cleanup && !cleanup_withholds_priority(state))
 }
 
 impl GameEngine {
@@ -1668,8 +1675,10 @@ impl GameEngine {
         }
         // A rules resolution may have parked mid-resolution awaiting a player choice (CR 608):
         // no player holds priority then — the ResolutionChoiceRequired event already drives the
-        // deciding player — so don't advance priority or run SBAs until it completes.
-        if self.state.pending_resolution.is_none() {
+        // deciding player — so don't advance priority or run SBAs until it completes. A
+        // resolution that ended the turn grants no priority either (CR 725.1c); the command
+        // boundary finishes that process.
+        if self.state.pending_resolution.is_none() && self.state.turn_ending.is_none() {
             ev.push(ev_priority_changed(self));
             self.apply_sbas(&mut ev)?;
         }

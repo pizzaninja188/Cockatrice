@@ -75,7 +75,7 @@ impl GameEngine {
             && !attack_mana_payment
             && (self.state.priority_player_id() != player
                 || self.state.blocking_choice().is_some()
-                || self.state.turn_step == TurnStep::Cleanup))
+                || super::super::priority::cleanup_withholds_priority(&self.state)))
             || super::super::combat::priority_locked_for_combat_declaration(&self.state)
                 && !attack_mana_payment
         {

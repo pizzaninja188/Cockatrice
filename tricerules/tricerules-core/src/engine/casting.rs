@@ -1166,7 +1166,7 @@ impl GameEngine {
                 return Err(EngineError::Illegal("missing or invalid cast method"));
             }
         };
-        if self.state.turn_step == TurnStep::Cleanup && !special {
+        if super::priority::cleanup_withholds_priority(&self.state) && !special {
             return Err(EngineError::Illegal("no spells during cleanup"));
         }
         let idx = self
