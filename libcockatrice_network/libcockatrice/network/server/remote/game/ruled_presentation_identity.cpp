@@ -99,7 +99,11 @@ bool supportedSchema()
         // identities, and stay public like the enclosing presentation reference.
         // BattlefieldObject.power/toughness became int32 for signed P/T (Char-Rumbler's printed
         // -1); they are public characteristic values, never object or player identities.
-        const QByteArray expected("5ef5a1a0a0589f80dd3fee46f46541815c8f1c82f734f74d8596cdd4202ba82d");
+        // Disguise (CR 702.168) adds CAST_METHOD_DISGUISE, the FaceUpProcedure enum on
+        // LegalPermanentAction (per-player) and ExecutePermanentAction, and StackPushed.face_down
+        // (public). All are enum or boolean values; the concealed stack object keeps its already
+        // projected object_id and adds no object or player identity.
+        const QByteArray expected("3343feb74db2e671de031f316874c0659019c053a6924c293578bd3261612ddb");
         if (digest != expected)
             qCritical() << "ruled presentation schema needs an identity audit:" << digest;
         return digest == expected;

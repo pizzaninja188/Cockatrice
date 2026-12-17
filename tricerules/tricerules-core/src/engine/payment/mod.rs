@@ -427,14 +427,8 @@ impl GameEngine {
                     ));
                 }
                 let cost = self
-                    .registry
-                    .get(&object.card_id)
-                    .map(|definition| definition.primary_face())
-                    .filter(|face| face.is_creature && !face.mana_cost.pips.is_empty())
-                    .map(|face| face.mana_cost.clone())
-                    .ok_or(EngineError::Illegal(
-                        "manifested card is not a creature with a payable mana cost",
-                    ))?;
+                    .face_up_option(command.object_id, command.face_up_procedure)?
+                    .cost;
                 (cost, SpecialActionManaPurpose::TurnFaceUp)
             }
             Some(rv1::PermanentActionKind::UnlockRoomDoor) => {

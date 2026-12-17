@@ -718,6 +718,7 @@ bool RuledPendingCast::sameAbilityFlexiblePrompt(const PendingActivatedAbility &
            captured.expectedZoneChangeGeneration == current.expectedZoneChangeGeneration && captured.sourceZone == current.sourceZone &&
            captured.abilityIndex == current.abilityIndex && captured.permanentAction == current.permanentAction &&
            captured.permanentActionKind == current.permanentActionKind && captured.permanentActionFaceIndex == current.permanentActionFaceIndex &&
+           captured.permanentActionFaceUpProcedure == current.permanentActionFaceUpProcedure &&
            captured.xValue == current.xValue && captured.manaOptionIndex == current.manaOptionIndex &&
            captured.remainingCost == current.remainingCost && sameCounterGroupFlexPips(captured.flexPips, current.flexPips) &&
            sameCounterGroupFlexPayments(captured.flexPayments, current.flexPayments) &&
@@ -1258,6 +1259,8 @@ static QString ruledCastOptionLabel(const RuledFaceOption &face)
         label = QObject::tr("Warp %1").arg(face.faceName);
     } else if (face.castMethod == ruled::v1::CAST_METHOD_SNEAK) {
         label = QObject::tr("Sneak %1").arg(face.faceName);
+    } else if (face.castMethod == ruled::v1::CAST_METHOD_DISGUISE) {
+        label = QObject::tr("Cast %1 face down (disguise)").arg(face.faceName);
     } else if (face.castMethod == ruled::v1::CAST_METHOD_WITHOUT_MANA_COST) {
         label = QObject::tr("Cast %1 without paying its mana cost").arg(face.faceName);
     } else {

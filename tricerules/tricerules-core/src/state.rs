@@ -785,8 +785,40 @@ pub struct GameObject {
     /// the battlefield. Its physical identity remains in `card_id` and is private to its current
     /// controller until the object is turned face up or revealed as it leaves the battlefield.
     pub face_down: bool,
+    /// CR 708.2 / 708.7: the ability or rule that made this object face down on the stack or
+    /// battlefield. It lists the face-down characteristics and how the object may be turned face
+    /// up. Meaningful only while `face_down`; `None` is a face-down object with no such effect
+    /// (a face-down exile card, or a permanent turned face down by an unlisted effect).
+    pub face_down_effect: Option<FaceDownEffect>,
     /// CR 702.26: absence means the permanent is currently phased in.
     pub phase_status: Option<PhasedOutStatus>,
+}
+
+/// CR 708.2: the effect that defines a face-down object's characteristics. It applies to the
+/// face-down object wherever it is and ends when the permanent is turned face up.
+#[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FaceDownEffect {
+    /// CR 701.40a: a manifested 2/2 with no text. CR 701.40b turns it face up for its mana
+    /// cost if it is a creature card.
+    Manifest,
+    /// CR 702.168a-b: cast with disguise as a 2/2 with ward {2}. CR 702.168d turns it face up
+    /// for its disguise cost.
+    Disguise,
+}
+
+impl FaceDownEffect {
+    /// The rules definition holding the triggered abilities this effect lists (ward {2}), if any.
+    pub fn listed_abilities_definition(self) -> Option<&'static str> {
+        match self {
+            Self::Manifest => None,
+            Self::Disguise => Some(tricerules_card_model::face_down::FACE_DOWN_WARD_2_ID),
+        }
+    }
+
+    /// CR 701.40b: whether the controller may turn it face up by paying the card's mana cost.
+    pub fn allows_mana_cost_face_up(self) -> bool {
+        matches!(self, Self::Manifest)
+    }
 }
 
 /// Owned CR 707.2 copiable values. Registry identity remains available for resolving copied
@@ -3996,6 +4028,8 @@ pub enum SpellCastMethod {
     Permission,
     Sneak,
     WithoutManaCost,
+    /// CR 702.168a-b: cast face down for {3} as a 2/2 creature with ward {2}.
+    Disguise,
 }
 
 impl SpellCastMethod {
@@ -4016,6 +4050,7 @@ impl SpellCastMethod {
             Self::Permission => Some("Alternative cost"),
             Self::Sneak => Some("Sneak"),
             Self::WithoutManaCost => Some("Without paying its mana cost"),
+            Self::Disguise => Some("Disguise"),
         }
     }
 }

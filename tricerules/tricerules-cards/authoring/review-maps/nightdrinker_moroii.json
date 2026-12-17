@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "07d830a7-f0a2-4d46-9a53-101dca681603",
+  "spans": [
+    {
+      "face_id": "nightdrinker_moroii",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "nightdrinker_moroii",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "nightdrinker_moroii",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/disguise_cost"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::LoseLife",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "disguise_cost",
+      "typed_path": "/faces/0/disguise_cost"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_345_disguise::issue_345_face_down_permanent_skips_enters_abilities_and_enters_tapped",
+      "covers": "entering face down and later turning face up for {B}{B} cause no life loss; face up it is a 4/2"
+    },
+    {
+      "test": "mechanic_registry::issue_345_disguise::issue_345_nightdrinker_moroii_maps_an_enters_life_loss",
+      "covers": "typed enters trigger making its controller lose 3 life"
+    },
+    {
+      "test": "mechanic_registry::issue_345_disguise::issue_345_disguise_cards_map_identity_body_keywords_and_disguise_cost",
+      "covers": "reviewed identity, cost, types, body, printed keywords and disguise cost of nightdrinker_moroii"
+    },
+    {
+      "test": "mechanic_registry::issue_345_disguise::issue_345_disguise_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for nightdrinker_moroii"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

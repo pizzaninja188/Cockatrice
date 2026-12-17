@@ -676,6 +676,11 @@ pub struct CardFace {
     /// CR 702.190: hand-only alternative cost during the controller's declare-blockers step.
     #[serde(default)]
     pub sneak_cost: Option<ManaCost>,
+    /// CR 702.168: the cost to turn this permanent face up while it is face down. The same
+    /// keyword lets the card be cast face down for {3} as a 2/2 creature with ward {2}
+    /// (CR 702.168a-b). Dog Walker and Branch of Vitu-Ghazi (a land) both carry one.
+    #[serde(default)]
+    pub disguise_cost: Option<ManaCost>,
     /// Mandatory nonmana costs paid in addition to this face's mana cost (CR 118.8).
     #[serde(default)]
     pub additional_costs: Vec<AdditionalCost>,
@@ -925,6 +930,7 @@ impl CardFace {
             &self.harmonize_cost,
             &self.warp_cost,
             &self.sneak_cost,
+            &self.disguise_cost,
         ]
         .into_iter()
         .flatten()
@@ -1179,6 +1185,8 @@ pub struct RawCardDefinition {
     #[serde(default)]
     pub sneak_cost: Option<ManaCost>,
     #[serde(default)]
+    pub disguise_cost: Option<ManaCost>,
+    #[serde(default)]
     pub additional_costs: Vec<AdditionalCost>,
     #[serde(default)]
     pub cast_cost_groups: Vec<CastCostGroupDef>,
@@ -1275,6 +1283,7 @@ impl RawCardDefinition {
                 harmonize_cost: self.harmonize_cost,
                 warp_cost: self.warp_cost,
                 sneak_cost: self.sneak_cost,
+                disguise_cost: self.disguise_cost,
                 additional_costs: self.additional_costs,
                 cast_cost_groups: self.cast_cost_groups,
                 cast_conditions: self.cast_conditions,

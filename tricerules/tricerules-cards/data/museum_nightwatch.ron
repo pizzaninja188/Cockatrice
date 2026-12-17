@@ -1,0 +1,25 @@
+// Oracle 3891a914-e597-4126-846f-39bf8534eb92; Oracle text and rulings fetched from Scryfall 2026-12-17.
+// Rulings (2024-02-02): casting face down is an alternative {3} cost; the face-down spell and permanent are
+// colorless nameless 2/2s with ward {2} and mana value 0; turning face up is a special action that
+// does not use the stack, causes no enters abilities, and keeps the tapped state; a face-down spell
+// or permanent that leaves for any zone but the battlefield is revealed.
+// CR 702.168a-d (disguise), 708.2-708.5/708.8-708.9 (face-down spells and permanents), 116.2b
+// (special action) and 702.21 (ward).
+// CR 700.4/603.6c/603.10a (dies trigger looks back; a face-down Nightwatch has no such ability, so it
+// does not trigger if it dies face down) and 111.1 (token creation).
+(
+  id: "museum_nightwatch",
+  name: "Museum Nightwatch",
+  face_id: "museum_nightwatch",
+  mana_cost: "{3}{W}",
+  disguise_cost: Some("{1}{W}"),
+  types: ["Creature", "Centaur", "Soldier"],
+  power: 3,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfDies,
+    effect: [CreateTokens(token: "detective_wu_2_2", count: 1)],
+  )],
+)

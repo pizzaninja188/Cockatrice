@@ -37,12 +37,7 @@ fn manifested_permanent_has_public_face_down_characteristics() {
     .expect("new game");
     advance_to_main1_from_game_start(&mut engine);
     let angel = relocate_to_battlefield(&mut engine, 0, "serra_angel", false);
-    engine
-        .state
-        .objects
-        .get_mut(&angel)
-        .expect("angel")
-        .face_down = true;
+    manifest_face_down(&mut engine, angel);
 
     let characteristics = engine.characteristics(angel).expect("face-down permanent");
     assert_eq!(characteristics.types, vec!["Creature"]);
@@ -73,8 +68,8 @@ fn face_down_creature_type_annotations_use_public_characteristics() {
     advance_to_main1_from_game_start(&mut engine);
     let bear = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     let land = relocate_to_battlefield(&mut engine, 0, "plains", false);
-    engine.state.objects.get_mut(&bear).unwrap().face_down = true;
-    engine.state.objects.get_mut(&land).unwrap().face_down = true;
+    manifest_face_down(&mut engine, bear);
+    manifest_face_down(&mut engine, land);
 
     let bear_labels = zone_view_rules_annotation_labels(&mut engine, 0, bear);
     let land_labels = zone_view_rules_annotation_labels(&mut engine, 0, land);
@@ -118,12 +113,7 @@ fn controller_gets_generation_bound_turn_face_up_action_and_keeps_priority() {
     .expect("new game");
     advance_to_main1_from_game_start(&mut engine);
     let angel = relocate_to_battlefield(&mut engine, 0, "serra_angel", false);
-    engine
-        .state
-        .objects
-        .get_mut(&angel)
-        .expect("angel")
-        .face_down = true;
+    manifest_face_down(&mut engine, angel);
     let generation = engine
         .state
         .zone_change_generation
@@ -169,6 +159,7 @@ fn controller_gets_generation_bound_turn_face_up_action_and_keeps_priority() {
             0,
             &RuledCommand {
                 cmd: Some(Cmd::ExecutePermanentAction(ExecutePermanentAction {
+                    face_up_procedure: FaceUpProcedure::ManaCost as i32,
                     kind: PermanentActionKind::TurnFaceUp as i32,
                     object_id: angel,
                     expected_zone_change_generation: generation,
@@ -222,6 +213,7 @@ fn controller_gets_generation_bound_turn_face_up_action_and_keeps_priority() {
         0,
         RuledCommand {
             cmd: Some(Cmd::ExecutePermanentAction(ExecutePermanentAction {
+                face_up_procedure: FaceUpProcedure::ManaCost as i32,
                 kind: PermanentActionKind::TurnFaceUp as i32,
                 object_id: angel,
                 expected_zone_change_generation: generation,
@@ -360,12 +352,7 @@ fn leaving_the_battlefield_resets_face_down_and_changes_generation() {
     .expect("new game");
     advance_to_main1_from_game_start(&mut engine);
     let angel = relocate_to_battlefield(&mut engine, 0, "serra_angel", false);
-    engine
-        .state
-        .objects
-        .get_mut(&angel)
-        .expect("angel")
-        .face_down = true;
+    manifest_face_down(&mut engine, angel);
     let old_generation = engine
         .state
         .zone_change_generation
@@ -410,7 +397,7 @@ fn stale_or_noncreature_turn_face_up_action_is_not_legal() {
     .expect("new game");
     advance_to_main1_from_game_start(&mut engine);
     let bolt = relocate_to_battlefield(&mut engine, 0, "lightning_bolt", false);
-    engine.state.objects.get_mut(&bolt).expect("bolt").face_down = true;
+    manifest_face_down(&mut engine, bolt);
     assert!(engine.initial_response_batch().legal_by_player[&0]
         .permanent_actions
         .is_empty());
@@ -419,6 +406,7 @@ fn stale_or_noncreature_turn_face_up_action_is_not_legal() {
             0,
             &RuledCommand {
                 cmd: Some(Cmd::ExecutePermanentAction(ExecutePermanentAction {
+                    face_up_procedure: FaceUpProcedure::ManaCost as i32,
                     kind: PermanentActionKind::TurnFaceUp as i32,
                     object_id: bolt,
                     expected_zone_change_generation: 999,
@@ -549,12 +537,7 @@ fn unable_to_scream_applies_layers_and_prohibits_turn_face_up_until_it_leaves() 
     advance_to_main1_from_game_start(&mut engine);
     ensure_card_in_hand(&mut engine, 0, "unable_to_scream");
     let angel = relocate_to_battlefield(&mut engine, 0, "serra_angel", false);
-    engine
-        .state
-        .objects
-        .get_mut(&angel)
-        .expect("angel")
-        .face_down = true;
+    manifest_face_down(&mut engine, angel);
     give_mana(
         &mut engine,
         0,

@@ -2260,6 +2260,7 @@ mod issue_461_activation_prohibition_tests {
             regeneration_shields: 0,
             face_up_index: 0,
             face_down: false,
+            face_down_effect: None,
             phase_status: None,
         }
     }
@@ -3224,6 +3225,7 @@ mod issue_499_effect_counter_replacement_tests {
             regeneration_shields: 0,
             face_up_index: 0,
             face_down: false,
+            face_down_effect: None,
             phase_status: None,
         }
     }

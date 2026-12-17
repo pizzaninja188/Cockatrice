@@ -1712,6 +1712,7 @@ std::optional<ruled::v1::RuledCommand> RuledPaymentUi::buildActivationCommand(Ru
         if (pendingActivatedAbility.permanentActionFaceIndex.has_value()) {
             permanentAction->set_face_index(*pendingActivatedAbility.permanentActionFaceIndex);
         }
+        permanentAction->set_face_up_procedure(pendingActivatedAbility.permanentActionFaceUpProcedure);
     } else {
         aa = cmd.mutable_activate_ability();
         pendingActivatedAbility.writeActivationHeader(*aa);

@@ -480,6 +480,9 @@ enum CastMethod {
   // A controller-owned emblem permits a normal face from that player's hand.
   // Only the base mana cost is waived; taxes and additional costs still apply.
   CAST_METHOD_WITHOUT_MANA_COST = 9;
+  // CR 702.168a-b: cast face down for {3} as a 2/2 creature with ward {2}. The spell is concealed
+  // from every other player while it is on the stack (CR 708.5); see StackPushed.face_down.
+  CAST_METHOD_DISGUISE = 10;
 }
 
 message CastSpell {
@@ -1321,6 +1324,16 @@ enum PermanentActionKind {
   PERMANENT_ACTION_KIND_UNLOCK_ROOM_DOOR = 2;
 }
 
+// CR 116.2b: the procedure a TURN_FACE_UP special action follows, which names the cost paid. A
+// face-down permanent may offer more than one (CR 701.40d: a manifested disguise card).
+enum FaceUpProcedure {
+  FACE_UP_PROCEDURE_UNSPECIFIED = 0;
+  // CR 701.40b / 701.58b: a manifested or cloaked creature card, for its mana cost.
+  FACE_UP_PROCEDURE_MANA_COST = 1;
+  // CR 702.168d: a face-down permanent with disguise, for its disguise cost.
+  FACE_UP_PROCEDURE_DISGUISE = 2;
+}
+
 message LegalPermanentAction {
   PermanentActionKind kind = 1 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
   uint32 object_id = 2 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
@@ -1330,6 +1343,8 @@ message LegalPermanentAction {
   repeated uint32 eligible_restricted_mana_group_ids = 6
       [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
   optional uint32 face_index = 7 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  // TURN_FACE_UP only; required there and echoed by ExecutePermanentAction.
+  FaceUpProcedure face_up_procedure = 8 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
 }
 
 // The zone containing the physical source whose printed activated ability is being used.
@@ -2260,6 +2275,10 @@ message StackPushed {
   optional int32 ability_controller_player_id = 19 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
   // Present only when the exact source incarnation is currently a public battlefield object.
   StackAbilitySource ability_source = 20 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
+  // CR 708.4 / 708.5: a spell cast face down (disguise). Its identity is concealed from every
+  // player, so card_id, card_display_name and every presentation are empty; the physical card is
+  // already face down on the stack and stays face down when it resolves onto the battlefield.
+  bool face_down = 21 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
 }
 
 message ActivePublicRevealSnapshot {
@@ -2324,6 +2343,8 @@ message ExecutePermanentAction {
   repeated FlexPipPayment flex_payments = 5;
   repeated ManaSpendSelection restricted_mana = 6;
   PaymentSelection payment = 7;
+  // TURN_FACE_UP only: the engine-offered procedure, which selects the cost.
+  FaceUpProcedure face_up_procedure = 8;
 }
 
 message CostSelection {

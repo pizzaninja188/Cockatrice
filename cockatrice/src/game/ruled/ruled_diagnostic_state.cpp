@@ -361,6 +361,7 @@ QJsonValue value(const RuledPermanentAction &v)
     result.insert("label", value(v.label));
     result.insert("manaCost", value(v.manaCost));
     result.insert("faceIndex", value(v.faceIndex));
+    result.insert("faceUpProcedure", static_cast<int>(v.faceUpProcedure));
     result.insert("eligibleRestrictedManaGroupIds", value(v.eligibleRestrictedManaGroupIds));
     return result;
 }
@@ -574,6 +575,7 @@ QJsonValue value(const PendingActivatedAbility &v)
     result.insert("permanentAction", value(v.permanentAction));
     result.insert("permanentActionKind", value(v.permanentActionKind));
     result.insert("permanentActionFaceIndex", value(v.permanentActionFaceIndex));
+    result.insert("permanentActionFaceUpProcedure", static_cast<int>(v.permanentActionFaceUpProcedure));
     result.insert("sourceZone", value(v.sourceZone));
     result.insert("expectedZoneChangeGeneration", value(v.expectedZoneChangeGeneration));
     result.insert("permanentOid", value(v.permanentOid));

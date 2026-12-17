@@ -4040,7 +4040,13 @@ impl CardRegistry {
     ) -> Result<Self, RegistryError> {
         let mut reg = CardRegistry::default();
         // Tokens first: card effects (CreateTokens) are validated against the token namespace.
-        for chunk in token_chunks {
+        // The CR 708.2 face-down characteristic definitions share that never-a-deck-card
+        // namespace and its validation; every registry carries them (see `face_down`).
+        for chunk in token_chunks
+            .iter()
+            .copied()
+            .chain([crate::face_down::FACE_DOWN_WARD_2_RON])
+        {
             let token: TokenDefinition = RON_OPTS.from_str(chunk)?;
             let mut def = token.to_card_def();
             def.derive_type_flags();
@@ -4140,7 +4146,8 @@ impl CardRegistry {
                         id: id.clone(),
                         reason,
                     })?;
-                if ability.effect.is_empty() {
+                // Program-bearing abilities (e.g. ward) are compiled with the token namespace below.
+                if ability.effect.is_empty() && ability.program.is_none() {
                     return Err(RegistryError::InvalidCard {
                         id: id.clone(),
                         reason: "token triggered ability must contain at least one effect".into(),
@@ -4288,6 +4295,16 @@ impl CardRegistry {
                         reason: "Warp requires a permanent spell face".into(),
                     });
                 }
+                // CR 702.168: Disguise appears only on permanent cards (lands included: Branch
+                // of Vitu-Ghazi), and only on the face a card is cast with from its owner's hand.
+                if face.disguise_cost.is_some()
+                    && (!face.is_permanent() || card.layout != Layout::Normal)
+                {
+                    return Err(RegistryError::InvalidCard {
+                        id: card.id.clone(),
+                        reason: "Disguise requires a single-face permanent card".into(),
+                    });
+                }
                 for condition in &face.cast_conditions {
                     condition.validate_cast_condition().map_err(|reason| {
                         RegistryError::InvalidCard {
@@ -4385,6 +4402,7 @@ impl CardRegistry {
                         && face.harmonize_cost.is_none()
                         && face.warp_cost.is_none()
                         && face.sneak_cost.is_none()
+                        && face.disguise_cost.is_none()
                         && face.instant_speed_cast_cost.is_none()
                         && face.cost_modifiers.is_empty()
                     {

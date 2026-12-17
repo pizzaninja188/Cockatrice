@@ -186,7 +186,7 @@ fn turning_toad_face_up_gives_its_hand_limit_a_new_timestamp() {
     .expect("new game");
     advance_to_main1_from_game_start(&mut engine);
     let toad = move_ready_to_battlefield(&mut engine, 0, "twenty-toed_toad");
-    engine.state.objects.get_mut(&toad).unwrap().face_down = true;
+    manifest_face_down(&mut engine, toad);
     move_ready_to_battlefield(&mut engine, 0, "folio_of_fancies");
     while engine.state.players[0].hand.len() < 21 {
         inject_card_into_hand(&mut engine, 0, "island");
@@ -204,6 +204,7 @@ fn turning_toad_face_up_gives_its_hand_limit_a_new_timestamp() {
         0,
         RuledCommand {
             cmd: Some(Cmd::ExecutePermanentAction(ExecutePermanentAction {
+                face_up_procedure: FaceUpProcedure::ManaCost as i32,
                 kind: PermanentActionKind::TurnFaceUp as i32,
                 object_id: toad,
                 expected_zone_change_generation: generation,

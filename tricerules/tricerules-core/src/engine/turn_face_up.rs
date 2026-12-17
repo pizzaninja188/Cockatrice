@@ -7,10 +7,12 @@
 use super::*;
 
 /// What happened when something tried to turn a permanent face up.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Clone)]
 pub(super) enum FaceUpOutcome {
-    /// The permanent is now face up with its normal characteristics.
-    TurnedFaceUp,
+    /// The permanent is now face up with its normal characteristics. The caller fires
+    /// `GameEvent::TurnedFaceUp` for this object once its own instruction or action has
+    /// finished (CR 603.2).
+    TurnedFaceUp(TriggerObjectRef),
     /// CR 701.40g / 701.58g: a manifested or cloaked instant or sorcery card is revealed and
     /// stays face down.
     RevealedAndLeftFaceDown,
@@ -56,11 +58,14 @@ impl GameEngine {
             return FaceUpOutcome::RevealedAndLeftFaceDown;
         }
 
-        self.state
+        let object = self
+            .state
             .objects
             .get_mut(&object_id)
-            .expect("face-down permanent was just read")
-            .face_down = false;
+            .expect("face-down permanent was just read");
+        object.face_down = false;
+        // CR 702.168b / 701.40a: the effect that defined its face-down characteristics ends.
+        object.face_down_effect = None;
         // CR 613.7f: a permanent receives a new timestamp each time it turns face up.
         self.state.next_game_rule_timestamp = self.state.next_game_rule_timestamp.saturating_add(1);
         self.state
@@ -82,6 +87,15 @@ impl GameEngine {
             })),
         });
         self.reconcile_combat_characteristics(events);
-        FaceUpOutcome::TurnedFaceUp
+        FaceUpOutcome::TurnedFaceUp(TriggerObjectRef {
+            object_id,
+            zone_change_generation: self
+                .state
+                .zone_change_generation
+                .get(&object_id)
+                .copied()
+                .unwrap_or(0),
+            controller_at_event: controller,
+        })
     }
 }

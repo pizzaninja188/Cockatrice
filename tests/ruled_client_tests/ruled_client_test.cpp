@@ -9255,7 +9255,7 @@ TEST_F(RuledClientTest, UnsupportedLiveOffersPreserveSubmittedAndMatchingAccepte
     ASSERT_TRUE(state->permanentActionFor(kUnsupportedCostSourceOid,
                                           kUnsupportedCostSourceGeneration,
                                           ruled::v1::PERMANENT_ACTION_KIND_TURN_FACE_UP,
-                                          std::nullopt));
+                                          std::nullopt, ruled::v1::FACE_UP_PROCEDURE_UNSPECIFIED));
 
     PendingActivatedAbility draft;
     draft.valid = true;
@@ -14266,6 +14266,7 @@ TEST_F(RuledClientTest, MultiplePermanentActionsAreEngineAuthoredAndClearWhenNoL
     action->set_zone_change_generation(9u);
     action->set_label("Turn face up — {1}{G}");
     action->set_mana_cost("{1}{G}");
+    action->set_face_up_procedure(ruled::v1::FACE_UP_PROCEDURE_MANA_COST);
     action->add_eligible_restricted_mana_group_ids(7u);
     auto *unlock = (*batch.mutable_legal_by_player())[kLocalPlayer].add_permanent_actions();
     unlock->set_kind(ruled::v1::PERMANENT_ACTION_KIND_UNLOCK_ROOM_DOOR);
@@ -14275,10 +14276,26 @@ TEST_F(RuledClientTest, MultiplePermanentActionsAreEngineAuthoredAndClearWhenNoL
     unlock->set_mana_cost("{4}{R}{R}");
     unlock->set_face_index(1u);
     unlock->add_eligible_restricted_mana_group_ids(8u);
+    // CR 701.40d: a manifested disguise card publishes both face-up procedures.
+    auto *disguise = (*batch.mutable_legal_by_player())[kLocalPlayer].add_permanent_actions();
+    disguise->set_kind(ruled::v1::PERMANENT_ACTION_KIND_TURN_FACE_UP);
+    disguise->set_object_id(9802u);
+    disguise->set_zone_change_generation(9u);
+    disguise->set_label("Turn face up (disguise) — {G}");
+    disguise->set_mana_cost("{G}");
+    disguise->set_face_up_procedure(ruled::v1::FACE_UP_PROCEDURE_DISGUISE);
     apply(batch);
 
     const auto parsed = state->permanentActionsForOid(9802u);
-    ASSERT_EQ(parsed.size(), 2);
+    ASSERT_EQ(parsed.size(), 3);
+    EXPECT_EQ(parsed[0].faceUpProcedure, ruled::v1::FACE_UP_PROCEDURE_MANA_COST);
+    EXPECT_EQ(parsed[2].faceUpProcedure, ruled::v1::FACE_UP_PROCEDURE_DISGUISE);
+    const auto disguised = state->permanentActionFor(9802u, 9u, ruled::v1::PERMANENT_ACTION_KIND_TURN_FACE_UP,
+                                                     std::nullopt, ruled::v1::FACE_UP_PROCEDURE_DISGUISE);
+    ASSERT_TRUE(disguised.has_value());
+    EXPECT_EQ(disguised->manaCost, QString("{G}"));
+    EXPECT_FALSE(state->permanentActionFor(9802u, 9u, ruled::v1::PERMANENT_ACTION_KIND_TURN_FACE_UP, std::nullopt,
+                                           ruled::v1::FACE_UP_PROCEDURE_UNSPECIFIED));
     EXPECT_EQ(parsed[0].kind, ruled::v1::PERMANENT_ACTION_KIND_TURN_FACE_UP);
     EXPECT_EQ(parsed[0].zoneChangeGeneration, 9u);
     EXPECT_EQ(parsed[0].label, QString("Turn face up — {1}{G}"));
@@ -14290,11 +14307,12 @@ TEST_F(RuledClientTest, MultiplePermanentActionsAreEngineAuthoredAndClearWhenNoL
     EXPECT_EQ(*parsed[1].faceIndex, 1u);
     EXPECT_EQ(parsed[1].eligibleRestrictedManaGroupIds, QSet<quint32>({8u}));
     const auto current = state->permanentActionFor(9802u, 9u, ruled::v1::PERMANENT_ACTION_KIND_UNLOCK_ROOM_DOOR,
-                                                   std::optional<quint32>{1u});
+                                                   std::optional<quint32>{1u},
+                                                   ruled::v1::FACE_UP_PROCEDURE_UNSPECIFIED);
     ASSERT_TRUE(current.has_value());
     EXPECT_EQ(current->label, QString("Unlock Tunnel of Hate — {4}{R}{R}"));
     EXPECT_FALSE(state->permanentActionFor(9802u, 10u, ruled::v1::PERMANENT_ACTION_KIND_UNLOCK_ROOM_DOOR,
-                                           std::optional<quint32>{1u}));
+                                           std::optional<quint32>{1u}, ruled::v1::FACE_UP_PROCEDURE_UNSPECIFIED));
     PendingActivatedAbility pending;
     pending.valid = true;
     pending.permanentAction = true;
@@ -14312,7 +14330,7 @@ TEST_F(RuledClientTest, MultiplePermanentActionsAreEngineAuthoredAndClearWhenNoL
     unlock->clear_eligible_restricted_mana_group_ids();
     apply(batch);
     const auto refreshed = state->permanentActionsForOid(9802u);
-    ASSERT_EQ(refreshed.size(), 2);
+    ASSERT_EQ(refreshed.size(), 3);
     EXPECT_EQ(refreshed[0].eligibleRestrictedManaGroupIds, QSet<quint32>({9u}));
     EXPECT_TRUE(refreshed[1].eligibleRestrictedManaGroupIds.isEmpty());
 

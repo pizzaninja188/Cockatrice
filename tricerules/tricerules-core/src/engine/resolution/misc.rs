@@ -478,13 +478,18 @@ pub(super) fn turn_face_up(
     let SpellEffectKind::TurnFaceUp { subject } = effect else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
+    let mut turned_face_up = Vec::new();
     for id in cx.resolve_battlefield_subjects(&subject) {
         let outcome = cx.engine.turn_permanent_face_up(id, cx.events);
         let subject_name = object_display_name(&cx.engine.state, cx.engine.registry, id);
         match outcome {
-            super::super::turn_face_up::FaceUpOutcome::TurnedFaceUp => cx.events.push(ev_log(
-                format!("{} turns {subject_name} face up", cx.spell_label),
-            )),
+            super::super::turn_face_up::FaceUpOutcome::TurnedFaceUp(object) => {
+                cx.events.push(ev_log(format!(
+                    "{} turns {subject_name} face up",
+                    cx.spell_label
+                )));
+                turned_face_up.push(GameEvent::TurnedFaceUp { object });
+            }
             super::super::turn_face_up::FaceUpOutcome::RevealedAndLeftFaceDown => {
                 cx.events.push(ev_log(format!(
                     "{}: the revealed card can't be turned face up and stays face down",
@@ -494,6 +499,9 @@ pub(super) fn turn_face_up(
             super::super::turn_face_up::FaceUpOutcome::Unchanged => {}
         }
     }
+    // CR 603.2: each permanent this instruction turned face up is one event, so a "when this
+    // is turned face up" ability triggers even when an effect, not the special action, did it.
+    cx.engine.fire_triggers(&turned_face_up, cx.events);
     Ok(EffectOutcome::Continue)
 }
 

@@ -566,6 +566,15 @@ pub(in crate::engine) fn commit_zone_move(
             // The receipt already captured the old face-down incarnation above.
             o.face_down = false;
         }
+        if old_zone == Some(Zone::Stack) && z != Zone::Battlefield {
+            // CR 708.9: a face-down spell leaving the stack for any zone but the battlefield is
+            // revealed. The receipt already captured the face-down stack incarnation above.
+            o.face_down = false;
+        }
+        if !o.face_down {
+            // CR 708.2: the effect that listed its face-down characteristics ends with it.
+            o.face_down_effect = None;
+        }
         if z != Zone::Battlefield {
             o.prototyped = false;
         }

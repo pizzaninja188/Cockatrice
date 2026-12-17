@@ -747,7 +747,8 @@ QHash<RuledHandActionKind, RuledHandActionSet> copyHandActions(const ruled::v1::
         const auto method =
             action.kind() == ruled::v1::HAND_ACTION_CAST_SPELL ? action.cast_method() : ruled::v1::CAST_METHOD_NORMAL;
         if (method != ruled::v1::CAST_METHOD_NORMAL && method != ruled::v1::CAST_METHOD_WARP &&
-            method != ruled::v1::CAST_METHOD_SNEAK && method != ruled::v1::CAST_METHOD_WITHOUT_MANA_COST)
+            method != ruled::v1::CAST_METHOD_SNEAK && method != ruled::v1::CAST_METHOD_WITHOUT_MANA_COST &&
+            method != ruled::v1::CAST_METHOD_DISGUISE)
             continue;
         const bool prototyped = action.prototyped();
         const auto castKey = RuledClientState::handCastActionKey(handIndex, faceIndex, method, prototyped);
@@ -1342,7 +1343,9 @@ void RuledEventDispatcher::applyStackPushed(const ruled::v1::StackPushed &sp, Ba
                 state->stackTargetsByStackOid.contains(srcOid)) {
                 state->stackOidOrder.insert(1, srcOid);
             }
-        } else if (sp.card_id().empty()) {
+        } else if (sp.card_id().empty() && !sp.face_down()) {
+            // CR 708.4: a face-down spell has a real (face-down) card the relay moved onto the
+            // stack; only abilities need a synthetic card.
             // A *triggered* ability reaching the stack means its target was chosen and is no
             // longer pending. An activated ability also has an empty card_id, and must not clear
             // the prompt: paying a sacrifice cost queues a dies trigger whose prompt would then be
@@ -3033,6 +3036,7 @@ void RuledEventDispatcher::applyLegalActions(const ruled::v1::LegalActions &acti
         if (action.has_face_index()) {
             parsed.faceIndex = action.face_index();
         }
+        parsed.faceUpProcedure = action.face_up_procedure();
         for (const quint32 groupId : action.eligible_restricted_mana_group_ids()) {
             parsed.eligibleRestrictedManaGroupIds.insert(groupId);
         }

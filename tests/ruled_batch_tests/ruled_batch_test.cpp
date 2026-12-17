@@ -5261,6 +5261,71 @@ TEST_F(RuledBatchTest, SpellCastTransactionKeepsHandCardUntilCommit)
     EXPECT_EQ(boundStackTargets(900u), QVector<quint32>({777u}));
 }
 
+TEST_F(RuledBatchTest, DisguiseCastMovesTheReservedHandCardFaceDownAndResolvesItFaceDown)
+{
+    // CR 708.4: a disguise spell goes on the stack face down, concealed from everyone, and
+    // resolves into a face-down permanent. The concealed push has no card id or name to match,
+    // so the relay binds it by the engine's reserved object id.
+    seedCardCatalog({"Dog Walker"});
+    Server_Card *first = addCardToHand(p1, "Dog Walker");
+    Server_Card *second = addCardToHand(p1, "Dog Walker");
+
+    ruled::v1::IpcResponse seed;
+    seed.set_ok(true);
+    appendP1ZoneViewWithPrivateCards(seed, {{301u, QStringLiteral("dog_walker")}, {302u, QStringLiteral("dog_walker")}},
+                                     {});
+    callBatchApply(seed);
+    ASSERT_EQ(bindingFor(p1).findHandCardByEngineIndex(p1, 1), second);
+
+    ruled::v1::RuledCommand begin;
+    auto *announcement = begin.mutable_begin_spell_cast()->mutable_announcement();
+    announcement->mutable_source()->set_hand_index(1u);
+    announcement->set_cast_method(ruled::v1::CAST_METHOD_DISGUISE);
+    ruled::v1::IpcResponse begun;
+    begun.set_ok(true);
+    auto *pending = (*begun.mutable_batch()->mutable_legal_by_player())[p1->getPlayerId()].mutable_pending_spell_cast();
+    pending->set_transaction_id(51u);
+    pending->set_reserved_object_id(302u);
+    pending->mutable_announcement()->CopyFrom(*announcement);
+    applyAcceptedCommandVisuals(p1->getPlayerId(), begin, begun);
+    appendP1ZoneViewWithPrivateCards(begun, {{301u, QStringLiteral("dog_walker")}}, {});
+    callBatchApply(begun);
+
+    ruled::v1::RuledCommand commit;
+    commit.mutable_commit_spell_cast()->set_transaction_id(51u);
+    ruled::v1::IpcResponse committed;
+    committed.set_ok(true);
+    auto *pushed = committed.mutable_batch()->add_events()->mutable_stack_pushed();
+    pushed->set_object_id(302u);
+    pushed->set_face_down(true);
+    pushed->set_description("Face-down spell");
+    applyAcceptedCommandVisuals(p1->getPlayerId(), commit, committed);
+    callBatchApply(committed);
+
+    auto *stack = p1->getZones().value(ZoneNames::STACK);
+    ASSERT_EQ(stack->getCards().size(), 1) << "commit moves the reserved physical card exactly once";
+    // Moving face down gives the card a fresh public id so it cannot be tracked; the binding
+    // follows the same physical card.
+    EXPECT_EQ(stack->getCards().first(), second);
+    EXPECT_TRUE(second->getFaceDown());
+    EXPECT_EQ(boundStackServerCardId(302u), second->getId());
+    EXPECT_EQ(p1->getZones().value(ZoneNames::HAND)->getCards(), (QList<Server_Card *>{first}));
+
+    ruled::v1::IpcResponse resolvedResponse;
+    resolvedResponse.set_ok(true);
+    auto *resolved = resolvedResponse.mutable_batch()->add_events()->mutable_stack_resolved();
+    resolved->set_object_id(302u);
+    resolved->set_destination(ruled::v1::STACK_RESOLVE_DESTINATION_BATTLEFIELD);
+    resolved->set_owner_player_id(p1->getPlayerId());
+    callBatchApply(resolvedResponse);
+
+    EXPECT_TRUE(stack->getCards().isEmpty());
+    const auto table = p1->getZones().value(ZoneNames::TABLE)->getCards();
+    ASSERT_EQ(table.size(), 1);
+    EXPECT_EQ(table.first(), second);
+    EXPECT_TRUE(second->getFaceDown()) << "a face-down spell becomes a face-down permanent";
+}
+
 TEST_F(RuledBatchTest, LibrarySpellCastKeepsTheExactTopPhysicalCardHiddenUntilCommit)
 {
     seedCardCatalog({"Lightning Bolt"});

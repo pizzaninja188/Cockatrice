@@ -1,0 +1,58 @@
+{
+  "format_version": 1,
+  "oracle_id": "3891a914-e597-4126-846f-39bf8534eb92",
+  "spans": [
+    {
+      "face_id": "museum_nightwatch",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "museum_nightwatch",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/disguise_cost"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfDies",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "disguise_cost",
+      "typed_path": "/faces/0/disguise_cost"
+    }
+  ],
+  "tokens": [
+    "detective_wu_2_2"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_345_disguise::issue_345_face_down_creature_that_dies_is_revealed_without_its_dies_trigger",
+      "covers": "dying face down it is revealed in the graveyard and creates no Detective"
+    },
+    {
+      "test": "mechanic_registry::issue_345_disguise::issue_345_museum_nightwatch_maps_a_detective_when_it_dies",
+      "covers": "typed dies trigger creating a 2/2 white and blue Detective"
+    },
+    {
+      "test": "mechanic_registry::issue_345_disguise::issue_345_disguise_cards_map_identity_body_keywords_and_disguise_cost",
+      "covers": "reviewed identity, cost, types, body, printed keywords and disguise cost of museum_nightwatch"
+    },
+    {
+      "test": "mechanic_registry::issue_345_disguise::issue_345_disguise_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for museum_nightwatch"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

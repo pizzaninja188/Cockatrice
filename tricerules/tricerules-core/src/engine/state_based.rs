@@ -2211,6 +2211,7 @@ mod sba_tests {
                 regeneration_shields: 0,
                 face_up_index: 0,
                 face_down: false,
+                face_down_effect: None,
                 phase_status: None,
             },
         );

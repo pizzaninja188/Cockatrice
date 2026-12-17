@@ -74,6 +74,8 @@ private:
         int sourceY = 0;
         bool moveOnCommit = false;
         bool sourceFaceDown = false;
+        // CR 708.4: a disguise spell is put on the stack face down and concealed from everyone.
+        bool castFaceDown = false;
         CardRef sourceCardRef;
         int faceIndex = 0;
         QVector<quint32> targetOids;

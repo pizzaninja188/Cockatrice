@@ -14,23 +14,23 @@ use crate::state::{
     CounterPlacementCompletion, DamageDoublingScope, DamagePreventionAmount,
     DamagePreventionProhibition, DamagePreventionScope, DelayedTriggerPayload,
     EntryReplacementApplication, EntryReplacementEffectId, EventObserverMatcher,
-    EventObserverPayload, ExilePlayPermissionScope, GameObject, GameState, ImmediateObserverAction,
-    LinkedChoiceOccurrence, LinkedExileKey, LinkedExileOccurrence, LinkedExiledObject, ObjectId,
-    ObservedGameEvent, ObserverReturnEntry, OpeningSequence, OperationInput, OperationResults,
-    ParkedStackResolution, PendingAmass, PendingBattlefieldEntry, PendingCopyCandidate,
-    PendingEntryTimestampOrder, PendingHandChoice, PendingInvestigate, PendingLibraryLookStage,
-    PendingLibraryPartitionKind, PendingLibraryPartitionStage, PendingManaPayment,
-    PendingObserverReturnBatch, PendingPlayerDiscardChoice, PendingPlayerSetDiscard,
-    PendingProgramCohortPartitionStage, PendingProgramPartitionMoveStage, PendingResolution,
-    PendingResolutionBranch, PendingResolutionBranchStage, PendingResolutionPresentation,
-    PendingTokenEntryBatch, PendingTrigger, PendingTriggerOrder, PendingWardPayment,
-    PersistentActivationUseKey, PlayerId, PlayerState, PreparedPermanentDesignation,
-    ProgramCardPartition, ProgramCardRef, ProgramPartitionMovePlan, ProgramRunState, ProgramValue,
-    ReplacementPriority, ResolutionContinuation, ResolutionFacts, RoomState,
-    SimultaneousEntryBatch, SpellCastMethod, StackItem, StackObjectRef, StackPresentation,
-    StackTarget, StagedTrigger, StagedTriggerGroup, StaticEmblemInstance, TokenBattlefieldEntry,
-    TokenEntryBatchOptions, TriggerAbilityOrigin, TriggerContext, TriggerObjectRef,
-    TriggerStackObjectRef, TriggerUseKey, TurnHistory, TurnObjectFact, TurnStep,
+    EventObserverPayload, ExilePlayPermissionScope, FaceDownEffect, GameObject, GameState,
+    ImmediateObserverAction, LinkedChoiceOccurrence, LinkedExileKey, LinkedExileOccurrence,
+    LinkedExiledObject, ObjectId, ObservedGameEvent, ObserverReturnEntry, OpeningSequence,
+    OperationInput, OperationResults, ParkedStackResolution, PendingAmass, PendingBattlefieldEntry,
+    PendingCopyCandidate, PendingEntryTimestampOrder, PendingHandChoice, PendingInvestigate,
+    PendingLibraryLookStage, PendingLibraryPartitionKind, PendingLibraryPartitionStage,
+    PendingManaPayment, PendingObserverReturnBatch, PendingPlayerDiscardChoice,
+    PendingPlayerSetDiscard, PendingProgramCohortPartitionStage, PendingProgramPartitionMoveStage,
+    PendingResolution, PendingResolutionBranch, PendingResolutionBranchStage,
+    PendingResolutionPresentation, PendingTokenEntryBatch, PendingTrigger, PendingTriggerOrder,
+    PendingWardPayment, PersistentActivationUseKey, PlayerId, PlayerState,
+    PreparedPermanentDesignation, ProgramCardPartition, ProgramCardRef, ProgramPartitionMovePlan,
+    ProgramRunState, ProgramValue, ReplacementPriority, ResolutionContinuation, ResolutionFacts,
+    RoomState, SimultaneousEntryBatch, SpellCastMethod, StackItem, StackObjectRef,
+    StackPresentation, StackTarget, StagedTrigger, StagedTriggerGroup, StaticEmblemInstance,
+    TokenBattlefieldEntry, TokenEntryBatchOptions, TriggerAbilityOrigin, TriggerContext,
+    TriggerObjectRef, TriggerStackObjectRef, TriggerUseKey, TurnHistory, TurnObjectFact, TurnStep,
     UndoableManaAbility, Zone,
 };
 use crate::state::{DoubleFacedToken, PhaseSchedule, TokenCopySnapshot};
@@ -227,6 +227,7 @@ mod discard;
 pub(crate) mod draw;
 mod entry_order;
 mod events;
+mod face_down;
 mod history;
 #[cfg(test)]
 mod issue_169_taps;
@@ -1176,6 +1177,11 @@ enum GameEvent {
         after: u32,
         read_ahead_entry: bool,
     },
+    /// CR 708.8: a face-down permanent was turned face up. Matched after the change, against
+    /// the abilities of the face-up permanent.
+    TurnedFaceUp {
+        object: TriggerObjectRef,
+    },
     /// One actual untapped-to-tapped status edge. The generation and controller are captured at
     /// the event boundary so attached-object triggers never rebind after a zone change.
     BecameTapped {
@@ -1753,6 +1759,7 @@ fn new_object_from_card(
         regeneration_shields: 0,
         face_up_index: 0,
         face_down: false,
+        face_down_effect: None,
         phase_status: None,
     }
 }
@@ -2315,22 +2322,26 @@ impl GameEngine {
                 "turning this permanent face up is prohibited",
             ));
         }
-        let _face = self
-            .registry
-            .get(&object.card_id)
-            .map(|definition| definition.primary_face())
-            .filter(|face| face.is_creature && !face.mana_cost.pips.is_empty())
-            .ok_or(EngineError::Illegal(
-                "manifested card is not a creature with a payable mana cost",
-            ))?;
+        let option = self.face_up_option(command.object_id, command.face_up_procedure)?;
         let payment = self.commit_cost_transaction(plan)?;
         let mut events = payment.move_events;
+        // CR 702.168d / 701.40b: show every player the cost the procedure paid.
+        let procedure = match option.procedure {
+            rv1::FaceUpProcedure::Disguise => "its disguise cost",
+            _ => "its mana cost",
+        };
+        events.push(events::ev_log(format!(
+            "P{player} turns a face-down permanent face up for {procedure} {}",
+            option.cost
+        )));
         let outcome = self.turn_permanent_face_up(command.object_id, &mut events);
-        debug_assert_eq!(
-            outcome,
-            turn_face_up::FaceUpOutcome::TurnedFaceUp,
-            "a validated face-up special action turns its creature card face up"
+        debug_assert!(
+            matches!(outcome, turn_face_up::FaceUpOutcome::TurnedFaceUp(_)),
+            "a validated face-up special action turns its permanent card face up"
         );
+        if let turn_face_up::FaceUpOutcome::TurnedFaceUp(object) = outcome {
+            self.fire_triggers(&[GameEvent::TurnedFaceUp { object }], &mut events);
+        }
         Ok(events::finish_with_events(self, events))
     }
 

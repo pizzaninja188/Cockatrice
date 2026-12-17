@@ -527,6 +527,7 @@ struct PendingActivatedAbility
     bool permanentAction = false;
     ruled::v1::PermanentActionKind permanentActionKind = ruled::v1::PERMANENT_ACTION_KIND_UNSPECIFIED;
     std::optional<quint32> permanentActionFaceIndex;
+    ruled::v1::FaceUpProcedure permanentActionFaceUpProcedure = ruled::v1::FACE_UP_PROCEDURE_UNSPECIFIED;
     ruled::v1::AbilitySourceZone sourceZone = ruled::v1::ABILITY_SOURCE_ZONE_BATTLEFIELD;
     quint64 expectedZoneChangeGeneration = 0;
     quint32 permanentOid = 0;
@@ -936,7 +937,7 @@ template <typename PendingPayment>
     if (pending.permanentAction) {
         return state
             .permanentActionFor(pending.permanentOid, pending.expectedZoneChangeGeneration, pending.permanentActionKind,
-                                pending.permanentActionFaceIndex)
+                                pending.permanentActionFaceIndex, pending.permanentActionFaceUpProcedure)
             .has_value();
     }
     const bool sourceStillCurrent =

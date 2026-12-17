@@ -1010,6 +1010,7 @@ fn mind_sculpt_rejects_self_target() {
                 regeneration_shields: 0,
                 face_up_index: 0,
                 face_down: false,
+                face_down_effect: None,
             },
         );
         e.state.players[0].hand.push(id);

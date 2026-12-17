@@ -1352,6 +1352,8 @@ void SeededGameDriver::act()
                     turn->set_kind(ruled::v1::PERMANENT_ACTION_KIND_TURN_FACE_UP);
                     turn->set_object_id(action.object_id());
                     turn->set_expected_zone_change_generation(action.zone_change_generation());
+                    EXPECT_EQ(action.face_up_procedure(), ruled::v1::FACE_UP_PROCEDURE_MANA_COST);
+                    turn->set_face_up_procedure(action.face_up_procedure());
                     auto *payment = turn->add_restricted_mana();
                     payment->set_restriction_group_id(action.eligible_restricted_mana_group_ids(0));
                     payment->set_u(1);

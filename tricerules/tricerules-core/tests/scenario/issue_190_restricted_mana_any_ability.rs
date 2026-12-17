@@ -87,7 +87,7 @@ fn all_nonspell_permission_includes_abilities_but_the_narrow_permission_excludes
         let mut engine = setup(190_010 + u64::from(expected_special_action));
         let devotee = inject_permanent_on_battlefield(&mut engine, 0, "jeskai_devotee");
         let angel = inject_permanent_on_battlefield(&mut engine, 0, "serra_angel");
-        engine.state.objects.get_mut(&angel).unwrap().face_down = true;
+        manifest_face_down(&mut engine, angel);
         let (_, group) = produce_restricted_mana(&mut engine, card_id);
 
         let legal = engine.initial_response_batch();
@@ -125,6 +125,7 @@ fn all_nonspell_permission_includes_abilities_but_the_narrow_permission_excludes
                 0,
                 RuledCommand {
                     cmd: Some(Cmd::ExecutePermanentAction(ExecutePermanentAction {
+                        face_up_procedure: FaceUpProcedure::ManaCost as i32,
                         kind: PermanentActionKind::TurnFaceUp as i32,
                         object_id: angel,
                         expected_zone_change_generation: action_generation,

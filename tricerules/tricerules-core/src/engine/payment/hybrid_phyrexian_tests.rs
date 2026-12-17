@@ -847,7 +847,11 @@ fn hybrid_turn_face_up_special_action_pays_each_branch_without_creating_cast_his
     ] {
         let mut e = cast_fixture(&[CREATURE]);
         let source = put_probe(&mut e, "hybrid_face_up_probe", Zone::Battlefield, 0, false);
-        e.state.objects.get_mut(&source).unwrap().face_down = true;
+        {
+            let object = e.state.objects.get_mut(&source).unwrap();
+            object.face_down = true;
+            object.face_down_effect = Some(crate::state::FaceDownEffect::Manifest);
+        }
         let selected = rv1::FlexPipPayment {
             pip_index: 0,
             pay_life: color == rv1::ManaColor::Unspecified,
@@ -857,6 +861,7 @@ fn hybrid_turn_face_up_special_action_pays_each_branch_without_creating_cast_his
             object_id: source,
             expected_zone_change_generation: 0,
             kind: rv1::PermanentActionKind::TurnFaceUp as i32,
+            face_up_procedure: rv1::FaceUpProcedure::ManaCost as i32,
             flex_payments: vec![selected],
             payment: Some(rv1::PaymentSelection {
                 expected_state_revision: e.state.command_index,

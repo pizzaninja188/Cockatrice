@@ -30,6 +30,7 @@ fn conjure_room(engine: &mut GameEngine, name: &str, card_id: &str) -> u32 {
 fn execute_unlock(object_id: u32, generation: u64, face_index: u32) -> RuledCommand {
     RuledCommand {
         cmd: Some(Cmd::ExecutePermanentAction(ExecutePermanentAction {
+            face_up_procedure: FaceUpProcedure::Unspecified as i32,
             kind: PermanentActionKind::UnlockRoomDoor as i32,
             object_id,
             expected_zone_change_generation: generation,

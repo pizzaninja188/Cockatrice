@@ -934,6 +934,7 @@ pub(super) fn copy_triggering_activated_ability(
     cx.events.push(rv1::RuledEvent {
         ev: Some(rv1::ruled_event::Ev::StackPushed(rv1::StackPushed {
             object_id: copy_id,
+            face_down: false,
             description: description.clone(),
             targets: Vec::new(),
             ability_annotation: annotation,
@@ -1118,6 +1119,7 @@ pub(super) fn copy_target_spell(
                 events.push(rv1::RuledEvent {
                     ev: Some(rv1::ruled_event::Ev::StackPushed(rv1::StackPushed {
                         object_id: copy_id,
+                        face_down: false,
                         description: copied_name.clone(),
                         targets: src
                             .targets

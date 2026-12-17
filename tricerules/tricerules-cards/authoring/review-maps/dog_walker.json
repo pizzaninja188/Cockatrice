@@ -1,0 +1,78 @@
+{
+  "format_version": 1,
+  "oracle_id": "10d24900-cd40-4c98-bb1e-b9e66113f703",
+  "spans": [
+    {
+      "face_id": "dog_walker",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "dog_walker",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/disguise_cost"
+      ]
+    },
+    {
+      "face_id": "dog_walker",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Vigilance",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "disguise_cost",
+      "typed_path": "/faces/0/disguise_cost"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfTurnedFaceUp",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [
+    "dog_w_1_1"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_345_disguise::issue_345_disguise_cards_offer_a_face_down_cast_for_three_from_hand",
+      "covers": "the disguise card publishes a Disguise hand cast for {3}"
+    },
+    {
+      "test": "scenario issue_345_disguise::issue_345_disguise_offers_only_the_disguise_procedure_and_fires_turned_face_up",
+      "covers": "turned face up for {R/W}{R/W} it stays tapped, becomes a 3/1 and creates two tapped 1/1 white Dogs; the mana-cost procedure is refused"
+    },
+    {
+      "test": "scenario issue_345_disguise::issue_345_manifested_disguise_card_can_use_either_procedure",
+      "covers": "a manifested Dog Walker offers both its mana cost and its disguise cost and has no ward"
+    },
+    {
+      "test": "mechanic_registry::issue_345_disguise::issue_345_dog_walker_maps_two_tapped_dogs_when_turned_face_up",
+      "covers": "typed turned-face-up trigger creating two tapped Dog tokens"
+    },
+    {
+      "test": "mechanic_registry::issue_345_disguise::issue_345_disguise_cards_map_identity_body_keywords_and_disguise_cost",
+      "covers": "reviewed identity, cost, types, body, printed keywords and disguise cost of dog_walker"
+    },
+    {
+      "test": "mechanic_registry::issue_345_disguise::issue_345_disguise_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for dog_walker"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1273,6 +1273,7 @@ fn tome_scour_mills_five_cards_from_target_player() {
                 regeneration_shields: 0,
                 face_up_index: 0,
                 face_down: false,
+                face_down_effect: None,
             },
         );
         e.state.players[0].hand.push(id);
@@ -1370,6 +1371,7 @@ fn tome_scour_caps_at_library_size() {
                 regeneration_shields: 0,
                 face_up_index: 0,
                 face_down: false,
+                face_down_effect: None,
             },
         );
         e.state.players[0].hand.push(id);
@@ -1441,6 +1443,7 @@ fn tome_scour_can_target_controller() {
                 regeneration_shields: 0,
                 face_up_index: 0,
                 face_down: false,
+                face_down_effect: None,
             },
         );
         e.state.players[0].hand.push(id);
@@ -1517,6 +1520,7 @@ fn tome_scour_self_mill_puts_the_spell_under_the_milled_cards() {
                 regeneration_shields: 0,
                 face_up_index: 0,
                 face_down: false,
+                face_down_effect: None,
             },
         );
         e.state.players[0].hand.push(id);
@@ -1898,6 +1902,7 @@ fn disentomb_returns_creature_from_graveyard_to_hand() {
                 regeneration_shields: 0,
                 face_up_index: 0,
                 face_down: false,
+                face_down_effect: None,
             },
         );
         e.state.players[0].graveyard.push(id);
@@ -1934,6 +1939,7 @@ fn disentomb_returns_creature_from_graveyard_to_hand() {
                 regeneration_shields: 0,
                 face_up_index: 0,
                 face_down: false,
+                face_down_effect: None,
             },
         );
         e.state.players[0].hand.push(id);
@@ -2047,6 +2053,7 @@ fn move_graveyard_cards_fizzles_when_target_removed_before_resolution() {
                 regeneration_shields: 0,
                 face_up_index: 0,
                 face_down: false,
+                face_down_effect: None,
             },
         );
         e.state.players[0].hand.push(id);
@@ -2085,6 +2092,7 @@ fn move_graveyard_cards_fizzles_when_target_removed_before_resolution() {
                 regeneration_shields: 0,
                 face_up_index: 0,
                 face_down: false,
+                face_down_effect: None,
             },
         );
         e.state.players[0].graveyard.push(id);
@@ -2196,6 +2204,7 @@ fn gravedigger_etb_trigger_returns_creature_from_graveyard() {
                 regeneration_shields: 0,
                 face_up_index: 0,
                 face_down: false,
+                face_down_effect: None,
             },
         );
         e.state.players[0].graveyard.push(id);
@@ -2232,6 +2241,7 @@ fn gravedigger_etb_trigger_returns_creature_from_graveyard() {
                 regeneration_shields: 0,
                 face_up_index: 0,
                 face_down: false,
+                face_down_effect: None,
             },
         );
         e.state.players[0].hand.push(id);
@@ -2706,6 +2716,7 @@ fn inject_card_into_hand(e: &mut GameEngine, player: usize, player_id: i32, card
             regeneration_shields: 0,
             face_up_index: 0,
             face_down: false,
+            face_down_effect: None,
         },
     );
     e.state.players[player].hand.push(id);

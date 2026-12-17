@@ -1553,6 +1553,18 @@ impl GameEngine {
                         .collect()
                 }
             }
+            GameEvent::TurnedFaceUp { object } => sources
+                .iter()
+                .filter(|candidate| {
+                    candidate.object_id == object.object_id
+                        && candidate.zone_change_generation == object.zone_change_generation
+                })
+                .flat_map(|candidate| {
+                    self.matching_snapshot_abilities(candidate, |condition| {
+                        *condition == TriggerCondition::WhenSelfTurnedFaceUp
+                    })
+                })
+                .collect(),
             GameEvent::EntersBattlefield { object_id, .. } => {
                 let Some(obj) = self.state.objects.get(object_id) else {
                     return vec![];
@@ -3223,6 +3235,11 @@ impl GameEngine {
                 }
             }
         }
+        if face_down && removed_at.is_none() {
+            // CR 708.2 / 702.168a: the characteristics a face-down effect lists include ward {2}
+            // for disguise. They are the object's only printed abilities while it is face down.
+            printed.extend(self.face_down_listed_triggered_abilities(source_id));
+        }
         let mut abilities: Vec<_> = printed
             .into_iter()
             .enumerate()
@@ -3937,6 +3954,7 @@ impl GameEngine {
             events.push(rv1::RuledEvent {
                 ev: Some(rv1::ruled_event::Ev::StackPushed(rv1::StackPushed {
                     object_id: virtual_id,
+                    face_down: false,
                     description: card_name.clone(),
                     targets: vec![],
                     ability_annotation: ability_text.clone(),

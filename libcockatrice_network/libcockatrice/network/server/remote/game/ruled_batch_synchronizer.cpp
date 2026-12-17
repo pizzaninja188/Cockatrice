@@ -534,6 +534,7 @@ void RuledBatchSynchronizer::applyAcceptedCommandVisuals(int playerId,
                             break;
                         }
                         move.set_card_id(sourcePosition >= 0 ? sourcePosition : card->getId());
+                        move.set_face_down(pendingIt->castFaceDown);
                         GameEventStorage events;
                         if (ruledApplyMove(cmdPlayer, events, sourceZone, stack, move, -1, 0, "commitCast")) {
                             pendingIt->serverCardId = card->getId();
@@ -655,12 +656,13 @@ void RuledBatchSynchronizer::applyAcceptedCommandVisuals(int playerId,
         pending.sourceY = card->getY();
         pending.sourceFaceDown = card->getFaceDown();
         pending.sourceCardRef = card->getCardRef();
+        pending.castFaceDown = acceptedCast.cast_method() == ruled::v1::CAST_METHOD_DISGUISE;
         const int faceIndex = static_cast<int>(acceptedCast.face_index());
         pending.faceIndex = faceIndex;
         pending.moveOnCommit = !legacyAtomic &&
                                (pending.sourceZoneName == ZoneNames::HAND || pending.sourceZoneName == ZoneNames::DECK ||
                                 pending.sourceZoneName == ZoneNames::COMMAND);
-        if (faceIndex > 0 && !pending.moveOnCommit) {
+        if (faceIndex > 0 && !pending.moveOnCommit && !pending.castFaceDown) {
             const QString cardId = cardIdForName(card->getName());
             const QString activeName = faceDisplayName(cardId, faceIndex);
             if (!activeName.isEmpty() && activeName != card->getName()) {
@@ -690,6 +692,7 @@ void RuledBatchSynchronizer::applyAcceptedCommandVisuals(int playerId,
             return;
         }
         cardToMove.set_card_id(libraryPosition >= 0 ? libraryPosition : card->getId());
+        cardToMove.set_face_down(pending.castFaceDown);
         GameEventStorage moveGes;
         if (ruledApplyMove(cmdPlayer, moveGes, sourceZone, stackZone, cardToMove, -1, 0, "beginCast")) {
             // Cross-player moves assign a new destination-scoped Server_Card ID. Capture it only
@@ -776,7 +779,8 @@ void RuledBatchSynchronizer::applyStackResolvedEvent(const ruled::v1::StackResol
 
         CardToMove cardToMove;
         cardToMove.set_card_id(card->getId());
-        cardToMove.set_face_down(goesToLibrary);
+        // CR 708.4: a face-down spell becomes a face-down permanent; anywhere else it is revealed.
+        cardToMove.set_face_down(goesToLibrary || (goesToBattlefield && card->getFaceDown()));
         GameEventStorage moveGes;
         int targetY = 0;
         if (goesToBattlefield) {
@@ -948,6 +952,31 @@ void RuledBatchSynchronizer::applyStackPushBindings(const ruled::v1::RuledEventB
                 }
             }
             ruledEngineStackPushDescriptionsByObjectId.insert(pushedOid, copyName);
+            continue;
+        }
+        // CR 708.4: a face-down spell is concealed, so its push carries no card id or name to
+        // match. Bind it to the exact pending cast whose reserved engine object it is.
+        if (sp.face_down()) {
+            ruledEngineStackPushDescriptionsByObjectId.insert(pushedOid, QString::fromStdString(sp.description()));
+            const auto pendingIt =
+                std::find_if(ruledPendingCastVisualQueue.begin(), ruledPendingCastVisualQueue.end(),
+                             [pushedOid](const PendingRuledCastVisual &entry) {
+                                 return !entry.moveOnCommit && entry.castFaceDown && entry.reservedObjectId == pushedOid;
+                             });
+            if (pendingIt != ruledPendingCastVisualQueue.end()) {
+                ruledStackTargetsByObjectId.insert(pushedOid, pendingIt->targetOids);
+                if (pendingIt->serverCardId >= 0) {
+                    ruledStackObjectIdToServerCardId.insert(pushedOid, pendingIt->serverCardId);
+                }
+                if (pendingIt->casterPlayerId >= 0) {
+                    ruledStackObjectIdToCasterPlayerId.insert(pushedOid, pendingIt->casterPlayerId);
+                }
+                ruledPendingCastVisualQueue.erase(pendingIt);
+            } else {
+                qWarning() << "Ruled: face-down StackPushed has no pending cast for oid" << pushedOid;
+            }
+            RULED_TRACE("relay") << "stackPushed: face-down oid=" << pushedOid
+                                 << " boundServerCardId=" << ruledStackObjectIdToServerCardId.value(pushedOid, -1);
             continue;
         }
         // Abilities have no physical card. In particular, a madness trigger resolves

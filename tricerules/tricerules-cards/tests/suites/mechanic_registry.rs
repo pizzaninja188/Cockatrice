@@ -1604,6 +1604,9 @@ mod issue_558_protection_qualities;
 
 #[path = "../issue_303_connive.rs"]
 mod issue_303_connive;
+#[path = "../issue_345_disguise.rs"]
+mod issue_345_disguise;
+
 #[path = "../issue_441_turn_face_up.rs"]
 mod issue_441_turn_face_up;
 

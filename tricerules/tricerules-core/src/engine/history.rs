@@ -1234,9 +1234,14 @@ impl GameEngine {
             .registry
             .get(&item.card_id)
             .expect("committed cast has a validated definition");
-        let face = definition
-            .face(item.face_index)
-            .expect("committed cast has a validated face");
+        // CR 708.4: cast triggers and history see only a face-down spell's 2/2 characteristics.
+        let face = if item.cast_method == SpellCastMethod::Disguise {
+            super::face_down::face_down_spell_face()
+        } else {
+            definition
+                .face(item.face_index)
+                .expect("committed cast has a validated face")
+        };
         let mut types = face.types.clone();
         // CR 715.3b: existing Adventure data encodes the alternative face through layout,
         // even when its type list omits the Adventure spell subtype (e.g. Stomp).

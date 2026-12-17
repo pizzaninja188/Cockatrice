@@ -1,6 +1,7 @@
 //! Stable card vocabulary, primitives, validation, and registry interface.
 
 pub mod card_def;
+pub mod face_down;
 pub mod identity;
 pub mod mana;
 pub mod oracle_fragment;

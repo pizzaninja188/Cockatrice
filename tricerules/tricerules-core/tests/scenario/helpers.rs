@@ -93,8 +93,8 @@ pub(crate) use tricerules_proto::ruled::v1::ruled_event::Ev;
 pub(crate) use tricerules_proto::ruled::v1::{
     ActivateAbility, AssignCombatDamage, AttackAssignment, BlockPair, CastCostGroupSelection,
     CastMethod, CastSource, CastSpell, ChoiceKind, ChooseTriggerTarget, CostSelection, DamagePair,
-    DeclareAttackers, DeclareBlockers, DiscardToHandSize, ExecutePermanentAction, FlexPipPayment,
-    LandSource, ManaSpendSelection, PassPriority, PermanentActionKind, PlayLand,
+    DeclareAttackers, DeclareBlockers, DiscardToHandSize, ExecutePermanentAction, FaceUpProcedure,
+    FlexPipPayment, LandSource, ManaSpendSelection, PassPriority, PermanentActionKind, PlayLand,
     PreviewDeclareAttackers, PreviewDeclareBlockers, PrimitiveYieldStructured,
     ResolutionChoiceDecision, ResolutionChoiceRequired, RuledCommand, RuledEventBatch,
     SelectedSpellMode, SubmitResolutionChoice, SubmitTriggerOrder, TargetRef, TargetRefKind,
@@ -1109,6 +1109,7 @@ pub(crate) fn inject_creature_on_battlefield(
             regeneration_shields: 0,
             face_up_index: 0,
             face_down: false,
+            face_down_effect: None,
         },
     );
     e.state.players[player].battlefield.push(id);
@@ -1156,6 +1157,7 @@ pub(crate) fn inject_permanent_on_battlefield(
             regeneration_shields: 0,
             face_up_index: 0,
             face_down: false,
+            face_down_effect: None,
         },
     );
     e.state.players[player].battlefield.push(id);
@@ -1197,6 +1199,7 @@ pub(crate) fn inject_card_into_hand(e: &mut GameEngine, player: usize, card_id: 
             regeneration_shields: 0,
             face_up_index: 0,
             face_down: false,
+            face_down_effect: None,
         },
     );
     e.state.players[player].hand.push(id);
@@ -1237,6 +1240,7 @@ pub(crate) fn inject_library_card(e: &mut GameEngine, player: usize, card_id: &s
             regeneration_shields: 0,
             face_up_index: 0,
             face_down: false,
+            face_down_effect: None,
         },
     );
     e.state.players[player].library.push_back(id);
@@ -1284,6 +1288,7 @@ pub(crate) fn inject_creature_under_foreign_control(
             regeneration_shields: 0,
             face_up_index: 0,
             face_down: false,
+            face_down_effect: None,
         },
     );
     // The battlefield list is the control index, so the permanent goes on the *controller's*.
@@ -1327,6 +1332,7 @@ pub(crate) fn inject_graveyard_card(e: &mut GameEngine, player: usize, card_id: 
             regeneration_shields: 0,
             face_up_index: 0,
             face_down: false,
+            face_down_effect: None,
         },
     );
     e.state.players[player].graveyard.push(id);
@@ -1551,6 +1557,7 @@ pub(crate) fn inject_creature_with_stats(
             regeneration_shields: 0,
             face_up_index: 0,
             face_down: false,
+            face_down_effect: None,
         },
     );
     e.state.players[player].battlefield.push(id);
@@ -2024,4 +2031,16 @@ pub(crate) fn require_block(engine: &mut GameEngine, oid: u32) {
             ..Default::default()
         },
     );
+}
+
+/// Turn a battlefield permanent face down as if it had been manifested (CR 701.40a), so the
+/// CR 701.40b mana-cost face-up procedure applies.
+pub(crate) fn manifest_face_down(e: &mut GameEngine, object_id: u32) {
+    let object = e
+        .state
+        .objects
+        .get_mut(&object_id)
+        .expect("manifested object");
+    object.face_down = true;
+    object.face_down_effect = Some(tricerules_core::state::FaceDownEffect::Manifest);
 }

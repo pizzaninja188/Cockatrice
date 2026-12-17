@@ -87,11 +87,13 @@ impl GameEngine {
             return Err(EngineError::Illegal("manifest choice is stale"));
         }
         let chosen_position = chosen_reference.library_position;
-        self.state
+        let manifested = self
+            .state
             .objects
             .get_mut(&chosen)
-            .ok_or(EngineError::Illegal("manifest card is missing"))?
-            .face_down = true;
+            .ok_or(EngineError::Illegal("manifest card is missing"))?;
+        manifested.face_down = true;
+        manifested.face_down_effect = Some(FaceDownEffect::Manifest);
 
         let mut events = Vec::new();
         let entry = BattlefieldEntryEvent::new(chosen, controller, self.player_life_snapshot());
@@ -182,6 +184,7 @@ impl GameEngine {
         }) {
             if let Some(object) = self.state.objects.get_mut(&skipped_object_id) {
                 object.face_down = false;
+                object.face_down_effect = None;
             }
         }
         if library_refs.len() == 1 {

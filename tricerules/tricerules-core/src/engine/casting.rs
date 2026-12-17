@@ -686,6 +686,17 @@ impl GameEngine {
             object.face_down = false;
             object.face_up_index = face_index;
         }
+        if prepared.cast_method == SpellCastMethod::Disguise {
+            // CR 708.4: turned face down before it is put onto the stack. Cancellation restores
+            // the original object snapshot, which was face up in its hand.
+            let object = self
+                .state
+                .objects
+                .get_mut(&oid)
+                .expect("the accepted cast retains its reserved physical object");
+            object.face_down = true;
+            object.face_down_effect = Some(FaceDownEffect::Disguise);
+        }
         if let Some(snapshot) = cast_departure {
             let event = self.finish_single_zone_event(snapshot, oid);
             proposal_triggers.extend(self.collect_event_triggers(&[event]));
@@ -1108,6 +1119,7 @@ impl GameEngine {
             Ok(rv1::CastMethod::SiegeDefeat) => SpellCastMethod::SiegeDefeat,
             Ok(rv1::CastMethod::Madness) => SpellCastMethod::Madness,
             Ok(rv1::CastMethod::WithoutManaCost) => SpellCastMethod::WithoutManaCost,
+            Ok(rv1::CastMethod::Disguise) => SpellCastMethod::Disguise,
             Ok(rv1::CastMethod::Unspecified) | Err(_) => {
                 return Err(EngineError::Illegal("missing or invalid cast method"));
             }
@@ -1165,6 +1177,7 @@ impl GameEngine {
                         | SpellCastMethod::Warp
                         | SpellCastMethod::Sneak
                         | SpellCastMethod::WithoutManaCost
+                        | SpellCastMethod::Disguise
                 ) {
                     return Err(EngineError::Illegal("invalid hand cast method"));
                 }
@@ -1381,6 +1394,18 @@ impl GameEngine {
         } else {
             (*face).clone()
         };
+        // CR 702.168b / 708.4: a disguise spell is turned face down before it is put onto the
+        // stack. From here on every cast rule reads the face-down 2/2, never the printed face.
+        let disguise = cast_method == SpellCastMethod::Disguise;
+        let (face, characteristic_face) = if disguise {
+            if face_index != 0 || command.prototyped || face.disguise_cost.is_none() {
+                return Err(EngineError::Illegal("card has no disguise ability"));
+            }
+            let face_down = super::face_down::face_down_spell_face();
+            (face_down, face_down.clone())
+        } else {
+            (face, characteristic_face)
+        };
         if !self.spell_cast_permitted_by_emblems(player, &characteristic_face) {
             return Err(EngineError::Illegal(
                 "an emblem prohibits this opponent from casting noncreature spells",
@@ -1396,7 +1421,8 @@ impl GameEngine {
                 || def
                     .face_display_name(face_index)
                     .is_some_and(|display_name| display_name != face.name.as_str());
-        if (from_hand || matches!(source, rv1::cast_source::Location::CommandZoneObjectId(_)))
+        if !disguise
+            && (from_hand || matches!(source, rv1::cast_source::Location::CommandZoneObjectId(_)))
             && !def.face_available_from_hand(face_index)
         {
             return Err(EngineError::Illegal("face cannot be cast from hand"));
@@ -1444,6 +1470,10 @@ impl GameEngine {
             match cast_method {
                 SpellCastMethod::WithoutManaCost => ManaCost::default(),
                 SpellCastMethod::Normal => characteristic_face.mana_cost.clone(),
+                // CR 702.168a: pay {3} rather than the card's mana cost.
+                SpellCastMethod::Disguise => {
+                    ManaCost::parse("{3}").expect("constant disguise cost")
+                }
                 SpellCastMethod::Warp => face
                     .warp_cost
                     .clone()
@@ -1949,13 +1979,19 @@ impl GameEngine {
 
         let tgt_line = format_spell_targets_log(&self.state, self.registry, &trefs);
 
-        let stack_presentation = spell_stack_presentation(
-            self.registry,
-            &card_id,
-            face_index,
-            &chosen_modes,
-            &cast_cost_receipts,
-        );
+        // CR 708.5: a face-down spell's printed presentation is private to its controller.
+        let concealed = cast_method == SpellCastMethod::Disguise;
+        let stack_presentation = if concealed {
+            StackPresentation::default()
+        } else {
+            spell_stack_presentation(
+                self.registry,
+                &card_id,
+                face_index,
+                &chosen_modes,
+                &cast_cost_receipts,
+            )
+        };
         self.state
             .stack_presentations
             .insert(oid, stack_presentation.clone());
@@ -2050,9 +2086,14 @@ impl GameEngine {
         } else {
             format!(" [{}]", chosen_mode_labels.join("; "))
         };
+        let public_spell_name = if concealed {
+            super::face_down::FACE_DOWN_SPELL_DESCRIPTION.to_string()
+        } else {
+            face_name.clone()
+        };
         batch.events.push(ev_log(format!(
             "P{} casts {}{}{}{}{}",
-            player, face_name, modes_line, x_line, paid_costs_line, tgt_line
+            player, public_spell_name, modes_line, x_line, paid_costs_line, tgt_line
         )));
         let mut stack_annotation = match (needs_face_annotation, has_x) {
             (true, true) => format!("{face_name} (X = {chosen_x})"),
@@ -2098,16 +2139,24 @@ impl GameEngine {
         batch.events.push(rv1::RuledEvent {
             ev: Some(rv1::ruled_event::Ev::StackPushed(rv1::StackPushed {
                 object_id: oid,
-                description: face_name.clone(),
+                face_down: concealed,
+                description: public_spell_name,
                 targets: public_targets,
                 ability_annotation: stack_annotation,
-                card_id: cast_card_id.clone(),
-                card_display_name: self
-                    .registry
-                    .get(&cast_card_id)
-                    .and_then(|definition| definition.face_display_name(face_index))
-                    .unwrap_or(&face_name)
-                    .to_string(),
+                card_id: if concealed {
+                    String::new()
+                } else {
+                    cast_card_id.clone()
+                },
+                card_display_name: if concealed {
+                    String::new()
+                } else {
+                    self.registry
+                        .get(&cast_card_id)
+                        .and_then(|definition| definition.face_display_name(face_index))
+                        .unwrap_or(&face_name)
+                        .to_string()
+                },
                 is_prepare_spell: prepare_source.is_some(),
                 is_copy: prepare_source.is_some(),
                 is_triggered: false,
@@ -3426,6 +3475,7 @@ impl GameEngine {
         batch.events.push(rv1::RuledEvent {
             ev: Some(rv1::ruled_event::Ev::StackPushed(rv1::StackPushed {
                 object_id: virtual_id,
+                face_down: false,
                 description: card_name,
                 targets,
                 ability_annotation,

@@ -1025,27 +1025,28 @@ fn legal_permanent_actions(eng: &GameEngine, player: PlayerId) -> Vec<rv1::Legal
         if object.face_down
             && !eng.permanent_change_prohibited(object_id, ProhibitedPermanentChange::TurnFaceUp)
         {
-            if let Some(face) = eng
-                .registry
-                .get(&object.card_id)
-                .map(|card| card.primary_face())
-            {
-                if face.is_creature && !face.mana_cost.pips.is_empty() {
-                    let mana_cost = face.mana_cost.to_string();
-                    actions.push(rv1::LegalPermanentAction {
-                        kind: rv1::PermanentActionKind::TurnFaceUp as i32,
-                        object_id,
-                        zone_change_generation: generation,
-                        label: format!("Turn face up — {mana_cost}"),
-                        mana_cost,
-                        eligible_restricted_mana_group_ids: eng
-                            .eligible_restricted_mana_for_special_action(
-                                player_index,
-                                SpecialActionManaPurpose::TurnFaceUp,
-                            ),
-                        face_index: None,
-                    });
-                }
+            for option in eng.face_up_options(object_id) {
+                let mana_cost = option.cost.to_string();
+                let label = match option.procedure {
+                    rv1::FaceUpProcedure::Disguise => {
+                        format!("Turn face up (disguise) — {mana_cost}")
+                    }
+                    _ => format!("Turn face up — {mana_cost}"),
+                };
+                actions.push(rv1::LegalPermanentAction {
+                    kind: rv1::PermanentActionKind::TurnFaceUp as i32,
+                    object_id,
+                    zone_change_generation: generation,
+                    label,
+                    mana_cost,
+                    eligible_restricted_mana_group_ids: eng
+                        .eligible_restricted_mana_for_special_action(
+                            player_index,
+                            SpecialActionManaPurpose::TurnFaceUp,
+                        ),
+                    face_index: None,
+                    face_up_procedure: option.procedure as i32,
+                });
             }
         }
 
@@ -1074,6 +1075,7 @@ fn legal_permanent_actions(eng: &GameEngine, player: PlayerId) -> Vec<rv1::Legal
                                 SpecialActionManaPurpose::UnlockRoomDoor,
                             ),
                         face_index: Some(face_index as u32),
+                        face_up_procedure: rv1::FaceUpProcedure::Unspecified as i32,
                     });
                 }
             }
@@ -2193,6 +2195,53 @@ fn face_cast_timing_available(
                 }))
 }
 
+/// CR 702.168a-b: cast this hand card face down for {3}. Every cast rule reads the face-down
+/// 2/2 creature face, so a disguise land (Branch of Vitu-Ghazi) is offered here too and the
+/// printed face's timing, targets and additional costs never apply.
+#[allow(clippy::too_many_arguments)]
+fn disguise_hand_action(
+    eng: &GameEngine,
+    pid: PlayerId,
+    player_index: usize,
+    hand_index: usize,
+    oid: ObjectId,
+    card_id: &str,
+    face_index: usize,
+    face: &CardFace,
+    instant_ok: bool,
+    sorcery_ok: bool,
+) -> Option<rv1::LegalHandAction> {
+    if face_index != 0 || face.disguise_cost.is_none() {
+        return None;
+    }
+    let face_down = super::face_down::face_down_spell_face();
+    if !eng.spell_cast_permitted_by_emblems(pid, face_down)
+        || !eng.legendary_spell_cast_allowed(pid, face_down)
+    {
+        return None;
+    }
+    let cost_choices = legal_spell_cost_choices(eng, pid, oid, card_id, face_down, None);
+    if !cost_choices.non_mana_costs_payable
+        || !face_cast_timing_available(face_down, &cost_choices, instant_ok, sorcery_ok)
+    {
+        return None;
+    }
+    let mut action = hand_action(
+        rv1::HandActionKind::HandActionCastSpell,
+        hand_index,
+        &face.name,
+        face_index,
+        false,
+    );
+    action.cast_method = rv1::CastMethod::Disguise as i32;
+    action.cost = "{3}".to_string();
+    action.eligible_restricted_mana_group_ids =
+        eng.eligible_restricted_mana_for_spell(player_index, face_down);
+    action.generic_cost_reduction = eng.spell_generic_reduction(pid, oid, face_down, &[]);
+    action.cost_choices = Some(cost_choices);
+    Some(action)
+}
+
 fn hand_action(
     kind: rv1::HandActionKind,
     hand_index: usize,
@@ -2428,6 +2477,20 @@ fn legal_hand_actions_for_slots(
             }
             if legendary && !eng.legendary_cast_face_allowed(pid, oid, face_index) {
                 continue;
+            }
+            if !legendary && !combat_decl_lock {
+                actions.extend(disguise_hand_action(
+                    eng,
+                    pid,
+                    player_index,
+                    hand_index,
+                    oid,
+                    card_id,
+                    face_index,
+                    face,
+                    instant_ok,
+                    sorcery_ok,
+                ));
             }
             if face.is_land {
                 let max_lands = 1 + eng.extra_land_plays_for(pid);

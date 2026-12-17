@@ -1,0 +1,30 @@
+// Oracle 57eba48e-87bd-4b54-8635-7348020f2ba4; Oracle text and rulings fetched from Scryfall 2026-12-17.
+// Rulings (2024-02-02): casting face down is an alternative {3} cost; the face-down spell and permanent are
+// colorless nameless 2/2s with ward {2} and mana value 0; turning face up is a special action that
+// does not use the stack, causes no enters abilities, and keeps the tapped state; a face-down spell
+// or permanent that leaves for any zone but the battlefield is revealed.
+// CR 702.168a-d (disguise), 708.2-708.5/708.8-708.9 (face-down spells and permanents), 116.2b
+// (special action) and 702.21 (ward).
+// CR 614.1d/614.12 (the enters-tapped replacement applies only to the face-up card entering; a
+// face-down 2/2 has no such ability), 702.168d/708.8 (turned-face-up trigger), 115.1 and 119.3.
+(
+  id: "alley_assailant",
+  name: "Alley Assailant",
+  face_id: "alley_assailant",
+  mana_cost: "{2}{B}",
+  disguise_cost: Some("{4}{B}{B}"),
+  types: ["Creature", "Vampire", "Rogue"],
+  power: 3,
+  toughness: 3,
+  static_abilities: [(
+    ability_id: "enters_tapped",
+    presentation: OracleLines([1]),
+    definition: EntersTapped(affected: Self_),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: WhenSelfTurnedFaceUp,
+    effect: [DrainTarget(amount: 3, target: (kind: OpponentPlayer))],
+  )],
+)

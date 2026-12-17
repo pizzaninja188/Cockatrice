@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "e73addfa-d18a-46f7-882e-7bc2f292230b",
+  "spans": [
+    {
+      "face_id": "defenestrated_phantom",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "defenestrated_phantom",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/disguise_cost"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "disguise_cost",
+      "typed_path": "/faces/0/disguise_cost"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_345_disguise::issue_345_countered_face_down_spell_is_revealed_in_the_graveyard",
+      "covers": "the face-down Phantom spell countered by Counterspell is revealed in its owner's graveyard"
+    },
+    {
+      "test": "mechanic_registry::issue_345_disguise::issue_345_disguise_cards_map_identity_body_keywords_and_disguise_cost",
+      "covers": "reviewed identity, cost, types, body, printed keywords and disguise cost of defenestrated_phantom"
+    },
+    {
+      "test": "mechanic_registry::issue_345_disguise::issue_345_disguise_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for defenestrated_phantom"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

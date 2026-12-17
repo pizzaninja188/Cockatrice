@@ -1282,6 +1282,9 @@ pub(super) fn object_display_name(
             if object.face_down {
                 match object.zone {
                     Zone::Battlefield => return Some("Face-down creature".to_string()),
+                    Zone::Stack => {
+                        return Some(super::face_down::FACE_DOWN_SPELL_DESCRIPTION.to_string())
+                    }
                     Zone::Exile => return Some("Face-down exiled card".to_string()),
                     _ => {}
                 }

@@ -119,7 +119,7 @@ fn phyrexian_metamorph_artifact_exception_is_copiable() {
 fn phyrexian_metamorph_face_down_candidate_conceals_registry_identity() {
     let mut engine = setup(49602);
     let source = inject_creature_on_battlefield(&mut engine, 1, "serra_angel");
-    engine.state.objects.get_mut(&source).unwrap().face_down = true;
+    manifest_face_down(&mut engine, source);
     let metamorph = inject_card_into_hand(&mut engine, 0, "phyrexian_metamorph");
     give_mana(
         &mut engine,

@@ -1,0 +1,35 @@
+// Oracle 79d2efb2-145d-4377-a4e2-832ff2cb5677; Oracle text and rulings fetched from Scryfall 2026-12-17.
+// Rulings (2024-02-02): casting face down is an alternative {3} cost; the face-down spell and permanent are
+// colorless nameless 2/2s with ward {2} and mana value 0; turning face up is a special action that
+// does not use the stack, causes no enters abilities, and keeps the tapped state; a face-down spell
+// or permanent that leaves for any zone but the battlefield is revealed.
+// CR 702.168a-d (disguise), 708.2-708.5/708.8-708.9 (face-down spells and permanents), 116.2b
+// (special action) and 702.21 (ward).
+// CR 509.1b (blocking restriction by blocker power), 702.168d/708.8 (turned-face-up trigger),
+// 115.1/115.3 (another target creature) and 608.2b (illegal target on resolution).
+(
+  id: "exit_specialist",
+  name: "Exit Specialist",
+  face_id: "exit_specialist",
+  mana_cost: "{1}{U}",
+  disguise_cost: Some("{1}{U}"),
+  types: ["Creature", "Human", "Detective"],
+  power: 2,
+  toughness: 1,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SelfCombatRestriction(restriction: (
+      cant_be_blocked_by: [(kind: Creature, power: Some(AtLeast(3)))],
+    )),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: WhenSelfTurnedFaceUp,
+    effect: [ReturnToOwnersHand(subject: Chosen((kind: Creature, excluded_objects: [Source])))],
+    targeting: Some((groups: [
+      (min: 1, max: 1, prompt: "Choose another target creature", effect_indices: [0]),
+    ])),
+  )],
+)

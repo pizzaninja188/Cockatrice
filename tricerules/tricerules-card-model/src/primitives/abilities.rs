@@ -1048,6 +1048,12 @@ pub enum TriggerCondition {
     WhenSourceHasAtLeast1000TimeCounters,
     /// When this permanent enters the battlefield.
     WhenSelfEntersBattlefield,
+    /// CR 708.8: this permanent was turned face up, by the morph/disguise/manifest/cloak special
+    /// action (CR 116.2b) or by an effect. The ability exists only on the face-up permanent, so
+    /// it is matched after the change. CR 701.40g/701.58g: a manifested or cloaked instant or
+    /// sorcery card that is revealed and left face down does not trigger it. Dog Walker and
+    /// Exit Specialist trigger on their own disguise cost; Skirk Alarmist's effect counts too.
+    WhenSelfTurnedFaceUp,
     /// When this permanent enters or is put into a graveyard from the battlefield. Ichor
     /// Wellspring uses one printed ability for both the entry event (CR 603.6a) and the
     /// battlefield-to-graveyard event (CR 603.6c / 603.10a).
@@ -2138,6 +2144,9 @@ impl TriggeredAbilityDef {
                     Some(format!(
                         "When {face_name} enters or is put into a graveyard from the battlefield"
                     ))
+                }
+                TriggerCondition::WhenSelfTurnedFaceUp => {
+                    Some(format!("When {face_name} is turned face up"))
                 }
                 TriggerCondition::WhenSelfDies => Some(format!("When {face_name} dies")),
                 TriggerCondition::WheneverWatchedObjectDealsCombatDamage => {

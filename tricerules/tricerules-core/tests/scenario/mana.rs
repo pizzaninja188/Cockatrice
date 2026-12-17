@@ -41,7 +41,7 @@ fn special_action_payment_fixture_for_players(
     let object_id = match kind {
         PermanentActionKind::TurnFaceUp => {
             let oid = inject_permanent_on_battlefield(&mut engine, 0, "coral_merfolk");
-            engine.state.objects.get_mut(&oid).unwrap().face_down = true;
+            manifest_face_down(&mut engine, oid);
             oid
         }
         PermanentActionKind::UnlockRoomDoor => {
@@ -66,6 +66,11 @@ fn special_action_payment_fixture_for_players(
         object_id,
         expected_zone_change_generation: 0,
         face_index: (kind == PermanentActionKind::UnlockRoomDoor).then_some(0),
+        face_up_procedure: if kind == PermanentActionKind::TurnFaceUp {
+            FaceUpProcedure::ManaCost as i32
+        } else {
+            FaceUpProcedure::Unspecified as i32
+        },
         restricted_mana: vec![ManaSpendSelection {
             restriction_group_id: group,
             u: 1,

@@ -1789,8 +1789,29 @@ Face up or face down is a status (CR 110.5), not a characteristic, so it reads n
   ("can't be turned face up": Unable to Scream, Karlov Watchdog) to every route. It also handles a
   manifested or cloaked instant or sorcery card, which is revealed and stays face down
   (CR 701.40g / 701.58g). Do not check either rule in a card or a new route.
-- "When this is turned face up" triggers and "turned face up this turn" history (Kaust, Eyes of
-  the Glade) are not modeled yet.
+- `trigger: WhenSelfTurnedFaceUp` is "When this creature is turned face up" (CR 708.8; Dog
+  Walker, Alley Assailant, Exit Specialist). It fires from both the special action and
+  `TurnFaceUp`. Turning face up is not entering (2024-02-02 rulings), so `WhenSelfEntersBattlefield`
+  and `EntersTapped` never apply to it. Observer forms ("whenever this or another creature you
+  control is turned face up") and "turned face up this turn" history (Kaust, Eyes of the Glade)
+  are not modeled yet.
+
+### Disguise (cast face down)
+
+`disguise_cost: Some("{1}{U}")` on a single-face permanent card is Disguise (CR 702.168; Exit
+Specialist). Author the printed card; do not author the face-down 2/2 or its ward. The engine
+offers a `CAST_METHOD_DISGUISE` hand cast for {3} (an alternative cost). The spell and the
+permanent it becomes are a colorless, nameless 2/2 with mana value 0 and ward {2} (CR 708.4). The
+ward comes from the rules-owned `face_down_ward_2` definition. The engine records which effect
+made an object face down, and that picks the special action that turns it face up
+(`FaceUpProcedure`):
+
+- a disguised permanent turns face up only for its disguise cost (CR 702.168c);
+- a manifested card turns face up for its mana cost if it is a creature card (CR 701.40b), and
+  also for its disguise cost if it has one (CR 701.40d); it has no ward.
+
+The registry rejects `disguise_cost` on nonpermanent or multi-face cards. Disguise from zones
+other than the hand, and X in a disguise cost (Aurelia's Vindicator), are not modeled yet.
 
 ### Permanent designations
 

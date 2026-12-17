@@ -1970,7 +1970,8 @@ QSet<quint32> RuledPaymentUi::eligibleRestrictedManaForPendingAbility() const
         const auto action = state->permanentActionFor(actions->pendingActivatedAbility.permanentOid,
                                                       actions->pendingActivatedAbility.expectedZoneChangeGeneration,
                                                       actions->pendingActivatedAbility.permanentActionKind,
-                                                      actions->pendingActivatedAbility.permanentActionFaceIndex);
+                                                      actions->pendingActivatedAbility.permanentActionFaceIndex,
+                                                      actions->pendingActivatedAbility.permanentActionFaceUpProcedure);
         return action.has_value() ? action->eligibleRestrictedManaGroupIds : QSet<quint32>{};
     }
     return state->eligibleRestrictedManaForAbility(actions->pendingActivatedAbility.permanentOid,
@@ -2855,6 +2856,7 @@ bool RuledPaymentUi::tryRuledActivateAbilityMenu(CardItem *card, bool leftClick)
         actions->pendingActivatedAbility.permanentAction = true;
         actions->pendingActivatedAbility.permanentActionKind = permanentAction.kind;
         actions->pendingActivatedAbility.permanentActionFaceIndex = permanentAction.faceIndex;
+        actions->pendingActivatedAbility.permanentActionFaceUpProcedure = permanentAction.faceUpProcedure;
         actions->pendingActivatedAbility.expectedZoneChangeGeneration = permanentAction.zoneChangeGeneration;
         actions->pendingActivatedAbility.permanentOid = oid;
         actions->pendingActivatedAbility.abilityIndex = -1;

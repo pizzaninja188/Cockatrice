@@ -891,6 +891,7 @@ impl GameEngine {
             rv1::RuledEvent {
                 ev: Some(rv1::ruled_event::Ev::StackPushed(rv1::StackPushed {
                     object_id: copy_id,
+                    face_down: false,
                     description: copied_name.clone(),
                     targets: published_targets,
                     ability_annotation,

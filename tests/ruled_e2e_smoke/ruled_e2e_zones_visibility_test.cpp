@@ -264,6 +264,8 @@ TEST_F(RuledE2ESmokeTest, ShuffledFormerPublicCardEmergesFaceDownWithNewTrackabl
     turnUp.mutable_execute_permanent_action()->set_kind(ruled::v1::PERMANENT_ACTION_KIND_TURN_FACE_UP);
     turnUp.mutable_execute_permanent_action()->set_object_id(action->object_id());
     turnUp.mutable_execute_permanent_action()->set_expected_zone_change_generation(action->zone_change_generation());
+    EXPECT_EQ(action->face_up_procedure(), ruled::v1::FACE_UP_PROCEDURE_MANA_COST);
+    turnUp.mutable_execute_permanent_action()->set_face_up_procedure(action->face_up_procedure());
 
     auto stale = turnUp;
     stale.mutable_execute_permanent_action()->set_object_id(priorHandle);

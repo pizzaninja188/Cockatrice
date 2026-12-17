@@ -2237,15 +2237,23 @@ impl GameEngine {
                 name,
             )
         } else {
-            // CR 709/712/715: resolve the cast face's effects and show its name.
-            let face = self
-                .registry
-                .get(card_id)
-                .and_then(|d| d.face(top.face_index));
+            // CR 709/712/715: resolve the cast face's effects and show its name. CR 708.4: a
+            // face-down spell has only its face-down characteristics, and no name to show.
+            let face_down = top.cast_method == crate::state::SpellCastMethod::Disguise;
+            let face = if face_down {
+                Some(super::face_down::face_down_spell_face())
+            } else {
+                self.registry
+                    .get(card_id)
+                    .and_then(|d| d.face(top.face_index))
+            };
             let effects = face.map(|f| f.spell_effect.to_vec()).unwrap_or_default();
-            let name = face
-                .map(|f| f.name.to_string())
-                .unwrap_or_else(|| "Spell".into());
+            let name = if face_down {
+                super::face_down::FACE_DOWN_SPELL_DESCRIPTION.to_string()
+            } else {
+                face.map(|f| f.name.to_string())
+                    .unwrap_or_else(|| "Spell".into())
+            };
             (effects, name)
         };
 
@@ -2725,6 +2733,7 @@ impl GameEngine {
                         regeneration_shields: 0,
                         face_up_index: copy.map_or(0, |snapshot| snapshot.face_up_index),
                         face_down: false,
+                        face_down_effect: None,
                         phase_status: None,
                     },
                 );
@@ -3103,6 +3112,7 @@ mod anthem_scope_tests {
                 regeneration_shields: 0,
                 face_up_index: 0,
                 face_down: false,
+                face_down_effect: None,
                 phase_status: None,
             },
         );
@@ -3329,6 +3339,7 @@ mod attached_subject_tests {
                 regeneration_shields: 0,
                 face_up_index: 0,
                 face_down: false,
+                face_down_effect: None,
                 phase_status: None,
             },
         );
@@ -13187,6 +13198,7 @@ mod source_keyword_tests {
                 regeneration_shields: 0,
                 face_up_index: 0,
                 face_down: false,
+                face_down_effect: None,
                 phase_status: None,
             },
         );
@@ -13394,6 +13406,7 @@ mod source_keyword_tests {
                 regeneration_shields: 0,
                 face_up_index: 0,
                 face_down: false,
+                face_down_effect: None,
                 phase_status: None,
             },
         );

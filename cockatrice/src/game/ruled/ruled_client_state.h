@@ -343,6 +343,8 @@ struct RuledPermanentAction
     QString label;
     QString manaCost;
     std::optional<quint32> faceIndex;
+    // CR 701.40b / 702.168c: which procedure turns a face-down permanent face up.
+    ruled::v1::FaceUpProcedure faceUpProcedure = ruled::v1::FACE_UP_PROCEDURE_UNSPECIFIED;
     QSet<quint32> eligibleRestrictedManaGroupIds;
 };
 
@@ -2076,12 +2078,13 @@ public:
     [[nodiscard]] std::optional<RuledPermanentAction> permanentActionFor(quint32 oid,
                                                                          quint64 zoneChangeGeneration,
                                                                          ruled::v1::PermanentActionKind kind,
-                                                                         std::optional<quint32> faceIndex) const
+                                                                         std::optional<quint32> faceIndex,
+                                                                         ruled::v1::FaceUpProcedure faceUpProcedure) const
     {
         const auto actions = permanentActionsByOid.value(oid);
         const auto it = std::find_if(actions.cbegin(), actions.cend(), [&](const RuledPermanentAction &action) {
             return action.zoneChangeGeneration == zoneChangeGeneration && action.kind == kind &&
-                   action.faceIndex == faceIndex;
+                   action.faceIndex == faceIndex && action.faceUpProcedure == faceUpProcedure;
         });
         return it == actions.cend() ? std::nullopt : std::optional<RuledPermanentAction>{*it};
     }

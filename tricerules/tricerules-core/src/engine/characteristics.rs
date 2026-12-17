@@ -592,7 +592,12 @@ pub(super) fn stack_spell_colors(
     registry: &'static CardRegistry,
     item: &StackItem,
 ) -> Option<Vec<Color>> {
-    let printed_face = registry.get(&item.card_id)?.face(item.face_index)?;
+    // CR 708.4: a disguise spell has only its face-down characteristics (colorless).
+    let printed_face = if item.cast_method == SpellCastMethod::Disguise {
+        super::face_down::face_down_spell_face()
+    } else {
+        registry.get(&item.card_id)?.face(item.face_index)?
+    };
     let prototype_face;
     let face = if item.prototyped {
         prototype_face = printed_face.prototyped_face()?;
@@ -1182,7 +1187,8 @@ impl CharacteristicsEvaluator<'_> {
                     &face,
                     object.face_up_index,
                     object.base_controller,
-                    object.face_down && object.zone == Zone::Battlefield,
+                    // CR 708.2 / 708.4: face-down spells and permanents alike.
+                    object.face_down && matches!(object.zone, Zone::Battlefield | Zone::Stack),
                 )?
             }
         };
@@ -5114,6 +5120,7 @@ mod tests {
                 regeneration_shields: 0,
                 face_up_index: 0,
                 face_down: false,
+                face_down_effect: None,
                 phase_status: None,
             },
         );
@@ -5238,6 +5245,7 @@ mod tests {
                 regeneration_shields: 0,
                 face_up_index: 0,
                 face_down: false,
+                face_down_effect: None,
                 phase_status: None,
             },
         );
@@ -5313,6 +5321,7 @@ mod tests {
                 regeneration_shields: 0,
                 face_up_index: 0,
                 face_down: false,
+                face_down_effect: None,
                 phase_status: None,
             },
         );
@@ -5371,6 +5380,7 @@ mod tests {
             regeneration_shields: 0,
             face_up_index: 0,
             face_down: false,
+            face_down_effect: None,
             phase_status: None,
         };
         let target = engine.state.next_object_id;
@@ -5460,6 +5470,7 @@ mod tests {
                 regeneration_shields: 0,
                 face_up_index: 0,
                 face_down: false,
+                face_down_effect: None,
                 phase_status: None,
             },
         );
@@ -5519,6 +5530,7 @@ mod tests {
             regeneration_shields: 0,
             face_up_index: 0,
             face_down: false,
+            face_down_effect: None,
             phase_status: None,
         };
         let source = engine.state.next_object_id;
@@ -5660,6 +5672,7 @@ mod tests {
                 regeneration_shields: 0,
                 face_up_index: 0,
                 face_down: false,
+                face_down_effect: None,
                 phase_status: None,
             },
         );

@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "c23617c9-53f9-4063-8241-b504e9b80cbe",
+  "spans": [
+    {
+      "face_id": "bolrac_clan_basher",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "bolrac_clan_basher",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/disguise_cost"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::DoubleStrike",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Trample",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "disguise_cost",
+      "typed_path": "/faces/0/disguise_cost"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_345_disguise::issue_345_bolrac_clan_basher_gains_its_printed_keywords_only_once_face_up",
+      "covers": "face down it has neither double strike nor trample; turned face up for {3}{R}{R} it is a 3/2 Bolrac-Clan Basher with both"
+    },
+    {
+      "test": "mechanic_registry::issue_345_disguise::issue_345_disguise_cards_map_identity_body_keywords_and_disguise_cost",
+      "covers": "reviewed identity, cost, types, body, printed keywords and disguise cost of bolrac-clan_basher"
+    },
+    {
+      "test": "mechanic_registry::issue_345_disguise::issue_345_disguise_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for bolrac-clan_basher"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
