@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "9969b822-2ead-4956-bac2-875ffd90e872",
+  "spans": [
+    {
+      "face_id": "windstorm",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DamageAll",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q183_batch_a::q183_x_damage_all_cards_damage_only_their_printed_scope",
+      "covers": "actual Windstorm announces X=2, pays {2}{G}, and deals exactly 2 damage only to flying creatures under both players (a 1/4 flyer survives with 2 damage and a 2/2 flyer dies) while leaving nonflyers, players, life totals and zones untouched"
+    },
+    {
+      "test": "scenario q183_batch_a::q183_x_damage_all_cards_treat_x_zero_as_zero_damage",
+      "covers": "actual Windstorm with X=0 resolves without dealing damage or killing creatures"
+    },
+    {
+      "test": "scenario q183_batch_a::q183_x_damage_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual Windstorm rejects an underfunded cast atomically with no mana spent and no damage dealt"
+    },
+    {
+      "test": "mechanic_registry::q183_batch_a::q183_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value, types and effect count for windstorm"
+    },
+    {
+      "test": "mechanic_registry::q183_batch_a::q183_x_damage_all_spells_match_printed_shapes",
+      "covers": "exact printed DamageAll X amount, scope filter and empty activated ability list shape for windstorm"
+    },
+    {
+      "test": "mechanic_registry::q183_batch_a::q183_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for windstorm"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

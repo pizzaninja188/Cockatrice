@@ -1,0 +1,13 @@
+// Oracle b2347910-d6c6-4681-8316-7ef27056485c; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f6256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 107.3a-b (choose X as cast), 111.1/111.10 (create X 1/1 white Warrior creature tokens) and
+// 608.2. No pinned ruling. Copy of Take Up Arms's warrior token creation with the printed X count.
+(
+  id: "secure_the_wastes",
+  name: "Secure the Wastes",
+  face_id: "secure_the_wastes",
+  mana_cost: "{X}{W}",
+  types: ["Instant"],
+  spell_effect: [CreateTokens(token: "warrior_w_1_1", count: "X")],
+)

@@ -1893,3 +1893,6 @@ mod q181_batch_a;
 
 #[path = "../q182_batch_a.rs"]
 mod q182_batch_a;
+
+#[path = "../q183_batch_a.rs"]
+mod q183_batch_a;

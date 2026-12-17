@@ -1,0 +1,15 @@
+// Oracle 25cb5c86-83cd-4a06-b0d1-a0f6fc9158a6; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f6256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 107.3a-b (choose X as cast), 111.1/111.10 (create X 1/1 red Goblin creature tokens) and
+// 202.3 (printed mana value 3 with X=0). One pinned 2022-06-10 ruling: the tokens are named
+// "Goblin Token" and have the creature type Goblin (registry token goblin_r_1_1). Copy of
+// Dragon Fodder's goblin token creation with the printed X count.
+(
+  id: "goblin_offensive",
+  name: "Goblin Offensive",
+  face_id: "goblin_offensive",
+  mana_cost: "{X}{1}{R}{R}",
+  types: ["Sorcery"],
+  spell_effect: [CreateTokens(token: "goblin_r_1_1", count: "X")],
+)

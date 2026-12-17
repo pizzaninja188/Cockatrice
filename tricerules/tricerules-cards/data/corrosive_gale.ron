@@ -1,0 +1,18 @@
+// Oracle 6143073f-4110-4a37-bc0c-89fbda2fc839; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f6256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 107.3a-b (choose X as cast), 107.4f (a Phyrexian symbol is paid with colored mana or 2
+// life), 119.4 (life payment), 120.3/702.9a (damage to each creature with flying), 704.5g
+// (lethal damage) and 514.2 (damage clears at cleanup). Five pinned 2011-06-01 rulings: a card
+// with Phyrexian symbols has each printed color regardless of payment; the life branch requires
+// at least 2 life; the branch is chosen at cast time with X; Phyrexian mana is not a color or
+// producible type; each Phyrexian symbol counts 1 for mana value. Copy of Gale Force's flying
+// filter with the printed Phyrexian cost.
+(
+  id: "corrosive_gale",
+  name: "Corrosive Gale",
+  face_id: "corrosive_gale",
+  mana_cost: "{X}{G/P}",
+  types: ["Sorcery"],
+  spell_effect: [DamageAll(amount: "X", kind: (kind: Creature, required_keywords: [Flying]))],
+)

@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "6143073f-4110-4a37-bc0c-89fbda2fc839",
+  "spans": [
+    {
+      "face_id": "corrosive_gale",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/mana_cost"
+      ]
+    },
+    {
+      "face_id": "corrosive_gale",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DamageAll",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q183_batch_a::q183_corrosive_gale_pays_phyrexian_with_green_or_two_life_and_rejects_at_one_life",
+      "covers": "actual Corrosive Gale pays {G/P} with green mana or 2 life, rejects the life branch at 1 life, and keeps the green branch legal"
+    },
+    {
+      "test": "scenario q183_batch_a::q183_canary_x_damage_hardest_corrosive_gale",
+      "covers": "actual Corrosive Gale sweeps each creature with flying for its chosen X with exact printed scope and preservation of players and zones"
+    },
+    {
+      "test": "scenario q183_batch_a::q183_x_damage_all_cards_damage_only_their_printed_scope",
+      "covers": "actual Corrosive Gale announces X=2, pays {2}{G/P} with green mana, and deals exactly 2 damage only to flying creatures under both players (a 1/4 flyer survives with 2 damage and a 2/2 flyer dies) while leaving nonflyers, players, life totals and zones untouched"
+    },
+    {
+      "test": "scenario q183_batch_a::q183_x_damage_all_cards_treat_x_zero_as_zero_damage",
+      "covers": "actual Corrosive Gale with X=0 resolves without dealing damage or killing creatures"
+    },
+    {
+      "test": "scenario q183_batch_a::q183_x_damage_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual Corrosive Gale rejects an underfunded cast atomically with no mana spent and no damage dealt"
+    },
+    {
+      "test": "mechanic_registry::q183_batch_a::q183_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value, types and effect count for corrosive_gale"
+    },
+    {
+      "test": "mechanic_registry::q183_batch_a::q183_x_damage_all_spells_match_printed_shapes",
+      "covers": "exact printed DamageAll X amount, scope filter and empty activated ability list shape for corrosive_gale"
+    },
+    {
+      "test": "mechanic_registry::q183_batch_a::q183_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for corrosive_gale"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,21 @@
+// Oracle 5599ddb6-1404-4884-b6ca-c1852a521079; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f6256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 611.2a/613.1b (until-end-of-turn control change), 122.1 (a +1/+1 counter), 701.26 (untap),
+// 702.10 (haste), 514.2 (cleanup expiry) and 115.1/608.2b (one creature target and fizzle).
+// Two pinned 2017-11-17 rulings: any creature is legal even if already controlled or untapped,
+// and the +1/+1 counter remains after the control-changing effect ends. Copy of Act of Treason
+// with Battlegrowth's +1/+1 counter in printed effect order.
+(
+  id: "mark_of_mutiny",
+  name: "Mark of Mutiny",
+  face_id: "mark_of_mutiny",
+  mana_cost: "{2}{R}",
+  types: ["Sorcery"],
+  spell_effect: [
+    GainControl(duration: UntilEndOfTurn),
+    PutCounters(counter: PlusOnePlusOne, count: 1, subject: Chosen((kind: Creature))),
+    Untap(subject: Chosen((kind: Creature))),
+    GrantKeywords(subject: Chosen((kind: Creature)), keywords: [Haste]),
+  ],
+)

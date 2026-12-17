@@ -1,0 +1,26 @@
+// Oracle 34d112c3-cc2d-4428-bd7f-568bda61bd30; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f6256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 107.3a-b (choose X on cast), 120.3 (damage to every creature from both controllers), 704.5g
+// (lethal damage), 514.2 (cleanup clears damage) and 702.29a-b (cycling is a hand-zone activated
+// ability costing {3} that discards this card and draws one). One pinned 2008-10-01 ruling:
+// cycling is an activated ability (interacts with Stifle/Rings of Brighthearth, not spell-only
+// effects); the hand-zone activation path is exercised by the family cycling scenario. Copy of
+// Pyroclasm's DamageAll sweep and Without Weakness's Cycling {3} hand ability.
+(
+  id: "starstorm",
+  name: "Starstorm",
+  face_id: "starstorm",
+  mana_cost: "{X}{R}{R}",
+  types: ["Instant"],
+  spell_effect: [DamageAll(amount: "X", kind: (kind: Creature))],
+  activated_abilities: [
+    (
+      ability_id: "cycling",
+      presentation: OracleLines([2]),
+      source_zone: Hand,
+      costs: [Mana("{3}"), DiscardSelf],
+      effect: [Draw(count: 1)],
+    ),
+  ],
+)

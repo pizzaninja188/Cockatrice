@@ -1,0 +1,20 @@
+// Oracle 73d71731-f694-471c-b2ad-a36854bb06a1; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f6256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 611.2a/613.1b (until-end-of-turn control change), 701.26 (untap), 702.10 (haste), 702.111
+// (menace requires two blockers), 514.2 (cleanup expiry) and 115.1/608.2b (one creature target
+// and fizzle). Two pinned 2015-02-25 rulings: control does not gain attached Auras/Equipment,
+// and any creature is a legal target even if untapped or already controlled. Copy of Act of
+// Treason's control/untap/haste shape with Menace granted alongside Haste.
+(
+  id: "lose_calm",
+  name: "Lose Calm",
+  face_id: "lose_calm",
+  mana_cost: "{3}{R}",
+  types: ["Sorcery"],
+  spell_effect: [
+    GainControl(duration: UntilEndOfTurn),
+    Untap(subject: Chosen((kind: Creature))),
+    GrantKeywords(subject: Chosen((kind: Creature)), keywords: [Haste, Menace]),
+  ],
+)

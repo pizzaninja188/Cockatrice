@@ -1,0 +1,15 @@
+// Oracle 5268518e-7631-4149-8eea-c2475b9b14df; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f6256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 107.3a-b (X chosen on cast), 120.3 (damage to each creature from both controllers), 704.5g
+// (lethal damage destroys as a state-based action) and 514.2 (damage clears at cleanup). No
+// pinned ruling. Copy of Pyroclasm's untargeted DamageAll sweep with the printed X amount and
+// {X}{R}{G} cost.
+(
+  id: "savage_twister",
+  name: "Savage Twister",
+  face_id: "savage_twister",
+  mana_cost: "{X}{R}{G}",
+  types: ["Sorcery"],
+  spell_effect: [DamageAll(amount: "X", kind: (kind: Creature))],
+)

@@ -1,0 +1,50 @@
+{
+  "format_version": 1,
+  "oracle_id": "25cb5c86-83cd-4a06-b0d1-a0f6fc9158a6",
+  "spans": [
+    {
+      "face_id": "goblin_offensive",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [
+    "goblin_r_1_1"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q183_batch_a::q183_token_creation_cards_cast_at_exact_costs_and_create_exact_tokens",
+      "covers": "actual Goblin Offensive announces X=3, pays {3}{1}{R}{R}, and creates exactly three 1/1 red Goblin tokens"
+    },
+    {
+      "test": "scenario q183_batch_a::q183_token_creation_cards_create_no_tokens_for_x_zero",
+      "covers": "actual Goblin Offensive with X=0 still pays its printed colored mana and creates no tokens"
+    },
+    {
+      "test": "scenario q183_batch_a::q183_token_creation_cards_reject_underfunded_casts_atomically",
+      "covers": "actual Goblin Offensive rejects an underfunded cast atomically with no mana spent and no token created"
+    },
+    {
+      "test": "mechanic_registry::q183_batch_a::q183_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value, types, keywords and effect count for goblin_offensive"
+    },
+    {
+      "test": "mechanic_registry::q183_batch_a::q183_token_creation_spells_match_printed_shapes",
+      "covers": "exact printed CreateTokens token id/count, Convoke and empty ability lists for goblin_offensive"
+    },
+    {
+      "test": "mechanic_registry::q183_batch_a::q183_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for goblin_offensive"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
