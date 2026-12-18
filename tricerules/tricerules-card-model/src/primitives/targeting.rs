@@ -2313,9 +2313,25 @@ pub struct ObjectFilter {
     /// anthem also scopes "face-down creatures" with it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub face_down: Option<bool>,
+    /// CR 702.171c / 702.122b-c: the permanent was tapped this turn, as this same object, to pay
+    /// the cost of the given keyword ability of this spell or ability's source, as that source
+    /// existed (CR 400.7). Giant Beaver's "target creature that saddled it this turn" and The
+    /// Gitrog's "a creature that saddled it this turn" use `Saddle`. Like `excluded_objects`, it
+    /// is a relation to the source's identity, so it is accepted only where that identity is known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tapped_for_source_keyword: Option<super::ActivatedKeyword>,
 }
 
 impl ObjectFilter {
+    /// True when a terminal predicate relates the object to the source's own identity:
+    /// excluding the source or its attached object, or having paid one of its keyword costs.
+    /// Untargeted mass wrappers that carry no source identity reject these.
+    pub fn has_source_relation(&self) -> bool {
+        self.any_terminal_filter_matches(|leaf| {
+            !leaf.excluded_objects.is_empty() || leaf.tapped_for_source_keyword.is_some()
+        })
+    }
+
     /// Default: any creature (the most common implicit filter).
     pub fn default_creature() -> Self {
         default_creature_filter()
@@ -2341,7 +2357,15 @@ impl ObjectFilter {
     }
 
     fn validate_target_leaf(&self) -> Result<(), String> {
-        self.validate_characteristic_leaf()?;
+        self.validate_characteristic_leaf_inner()?;
+        if self.tapped_for_source_keyword.is_some()
+            && !matches!(self.kind, TargetKind::Creature | TargetKind::AnyPermanent)
+        {
+            return Err(format!(
+                "keyword-payer filter requires Creature or AnyPermanent kind, got {:?}",
+                self.kind
+            ));
+        }
         if self.controller != TargetController::Any
             && !matches!(self.kind, TargetKind::Creature | TargetKind::AnyPermanent)
         {
@@ -2390,6 +2414,17 @@ impl ObjectFilter {
     }
 
     fn validate_characteristic_leaf(&self) -> Result<(), String> {
+        if self.tapped_for_source_keyword.is_some() {
+            return Err(
+                "tapped_for_source_keyword relates an object to its source and needs a targeted or \
+                 source-identified selection"
+                    .into(),
+            );
+        }
+        self.validate_characteristic_leaf_inner()
+    }
+
+    fn validate_characteristic_leaf_inner(&self) -> Result<(), String> {
         if self.requires_any_counter && self.required_counter.is_some() {
             return Err(
                 "target filter cannot combine any-counter and specific-counter requirements".into(),
@@ -2553,6 +2588,7 @@ impl ObjectFilter {
             || !self.required_designations.is_empty()
             || !self.excluded_designations.is_empty()
             || self.face_down.is_some()
+            || self.tapped_for_source_keyword.is_some()
             || self.tapped.is_some()
             || self.combat_role.is_some()
             || self.not_color.is_some()
@@ -2684,6 +2720,7 @@ impl ObjectFilter {
             required_designations: _,
             excluded_designations: _,
             face_down: _,
+            tapped_for_source_keyword: _,
         } = self;
         // Ownership never changes (CR 108.3); counters, damage history, tokenness and
         // designations (CR 701.60b) are not characteristics.
@@ -2725,6 +2762,7 @@ impl ObjectFilter {
             leaf.controller == TargetController::Any
                 && leaf.owner == TargetOwner::Any
                 && leaf.excluded_objects.is_empty()
+                && leaf.tapped_for_source_keyword.is_none()
         })
     }
 

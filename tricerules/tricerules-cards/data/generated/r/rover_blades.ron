@@ -17,6 +17,7 @@
     ),
     (
       ability_id: "activated_02",
+      keyword: Some(Crew),
       presentation: OracleLines([4]),
       costs: [
         TapPermanents(

@@ -388,6 +388,7 @@ fn issue_429_new_horizons_counters_and_grants_two_mana_of_one_color() {
             protections: Box::default(),
             triggered_abilities: Vec::new(),
             activated_abilities: vec![ActivatedAbilityDef {
+                keyword: None,
                 intrinsic_land_mana: false,
                 ability_id: tricerules_cards::AbilityId::new("activated_01").unwrap(),
                 presentation: AbilityPresentation::OracleFragment {
@@ -472,6 +473,7 @@ fn issue_429_friendly_neighborhood_creates_citizens_and_pumps_per_creature() {
             protections: Box::default(),
             triggered_abilities: Vec::new(),
             activated_abilities: vec![ActivatedAbilityDef {
+                keyword: None,
                 intrinsic_land_mana: false,
                 ability_id: tricerules_cards::AbilityId::new("activated_01").unwrap(),
                 presentation: AbilityPresentation::OracleFragment {

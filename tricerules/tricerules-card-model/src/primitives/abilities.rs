@@ -2,10 +2,10 @@
 
 use super::{
     AbilityCost, ActivatedCostModifier, Amount, CardTypeFilter, CastCostReceiptCondition, Color,
-    CounterKind, EffectContext, GameCondition, Keyword, ManaSpendingRestriction,
-    ObjectCastCostKind, ObjectFilter, PermanentEventFilter, PowerComparison, RelativePlayerSet,
-    SpellCostFilter, SpellEffectKind, SpellKeyword, StackSpellFilter, TargetController, TargetKind,
-    TargetingDef, ZoneCardFilter,
+    CounterKind, EffectContext, EffectSubject, GameCondition, Keyword, ManaSpendingRestriction,
+    ObjectCastCostKind, ObjectContributionKind, ObjectFilter, ObjectPaymentConstraint,
+    PermanentEventFilter, PowerComparison, RelativePlayerSet, SpellCostFilter, SpellEffectKind,
+    SpellKeyword, StackSpellFilter, TargetController, TargetKind, TargetingDef, ZoneCardFilter,
 };
 use crate::{AbilityId, AbilityLinkId, AbilityPresentation, ManaAmount, ModalDef};
 use serde::{Deserialize, Serialize};
@@ -130,6 +130,12 @@ pub enum ZoneEventCardinality {
 pub struct ActivatedAbilityDef {
     pub ability_id: AbilityId,
     pub presentation: AbilityPresentation,
+    /// The keyword ability this activated ability is, when the rules give the creatures tapped
+    /// to pay its cost a meaning of their own: CR 702.171c (they "saddle" the permanent) and
+    /// CR 702.122b-c (they "crew" it). The ability is still authored in its expanded form; the
+    /// marker is validated against that form and makes the engine record who paid the cost.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keyword: Option<ActivatedKeyword>,
     /// CR 305.6 provenance for an authored bundle of subtype-derived mana abilities.
     /// This is distinct from a printed or independently granted ProduceMana ability.
     #[serde(default, skip_serializing_if = "is_false")]
@@ -166,6 +172,81 @@ pub struct ActivatedAbilityDef {
     /// Maximum successful activations allowed for this object identity in a turn.
     #[serde(default)]
     pub activation_limit: Option<ActivationLimit>,
+}
+
+/// An activated keyword ability whose cost is paid by tapping other creatures, and whose payers
+/// the rules name. Each is authored as one `TapPermanents` cost (other untapped creatures you
+/// control with total power N or greater) plus its effect.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum ActivatedKeyword {
+    /// CR 702.171a: "This permanent becomes saddled until end of turn. Activate only as a
+    /// sorcery." A creature tapped to pay the cost saddles the permanent (CR 702.171c).
+    Saddle,
+    /// CR 702.122a: "This permanent becomes an artifact creature until end of turn." A creature
+    /// tapped to pay the cost crews the Vehicle (CR 702.122b-c).
+    Crew,
+}
+
+impl ActivatedKeyword {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Saddle => "Saddle",
+            Self::Crew => "Crew",
+        }
+    }
+
+    /// Whether `ability` is exactly the expanded form of this keyword ability. Registry tests use
+    /// this to require the marker on every such ability, so a payer record is never missed.
+    pub fn matches_expanded_form(self, ability: &ActivatedAbilityDef) -> bool {
+        let tap_cost_matches = matches!(
+            ability.costs.as_slice(),
+            [AbilityCost::TapPermanents {
+                constraint: ObjectPaymentConstraint::AggregateMinimum {
+                    contribution: ObjectContributionKind::CurrentPower,
+                    ..
+                },
+                filter,
+                exclude_source: true,
+            }] if *filter
+                == ObjectFilter {
+                    kind: TargetKind::Creature,
+                    controller: TargetController::You,
+                    ..ObjectFilter::default()
+                }
+        );
+        let effect_matches = match self {
+            Self::Saddle => {
+                ability.timing == ActivationTiming::SorcerySpeed
+                    && matches!(
+                        ability.effect.as_slice(),
+                        [SpellEffectKind::BecomeSaddled {
+                            subject: EffectSubject::Source
+                        }]
+                    )
+            }
+            Self::Crew => {
+                ability.timing == ActivationTiming::Normal
+                    && matches!(
+                        ability.effect.as_slice(),
+                        [SpellEffectKind::AddTypes {
+                            subject: EffectSubject::Source,
+                            addition,
+                        }] if addition.card_types == [PermanentTypeFilter::Creature]
+                            && addition.creature_types.is_empty()
+                            && addition.land_types.is_empty()
+                    )
+            }
+        };
+        tap_cost_matches
+            && effect_matches
+            && ability.source_zone == AbilitySourceZone::Battlefield
+            && ability.program.is_none()
+            && ability.modal.is_none()
+            && ability.targeting.is_none()
+            && ability.conditions.is_empty()
+            && ability.cost_modifiers.is_empty()
+            && ability.activation_limit.is_none()
+    }
 }
 
 /// A public CR 602.5 activation restriction attached to one activated ability.
@@ -539,6 +620,16 @@ impl ActivatedAbilityDef {
     fn validate_shape_inner(&self, allow_activated_modal_mode_effect: bool) -> Result<(), String> {
         self.ability_id.validate()?;
         self.presentation.validate()?;
+        if let Some(keyword) = self.keyword {
+            if allow_activated_modal_mode_effect || !keyword.matches_expanded_form(self) {
+                return Err(format!(
+                    "{} keyword ability must be exactly one sorcery-timed (Saddle) or ordinary (Crew) \
+                     battlefield ability that taps other untapped creatures you control by total \
+                     power and makes its source saddled or a creature",
+                    keyword.label()
+                ));
+            }
+        }
         let counter_distributions = self
             .effect
             .iter()
@@ -1068,6 +1159,20 @@ pub enum TriggerCondition {
     WheneverSelfBecomesTapped,
     /// This permanent was one of the objects tapped while paying the named cast-cost kind.
     WheneverSelfTappedForCastCost { kind: ObjectCastCostKind },
+    /// CR 702.171c / 702.122b: this creature was tapped to pay the cost of another permanent's
+    /// keyword ability among `keywords`: "whenever this creature saddles a Mount or crews a
+    /// Vehicle" (Reckless Velocitaur, Canyon Vaulter). That Mount or Vehicle, as it existed when
+    /// the cost was paid, is the `TriggerObject`. One occurrence per payment.
+    WheneverSelfTappedForKeywordCost { keywords: Vec<ActivatedKeyword> },
+    /// CR 702.171b: an effect made this permanent saddled, whether by its saddle ability or by
+    /// another effect (Kolodin, Guidelight Matrix). An effect that saddles a permanent that is
+    /// already saddled is still such an event. `first_time_each_turn` is Stubborn Burrowfiend's
+    /// "for the first time each turn": an event-time fact about this incarnation, so becoming
+    /// saddled again later in the turn never qualifies.
+    WheneverSelfBecomesSaddled {
+        #[serde(default)]
+        first_time_each_turn: bool,
+    },
     /// Whenever the object this Aura or Equipment is attached to changes from untapped to
     /// tapped. The attached object's event-time identity is supplied as `TriggerObject`.
     WheneverAttachedObjectBecomesTapped,
@@ -1489,6 +1594,16 @@ impl TriggerCondition {
 
     pub(crate) fn validate(&self) -> Result<(), String> {
         match self {
+            Self::WheneverSelfTappedForKeywordCost { keywords } => {
+                let mut sorted = keywords.clone();
+                sorted.sort();
+                sorted.dedup();
+                if keywords.is_empty() || sorted.len() != keywords.len() {
+                    Err("WheneverSelfTappedForKeywordCost needs distinct keywords".into())
+                } else {
+                    Ok(())
+                }
+            }
             Self::AtBeginningOfChosenPlayerUpkeep { link_id } => link_id.validate(),
             Self::SagaChapter { chapters } => {
                 if chapters.is_empty() {
@@ -1597,6 +1712,7 @@ impl TriggerCondition {
                 | Self::WheneverPermanentEntersBattlefield { .. }
                 | Self::WheneverSelfBecomesBlockedByCreature { .. }
                 | Self::WheneverAttachedObjectAttacks
+                | Self::WheneverSelfTappedForKeywordCost { .. }
                 | Self::WheneverAttachedObjectBecomesTapped
                 | Self::WheneverPlayerTapsCreature {
                     cardinality: TapTriggerCardinality::EachObject,
@@ -2195,6 +2311,26 @@ impl TriggeredAbilityDef {
                 }
                 TriggerCondition::WheneverSelfBecomesTapped => {
                     Some(format!("Whenever {face_name} becomes tapped"))
+                }
+                TriggerCondition::WheneverSelfBecomesSaddled {
+                    first_time_each_turn,
+                } => Some(format!(
+                    "Whenever {face_name} becomes saddled{}",
+                    if first_time_each_turn {
+                        " for the first time each turn"
+                    } else {
+                        ""
+                    }
+                )),
+                TriggerCondition::WheneverSelfTappedForKeywordCost { ref keywords } => {
+                    let phrases = keywords
+                        .iter()
+                        .map(|keyword| match keyword {
+                            ActivatedKeyword::Saddle => "saddles a Mount",
+                            ActivatedKeyword::Crew => "crews a Vehicle",
+                        })
+                        .collect::<Vec<_>>();
+                    Some(format!("Whenever {face_name} {}", phrases.join(" or ")))
                 }
                 TriggerCondition::WheneverSelfAttacks {
                     minimum_other_attackers: 0,

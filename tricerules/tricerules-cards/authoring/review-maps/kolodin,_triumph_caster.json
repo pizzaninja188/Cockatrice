@@ -1,0 +1,88 @@
+{
+  "format_version": 1,
+  "oracle_id": "45682055-d02a-450c-a41d-aa67162ff015",
+  "spans": [
+    {
+      "face_id": "kolodin_triumph_caster",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "kolodin_triumph_caster",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "kolodin_triumph_caster",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Supertype::Legendary",
+      "typed_path": "/faces/0/supertypes/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::GrantKeywordToPermanents",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "ObjectFilter.any_of",
+      "typed_path": "/faces/0/static_abilities/0/definition/GrantKeywordToPermanents/filter/any_of"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverPermanentEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::BecomeSaddled",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::TriggerObject",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/BecomeSaddled/subject"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverPermanentEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/1/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::AddTypes",
+      "typed_path": "/faces/0/triggered_abilities/1/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::TriggerObject",
+      "typed_path": "/faces/0/triggered_abilities/1/effect/0/AddTypes/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_562_saddle_record::issue_562_kolodin_hastes_and_readies_entering_mounts_and_vehicles",
+      "covers": "Mounts and Vehicles you control have haste (an opponent's do not); an entering Mount becomes saddled and an entering Vehicle becomes an artifact creature until end of turn"
+    },
+    {
+      "test": "scenario issue_562_saddle_record::issue_562_becoming_saddled_without_paying_a_saddle_cost_records_no_saddler",
+      "covers": "Kolodin saddles a Mount without a saddle cost, so no creature saddled it (CR 702.171c)"
+    },
+    {
+      "test": "mechanic_registry::issue_562_saddle_record::issue_562_kolodin_hastes_saddles_and_animates_what_enters_under_your_control",
+      "covers": "reviewed identity, Oracle line mapping, haste grant and both entry observers"
+    },
+    {
+      "test": "mechanic_registry::issue_562_saddle_record::issue_562_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for kolodin,_triumph_caster"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

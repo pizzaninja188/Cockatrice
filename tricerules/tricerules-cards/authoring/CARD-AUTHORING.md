@@ -1878,10 +1878,12 @@ yet.
 
 Saddled (CR 702.171b) is the one designation that also ends in the cleanup step
 (`PermanentDesignation::ends_at_cleanup`). Author "Saddle N" exactly like Crew N, but with
-`BecomeSaddled(subject: Source)` as the effect:
+`BecomeSaddled(subject: Source)` as the effect. Mark every Saddle N and Crew N ability with
+`keyword: Some(Saddle)` or `keyword: Some(Crew)`. Validation requires the marked ability to be
+exactly the expanded form, and a registry test requires every expanded form to be marked:
 
 ```ron
-(ability_id: "saddle", presentation: OracleLines([2]),
+(ability_id: "saddle", keyword: Some(Saddle), presentation: OracleLines([2]),
  costs: [TapPermanents(constraint: AggregateMinimum(minimum: 2, contribution: CurrentPower),
      filter: (kind: Creature, controller: You), exclude_source: true)],
  effect: [BecomeSaddled(subject: Source)], timing: SorcerySpeed)
@@ -1889,7 +1891,25 @@ Saddled (CR 702.171b) is the one designation that also ends in the cleanup step
 
 `BecomeSaddled(subject: Chosen(filter))` saddles a target Mount without paying its saddle cost
 (Guidelight Matrix). This does not count as "saddles" (CR 702.171c). Saddling a saddled Mount
-again changes nothing.
+again keeps it saddled.
+
+Paying a marked ability's cost records, for this turn, each creature tapped for it against the
+Mount or Vehicle's current object (CR 702.171c, 702.122b-c). The record is bound to both objects'
+zone-change generations (CR 400.7), so a creature that left and returned did not saddle it. Read
+the record with `tapped_for_source_keyword: Some(Saddle)` (or `Crew`) in a targeted
+`ObjectFilter` leaf: "target creature that saddled it this turn" (Giant Beaver) is
+`Chosen((kind: Creature, tapped_for_source_keyword: Some(Saddle)))`. Mass, characteristic and
+program-choice filters reject the field.
+
+Two triggers read these events:
+
+- `WheneverSelfBecomesSaddled(first_time_each_turn: bool)` fires whenever its source becomes
+  saddled, including by an effect such as Kolodin's, and also when an already saddled Mount
+  becomes saddled again (Stubborn Burrowfiend).
+- `WheneverSelfTappedForKeywordCost(keywords: [Saddle, Crew])` fires on the creature tapped to
+  pay the cost, as the cost is paid. `TriggerObject` is the Mount or Vehicle (Canyon Vaulter,
+  Reckless Velocitaur). A P/T bonus given to a Vehicle that is not yet a creature applies once it
+  becomes one (CR 208.3a).
 
 ### Trigger-event "while" conditions
 
@@ -1906,8 +1926,7 @@ while_condition: Some(ObjectMatches(object: Source,
 ```
 
 A `while_condition` reads public state and its own source only. It cannot name the event's
-player, and delayed triggers reject it. Saddle cards that need the creatures which saddled them,
-"becomes saddled" or "saddles a Mount" triggers are not supported yet.
+player, and delayed triggers reject it.
 
 ### Saga definitions
 

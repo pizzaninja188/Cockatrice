@@ -1,0 +1,50 @@
+// Oracle 45682055-d02a-450c-a41d-aa67162ff015; source checked 2026-12-18 against the pinned Scryfall bulk
+// SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6; Scryfall lists no rulings (2026-12-18).
+// CR 611.3/613.1f (static haste grant to Mounts and Vehicles you control, including noncreature
+// Vehicles), 603.6a (entry observers; the entering permanent is "it"), 702.171b (a Mount becomes
+// saddled without paying its saddle cost, so no creature saddles it, CR 702.171c) and
+// 301.7/611.2a (a Vehicle becomes an artifact creature until end of turn).
+(
+  id: "kolodin,_triumph_caster",
+  name: "Kolodin, Triumph Caster",
+  face_id: "kolodin_triumph_caster",
+  mana_cost: "{R}{W}",
+  supertypes: ["Legendary"],
+  types: ["Creature", "Human", "Pilot"],
+  power: 2,
+  toughness: 3,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: GrantKeywordToPermanents(
+      filter: (any_of: Some([
+        (kind: AnyPermanent, controller: You, required_subtypes: ["Mount"]),
+        (kind: AnyPermanent, controller: You, required_subtypes: ["Vehicle"]),
+      ])),
+      keyword: Haste,
+    ),
+  )],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WheneverPermanentEntersBattlefield(
+        controller: Controller,
+        filter: (required_subtypes: ["Mount"]),
+      ),
+      effect: [BecomeSaddled(subject: TriggerObject)],
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([3]),
+      trigger: WheneverPermanentEntersBattlefield(
+        controller: Controller,
+        filter: (required_subtypes: ["Vehicle"]),
+      ),
+      effect: [AddTypes(
+        subject: TriggerObject,
+        addition: (card_types: [Artifact, Creature]),
+      )],
+    ),
+  ],
+)

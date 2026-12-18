@@ -166,6 +166,10 @@ pub(in crate::engine) struct CostPaymentReceipt {
     pub(in crate::engine) returned_attacker_assignment: Option<CombatAttackAssignment>,
     pub(in crate::engine) sneak_returned_name: Option<String>,
     pub(in crate::engine) counter_replacement_logs: Vec<String>,
+    /// Each multi-permanent tap component, in debit order, as the objects it actually tapped.
+    /// A keyword ability's single tap cost names the creatures that saddled or crewed its
+    /// source (CR 702.171c, 702.122b).
+    pub(in crate::engine) tapped_groups: Vec<Vec<(ObjectId, u64)>>,
 }
 
 #[derive(Clone)]
@@ -2507,6 +2511,7 @@ impl GameEngine {
             returned_attacker_assignment: None,
             sneak_returned_name: None,
             counter_replacement_logs: Vec::new(),
+            tapped_groups: Vec::new(),
         };
         for (debit_index, debit) in plan.debits.into_iter().enumerate() {
             let zones = matches!(
@@ -2590,7 +2595,7 @@ impl GameEngine {
                     cast_cost_kind,
                     ..
                 } => {
-                    let ids = objects.into_iter().map(|(oid, _)| oid).collect::<Vec<_>>();
+                    let ids = objects.iter().map(|(oid, _)| *oid).collect::<Vec<_>>();
                     if constraint.is_some() {
                         for &oid in &ids {
                             payment.paid_card_costs.push(PaidCardCost::Tap {
@@ -2606,13 +2611,20 @@ impl GameEngine {
                             });
                         }
                     }
-                    payment
-                        .trigger_events
-                        .extend(self.tap_permanents_for_cast_cost(
-                            plan.player,
-                            &ids,
-                            cast_cost_kind,
-                        ));
+                    let tapped_events =
+                        self.tap_permanents_for_cast_cost(plan.player, &ids, cast_cost_kind);
+                    payment.tapped_groups.push(
+                        objects
+                            .into_iter()
+                            .filter(|(oid, _)| {
+                                tapped_events.iter().any(|event| {
+                                    matches!(event, GameEvent::BecameTapped { object, .. }
+                                        if object.object_id == *oid)
+                                })
+                            })
+                            .collect(),
+                    );
+                    payment.trigger_events.extend(tapped_events);
                 }
                 CostDebit::Mana(mana) => {
                     let spent = mana.mana_spent();
@@ -3359,9 +3371,9 @@ impl GameEngine {
                 .any(|branch| self.ability_cost_permanent_matches(player, source, oid, branch));
         }
         if source.is_some_and(|source| {
-            super::super::targeting::object_is_excluded(
+            super::super::targeting::object_fails_source_relations(
                 &self.state,
-                &filter.excluded_objects,
+                filter,
                 oid,
                 &super::super::targeting::TargetSourceIdentity::current(self, source),
                 TriggerContext::default(),
@@ -3405,9 +3417,9 @@ impl GameEngine {
                 .iter()
                 .any(|branch| self.counter_payment_permanent_matches(player, source, oid, branch));
         }
-        if super::super::targeting::object_is_excluded(
+        if super::super::targeting::object_fails_source_relations(
             &self.state,
-            &filter.excluded_objects,
+            filter,
             oid,
             &super::super::targeting::TargetSourceIdentity::current(self, source),
             TriggerContext::default(),
@@ -3458,9 +3470,9 @@ impl GameEngine {
                 self.aggregate_counter_permanent_matches(player, source, oid, branch)
             });
         }
-        if super::super::targeting::object_is_excluded(
+        if super::super::targeting::object_fails_source_relations(
             &self.state,
-            &filter.excluded_objects,
+            filter,
             oid,
             &super::super::targeting::TargetSourceIdentity::captured(
                 source.object_id,

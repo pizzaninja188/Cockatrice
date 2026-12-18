@@ -404,10 +404,9 @@ pub(super) fn pump_target(
     let adjustments = affected
         .into_iter()
         .filter_map(|tid| {
+            // CR 208.3a: a P/T modifier on a noncreature permanent (an uncrewed Vehicle, an
+            // unsaddled noncreature) is still created and applies once it becomes a creature.
             let characteristics = cx.engine.characteristics(tid)?;
-            if !source_subject && !characteristics.is_creature() {
-                return None;
-            }
             let (delta_power, delta_toughness) =
                 scale.as_ref().map_or((power, toughness), |scale| {
                     let units = match scale.basis {

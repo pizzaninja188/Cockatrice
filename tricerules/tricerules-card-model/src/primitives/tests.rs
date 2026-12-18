@@ -4497,6 +4497,7 @@ fn trigger_object_copy_is_trigger_context_scoped() {
         .contains("trigger-object effect requires a trigger that supplies an observed object"));
 
     let activated = ActivatedAbilityDef {
+        keyword: None,
         ability_id: AbilityId::new("activated_01").unwrap(),
         presentation: AbilityPresentation::Fallback,
         intrinsic_land_mana: false,
@@ -6487,6 +6488,7 @@ fn spell_cost_conditions_require_valid_counts_and_nonzero_reductions() {
 #[test]
 fn explicit_and_intrinsic_sorcery_speed_share_one_query() {
     let explicit = ActivatedAbilityDef {
+        keyword: None,
         intrinsic_land_mana: false,
         ability_id: crate::AbilityId::new("activated_01").unwrap(),
         presentation: crate::AbilityPresentation::Fallback,
@@ -6504,6 +6506,7 @@ fn explicit_and_intrinsic_sorcery_speed_share_one_query() {
     assert!(explicit.requires_sorcery_speed());
 
     let equip = ActivatedAbilityDef {
+        keyword: None,
         intrinsic_land_mana: false,
         ability_id: crate::AbilityId::new("activated_01").unwrap(),
         presentation: crate::AbilityPresentation::Fallback,
@@ -6531,6 +6534,7 @@ fn activation_limit_rejects_zero_maximum_for_every_scope() {
         ActivationLimit::PerObject { max_activations: 1 }
     );
     let ability_with = |activation_limit| ActivatedAbilityDef {
+        keyword: None,
         intrinsic_land_mana: false,
         ability_id: crate::AbilityId::new("activated_01").unwrap(),
         presentation: crate::AbilityPresentation::Fallback,
@@ -6568,6 +6572,7 @@ fn activation_limit_rejects_zero_maximum_for_every_scope() {
 #[test]
 fn commander_color_identity_mana_is_a_bounded_zero_or_more_choice_ability() {
     let ability = ActivatedAbilityDef {
+        keyword: None,
         intrinsic_land_mana: false,
         ability_id: crate::AbilityId::new("activated_01").unwrap(),
         presentation: crate::AbilityPresentation::Fallback,
@@ -6610,6 +6615,7 @@ fn commander_color_identity_mana_is_a_bounded_zero_or_more_choice_ability() {
 
 fn storage_counter_split_ability(mana_cost: &str) -> ActivatedAbilityDef {
     ActivatedAbilityDef {
+        keyword: None,
         intrinsic_land_mana: false,
         ability_id: AbilityId::new("activated_03").unwrap(),
         presentation: AbilityPresentation::Fallback,
@@ -6669,6 +6675,7 @@ fn storage_counter_kind_has_a_distinct_typed_label() {
 
 fn mana_then_controller_damage_ability() -> super::ActivatedAbilityDef {
     super::ActivatedAbilityDef {
+        keyword: None,
         intrinsic_land_mana: false,
         ability_id: crate::AbilityId::new("activated_01").unwrap(),
         presentation: crate::AbilityPresentation::Fallback,
@@ -6994,6 +7001,7 @@ fn opponent_land_mana_effect() -> SpellEffectKind {
 #[test]
 fn opponent_land_mana_is_restricted_to_the_tap_activated_ability_shape() {
     let ability = ActivatedAbilityDef {
+        keyword: None,
         intrinsic_land_mana: false,
         ability_id: crate::AbilityId::new("activated_01").unwrap(),
         presentation: crate::AbilityPresentation::Fallback,
@@ -7051,6 +7059,7 @@ fn opponent_land_mana_is_restricted_to_the_tap_activated_ability_shape() {
 #[test]
 fn source_counter_scaled_mana_accepts_the_supported_activated_ability_shape() {
     let ability = ActivatedAbilityDef {
+        keyword: None,
         intrinsic_land_mana: false,
         ability_id: crate::AbilityId::new("activated_01").unwrap(),
         presentation: crate::AbilityPresentation::Fallback,
@@ -7076,6 +7085,7 @@ fn source_counter_scaled_mana_accepts_the_supported_activated_ability_shape() {
 #[test]
 fn source_counter_scaled_mana_rejects_mixed_activated_effects() {
     let ability = ActivatedAbilityDef {
+        keyword: None,
         intrinsic_land_mana: false,
         ability_id: crate::AbilityId::new("activated_01").unwrap(),
         presentation: crate::AbilityPresentation::Fallback,
@@ -7106,6 +7116,7 @@ fn source_counter_scaled_mana_rejects_mixed_activated_effects() {
 #[test]
 fn source_counter_scaled_mana_rejects_nested_activated_effects() {
     let ability = ActivatedAbilityDef {
+        keyword: None,
         intrinsic_land_mana: false,
         ability_id: crate::AbilityId::new("activated_01").unwrap(),
         presentation: crate::AbilityPresentation::Fallback,

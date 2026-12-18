@@ -49,6 +49,7 @@ pub(super) fn derived_intrinsic_land_mana(
     Some((
         index,
         ActivatedAbilityDef {
+            keyword: None,
             intrinsic_land_mana: true,
             ability_id,
             presentation: tricerules_card_model::AbilityPresentation::Fallback,

@@ -390,6 +390,8 @@ mod issue_319_saddle;
 mod issue_331_must_be_blocked;
 #[path = "scenario/issue_349_red_herring.rs"]
 mod issue_349_red_herring;
+#[path = "scenario/issue_562_saddle_record.rs"]
+mod issue_562_saddle_record;
 
 #[path = "scenario/conditional_spell_costs.rs"]
 mod conditional_spell_costs;

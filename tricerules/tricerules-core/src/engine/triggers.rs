@@ -1554,6 +1554,46 @@ impl GameEngine {
                         .collect()
                 }
             }
+            GameEvent::TappedForKeywordCost(fact) => sources
+                .iter()
+                .filter(|candidate| {
+                    candidate.object_id == fact.tapped.object_id
+                        && candidate.zone_change_generation == fact.tapped.zone_change_generation
+                })
+                .flat_map(|candidate| {
+                    let mut matching = self.matching_snapshot_abilities(candidate, |condition| {
+                        matches!(
+                            condition,
+                            TriggerCondition::WheneverSelfTappedForKeywordCost { keywords }
+                                if keywords.contains(&fact.keyword)
+                        )
+                    });
+                    for trigger in &mut matching {
+                        trigger.trigger_context.observed_object = Some(fact.permanent);
+                    }
+                    matching
+                })
+                .collect(),
+            GameEvent::BecameSaddled {
+                object,
+                first_this_turn,
+            } => sources
+                .iter()
+                .filter(|candidate| {
+                    candidate.object_id == object.object_id
+                        && candidate.zone_change_generation == object.zone_change_generation
+                })
+                .flat_map(|candidate| {
+                    self.matching_snapshot_abilities(candidate, |condition| {
+                        matches!(
+                            condition,
+                            TriggerCondition::WheneverSelfBecomesSaddled {
+                                first_time_each_turn,
+                            } if *first_this_turn || !first_time_each_turn
+                        )
+                    })
+                })
+                .collect(),
             GameEvent::TurnedFaceUp { object } => sources
                 .iter()
                 .filter(|candidate| {

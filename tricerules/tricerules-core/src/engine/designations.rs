@@ -130,6 +130,28 @@ impl GameEngine {
             .grant_designation(object_id, PermanentDesignation::Saddled)
     }
 
+    /// CR 702.171b: record that the current battlefield incarnation of `object_id` became saddled
+    /// and build the event, noting whether it is the first time this turn. `None` when the
+    /// object is not a saddled permanent on the battlefield.
+    pub(super) fn record_became_saddled(&mut self, object_id: ObjectId) -> Option<GameEvent> {
+        let record = self
+            .state
+            .designation_record(object_id, PermanentDesignation::Saddled)?;
+        let controller = self.characteristics(object_id)?.controller;
+        let identity = (object_id, record.zone_change_generation);
+        let history = &mut self.state.turn_history.current.became_saddled;
+        let first_this_turn = !history.contains(&identity);
+        history.push(identity);
+        Some(GameEvent::BecameSaddled {
+            object: crate::state::TriggerObjectRef {
+                object_id,
+                zone_change_generation: record.zone_change_generation,
+                controller_at_event: controller,
+            },
+            first_this_turn,
+        })
+    }
+
     /// CR 701.60a: the permanent is no longer suspected.
     pub(super) fn end_suspicion(&mut self, object_id: ObjectId) -> bool {
         self.state

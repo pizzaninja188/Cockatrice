@@ -173,6 +173,7 @@ fn battlefield(
         required_designations,
         excluded_designations,
         face_down,
+        tapped_for_source_keyword,
     } = filter;
     if let Some(branches) = any_of {
         return alternatives(
@@ -258,6 +259,12 @@ fn battlefield(
                 return None;
             }
             let mut phrase = Phrase::new(noun("target", plural));
+            if let Some(keyword) = tapped_for_source_keyword {
+                phrase.add(match keyword {
+                    super::ActivatedKeyword::Saddle => "that saddled it this turn",
+                    super::ActivatedKeyword::Crew => "that crewed it this turn",
+                });
+            }
             phrase.excludes_source = excluded_objects.contains(&TargetObjectExclusion::Source);
             if excluded_objects.contains(&TargetObjectExclusion::AttachedObject) {
                 phrase.add("other than the attached object");

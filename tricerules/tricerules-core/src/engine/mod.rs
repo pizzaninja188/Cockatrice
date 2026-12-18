@@ -1189,6 +1189,15 @@ enum GameEvent {
         is_creature: bool,
         action: Arc<TapActionSnapshot>,
     },
+    /// CR 702.171c / 702.122b: one creature was tapped to pay the cost of a permanent's saddle
+    /// or crew ability. Emitted with the ability's other cost events, after its `BecameTapped`.
+    TappedForKeywordCost(crate::state::KeywordCostTapFact),
+    /// CR 702.171b: an effect made this permanent incarnation saddled (it may already have been).
+    /// `first_this_turn` is captured with the event, so a later saddling never reads as first.
+    BecameSaddled {
+        object: TriggerObjectRef,
+        first_this_turn: bool,
+    },
     /// A source moved from the battlefield to another zone. The complete pre-move snapshot is
     /// required by CR 603.10a lookback, including when several observers leave simultaneously.
     LeavesBattlefield {

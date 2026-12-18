@@ -1920,6 +1920,7 @@ mod tests {
             },
         }];
         front.activated_abilities = vec![ActivatedAbilityDef {
+            keyword: None,
             intrinsic_land_mana: false,
             ability_id: AbilityId::new("black_mana_cost").unwrap(),
             presentation: AbilityPresentation::Fallback,
@@ -2009,6 +2010,7 @@ mod tests {
         let mut face = face(&["Enchantment"]);
         face.mana_cost = ManaCost::parse("{3}").unwrap();
         let nested_ability = ActivatedAbilityDef {
+            keyword: None,
             intrinsic_land_mana: false,
             ability_id: AbilityId::new("nested_ability").unwrap(),
             presentation: AbilityPresentation::Fallback,

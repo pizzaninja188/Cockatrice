@@ -80,6 +80,38 @@ pub(super) fn object_is_excluded(
     })
 }
 
+/// Every relation between a candidate permanent and the source's own identity in one filter
+/// leaf: the CR 400.7 source/attachment exclusions and the CR 702.171c / 702.122b-c keyword-cost
+/// payer relation. Callers that honor one honor all of them.
+pub(super) fn object_fails_source_relations(
+    state: &GameState,
+    filter: &ObjectFilter,
+    candidate: ObjectId,
+    source: &TargetSourceIdentity,
+    context: TriggerContext,
+) -> bool {
+    object_is_excluded(state, &filter.excluded_objects, candidate, source, context)
+        || filter.tapped_for_source_keyword.is_some_and(|keyword| {
+            let source_generation = source.zone_change_generation.unwrap_or_else(|| {
+                state
+                    .zone_change_generation
+                    .get(&source.object_id)
+                    .copied()
+                    .unwrap_or(0)
+            });
+            let candidate_generation = state
+                .zone_change_generation
+                .get(&candidate)
+                .copied()
+                .unwrap_or(0);
+            !state.turn_history.current.tapped_for_keyword_cost(
+                keyword,
+                (source.object_id, source_generation),
+                (candidate, candidate_generation),
+            )
+        })
+}
+
 pub(super) fn cost_target_matches(
     engine: &GameEngine,
     filter: &tricerules_card_model::TargetMatchFilter,
@@ -881,9 +913,9 @@ pub(super) fn attachment_filter_legal(
     kind_ok
         && target_owner_matches(&engine.state, filter.owner, attachment_controller, oid)
         && attachment_protection_legal(engine, recipient, attachment_id)
-        && !object_is_excluded(
+        && !object_fails_source_relations(
             &engine.state,
-            &filter.excluded_objects,
+            filter,
             oid,
             &TargetSourceIdentity::current(engine, attachment_id),
             TriggerContext::default(),
@@ -1141,13 +1173,7 @@ fn permanent_choice_filter_legal_inner(
     if filter.is_player()
         || !matches!(filter.kind, TargetKind::Creature | TargetKind::AnyPermanent)
         || !any_battlefield_permanent_target_legal(&engine.state, oid)
-        || object_is_excluded(
-            &engine.state,
-            &filter.excluded_objects,
-            oid,
-            source,
-            trigger_context,
-        )
+        || object_fails_source_relations(&engine.state, filter, oid, source, trigger_context)
         || !filter_characteristics_match(engine, filter, oid)
     {
         return false;
@@ -1240,13 +1266,7 @@ fn target_filter_legal_for_ref(
     // player-only kinds; `AnyTarget` is decided per target, since the same filter accepts both a
     // creature and a player (Lightning Bolt) and a player carries no characteristics.
     if !target_is_player
-        && object_is_excluded(
-            &engine.state,
-            &filter.excluded_objects,
-            tid,
-            source,
-            trigger_context,
-        )
+        && object_fails_source_relations(&engine.state, filter, tid, source, trigger_context)
     {
         return false;
     }

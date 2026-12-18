@@ -32,6 +32,10 @@ fn assert_saddle(face: &CardFace, n: i64, line: u16) {
     };
     assert_eq!(saddle.ability_id.as_str(), "saddle");
     assert_eq!(
+        saddle.keyword,
+        Some(tricerules_cards::ActivatedKeyword::Saddle)
+    );
+    assert_eq!(
         saddle.presentation,
         AbilityPresentation::OracleLines(vec![line])
     );

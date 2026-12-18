@@ -1,0 +1,28 @@
+// Oracle 367420cb-e77b-4d0c-9a83-0deee28f6d36; source checked 2026-12-18 against the pinned Scryfall bulk
+// SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6; Scryfall lists no rulings (2026-12-18).
+// CR 702.171c and 702.122b (this creature saddles a Mount or crews a Vehicle as it is tapped to
+// pay that permanent's saddle or crew cost), 603.2 ("during your main phase" is part of the
+// trigger event, checked as the cost is paid) and 611.2a/613.4c/613.1f (that Mount or Vehicle,
+// as that object, gets +2/+0 and gains trample until end of turn).
+(
+  id: "reckless_velocitaur",
+  name: "Reckless Velocitaur",
+  face_id: "reckless_velocitaur",
+  mana_cost: "{3}{R}",
+  types: ["Creature", "Minotaur", "Pilot"],
+  power: 3,
+  toughness: 3,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverSelfTappedForKeywordCost(keywords: [Saddle, Crew]),
+    while_condition: Some(AllOf([
+      ActivePlayer(players: Controller),
+      CurrentPhase(phase: MainPhase),
+    ])),
+    effect: [
+      PumpTarget(power: 2, toughness: 0, subject: TriggerObject),
+      GrantKeywords(subject: TriggerObject, keywords: [Trample]),
+    ],
+  )],
+)

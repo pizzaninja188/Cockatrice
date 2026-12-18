@@ -771,6 +771,7 @@ impl CombatRestriction {
                     && leaf.controller == TargetController::Any
                     && leaf.owner == super::TargetOwner::Any
                     && leaf.excluded_objects.is_empty()
+                    && leaf.tapped_for_source_keyword.is_none()
                     && leaf.combat_role.is_none()
                     && leaf.tapped.is_none()
             }) {
@@ -7471,7 +7472,7 @@ impl SpellEffectKind {
                             .into(),
                     );
                 }
-                if filter.any_terminal_filter_matches(|leaf| !leaf.excluded_objects.is_empty()) {
+                if filter.has_source_relation() {
                     return Err(
                         "TargetPlayerSacrifices.filter cannot exclude the effect source".into(),
                     );
@@ -7513,6 +7514,7 @@ impl SpellEffectKind {
                     leaf.controller == TargetController::Any
                         && leaf.owner == super::TargetOwner::Any
                         && leaf.excluded_objects.is_empty()
+                        && leaf.tapped_for_source_keyword.is_none()
                 }) {
                     return Err(
                         "ChooseAndSacrifice.filter cannot constrain controller, owner, or exclude objects"
@@ -7584,7 +7586,7 @@ impl SpellEffectKind {
                             .into(),
                     );
                 }
-                if kind.any_terminal_filter_matches(|leaf| !leaf.excluded_objects.is_empty()) {
+                if kind.has_source_relation() {
                     return Err("mass effect filter cannot exclude the effect source".into());
                 }
                 Ok(())
@@ -7903,9 +7905,7 @@ impl SpellEffectKind {
                         "GrantKeywordsAllPermanents does not support opponent scope; use the dedicated untargeted player scope"
                             .into(),
                     )
-                } else if filter
-                    .any_terminal_filter_matches(|leaf| !leaf.excluded_objects.is_empty())
-                {
+                } else if filter.has_source_relation() {
                     Err("GrantKeywordsAllPermanents filter cannot exclude the effect source".into())
                 } else if keywords.is_empty() {
                     Err("GrantKeywordsAllPermanents requires at least one keyword".into())
@@ -9155,6 +9155,7 @@ mod pupu_ufo_effect_validation_tests {
 
     fn activated_source_power(effect: SpellEffectKind) -> ActivatedAbilityDef {
         ActivatedAbilityDef {
+            keyword: None,
             ability_id: AbilityId::new("spell_context_probe").unwrap(),
             presentation: crate::AbilityPresentation::Fallback,
             intrinsic_land_mana: false,
@@ -9261,6 +9262,7 @@ mod pupu_ufo_effect_validation_tests {
     fn source_base_power_event_count_requires_a_trigger_that_supplies_it() {
         let event_count_effect = source_power(Amount::EventCount);
         let activated = ActivatedAbilityDef {
+            keyword: None,
             ability_id: AbilityId::new("event_count_probe").unwrap(),
             presentation: crate::AbilityPresentation::Fallback,
             intrinsic_land_mana: false,

@@ -495,7 +495,8 @@ pub(super) fn set_suspected(
 }
 
 /// CR 702.171a-b: each current battlefield subject becomes saddled until end of turn. A subject
-/// that is already saddled stays saddled; the saddle ability may still be activated for it.
+/// that is already saddled stays saddled; the saddle ability may still be activated for it, and
+/// doing so is again an event in which it becomes saddled.
 pub(super) fn become_saddled(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
@@ -503,15 +504,23 @@ pub(super) fn become_saddled(
     let SpellEffectKind::BecomeSaddled { subject } = effect else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
+    let mut saddled = Vec::new();
     for id in cx.resolve_battlefield_subjects(&subject) {
-        if cx.engine.saddle_permanent(id) {
+        let newly_saddled = cx.engine.saddle_permanent(id);
+        let Some(event) = cx.engine.record_became_saddled(id) else {
+            continue;
+        };
+        if newly_saddled {
             let subject_name = object_display_name(&cx.engine.state, cx.engine.registry, id);
             cx.events.push(ev_log(format!(
                 "{}: {subject_name} becomes saddled",
                 cx.spell_label
             )));
         }
+        saddled.push(event);
     }
+    // CR 603.2: "whenever this creature becomes saddled" observes each subject's event.
+    cx.engine.fire_triggers(&saddled, cx.events);
     Ok(EffectOutcome::Continue)
 }
 

@@ -6858,8 +6858,8 @@ fn validate_program_tap_permanent_cost_filter(filter: &ObjectFilter) -> Result<(
     if !matches!(filter.kind, TargetKind::Creature | TargetKind::AnyPermanent) {
         return Err("filter kind must be Creature or AnyPermanent".into());
     }
-    if !filter.excluded_objects.is_empty() {
-        return Err("filter cannot use excluded_objects".into());
+    if filter.has_source_relation() {
+        return Err("filter cannot use excluded_objects or tapped_for_source_keyword".into());
     }
     filter.validate_characteristic_constraints()
 }
@@ -6870,8 +6870,7 @@ fn program_sacrifice_has_any_of_branch_exclusions(filter: &ObjectFilter) -> bool
     };
 
     branches.iter().any(|branch| {
-        !branch.excluded_objects.is_empty()
-            || program_sacrifice_has_any_of_branch_exclusions(branch)
+        branch.has_source_relation() || program_sacrifice_has_any_of_branch_exclusions(branch)
     })
 }
 

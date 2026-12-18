@@ -3329,7 +3329,7 @@ impl GameEngine {
     pub(super) fn finish_announced_ability(
         &mut self,
         announcement: AnnouncedAbilityActivation,
-        payment: super::payment::transaction::CostPaymentReceipt,
+        mut payment: super::payment::transaction::CostPaymentReceipt,
     ) -> RuledEventBatch {
         let AnnouncedAbilityActivation {
             player,
@@ -3359,6 +3359,16 @@ impl GameEngine {
             planeswalker_loyalty_activation,
             x_value,
         } = announcement;
+        if let Some(keyword) = ability.keyword {
+            let events = self.record_keyword_cost_taps(
+                keyword,
+                player,
+                permanent_id,
+                source_zone_change,
+                &payment,
+            );
+            payment.trigger_events.extend(events);
+        }
         let ability_annotation = if ability.costs.contains(&AbilityCost::LoyaltyX) {
             format!("{ability_text} (X = {x_value})")
         } else {
@@ -3559,6 +3569,55 @@ impl GameEngine {
         batch.events.push(ev_priority_changed(self));
         fill_legal(&mut batch, self);
         batch
+    }
+
+    /// CR 702.171c / 702.122b: each creature tapped to pay a saddle or crew cost saddles or crews
+    /// the ability's source as the cost is paid, even if the ability never resolves. The facts
+    /// live in the turn record, and each one is also a trigger event for the tapped creature.
+    fn record_keyword_cost_taps(
+        &mut self,
+        keyword: tricerules_card_model::ActivatedKeyword,
+        player: PlayerId,
+        permanent_id: ObjectId,
+        source_zone_change: u64,
+        payment: &super::payment::transaction::CostPaymentReceipt,
+    ) -> Vec<GameEvent> {
+        debug_assert!(
+            payment.tapped_groups.len() == 1,
+            "a validated keyword ability has exactly one tap component"
+        );
+        let permanent = crate::state::TriggerObjectRef {
+            object_id: permanent_id,
+            zone_change_generation: source_zone_change,
+            controller_at_event: player,
+        };
+        let facts = payment
+            .tapped_groups
+            .iter()
+            .flatten()
+            .map(
+                |&(object_id, zone_change_generation)| crate::state::KeywordCostTapFact {
+                    keyword,
+                    permanent,
+                    tapped: crate::state::TriggerObjectRef {
+                        object_id,
+                        zone_change_generation,
+                        controller_at_event: self
+                            .characteristics(object_id)
+                            .map_or(player, |characteristics| characteristics.controller),
+                    },
+                },
+            )
+            .collect::<Vec<_>>();
+        self.state
+            .turn_history
+            .current
+            .keyword_cost_taps
+            .extend(facts.iter().copied());
+        facts
+            .into_iter()
+            .map(GameEvent::TappedForKeywordCost)
+            .collect()
     }
 
     /// Teferi's emblem gives its controller a broad loyalty permission, while Teferi, Master of
@@ -7096,6 +7155,7 @@ mod mana_payment_tests {
         e.state.objects.get_mut(&source).unwrap().zone = Zone::Battlefield;
 
         let ability = ActivatedAbilityDef {
+            keyword: None,
             intrinsic_land_mana: false,
             ability_id: tricerules_card_model::AbilityId::new("activated_01").unwrap(),
             presentation: tricerules_card_model::AbilityPresentation::Fallback,

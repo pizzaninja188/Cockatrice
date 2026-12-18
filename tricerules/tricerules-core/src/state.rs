@@ -4752,6 +4752,21 @@ pub struct TurnRecord {
     /// Positive damage events sourced by each physical object incarnation this turn.
     pub dealt_damage_objects: Vec<(ObjectId, u64)>,
     pub damaged_objects: Vec<(ObjectId, u64)>,
+    /// CR 702.171c / 702.122b: every creature tapped this turn to pay a saddle or crew cost,
+    /// with the exact permanent incarnation whose ability it paid for.
+    pub keyword_cost_taps: Vec<KeywordCostTapFact>,
+    /// CR 702.171b: each occurrence of a permanent incarnation becoming saddled this turn.
+    pub became_saddled: Vec<(ObjectId, u64)>,
+}
+
+/// One creature tapped to pay the cost of a permanent's saddle or crew ability. The tapped
+/// creature "saddles" or "crews" that permanent (CR 702.171c, 702.122b-c); both identities are
+/// generation-bound, so neither a returned creature nor a returned permanent inherits it.
+#[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KeywordCostTapFact {
+    pub keyword: tricerules_card_model::ActivatedKeyword,
+    pub permanent: TriggerObjectRef,
+    pub tapped: TriggerObjectRef,
 }
 
 /// One committed occurrence, retained independently of the object's subsequent zone or types.
@@ -4789,6 +4804,24 @@ pub struct SpellCastFact {
 }
 
 impl TurnRecord {
+    /// Whether `tapped` was tapped this turn, as that incarnation, to pay the cost of
+    /// `permanent`'s `keyword` ability, as that incarnation.
+    pub fn tapped_for_keyword_cost(
+        &self,
+        keyword: tricerules_card_model::ActivatedKeyword,
+        permanent: (ObjectId, u64),
+        tapped: (ObjectId, u64),
+    ) -> bool {
+        self.keyword_cost_taps.iter().any(|fact| {
+            fact.keyword == keyword
+                && (
+                    fact.permanent.object_id,
+                    fact.permanent.zone_change_generation,
+                ) == permanent
+                && (fact.tapped.object_id, fact.tapped.zone_change_generation) == tapped
+        })
+    }
+
     pub fn void_holds(&self) -> bool {
         self.nonland_permanent_left_battlefield
             || self

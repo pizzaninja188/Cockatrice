@@ -1685,3 +1685,6 @@ mod issue_347_endure_cohort;
 
 #[path = "../issue_561_attacking_self_statics.rs"]
 mod issue_561_attacking_self_statics;
+
+#[path = "../issue_562_saddle_record.rs"]
+mod issue_562_saddle_record;

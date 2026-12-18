@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "367420cb-e77b-4d0c-9a83-0deee28f6d36",
+  "spans": [
+    {
+      "face_id": "reckless_velocitaur",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverSelfTappedForKeywordCost",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "GameCondition::AllOf",
+      "typed_path": "/faces/0/triggered_abilities/0/while_condition"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywords",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/1"
+    },
+    {
+      "symbol": "EffectSubject::TriggerObject",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/PumpTarget/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_562_saddle_record::issue_562_reckless_velocitaur_pumps_the_vehicle_it_crews_during_your_main_phase",
+      "covers": "crewing during the main phase gives the Vehicle +2/+0 and trample; the bonus made while it is not yet a creature applies once it is (CR 208.3a)"
+    },
+    {
+      "test": "scenario issue_562_saddle_record::issue_562_crewing_outside_your_main_phase_does_not_trigger",
+      "covers": "crewing outside your main phase does not trigger"
+    },
+    {
+      "test": "mechanic_registry::issue_562_saddle_record::issue_562_canyon_vaulter_and_reckless_velocitaur_affect_what_they_saddle_or_crew",
+      "covers": "reviewed identity, Oracle line mapping, trigger event, while condition and bonus"
+    },
+    {
+      "test": "mechanic_registry::issue_562_saddle_record::issue_562_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for reckless_velocitaur"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

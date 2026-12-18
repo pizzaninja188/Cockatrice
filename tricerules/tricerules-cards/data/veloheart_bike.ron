@@ -26,6 +26,7 @@
     ),
     (
       ability_id: "activated_02",
+      keyword: Some(Crew),
       presentation: OracleLines([3]),
       costs: [TapPermanents(
         constraint: AggregateMinimum(minimum: 2, contribution: CurrentPower),

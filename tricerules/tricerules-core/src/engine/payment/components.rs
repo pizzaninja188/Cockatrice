@@ -303,9 +303,9 @@ impl PermanentPaymentFilter {
                 // target. The announced-cost path already honors it through
                 // `ability_cost_permanent_matches`; resolution branches must share that check so
                 // the resolving source's own incarnation is never a legal payment.
-                !super::super::targeting::object_is_excluded(
+                !super::super::targeting::object_fails_source_relations(
                     &engine.state,
-                    &filter.excluded_objects,
+                    filter,
                     oid,
                     &super::super::targeting::TargetSourceIdentity::captured(
                         source.object_id,

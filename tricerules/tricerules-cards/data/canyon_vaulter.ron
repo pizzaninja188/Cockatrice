@@ -1,0 +1,25 @@
+// Oracle 829e121f-d2fa-40ef-afc7-9b2072a949d7; source checked 2026-12-18 against the pinned Scryfall bulk
+// SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6; Scryfall lists no rulings (2026-12-18).
+// CR 702.171c and 702.122b (this creature saddles a Mount or crews a Vehicle as it is tapped to
+// pay that permanent's saddle or crew cost), 603.2 ("during your main phase" is part of the
+// trigger event, checked as the cost is paid) and 611.2a/613.1f (that Mount or Vehicle, as that
+// object, gains flying until end of turn).
+(
+  id: "canyon_vaulter",
+  name: "Canyon Vaulter",
+  face_id: "canyon_vaulter",
+  mana_cost: "{1}{W}",
+  types: ["Creature", "Kor", "Pilot"],
+  power: 3,
+  toughness: 1,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverSelfTappedForKeywordCost(keywords: [Saddle, Crew]),
+    while_condition: Some(AllOf([
+      ActivePlayer(players: Controller),
+      CurrentPhase(phase: MainPhase),
+    ])),
+    effect: [GrantKeywords(subject: TriggerObject, keywords: [Flying])],
+  )],
+)
