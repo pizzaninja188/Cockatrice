@@ -1,0 +1,104 @@
+{
+  "format_version": 1,
+  "oracle_id": "c6a5adc8-ee57-421e-8235-0b3160f44568",
+  "spans": [
+    {
+      "face_id": "magmablood_archaic",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "magmablood_archaic",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "magmablood_archaic",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Reach",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Trample",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::EntersWithCounters",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "CounterKind::PlusOnePlusOne",
+      "typed_path": "/faces/0/static_abilities/0/definition/EntersWithCounters/counter"
+    },
+    {
+      "symbol": "CountExpression::ManaColorsSpentToCast",
+      "typed_path": "/faces/0/static_abilities/0/definition/EntersWithCounters/amount/Count"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverPlayerCastsSpell",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpAll",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "PtScaleBasis::Amount",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/PumpAll/scale/basis"
+    },
+    {
+      "symbol": "CountExpression::TriggeringSpellManaColorsSpent",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/PumpAll/scale/basis/Amount/Count"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_326_converge::magmablood_archaic_registers_its_entry_counters_and_cast_trigger",
+      "covers": "printed hybrid cost, 2/2 reach and trample, converge entry and a +1/+0-per-color cast trigger"
+    },
+    {
+      "test": "scenario issue_326_converge::magmablood_archaic_enters_with_counters_for_hybrid_mana_colors_paid",
+      "covers": "hybrid {2/R} payments with one, five and one distinct colors give exactly 1/5/1 counters"
+    },
+    {
+      "test": "scenario issue_326_converge::magmablood_archaic_pumps_your_creatures_by_the_instant_or_sorcerys_colors",
+      "covers": "a two-color instant gives each creature you control +2/+0 until end of turn and leaves an opponent's creature unchanged"
+    },
+    {
+      "test": "scenario issue_326_converge::magmablood_archaic_counts_the_triggering_spell_even_after_it_is_countered",
+      "covers": "the trigger resolves after its spell is countered and still counts that spell's two colors (2026-03-20 ruling)"
+    },
+    {
+      "test": "scenario issue_326_converge::magmablood_archaic_ignores_creature_spells_and_opponents_spells",
+      "covers": "a creature spell and an opponent's instant do not trigger it"
+    },
+    {
+      "test": "mechanic_registry::issue_326_converge::issue_326_magmablood_archaic_pumps_by_the_triggering_spells_colors",
+      "covers": "reviewed identity, trigger filter and scaled pump"
+    },
+    {
+      "test": "mechanic_registry::issue_326_converge::issue_326_registry_rejects_cast_colors_where_no_cast_is_in_scope",
+      "covers": "registry rejects own-cast colors in another object's entry replacement and triggering-spell colors outside a spell-cast trigger"
+    },
+    {
+      "test": "mechanic_registry::issue_326_converge::issue_326_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

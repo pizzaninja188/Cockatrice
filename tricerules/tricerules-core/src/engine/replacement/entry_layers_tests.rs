@@ -8936,3 +8936,73 @@ fn opponent_count_entry_condition_does_not_untap_a_land_put_onto_the_battlefield
         "having two or more opponents does not undo an instruction to enter tapped"
     );
 }
+
+#[test]
+fn a_cast_permanent_records_its_paid_colors_under_its_entered_incarnation() {
+    let mut engine = engine();
+    let archaic = object(&mut engine, "rancorous_archaic", Zone::Hand, 0);
+    engine.state.players[0].hand.push(archaic);
+    let pool = engine.state.players[0].mana_pool.ordinary_mut();
+    pool.white = 1;
+    pool.blue = 1;
+    pool.green = 1;
+    pool.colorless = 2;
+    let hand_slot = engine.state.players[0]
+        .hand
+        .iter()
+        .position(|object_id| *object_id == archaic)
+        .expect("Archaic is in hand") as u32;
+    engine
+        .apply_scenario_command(
+            0,
+            &rv1::RuledCommand {
+                cmd: Some(rv1::ruled_command::Cmd::CastSpell(rv1::CastSpell {
+                    cast_method: rv1::CastMethod::Normal as i32,
+                    source: Some(rv1::CastSource {
+                        location: Some(rv1::cast_source::Location::HandIndex(hand_slot)),
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                })),
+            },
+        )
+        .expect("cast Rancorous Archaic");
+    assert_eq!(
+        engine
+            .state
+            .stack
+            .last()
+            .unwrap()
+            .mana_colors_spent_to_cast
+            .count(),
+        3
+    );
+    for _ in 0..2 {
+        let actor = engine.state.priority_player_id();
+        engine
+            .apply_scenario_command(
+                actor,
+                &rv1::RuledCommand {
+                    cmd: Some(rv1::ruled_command::Cmd::PassPriority(rv1::PassPriority {})),
+                },
+            )
+            .expect("pass priority");
+    }
+    assert_eq!(engine.state.objects[&archaic].zone, Zone::Battlefield);
+    let generation = engine.state.zone_change_generation[&archaic];
+    let receipt = engine
+        .entered_spell_cast_receipt(archaic, generation)
+        .expect("the incarnation the cast became has a receipt");
+    assert_eq!(receipt.mana_colors_spent.count(), 3);
+    assert!(receipt.cost_options.is_empty());
+    assert_eq!(
+        engine.state.objects[&archaic].counter_count(CounterKind::PlusOnePlusOne),
+        3
+    );
+    assert!(
+        engine
+            .entered_spell_cast_receipt(archaic, generation - 1)
+            .is_none(),
+        "only the entered incarnation is keyed"
+    );
+}

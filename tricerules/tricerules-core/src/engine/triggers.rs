@@ -944,6 +944,8 @@ impl GameEngine {
                 };
                 if let GameEvent::SpellCast { fact } = event {
                     trigger.trigger_context.triggering_spell_mana_spent = Some(fact.mana_spent);
+                    trigger.trigger_context.triggering_spell_mana_colors_spent =
+                        Some(fact.mana_colors_spent);
                     trigger.trigger_context.triggering_spell = Some(fact.occurrence);
                 }
                 // Rampaging Ferocidon needs the entering creature's controller, and Aether

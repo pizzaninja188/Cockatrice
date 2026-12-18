@@ -2344,6 +2344,23 @@ triggered_abilities: [(
 )],
 ```
 
+The same ledger records the distinct colors of mana the spell actually spent (CR 601.2h).
+`Count(ManaColorsSpentToCast)` reads that receipt wherever the cast is in scope: the object's own
+`EntersWithCounters(affected: Self_)` (sunburst, converge "enters with": Pentad Prism, Rancorous
+Archaic), the resolving spell's own effects (Together as One), and the abilities of the permanent
+that spell became, keyed by that incarnation. It reads zero for a free cast, an uncast copy
+(CR 707.10) and a permanent that was never that cast. Costs, statics and another object's entry
+replacement have no cast in scope and are rejected. A spell-cast trigger reads the triggering
+spell's colors with `Count(TriggeringSpellManaColorsSpent)` (Magmablood Archaic), captured as it
+triggers, so it still counts a spell that is countered first; any other ability rejects it:
+
+```ron
+trigger: WheneverPlayerCastsSpell(filter: (card_type: Some(InstantOrSorcery))),
+effect: [PumpAll(filter: (controller: YouControl), power: 0, toughness: 0, scale: Some((
+  basis: Amount(Count(TriggeringSpellManaColorsSpent)), power_per_unit: 1, toughness_per_unit: 0,
+)))],
+```
+
 Resolution-time branches use typed Program `Choose` steps, with each branch's `presentation`
 mapped to the printed line. See [Finite authored programs](#finite-authored-programs).
 

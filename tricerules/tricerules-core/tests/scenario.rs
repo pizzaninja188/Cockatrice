@@ -1081,6 +1081,8 @@ mod issue_303_connive;
 mod issue_321_offspring;
 #[path = "scenario/issue_322_bargain.rs"]
 mod issue_322_bargain;
+#[path = "scenario/issue_326_converge.rs"]
+mod issue_326_converge;
 #[path = "scenario/issue_338_direct_ron.rs"]
 mod issue_338_direct_ron;
 #[path = "scenario/issue_338_direct_ron_batch2.rs"]

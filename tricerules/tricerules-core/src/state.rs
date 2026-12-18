@@ -500,6 +500,8 @@ pub struct TriggerContext {
     /// Actual mana paid for the spell whose CR 601.2i cast event created this trigger.
     /// `None` for every other trigger event and for spell copies that were not cast.
     pub triggering_spell_mana_spent: Option<u64>,
+    /// Distinct colors of that same payment, captured with it (Magmablood Archaic).
+    pub triggering_spell_mana_colors_spent: Option<ManaColorsSpent>,
     /// Exact committed spell occurrence whose cast created this trigger. It remains captured
     /// even if that occurrence leaves the stack before the triggered ability resolves.
     pub(crate) triggering_spell: Option<StackObjectRef>,
@@ -517,13 +519,23 @@ pub struct TriggerContext {
 
 /// Cast-time facts retained for the permanent that a spell becomes. Copies of spells inherit
 /// their announced choices (CR 707.10), but permanent copy effects do not. The fact expires on the
-/// next zone change; an already-created trigger retains its event-time copy. The announced cast
-/// costs themselves live in [`GameState::entered_spell_cast_costs`] under the same incarnation.
+/// next zone change; an already-created trigger retains its event-time copy. The cast's announced
+/// costs and mana colors live in [`GameState::entered_spell_cast_receipts`] under the same
+/// incarnation.
 #[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SpellEntryFact {
     pub object_id: ObjectId,
     pub zone_change_generation: u64,
     pub caster: Option<PlayerId>,
+}
+
+/// What one permanent incarnation's spell paid as it was cast. A copy of a spell keeps the
+/// original's announced costs but spent no mana (CR 707.10), so its colors are empty; a permanent
+/// that was never a spell has no receipt at all.
+#[derive(serde::Serialize, Debug, Clone, Default, PartialEq, Eq)]
+pub struct EnteredSpellCastReceipt {
+    pub cost_options: Vec<CastCostOptionRef>,
+    pub mana_colors_spent: ManaColorsSpent,
 }
 
 /// The game entity an Aura or Equipment is attached to. Players are represented explicitly;
@@ -3397,7 +3409,9 @@ pub(crate) struct EntryCounterPlacement {
 }
 
 /// Actual WUBRG mana debited for one cast. Colorless mana, life and nonmana payments
-/// do not contribute. The receipt lives on the cast and its proposed entry, never a permanent.
+/// do not contribute. The receipt lives on the cast, its proposed entry, its spell-cast event and
+/// the permanent incarnation that cast became ([`EnteredSpellCastReceipt`]); never on an object
+/// that was not cast.
 #[derive(serde::Serialize, Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ManaColorsSpent([bool; 5]);
 
@@ -4812,6 +4826,8 @@ pub struct SpellCastFact {
     pub mana_value: u32,
     /// Actual mana paid across the completed cast's costs, independent of printed mana value.
     pub mana_spent: u64,
+    /// Distinct colors among that mana (CR 601.2h): the receipt a cast trigger's converge reads.
+    pub mana_colors_spent: ManaColorsSpent,
     pub matched_card_types: Vec<CardTypeFilter>,
     /// Deduplicated derived types of generation-matching battlefield permanents targeted when the
     /// spell became cast. No target identities are retained in turn history.
@@ -4904,11 +4920,13 @@ pub struct GameState {
     pub(crate) next_game_rule_timestamp: u64,
     /// Live, generation-bound spell-entry facts; self-entry triggers retain a separate snapshot.
     pub(crate) spell_entry_facts: HashMap<ObjectId, SpellEntryFact>,
-    /// Every announced cast-cost option of the spell that became each permanent incarnation,
-    /// keyed by object then zone-change generation (CR 601.2b, 607.2i). Bargain, kicker, gift and
-    /// offspring conditions on the permanent read it. The incarnation key never changes meaning,
-    /// so a self-entry trigger still reads its permanent's costs after it leaves (CR 603.4).
-    pub(crate) entered_spell_cast_costs: HashMap<ObjectId, BTreeMap<u64, Vec<CastCostOptionRef>>>,
+    /// The cast receipt of the spell that became each permanent incarnation, keyed by object then
+    /// zone-change generation (CR 601.2b, 601.2h, 607.2i). Bargain, kicker, gift and offspring
+    /// conditions and converge amounts on the permanent read it. The incarnation key never
+    /// changes meaning, so a self-entry trigger still reads its permanent's cast after it leaves
+    /// (CR 603.4).
+    pub(crate) entered_spell_cast_receipts:
+        HashMap<ObjectId, BTreeMap<u64, EnteredSpellCastReceipt>>,
     /// Incremented whenever a battlefield permanent changes face/status in place.
     pub face_change_generation: HashMap<ObjectId, u64>,
     /// Public CR 709.5 designations for battlefield Rooms. Absence means the object is not a

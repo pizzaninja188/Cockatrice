@@ -1,0 +1,75 @@
+{
+  "format_version": 1,
+  "oracle_id": "234f1c4b-dd0c-4c4e-b3c1-3b9ccfc42226",
+  "spans": [
+    {
+      "face_id": "together_as_one",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1",
+        "/faces/0/spell_effect/2",
+        "/faces/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::TargetPlayerDraws",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "CountExpression::ManaColorsSpentToCast",
+      "typed_path": "/faces/0/spell_effect/0/TargetPlayerDraws/count/Count"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "CountExpression::ManaColorsSpentToCast",
+      "typed_path": "/faces/0/spell_effect/1/DamageTarget/amount/Count"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/spell_effect/2"
+    },
+    {
+      "symbol": "CountExpression::ManaColorsSpentToCast",
+      "typed_path": "/faces/0/spell_effect/2/GainLife/amount/Count"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_326_converge::together_as_one_registers_three_converge_clauses_in_printed_order",
+      "covers": "draw, damage and life gain each read the spell's own receipt; one player target group and one any-target group"
+    },
+    {
+      "test": "scenario issue_326_converge::together_as_one_uses_the_distinct_colors_paid_for_every_clause",
+      "covers": "with three, five and one paid colors the target player draws X, the target creature is dealt X damage and you gain X life"
+    },
+    {
+      "test": "scenario issue_326_converge::together_as_one_cast_with_only_colorless_mana_does_nothing",
+      "covers": "only colorless mana gives X = 0: no draw, damage or life gain"
+    },
+    {
+      "test": "scenario issue_326_converge::an_uncast_copy_of_together_as_one_has_x_zero_while_the_original_keeps_its_colors",
+      "covers": "an uncast copy has X = 0 while the original keeps its own four colors (2026-03-20 ruling, CR 707.10)"
+    },
+    {
+      "test": "mechanic_registry::issue_326_converge::issue_326_together_as_one_reads_its_own_receipt_in_three_clauses",
+      "covers": "reviewed identity, target kinds and group bindings"
+    },
+    {
+      "test": "mechanic_registry::issue_326_converge::issue_326_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

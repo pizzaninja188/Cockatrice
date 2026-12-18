@@ -1,0 +1,20 @@
+// Oracle 6a68fcaf-b1e8-451d-8e1c-b47db55c83cc; source and rulings checked 2026-12-18 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings (2026-03-20). Converge
+// is an ability word (CR 207.2c); "enters with" is a replacement effect (CR 614.1c) that reads the
+// distinct colors of mana actually paid as the spell was cast (CR 601.2h), so a free cast or an
+// uncast copy enters with none (rulings). CR 702.17 (reach) and 702.19 (trample).
+(
+  id: "rancorous_archaic",
+  name: "Rancorous Archaic",
+  face_id: "rancorous_archaic",
+  mana_cost: "{5}",
+  types: ["Creature", "Avatar"],
+  power: 2,
+  toughness: 2,
+  keywords: [Reach, Trample],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: EntersWithCounters(counter: PlusOnePlusOne, amount: Count(ManaColorsSpentToCast)),
+  )],
+)

@@ -1,0 +1,39 @@
+// Oracle c6a5adc8-ee57-421e-8235-0b3160f44568; source and rulings checked 2026-12-18 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings (2026-03-20). Converge
+// is an ability word (CR 207.2c); "enters with" is a replacement effect (CR 614.1c). The cast
+// trigger captures the triggering spell's distinct paid colors (CR 601.2h) when it triggers, so it
+// resolves first and still counts them if that spell is countered (ruling). The affected creatures
+// are fixed as it resolves (CR 611.2c) and get +1/+0 per color in layer 7c (CR 613.4c) until end of
+// turn. CR 702.17 (reach) and 702.19 (trample).
+(
+  id: "magmablood_archaic",
+  name: "Magmablood Archaic",
+  face_id: "magmablood_archaic",
+  mana_cost: "{2/R}{2/R}{2/R}",
+  types: ["Creature", "Avatar"],
+  power: 2,
+  toughness: 2,
+  keywords: [Reach, Trample],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: EntersWithCounters(counter: PlusOnePlusOne, amount: Count(ManaColorsSpentToCast)),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: WheneverPlayerCastsSpell(filter: (card_type: Some(InstantOrSorcery))),
+    effect: [
+      PumpAll(
+        filter: (controller: YouControl),
+        power: 0,
+        toughness: 0,
+        scale: Some((
+          basis: Amount(Count(TriggeringSpellManaColorsSpent)),
+          power_per_unit: 1,
+          toughness_per_unit: 0,
+        )),
+      ),
+    ],
+  )],
+)

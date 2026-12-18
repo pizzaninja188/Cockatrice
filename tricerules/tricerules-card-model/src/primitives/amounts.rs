@@ -7,17 +7,26 @@ use serde::{Deserialize, Serialize};
 use std::fmt;
 
 super::count_wire::count_expression_enum! {
-/// A typed count; public game-state leaves are shared by [`Amount`] consumers, while
-/// cast-payment colors are restricted to intrinsic entry evaluation. Keeping the counted quantity
+/// A typed count; public game-state leaves are shared by [`Amount`] consumers, while cast
+/// receipts are read only where an exact cast is in scope. Keeping the counted quantity
 /// separate from the effect lets entry replacements, life gain, damage, P/T modifiers, and token
 /// creation share one authoritative evaluator.
 pub enum CountExpression {
     /// Chalice's intrinsic entry reads the number of payments of its linked Multikicker
     /// ability. This is casting history, not the current source's counters or mana value.
     CastCostPaymentCount { cost: CastCostOptionRef },
-    /// Pentad Prism and Clearwater Goblet: actual cast-payment colors, available only
-    /// to this object's intrinsic entry replacement, including entry-copy reevaluation.
+    /// The distinct colors of mana actually spent to cast this object (sunburst, CR 702.44a,
+    /// and the converge ability word, CR 207.2c). One receipt serves every reader of the same
+    /// cast: the entering object's intrinsic replacement (Pentad Prism, Rancorous Archaic), the
+    /// resolving spell itself (Together as One), and the abilities of the permanent that spell
+    /// became, keyed by that permanent incarnation. An uncast copy, a free cast and a permanent
+    /// that was never this spell all read zero (CR 707.10).
     ManaColorsSpentToCast,
+    /// The distinct colors of mana actually spent to cast the spell whose cast event created
+    /// this triggered ability (Magmablood Archaic). Captured with the trigger, so it survives the
+    /// spell leaving the stack; valid only in a spell-cast trigger, like
+    /// `GameCondition::TriggeringSpellManaSpent`.
+    TriggeringSpellManaColorsSpent,
     /// Count selected players who lost any life during the current turn. This counts players,
     /// not life points, and remains true after later life gain or after a player loses the game.
     /// Kaito, Strefan, and Gev share this turn-history query.
@@ -491,6 +500,7 @@ impl CountExpression {
         match self {
             Self::CastCostPaymentCount { .. }
             | Self::ManaColorsSpentToCast
+            | Self::TriggeringSpellManaColorsSpent
             | Self::CardsInHandForRecipient
             | Self::AttachedObjectCounterCount
             | Self::CardsMatchingResult { .. }
@@ -604,7 +614,8 @@ impl CountExpression {
             Self::Cohort { cohort, aggregate } => cohort.validate(*aggregate),
             Self::PlayersWhoLostLifeThisTurn { .. }
             | Self::ControlledNoncreatureArtifactManaValueSum
-            | Self::ManaColorsSpentToCast => Ok(()),
+            | Self::ManaColorsSpentToCast
+            | Self::TriggeringSpellManaColorsSpent => Ok(()),
             Self::AttachedObjectCounterCount => Err(
                 "AttachedObjectCounterCount is only valid as an attached static modifier count"
                     .into(),
@@ -659,6 +670,7 @@ impl CountExpression {
                             Self::Affine { .. }
                                 | Self::CastCostPaymentCount { .. }
                                 | Self::ManaColorsSpentToCast
+                                | Self::TriggeringSpellManaColorsSpent
                                 | Self::CardsMatchingResult { .. }
                                 | Self::CardsMatchingResultForAffectedPlayer { .. }
                                 | Self::MaximumCardsMatchingResult { .. }
@@ -880,13 +892,16 @@ impl Amount {
         }
     }
 
-    pub(crate) fn uses_entry_cast_colors(&self) -> bool {
+    /// Whether this reads its own object's cast receipt colors. The intrinsic entry evaluator,
+    /// a resolving spell and its permanent's abilities have that cast in scope; costs, statics
+    /// and other objects' entry replacements do not.
+    pub(crate) fn uses_own_cast_colors(&self) -> bool {
         match self {
             Self::Count(CountExpression::ManaColorsSpentToCast) => true,
             Self::Count(CountExpression::Affine { terms, .. }) => terms
                 .iter()
                 .any(|term| matches!(term.quantity, CountExpression::ManaColorsSpentToCast)),
-            Self::DivideRoundedDown { amount, .. } => amount.uses_entry_cast_colors(),
+            Self::DivideRoundedDown { amount, .. } => amount.uses_own_cast_colors(),
             _ => false,
         }
     }
@@ -900,7 +915,7 @@ impl Amount {
         if self.uses_program_input_count() {
             return Err("ProgramInputCount requires a direct typed Program input".into());
         }
-        if self.uses_entry_cast_colors() || self.entry_cast_cost_reference().is_some() {
+        if self.uses_own_cast_colors() || self.entry_cast_cost_reference().is_some() {
             if !intrinsic {
                 return Err(
                     "cast-payment history requires an intrinsic self entry replacement".into(),
@@ -913,6 +928,8 @@ impl Amount {
     }
     pub(crate) fn requires_triggering_spell_context(&self) -> bool {
         match self {
+            Self::Count(expression) => expression
+                .any_leaf(|leaf| matches!(leaf, CountExpression::TriggeringSpellManaColorsSpent)),
             Self::Conditional { condition, .. } => condition.requires_triggering_spell_context(),
             Self::DivideRoundedDown { amount, .. } => amount.requires_triggering_spell_context(),
             _ => false,
@@ -1002,8 +1019,8 @@ impl Amount {
         allow_recipient_hand_count: bool,
     ) -> Result<(), String> {
         self.validate_with_target_power(allow_chosen_target_power, allow_recipient_hand_count)?;
-        if self.uses_entry_cast_colors() || self.entry_cast_cost_reference().is_some() {
-            return Err("cast-payment colors require an intrinsic entry replacement".into());
+        if self.entry_cast_cost_reference().is_some() {
+            return Err("a cast-payment count requires an intrinsic entry replacement".into());
         }
         if context == EffectContext::Ability && self.contains_cast_cost() {
             return Err("cast-cost amount requires a spell's cast receipt".into());
@@ -1062,8 +1079,14 @@ impl Amount {
                 "affected-player result count requires a resolving player draw instruction".into(),
             );
         }
-        if self.uses_entry_cast_colors() || self.entry_cast_cost_reference().is_some() {
-            return Err("cast-payment colors require an intrinsic entry replacement".into());
+        if self.uses_own_cast_colors() || self.entry_cast_cost_reference().is_some() {
+            return Err(
+                "cast-payment history requires an intrinsic entry replacement, a resolving spell or its permanent's ability"
+                    .into(),
+            );
+        }
+        if self.requires_triggering_spell_context() {
+            return Err("triggering-spell mana spending requires a spell-cast trigger".into());
         }
         if self.contains_cast_cost() {
             return Err("cast-cost amount requires a resolving stack item".into());

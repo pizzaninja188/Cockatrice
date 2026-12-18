@@ -1268,6 +1268,7 @@ impl GameEngine {
                 }),
             mana_value,
             mana_spent,
+            mana_colors_spent: item.mana_colors_spent_to_cast,
             matched_card_types: CardTypeFilter::ALL
                 .into_iter()
                 .filter(|filter| face.matches_card_type(*filter))
@@ -1492,17 +1493,16 @@ impl GameEngine {
                         && fact.caster == Some(context.controller)
                 }),
             GameCondition::SelfCastCostPaid(condition) => {
-                self.state
-                    .entered_spell_cast_costs
-                    .get(&context.source_object_id)
-                    .and_then(|by_generation| by_generation.get(&context.source_zone_change))
-                    .is_some_and(|options| {
-                        options.iter().any(|option| {
-                            option.group_id == condition.group_id
-                                && option.option_id == condition.option_id
-                        })
+                self.entered_spell_cast_receipt(
+                    context.source_object_id,
+                    context.source_zone_change,
+                )
+                .is_some_and(|receipt| {
+                    receipt.cost_options.iter().any(|option| {
+                        option.group_id == condition.group_id
+                            && option.option_id == condition.option_id
                     })
-                    == condition.expected_selected
+                }) == condition.expected_selected
             }
             GameCondition::TriggerObjectWasNotPutWithThisAbility => trigger_context
                 .or_else(|| context.stack_item.map(|item| &item.trigger_context))
@@ -2029,6 +2029,37 @@ impl GameEngine {
         }
     }
 
+    /// The cast receipt of one exact permanent incarnation, if a spell became it.
+    pub(super) fn entered_spell_cast_receipt(
+        &self,
+        object_id: ObjectId,
+        zone_change_generation: u64,
+    ) -> Option<&crate::state::EnteredSpellCastReceipt> {
+        self.state
+            .entered_spell_cast_receipts
+            .get(&object_id)
+            .and_then(|by_generation| by_generation.get(&zone_change_generation))
+    }
+
+    /// The colors of mana spent to cast the amount's own object (CR 601.2h). The entering
+    /// object's intrinsic replacement reads its proposed entry; a resolving spell reads its own
+    /// stack receipt; any other reader is an ability of a permanent and reads the receipt of
+    /// that exact incarnation. An object that was not cast this way reads no colors.
+    fn own_cast_mana_colors(&self, context: AmountContext<'_>) -> crate::state::ManaColorsSpent {
+        if let Some(colors) = context.entry_mana_colors_spent {
+            return colors;
+        }
+        if let Some(spell) = context
+            .stack_item
+            .filter(|item| item.ability_text.is_none() && item.id == context.source_object_id)
+        {
+            return spell.mana_colors_spent_to_cast;
+        }
+        self.entered_spell_cast_receipt(context.source_object_id, context.source_zone_change)
+            .map(|receipt| receipt.mana_colors_spent)
+            .unwrap_or_default()
+    }
+
     /// Signed intermediates are retained until the final nonnegative Amount conversion (CR 107.1b).
     fn resolve_quantity(&self, expression: &CountExpression, context: AmountContext<'_>) -> i64 {
         let condition_context = ConditionContext {
@@ -2051,8 +2082,12 @@ impl GameEngine {
                 .filter(|receipt| context.entry_cast_cost_origin == Some(&receipt.origin))
                 .map_or(0, |receipt| i64::from(receipt.repetitions)),
             CountExpression::ManaColorsSpentToCast => {
-                i64::from(context.entry_mana_colors_spent.count())
+                i64::from(self.own_cast_mana_colors(context).count())
             }
+            CountExpression::TriggeringSpellManaColorsSpent => context
+                .stack_item
+                .and_then(|item| item.trigger_context.triggering_spell_mana_colors_spent)
+                .map_or(0, |colors| i64::from(colors.count())),
             CountExpression::PlayersWhoLostLifeThisTurn { players } => self
                 .state
                 .players
@@ -2389,6 +2424,7 @@ mod tests {
             all_creature_types: false,
             mana_value: 2,
             mana_spent: 2,
+            mana_colors_spent: Default::default(),
             matched_card_types: vec![CardTypeFilter::Instant],
             targeted_permanent_types: vec![],
             ordinal: 1,
@@ -3074,7 +3110,7 @@ mod tests {
             affected_player: None,
             entry_cast_cost_receipts: &[],
             entry_cast_cost_origin: None,
-            entry_mana_colors_spent: Default::default(),
+            entry_mana_colors_spent: None,
             stack_item: None,
             controller: 0,
             source_object_id: source,
@@ -6003,11 +6039,15 @@ mod tests {
         assert!(!engine.condition_holds(&paid(true), context));
         assert!(engine.condition_holds(&paid(false), context));
 
-        engine.state.entered_spell_cast_costs.insert(
+        let receipt = |cost_options| crate::state::EnteredSpellCastReceipt {
+            cost_options,
+            mana_colors_spent: Default::default(),
+        };
+        engine.state.entered_spell_cast_receipts.insert(
             77,
             [
-                (3, vec![option("offspring", "offspring")]),
-                (4, vec![option("kicker", "kicker")]),
+                (3, receipt(vec![option("offspring", "offspring")])),
+                (4, receipt(vec![option("kicker", "kicker")])),
             ]
             .into(),
         );
@@ -6018,11 +6058,12 @@ mod tests {
 
         engine
             .state
-            .entered_spell_cast_costs
+            .entered_spell_cast_receipts
             .get_mut(&77)
             .unwrap()
             .get_mut(&4)
             .unwrap()
+            .cost_options
             .push(option("offspring", "offspring"));
         assert!(engine.condition_holds(&paid(true), context));
         assert!(!engine.condition_holds(&paid(false), context));
@@ -6033,6 +6074,69 @@ mod tests {
                 Some(&TriggerContext::default())
             ),
             "the incarnation key, not the live entry fact, carries the payment"
+        );
+    }
+
+    #[test]
+    fn own_cast_colors_read_the_entry_receipt_or_the_matching_permanent_incarnation() {
+        let mut engine = GameEngine::new(
+            tricerules_cards::registry::global(),
+            67_012,
+            &[0, 1],
+            20,
+            Some(vec![
+                deck_with_cards(&[], "forest"),
+                deck_with_cards(&[], "island"),
+            ]),
+            true,
+        )
+        .expect("engine");
+        let converge = Amount::Count(CountExpression::ManaColorsSpentToCast);
+        let ability_context = |generation| AmountContext {
+            source_object_id: 77,
+            source_zone_change: generation,
+            ..AmountContext::from_condition(ConditionContext {
+                controller: 0,
+                source_object_id: 77,
+                source_zone_change: generation,
+                resolving_spell_id: None,
+                stack_item: None,
+                previous_effect_result: None,
+            })
+        };
+        // A permanent that was never cast reads no colors.
+        assert_eq!(engine.resolve_amount(&converge, ability_context(4)), 0);
+
+        let three = crate::state::ManaColorsSpent::from_presence([true, true, false, true, false]);
+        engine.state.entered_spell_cast_receipts.insert(
+            77,
+            [(
+                4,
+                crate::state::EnteredSpellCastReceipt {
+                    cost_options: Vec::new(),
+                    mana_colors_spent: three,
+                },
+            )]
+            .into(),
+        );
+        assert_eq!(
+            engine.resolve_amount(&converge, ability_context(4)),
+            3,
+            "the permanent's ability reads the receipt of the incarnation it belongs to"
+        );
+        assert_eq!(
+            engine.resolve_amount(&converge, ability_context(5)),
+            0,
+            "a later incarnation of the same card was not that cast"
+        );
+        let entry = AmountContext {
+            entry_mana_colors_spent: Some(Default::default()),
+            ..ability_context(4)
+        };
+        assert_eq!(
+            engine.resolve_amount(&converge, entry),
+            0,
+            "the entering object's own proposed receipt is authoritative while it enters"
         );
     }
 }

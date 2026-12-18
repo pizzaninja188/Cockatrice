@@ -1,0 +1,22 @@
+// Oracle 234f1c4b-dd0c-4c4e-b3c1-3b9ccfc42226; source and rulings checked 2026-12-18 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings (2026-03-20). Converge
+// is an ability word (CR 207.2c). X is the number of distinct colors of mana actually paid as this
+// spell was cast (CR 601.2h), read from its own stack receipt as it resolves (CR 608.2h); a free
+// cast or an uncast copy has X = 0 (CR 707.10, rulings). The clauses resolve in printed order
+// (CR 608.2c): the target player draws, then the damage, then you gain life.
+(
+  id: "together_as_one",
+  name: "Together as One",
+  face_id: "together_as_one",
+  mana_cost: "{6}",
+  types: ["Sorcery"],
+  spell_effect: [
+    TargetPlayerDraws(count: Count(ManaColorsSpentToCast), target: (kind: AnyPlayer)),
+    DamageTarget(amount: Count(ManaColorsSpentToCast), target: (kind: AnyTarget)),
+    GainLife(amount: Count(ManaColorsSpentToCast)),
+  ],
+  targeting: Some((groups: [
+    (min: 1, max: 1, effect_indices: [0]),
+    (min: 1, max: 1, effect_indices: [1]),
+  ])),
+)

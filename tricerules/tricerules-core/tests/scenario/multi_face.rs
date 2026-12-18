@@ -1233,6 +1233,7 @@ fn record_spell_cast(
             all_creature_types: false,
             mana_value: 1,
             mana_spent: 1,
+            mana_colors_spent: Default::default(),
             matched_card_types: vec![],
             targeted_permanent_types: vec![],
             ordinal,

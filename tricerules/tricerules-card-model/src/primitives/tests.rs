@@ -4130,24 +4130,27 @@ fn issue_165_quantities_reject_unsupported_shapes_and_source_contexts() {
 }
 
 #[test]
-fn pentad_prism_cast_colors_are_intrinsic_entry_only_and_cannot_escape_through_wrappers() {
+fn own_cast_colors_are_read_only_where_that_cast_is_in_scope() {
     for source in [
         "Count(ManaColorsSpentToCast)",
         "DivideRoundedDown(amount: Count(ManaColorsSpentToCast), divisor: 2)",
     ] {
         let amount: super::Amount = ron::from_str(source).unwrap();
+        // The entering object's own replacement, the resolving spell (Together as One) and its
+        // permanent's abilities have the cast in scope.
         assert!(amount.validate_entry(true).is_ok());
-        assert!(amount.validate_entry(false).is_err());
-        assert!(amount.validate_live().is_err());
-        assert!(amount.validate_cost(false).is_err());
         for context in [super::EffectContext::Spell, super::EffectContext::Ability] {
-            assert!(super::SpellEffectKind::GainLife {
+            super::SpellEffectKind::GainLife {
                 amount: amount.clone(),
                 who: super::PlayerRecipient::Controller,
             }
             .validate(context)
-            .is_err());
+            .unwrap();
         }
+        // Another object's entry replacement, costs and live statics do not.
+        assert!(amount.validate_entry(false).is_err());
+        assert!(amount.validate_live().is_err());
+        assert!(amount.validate_cost(false).is_err());
     }
     let count = super::CountExpression::ManaColorsSpentToCast;
     assert!(count
@@ -4164,6 +4167,51 @@ fn pentad_prism_cast_colors_are_intrinsic_entry_only_and_cannot_escape_through_w
         let parsed = crate::CardRegistry::from_chunks_and_tokens(&[&card], &[]);
         assert_eq!(parsed.is_ok(), affected == "Self_", "{parsed:?}");
     }
+}
+
+#[test]
+fn triggering_spell_colors_require_a_spell_cast_trigger() {
+    let amount: super::Amount = ron::from_str("Count(TriggeringSpellManaColorsSpent)").unwrap();
+    assert!(amount.requires_triggering_spell_context());
+    assert!(amount.validate_live().is_err());
+    assert!(amount.validate_entry(true).is_err());
+    assert!(amount.validate_cost(true).is_err());
+    let gain = super::SpellEffectKind::GainLife {
+        amount: amount.clone(),
+        who: super::PlayerRecipient::Controller,
+    };
+    assert!(gain.validate(super::EffectContext::Spell).is_err());
+    gain.validate(super::EffectContext::Ability).unwrap();
+    let count = super::CountExpression::TriggeringSpellManaColorsSpent;
+    assert!(count.validate_condition_quantity().is_err());
+    assert!(count
+        .validate_static_count(crate::primitives::StaticReadConsumer::BattlefieldPtModifier)
+        .is_err());
+    let affine: super::CountExpression = ron::from_str(
+        "Affine(terms: [(coefficient: 1, quantity: TriggeringSpellManaColorsSpent)])",
+    )
+    .unwrap();
+    assert!(affine.validate().is_err());
+
+    let card = |trigger: &str| {
+        format!(
+            r#"(id: "test", name: "Test", face_id: "test", types: ["Creature"], power: 1, toughness: 1,
+            triggered_abilities: [(ability_id: "triggered_01", presentation: Fallback, trigger: {trigger},
+            effect: [PumpAll(filter: (controller: YouControl), power: 0, toughness: 0, scale: Some((basis: Amount(Count(TriggeringSpellManaColorsSpent)), power_per_unit: 1, toughness_per_unit: 0)))])])"#
+        )
+    };
+    let cast = crate::CardRegistry::from_chunks_and_tokens(
+        &[&card(
+            "WheneverPlayerCastsSpell(filter: (card_type: Some(InstantOrSorcery)))",
+        )],
+        &[],
+    );
+    assert!(cast.is_ok(), "{cast:?}");
+    assert!(
+        crate::CardRegistry::from_chunks_and_tokens(&[&card("WhenSelfEntersBattlefield")], &[])
+            .is_err(),
+        "an entry trigger has no triggering spell"
+    );
 }
 
 #[test]

@@ -3172,7 +3172,7 @@ impl GameEngine {
                                 affected_player: None,
                                 entry_cast_cost_receipts: &event.cast_cost_receipts,
                                 entry_cast_cost_origin: origin.as_ref(),
-                                entry_mana_colors_spent: event.mana_colors_spent_to_cast,
+                                entry_mana_colors_spent: Some(event.mana_colors_spent_to_cast),
                                 stack_item: None,
                                 controller: event.destination_controller,
                                 source_object_id: event.object_id,
@@ -3243,7 +3243,7 @@ impl GameEngine {
                                 affected_player: None,
                                 entry_cast_cost_receipts: &[],
                                 entry_cast_cost_origin: None,
-                                entry_mana_colors_spent: Default::default(),
+                                entry_mana_colors_spent: None,
                                 stack_item: None,
                                 controller,
                                 source_object_id: *source_id,
@@ -3749,8 +3749,8 @@ impl GameEngine {
             self.state.chosen_creature_types.push(record);
         }
         self.state.continuous_effects.extend(spell_effects);
-        // A spell copy was not cast but keeps its announced costs (CR 707.10). Permanent copy
-        // effects and tokens that were never spells record neither fact.
+        // A spell copy was not cast but keeps its announced costs (CR 707.10) and spent no mana.
+        // Permanent copy effects and tokens that were never spells record neither fact.
         let generation = self.state.zone_change_generation[&event.object_id];
         let cast_cost_options: Vec<_> = event
             .cast_cost_receipts
@@ -3762,12 +3762,18 @@ impl GameEngine {
                 })
             })
             .collect();
-        if !cast_cost_options.is_empty() {
+        if event.cast_by.is_some() || !cast_cost_options.is_empty() {
             self.state
-                .entered_spell_cast_costs
+                .entered_spell_cast_receipts
                 .entry(event.object_id)
                 .or_default()
-                .insert(generation, cast_cost_options);
+                .insert(
+                    generation,
+                    crate::state::EnteredSpellCastReceipt {
+                        cost_options: cast_cost_options,
+                        mana_colors_spent: event.mana_colors_spent_to_cast,
+                    },
+                );
         }
         if let Some(caster) = event.cast_by {
             self.state.spell_entry_facts.insert(
