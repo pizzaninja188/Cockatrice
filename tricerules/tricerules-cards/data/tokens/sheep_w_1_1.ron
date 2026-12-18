@@ -1,0 +1,10 @@
+// 1/1 white Sheep creature token (Bridled Bighorn).
+(
+  id: "sheep_w_1_1",
+  name: "Sheep",
+  face_id: "sheep",
+  types: ["Creature", "Sheep"],
+  colors: [White],
+  power: 1,
+  toughness: 1,
+)

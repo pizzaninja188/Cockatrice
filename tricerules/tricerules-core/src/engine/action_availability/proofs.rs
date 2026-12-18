@@ -92,7 +92,8 @@ pub(in crate::engine) fn tap_mana_board(engine: &GameEngine) -> TapManaBoard {
                     (object.card_id.clone(), object.face_up_index)
                 });
             for (_, ability, _) in engine.effective_triggered_abilities(oid, &card_id, face_index) {
-                board.intervening_if |= ability.intervening_if.is_some();
+                board.intervening_if |=
+                    ability.intervening_if.is_some() || ability.while_condition.is_some();
                 board.tap_observers |= observes_tapping(&ability.trigger);
             }
         }

@@ -257,6 +257,28 @@ impl GameCondition {
         self.validate()
     }
 
+    /// A CR 603.2 trigger-event "while" qualifier is checked as the event occurs, before any
+    /// target is chosen and without the event's player or object bound, so it may read only its
+    /// source and public game state.
+    pub(crate) fn validate_while_condition(&self) -> Result<(), String> {
+        if self.requires_affected_player_context() {
+            return Err("a trigger's while condition cannot read the event's player".into());
+        }
+        if self.any_node_matches(|condition| {
+            matches!(
+                condition,
+                Self::ObjectWasDealtDamageThisTurn { object }
+                    | Self::ObjectTapped { object, .. }
+                    | Self::ObjectInCombat { object, .. }
+                    | Self::ObjectMatches { object, .. }
+                    if *object != ConditionObjectRef::Source
+            )
+        }) {
+            return Err("a trigger's while condition can inspect only its source object".into());
+        }
+        self.validate_live()
+    }
+
     /// Every linked cast-cost option this condition reads from the permanent's entering spell.
     /// The registry checks each against the same face's announced cast-cost groups.
     pub(crate) fn self_cast_cost_conditions(&self) -> Vec<&CastCostReceiptCondition> {

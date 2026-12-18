@@ -1571,11 +1571,12 @@ impl GameEngine {
         let mut sources = self.battlefield_trigger_observers_apnap();
         for source in &mut sources {
             source.triggered_abilities.retain(|(_, ability, _)| {
-                self.intervening_if_holds(
-                    source.object_id,
-                    source.controller,
-                    ability.intervening_if.as_ref(),
-                )
+                self.trigger_while_condition_holds(source.object_id, source.controller, ability)
+                    && self.intervening_if_holds(
+                        source.object_id,
+                        source.controller,
+                        ability.intervening_if.as_ref(),
+                    )
             });
             source.event_conditions_checked = true;
         }

@@ -1,0 +1,11 @@
+// 3/3 white Angel creature token with flying (Seraphic Steed).
+(
+  id: "angel_w_3_3_flying",
+  name: "Angel",
+  face_id: "angel",
+  types: ["Creature", "Angel"],
+  colors: [White],
+  power: 3,
+  toughness: 3,
+  keywords: [Flying],
+)

@@ -2420,6 +2420,7 @@ fn validate_triggered_effect_list_metadata(
                         && ability.targeting.is_none()
                         && !ability.may
                         && ability.intervening_if.is_none()
+                        && ability.while_condition.is_none()
                         && !ability.triggers_only_once
                         && ability.max_triggers_per_turn.is_none()
                 )
@@ -6238,6 +6239,7 @@ mod luxior_model_contract_tests {
                 modal: None,
                 targeting: None,
                 may: false,
+                while_condition: None,
                 intervening_if: None,
                 triggers_only_once: false,
                 max_triggers_per_turn: None,

@@ -542,7 +542,7 @@ fn rich_board(e: &mut GameEngine, case: &Case) {
     };
     use tricerules_cards::CounterKind;
     // Player 0: other basic land types, a flier, typed creatures (Soldier, Legendary, Golem,
-    // Goblin), a Vehicle, Food/Treasure/Clue tokens, a tapped creature, counters on another creature and enough
+    // Goblin), a Vehicle, a Mount, Food/Treasure/Clue tokens, a tapped creature, counters on another creature and enough
     // untapped power for large Crew and total-power costs.
     for land in ["swamp", "plains", "mountain"] {
         permanent(e, 0, land);
@@ -557,6 +557,8 @@ fn rich_board(e: &mut GameEngine, case: &Case) {
     creature(e, 0, "isamaru,_hound_of_konda");
     creature(e, 0, "gilded_sentinel");
     permanent(e, 0, "consulate_dreadnought");
+    // A Mount (CR 702.171) for "target Mount you control" filters.
+    creature(e, 0, "alacrian_jaguar");
     let goblin = creature(e, 0, "crazed_goblin");
     e.state.objects.get_mut(&goblin).unwrap().tapped = true;
     permanent(e, 0, "food");

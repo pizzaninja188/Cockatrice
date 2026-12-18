@@ -6233,6 +6233,7 @@ fn is_token_copy_batch_consumer(effect: &SpellEffectKind) -> bool {
                 && ability.targeting.is_none()
                 && !ability.may
                 && ability.intervening_if.is_none()
+                && ability.while_condition.is_none()
                 && !ability.triggers_only_once
                 && ability.max_triggers_per_turn.is_none()
         }

@@ -1917,6 +1917,8 @@ impl GameEngine {
                 } => player != active_player || created_turn_instance >= turn_instance,
                 _ => true,
             });
+        // CR 702.171b: a saddled permanent stays saddled only until the end of the turn.
+        self.state.end_turn_scoped_designations();
         // A phased-out object's default controller can leave when a temporary control effect
         // expires. Reconcile it synchronously before cleanup advances to any other rules work.
         self.reconcile_phased_out_default_controller_departures()?;

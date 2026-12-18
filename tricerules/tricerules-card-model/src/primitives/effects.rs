@@ -1846,6 +1846,14 @@ pub enum SpellEffectKind {
     TurnFaceUp {
         subject: EffectSubject,
     },
+    /// CR 702.171a-b: `subject` becomes saddled until end of turn. This is the effect of every
+    /// saddle ability (`subject: Source`, activated only as a sorcery and paid by tapping other
+    /// creatures with total power N or greater) and of Guidelight Matrix's targeted ability and
+    /// Kolodin, Triumph Caster's entering-Mount trigger. Only a permanent can become saddled;
+    /// a saddled permanent stays saddled.
+    BecomeSaddled {
+        subject: EffectSubject,
+    },
     /// CR 701.60a: every suspected permanent matching `filter` controlled by `players` is no
     /// longer suspected, snapshotted as the effect resolves. Absolving Lammasu clears every
     /// player's creatures; Eliminate the Impossible clears only its opponents' creatures.
@@ -4167,6 +4175,8 @@ impl SpellEffectKind {
                 ..
             } | SpellEffectKind::TurnFaceUp {
                 subject: EffectSubject::AttachedObject,
+            } | SpellEffectKind::BecomeSaddled {
+                subject: EffectSubject::AttachedObject,
             } | SpellEffectKind::Regenerate {
                 subject: EffectSubject::AttachedObject,
             } | SpellEffectKind::Fight {
@@ -4241,6 +4251,8 @@ impl SpellEffectKind {
                 subject: EffectSubject::TriggerObject,
                 ..
             } | SpellEffectKind::TurnFaceUp {
+                subject: EffectSubject::TriggerObject,
+            } | SpellEffectKind::BecomeSaddled {
                 subject: EffectSubject::TriggerObject,
             } | SpellEffectKind::Regenerate {
                 subject: EffectSubject::TriggerObject,
@@ -4476,6 +4488,7 @@ impl SpellEffectKind {
             | Self::SetPrepared { subject, .. }
             | Self::SetSuspected { subject, .. }
             | Self::TurnFaceUp { subject }
+            | Self::BecomeSaddled { subject }
             | Self::RemoveAllAbilities { subject, .. }
             | Self::GrantKeywords { subject, .. }
             | Self::GrantKeywordChoice { subject, .. }
@@ -4918,6 +4931,7 @@ impl SpellEffectKind {
             | SpellEffectKind::SetPrepared { subject, .. }
             | SpellEffectKind::SetSuspected { subject, .. }
             | SpellEffectKind::TurnFaceUp { subject }
+            | SpellEffectKind::BecomeSaddled { subject }
             | SpellEffectKind::GrantKeywords { subject, .. }
             | SpellEffectKind::ApplyPermanentModifier { subject, .. }
             | SpellEffectKind::RemoveAllAbilities { subject, .. }
@@ -5391,6 +5405,7 @@ impl SpellEffectKind {
             && ability.targeting.is_none()
             && !ability.may
             && ability.intervening_if.is_none()
+            && ability.while_condition.is_none()
             && !ability.triggers_only_once
             && ability.max_triggers_per_turn.is_none()
             && matches!(
@@ -5780,6 +5795,7 @@ impl SpellEffectKind {
             | Self::SetPrepared { subject, .. }
             | Self::SetSuspected { subject, .. }
             | Self::TurnFaceUp { subject }
+            | Self::BecomeSaddled { subject }
             | Self::RemoveAllAbilities { subject, .. }
             | Self::GrantKeywords { subject, .. }
             | Self::GrantKeywordChoice { subject, .. }
@@ -6238,6 +6254,7 @@ impl SpellEffectKind {
                         && delayed.targeting.is_none()
                         && !delayed.may
                         && delayed.intervening_if.is_none()
+                        && delayed.while_condition.is_none()
                         && !delayed.triggers_only_once
                         && delayed.max_triggers_per_turn.is_none()
                 }
@@ -6291,6 +6308,7 @@ impl SpellEffectKind {
                 || ability.targeting.is_some()
                 || ability.may
                 || ability.intervening_if.is_some()
+                || ability.while_condition.is_some()
                 || ability.triggers_only_once
                 || ability.max_triggers_per_turn.is_some()
             {
@@ -7218,6 +7236,10 @@ impl SpellEffectKind {
                 subject: EffectSubject::Source
                     | EffectSubject::AttachedObject
                     | EffectSubject::TriggerObject,
+            } | SpellEffectKind::BecomeSaddled {
+                subject: EffectSubject::Source
+                    | EffectSubject::AttachedObject
+                    | EffectSubject::TriggerObject,
             } | SpellEffectKind::Tap {
                 subject: EffectSubject::Source
                     | EffectSubject::AttachedObject
@@ -7339,6 +7361,9 @@ impl SpellEffectKind {
                 ..
             }
             | SpellEffectKind::TurnFaceUp {
+                subject: EffectSubject::Chosen(target),
+            }
+            | SpellEffectKind::BecomeSaddled {
                 subject: EffectSubject::Chosen(target),
             }
             | SpellEffectKind::ReturnToOwnersHand {
@@ -7708,6 +7733,9 @@ impl SpellEffectKind {
                 if !ability.trigger.is_delayed_only() {
                     return Err("CreateDelayedTrigger requires a delayed trigger condition".into());
                 }
+                if ability.while_condition.is_some() {
+                    return Err("a delayed trigger has no while condition".into());
+                }
                 if ability.program.is_some() {
                     let spell_captured_player_profile = matches!(context, EffectContext::Spell)
                         && subject.is_none()
@@ -7748,6 +7776,7 @@ impl SpellEffectKind {
                     || ability.targeting.is_some()
                     || ability.may
                     || ability.intervening_if.is_some()
+                    || ability.while_condition.is_some()
                     || ability.triggers_only_once
                     || ability.max_triggers_per_turn.is_some()
                 {
@@ -7787,6 +7816,7 @@ impl SpellEffectKind {
                     || ability.targeting.is_some()
                     || ability.may
                     || ability.intervening_if.is_some()
+                    || ability.while_condition.is_some()
                     || ability.triggers_only_once
                     || ability.max_triggers_per_turn.is_some()
                 {
@@ -9138,6 +9168,7 @@ mod pupu_ufo_effect_validation_tests {
             modal: None,
             targeting: None,
             may: false,
+            while_condition: None,
             intervening_if: None,
             triggers_only_once: false,
             max_triggers_per_turn: None,
@@ -9242,6 +9273,7 @@ mod pupu_ufo_effect_validation_tests {
             modal: None,
             targeting: None,
             may: false,
+            while_condition: None,
             intervening_if: None,
             triggers_only_once: false,
             max_triggers_per_turn: None,

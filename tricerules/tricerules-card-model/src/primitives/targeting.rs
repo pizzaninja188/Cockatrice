@@ -2005,6 +2005,11 @@ pub enum PermanentDesignation {
     Suspected,
     /// CR 719.3a: a Case whose solve ability resolved. Only the Case's own solve ability grants it.
     Solved,
+    /// CR 702.171b: a permanent whose saddle ability resolved, or that an effect made saddled
+    /// (Kolodin, Triumph Caster; Guidelight Matrix). Unlike the other designations it also ends
+    /// at the end of the turn (CR 514.2). "Attacks while saddled" triggers and Caustic Bronco's
+    /// "if this creature isn't saddled" read it through [`ObjectFilter`].
+    Saddled,
 }
 
 impl PermanentDesignation {
@@ -2013,6 +2018,16 @@ impl PermanentDesignation {
         match self {
             Self::Suspected => "Suspected",
             Self::Solved => "Solved",
+            Self::Saddled => "Saddled",
+        }
+    }
+
+    /// Whether the designation ends during the cleanup step (CR 514.2) as well as when its
+    /// permanent leaves the battlefield (CR 400.7).
+    pub fn ends_at_cleanup(self) -> bool {
+        match self {
+            Self::Saddled => true,
+            Self::Suspected | Self::Solved => false,
         }
     }
 }

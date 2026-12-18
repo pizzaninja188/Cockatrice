@@ -2119,6 +2119,14 @@ pub struct TriggeredAbilityDef {
     /// on the stack and again on resolution. `None` for the overwhelming majority of triggers.
     #[serde(default)]
     pub intervening_if: Option<GameCondition>,
+    /// CR 603.2: a "while" qualifier that is part of the trigger event itself, as in "whenever
+    /// this creature attacks while saddled" (CR 702.171) or Brazen Blademaster's "attacks while
+    /// you control two or more artifacts". It is checked once, as the event occurs, and never
+    /// again: unlike [`Self::intervening_if`] (CR 603.4) a later change cannot stop an ability
+    /// that already triggered (2024-04-12 Caustic Bronco and 2023-11-10 Brazen Blademaster
+    /// rulings). Only conditions that read the source and public game state are accepted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub while_condition: Option<GameCondition>,
     /// Printed "This ability triggers only once." Persistent for this ability on this exact
     /// battlefield object, not merely once per turn. Acrobatic Cheerleader and Sleuth Instructor
     /// establish reuse across phase and event triggers. A CR 400.7 zone change creates a new
@@ -2153,6 +2161,7 @@ impl TriggeredAbilityDef {
         if self.targeting.is_none()
             && self.modal.is_none()
             && self.intervening_if.is_none()
+            && self.while_condition.is_none()
             && !self.may
             && !self.triggers_only_once
             && self.max_triggers_per_turn.is_none()
@@ -2366,6 +2375,7 @@ impl TriggeredAbilityDef {
             && self.targeting.is_none()
             && !self.may
             && self.intervening_if.is_none()
+            && self.while_condition.is_none()
             && !self.triggers_only_once
             && self.max_triggers_per_turn.is_none()
     }
@@ -2707,6 +2717,9 @@ impl TriggeredAbilityDef {
                 return Err("self-entry spell conditions require WhenSelfEntersBattlefield".into());
             }
             condition.validate_trigger_condition()?;
+        }
+        if let Some(condition) = self.while_condition.as_ref() {
+            condition.validate_while_condition()?;
         }
         let requires_attack = self
             .effect
@@ -4392,6 +4405,7 @@ mod combat_damage_trigger_cardinality_tests {
             modal: None,
             targeting: None,
             may: false,
+            while_condition: None,
             intervening_if: None,
             triggers_only_once: false,
             max_triggers_per_turn: None,
@@ -4433,6 +4447,7 @@ mod triggered_program_receipt_context_tests {
             modal: None,
             targeting: None,
             may: false,
+            while_condition: None,
             intervening_if: None,
             triggers_only_once: false,
             max_triggers_per_turn: None,
@@ -4564,6 +4579,7 @@ mod activated_x_exile_all_owner_tests {
             modal,
             targeting: None,
             may: false,
+            while_condition: None,
             intervening_if: None,
             triggers_only_once: false,
             max_triggers_per_turn: None,

@@ -25,7 +25,7 @@ pub(super) struct StaticAbilitySource {
 pub(super) struct TapManaBoard {
     /// No effect, emblem or static ability can change what a mana activation produces.
     pub stable: bool,
-    /// Some battlefield trigger has an intervening-if clause, which can read tapped status.
+    /// Some battlefield trigger has an intervening-if or while clause, which can read tapped status.
     pub intervening_if: bool,
     /// Some battlefield trigger observes a permanent becoming tapped.
     pub tap_observers: bool,

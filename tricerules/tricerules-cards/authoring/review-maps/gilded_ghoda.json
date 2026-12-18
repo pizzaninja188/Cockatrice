@@ -1,0 +1,90 @@
+{
+  "format_version": 1,
+  "oracle_id": "5f4939dc-6e87-47fa-8287-9da60d4b5db2",
+  "spans": [
+    {
+      "face_id": "gilded_ghoda",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "gilded_ghoda",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::TapPermanents",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::BecomeSaddled",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/BecomeSaddled/subject"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverSelfAttacks",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "GameCondition::ObjectMatches",
+      "typed_path": "/faces/0/triggered_abilities/0/while_condition"
+    },
+    {
+      "symbol": "PermanentDesignation::Saddled",
+      "typed_path": "/faces/0/triggered_abilities/0/while_condition/ObjectMatches/filter/required_designations/0"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [
+    "treasure"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_319_saddle::issue_319_saddle_taps_other_creatures_with_enough_total_power_and_saddles_on_resolution",
+      "covers": "shared Saddle evidence: tapping other untapped creatures with enough total power pays the cost, insufficient power and the Mount itself are rejected, and the Mount is saddled only on resolution"
+    },
+    {
+      "test": "scenario issue_319_saddle::issue_319_saddle_is_activated_only_as_a_sorcery",
+      "covers": "shared Saddle evidence: sorcery-speed timing"
+    },
+    {
+      "test": "scenario issue_319_saddle::issue_319_a_saddle_ability_does_not_saddle_a_new_object_and_leaving_ends_saddled",
+      "covers": "shared Saddle evidence: saddled ends at cleanup and when the Mount leaves; a re-entered Mount is a new object"
+    },
+    {
+      "test": "scenario issue_319_saddle::issue_319_a_copy_of_a_saddled_mount_is_not_saddled",
+      "covers": "shared Saddle evidence: the saddled designation is not copiable"
+    },
+    {
+      "test": "scenario issue_319_saddle::issue_319_attacks_while_saddled_triggers_only_for_a_saddled_attacker",
+      "covers": "shared Saddle evidence: an attacks-while-saddled trigger fires only when the Mount is saddled as it attacks"
+    },
+    {
+      "test": "scenario issue_319_saddle::issue_319_saddled_token_cards_create_their_printed_token",
+      "covers": "actual card: saddled attack creates its printed token"
+    },
+    {
+      "test": "mechanic_registry::issue_319_saddle::issue_319_saddled_token_mounts_create_their_printed_tokens",
+      "covers": "reviewed identity, Oracle line mapping, Saddle cost, attacks-while-saddled trigger and token reference"
+    },
+    {
+      "test": "mechanic_registry::issue_319_saddle::issue_319_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for gilded_ghoda"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

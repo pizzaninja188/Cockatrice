@@ -384,6 +384,8 @@ mod composite_activated_costs;
 mod conditional_characteristics;
 #[path = "scenario/graveyard_functioning_triggers.rs"]
 mod graveyard_functioning_triggers;
+#[path = "scenario/issue_319_saddle.rs"]
+mod issue_319_saddle;
 #[path = "scenario/issue_331_must_be_blocked.rs"]
 mod issue_331_must_be_blocked;
 #[path = "scenario/issue_349_red_herring.rs"]

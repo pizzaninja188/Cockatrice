@@ -1110,6 +1110,7 @@ pub(super) fn earthbend(
                 modal: None,
                 targeting: None,
                 may: false,
+                while_condition: None,
                 intervening_if: None,
                 max_triggers_per_turn: None,
                 triggers_only_once: false,

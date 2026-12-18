@@ -1868,6 +1868,39 @@ Interest, Rune-Brand Juggler and Agrus Kos, Spirit of Justice are the reference 
 forbid becoming suspected (Airtight Alibi) or trigger on it (Clandestine Meddler) are not supported
 yet.
 
+Saddled (CR 702.171b) is the one designation that also ends in the cleanup step
+(`PermanentDesignation::ends_at_cleanup`). Author "Saddle N" exactly like Crew N, but with
+`BecomeSaddled(subject: Source)` as the effect:
+
+```ron
+(ability_id: "saddle", presentation: OracleLines([2]),
+ costs: [TapPermanents(constraint: AggregateMinimum(minimum: 2, contribution: CurrentPower),
+     filter: (kind: Creature, controller: You), exclude_source: true)],
+ effect: [BecomeSaddled(subject: Source)], timing: SorcerySpeed)
+```
+
+`BecomeSaddled(subject: Chosen(filter))` saddles a target Mount without paying its saddle cost
+(Guidelight Matrix). This does not count as "saddles" (CR 702.171c). Saddling a saddled Mount
+again changes nothing.
+
+### Trigger-event "while" conditions
+
+"Whenever this creature attacks while saddled" and "Whenever this creature attacks while you
+control two or more artifacts" are conditions on the trigger event (CR 603.2). They are not an
+intervening if (CR 603.4). Author such a condition as the trigger's `while_condition`. The engine
+checks it once, when the event happens, and does not check it again on resolution. Brazen
+Blademaster still gets +2/+1 if an artifact leaves before its trigger resolves (2023-11-10 ruling):
+
+```ron
+trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+while_condition: Some(ObjectMatches(object: Source,
+    filter: (kind: AnyPermanent, required_designations: [Saddled]))),
+```
+
+A `while_condition` reads public state and its own source only. It cannot name the event's
+player, and delayed triggers reject it. Saddle cards that need the creatures which saddled them,
+"becomes saddled" or "saddles a Mount" triggers are not supported yet.
+
 ### Saga definitions
 
 Author a Saga face with both `"Enchantment"` and `"Saga"` types and one

@@ -4455,6 +4455,7 @@ fn trigger_object_copy_is_trigger_context_scoped() {
         modal: None,
         targeting: None,
         may: false,
+        while_condition: None,
         intervening_if: None,
         triggers_only_once: false,
         max_triggers_per_turn: None,
@@ -7008,6 +7009,7 @@ fn opponent_land_mana_is_restricted_to_the_tap_activated_ability_shape() {
         modal: None,
         targeting: None,
         may: false,
+        while_condition: None,
         intervening_if: None,
         triggers_only_once: false,
         max_triggers_per_turn: None,
@@ -7111,6 +7113,7 @@ fn source_counter_scaled_mana_rejects_triggered_and_reflexive_appearances() {
         modal: None,
         targeting: None,
         may: false,
+        while_condition: None,
         intervening_if: None,
         triggers_only_once: false,
         max_triggers_per_turn: None,
@@ -25683,4 +25686,124 @@ fn typed_endure_compiles_its_own_two_leaves_and_rejects_unsupported_shapes() {
         let error = compile(context, steps).expect_err(steps);
         assert!(error.contains(needle), "{steps}: {error}");
     }
+}
+
+/// Issue #319: a one-ability Mount fixture whose attack trigger carries `while_condition`.
+fn while_condition_fixture(while_condition: &str) -> String {
+    format!(
+        r#"(
+        id: "while_condition_fixture", name: "While Condition Fixture",
+        face_id: "while_condition_fixture", types: ["Creature", "Horse", "Mount"],
+        power: 2, toughness: 2,
+        triggered_abilities: [(
+            ability_id: "triggered_01", presentation: Fallback,
+            trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+            while_condition: Some({while_condition}),
+            effect: [PumpTarget(power: 1, toughness: 1, subject: Source)],
+        )],
+        activated_abilities: [(
+            ability_id: "saddle", presentation: Fallback,
+            costs: [TapPermanents(
+                constraint: AggregateMinimum(minimum: 1, contribution: CurrentPower),
+                filter: (kind: Creature, controller: You),
+                exclude_source: true,
+            )],
+            effect: [BecomeSaddled(subject: Source)],
+            timing: SorcerySpeed,
+        )],
+    )"#
+    )
+}
+
+#[test]
+fn issue_319_while_condition_and_become_saddled_load_and_round_trip() {
+    let ron = while_condition_fixture(
+        "ObjectMatches(object: Source, filter: (kind: AnyPermanent, required_designations: [Saddled]))",
+    );
+    let registry = crate::CardRegistry::from_chunks_and_tokens(&[&ron], &[])
+        .expect("a saddled-while attack trigger and a saddle ability load");
+    let face = registry
+        .get("while_condition_fixture")
+        .expect("fixture registered")
+        .primary_face();
+    let trigger = &face.triggered_abilities[0];
+    assert!(trigger.intervening_if.is_none());
+    assert!(matches!(
+        trigger.while_condition.as_ref(),
+        Some(GameCondition::ObjectMatches { object: ConditionObjectRef::Source, filter })
+            if filter.required_designations == [PermanentDesignation::Saddled]
+    ));
+    assert_eq!(
+        face.activated_abilities[0].effect,
+        [SpellEffectKind::BecomeSaddled {
+            subject: EffectSubject::Source
+        }]
+    );
+    let encoded = ron::to_string(trigger).expect("serialize the trigger");
+    assert!(encoded.contains("while_condition"), "{encoded}");
+    let decoded: TriggeredAbilityDef = ron::from_str(&encoded).expect("round trip");
+    assert_eq!(&decoded, trigger);
+    let without = TriggeredAbilityDef {
+        while_condition: None,
+        ..trigger.clone()
+    };
+    assert!(
+        !ron::to_string(&without)
+            .unwrap()
+            .contains("while_condition"),
+        "an absent while condition keeps the existing serialized shape"
+    );
+    assert_eq!(PermanentDesignation::Saddled.label(), "Saddled");
+    assert!(PermanentDesignation::Saddled.ends_at_cleanup());
+    assert!(!PermanentDesignation::Suspected.ends_at_cleanup());
+    assert!(!PermanentDesignation::Solved.ends_at_cleanup());
+}
+
+#[test]
+fn issue_319_while_condition_reads_only_its_source_and_public_state() {
+    for (condition, reason) in [
+        (
+            "ObjectMatches(object: ChosenTarget(group_index: 0, target_index: 0), filter: (kind: AnyPermanent))",
+            "can inspect only its source object",
+        ),
+        (
+            "ObjectTapped(object: TriggerObject, tapped: true)",
+            "can inspect only its source object",
+        ),
+        (
+            "ForPlayers(players: AffectedPlayer, quantifier: Any, predicate: AttackedThisTurn)",
+            "cannot read the event's player",
+        ),
+        ("ObservedObjectNameIsUnique", "event-observed condition"),
+        ("SelfWasCast", "self-entry spell conditions"),
+    ] {
+        let ron = while_condition_fixture(condition);
+        let error = match crate::CardRegistry::from_chunks_and_tokens(&[&ron], &[]) {
+            Err(error) => format!("{error:?}"),
+            Ok(_) => panic!("{condition} must be rejected as a while condition"),
+        };
+        assert!(error.contains(reason), "{condition}: {error}");
+    }
+}
+
+#[test]
+fn issue_319_delayed_triggers_reject_a_while_condition() {
+    let ron = r#"(
+        id: "delayed_while_fixture", name: "Delayed While Fixture",
+        face_id: "delayed_while_fixture", types: ["Sorcery"],
+        spell_effect: [CreateDelayedTrigger(ability: (
+            ability_id: "delayed", presentation: Fallback,
+            trigger: AtBeginningOfNextTurnUpkeep,
+            while_condition: Some(ActivePlayer(players: Controller)),
+            effect: [Draw(count: 1)],
+        ))],
+    )"#;
+    let error = match crate::CardRegistry::from_chunks_and_tokens(&[ron], &[]) {
+        Err(error) => format!("{error:?}"),
+        Ok(_) => panic!("a delayed trigger with a while condition must be rejected"),
+    };
+    assert!(
+        error.contains("a delayed trigger has no while condition"),
+        "{error}"
+    );
 }

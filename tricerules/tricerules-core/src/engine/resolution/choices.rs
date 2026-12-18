@@ -2376,6 +2376,7 @@ pub(super) fn create_reflexive_trigger(
                     modal: None,
                     targeting: ability.targeting,
                     may: false,
+                    while_condition: None,
                     intervening_if: ability.intervening_if,
                     max_triggers_per_turn: None,
                     triggers_only_once: false,

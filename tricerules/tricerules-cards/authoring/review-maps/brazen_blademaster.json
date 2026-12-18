@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "43c92618-0aae-41f8-aa39-393e5d6b5ff7",
+  "spans": [
+    {
+      "face_id": "brazen_blademaster",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverSelfAttacks",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "GameCondition::Quantity",
+      "typed_path": "/faces/0/triggered_abilities/0/while_condition"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/PumpTarget/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_319_saddle::issue_468_brazen_blademaster_checks_its_artifacts_only_as_it_attacks",
+      "covers": "actual card: the pump happens only if you control two or more artifacts as it attacks and is not rechecked on resolution"
+    },
+    {
+      "test": "mechanic_registry::issue_319_saddle::issue_468_brazen_blademaster_counts_its_artifacts_only_as_it_attacks",
+      "covers": "reviewed identity, Oracle line mapping, attack trigger, event-time artifact count condition and source pump"
+    },
+    {
+      "test": "mechanic_registry::issue_319_saddle::issue_319_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for brazen_blademaster"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

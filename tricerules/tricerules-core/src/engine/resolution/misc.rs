@@ -469,6 +469,27 @@ pub(super) fn set_suspected(
     Ok(EffectOutcome::Continue)
 }
 
+/// CR 702.171a-b: each current battlefield subject becomes saddled until end of turn. A subject
+/// that is already saddled stays saddled; the saddle ability may still be activated for it.
+pub(super) fn become_saddled(
+    cx: &mut EffectCx<'_>,
+    effect: SpellEffectKind,
+) -> Result<EffectOutcome, EngineError> {
+    let SpellEffectKind::BecomeSaddled { subject } = effect else {
+        return Err(EngineError::Illegal("resolution dispatch mismatch"));
+    };
+    for id in cx.resolve_battlefield_subjects(&subject) {
+        if cx.engine.saddle_permanent(id) {
+            let subject_name = object_display_name(&cx.engine.state, cx.engine.registry, id);
+            cx.events.push(ev_log(format!(
+                "{}: {subject_name} becomes saddled",
+                cx.spell_label
+            )));
+        }
+    }
+    Ok(EffectOutcome::Continue)
+}
+
 /// CR 708.8: turn each current subject face up through the shared transition, which owns
 /// prohibitions and the CR 701.40g reveal. A subject already face up is unchanged.
 pub(super) fn turn_face_up(

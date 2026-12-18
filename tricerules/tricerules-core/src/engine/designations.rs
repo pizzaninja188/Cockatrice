@@ -1,4 +1,5 @@
-//! Noncopiable permanent designations (CR 701.60b, CR 719.3a) live in one generation-bound store.
+//! Noncopiable permanent designations (CR 701.60b, 702.171b, 719.3a) live in one generation-bound
+//! store.
 //!
 //! A designation belongs to one battlefield incarnation. The zone-change funnel drops every
 //! designation of a departing permanent (CR 400.7), copy effects never see the store
@@ -98,6 +99,14 @@ impl GameState {
     pub(crate) fn end_all_designations(&mut self, object_id: ObjectId) {
         self.permanent_designations.remove(&object_id);
     }
+
+    /// CR 514.2: end every designation that lasts only until end of turn (CR 702.171b).
+    pub(crate) fn end_turn_scoped_designations(&mut self) {
+        self.permanent_designations.retain(|_, designations| {
+            designations.retain(|designation, _| !designation.ends_at_cleanup());
+            !designations.is_empty()
+        });
+    }
 }
 
 impl GameEngine {
@@ -112,6 +121,13 @@ impl GameEngine {
         }
         self.state
             .grant_designation(object_id, PermanentDesignation::Suspected)
+    }
+
+    /// CR 702.171b: only a permanent can become saddled, and it stays saddled until the end of
+    /// the turn or until it leaves the battlefield. Returns whether it was not saddled before.
+    pub(super) fn saddle_permanent(&mut self, object_id: ObjectId) -> bool {
+        self.state
+            .grant_designation(object_id, PermanentDesignation::Saddled)
     }
 
     /// CR 701.60a: the permanent is no longer suspected.

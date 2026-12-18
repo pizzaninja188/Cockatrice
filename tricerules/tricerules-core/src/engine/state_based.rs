@@ -1949,6 +1949,7 @@ mod sba_tests {
             modal: None,
             targeting: None,
             may: false,
+            while_condition: None,
             intervening_if: None,
             triggers_only_once: false,
             max_triggers_per_turn: None,

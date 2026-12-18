@@ -522,6 +522,7 @@ impl GameEngine {
             modal: None,
             targeting: None,
             may: false,
+            while_condition: None,
             intervening_if: None,
             max_triggers_per_turn: None,
             triggers_only_once: false,
@@ -1801,7 +1802,11 @@ impl GameEngine {
                                     ability.trigger == TriggerCondition::WhenThisDoorUnlocked
                                 })
                                 .filter(|(_, ability)| {
-                                    self.intervening_if_holds(
+                                    self.trigger_while_condition_holds(
+                                        source.object_id,
+                                        source.controller,
+                                        ability,
+                                    ) && self.intervening_if_holds(
                                         source.object_id,
                                         source.controller,
                                         ability.intervening_if.as_ref(),
@@ -2924,8 +2929,13 @@ impl GameEngine {
                     .intervening_if
                     .as_ref()
                     .is_some_and(GameCondition::requires_observed_object_context);
-                requires_event_context
-                    || self.intervening_if_holds(source_id, controller, ta.intervening_if.as_ref())
+                self.trigger_while_condition_holds(source_id, controller, ta)
+                    && (requires_event_context
+                        || self.intervening_if_holds(
+                            source_id,
+                            controller,
+                            ta.intervening_if.as_ref(),
+                        ))
             })
             .map(|(idx, ta, origin)| {
                 let trigger_context = TriggerContext {
@@ -3329,12 +3339,16 @@ impl GameEngine {
                             || matches!(condition, GameCondition::TriggeringSpellManaSpent { .. })
                     });
                 source.event_conditions_checked
-                    || requires_event_context
-                    || self.intervening_if_holds(
+                    || (self.trigger_while_condition_holds(
                         source.object_id,
                         source.controller,
-                        ability.intervening_if.as_ref(),
-                    )
+                        ability,
+                    ) && (requires_event_context
+                        || self.intervening_if_holds(
+                            source.object_id,
+                            source.controller,
+                            ability.intervening_if.as_ref(),
+                        )))
             })
             .map(|(ability_index, ability, origin)| CollectedTrigger {
                 captured_spell: None,
@@ -3545,6 +3559,18 @@ impl GameEngine {
         clause: Option<&GameCondition>,
     ) -> bool {
         self.intervening_if_holds_at_generation(source_id, controller, clause, None, None)
+    }
+
+    /// CR 603.2: whether a trigger event's "while" qualifier holds as the event occurs. It is
+    /// checked only here, together with the first CR 603.4 check, and never at resolution.
+    /// `None` always holds.
+    pub(super) fn trigger_while_condition_holds(
+        &self,
+        source_id: ObjectId,
+        controller: PlayerId,
+        ability: &TriggeredAbilityDef,
+    ) -> bool {
+        self.intervening_if_holds(source_id, controller, ability.while_condition.as_ref())
     }
 
     pub(super) fn intervening_if_holds_at_generation(
@@ -6107,6 +6133,7 @@ mod tests {
                     modal: None,
                     targeting: None,
                     may: false,
+                    while_condition: None,
                     intervening_if: None,
                     max_triggers_per_turn: None,
                     triggers_only_once: false,
@@ -6229,6 +6256,7 @@ mod tests {
                     modal: None,
                     targeting: None,
                     may: false,
+                    while_condition: None,
                     intervening_if: None,
                     max_triggers_per_turn: None,
                     triggers_only_once: false,
@@ -6332,6 +6360,7 @@ mod tests {
                     modal: None,
                     targeting: None,
                     may: false,
+                    while_condition: None,
                     intervening_if: None,
                     max_triggers_per_turn: None,
                     triggers_only_once: false,

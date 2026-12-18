@@ -1001,11 +1001,12 @@ impl GameEngine {
         // trigger conditions immediately before the event, including intervening-if clauses.
         for source in &mut sources {
             source.triggered_abilities.retain(|(_, ability, _)| {
-                self.intervening_if_holds(
-                    source.object_id,
-                    source.controller,
-                    ability.intervening_if.as_ref(),
-                )
+                self.trigger_while_condition_holds(source.object_id, source.controller, ability)
+                    && self.intervening_if_holds(
+                        source.object_id,
+                        source.controller,
+                        ability.intervening_if.as_ref(),
+                    )
             });
             source.event_conditions_checked = true;
         }
