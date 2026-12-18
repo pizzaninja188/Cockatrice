@@ -1,0 +1,23 @@
+// Oracle 431838a8-f020-4e4e-a6f4-2d4ca27c56df; source/rulings checked 2026-12-18 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.12b (indestructible permanents are not destroyed by lethal damage or destroy effects),
+// 602.1/602.2 (activation and printed costs), 118.3 (mana and tap payment) and 701.22a-b
+// (scry 1). No pinned ruling. Copy of Darkmoss Bridge's Indestructible keyword with Lorehold
+// Campus's activated Scry shape and the printed {2} Artifact, {1}, {T} cost.
+(
+  id: "darksteel_pendant",
+  name: "Darksteel Pendant",
+  face_id: "darksteel_pendant",
+  mana_cost: "{2}",
+  types: ["Artifact"],
+  keywords: [Indestructible],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{1}"), Tap],
+      effect: [Scry(count: 1)],
+    ),
+  ],
+)

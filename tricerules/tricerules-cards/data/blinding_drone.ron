@@ -1,0 +1,40 @@
+// Oracle c924e240-02a0-46b5-b004-d5c42db277ec; source/rulings checked 2026-12-18 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.114a (devoid is a characteristic-defining ability: colorless in every zone, while the
+// printed blue pip still defines color identity under CR 903.4), 107.4j ({C} is one colorless
+// mana), 602.1/602.2 (activation and printed costs), 118.3 (mana payment), 701.26 (tap),
+// 608.2b (resolution revalidation) and 115.1 (one target creature). No pinned ruling. Copy of
+// Stalking Drone's Devoid CDA with the printed {C}, {T} tap-target ability from Akroan Jailer.
+(
+  id: "blinding_drone",
+  name: "Blinding Drone",
+  face_id: "blinding_drone",
+  mana_cost: "{1}{U}",
+  types: ["Creature", "Eldrazi", "Drone"],
+  power: 1,
+  toughness: 3,
+  characteristic_defining_abilities: [
+    (
+      ability_id: "devoid",
+      presentation: OracleLines([1]),
+      definition: Devoid,
+    ),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{C}"), Tap],
+      effect: [Tap(subject: Chosen((kind: Creature)))],
+      targeting: Some((groups: [
+        (
+          min: 1,
+          max: 1,
+          prompt: "Choose target creature",
+          effect_indices: [0],
+        ),
+      ])),
+    ),
+  ],
+)

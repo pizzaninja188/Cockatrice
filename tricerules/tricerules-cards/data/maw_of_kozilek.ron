@@ -1,0 +1,32 @@
+// Oracle 11b529f0-e365-4500-b54a-44e2ac6e709f; source/rulings checked 2026-12-18 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.114a (devoid is a characteristic-defining ability: colorless in every zone, while the
+// printed red pip still defines color identity under CR 903.4), 107.4j ({C} is one colorless
+// mana), 602.1/602.2 (activation and printed cost), 118.3 (mana payment), 611.2a/613.4c
+// (until-end-of-turn P/T modification) and 514.2 (cleanup). No pinned ruling. Copy of Stalking
+// Drone's Devoid CDA and the printed {C} +2/-2 source pump from Flowstone Wyvern.
+(
+  id: "maw_of_kozilek",
+  name: "Maw of Kozilek",
+  face_id: "maw_of_kozilek",
+  mana_cost: "{3}{R}",
+  types: ["Creature", "Eldrazi", "Drone"],
+  power: 2,
+  toughness: 5,
+  characteristic_defining_abilities: [
+    (
+      ability_id: "devoid",
+      presentation: OracleLines([1]),
+      definition: Devoid,
+    ),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{C}")],
+      effect: [PumpTarget(power: 2, toughness: -2, subject: Source)],
+    ),
+  ],
+)

@@ -1,0 +1,69 @@
+{
+  "format_version": 1,
+  "oracle_id": "c498f0ff-812a-4106-834b-f43a0a7e0bac",
+  "spans": [
+    {
+      "face_id": "whipstitched_zombie",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/program/body/steps/0",
+        "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose",
+        "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0",
+        "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/cost",
+        "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/otherwise/steps/0/kind/Perform/Sacrifice"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::AtBeginningOfUpkeep",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "InstructionKind::Choose",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose"
+    },
+    {
+      "symbol": "ResolutionCost::Mana",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/cost"
+    },
+    {
+      "symbol": "SpellEffectKind::Sacrifice",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/otherwise/steps/0/kind/Perform/Sacrifice"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/otherwise/steps/0/kind/Perform/Sacrifice/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q189_batch_a::q189_canary_upkeep_simplest_whipstitched_zombie",
+      "covers": "canary simplest: actual whipstitched_zombie casts for {1}{B} as a 2/2, pays {B} during its controller's upkeep to survive, and is sacrificed when the payment is declined"
+    },
+    {
+      "test": "scenario q189_batch_a::q189_upkeep_cards_pay_printed_cost_or_are_sacrificed",
+      "covers": "actual 2/2 Zombie whipstitched_zombie casts for its printed cost, pays the printed {B} upkeep cost exactly or is sacrificed on decline, does not trigger on the opponent's upkeep, and rejects a wrong-color payment atomically"
+    },
+    {
+      "test": "scenario q189_batch_a::q189_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual whipstitched_zombie rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q189_batch_a::q189_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value, types, body and keywords for whipstitched_zombie"
+    },
+    {
+      "test": "mechanic_registry::q189_batch_a::q189_upkeep_shapes",
+      "covers": "exact printed upkeep pay-or-sacrifice Choose program, {B} branch cost and source sacrifice for whipstitched_zombie"
+    },
+    {
+      "test": "mechanic_registry::q189_batch_a::q189_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for whipstitched_zombie"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

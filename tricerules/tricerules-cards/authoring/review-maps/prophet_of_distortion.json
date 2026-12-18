@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "6bc82093-0246-4c60-bf30-0b605bef01cd",
+  "spans": [
+    {
+      "face_id": "prophet_of_distortion",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/characteristic_defining_abilities/0"
+      ]
+    },
+    {
+      "face_id": "prophet_of_distortion",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CharacteristicDefiningAbility::Devoid",
+      "typed_path": "/faces/0/characteristic_defining_abilities/0/definition"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q189_batch_a::q189_canary_devoid_simplest_prophet_of_distortion",
+      "covers": "canary simplest: actual prophet_of_distortion casts for {U} as a colorless 1/2 Eldrazi Drone, activates {3}{C} to draw one card, rejects colored-only and underfunded activations atomically and succeeds with exact four colorless mana, with the Devoid CDA also keeping it colorless in hand and graveyard"
+    },
+    {
+      "test": "scenario q189_batch_a::q189_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual prophet_of_distortion rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q189_batch_a::q189_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, colorless Devoid face, blue color identity and 1/2 Eldrazi Drone body for prophet_of_distortion"
+    },
+    {
+      "test": "mechanic_registry::q189_batch_a::q189_devoid_shapes",
+      "covers": "exact Devoid CDA, {3}{C} cost and draw-one payload for prophet_of_distortion"
+    },
+    {
+      "test": "mechanic_registry::q189_batch_a::q189_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for prophet_of_distortion"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
