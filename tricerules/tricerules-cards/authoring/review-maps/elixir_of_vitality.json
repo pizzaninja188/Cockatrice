@@ -1,0 +1,95 @@
+{
+  "format_version": 1,
+  "oracle_id": "635cc10e-ca25-49a2-af44-3b064263a254",
+  "spans": [
+    {
+      "face_id": "elixir_of_vitality",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0",
+        "/faces/0/static_abilities/0/definition"
+      ]
+    },
+    {
+      "face_id": "elixir_of_vitality",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    },
+    {
+      "face_id": "elixir_of_vitality",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/1",
+        "/faces/0/activated_abilities/1/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::EntersTapped",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::SacrificeSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/1/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/1/costs/1"
+    },
+    {
+      "symbol": "AbilityCost::SacrificeSelf",
+      "typed_path": "/faces/0/activated_abilities/1/costs/2"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q190_batch_a::q190_canary_sacrifice_simplest_elixir_of_vitality",
+      "covers": "canary simplest: actual elixir_of_vitality casts for {4} and enters tapped, rejects activation while tapped, then pays {T}, sacrifice for exactly 4 life and {8}, {T}, sacrifice for exactly 8 life"
+    },
+    {
+      "test": "scenario q190_batch_a::q190_artifact_sacrifice_cards_reject_wrong_costs_and_illegal_targets",
+      "covers": "actual elixir_of_vitality rejects the {8} activation with seven mana and a foreign player activation atomically, preserving life, pool, source, zones and stack"
+    },
+    {
+      "test": "scenario q190_batch_a::q190_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual elixir_of_vitality rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q190_batch_a::q190_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness and printed keywords for elixir_of_vitality"
+    },
+    {
+      "test": "mechanic_registry::q190_batch_a::q190_artifact_sacrifice_shapes",
+      "covers": "EntersTapped plus the two printed sacrifice-self life-gain activations, costs and exact amounts for elixir_of_vitality"
+    },
+    {
+      "test": "mechanic_registry::q190_batch_a::q190_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for elixir_of_vitality"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

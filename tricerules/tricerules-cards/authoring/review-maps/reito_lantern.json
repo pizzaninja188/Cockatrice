@@ -1,0 +1,66 @@
+{
+  "format_version": 1,
+  "oracle_id": "ea871b01-ebaf-4987-a2bf-949cdd367ad1",
+  "spans": [
+    {
+      "face_id": "reito_lantern",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/effect/0",
+        "/faces/0/activated_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::MoveGraveyardCards",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "GraveyardOwner::AnyPlayer",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/MoveGraveyardCards/filter/owner"
+    },
+    {
+      "symbol": "GraveyardDestination::LibraryBottom",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/MoveGraveyardCards/destination"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/activated_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q190_batch_a::q190_canary_bottom_simplest_reito_lantern",
+      "covers": "canary simplest: actual reito_lantern casts for {2} as a colorless {2} Artifact with no body, pays {3} to put a chosen card from either graveyard on the bottom of its owner's library only on resolution, and preserves the other graveyard"
+    },
+    {
+      "test": "scenario q190_batch_a::q190_bottom_cycle_rejects_illegal_targets_and_fizzles_a_stale_target",
+      "covers": "actual reito_lantern rejects missing/non-graveyard targets at full cost and underfunded {3} activations atomically, rejects a foreign player holding priority with {3} available while preserving the pool/target/source, and shares a graveyard target with Junktroller so one move succeeds and the other fizzles stale"
+    },
+    {
+      "test": "scenario q190_batch_a::q190_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual reito_lantern rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q190_batch_a::q190_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness and printed keywords for reito_lantern"
+    },
+    {
+      "test": "mechanic_registry::q190_batch_a::q190_bottom_cycle_shapes",
+      "covers": "exact printed keyword, graveyard-to-library-bottom move, cost, trigger and targeting shape for reito_lantern"
+    },
+    {
+      "test": "mechanic_registry::q190_batch_a::q190_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for reito_lantern"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

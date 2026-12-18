@@ -1,0 +1,78 @@
+{
+  "format_version": 1,
+  "oracle_id": "11fb3fee-ae84-4bf3-b834-63d3b8987df3",
+  "spans": [
+    {
+      "face_id": "potion_of_healing",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    },
+    {
+      "face_id": "potion_of_healing",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "AbilityCost::SacrificeSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/2"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q190_batch_a::q190_artifact_sacrifice_potion_and_springjaw_effects",
+      "covers": "actual potion_of_healing casts for {1}{W} as a white Artifact, draws the top card with its entry trigger, then pays {W}, {T}, sacrifice for exactly 3 life"
+    },
+    {
+      "test": "scenario q190_batch_a::q190_artifact_sacrifice_cards_reject_wrong_costs_and_illegal_targets",
+      "covers": "actual potion_of_healing rejects a colorless payment for its printed {W} activation and a foreign-player activation atomically, preserving zones, pool, source and life totals"
+    },
+    {
+      "test": "scenario q190_batch_a::q190_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual potion_of_healing rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q190_batch_a::q190_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness and printed keywords for potion_of_healing"
+    },
+    {
+      "test": "mechanic_registry::q190_batch_a::q190_artifact_sacrifice_shapes",
+      "covers": "entry draw trigger and {W}, {T}, sacrifice-self 3-life activation shape for potion_of_healing"
+    },
+    {
+      "test": "mechanic_registry::q190_batch_a::q190_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for potion_of_healing"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
