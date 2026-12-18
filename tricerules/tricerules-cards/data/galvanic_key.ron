@@ -1,0 +1,28 @@
+// Oracle d8a552ca-2c7b-410e-bd7e-1bb81465277a; source/rulings checked 2026-12-18 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.8a (Flash), 602.1/602.2 (activation), 118.3 (costs), 701.26 (tap), 115.1 (artifact
+// target), 701.26b (untap) and 608.2b (stale target). No pinned card ruling.
+// Voltaic Key/Blossom Dryad's targeted Untap with the printed {3} cost plus the Flash keyword.
+(
+  id: "galvanic_key",
+  name: "Galvanic Key",
+  face_id: "galvanic_key",
+  mana_cost: "{2}",
+  types: ["Artifact"],
+  keywords: [Flash],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{3}"), Tap],
+      effect: [Untap(subject: Chosen((kind: AnyPermanent, permanent_types: [Artifact])))],
+      targeting: Some((groups: [(
+        min: 1,
+        max: 1,
+        prompt: "Choose target artifact",
+        effect_indices: [0],
+      )])),
+    ),
+  ],
+)

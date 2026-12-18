@@ -1,0 +1,99 @@
+{
+  "format_version": 1,
+  "oracle_id": "9594b8e0-a176-447a-a52e-e1a77175b748",
+  "spans": [
+    {
+      "face_id": "supply_drop",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "supply_drop",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0",
+        "/faces/0/triggered_abilities/0/targeting"
+      ]
+    },
+    {
+      "face_id": "supply_drop",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flash",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "AbilityCost::SacrificeSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/2"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q193_batch_a::q193_canary_flash_hardest_supply_drop",
+      "covers": "canary hardest: actual supply_drop flashes in for {3}, pumps the chosen own creature +2/+2 on entry, then pays {4}, {T}, sacrifice-self to draw the known top card"
+    },
+    {
+      "test": "scenario q193_batch_a::q193_flash_cards_cast_at_instant_speed_with_exact_characteristics",
+      "covers": "actual supply_drop casts at instant speed for {3} as a colorless Flash artifact and its entry trigger pumps a chosen own creature"
+    },
+    {
+      "test": "scenario q193_batch_a::q193_supply_drop_pumps_only_owned_creature_target_and_fizzles_stale_target",
+      "covers": "actual supply_drop rejects opponent/artifact/player/empty trigger targets while pending, pumps only the chosen own creature +2/+2 until cleanup, fizzles on a stale target without pumping bystanders, does not stage with no friendly creature, and rejects a foreign chooser"
+    },
+    {
+      "test": "scenario q193_batch_a::q193_supply_drop_cost_rejections_and_underfunded_casts",
+      "covers": "actual supply_drop rejects underfunded, tapped-source and foreign activations and rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q193_batch_a::q193_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, supertypes and Flash for supply_drop"
+    },
+    {
+      "test": "mechanic_registry::q193_batch_a::q193_flash_artifact_shapes",
+      "covers": "Flash, ETB PumpTarget(+2/+2, creature you control), and {4}, {T}, SacrificeSelf Draw(1) for supply_drop"
+    },
+    {
+      "test": "mechanic_registry::q193_batch_a::q193_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for supply_drop"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

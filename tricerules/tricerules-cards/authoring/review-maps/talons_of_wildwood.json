@@ -1,0 +1,90 @@
+{
+  "format_version": 1,
+  "oracle_id": "2ff309e3-90e0-40e7-a277-3df057f8f198",
+  "spans": [
+    {
+      "face_id": "talons_of_wildwood",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "talons_of_wildwood",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0",
+        "/faces/0/static_abilities/0/definition"
+      ]
+    },
+    {
+      "face_id": "talons_of_wildwood",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "Keyword::Trample",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnToOwnersHand",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q193_batch_a::q193_graveyard_cards_cast_with_exact_characteristics",
+      "covers": "actual talons_of_wildwood attaches to the chosen creature as an Aura and grants exactly +1/+1 and trample to that creature only"
+    },
+    {
+      "test": "scenario q193_batch_a::q193_graveyard_cards_activate_printed_graveyard_returns",
+      "covers": "actual talons_of_wildwood pays {2}{G} to return only itself to hand"
+    },
+    {
+      "test": "scenario q193_batch_a::q193_graveyard_cards_enforce_keywords_and_entry_order",
+      "covers": "actual talons_of_wildwood is an Aura spell that fizzles to the graveyard when its target left before resolution"
+    },
+    {
+      "test": "scenario q193_batch_a::q193_graveyard_cards_reject_underfunded_wrong_zone_foreign_and_stale",
+      "covers": "actual talons_of_wildwood rejects an underfunded graveyard activation, wrong-zone activation, foreign activation, stale graveyard source, and a cast with no creature target"
+    },
+    {
+      "test": "scenario q193_batch_a::q193_supply_drop_cost_rejections_and_underfunded_casts",
+      "covers": "actual talons_of_wildwood rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q193_batch_a::q193_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, supertypes and printed keywords for talons_of_wildwood"
+    },
+    {
+      "test": "mechanic_registry::q193_batch_a::q193_graveyard_return_shapes",
+      "covers": "AuraAttach, AttachedModifier +1/+1 with Trample, and {2}{G} graveyard ReturnToOwnersHand(Source) for talons_of_wildwood"
+    },
+    {
+      "test": "mechanic_registry::q193_batch_a::q193_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for talons_of_wildwood"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

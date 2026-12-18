@@ -1,0 +1,77 @@
+{
+  "format_version": 1,
+  "oracle_id": "fe99d90e-4809-4310-a3f7-ceb540511d55",
+  "spans": [
+    {
+      "face_id": "blessed_ghoul",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "blessed_ghoul",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Lifelink",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnToOwnersHand",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q193_batch_a::q193_canary_graveyard_simplest_blessed_ghoul",
+      "covers": "canary simplest: actual blessed_ghoul casts with either hybrid half, has Lifelink, rejects an underfunded graveyard activation, then pays {2}{W} to return from graveyard to hand"
+    },
+    {
+      "test": "scenario q193_batch_a::q193_graveyard_cards_cast_with_exact_characteristics",
+      "covers": "actual blessed_ghoul casts for {W} or {B} as a white-black 1/1 Zombie Cleric with Lifelink"
+    },
+    {
+      "test": "scenario q193_batch_a::q193_graveyard_cards_activate_printed_graveyard_returns",
+      "covers": "actual blessed_ghoul pays {2}{W/B} with either color and returns only itself to hand"
+    },
+    {
+      "test": "scenario q193_batch_a::q193_graveyard_cards_enforce_keywords_and_entry_order",
+      "covers": "actual blessed_ghoul lifelink gains exactly the 1 damage it deals"
+    },
+    {
+      "test": "scenario q193_batch_a::q193_graveyard_cards_reject_underfunded_wrong_zone_foreign_and_stale",
+      "covers": "actual blessed_ghoul rejects underfunded, missing-colored, wrong-zone, foreign and stale-source graveyard activations"
+    },
+    {
+      "test": "scenario q193_batch_a::q193_supply_drop_cost_rejections_and_underfunded_casts",
+      "covers": "actual blessed_ghoul rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q193_batch_a::q193_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness, supertypes and printed keywords for blessed_ghoul"
+    },
+    {
+      "test": "mechanic_registry::q193_batch_a::q193_graveyard_return_shapes",
+      "covers": "Lifelink plus {2}{W/B} graveyard ReturnToOwnersHand(Source) for blessed_ghoul"
+    },
+    {
+      "test": "mechanic_registry::q193_batch_a::q193_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for blessed_ghoul"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

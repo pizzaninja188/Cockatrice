@@ -1,0 +1,99 @@
+{
+  "format_version": 1,
+  "oracle_id": "d88f249f-5bf1-448a-91d1-f81538dfd475",
+  "spans": [
+    {
+      "face_id": "clattering_augur",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "clattering_augur",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0",
+        "/faces/0/triggered_abilities/0/effect/1"
+      ]
+    },
+    {
+      "face_id": "clattering_augur",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::SelfCombatRestriction",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::LoseLife",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/1"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnToOwnersHand",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q193_batch_a::q193_canary_graveyard_hardest_clattering_augur",
+      "covers": "canary hardest: actual clattering_augur pays {1}{B}, draws the known top card then loses 1 life, publishes its can't-block restriction, and pays {2}{B}{B} to return from graveyard"
+    },
+    {
+      "test": "scenario q193_batch_a::q193_graveyard_cards_cast_with_exact_characteristics",
+      "covers": "actual clattering_augur casts as a black 1/1 Skeleton Shaman with the printed can't-block clause"
+    },
+    {
+      "test": "scenario q193_batch_a::q193_graveyard_cards_activate_printed_graveyard_returns",
+      "covers": "actual clattering_augur pays {2}{B}{B} to return only itself to hand"
+    },
+    {
+      "test": "scenario q193_batch_a::q193_graveyard_cards_enforce_keywords_and_entry_order",
+      "covers": "actual clattering_augur cannot be offered or declared as a blocker and resolves draw before losing 1 life"
+    },
+    {
+      "test": "scenario q193_batch_a::q193_graveyard_cards_reject_underfunded_wrong_zone_foreign_and_stale",
+      "covers": "actual clattering_augur rejects underfunded, wrong-zone, foreign and stale-source graveyard activations"
+    },
+    {
+      "test": "scenario q193_batch_a::q193_supply_drop_cost_rejections_and_underfunded_casts",
+      "covers": "actual clattering_augur rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q193_batch_a::q193_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness, supertypes and printed keywords for clattering_augur"
+    },
+    {
+      "test": "mechanic_registry::q193_batch_a::q193_graveyard_return_shapes",
+      "covers": "SelfCombatRestriction cant_block, entry Draw then LoseLife, and graveyard ReturnToOwnersHand(Source) for clattering_augur"
+    },
+    {
+      "test": "mechanic_registry::q193_batch_a::q193_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for clattering_augur"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
