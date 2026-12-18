@@ -1,9 +1,11 @@
 //! Issue #426 registry conformance for the ten retained one-mode-away modal identities.
 //!
 //! Every generated identity must expose its exact printed mana cost, types, and two-mode
-//! structure (CR 700.2). Modal-only bullets never leak into ordinary `spell_effect` slots, and
-//! Confounding Riddle stays unregistered because its look-four mode has no shipped destination
-//! shape.
+//! structure (CR 700.2). Modal-only bullets never leak into ordinary `spell_effect` slots.
+//! Confounding Riddle was retained as unregistered when this cohort shipped because its
+//! look-four mode had no shipped destination shape; it shipped later with queue-v187 after the
+//! shared `LookChooseOneToHandRestToGraveyard` instruction shipped for Forbidden Alchemy and
+//! Glimpse the Future.
 
 use tricerules_cards::primitives::{
     Amount, BattlefieldCreatureCountFilter, BattlefieldPermanentFilter, CardTypeFilter, Cohort,
@@ -143,11 +145,6 @@ fn issue_426_registers_the_ten_one_mode_away_identities() {
         assert_eq!(modal.modes.len(), 2, "{id}");
         assert!(modal.all_modes_cast_cost.is_none(), "{id}");
     }
-    assert!(
-        registry.get("confounding_riddle").is_none(),
-        "Confounding Riddle must stay unsupported while no instruction sends one looked-at card \
-         to hand and the remainder to the graveyard"
-    );
 }
 
 #[test]
