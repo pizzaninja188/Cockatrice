@@ -1,0 +1,65 @@
+{
+  "format_version": 1,
+  "oracle_id": "0363363b-a538-4cf6-ae6b-6b45cdabd99a",
+  "spans": [
+    {
+      "face_id": "frostpeak_yeti",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ApplyCombatRestriction",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "CombatRestrictionScope::Source",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/ApplyCombatRestriction/scope"
+    },
+    {
+      "symbol": "CombatRestriction.cant_be_blocked",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/ApplyCombatRestriction/restriction"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q192_batch_a::q192_snow_cards_cast_with_exact_characteristics_and_snow_supertype",
+      "covers": "actual frostpeak_yeti casts for {3}{U} as a Snow Creature Yeti 3/3 with no printed keyword"
+    },
+    {
+      "test": "scenario q192_batch_a::q192_snow_cards_activate_printed_snow_abilities",
+      "covers": "actual frostpeak_yeti pays {1}{S} with nonsnow generic plus snow-source mana to become unblockable until cleanup"
+    },
+    {
+      "test": "scenario q192_batch_a::q192_snow_cards_reject_nonsnow_mana_tapped_and_foreign_activations",
+      "covers": "actual frostpeak_yeti rejects nonsnow mana and foreign-player activation atomically without publishing the restriction"
+    },
+    {
+      "test": "scenario q192_batch_a::q192_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual frostpeak_yeti rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q192_batch_a::q192_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness, supertypes and printed keywords for frostpeak_yeti"
+    },
+    {
+      "test": "mechanic_registry::q192_batch_a::q192_snow_activation_shapes",
+      "covers": "Snow supertype and {1}{S} source-only cant_be_blocked restriction for frostpeak_yeti"
+    },
+    {
+      "test": "mechanic_registry::q192_batch_a::q192_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for frostpeak_yeti"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,30 @@
+// Oracle cdaf3711-5bec-41bf-b333-c5f34ccb12ef; source/rulings checked 2026-12-18 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 602.1/602.2 (activated ability), 118.3 (paying mana), 701.26 (tap cost), 701.21a
+// (sacrifice-self as a cost), 115.1a (any target at activation), 120.3 (damage) and 608.2b
+// (stale target). No pinned card ruling. Copy of Springjaw Trap's {5}, {T}, sacrifice-self
+// DamageTarget(AnyTarget, amount: 3) at the printed {1} artifact-creature cost and 0/3 body.
+(
+  id: "lightning-core_excavator",
+  name: "Lightning-Core Excavator",
+  face_id: "lightning_core_excavator",
+  mana_cost: "{1}",
+  types: ["Artifact", "Creature", "Golem"],
+  power: 0,
+  toughness: 3,
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([1]),
+      costs: [Mana("{5}"), Tap, SacrificeSelf],
+      effect: [DamageTarget(amount: 3, target: (kind: AnyTarget))],
+      targeting: Some((groups: [(
+        min: 1,
+        max: 1,
+        prompt: "Choose any target",
+        effect_indices: [0],
+      )])),
+    ),
+  ],
+)

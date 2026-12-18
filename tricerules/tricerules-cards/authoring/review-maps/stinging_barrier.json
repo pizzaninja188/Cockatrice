@@ -1,0 +1,82 @@
+{
+  "format_version": 1,
+  "oracle_id": "b56f375f-35b3-4d96-9749-c059c2d29c8b",
+  "spans": [
+    {
+      "face_id": "stinging_barrier",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "stinging_barrier",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/effect/0",
+        "/faces/0/activated_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Defender",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/activated_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q192_batch_a::q192_damage_cards_cast_with_exact_characteristics",
+      "covers": "actual stinging_barrier casts for {2}{U}{U} as a blue 0/4 Wall with Defender"
+    },
+    {
+      "test": "scenario q192_batch_a::q192_damage_cards_activate_for_printed_damage_and_tap",
+      "covers": "actual stinging_barrier deals exactly 1 damage to a chosen player or creature for {U}, {T} while keeping Defender"
+    },
+    {
+      "test": "scenario q192_batch_a::q192_damage_cards_reject_underfunded_illegal_foreign_and_sick_activations",
+      "covers": "actual stinging_barrier rejects colorless mana, underfunded, illegal-target, foreign-player and summoning-sick activations atomically"
+    },
+    {
+      "test": "scenario q192_batch_a::q192_damage_cards_fizzle_on_stale_targets_preserving_costs_and_bystanders",
+      "covers": "actual stinging_barrier fizzles without damaging a bystander or refunding its paid {U}, {T} cost"
+    },
+    {
+      "test": "scenario q192_batch_a::q192_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual stinging_barrier rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q192_batch_a::q192_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness, supertypes and printed keywords for stinging_barrier"
+    },
+    {
+      "test": "mechanic_registry::q192_batch_a::q192_damage_activation_shapes",
+      "covers": "Defender keyword plus {U}, {T} DamageTarget(1, AnyTarget) for stinging_barrier"
+    },
+    {
+      "test": "mechanic_registry::q192_batch_a::q192_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for stinging_barrier"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

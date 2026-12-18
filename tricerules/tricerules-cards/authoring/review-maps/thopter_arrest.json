@@ -1,0 +1,73 @@
+{
+  "format_version": 1,
+  "oracle_id": "9b9cc771-3988-41af-a49e-f3bb7a8e397c",
+  "spans": [
+    {
+      "face_id": "thopter_arrest",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::ExileUntilSourceLeaves",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q192_batch_a::q192_canary_exile_simplest_thopter_arrest",
+      "covers": "canary simplest: actual thopter_arrest casts for {2}{W} as a white Enchantment, exiles an opponent artifact until it leaves, then returns the artifact as a new object under its owner control"
+    },
+    {
+      "test": "scenario q192_batch_a::q192_exile_cards_cast_flash_convoke_and_exact_costs",
+      "covers": "actual thopter_arrest casts at sorcery timing as a white Enchantment without Flash, Convoke or a creature body"
+    },
+    {
+      "test": "scenario q192_batch_a::q192_exile_cards_target_filters_reject_illegal_targets",
+      "covers": "actual thopter_arrest rejects own creature/artifact, land and player targets, then exiles a printed opponent creature"
+    },
+    {
+      "test": "scenario q192_batch_a::q192_exile_cards_source_left_first_stale_target_and_return",
+      "covers": "actual thopter_arrest does not exile when the source left first, fizzles on a stale target, and returns the exiled artifact as a new object without counters when the source leaves"
+    },
+    {
+      "test": "scenario q192_batch_a::q192_exile_cards_exiled_tokens_cease_to_exist",
+      "covers": "actual thopter_arrest exiles an opponent Treasure token which ceases to exist and never returns"
+    },
+    {
+      "test": "scenario q192_batch_a::q192_exile_cards_reject_foreign_trigger_target_choice_and_convoke_contributors",
+      "covers": "actual thopter_arrest rejects a noncontroller entry-trigger target choice while keeping the trigger pending"
+    },
+    {
+      "test": "scenario q192_batch_a::q192_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual thopter_arrest rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q192_batch_a::q192_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness, supertypes and printed keywords for thopter_arrest"
+    },
+    {
+      "test": "mechanic_registry::q192_batch_a::q192_exile_until_source_leaves_shapes",
+      "covers": "Enchantment ETB ExileUntilSourceLeaves target (AnyPermanent, Opponent, Artifact or Creature) for thopter_arrest"
+    },
+    {
+      "test": "mechanic_registry::q192_batch_a::q192_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for thopter_arrest"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
