@@ -1,0 +1,104 @@
+{
+  "format_version": 1,
+  "oracle_id": "12e0321b-1cd7-4519-8929-3261cf11a1a9",
+  "spans": [
+    {
+      "face_id": "cleanup_crew",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "cleanup_crew",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0/modal/modes/0"
+      ]
+    },
+    {
+      "face_id": "cleanup_crew",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0/modal/modes/1"
+      ]
+    },
+    {
+      "face_id": "cleanup_crew",
+      "start_line": 4,
+      "end_line": 4,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0/modal/modes/2"
+      ]
+    },
+    {
+      "face_id": "cleanup_crew",
+      "start_line": 5,
+      "end_line": 5,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0/modal/modes/3"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/triggered_abilities/0/modal"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/triggered_abilities/0/modal/modes/0/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/modal/modes/0/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::MoveGraveyardCards",
+      "typed_path": "/faces/0/triggered_abilities/0/modal/modes/2/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/modal/modes/2/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/triggered_abilities/0/modal/modes/3/effects/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q186_batch_a::q186_cleanup_crew_four_modes_graveyard_targets_and_life",
+      "covers": "actual Cleanup Crew destroys target artifact or enchantment, exiles a target card from either player's graveyard, gains 4 life, makes absent targeted modes unselectable, and ignores a stale artifact target"
+    },
+    {
+      "test": "scenario q186_batch_a::q186_etb_modal_extensions_cast_exact_costs_and_print_bodies",
+      "covers": "actual cleanup_crew casts for {4}{G}{G} with its printed 6/6 body and preserves opponent zones"
+    },
+    {
+      "test": "scenario q186_batch_a::q186_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual cleanup_crew rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q186_batch_a::q186_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value and types for cleanup_crew"
+    },
+    {
+      "test": "mechanic_registry::q186_batch_a::q186_etb_modal_extensions_match_printed_shapes",
+      "covers": "exact printed four-mode triggered choose-one shape and payloads for cleanup_crew"
+    },
+    {
+      "test": "mechanic_registry::q186_batch_a::q186_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for cleanup_crew"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

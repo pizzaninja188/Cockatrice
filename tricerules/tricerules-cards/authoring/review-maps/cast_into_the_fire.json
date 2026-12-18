@@ -1,0 +1,80 @@
+{
+  "format_version": 1,
+  "oracle_id": "b24ed296-e17d-4e36-8a86-a370868b0136",
+  "spans": [
+    {
+      "face_id": "cast_into_the_fire",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "cast_into_the_fire",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "cast_into_the_fire",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTargets",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/0/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::Exile",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/1/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q186_batch_a::q186_cast_into_the_fire_two_targets_artifact_exile_and_stale",
+      "covers": "actual Cast into the Fire casts for {1}{R}, deals 1 damage independently to zero, one or two target creatures, rejects duplicates/three targets/lands/missing targets, exiles a target artifact, keeps the other target when one is stale, and deals no damage when both are stale"
+    },
+    {
+      "test": "scenario q186_batch_a::q186_modal_removal_stale_targets_fizzle",
+      "covers": "actual Cast into the Fire artifact mode fizzles when its sole target leaves before resolution"
+    },
+    {
+      "test": "scenario q186_batch_a::q186_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual cast_into_the_fire rejects an underfunded modal cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q186_batch_a::q186_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value and types for cast_into_the_fire"
+    },
+    {
+      "test": "mechanic_registry::q186_batch_a::q186_modal_removal_match_printed_shapes",
+      "covers": "exact printed two-mode choose-one shape and per-target damage/artifact exile payloads for cast_into_the_fire"
+    },
+    {
+      "test": "mechanic_registry::q186_batch_a::q186_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for cast_into_the_fire"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

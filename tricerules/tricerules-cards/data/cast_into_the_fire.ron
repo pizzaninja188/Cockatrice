@@ -1,0 +1,51 @@
+// Oracle b24ed296-e17d-4e36-8a86-a370868b0136; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 700.2 (modes chosen as the spell is cast and recorded), 601.2b/601.2c (mode and target
+// announcement), 115.1a/115.3 (each mode owns its own target group; up to two distinct targets),
+// 120.3/120.4 (1 damage independently to each legal target with no redistribution), 608.2b (each
+// target rechecked independently) and 701.13/406.1 (exile). No pinned ruling. Copy of Prismari
+// Charm/Dual Shot's `DamageTargets(amount: 1, division: PerTarget)` up-to-two-creature mode and
+// Shattering Blow/Erase's artifact exile.
+(
+  id: "cast_into_the_fire",
+  name: "Cast into the Fire",
+  face_id: "cast_into_the_fire",
+  mana_cost: "{1}{R}",
+  types: ["Instant"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 1,
+    modes: [
+      (
+        mode_id: "damage_two_creatures",
+        presentation: OracleLines([2]),
+        effects: [DamageTargets(
+          amount: 1,
+          target: (kind: Creature),
+          division: PerTarget,
+        )],
+        targeting: Some((groups: [(
+          min: 0,
+          max: 2,
+          prompt: "Choose up to two target creatures",
+          effect_indices: [0],
+        )])),
+      ),
+      (
+        mode_id: "exile_artifact",
+        presentation: OracleLines([3]),
+        effects: [Exile(subject: Chosen((
+          kind: AnyPermanent,
+          permanent_types: [Artifact],
+        )))],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target artifact",
+          effect_indices: [0],
+        )])),
+      ),
+    ],
+  ),
+)

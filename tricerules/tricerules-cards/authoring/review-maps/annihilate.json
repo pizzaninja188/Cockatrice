@@ -1,0 +1,61 @@
+{
+  "format_version": 1,
+  "oracle_id": "28f55673-7aa0-497e-8434-aa70df1b5e04",
+  "spans": [
+    {
+      "face_id": "annihilate",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "annihilate",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DestroyPreventingRegeneration",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q186_batch_a::q186_canary_destroy_and_draw_hardest_annihilate",
+      "covers": "canary hardest: actual Annihilate casts for {3}{B}{B}, destroys a nonblack creature bypassing a regeneration shield, destroys a colorless nonblack creature, rejects a black creature, draws one card, and exercises the pinned 2016-06-08 stale-target no-draw ruling"
+    },
+    {
+      "test": "scenario q186_batch_a::q186_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual annihilate rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q186_batch_a::q186_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value and types for annihilate"
+    },
+    {
+      "test": "mechanic_registry::q186_batch_a::q186_destroy_and_draw_match_printed_shapes",
+      "covers": "exact printed destroy-nonblack-without-regeneration and draw typed shape for annihilate"
+    },
+    {
+      "test": "mechanic_registry::q186_batch_a::q186_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for annihilate"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

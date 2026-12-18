@@ -1,0 +1,90 @@
+{
+  "format_version": 1,
+  "oracle_id": "14b180d2-5701-452d-8deb-cf0845c95df5",
+  "spans": [
+    {
+      "face_id": "saurian_symbiote",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "saurian_symbiote",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "saurian_symbiote",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0/modal/modes/0"
+      ]
+    },
+    {
+      "face_id": "saurian_symbiote",
+      "start_line": 4,
+      "end_line": 4,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0/modal/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Reach",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/triggered_abilities/0/modal"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/modal/modes/0/effects/0"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/triggered_abilities/0/modal/modes/1/effects/0"
+    }
+  ],
+  "tokens": [
+    "saproling_g_1_1"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q186_batch_a::q186_canary_etb_modal_simplest_saurian_symbiote",
+      "covers": "canary simplest: actual Saurian Symbiote casts for {3}{G} with its printed 2/3 body and reach, puts a +1/+1 counter on itself, or creates one 1/1 green Saproling token with opponent zones preserved"
+    },
+    {
+      "test": "scenario q186_batch_a::q186_etb_modal_extensions_cast_exact_costs_and_print_bodies",
+      "covers": "actual saurian_symbiote casts for {3}{G} with its printed 2/3 body and reach and preserves opponent zones"
+    },
+    {
+      "test": "scenario q186_batch_a::q186_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual saurian_symbiote rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q186_batch_a::q186_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value, types and keywords for saurian_symbiote"
+    },
+    {
+      "test": "mechanic_registry::q186_batch_a::q186_etb_modal_extensions_match_printed_shapes",
+      "covers": "exact printed two-mode triggered choose-one shape and payloads for saurian_symbiote"
+    },
+    {
+      "test": "mechanic_registry::q186_batch_a::q186_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for saurian_symbiote"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

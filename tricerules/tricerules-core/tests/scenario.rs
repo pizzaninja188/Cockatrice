@@ -3166,3 +3166,6 @@ mod q184_batch_a;
 
 #[path = "scenario/q185_batch_a.rs"]
 mod q185_batch_a;
+
+#[path = "scenario/q186_batch_a.rs"]
+mod q186_batch_a;

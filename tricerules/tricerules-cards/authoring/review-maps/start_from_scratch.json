@@ -1,0 +1,80 @@
+{
+  "format_version": 1,
+  "oracle_id": "d8e255ec-7d66-43f6-b5f0-712f5957687f",
+  "spans": [
+    {
+      "face_id": "start_from_scratch",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "start_from_scratch",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "start_from_scratch",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/0/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/1/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q186_batch_a::q186_canary_modal_removal_hardest_start_from_scratch",
+      "covers": "canary hardest: actual Start from Scratch casts as a Lesson for {2}{R}, deals 1 damage to a player, creature or planeswalker, destroys a target artifact, rejects land and missing targets, and fizzles without damage on a stale target (pinned 2021-04-16 Lesson rulings dispositioned)"
+    },
+    {
+      "test": "scenario q186_batch_a::q186_modal_removal_stale_targets_fizzle",
+      "covers": "actual Start from Scratch artifact mode fizzles when its sole target leaves before resolution"
+    },
+    {
+      "test": "scenario q186_batch_a::q186_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual start_from_scratch rejects an underfunded modal cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q186_batch_a::q186_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value and Lesson spell subtype for start_from_scratch"
+    },
+    {
+      "test": "mechanic_registry::q186_batch_a::q186_modal_removal_match_printed_shapes",
+      "covers": "exact printed two-mode choose-one shape and any-target/artifact payloads for start_from_scratch"
+    },
+    {
+      "test": "mechanic_registry::q186_batch_a::q186_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for start_from_scratch"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
