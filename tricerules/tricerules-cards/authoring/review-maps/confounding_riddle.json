@@ -1,0 +1,80 @@
+{
+  "format_version": 1,
+  "oracle_id": "3df49c4d-a285-4826-824e-b742b0deed3a",
+  "spans": [
+    {
+      "face_id": "confounding_riddle",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "confounding_riddle",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "confounding_riddle",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "SpellEffectKind::LookChooseOneToHandRestToGraveyard",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "SpellEffectKind::CounterTargetSpell",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/1/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q187_batch_a::q187_counter_modal_confounding_riddle_and_exact_costs",
+      "covers": "actual Confounding Riddle casts for {2}{U}, privately looks at the top four cards, puts one into hand and the rest into the graveyard without drawing, clamps a short two-card library, and leaves opponent zones untouched"
+    },
+    {
+      "test": "scenario q187_batch_a::q187_counter_modal_soft_counters_pay_or_decline_and_stale_targets",
+      "covers": "actual Confounding Riddle counter mode prompts for exactly {4}; declining counters, paying lets the targeted spell resolve, stale target fizzles without the unchosen look mode"
+    },
+    {
+      "test": "scenario q187_batch_a::q187_counter_modal_rejects_illegal_and_missing_targets",
+      "covers": "actual Confounding Riddle rejects a non-spell counter target and a missing target atomically"
+    },
+    {
+      "test": "scenario q187_batch_a::q187_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual confounding_riddle rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q187_batch_a::q187_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value and types for confounding_riddle"
+    },
+    {
+      "test": "mechanic_registry::q187_batch_a::q187_counter_modal_shapes",
+      "covers": "exact printed two-mode choose-one shape, private look-graveyard count four and soft-counter payment of four for confounding_riddle"
+    },
+    {
+      "test": "mechanic_registry::q187_batch_a::q187_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for confounding_riddle"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

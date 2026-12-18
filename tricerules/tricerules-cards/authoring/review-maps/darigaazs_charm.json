@@ -1,0 +1,96 @@
+{
+  "format_version": 1,
+  "oracle_id": "7ee01801-5e42-4916-a359-64e9975090a7",
+  "spans": [
+    {
+      "face_id": "darigaazs_charm",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "darigaazs_charm",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "darigaazs_charm",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    },
+    {
+      "face_id": "darigaazs_charm",
+      "start_line": 4,
+      "end_line": 4,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/2"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "SpellEffectKind::MoveGraveyardCards",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/0/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/1/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/modal_spell/modes/2/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/2/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q187_batch_a::q187_charms_darigaaz_and_esper_modes",
+      "covers": "actual Darigaaz's Charm casts for {B}{R}{G}, returns a target creature card from the caster's graveyard to hand, deals 3 damage to any target (player and creature) while rejecting a noncreature artifact, gives +3/+3 until cleanup, and leaves unchosen modes untouched"
+    },
+    {
+      "test": "scenario q187_batch_a::q187_charms_target_legality_and_stale_targets",
+      "covers": "actual Darigaaz's Charm rejects an opponent graveyard creature card and a noncreature graveyard card, rejects a noncreature pump target, and fizzles each targeted mode when its sole target leaves"
+    },
+    {
+      "test": "scenario q187_batch_a::q187_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual darigaazs_charm rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q187_batch_a::q187_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value and types for darigaazs_charm"
+    },
+    {
+      "test": "mechanic_registry::q187_batch_a::q187_five_charms_shapes",
+      "covers": "exact printed three-mode choose-one shape, creature graveyard return/any-target 3 damage/+3/+3 pump payloads and targeting for darigaazs_charm"
+    },
+    {
+      "test": "mechanic_registry::q187_batch_a::q187_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for darigaazs_charm"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

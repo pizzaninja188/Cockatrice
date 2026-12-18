@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "ad9d969e-def5-45a3-b65b-0c776f62ef0e",
+  "spans": [
+    {
+      "face_id": "into_the_time_vortex",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_keywords/0"
+      ]
+    },
+    {
+      "face_id": "into_the_time_vortex",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_keywords/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellKeyword::Cascade",
+      "typed_path": "/faces/0/spell_keywords/0"
+    },
+    {
+      "symbol": "SpellKeyword::Rebound",
+      "typed_path": "/faces/0/spell_keywords/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q187_batch_a::q187_canary_rebound_hardest_into_the_time_vortex",
+      "covers": "canary hardest: actual Into the Time Vortex casts for {4}{R}, triggers Cascade against printed mana value 5, exiles land and mana-value-5 nonlands before stopping at a cheaper nonland, casts the hit free, exiles itself by Rebound, recasts free at the next upkeep and cascades again, then goes to the graveyard"
+    },
+    {
+      "test": "scenario q187_batch_a::q187_rebound_into_the_time_vortex_countered_and_decline",
+      "covers": "actual Into the Time Vortex still resolves Cascade after being countered and does not rebound, bottoms a declined Cascade hit, and a declined Rebound offer remains exiled without retrying"
+    },
+    {
+      "test": "scenario q187_batch_a::q187_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual into_the_time_vortex rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q187_batch_a::q187_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value, types and Cascade/Rebound spell keywords for into_the_time_vortex"
+    },
+    {
+      "test": "mechanic_registry::q187_batch_a::q187_rebound_spells_shapes",
+      "covers": "exact printed Cascade then Rebound spell-keyword shape with no other resolution payload for into_the_time_vortex"
+    },
+    {
+      "test": "mechanic_registry::q187_batch_a::q187_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for into_the_time_vortex"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

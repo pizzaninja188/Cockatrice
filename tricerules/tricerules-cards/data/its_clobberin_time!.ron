@@ -1,0 +1,61 @@
+// Oracle 4a75ef46-c5ae-4b1a-a681-d439b01f6731; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 700.2 (modes chosen as the spell is cast and recorded), 601.2b/601.2c (mode and target
+// announcement), 115.1a/115.3 (each mode owns its own target groups and the two targets are
+// distinct), 608.2b (stale targets), 120.3 (damage equal to the source creature's power at
+// resolution), 701.8 (destroy) and 702.88a-d (Rebound: a hand-cast resolving spell is exiled and
+// offered free at the controller's next upkeep). The pinned rulings file has no rulings for this
+// card; that absence was read from the pinned rulings snapshot rather than assumed. Copy of
+// Rabid Bite/Tenderize's CreatureDealsDamageEqualToPower with own-creature source, the typed
+// TargetController::Opponent term for "an opponent controls" (Ambuscade-style opponent filter),
+// Appetite for the Unnatural's artifact-or-enchantment destroy, and the reviewed Rebound
+// spell-keyword shape of Sight Beyond Sight.
+(
+  id: "its_clobberin_time!",
+  name: "It's Clobberin' Time!",
+  face_id: "its_clobberin_time",
+  mana_cost: "{2}{G}",
+  types: ["Sorcery"],
+  spell_keywords: [Rebound],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 1,
+    modes: [
+      (
+        mode_id: "power_damage_creature",
+        presentation: OracleLines([2]),
+        effects: [CreatureDealsDamageEqualToPower(
+          source: (kind: Creature, controller: You),
+          target: (kind: Creature, controller: Opponent),
+        )],
+        targeting: Some((groups: [
+          (
+            min: 1,
+            max: 1,
+            prompt: "Choose target creature you control",
+            effect_indices: [0],
+          ),
+          (
+            min: 1,
+            max: 1,
+            prompt: "Choose target creature an opponent controls",
+            effect_indices: [0],
+            distinct_from: [0],
+          ),
+        ])),
+      ),
+      (
+        mode_id: "destroy_artifact_or_enchantment",
+        presentation: OracleLines([3]),
+        effects: [Destroy(subject: Chosen((
+          kind: AnyPermanent,
+          permanent_types: [Artifact, Enchantment],
+        )))],
+        targeting: Some((groups: [
+          (min: 1, max: 1, prompt: "Choose target artifact or enchantment", effect_indices: [0]),
+        ])),
+      ),
+    ],
+  ),
+)
