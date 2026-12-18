@@ -1,0 +1,19 @@
+// Oracle f71d8073-d265-4387-8d08-0b9815fd2242; source/rulings checked 2026-12-18 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// No Scryfall rulings. CR 603.6a (enters trigger; the Giant is itself a creature on the
+// battlefield as it resolves), 120.2b/120.4 (one damage event), 120.3a and 120.3e.
+(
+  id: "magma_giant",
+  name: "Magma Giant",
+  face_id: "magma_giant",
+  mana_cost: "{5}{R}{R}",
+  types: ["Creature", "Giant"],
+  power: 5,
+  toughness: 5,
+  triggered_abilities: [(
+    ability_id: "enters_damage",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [DamageAll(amount: 2, kind: (kind: Creature), and_players: Some(All))],
+  )],
+)

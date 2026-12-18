@@ -1,7 +1,7 @@
 //! Registry conformance for the queue-v38 01-creature-player-sweep cohort.
 //! Printed identity, costs, typed shape and pinned fingerprints.
 
-use tricerules_cards::primitives::{Amount, PlayerRecipient, SpellEffectKind, TargetKind};
+use tricerules_cards::primitives::{Amount, MassPlayerSet, SpellEffectKind, TargetKind};
 
 struct Card {
     id: &'static str,
@@ -103,11 +103,12 @@ fn q38_creature_player_sweep_batch_maps_definitions() {
         assert!(f.targeting.is_none());
         assert!(matches!(
             f.spell_effect.as_slice(),
-            [SpellEffectKind::DamageAll { amount: Amount::Fixed(damage), kind, .. },
-             SpellEffectKind::DamagePlayer { amount: Amount::Fixed(player_damage), who: PlayerRecipient::EachPlayer }]
-                if *damage == card.amount
-                    && *player_damage == card.amount
-                    && kind.kind == TargetKind::Creature
+            [SpellEffectKind::DamageAll {
+                amount: Amount::Fixed(damage),
+                players: MassPlayerSet::All,
+                kind,
+                and_players: Some(MassPlayerSet::All),
+            }] if *damage == card.amount && kind.kind == TargetKind::Creature
         ));
     }
 }

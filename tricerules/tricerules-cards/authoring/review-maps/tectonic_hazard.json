@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "9097243a-39fa-4e18-8316-c0e57699c783",
+  "spans": [
+    {
+      "face_id": "tectonic_hazard",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DamageAll",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "MassPlayerSet::Opponents",
+      "typed_path": "/faces/0/spell_effect/0/DamageAll/and_players"
+    },
+    {
+      "symbol": "MassPlayerSet::Opponents",
+      "typed_path": "/faces/0/spell_effect/0/DamageAll/players"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_482_mass_damage_players::tectonic_hazard_damages_each_opponent_and_only_their_creatures",
+      "covers": "in a three-player game each opponent and each opponent creature is dealt 1 damage; the caster and the caster creature are not"
+    },
+    {
+      "test": "mechanic_registry::issue_482_mass_damage_players::issue_482_cards_map_one_damage_batch",
+      "covers": "reviewed identity, printed characteristics and the single DamageAll batch with its player recipients"
+    },
+    {
+      "test": "mechanic_registry::issue_482_mass_damage_players::issue_482_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

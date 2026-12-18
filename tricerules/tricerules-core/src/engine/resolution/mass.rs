@@ -322,6 +322,39 @@ fn scoped_battlefield_objects_with_affected_player(
         .collect()
 }
 
+/// The players still in the game that `players` names, relative to `controller`, in APNAP order
+/// (CR 101.4) so logs and replays are stable.
+fn scoped_live_players(
+    engine: &GameEngine,
+    controller: PlayerId,
+    players: MassPlayerSet,
+    affected_player: PlayerId,
+    target_receipts: &[StackTarget],
+) -> Vec<PlayerId> {
+    let targeted_player = match players {
+        MassPlayerSet::TargetedPlayer { group_index, .. } => {
+            scoped_player_target(engine, target_receipts, group_index)
+        }
+        _ => None,
+    };
+    let mut recipients = engine
+        .state
+        .players
+        .iter()
+        .filter(|player| !player.has_lost)
+        .map(|player| player.id)
+        .filter(|&player| match players {
+            MassPlayerSet::Controller => player == controller,
+            MassPlayerSet::Opponents => engine.state.are_opponents(player, controller),
+            MassPlayerSet::AffectedPlayer => player == affected_player,
+            MassPlayerSet::All => true,
+            MassPlayerSet::TargetedPlayer { .. } => targeted_player == Some(player),
+        })
+        .collect::<Vec<_>>();
+    recipients.sort_by_key(|player| engine.state.apnap_rank(*player));
+    recipients
+}
+
 #[cfg(test)]
 fn scoped_battlefield_objects(
     engine: &GameEngine,
@@ -724,6 +757,7 @@ pub(super) fn damage_all(
         amount,
         players,
         kind,
+        and_players,
     } = effect
     else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
@@ -733,37 +767,57 @@ pub(super) fn damage_all(
         AmountContext::for_stack_item(cx.top, cx.controller)
             .with_previous_effect_result(cx.previous_effect_result),
     );
+    // CR 702.2b / 702.15b: the source's deathtouch and lifelink apply to every recipient of
+    // the event. CR 120.3f: lifelink life goes to the source's current controller (or its LKI).
     let source_has_deathtouch = cx
         .engine
         .resolving_source_has_keyword(cx.top, Keyword::Deathtouch);
+    let source_has_lifelink = cx
+        .engine
+        .resolving_source_has_keyword(cx.top, Keyword::Lifelink);
+    let damage_controller = source_controller(cx.engine, cx.top).unwrap_or(cx.controller);
     let parked_stack = cx.parked_stack();
     let engine = &mut *cx.engine;
     let events = &mut *cx.events;
     let spell_label = cx.spell_label;
 
-    // CR 119: deal damage to each matching permanent. Marking damage mirrors
-    // DamageTarget; lethal-damage destruction is left to state-based actions
-    // (CR 704.5g), which run immediately after this spell resolves.
-    let affected = scoped_battlefield_objects_with_affected_player(
+    // CR 120.2b / 120.4: every matching permanent and every named player is dealt damage in one
+    // simultaneous event. Lethal-damage destruction is left to state-based actions (CR 704.5g).
+    let permanents = scoped_battlefield_objects_with_affected_player(
         engine,
         cx.controller,
         players,
         cx.affected_player,
         &kind,
         cx.target_receipts,
-    );
-    let damage: Vec<_> = affected
+    )
+    .into_iter()
+    .map(crate::engine::damage::DamageRecipient::Permanent);
+    let damaged_players = and_players
+        .map(|set| {
+            scoped_live_players(
+                engine,
+                cx.controller,
+                set,
+                cx.affected_player,
+                cx.target_receipts,
+            )
+        })
+        .unwrap_or_default()
         .into_iter()
-        .map(|tid| crate::engine::damage::DamageSpec {
+        .map(crate::engine::damage::DamageRecipient::Player);
+    let damage: Vec<_> = permanents
+        .chain(damaged_players)
+        .map(|recipient| crate::engine::damage::DamageSpec {
             event: crate::engine::damage::DamageEvent::noncombat(
                 resolving_damage_source_id(cx.top),
-                cx.controller,
+                damage_controller,
                 spell_label,
-                crate::engine::damage::DamageRecipient::Permanent(tid),
+                recipient,
                 amount,
             ),
             source_has_deathtouch,
-            source_has_lifelink: false,
+            source_has_lifelink,
         })
         .collect();
     // The parked stack keeps an authored Program's cursor and in-flight receipt across a

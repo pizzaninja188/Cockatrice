@@ -1637,6 +1637,21 @@ below, as scopes: a keyword grant cannot select by keyword, and no continuous sc
 power or toughness. Retired flat fields (`subtype`, `color`,
 `required_keyword`, `name`, `attacking`, counters) are rejected, never ignored.
 
+### Damage to permanents and players at once
+
+"Deals N damage to each creature and each player" and "to each opponent and each creature they
+control" are one damage event (CR 120.2b, 120.4). Author them as one `DamageAll`, never as a
+`DamageAll` followed by `DamagePlayer`. `players` scopes the damaged permanents' controllers, `kind`
+selects the permanents, and `and_players` names the damaged players independently:
+`DamageAll(amount: 2, kind: (kind: Creature), and_players: Some(All))` (Volcanic Fallout, Pestilence
+Demon) and `DamageAll(amount: 1, players: Opponents, kind: (kind: Creature), and_players:
+Some(Opponents))` (Tectonic Hazard). "Each creature and each opponent" keeps the default `players`
+with `and_players: Some(Opponents)`. One batch means prevention and replacement see one event, and a
+lifelink source gains its controller life once for the total (CR 120.3f, 702.15b), so "whenever you
+gain life" triggers once. A targeted `and_players` must equal `players`. The `DamagedPermanents`
+receipt still holds permanents only. A modal spell whose modes damage creatures or players
+separately (Slagstorm) keeps one instruction per mode.
+
 ### Static "as long as" conditions
 
 A layer-free "as long as X" (CR 604.1, 611.3a) goes on the static ability wrapper, beside

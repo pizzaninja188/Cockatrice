@@ -1501,9 +1501,8 @@ pub enum SpellEffectKind {
     /// Cards: Sulfuric Vortex and Tangle Wire (`AffectedPlayer`, "that player"), Serendib Efreet
     /// and Juzám Djinn (`Controller`, "to you"), Underworld Dreams, Ebony Owl Netsuke.
     ///
-    /// `Amount` rather than a bare `u32` follows [`Self::DamageTarget`] — `DamageAll`'s `u32` is
-    /// the known-narrow one (it cannot express Earthquake). Triggered abilities normally resolve
-    /// X as 0; a self ETB trigger from an X-cost spell retains that spell's chosen X.
+    /// `amount` is an [`Amount`], as on [`Self::DamageTarget`]. Triggered abilities normally
+    /// resolve X as 0; a self ETB trigger from an X-cost spell retains that spell's chosen X.
     DamagePlayer {
         amount: Amount,
         #[serde(default)]
@@ -2516,9 +2515,10 @@ pub enum SpellEffectKind {
         #[serde(default)]
         subject: EffectSubject,
     },
-    /// Deal `amount` damage to every battlefield permanent matching `kind` (CR 119). Untargeted.
-    /// `Creature` covers Pyroclasm / Pestilence-style sweeps; a disjunction with planeswalkers
-    /// covers Calamitous Cave-In. Only object kinds are legal (validated at load).
+    /// Deal `amount` damage to every battlefield permanent matching `kind` (CR 119), and to every
+    /// player in `and_players`, as one damage event (CR 120.2b, 120.4). Untargeted.
+    /// `Creature` covers Pyroclasm-style sweeps; a disjunction with planeswalkers covers
+    /// Calamitous Cave-In. Only object kinds are legal in `kind` (validated at load).
     DamageAll {
         amount: Amount,
         /// Relative controller scope for the affected permanents. The default `All` preserves
@@ -2528,6 +2528,15 @@ pub enum SpellEffectKind {
         players: MassPlayerSet,
         #[serde(default = "ObjectFilter::default_creature")]
         kind: ObjectFilter,
+        /// Players dealt the same damage in the same event, independent of `players`:
+        /// "each creature and each player" (Volcanic Fallout, Pestilence Demon) is `All`;
+        /// "each opponent and each creature they control" (Tectonic Hazard, Goblin
+        /// Chainwhirler) pairs `Opponents` with `players: Opponents`; "each creature and each
+        /// opponent" (Archangel Avacyn) pairs `Opponents` with the default `players`. One batch
+        /// gives prevention, replacement, lifelink (CR 702.15b) and damage observers one event,
+        /// which two separate instructions cannot. A targeted set must name `players`' group.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        and_players: Option<MassPlayerSet>,
     },
     /// CR 111 / 707: create `count` tokens copying the specified permanent under the
     /// resolving object's controller (Cackling Counterpart, Colorstorm Stallion).
@@ -3778,7 +3787,8 @@ pub enum PlayerRecipient {
     TriggeringAttackingPlayer,
     /// "each opponent" — every other player still in the game. Pestilence-style drains.
     EachOpponent,
-    /// "each player" — everyone still in the game, controller included. Earthquake's player half.
+    /// "each player" — everyone still in the game, controller included (Caustic Hound, Flux).
+    /// Damage to players together with permanents uses `DamageAll::and_players` instead.
     EachPlayer,
     /// "each player who ..." / "each opponent who ...": every player in `players` (relative to
     /// the resolving controller) still in the game for whom `predicate` holds when the
@@ -7588,6 +7598,21 @@ impl SpellEffectKind {
                 }
                 if kind.has_source_relation() {
                     return Err("mass effect filter cannot exclude the effect source".into());
+                }
+                if let SpellEffectKind::DamageAll {
+                    players,
+                    and_players: Some(and_players @ MassPlayerSet::TargetedPlayer { .. }),
+                    ..
+                } = self
+                {
+                    // One effect owns at most one player target group (targeted mass scope).
+                    if and_players != players {
+                        return Err(
+                            "DamageAll and_players may target a player only as its `players` \
+                             group"
+                                .into(),
+                        );
+                    }
                 }
                 Ok(())
             }

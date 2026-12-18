@@ -1583,6 +1583,8 @@ mod issue_538_depletion_lands;
 mod issue_346_suspect;
 #[path = "../issue_409_combat_damage_immunity.rs"]
 mod issue_409_combat_damage_immunity;
+#[path = "../issue_482_mass_damage_players.rs"]
+mod issue_482_mass_damage_players;
 #[path = "../issue_540_char_rumbler.rs"]
 mod issue_540_char_rumbler;
 #[path = "../issue_542_static_combat_prevention.rs"]
@@ -1601,6 +1603,7 @@ mod issue_554_any_number_divided_damage;
 mod issue_555_graveyard_count_cdas;
 #[path = "../issue_557_preparation_cards.rs"]
 mod issue_557_preparation_cards;
+
 #[path = "../issue_558_protection_qualities.rs"]
 mod issue_558_protection_qualities;
 

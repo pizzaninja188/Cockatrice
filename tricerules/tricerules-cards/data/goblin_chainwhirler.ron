@@ -1,0 +1,26 @@
+// Oracle 0342b085-be20-475a-bc38-59b9cb6012e8; source/rulings checked 2026-12-18 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.7 (first strike), 603.6a (enters trigger), 120.2b/120.4 (one damage event), 120.3a/c/e.
+// 2018-04-27 ruling: if the damage to a player is prevented, that player's creatures and
+// planeswalkers are still dealt damage; each recipient is its own part of the one event.
+(
+  id: "goblin_chainwhirler",
+  name: "Goblin Chainwhirler",
+  face_id: "goblin_chainwhirler",
+  mana_cost: "{R}{R}{R}",
+  types: ["Creature", "Goblin", "Warrior"],
+  power: 3,
+  toughness: 3,
+  keywords: [FirstStrike],
+  triggered_abilities: [(
+    ability_id: "enters_damage",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [DamageAll(
+      amount: 1,
+      players: Opponents,
+      kind: (any_of: Some([(kind: Creature), (kind: AnyPermanent, permanent_types: [Planeswalker])])),
+      and_players: Some(Opponents),
+    )],
+  )],
+)

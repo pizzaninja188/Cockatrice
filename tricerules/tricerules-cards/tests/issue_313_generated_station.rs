@@ -203,6 +203,7 @@ fn issue_313_cards_preserve_exact_faces_abilities_and_presentation_fingerprints(
                         amount: Amount::Fixed(4),
                         players: MassPlayerSet::All,
                         kind: ObjectFilter::default_creature(),
+                        and_players: None,
                     }
                 );
                 let targeting = trigger.targeting.as_ref().expect("targeting");

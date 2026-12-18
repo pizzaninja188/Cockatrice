@@ -82,6 +82,7 @@ fn issue_359_caught_in_the_crossfire_maps_both_printed_clauses() {
         amount,
         players,
         kind,
+        and_players: None,
     }] = outlaws.effects.as_slice()
     else {
         panic!("outlaw mode is one untargeted DamageAll effect");
@@ -120,6 +121,7 @@ fn issue_359_caught_in_the_crossfire_maps_both_printed_clauses() {
         amount,
         players,
         kind,
+        and_players: None,
     }] = non_outlaws.effects.as_slice()
     else {
         panic!("non-outlaw mode is one untargeted DamageAll effect");

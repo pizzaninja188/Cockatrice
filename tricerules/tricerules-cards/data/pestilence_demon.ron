@@ -1,0 +1,21 @@
+// Oracle 2572add6-c0b1-44bd-8713-1e94e3fe69d6; source/rulings checked 2026-12-18 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9 (flying), 602.2 (activated ability), 120.2b/120.4 (one damage event), 120.3a/e and
+// 702.15b (a lifelink source gains its controller life once for the whole event). 2010-06-15
+// ruling: the Demon deals 1 damage to itself as well as to each other creature and each player.
+(
+  id: "pestilence_demon",
+  name: "Pestilence Demon",
+  face_id: "pestilence_demon",
+  mana_cost: "{5}{B}{B}{B}",
+  types: ["Creature", "Demon"],
+  power: 7,
+  toughness: 6,
+  keywords: [Flying],
+  activated_abilities: [(
+    ability_id: "damage_each",
+    presentation: OracleLines([2]),
+    costs: [Mana("{B}")],
+    effect: [DamageAll(amount: 1, kind: (kind: Creature), and_players: Some(All))],
+  )],
+)

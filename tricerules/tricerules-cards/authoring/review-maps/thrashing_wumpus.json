@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "ef220824-fab4-4d8e-9ba4-65ff5ba1db66",
+  "spans": [
+    {
+      "face_id": "thrashing_wumpus",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageAll",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "MassPlayerSet::All",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/DamageAll/and_players"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_482_mass_damage_players::thrashing_wumpus_damages_itself_each_creature_and_each_player_per_activation",
+      "covers": "each {B} activation deals 1 damage to the Wumpus, the other creature and each player; three activations kill the 3/3 Wumpus"
+    },
+    {
+      "test": "mechanic_registry::issue_482_mass_damage_players::issue_482_cards_map_one_damage_batch",
+      "covers": "reviewed identity, printed characteristics and the single DamageAll batch with its player recipients"
+    },
+    {
+      "test": "mechanic_registry::issue_482_mass_damage_players::issue_482_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,12 @@
+// Oracle 69e2df4e-c7f3-4c3a-be5b-1c4afb29cead; source/rulings checked 2026-12-18 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// No Scryfall rulings. CR 120.2b/120.4 (one damage event), 120.3a (life loss), 120.3e and
+// 704.5g (lethal damage). The instant-speed Fire Tempest batch.
+(
+  id: "inferno",
+  name: "Inferno",
+  face_id: "inferno",
+  mana_cost: "{5}{R}{R}",
+  types: ["Instant"],
+  spell_effect: [DamageAll(amount: 6, kind: (kind: Creature), and_players: Some(All))],
+)

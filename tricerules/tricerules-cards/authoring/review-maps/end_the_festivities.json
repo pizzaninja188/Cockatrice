@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "09618da4-6e2d-4047-96d7-0576c0754e7d",
+  "spans": [
+    {
+      "face_id": "end_the_festivities",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DamageAll",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "MassPlayerSet::Opponents",
+      "typed_path": "/faces/0/spell_effect/0/DamageAll/and_players"
+    },
+    {
+      "symbol": "MassPlayerSet::Opponents",
+      "typed_path": "/faces/0/spell_effect/0/DamageAll/players"
+    },
+    {
+      "symbol": "ObjectFilter.permanent_types",
+      "typed_path": "/faces/0/spell_effect/0/DamageAll/kind"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_482_mass_damage_players::end_the_festivities_also_damages_opponent_planeswalkers",
+      "covers": "the opponent, their creature and their planeswalker are dealt 1 damage; the caster permanents are untouched"
+    },
+    {
+      "test": "mechanic_registry::issue_482_mass_damage_players::issue_482_cards_map_one_damage_batch",
+      "covers": "reviewed identity, printed characteristics and the single DamageAll batch with its player recipients"
+    },
+    {
+      "test": "mechanic_registry::issue_482_mass_damage_players::issue_482_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

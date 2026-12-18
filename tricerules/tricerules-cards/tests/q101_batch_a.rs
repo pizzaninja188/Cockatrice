@@ -7,7 +7,7 @@
 //! Names, costs and numbers are printed data; each fingerprint is SHA-256 of the exact pinned
 //! normalized Oracle text and is asserted against the refreshed `oracle_fingerprints.tsv`.
 use tricerules_cards::primitives::{
-    AbilityCost, Amount, EffectSubject, PermanentTypeFilter, PlayerRecipient, SpellEffectKind,
+    AbilityCost, Amount, EffectSubject, MassPlayerSet, PermanentTypeFilter, SpellEffectKind,
     StaticAbilityDef, TargetKind,
 };
 use tricerules_cards::{registry, Layout, ManaCost};
@@ -158,21 +158,20 @@ fn q101_batch_a_maps_definitions() {
                 );
             }
             ExpectedPayload::EachCreatureAndPlayerTwo => {
-                let [SpellEffectKind::DamageAll { amount, kind, .. }, SpellEffectKind::DamagePlayer {
-                    amount: player_amount,
-                    who,
+                // One simultaneous damage event to each creature and each player (CR 120.2).
+                let [SpellEffectKind::DamageAll {
+                    amount,
+                    players,
+                    kind,
+                    and_players,
                 }] = face.spell_effect.as_slice()
                 else {
-                    panic!("{id}: two payloads, got {:?}", face.spell_effect);
+                    panic!("{id}: one damage payload, got {:?}", face.spell_effect);
                 };
-                assert_eq!(amount, &Amount::Fixed(2), "{id}: printed creature damage");
+                assert_eq!(amount, &Amount::Fixed(2), "{id}: printed damage");
+                assert_eq!(players, &MassPlayerSet::All, "{id}: every controller");
                 assert_eq!(kind.kind, TargetKind::Creature, "{id}: creatures");
-                assert_eq!(
-                    player_amount,
-                    &Amount::Fixed(2),
-                    "{id}: printed player damage"
-                );
-                assert_eq!(who, &PlayerRecipient::EachPlayer, "{id}: each player");
+                assert_eq!(and_players, &Some(MassPlayerSet::All), "{id}: each player");
             }
         }
 

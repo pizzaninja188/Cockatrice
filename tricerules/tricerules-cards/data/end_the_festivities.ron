@@ -1,0 +1,18 @@
+// Oracle 09618da4-6e2d-4047-96d7-0576c0754e7d; source/rulings checked 2026-12-18 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// No Scryfall rulings. CR 120.2b/120.4 (one damage event), 120.3a (life loss), 120.3c (loyalty
+// removal) and 120.3e (damage marked on a creature). Tectonic Hazard's batch, with the Calamitous
+// Cave-In creature-or-planeswalker disjunction.
+(
+  id: "end_the_festivities",
+  name: "End the Festivities",
+  face_id: "end_the_festivities",
+  mana_cost: "{R}",
+  types: ["Sorcery"],
+  spell_effect: [DamageAll(
+    amount: 1,
+    players: Opponents,
+    kind: (any_of: Some([(kind: Creature), (kind: AnyPermanent, permanent_types: [Planeswalker])])),
+    and_players: Some(Opponents),
+  )],
+)

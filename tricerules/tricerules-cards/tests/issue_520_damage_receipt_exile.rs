@@ -199,6 +199,7 @@ fn issue_520_sweeps_bind_every_damaged_permanent_into_the_replacement() {
             amount,
             players,
             kind,
+            and_players: None,
         } = damage
         else {
             panic!("{id}: DamageAll");

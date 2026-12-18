@@ -108,6 +108,7 @@ fn issue_413_fuel_the_flames_is_the_untargeted_two_damage_sweep() {
             amount: Amount::Fixed(2),
             players: MassPlayerSet::All,
             kind: ObjectFilter::default_creature(),
+            and_players: None,
         }]
     );
     assert!(face.targeting.is_none());

@@ -150,6 +150,7 @@ fn issue_425_avengers_disassembled_sweeps_and_searches_for_the_lands_controller(
             amount: Amount::Fixed(3),
             players: tricerules_cards::primitives::MassPlayerSet::All,
             kind: ObjectFilter::default_creature(),
+            and_players: None,
         }]
     );
     assert!(avengers.modes[0].targeting.is_none());

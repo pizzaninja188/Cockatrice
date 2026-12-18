@@ -1,0 +1,22 @@
+// Oracle b7ea2089-abcd-4e60-8201-93801eae5084; source/rulings checked 2026-12-18 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// No Scryfall rulings. CR 205.4d (legendary), 702.19 (trample), 603.6a (enters trigger),
+// 120.2b/120.4 (one damage event). "Each creature your opponents control" and "each opponent"
+// are both Opponents, dealt damage in one DamageAll batch.
+(
+  id: "khan,_despot_by_design",
+  name: "Khan, Despot by Design",
+  face_id: "khan_despot_by_design",
+  mana_cost: "{4}{R}",
+  supertypes: ["Legendary"],
+  types: ["Creature", "Human", "Rogue"],
+  power: 5,
+  toughness: 4,
+  keywords: [Trample],
+  triggered_abilities: [(
+    ability_id: "enters_damage",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [DamageAll(amount: 1, players: Opponents, kind: (kind: Creature), and_players: Some(Opponents))],
+  )],
+)

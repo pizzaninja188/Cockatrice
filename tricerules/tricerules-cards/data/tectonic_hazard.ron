@@ -1,0 +1,13 @@
+// Oracle 9097243a-39fa-4e18-8316-c0e57699c783; source/rulings checked 2026-12-18 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// No Scryfall rulings. CR 120.2b/120.4 (one damage event), 120.3a (damage to a player causes life
+// loss) and 120.3e (damage marked on a creature). The opponents and their creatures are dealt
+// damage in one DamageAll batch; "they" names each opponent, so both scopes are Opponents.
+(
+  id: "tectonic_hazard",
+  name: "Tectonic Hazard",
+  face_id: "tectonic_hazard",
+  mana_cost: "{R}",
+  types: ["Sorcery"],
+  spell_effect: [DamageAll(amount: 1, players: Opponents, kind: (kind: Creature), and_players: Some(Opponents))],
+)

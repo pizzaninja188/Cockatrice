@@ -7263,6 +7263,7 @@ fn mass_effect_rejects_controller_relative_filter() {
         amount: Amount::Fixed(2),
         players: MassPlayerSet::All,
         kind: scoped,
+        and_players: None,
     }
     .validate(EffectContext::Spell)
     .is_err());
@@ -21769,6 +21770,7 @@ fn lavabrink_program_admits_affected_choice_and_recursive_source_conditions() {
                 amount: crate::primitives::Amount::Fixed(6),
                 players: crate::primitives::MassPlayerSet::All,
                 kind,
+                and_players: None,
             }] if kind.kind == TargetKind::Creature
         )
     ));

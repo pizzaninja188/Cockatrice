@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "f71d8073-d265-4387-8d08-0b9815fd2242",
+  "spans": [
+    {
+      "face_id": "magma_giant",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageAll",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "MassPlayerSet::All",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/DamageAll/and_players"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_482_mass_damage_players::magma_giant_enters_and_damages_itself_each_other_creature_and_each_player",
+      "covers": "on entry the Giant itself, the opposing creature and both players are dealt 2 damage"
+    },
+    {
+      "test": "mechanic_registry::issue_482_mass_damage_players::issue_482_cards_map_one_damage_batch",
+      "covers": "reviewed identity, printed characteristics and the single DamageAll batch with its player recipients"
+    },
+    {
+      "test": "mechanic_registry::issue_482_mass_damage_players::issue_482_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -26,6 +26,7 @@ fn creature_board_wipe_cards_have_complete_typed_definitions() {
             amount: Amount::Fixed(13),
             players: MassPlayerSet::All,
             kind: ObjectFilter::default_creature(),
+            and_players: None,
         }]
     );
     assert!(face.activated_abilities.is_empty());
