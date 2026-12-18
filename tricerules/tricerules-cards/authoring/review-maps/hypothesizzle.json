@@ -1,0 +1,63 @@
+{
+  "format_version": 1,
+  "oracle_id": "e4e6cb61-f673-4f36-b95c-c84a68459503",
+  "spans": [
+    {
+      "face_id": "hypothesizzle",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_program/body/steps/0",
+        "/faces/0/spell_program/body/steps/1",
+        "/faces/0/spell_program/body/steps/1/kind/Choose/branches/0/cost",
+        "/faces/0/spell_program/body/steps/1/kind/Choose/branches/0/body/steps/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_program/body/steps/0/kind/Perform/Draw"
+    },
+    {
+      "symbol": "InstructionKind::Choose",
+      "typed_path": "/faces/0/spell_program/body/steps/1/kind/Choose"
+    },
+    {
+      "symbol": "ResolutionCost::DiscardCard",
+      "typed_path": "/faces/0/spell_program/body/steps/1/kind/Choose/branches/0/cost"
+    },
+    {
+      "symbol": "CardTypeFilter::Nonland",
+      "typed_path": "/faces/0/spell_program/body/steps/1/kind/Choose/branches/0/cost/DiscardCard/filter"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateReflexiveTrigger",
+      "typed_path": "/faces/0/spell_program/body/steps/1/kind/Choose/branches/0/body/steps/0/kind/Perform/CreateReflexiveTrigger"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_program/body/steps/1/kind/Choose/branches/0/body/steps/0/kind/Perform/CreateReflexiveTrigger/ability/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario spell_reflexive_triggers::hypothesizzle_discarding_a_nonland_card_targets_a_creature_as_the_ability_triggers",
+      "covers": "only nonland cards are offered; discarding one creates the reflexive ability, targeted as it goes on the stack, which deals 4 damage to that creature only"
+    },
+    {
+      "test": "scenario spell_reflexive_triggers::hypothesizzle_with_only_lands_in_hand_draws_and_creates_no_reflexive_ability",
+      "covers": "it draws two; without a nonland discard no reflexive ability is created"
+    },
+    {
+      "test": "mechanic_registry::spell_reflexive_triggers::hypothesizzle_draws_two_then_a_nonland_discard_creates_targeted_damage",
+      "covers": "reviewed identity, characteristics and typed definition of hypothesizzle"
+    },
+    {
+      "test": "mechanic_registry::spell_reflexive_triggers::spell_reflexive_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

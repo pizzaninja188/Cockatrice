@@ -2306,10 +2306,10 @@ pub(super) fn create_reflexive_trigger(
     let SpellEffectKind::CreateReflexiveTrigger { when, ability } = effect else {
         unreachable!();
     };
-    let source_id = cx
-        .top
-        .source_permanent_id
-        .ok_or(EngineError::Illegal("reflexive trigger source missing"))?;
+    // CR 603.12 / 603.7d-e: a reflexive ability's source is the resolving spell itself, or the
+    // source of the resolving ability.
+    let source = cx.top.created_ability_source(cx.controller);
+    let source_id = source.object_id;
     if when.as_ref().is_some_and(|condition| {
         !previous_result_receipt_matches(cx.previous_effect_result, condition)
     }) {
@@ -2319,11 +2319,18 @@ pub(super) fn create_reflexive_trigger(
         source_id,
         cx.controller,
         ability.intervening_if.as_ref(),
-        Some(cx.top.source_zone_change),
+        Some(source.zone_change_generation),
         Some(&cx.top.trigger_context),
     ) {
         return Ok(EffectOutcome::Continue);
     }
+    let source_owner = cx.top.source_owner.unwrap_or_else(|| {
+        cx.engine
+            .state
+            .objects
+            .get(&source_id)
+            .map_or(cx.controller, |object| object.owner)
+    });
     let object_id = cx.engine.state.next_object_id;
     cx.engine.state.next_object_id += 1;
     let card_name = cx
@@ -2357,9 +2364,9 @@ pub(super) fn create_reflexive_trigger(
             triggers: vec![StagedTrigger {
                 object_id,
                 source_permanent_id: source_id,
-                source_owner: cx.top.source_owner.unwrap_or(cx.controller),
+                source_owner,
                 source_face_index: cx.top.face_index,
-                source_zone_change: cx.top.source_zone_change,
+                source_zone_change: source.zone_change_generation,
                 source_face_change: cx.top.source_face_change,
                 card_id: cx.top.card_id.clone(),
                 card_name,

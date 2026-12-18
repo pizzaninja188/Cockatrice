@@ -1079,15 +1079,7 @@ fn create_delayed_trigger_inner(
             watched,
             matcher,
             payload: EventObserverPayload::StageDelayedTrigger(Box::new(DelayedTriggerPayload {
-                source: TriggerObjectRef {
-                    object_id: cx.top.source_permanent_id.unwrap_or(cx.top.id),
-                    zone_change_generation: cx
-                        .top
-                        .cast_occurrence
-                        .and_then(|cast| cast.zone_change_generation)
-                        .unwrap_or(cx.top.source_zone_change),
-                    controller_at_event: cx.controller,
-                },
+                source: cx.top.created_ability_source(cx.controller),
                 controller: cx.controller,
                 affected_player,
                 memory_jar_cohort,

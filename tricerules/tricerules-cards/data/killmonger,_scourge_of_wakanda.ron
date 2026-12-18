@@ -1,0 +1,48 @@
+// Oracle 1c3ba54a-a8ef-4838-b3aa-cb6df827a619 checked against Scryfall 2026-12-18; Scryfall lists
+// no rulings. CR 603.12 (the reflexive ability triggers only if a creature was sacrificed and is
+// targeted as it goes on the stack, CR 603.3d), 701.21a (sacrifice) and 611.3a/613.4c (the
+// graveyard condition is checked continuously in layer 7c).
+(
+  id: "killmonger,_scourge_of_wakanda",
+  name: "Killmonger, Scourge of Wakanda",
+  face_id: "killmonger_scourge_of_wakanda",
+  mana_cost: "{2}{B}{G}",
+  supertypes: ["Legendary"],
+  types: ["Creature", "Human", "Mercenary", "Villain"],
+  power: 3,
+  toughness: 3,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    program: Some((body: (steps: [
+      (id: "may_sacrifice_another_creature", kind: Choose(
+        choice: "sacrifice_another_creature",
+        chooser: Controller,
+        optional: true,
+        branches: [(
+          branch_id: "sacrifice_another_creature",
+          cost: SacrificePermanent(filter: (kind: Creature, controller: You, excluded_objects: [Source])),
+          body: (steps: [
+            (id: "when_you_do", kind: Perform(CreateReflexiveTrigger(ability: (
+              ability_id: "reflexive_01",
+              presentation: OracleFragment(line: 1, part: Sentence(2)),
+              effect: [Destroy(subject: Chosen((kind: AnyPermanent, controller: Opponent, excluded_permanent_types: [Land])))],
+              targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+            )))),
+          ]),
+        )],
+        otherwise: (),
+      )),
+    ]))),
+  )],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: ConditionalSelfModifier(
+      condition: Quantity(count: GraveyardCards(owners: Controller, filter: Some((card_type: Some(Creature)))), min: Some(2)),
+      delta_power: 2,
+      delta_toughness: 1,
+    ),
+  )],
+)

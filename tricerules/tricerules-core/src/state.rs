@@ -4185,6 +4185,22 @@ pub(crate) struct CapturedActivatedAbility {
 }
 
 impl StackItem {
+    /// The source of a delayed or reflexive triggered ability this stack item creates as it
+    /// resolves. An ability's source is the source of the ability that created it (CR 603.7e); a
+    /// spell is itself the source (CR 603.7d), identified by its stack-entry generation, so a card
+    /// that later leaves the graveyard and is cast again is a different object (CR 400.7). An
+    /// uncast spell copy has no physical card and is identified by its unique stack id.
+    pub(crate) fn created_ability_source(&self, controller: PlayerId) -> TriggerObjectRef {
+        TriggerObjectRef {
+            object_id: self.source_permanent_id.unwrap_or(self.id),
+            zone_change_generation: self
+                .cast_occurrence
+                .and_then(|cast| cast.zone_change_generation)
+                .unwrap_or(self.source_zone_change),
+            controller_at_event: controller,
+        }
+    }
+
     /// Carry a non-spell battlefield-entry instruction through replacement choices.
     /// Callers retain any instruction-specific face, generation, or copy marker explicitly.
     pub(crate) fn entry_context(

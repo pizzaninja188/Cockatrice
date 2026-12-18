@@ -86,6 +86,19 @@ fn commit_is_consumer_owned(cost: &ResolutionCost) -> bool {
     matches!(cost, ResolutionCost::PutHandCardOnLibraryBottom)
 }
 
+/// "a creature card", "an instant card" or "a card" for a typed discard cost.
+pub(in crate::engine) fn discard_cost_noun_phrase(
+    filter: Option<tricerules_card_model::primitives::CardTypeFilter>,
+) -> String {
+    let noun = filter.map_or("card", |filter| filter.noun());
+    let article = if noun.starts_with(['a', 'e', 'i', 'o', 'u']) {
+        "an"
+    } else {
+        "a"
+    };
+    format!("{article} {noun}")
+}
+
 /// The public cost kind and text shown on a branch option that carries this cost. Shared by
 /// flat authored branches and Program `Choose` menus so every cost has one presentation.
 pub(in crate::engine) fn resolution_branch_cost_option(
@@ -118,15 +131,9 @@ pub(in crate::engine) fn resolution_branch_cost_option(
             rv1::ResolutionBranchCostKind::ExileGraveyardCard,
             "exile a matching card from your graveyard".to_string(),
         ),
-        ResolutionCost::DiscardCard {
-            filter: Some(tricerules_card_model::primitives::CardTypeFilter::Creature),
-        } => (
+        ResolutionCost::DiscardCard { filter } => (
             rv1::ResolutionBranchCostKind::DiscardCard,
-            "discard a creature card".to_string(),
-        ),
-        ResolutionCost::DiscardCard { .. } => (
-            rv1::ResolutionBranchCostKind::DiscardCard,
-            "discard a card".to_string(),
+            format!("discard {}", discard_cost_noun_phrase(*filter)),
         ),
         ResolutionCost::SacrificePermanent { .. } => (
             rv1::ResolutionBranchCostKind::SacrificePermanent,

@@ -5,9 +5,11 @@
 //! CR 613.4b), and the "unless" forms keep the complementary maximum bound. The cohort's
 //! ordinary content (entry mill/surveil/tokens/life, upkeep surveil and optional mill, the
 //! enters-or-attacks loot union, the hybrid activated surveil, and conditional Villain hexproof)
-//! is covered by exact control-clause recipes. The other four cohort identities stay excluded
-//! because a non-cohort printed clause still has no exact recipe; those cards must not appear in
-//! the registry until their narrower blockers land.
+//! is covered by exact control-clause recipes. Killmonger, Scourge of Wakanda is authored
+//! directly now that a sacrifice-gated "when you do" reflexive trigger is expressible; its cohort
+//! static is pinned here. The other three cohort identities stay excluded because a non-cohort
+//! printed clause still has no exact recipe; those cards must not appear in the registry until
+//! their narrower blockers land.
 
 use crate::common::draw_discard_program::{
     assert_ability_draw_discard_steps, AuthoredDrawDiscardExpectation, AuthoredDrawDiscardOrder,
@@ -212,12 +214,46 @@ fn issue_377_registers_the_seventeen_retained_identities() {
     }
 }
 
+/// Killmonger's second line uses the cohort's exact recipe: two or more creature cards in its
+/// controller's graveyard (CR 404.2) gate a layer-7c +2/+1 (CR 611.3, 613.4c).
+#[test]
+fn issue_377_killmonger_gates_its_self_modifier_on_creature_cards_in_your_graveyard() {
+    let killmonger = tricerules_cards::registry::global()
+        .get("killmonger,_scourge_of_wakanda")
+        .expect("Killmonger, Scourge of Wakanda");
+    let face = killmonger.primary_face();
+    let [ability] = face.static_abilities.as_slice() else {
+        panic!(
+            "Killmonger has one static ability: {:?}",
+            face.static_abilities
+        );
+    };
+    assert_eq!(
+        ability.presentation,
+        AbilityPresentation::OracleLines(vec![2])
+    );
+    let (condition, power, toughness, keywords) = self_modifier(&ability.definition);
+    assert_eq!(
+        condition,
+        &graveyard_condition(
+            CohortAggregate::Count,
+            Some(ZoneCardFilter {
+                card_type: Some(CardTypeFilter::Creature),
+                ..ZoneCardFilter::default()
+            }),
+            Some(2),
+            None,
+        )
+    );
+    assert_eq!((power, toughness), (2, 1));
+    assert!(keywords.is_empty());
+}
+
 #[test]
 fn issue_377_excluded_identities_stay_unregistered() {
     let registry = tricerules_cards::registry::global();
     for blocked in [
         // Cohort identities that stay behind a narrower non-cohort clause blocker.
-        "killmonger,_scourge_of_wakanda",
         "most_decrepit_old_bird_speak_secrets",
         "the_ancient_one",
         "waterlogged_hulk_watertight_gondola",

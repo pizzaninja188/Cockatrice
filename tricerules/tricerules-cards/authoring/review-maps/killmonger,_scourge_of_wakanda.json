@@ -1,0 +1,75 @@
+{
+  "format_version": 1,
+  "oracle_id": "1c3ba54a-a8ef-4838-b3aa-cb6df827a619",
+  "spans": [
+    {
+      "face_id": "killmonger_scourge_of_wakanda",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/program/body/steps/0",
+        "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/cost",
+        "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/body/steps/0"
+      ]
+    },
+    {
+      "face_id": "killmonger_scourge_of_wakanda",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "InstructionKind::Choose",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose"
+    },
+    {
+      "symbol": "ResolutionCost::SacrificePermanent",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/cost"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateReflexiveTrigger",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/body/steps/0/kind/Perform/CreateReflexiveTrigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/body/steps/0/kind/Perform/CreateReflexiveTrigger/ability/effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::ConditionalSelfModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario spell_reflexive_triggers::killmonger_sacrificing_another_creature_destroys_an_opponents_nonland_permanent",
+      "covers": "another creature is sacrificed (not Killmonger); the reflexive ability targets only an opponent's nonland permanent and destroys it"
+    },
+    {
+      "test": "scenario spell_reflexive_triggers::killmonger_declining_the_sacrifice_destroys_nothing",
+      "covers": "declining sacrifices and destroys nothing"
+    },
+    {
+      "test": "scenario spell_reflexive_triggers::killmonger_gets_plus_two_plus_one_with_two_creature_cards_in_your_graveyard",
+      "covers": "+2/+1 only with two creature cards in your own graveyard"
+    },
+    {
+      "test": "mechanic_registry::spell_reflexive_triggers::killmonger_sacrifices_another_creature_to_destroy_and_scales_with_creature_cards",
+      "covers": "reviewed identity, characteristics and typed definition of killmonger"
+    },
+    {
+      "test": "mechanic_registry::spell_reflexive_triggers::spell_reflexive_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

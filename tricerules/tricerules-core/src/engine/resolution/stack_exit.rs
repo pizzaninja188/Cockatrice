@@ -193,6 +193,22 @@ impl GameEngine {
             && self.stack_backing_object_is_current(item)
     }
 
+    /// CR 603.7d / 608.2h: a delayed or reflexive ability a spell created has that spell as its
+    /// source and uses the spell's last known information once it has left the stack. Record the
+    /// protection-relevant qualities under the identity `created_ability_source` gives those
+    /// abilities, so a red spell's reflexive damage is still red (Lithobraking against
+    /// protection from red). An uncast copy has no card, so its unique stack id carries them.
+    fn record_departing_spell_source_qualities(&mut self, item: &StackItem) {
+        let source = item.created_ability_source(item.controller);
+        let qualities = crate::engine::targeting::TargetSourceIdentity::for_stack_item(self, item)
+            .quality_values(self);
+        let key = (source.object_id, source.zone_change_generation);
+        let information = &mut self.state.last_known_information;
+        information.record_colors(key, qualities.colors);
+        information.record_types(key, qualities.types);
+        information.record_all_creature_types(key, qualities.all_creature_types);
+    }
+
     pub(super) fn stack_exit_reference(&self, item: &StackItem) -> StackObjectRef {
         let zone_change_generation = match item.cast_occurrence {
             Some(occurrence) if occurrence.object_id == item.id => {
@@ -532,6 +548,9 @@ impl GameEngine {
             None
         };
 
+        if top.ability_text.is_none() {
+            self.record_departing_spell_source_qualities(top);
+        }
         if has_stack_item {
             self.state.stack.retain(|candidate| candidate.id != top.id);
         }

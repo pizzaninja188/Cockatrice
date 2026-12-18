@@ -1,0 +1,61 @@
+{
+  "format_version": 1,
+  "oracle_id": "118c4be1-2204-4133-a80e-990ef96c7e35",
+  "spans": [
+    {
+      "face_id": "lithobraking",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_program/body/steps/0",
+        "/faces/0/spell_program/body/steps/1",
+        "/faces/0/spell_program/body/steps/1/kind/Choose/branches/0/cost",
+        "/faces/0/spell_program/body/steps/1/kind/Choose/branches/0/body/steps/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/spell_program/body/steps/0/kind/Perform/CreateTokens"
+    },
+    {
+      "symbol": "InstructionKind::Choose",
+      "typed_path": "/faces/0/spell_program/body/steps/1/kind/Choose"
+    },
+    {
+      "symbol": "ResolutionCost::SacrificePermanent",
+      "typed_path": "/faces/0/spell_program/body/steps/1/kind/Choose/branches/0/cost"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateReflexiveTrigger",
+      "typed_path": "/faces/0/spell_program/body/steps/1/kind/Choose/branches/0/body/steps/0/kind/Perform/CreateReflexiveTrigger"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageAll",
+      "typed_path": "/faces/0/spell_program/body/steps/1/kind/Choose/branches/0/body/steps/0/kind/Perform/CreateReflexiveTrigger/ability/effect/0"
+    }
+  ],
+  "tokens": [
+    "lander"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario spell_reflexive_triggers::lithobraking_sacrifice_creates_a_reflexive_sweep_dealt_by_the_red_spell",
+      "covers": "the Lander is created first; sacrificing an artifact creates the reflexive ability after the spell resolves; it deals 2 to each creature as the red spell, so protection from red prevents it"
+    },
+    {
+      "test": "scenario spell_reflexive_triggers::lithobraking_declining_the_sacrifice_creates_no_reflexive_ability",
+      "covers": "declining keeps the artifact and creates no reflexive ability"
+    },
+    {
+      "test": "mechanic_registry::spell_reflexive_triggers::lithobraking_creates_a_lander_then_a_paid_sacrifice_creates_the_sweep",
+      "covers": "reviewed identity, characteristics and typed definition of lithobraking"
+    },
+    {
+      "test": "mechanic_registry::spell_reflexive_triggers::spell_reflexive_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

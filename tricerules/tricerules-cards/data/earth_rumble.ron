@@ -1,0 +1,27 @@
+// Oracle and the 2025-10-02 rulings checked against Scryfall 2026-12-18. If the land target is
+// illegal, Earth Rumble has no other target and does not resolve, so the reflexive ability is
+// created only after earthbend was performed (CR 608.2b, 701.66). Its targets are chosen as it
+// goes on the stack (CR 603.3d, 603.12); if either is illegal on resolution, no fight damage is
+// dealt (CR 701.14b).
+(
+  id: "earth_rumble",
+  name: "Earth Rumble",
+  face_id: "earth_rumble",
+  mana_cost: "{3}{G}",
+  types: ["Sorcery"],
+  spell_effect: [
+    Earthbend(count: 2),
+    CreateReflexiveTrigger(ability: (
+      ability_id: "reflexive_01",
+      presentation: OracleFragment(line: 1, part: Sentence(2)),
+      effect: [Fight(
+        first: Chosen((kind: Creature, controller: You)),
+        second: Chosen((kind: Creature, controller: Opponent)),
+      )],
+      targeting: Some((groups: [
+        (min: 0, max: 1, prompt: "Choose up to one target creature you control", effect_indices: [0], distinct_from: [1]),
+        (min: 1, max: 1, prompt: "Choose target creature an opponent controls", effect_indices: [0], distinct_from: [0]),
+      ])),
+    )),
+  ],
+)

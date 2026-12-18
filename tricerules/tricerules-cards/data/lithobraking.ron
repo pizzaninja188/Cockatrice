@@ -1,0 +1,29 @@
+// Oracle checked against Scryfall 2026-12-18; Scryfall lists no rulings. CR 603.12 and 603.7d:
+// the reflexive ability's source is this spell, so the damage is dealt by Lithobraking.
+(
+  id: "lithobraking",
+  name: "Lithobraking",
+  face_id: "lithobraking",
+  mana_cost: "{2}{R}",
+  types: ["Instant"],
+  spell_program: Some((body: (steps: [
+    (id: "create_lander", kind: Perform(CreateTokens(token: "lander", count: 1))),
+    (id: "may_sacrifice_artifact", kind: Choose(
+      choice: "sacrifice_an_artifact",
+      chooser: Controller,
+      optional: true,
+      branches: [(
+        branch_id: "sacrifice_an_artifact",
+        cost: SacrificePermanent(filter: (kind: AnyPermanent, controller: You, permanent_types: [Artifact])),
+        body: (steps: [
+          (id: "when_you_do", kind: Perform(CreateReflexiveTrigger(ability: (
+            ability_id: "reflexive_01",
+            presentation: OracleFragment(line: 1, part: Sentence(3)),
+            effect: [DamageAll(amount: 2)],
+          )))),
+        ]),
+      )],
+      otherwise: (),
+    )),
+  ]))),
+)

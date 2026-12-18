@@ -2664,11 +2664,12 @@ impl Compiler<'_> {
                                     ));
                                 }
                             }
-                            ResolutionCost::DiscardCard {
-                                filter: Some(CardTypeFilter::Creature),
-                            } if *optional
-                                && *chooser == PlayerRecipient::Controller
-                                && self.context == EffectContext::Ability =>
+                            // "You may discard a [type] card. If/When you do": the payment
+                            // service filters the payer's own hand by card type, with no source
+                            // dependency, so spells (Hypothesizzle) and abilities (Crypt Lurker)
+                            // share it.
+                            ResolutionCost::DiscardCard { .. }
+                                if *optional && *chooser == PlayerRecipient::Controller =>
                             {
                                 has_paid_branch = true;
                             }
@@ -2685,11 +2686,17 @@ impl Compiler<'_> {
                             {
                                 has_paid_branch = true;
                             }
+                            // A resolving spell has no source permanent, so it neither
+                            // sacrifices "this" permanent nor relates a candidate to one
+                            // (excluding it, its attached object, or a keyword cost it paid);
+                            // any other matching permanent is a context-free payment
+                            // (Lithobraking, Crypt Lurker).
                             ResolutionCost::SacrificePermanent {
                                 filter,
                                 source_only,
                             } if *chooser == PlayerRecipient::Controller
-                                && self.context == EffectContext::Ability =>
+                                && (self.context == EffectContext::Ability
+                                    || (!*source_only && !filter.has_source_relation())) =>
                             {
                                 if program_sacrifice_has_any_of_branch_exclusions(filter) {
                                     return Err(format!(
@@ -3179,6 +3186,7 @@ fn is_performed_action_receipt(result_type: &ResultType) -> bool {
     matches!(
         result_type,
         ResultType::CounterPlacementReceipt { .. }
+            | ResultType::CreatedTokenBatch { .. }
             | ResultType::CardResultCohort {
                 action: CardResultAction::Mill | CardResultAction::Sacrifice,
                 ..
@@ -3189,20 +3197,12 @@ fn is_performed_action_receipt(result_type: &ResultType) -> bool {
 /// CR 603.12: the Program owns only where a reflexive child may be created and what its receipt
 /// gate consumes. The child itself is an ordinary reflexive triggered ability: its effects,
 /// targeting and CR 603.4 condition are validated by `ReflexiveTriggeredAbilityDef`, the same
-/// rule for a resultless child after a paid branch and a `when: Performed` child.
-fn validate_program_reflexive_trigger(
-    effect: &SpellEffectKind,
-    context: EffectContext,
-) -> Result<(), String> {
+/// rule for a resultless child after a paid branch and a `when: Performed` child. Spells and
+/// abilities both create one; a spell is the source of its reflexive ability (CR 603.7d).
+fn validate_program_reflexive_trigger(effect: &SpellEffectKind) -> Result<(), String> {
     let SpellEffectKind::CreateReflexiveTrigger { when, .. } = effect else {
         return Err("expected a CreateReflexiveTrigger program leaf".into());
     };
-    if context != EffectContext::Ability {
-        return Err(
-            "CreateReflexiveTrigger in a resolution program requires an ability-owned permanent source"
-                .into(),
-        );
-    }
     match when {
         // Created unconditionally by the action that precedes it, usually a paid branch.
         None => Ok(()),
@@ -5032,11 +5032,11 @@ fn compile_operation(
                         .require(&is_performed_action_receipt)
                         .map_err(|error| {
                             format!(
-                                "CreateReflexiveTrigger(when: Performed) needs a performed-action receipt (counter placement, sacrifice or mill): {error}"
+                                "CreateReflexiveTrigger(when: Performed) needs a performed-action receipt (counter placement, token creation, sacrifice or mill): {error}"
                             )
                         })?;
                 }
-                validate_program_reflexive_trigger(effect, context)?;
+                validate_program_reflexive_trigger(effect)?;
                 Ok(Vec::new())
             }
             SpellEffectKind::Discard { who, quantity } => {

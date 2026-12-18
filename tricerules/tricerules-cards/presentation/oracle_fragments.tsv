@@ -6,6 +6,8 @@ barbed_sliver	barbed_sliver	1	quote:1	27	75
 candlestick	candlestick	1	quote:1	38	80
 chromatic_lantern	chromatic_lantern	1	quote:1	24	55
 curious_inquiry	curious_inquiry	2	quote:1	39	107
+earth_rumble	earth_rumble	1	sentence:2	13	108
+faebloom_trick	faebloom_trick	1	sentence:2	56	110
 fire_whip	fire_whip	2	quote:1	24	72
 friendly_neighborhood	friendly_neighborhood	3	quote:1	20	133
 gift_of_paradise	gift_of_paradise	3	quote:1	20	55
@@ -14,12 +16,15 @@ hermetic_study	hermetic_study	2	quote:1	24	72
 hexing_squelcher	hexing_squelcher	4	quote:1	34	50
 humpback_whales	humpback_whales	1	keyword:2	11	19
 hydro-man,_fluid_felon	hydro_man_fluid_felon	2	quote:1	103	116
+hypothesizzle	hypothesizzle	1	sentence:3	53	114
 icewrought_sentry	icewrought_sentry	2	sentence:2	52	106
 ichormoon_gauntlet	ichormoon_gauntlet	1	quote:1	32	48
 ichormoon_gauntlet	ichormoon_gauntlet	1	quote:2	55	96
 infernal_scarring	infernal_scarring	2	quote:1	39	76
 innkeepers_talent	innkeepers_talent	4	keyword:1	50	58
+killmonger,_scourge_of_wakanda	killmonger_scourge_of_wakanda	1	sentence:2	60	127
 lavabrink_floodgates	lavabrink_floodgates	2	sentence:3	203	251
+lithobraking	lithobraking	1	sentence:3	59	117
 marauding_sphinx	marauding_sphinx	1	keyword:3	19	27
 molting_snakeskin	molting_snakeskin	2	quote:1	39	72
 new_horizons	new_horizons	3	quote:1	20	55

@@ -1,0 +1,22 @@
+// Oracle and the 2024-11-08 ruling checked against Scryfall 2026-12-18: the reflexive ability
+// triggers when the two Faeries are created and is targeted as it goes on the stack (CR 603.3d,
+// 603.12). It does not trigger when no token was created.
+(
+  id: "faebloom_trick",
+  name: "Faebloom Trick",
+  face_id: "faebloom_trick",
+  mana_cost: "{2}{U}",
+  types: ["Instant"],
+  spell_program: Some((body: (steps: [
+    (id: "create_faeries", bind: ["faeries"], kind: Perform(CreateTokens(token: "faerie_u_1_1_flying", count: 2))),
+    (id: "when_you_do", input: Some("faeries"), kind: Perform(CreateReflexiveTrigger(
+      when: Some(Performed),
+      ability: (
+        ability_id: "reflexive_01",
+        presentation: OracleFragment(line: 1, part: Sentence(2)),
+        effect: [Tap(subject: Chosen((kind: Creature, controller: Opponent)))],
+        targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+      ),
+    ))),
+  ]))),
+)

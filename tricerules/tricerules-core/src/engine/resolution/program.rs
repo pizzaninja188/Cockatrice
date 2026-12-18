@@ -2725,6 +2725,9 @@ fn program_performed_reflexive_receipt(
         (ResultType::CardResultCohort { action, .. }, ProgramValue::CardResultCohort(cohort)) => {
             performed_cohort_proof(cohort, *action)
         }
+        // The batch holds exactly the tokens that entered after replacement effects (CR 111.1,
+        // 614); its emptiness alone decides whether the creation was performed.
+        (ResultType::CreatedTokenBatch { .. }, ProgramValue::CreatedTokenBatch(_)) => Ok(()),
         _ => Err(EngineError::ProgramInvariant(
             "performed reflexive input is not a performed-action receipt",
         )),

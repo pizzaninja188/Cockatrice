@@ -1607,6 +1607,9 @@ mod issue_557_preparation_cards;
 #[path = "../issue_558_protection_qualities.rs"]
 mod issue_558_protection_qualities;
 
+#[path = "../spell_reflexive_triggers.rs"]
+mod spell_reflexive_triggers;
+
 #[path = "../issue_303_connive.rs"]
 mod issue_303_connive;
 #[path = "../issue_345_disguise.rs"]

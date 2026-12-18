@@ -91,8 +91,9 @@ pub(crate) trait ResolutionFacts: std::fmt::Debug {
         }
     }
     /// CR 603.12 "when you do": the receipt-bearing action these facts record was performed in
-    /// full. A counter placement placed at least one counter; a card action moved at least one
-    /// card and did not fall short of its instruction (CR 609.3).
+    /// full. A counter placement placed at least one counter; a token creation created at least
+    /// one token after replacement effects (CR 111.1, 614); a card action moved at least one card
+    /// and did not fall short of its instruction (CR 609.3).
     fn performed_in_full(&self) -> bool {
         if self
             .counter_placements()
@@ -101,10 +102,16 @@ pub(crate) trait ResolutionFacts: std::fmt::Debug {
         {
             return true;
         }
-        match self.value(|value| matches!(value, ProgramValue::CardResultCohort(_))) {
+        match self.value(|value| {
+            matches!(
+                value,
+                ProgramValue::CardResultCohort(_) | ProgramValue::CreatedTokenBatch(_)
+            )
+        }) {
             Some(ProgramValue::CardResultCohort(cohort)) => {
                 !cohort.cards.is_empty() && !cohort.incomplete
             }
+            Some(ProgramValue::CreatedTokenBatch(tokens)) => !tokens.is_empty(),
             _ => false,
         }
     }

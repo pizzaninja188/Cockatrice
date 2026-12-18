@@ -25,10 +25,39 @@ struct LastKnownObject {
 /// captured at different points in departure, phasing and simultaneous-event processing.
 #[derive(serde::Serialize, Debug, Clone, Default)]
 pub struct LastKnownInformation {
+    #[serde(serialize_with = "serialize_objects_as_ordered_entries")]
     objects: HashMap<(ObjectId, u64), LastKnownObject>,
     // Existing source-tapped fallback uses the most recent recorded departure, not the
     // largest generation. Other fact lookups must remain strictly generation-scoped.
     latest_tapped: HashMap<ObjectId, bool>,
+}
+
+/// An incarnation key is a composite value, not a JSON object key. Raw state serialization keeps
+/// the whole private store for atomicity and same-seed replay comparisons, so emit it in the
+/// canonical composite-key shape `diagnostic_json` uses (`{"entries": [{"key", "value"}]}`), in
+/// key order: any serializer accepts it and two equal stores always serialize identically.
+fn serialize_objects_as_ordered_entries<S>(
+    objects: &HashMap<(ObjectId, u64), LastKnownObject>,
+    serializer: S,
+) -> Result<S::Ok, S::Error>
+where
+    S: serde::Serializer,
+{
+    use serde::ser::SerializeStruct;
+
+    #[derive(serde::Serialize)]
+    struct Entry<'a> {
+        key: &'a (ObjectId, u64),
+        value: &'a LastKnownObject,
+    }
+    let mut entries: Vec<_> = objects
+        .iter()
+        .map(|(key, value)| Entry { key, value })
+        .collect();
+    entries.sort_unstable_by_key(|entry| *entry.key);
+    let mut map = serializer.serialize_struct("LastKnownObjects", 1)?;
+    map.serialize_field("entries", &entries)?;
+    map.end()
 }
 
 impl LastKnownInformation {
@@ -204,5 +233,31 @@ impl LastKnownInformation {
         project!(copy_snapshot, "last_known_copy_by_generation");
         project!(attached_object, "last_known_attached_object_by_generation");
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::LastKnownInformation;
+    use tricerules_card_model::Color;
+
+    /// Plain serde_json serializes a populated store (composite incarnation keys) identically
+    /// whatever order the facts were recorded in, so replay comparisons stay meaningful.
+    #[test]
+    fn populated_store_serializes_as_ordered_entries_independent_of_insertion_order() {
+        let mut forward = LastKnownInformation::default();
+        forward.record_colors((7, 1), vec![Color::Red]);
+        forward.record_tapped((3, 2), true);
+        let mut reverse = LastKnownInformation::default();
+        reverse.record_tapped((3, 2), true);
+        reverse.record_colors((7, 1), vec![Color::Red]);
+
+        let encoded = serde_json::to_value(&forward).expect("raw store serializes");
+        assert_eq!(encoded, serde_json::to_value(&reverse).unwrap());
+        let entries = encoded["objects"]["entries"]
+            .as_array()
+            .expect("ordered entries");
+        let keys: Vec<_> = entries.iter().map(|entry| entry["key"].clone()).collect();
+        assert_eq!(keys, [serde_json::json!([3, 2]), serde_json::json!([7, 1])]);
     }
 }

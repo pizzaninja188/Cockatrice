@@ -2262,9 +2262,10 @@ fn program_choose_cost_prompt(cost: &ResolutionCost, optional: bool) -> Option<S
         ResolutionCost::ExileGraveyardCard { .. } => {
             "Choose a card from your graveyard to exile, or decline.".into()
         }
-        ResolutionCost::DiscardCard { .. } => {
-            "Choose a creature card to discard, or decline.".into()
-        }
+        ResolutionCost::DiscardCard { filter } => format!(
+            "Choose {} to discard, or decline.",
+            crate::engine::payment::resolution_cost::discard_cost_noun_phrase(*filter)
+        ),
         ResolutionCost::Blight { count } => {
             format!("Blight {count}: choose one creature you control.")
         }
@@ -2292,8 +2293,11 @@ fn program_choose_unpayable_selection_error(cost: &ResolutionCost) -> Option<&'s
 
 fn program_choose_unaffordable_log(cost: &ResolutionCost) -> String {
     match cost {
-        ResolutionCost::DiscardCard { .. } => {
-            "No creature card remains in the payer's hand for the program Choose cost; Otherwise resolves."
+        ResolutionCost::DiscardCard { filter } => {
+            let noun = filter.map_or("card", |filter| filter.noun());
+            return format!(
+                "No {noun} remains in the payer's hand for the program Choose cost; Otherwise resolves."
+            );
         }
         ResolutionCost::ExileGraveyardCard { .. } => {
             "No card remains in the payer's graveyard for the program Choose cost; Otherwise resolves."

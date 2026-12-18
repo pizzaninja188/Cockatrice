@@ -334,9 +334,13 @@ either all free or all paid; supported costs are `None`, fixed
 nonempty `Mana` without X, fixed nonempty `Waterbend` without X, the fixed one-card
 `PutHandCardOnLibraryBottom` cost on a `Controller`-chosen spell branch, the one-card
 `ExileGraveyardCard` cost on a `Controller`-chosen optional spell branch, a fixed positive-count
-`Blight` on a `Controller`-chosen ability branch, a filtered `DiscardCard` cost on an optional
-`Controller`-chosen ability branch, and one-permanent `SacrificePermanent` or `TapPermanents` costs
-on a `Controller`-chosen ability branch. Blight selects one creature that
+`Blight` on a `Controller`-chosen ability branch, a filtered or unfiltered one-card `DiscardCard`
+cost on an optional `Controller`-chosen spell or ability branch, one-permanent `SacrificePermanent`
+on a `Controller`-chosen ability branch or on a `Controller`-chosen spell branch whose filter is
+not `source_only` and has no source relation (`excluded_objects`, `tapped_for_source_keyword`; a
+resolving spell has no permanent to name), and
+one-permanent `TapPermanents` costs on a `Controller`-chosen ability branch. Blight selects one
+creature that
 player controls and that
 can receive the counters; it is not admitted on spell programs or with other chooser shapes. The
 hand-bottom cost is not admitted for ability programs. A Program
@@ -503,14 +507,16 @@ contexts, result types, or cardinalities. Resultless `RemoveAbilitiesAll` and `D
 accepted `Perform` leaves through their ordinary effect validators. Final Showdown demonstrates
 these forms with every modal sibling authored as a Program under the all-sibling rule above.
 
-The filtered Program discard cost is narrowly admitted as `DiscardCard(filter: Some(Creature))`
-on an optional `Controller`-chosen ability branch; it selects one creature card from that payer's
-hand. Crypt Lurker uses it beside a creature-sacrifice branch, and either paid branch draws one
+The Program discard cost `DiscardCard(filter: ...)` is admitted on an optional `Controller`-chosen
+spell or ability branch with any `CardTypeFilter` or none; it selects one matching card from that
+payer's hand, and the branch is unaffordable when no matching card remains. Its choice label and
+prompt name the filter ("discard a nonland card"). Hypothesizzle uses `Some(Nonland)` on a spell
+branch. Crypt Lurker uses it beside a creature-sacrifice branch, and either paid branch draws one
 card. Its pinned Oracle line allows one of the two actions; the 2020-06-23 ruling confirms they
 cannot both be performed to draw more than one card. This resolution-time payment follows CR
 118.12, discard follows CR 701.9, sacrifice follows CR 701.21a, and a triggered ability on the
-stack exists independently of its source (CR 113.7a). Other `ResolutionCost::DiscardCard` filters
-and chooser contexts in Program `Choose` remain unsupported. The
+stack exists independently of its source (CR 113.7a). Other chooser contexts for a Program
+`DiscardCard` cost remain unsupported. The
 `ResolutionCost::DiscardCard` type remains in use by Ward's separate
 `CounterTriggeringStackObjectUnlessPays` Program leaf with `filter: None`; that does not restore
 flat `ChooseResolutionBranch` discard support.
@@ -847,16 +853,21 @@ effect-list path only; this Program subset does not widen those forms or the exi
 candidate projection.
 `Proliferate` is an accepted resultless leaf: Ezuri, Stalker of Spheres uses it twice in one
 paid branch, with each instruction retaining its own recipient choice and trigger event.
-`CreateReflexiveTrigger` without `when` is accepted as a resultless leaf in an ability-owned
-Program, typically in a paid branch: paying the branch is the action, so the reflexive ability
+`CreateReflexiveTrigger` without `when` is accepted as a resultless leaf in a spell- or
+ability-owned Program, typically in a paid branch: paying the branch is the action, so the reflexive ability
 triggers (CR 603.12). Icewrought Sentry taps a chosen opposing creature and Sparktongue Dragon deals
 fixed 3 damage to `AnyTarget`. The child uses ordinary reflexive validation, the same rule as a
 receipt-gated child: any reflexive effect list, explicit `targeting` (chosen as the trigger is put on
 the stack, CR 603.3d) and an `intervening_if` (CR 603.4). The staged child has no trigger event, so
 it cannot reference attack context, a trigger object or a defending player. A receipt-gated child
-(`when: Some(Performed)`) is described under "Bind 'when you do' to a performed action". A spell
-Program cannot create a reflexive child without a captured permanent source (CR 603.12a, 120.4b,
-616.1e-f).
+(`when: Some(Performed)`) is described under "Bind 'when you do' to a performed action". A
+resolving spell is the source of the reflexive ability it creates and its controller controls it
+(CR 603.7d); the engine records the spell's colors and types as last known information when it
+leaves the stack, so a damage reflexive from a red spell is still prevented by protection from red
+(CR 608.2h, 702.16). Lithobraking sacrifices an artifact in a paid spell branch and deals 2 damage
+to each creature; Hypothesizzle discards a nonland card and deals 4 damage to a target creature.
+The same staging also works in a legacy `spell_effect` list (Earth Rumble's earthbend then
+optional fight).
 Program `SearchLibrary` has bounded forms. The retained form uses fixed selection bounds and
 `KeepInLibrary`, and produces a typed `FoundLibraryCohort`. Direct resultless `TopOfLibrary` and
 `Hand` forms use the controller's fixed `Library`, count one, shuffle, no slots, selection
@@ -2341,8 +2352,8 @@ branch's `presentation`; it then uses its generated choice label.
 
 ### Bind "when you do" to a performed action
 
-Use an ability-owned `CardProgram` when a reflexive trigger depends on an action this resolution
-just took (CR 603.12). Bind the action's typed receipt and pass that named slot to
+Use a spell- or ability-owned `CardProgram` when a reflexive trigger depends on an action this
+resolution just took (CR 603.12, 603.7d-e). Bind the action's typed receipt and pass that named slot to
 `CreateReflexiveTrigger(when: Some(Performed))`; do not use an ambient previous-effect lookup. The
 receipt's own type says what was done, so one gate serves every receipt-bearing action:
 
@@ -2353,6 +2364,8 @@ receipt's own type says what was done, so one gate serves every receipt-bearing 
 - `Mill` binds a `CardResultCohort` with action `Mill`; it is performed only when every requested
   card was milled. A mill from a short library moves what it can but was not done (CR 609.3;
   Wick's Patrol, Yathan Roadwatcher).
+- `CreateTokens` binds a `CreatedTokenBatch`; it is performed when at least one token was created,
+  so a replacement that creates none means it was not done (Faebloom Trick).
 
 The producer must be a direct, input-free `Perform` in the same block; resultless siblings may
 intervene, and joined `Choose` outputs or other result types are rejected. Adding another action

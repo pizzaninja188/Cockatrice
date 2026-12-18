@@ -1212,9 +1212,10 @@ pub enum ResolutionReceiptCondition {
     /// CR 603.12 "when you do": the action whose typed receipt is this instruction's bound input
     /// was performed in full. The receipt's own type says what was done, so one gate serves every
     /// receipt-bearing action: a counter placement placed at least one counter, a sacrifice
-    /// sacrificed its object, and a mill moved every requested card (an instruction that could do
-    /// only part of its work was not done, CR 609.3). Earthbender Ascension, Lavabrink Floodgates,
-    /// Wick's Patrol and Yathan Roadwatcher share it.
+    /// sacrificed its object, a token creation created at least one token, and a mill moved every
+    /// requested card (an instruction that could do only part of its work was not done, CR
+    /// 609.3). Earthbender Ascension, Lavabrink Floodgates, Wick's Patrol, Yathan Roadwatcher and
+    /// Faebloom Trick share it.
     Performed,
 }
 

@@ -13060,21 +13060,50 @@ fn reflexive_child_rejects_defending_player_reference_on_every_path() {
 }
 
 #[test]
-fn program_reflexive_trigger_rejects_spell_without_source_capture() {
-    let definition = program_fixture(
+fn spell_program_admits_reflexive_children_with_and_without_a_receipt_gate() {
+    // CR 603.12 / 603.7d: a resolving spell creates a reflexive ability whose source is the spell.
+    let ungated = program_fixture(
         r#"(steps: [(id: "create_reflexive", bind: [], input: None,
             kind: Perform(CreateReflexiveTrigger(ability: (
                 ability_id: "reflexive_01", presentation: Fallback,
                 effect: [DamageTarget(amount: 3, target: (kind: AnyTarget))],
             ))))], yields: [])"#,
     );
-    let error = crate::CardRegistry::from_chunks_and_tokens(&[&definition], &[]).expect_err(
-        "a spell Program cannot stage a reflexive child without a captured permanent source",
+    let token_gated = program_fixture(
+        r#"(steps: [
+            (id: "create", bind: ["created"], input: None,
+                kind: Perform(CreateTokens(token: "soldier_w_1_1", count: 2))),
+            (id: "when_you_do", bind: [], input: Some("created"),
+                kind: Perform(CreateReflexiveTrigger(when: Some(Performed), ability: (
+                    ability_id: "reflexive_01", presentation: Fallback,
+                    effect: [GainLife(amount: 1)],
+                ))))], yields: [])"#,
     );
+    let token = r#"(id: "soldier_w_1_1", name: "Soldier", face_id: "soldier",
+        types: ["Creature", "Soldier"], colors: [White], power: 1, toughness: 1)"#;
+    for definition in [ungated, token_gated] {
+        crate::CardRegistry::from_chunks_and_tokens(&[&definition], &[token])
+            .unwrap_or_else(|error| panic!("spell reflexive Program compiles: {error}"));
+    }
+}
+
+#[test]
+fn performed_reflexive_gate_rejects_a_receipt_without_completion_facts() {
+    let definition = program_fixture(
+        r#"(steps: [
+            (id: "draw", bind: ["drawn"], input: None, kind: Perform(Draw(count: 1))),
+            (id: "when_you_do", bind: [], input: Some("drawn"),
+                kind: Perform(CreateReflexiveTrigger(when: Some(Performed), ability: (
+                    ability_id: "reflexive_01", presentation: Fallback,
+                    effect: [GainLife(amount: 1)],
+                ))))], yields: [])"#,
+    );
+    let error = crate::CardRegistry::from_chunks_and_tokens(&[&definition], &[])
+        .expect_err("a draw receipt does not record a performed action");
     assert!(
         error
             .to_string()
-            .contains("requires an ability-owned permanent source"),
+            .contains("needs a performed-action receipt"),
         "unexpected error: {error}"
     );
 }
@@ -19871,26 +19900,82 @@ fn program_choose_admits_optional_filtered_discard_for_ability_controller() {
             EffectContext::Ability,
             discard_only("SourceController", "true", "Some(Creature)"),
         ),
-        (
-            "unfiltered discard",
-            EffectContext::Ability,
-            discard_only("Controller", "true", "None"),
-        ),
-        (
-            "noncreature filter",
-            EffectContext::Ability,
-            discard_only("Controller", "true", "Some(Artifact)"),
-        ),
-        (
-            "spell program",
-            EffectContext::Spell,
-            discard_only("Controller", "true", "Some(Creature)"),
-        ),
     ] {
         assert!(
             compile(context, &invalid_body).is_err(),
             "Program filtered-discard admission rejects {label}"
         );
+    }
+    // An optional Controller-chosen discard is the same CR 118.12 payment whatever its card
+    // filter and whether a spell or an ability resolves it (Hypothesizzle discards a nonland card
+    // from a resolving instant).
+    for (label, context, filter) in [
+        ("unfiltered discard", EffectContext::Ability, "None"),
+        (
+            "noncreature filter",
+            EffectContext::Ability,
+            "Some(Artifact)",
+        ),
+        ("spell program", EffectContext::Spell, "Some(Creature)"),
+        (
+            "nonland spell discard",
+            EffectContext::Spell,
+            "Some(Nonland)",
+        ),
+    ] {
+        compile(context, &discard_only("Controller", "true", filter))
+            .unwrap_or_else(|error| panic!("Program discard admission accepts {label}: {error:?}"));
+    }
+}
+
+/// A spell Program may pay "sacrifice a [permanent]" as a branch cost (Lithobraking), but a
+/// resolving spell has no source permanent: a filter that sacrifices the source or relates a
+/// candidate to it stays ability-only.
+#[test]
+fn spell_program_sacrifice_cost_is_admitted_only_without_a_source_relation() {
+    use crate::primitives::{CompiledProgram, EffectContext};
+
+    let compile = |context: EffectContext, cost: &str| {
+        let body = format!(
+            r#"(body: (steps: [(id: "choose", kind: Choose(
+                choice: "sacrifice", chooser: Controller, optional: true,
+                branches: [(branch_id: "sacrifice_one", cost: {cost}, requirement: Always,
+                    body: (steps: [(id: "draw", kind: Perform(
+                        Draw(who: Controller, count: 1)))], yields: []))],
+                otherwise: (steps: [], yields: []),
+            ))], yields: []))"#
+        );
+        let program: crate::CardProgram = ron::from_str(&body).expect("program fixture parses");
+        let card_id = "spell_sacrifice_fixture";
+        let face = crate::CardFaceId::new(card_id).unwrap();
+        let owner = match context {
+            EffectContext::Spell => crate::ProgramOwnerId::face(card_id, face),
+            EffectContext::Ability => crate::ProgramOwnerId::ability(crate::AbilityDefinitionId {
+                card_id: card_id.into(),
+                face_id: face,
+                ability_path: vec![crate::AbilityId::new("triggered_01").unwrap()],
+            }),
+        };
+        CompiledProgram::compile(owner, context, &program)
+    };
+    let artifact = "SacrificePermanent(filter: (kind: AnyPermanent, controller: You, permanent_types: [Artifact]))";
+    let other_creature =
+        "SacrificePermanent(filter: (kind: Creature, controller: You, excluded_objects: [Source]))";
+    let this_permanent =
+        "SacrificePermanent(filter: (kind: AnyPermanent, controller: You), source_only: true)";
+
+    compile(EffectContext::Spell, artifact)
+        .unwrap_or_else(|error| panic!("a spell may sacrifice an artifact: {error:?}"));
+    for (label, cost) in [
+        ("another creature", other_creature),
+        ("this permanent", this_permanent),
+    ] {
+        assert!(
+            compile(EffectContext::Spell, cost).is_err(),
+            "a spell Program cannot sacrifice {label}"
+        );
+        compile(EffectContext::Ability, cost)
+            .unwrap_or_else(|error| panic!("an ability may sacrifice {label}: {error:?}"));
     }
 }
 
@@ -25231,7 +25316,9 @@ mod issue_367_performed_reflexive {
     }
 
     #[test]
-    fn issue_367_performed_is_ability_only() {
+    /// CR 603.7d: a resolving spell may create a reflexive trigger it controls, so the receipt
+    /// gate serves spell Programs too.
+    fn issue_367_performed_also_serves_spell_programs() {
         let spell = format!(
             r#"(id: "performed_spell", name: "Performed Spell", face_id: "performed_spell",
                 mana_cost: "{{2}}", types: ["Sorcery"],
@@ -25240,7 +25327,8 @@ mod issue_367_performed_reflexive {
                   {}]))))"#,
             reflexive(r#"Some("done")"#)
         );
-        assert!(crate::CardRegistry::from_chunks_and_tokens(&[&spell], &[]).is_err());
+        crate::CardRegistry::from_chunks_and_tokens(&[&spell], &[])
+            .unwrap_or_else(|error| panic!("spell Performed gate: {error}"));
     }
 }
 
