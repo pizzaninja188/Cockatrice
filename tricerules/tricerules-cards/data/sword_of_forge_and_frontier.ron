@@ -1,0 +1,33 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle c6331ce3-21f7-4784-80fe-df1f541a4c46; Scryfall rulings (2023-02-04) checked 2026-12-18:
+// cards played this way follow normal timing and costs; each trigger grants one more land play
+// (two combats, two grants); on an opponent's turn the trigger still exiles but no land can be
+// played. CR 702.6 (equip), 702.16 (protection), 510.1/603.2 (combat damage trigger),
+// 305.2/305.2a/305.3, 514.2.
+(
+  id: "sword_of_forge_and_frontier",
+  name: "Sword of Forge and Frontier",
+  face_id: "sword_of_forge_and_frontier",
+  mana_cost: "{3}",
+  types: ["Artifact", "Equipment"],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: AttachedModifier(delta_power: 2, delta_toughness: 2, protections: [Color(Red), Color(Green)]),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverAttachedObjectDealsCombatDamageToPlayer,
+    effect: [
+      ExileTopWithPlayPermission(player: Controller, count: 2, duration: ThisTurn),
+      ExtraLandPlaysThisTurn(count: 1),
+    ],
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([3]),
+    costs: [Mana("{2}")],
+    effect: [Equip(target: (kind: Creature, controller: You))],
+  )],
+)

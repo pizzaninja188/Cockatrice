@@ -1,0 +1,16 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle 45a8c126-5396-4736-a37e-460a50706a98; Scryfall rulings (2019-10-04) checked 2026-12-18:
+// the exiled cards are played with their normal timing and an exiled land needs an available land
+// play; the additional land need not be one of the exiled cards; unplayed cards stay in exile.
+// CR 406 (exile), 611.2a/514.2 (durations), 305.2/305.2a/305.3.
+(
+  id: "escape_to_the_wilds",
+  name: "Escape to the Wilds",
+  face_id: "escape_to_the_wilds",
+  mana_cost: "{3}{R}{G}",
+  types: ["Sorcery"],
+  spell_effect: [
+    ExileTopWithPlayPermission(player: Controller, count: 5),
+    ExtraLandPlaysThisTurn(count: 1),
+  ],
+)

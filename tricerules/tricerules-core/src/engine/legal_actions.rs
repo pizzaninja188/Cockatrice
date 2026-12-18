@@ -2493,8 +2493,7 @@ fn legal_hand_actions_for_slots(
                 ));
             }
             if face.is_land {
-                let max_lands = 1 + eng.extra_land_plays_for(pid);
-                if sorcery_ok && eng.state.lands_played_this_turn < max_lands {
+                if sorcery_ok && eng.land_play_available(pid) {
                     actions.push(hand_action(
                         rv1::HandActionKind::HandActionPlayLand,
                         hand_index,
@@ -3255,15 +3254,13 @@ pub(super) fn legal_zone_land_actions(
     eng: &GameEngine,
     pid: PlayerId,
 ) -> Vec<rv1::LegalZoneLandAction> {
-    let max_lands = 1 + eng.extra_land_plays_for(pid);
     let special_permission = eng
         .special_cast_permission(pid)
         .filter(|permission| permission.scope == ExilePlayPermissionScope::PlayCard);
     let special = special_permission.is_some();
     if eng.state.opening.is_some()
         || (!special && eng.state.blocking_choice().is_some())
-        || eng.state.lands_played_this_turn >= max_lands
-        || (special && eng.state.active_player_id() != pid)
+        || !eng.land_play_available(pid)
         || (!special && !sorcery_speed_available(&eng.state, pid))
     {
         return Vec::new();
@@ -3627,8 +3624,7 @@ fn legal_labels(eng: &GameEngine, pid: PlayerId) -> Vec<String> {
                 }
                 let name = &face.name;
                 if face.is_land {
-                    let max_lands = 1 + eng.extra_land_plays_for(pid);
-                    if sorcery_ok && eng.state.lands_played_this_turn < max_lands {
+                    if sorcery_ok && eng.land_play_available(pid) {
                         if def.is_multiface() {
                             v.push(format!(
                                 "Play land {name} (hand idx {i}, face {face_index})"

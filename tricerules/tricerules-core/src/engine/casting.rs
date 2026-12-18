@@ -4569,12 +4569,6 @@ impl GameEngine {
         if self.state.priority_player_id() != player && !special {
             return Err(EngineError::Illegal("not your priority"));
         }
-        let max_lands = 1 + self.extra_land_plays_for(player);
-        if self.state.lands_played_this_turn >= max_lands {
-            return Err(EngineError::Illegal(
-                "land play limit reached for this turn",
-            ));
-        }
         if special && self.state.active_player_id() != player {
             return Err(EngineError::Illegal(
                 "resolution-time land play requires the player's turn",
@@ -4582,6 +4576,11 @@ impl GameEngine {
         }
         if !special && !super::priority::sorcery_speed_available(&self.state, player) {
             return Err(EngineError::Illegal("play land only at sorcery speed"));
+        }
+        if !self.land_play_available(player) {
+            return Err(EngineError::Illegal(
+                "land play limit reached for this turn",
+            ));
         }
         let idx = self
             .state

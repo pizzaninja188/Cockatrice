@@ -17,6 +17,36 @@ fn take_extra_turns_requires_a_positive_count() {
 }
 
 #[test]
+fn extra_land_plays_this_turn_requires_a_positive_count_and_describes_it() {
+    for (count, text) in [
+        (1, "You may play an additional land this turn."),
+        (3, "You may play up to 3 additional lands this turn."),
+    ] {
+        let valid: crate::primitives::SpellEffectKind =
+            ron::from_str(&format!("ExtraLandPlaysThisTurn(count: {count})")).expect("parses");
+        assert_eq!(
+            valid.validate(crate::primitives::EffectContext::Spell),
+            Ok(())
+        );
+        assert!(valid.target_roles().is_empty(), "the grant targets nothing");
+        let ability: super::ActivatedAbilityDef = ron::from_str(&format!(
+            r#"(ability_id: "land", presentation: Fallback,
+                costs: [Loyalty(-1)], effect: [ExtraLandPlaysThisTurn(count: {count})])"#
+        ))
+        .expect("land-play ability parses");
+        assert_eq!(ability.fallback_text("Planeswalker"), format!("-1: {text}"));
+    }
+
+    let zero: crate::primitives::SpellEffectKind =
+        ron::from_str("ExtraLandPlaysThisTurn(count: 0)").expect("zero still parses");
+    assert_eq!(
+        zero.validate(crate::primitives::EffectContext::Spell)
+            .expect_err("zero land plays are invalid"),
+        "ExtraLandPlaysThisTurn count must be nonzero"
+    );
+}
+
+#[test]
 fn simple_fallbacks_describe_proliferate_and_extra_turn_counts() {
     let proliferate: super::ActivatedAbilityDef = ron::from_str(
         r#"(ability_id: "proliferate", presentation: Fallback,

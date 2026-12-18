@@ -1,0 +1,17 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle 4b031bb3-4bbc-4158-8485-b3fc42c6bd50; Scryfall rulings (2018-01-19) checked 2026-12-18:
+// if the target is illegal on resolution the spell doesn't resolve (no explore, no land play);
+// the land permission is cumulative and usable only on your turn. CR 701.44 (explore),
+// 115.1/608.2b (target), 305.2/305.2a/305.3, 514.2.
+(
+  id: "enter_the_unknown",
+  name: "Enter the Unknown",
+  face_id: "enter_the_unknown",
+  mana_cost: "{G}",
+  types: ["Sorcery"],
+  spell_effect: [
+    Explore(subject: Chosen((kind: Creature, controller: You))),
+    ExtraLandPlaysThisTurn(count: 1),
+  ],
+  targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+)

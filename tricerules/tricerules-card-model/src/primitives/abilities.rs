@@ -4160,8 +4160,9 @@ pub enum StaticAbilityDef {
         power_per_match: i32,
         toughness_per_match: i32,
     },
-    /// CR 305.2b / layer 5: controller may play `count` additional lands per turn while this
-    /// permanent is on the battlefield. Exploration, Oracle of Mul Daya.
+    /// CR 305.2: controller may play `count` additional lands on each of their turns while this
+    /// permanent is on the battlefield. Exploration, Oracle of Mul Daya. The one-turn form
+    /// created by a resolving spell or ability is `SpellEffectKind::ExtraLandPlaysThisTurn`.
     ExtraLandPlays {
         count: u32,
     },

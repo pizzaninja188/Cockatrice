@@ -1,0 +1,20 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle 13d5b664-db13-406e-9956-3d9fe4177d33; Scryfall rulings (2020-09-25) checked 2026-12-18:
+// if the chosen target is illegal as the spell tries to resolve, it doesn't resolve at all (no
+// life, no draw, no land play); with no target chosen it resolves normally; the land permission is
+// cumulative and usable only on your turn. CR 115.1/608.2b (up to one target), 122.1 (counter),
+// 119.3 (life), 305.2/305.2a/305.3, 514.2, 121.1 (draw).
+(
+  id: "scale_the_heights",
+  name: "Scale the Heights",
+  face_id: "scale_the_heights",
+  mana_cost: "{2}{G}",
+  types: ["Sorcery"],
+  spell_effect: [
+    PutCounters(counter: PlusOnePlusOne, count: 1, subject: Chosen((kind: Creature))),
+    GainLife(amount: 2),
+    ExtraLandPlaysThisTurn(count: 1),
+    Draw(count: 1),
+  ],
+  targeting: Some((groups: [(min: 0, max: 1, effect_indices: [0])])),
+)

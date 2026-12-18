@@ -2895,6 +2895,8 @@ mod q101_batch_b;
 #[path = "scenario/q101_batch_c.rs"]
 mod q101_batch_c;
 
+#[path = "scenario/issue_306_extra_land_plays_this_turn.rs"]
+mod issue_306_extra_land_plays_this_turn;
 #[path = "scenario/issue_356_stack_departures.rs"]
 mod issue_356_stack_departures;
 

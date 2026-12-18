@@ -1,0 +1,17 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle b8f566ea-8283-4afa-9ac8-737e26419283; Scryfall rulings (2017-03-14) checked 2026-12-18:
+// Explore resolves fully before any land is played, the extra play follows normal land timing,
+// several grants in one turn are cumulative, and cast on another player's turn it only draws.
+// CR 305.2/305.2a (land-play allowance), 305.3 (only on your turn), 514.2 ("this turn" ends in
+// cleanup), 121.1 (draw).
+(
+  id: "explore",
+  name: "Explore",
+  face_id: "explore",
+  mana_cost: "{1}{G}",
+  types: ["Sorcery"],
+  spell_effect: [
+    ExtraLandPlaysThisTurn(count: 1),
+    Draw(count: 1),
+  ],
+)

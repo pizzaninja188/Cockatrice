@@ -1651,6 +1651,8 @@ mod q95_batch_a;
 #[path = "../q96_batch_a.rs"]
 mod q96_batch_a;
 
+#[path = "../issue_306_extra_land_plays_this_turn.rs"]
+mod issue_306_extra_land_plays_this_turn;
 #[path = "../issue_355_end_the_turn.rs"]
 mod issue_355_end_the_turn;
 #[path = "../issue_356_stack_departures.rs"]

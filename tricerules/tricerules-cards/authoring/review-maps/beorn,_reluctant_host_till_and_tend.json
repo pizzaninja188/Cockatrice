@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "288da486-393c-4995-ad02-c5093a71970d",
+  "spans": [
+    {
+      "face_id": "beorn_reluctant_host",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "till_and_tend",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/1/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Trample",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::ExtraLandPlaysThisTurn",
+      "typed_path": "/faces/1/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_306_extra_land_plays_this_turn::adventures_grant_one_more_land_then_cast_the_creature_from_exile",
+      "covers": "Till and Tend goes on an adventure and allows one more land; Beorn is later cast from exile as a 5/5 with trample"
+    },
+    {
+      "test": "mechanic_registry::issue_306_extra_land_plays_this_turn::issue_306_registers_both_adventurers_with_their_land_play_adventures",
+      "covers": "reviewed identity of both faces, legendary creature face"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

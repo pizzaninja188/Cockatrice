@@ -1,0 +1,29 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle 288da486-393c-4995-ad02-c5093a71970d; Scryfall rulings (2026-06-29) checked 2026-12-18:
+// the additional land play is cumulative with other such effects; a resolved Adventure is exiled
+// and its owner may later cast the creature from exile. CR 205.4 (legendary), 702.19 (trample),
+// 716 (Adventurer cards), 305.2/305.2a/305.3, 514.2.
+(
+  id: "beorn,_reluctant_host_till_and_tend",
+  name: "Beorn, Reluctant Host // Till and Tend",
+  layout: Adventure,
+  faces: [
+    (
+      name: "Beorn, Reluctant Host",
+      face_id: "beorn_reluctant_host",
+      mana_cost: "{4}{G}",
+      supertypes: ["Legendary"],
+      types: ["Creature", "Human", "Bear", "Shapeshifter"],
+      power: 5,
+      toughness: 5,
+      keywords: [Trample],
+    ),
+    (
+      name: "Till and Tend",
+      face_id: "till_and_tend",
+      mana_cost: "{1}{G}",
+      types: ["Sorcery", "Adventure"],
+      spell_effect: [ExtraLandPlaysThisTurn(count: 1)],
+    ),
+  ],
+)

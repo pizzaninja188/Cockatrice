@@ -1,0 +1,81 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle 8d6f82d9-5c5b-4c41-8857-c0936f2d894c; Scryfall rulings (2025-07-25) checked 2026-12-18:
+// the 2+ ability's land play is cumulative with similar effects (Icetill Explorer makes three) and
+// doesn't allow lands on other players' turns. CR 702.184 (station), 722.2 (each striation's
+// abilities apply at N or more charge counters), 701.21 (sacrifice), 603.2 (sacrifice trigger),
+// 119.3 (life loss), 305.2/305.2a/305.3, 514.2.
+(
+  id: "hearthhull,_the_worldseed",
+  name: "Hearthhull, the Worldseed",
+  face_id: "hearthhull_the_worldseed",
+  mana_cost: "{1}{B}{R}{G}",
+  supertypes: ["Legendary"],
+  types: ["Artifact", "Spacecraft"],
+  power: 6,
+  toughness: 7,
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([1]),
+      costs: [
+        TapPermanents(constraint: ExactCount(1), filter: (kind: Creature, controller: You), exclude_source: true),
+      ],
+      effect: [
+        PutCounters(
+          counter: Charge,
+          count: Count(
+            CardResultCharacteristicSum(
+              filter: (source: Payment, action: Tap, players: Controller, card_type: Some(Creature)),
+              characteristic: Power,
+            ),
+          ),
+          subject: Source,
+        ),
+      ],
+      timing: SorcerySpeed,
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: ConditionalSelfModifier(
+        condition: Quantity(count: SourceCounterCount(counter: Charge), min: Some(2)),
+        activated_abilities: [
+          (
+            ability_id: "activated_02",
+            presentation: OracleLines([2]),
+            costs: [
+              Mana("{1}"),
+              Tap,
+              SacrificePermanent(filter: (kind: AnyPermanent, controller: You, permanent_types: [Land])),
+            ],
+            effect: [
+              Draw(count: 2),
+              ExtraLandPlaysThisTurn(count: 1),
+            ],
+          ),
+        ],
+      ),
+    ),
+    (
+      ability_id: "static_02",
+      presentation: OracleLines([3]),
+      definition: ConditionalSelfModifier(
+        condition: Quantity(count: SourceCounterCount(counter: Charge), min: Some(8)),
+        add_types: (card_types: [Creature]),
+        base_power: Some(6),
+        base_toughness: Some(7),
+        keywords: [Flying, Vigilance, Haste],
+      ),
+    ),
+  ],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([4]),
+      trigger: WheneverPlayerSacrificesPermanent(filter: (permanent_type: Some(Land))),
+      effect: [LoseLife(amount: Fixed(2), who: EachOpponent)],
+    ),
+  ],
+)

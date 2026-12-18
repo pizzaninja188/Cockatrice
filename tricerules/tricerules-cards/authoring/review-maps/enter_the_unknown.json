@@ -1,0 +1,45 @@
+{
+  "format_version": 1,
+  "oracle_id": "4b031bb3-4bbc-4158-8485-b3fc42c6bd50",
+  "spans": [
+    {
+      "face_id": "enter_the_unknown",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "enter_the_unknown",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::Explore",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ExtraLandPlaysThisTurn",
+      "typed_path": "/faces/0/spell_effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_306_extra_land_plays_this_turn::enter_the_unknown_explores_with_your_creature_and_allows_one_more_land",
+      "covers": "your creature explores a land into hand and one more land is allowed; an opponent's creature is not a legal target"
+    },
+    {
+      "test": "mechanic_registry::issue_306_extra_land_plays_this_turn::issue_306_registers_scale_the_heights_and_enter_the_unknown",
+      "covers": "reviewed identity and the single target"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

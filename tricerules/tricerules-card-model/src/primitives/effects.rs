@@ -1540,6 +1540,16 @@ pub enum SpellEffectKind {
     TakeExtraTurns {
         count: u32,
     },
+    /// CR 305.2 / 611.2a: "You may play [up to N] additional land[s] this turn." Resolving
+    /// creates a continuous effect that raises the resolving controller's land-play allowance
+    /// until this turn's cleanup step (CR 514.2). The player is fixed as it resolves, and the
+    /// effect no longer depends on its source: Explore and Plant Beans grant one, Summer Bloom
+    /// three. Grants are cumulative with each other and with `StaticAbilityDef::ExtraLandPlays`.
+    /// A grant made on another player's turn changes nothing, because a player can play lands
+    /// only during their own turn (CR 305.3).
+    ExtraLandPlaysThisTurn {
+        count: u32,
+    },
     /// CR 725.1: "End the turn." Triggered abilities waiting to be put on the stack cease to
     /// exist (725.1a). Once the resolving object's instructions finish, every object on the
     /// stack is exiled, including the resolving one (725.1b), state-based actions are checked
@@ -5161,6 +5171,7 @@ impl SpellEffectKind {
             | SpellEffectKind::SiegeDefeat
             | SpellEffectKind::ExileGraveyards { .. }
             | SpellEffectKind::TakeExtraTurns { .. }
+            | SpellEffectKind::ExtraLandPlaysThisTurn { .. }
             | SpellEffectKind::EndTheTurn
             | SpellEffectKind::AdditionalCombatPhase { .. }
             | SpellEffectKind::None => Vec::new(),
@@ -5894,6 +5905,9 @@ impl SpellEffectKind {
         }
         if matches!(self, Self::TakeExtraTurns { count: 0 }) {
             return Err("TakeExtraTurns count must be nonzero".into());
+        }
+        if matches!(self, Self::ExtraLandPlaysThisTurn { count: 0 }) {
+            return Err("ExtraLandPlaysThisTurn count must be nonzero".into());
         }
         if matches!(self, Self::DoubleYourCounters) {
             return Err(
@@ -9077,8 +9091,10 @@ pub enum ContinuousEffectKind {
     /// CR 613.11 / 702.3: ignore only Defender while checking whether this creature may attack.
     /// The creature retains Defender for every other rules and display query.
     AttackAsThoughWithoutDefender,
-    /// CR 305.2b / layer 5 (rule-change): controller may play `count` additional lands per turn.
-    /// Covers Exploration, Oracle of Mul Daya, and similar enchantments/permanents.
+    /// CR 305.2 (rule-changing effect): the affected player may play `count` additional lands
+    /// this turn. A static ability (Exploration, Oracle of Mul Daya) keeps one for as long as
+    /// its source has the ability; a resolving `ExtraLandPlaysThisTurn` (Explore, Summer Bloom)
+    /// makes one that ends in this turn's cleanup step.
     ExtraLandPlays(u32),
     /// CR 305.1 / 611.3: the affected player may play lands from their own graveyard while the
     /// source remains on the battlefield. Covers Icetill Explorer and Crucible of Worlds.

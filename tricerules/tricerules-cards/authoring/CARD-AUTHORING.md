@@ -169,6 +169,14 @@ cleanup step, past the end step and any added phases. Abilities that trigger dur
 go on the stack in the cleanup step. Never approximate it with counters, phase skips or
 `TakeExtraTurns`. "End the combat phase" (CR 725.2, Mandate of Peace) is not yet supported.
 
+"You may play an additional land this turn." is `ExtraLandPlaysThisTurn(count: 1)` and "You may
+play up to N additional lands this turn." is `count: N` (CR 305.2), in a spell's `spell_effect` or
+an ability's `effect` (Explore, Summer Bloom, Plant Beans, Sword of Forge and Frontier, Hearthhull).
+It gives the resolving controller a rule effect that ends in this turn's cleanup step and adds to
+other grants and to the static `ExtraLandPlays` (Exploration). No land is played as it resolves,
+and a grant made on another player's turn lets nobody play a land (CR 305.3). Author it in printed
+order; never use the static form or put a land onto the battlefield for it (CR 305.4).
+
 The [selected implementation examples](capabilities/README.md) are an optional navigation aid,
 not a capability inventory or required research step. Use an entry when it helps find an analogue;
 if it provides only a loose match, continue directly to definitions and tests. Ordinary authoring

@@ -1,0 +1,28 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle a2192c80-c48f-44e2-807c-2f9ee1aa1152; Scryfall rulings (2023-09-01) checked 2026-12-18:
+// the additional land play is cumulative with other such effects; a resolved Adventure is exiled
+// and its owner may later cast the creature from exile. CR 702.17 (reach), 716 (Adventurer cards),
+// 305.2/305.2a/305.3, 514.2.
+(
+  id: "beanstalk_wurm_plant_beans",
+  name: "Beanstalk Wurm // Plant Beans",
+  layout: Adventure,
+  faces: [
+    (
+      name: "Beanstalk Wurm",
+      face_id: "beanstalk_wurm",
+      mana_cost: "{4}{G}",
+      types: ["Creature", "Plant", "Wurm"],
+      power: 5,
+      toughness: 4,
+      keywords: [Reach],
+    ),
+    (
+      name: "Plant Beans",
+      face_id: "plant_beans",
+      mana_cost: "{1}{G}",
+      types: ["Sorcery", "Adventure"],
+      spell_effect: [ExtraLandPlaysThisTurn(count: 1)],
+    ),
+  ],
+)

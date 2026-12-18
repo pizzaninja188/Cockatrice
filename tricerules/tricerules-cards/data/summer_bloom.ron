@@ -1,0 +1,12 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle e5df4597-1647-4ac2-bdb3-a517598d1431; Scryfall ruling (2004-10-04) checked 2026-12-18:
+// the spell raises the number of lands you can play this turn, and those lands are played
+// normally. "Up to three" is an allowance, not an obligation. CR 305.2/305.2a/305.3, 514.2.
+(
+  id: "summer_bloom",
+  name: "Summer Bloom",
+  face_id: "summer_bloom",
+  mana_cost: "{1}{G}",
+  types: ["Sorcery"],
+  spell_effect: [ExtraLandPlaysThisTurn(count: 3)],
+)

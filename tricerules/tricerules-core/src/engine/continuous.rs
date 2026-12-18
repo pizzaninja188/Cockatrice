@@ -807,8 +807,10 @@ impl GameEngine {
         affected_player == pid
     }
 
-    /// Sum of extra land plays granted to `pid` by active `ExtraLandPlays` continuous effects.
-    pub(super) fn extra_land_plays_for(&self, pid: PlayerId) -> u32 {
+    /// CR 305.2: the number of lands `pid` can play this turn: one, plus every active
+    /// `ExtraLandPlays` rule effect, whether a static ability keeps it (Exploration) or a
+    /// resolved spell or ability made it for this turn (Explore).
+    pub(super) fn land_plays_allowed_this_turn(&self, pid: PlayerId) -> u32 {
         self.state
             .continuous_effects
             .iter()
@@ -817,7 +819,16 @@ impl GameEngine {
                 ContinuousEffectKind::ExtraLandPlays(count) => Some(count),
                 _ => None,
             })
-            .sum()
+            .fold(1, u32::saturating_add)
+    }
+
+    /// CR 305.2a-b / 305.3: whether `pid` may play another land now, as far as the turn and the
+    /// land-play count are concerned. Only the active player can play lands, so the turn's one
+    /// `lands_played_this_turn` counter is that player's count. Timing, priority and the card's
+    /// zone are the caller's to check.
+    pub(super) fn land_play_available(&self, pid: PlayerId) -> bool {
+        self.state.active_player_id() == pid
+            && self.state.lands_played_this_turn < self.land_plays_allowed_this_turn(pid)
     }
 
     pub(super) fn can_play_lands_from_own_graveyard(&self, pid: PlayerId) -> bool {

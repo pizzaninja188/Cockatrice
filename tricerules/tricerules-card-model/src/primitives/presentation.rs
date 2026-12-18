@@ -247,6 +247,12 @@ pub(super) fn simple_effects(effects: &[SpellEffectKind]) -> Option<String> {
                 SpellEffectKind::TakeExtraTurns { count } if *count > 1 => {
                     format!("Take {count} extra turns after this one.")
                 }
+                SpellEffectKind::ExtraLandPlaysThisTurn { count: 1 } => {
+                    "You may play an additional land this turn.".into()
+                }
+                SpellEffectKind::ExtraLandPlaysThisTurn { count } if *count > 1 => {
+                    format!("You may play up to {count} additional lands this turn.")
+                }
                 SpellEffectKind::EndTheTurn => "End the turn.".into(),
                 SpellEffectKind::AdditionalCombatPhase {
                     after,

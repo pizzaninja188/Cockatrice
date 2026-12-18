@@ -93,6 +93,9 @@ pub(super) fn execute_effect(
             cx.engine.schedule_extra_turns(cx.controller, count);
             EffectOutcome::Continue
         }
+        SpellEffectKind::ExtraLandPlaysThisTurn { count } => {
+            misc::grant_extra_land_plays_this_turn(cx, count)
+        }
         SpellEffectKind::EndTheTurn => {
             let resolving = cx.engine.stack_exit_reference(cx.top);
             cx.engine.begin_ending_the_turn(resolving, cx.spell_label);

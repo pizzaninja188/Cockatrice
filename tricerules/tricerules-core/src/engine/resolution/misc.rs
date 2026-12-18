@@ -28,6 +28,31 @@ pub(super) fn grant_chain_veil_loyalty_permission(
     Ok(EffectOutcome::Continue)
 }
 
+/// CR 305.2 / 611.2a / 514.2: the resolving controller may play `count` additional lands this
+/// turn. The rule effect names that player and no source, so it outlives the spell or ability
+/// that made it and ends with the turn's other "this turn" effects in cleanup.
+pub(super) fn grant_extra_land_plays_this_turn(cx: &mut EffectCx<'_>, count: u32) -> EffectOutcome {
+    cx.engine.state.continuous_effects.push(ContinuousEffect {
+        trigger_grant_origin: None,
+        source_id: None,
+        affected: AffectedScope::Player(cx.controller),
+        kind: ContinuousEffectKind::ExtraLandPlays(count),
+        condition: None,
+        duration: EffectDuration::UntilEndOfTurn,
+        timestamp: cx.engine.state.command_index,
+    });
+    let lands = if count == 1 {
+        "an additional land".to_owned()
+    } else {
+        format!("up to {count} additional lands")
+    };
+    cx.events.push(ev_log(format!(
+        "{}: P{} may play {lands} this turn",
+        cx.spell_label, cx.controller
+    )));
+    EffectOutcome::Continue
+}
+
 /// CR 716.2a: resolve the level-up ability against its exact source incarnation. The transition
 /// event also activates the matching bar ability before the settled public state is published.
 pub(super) fn set_class_level(
