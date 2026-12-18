@@ -1,0 +1,39 @@
+// Oracle fb37ff1c-7461-4a16-b27f-6eef0db937fe; source/rulings checked 2026-12-18 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.16b-f (protection from red: no targeting, damage, attachment or blocking by red sources),
+// 601.2a/603.1/603.2 (cast trigger, triggers for any player's red spell), 105.2 (red spell) and
+// 608.2/119.3 (optional life gain). The pinned 2018-03-16 ruling confirms the trigger resolves
+// before the red spell that caused it. Copy of Dragon's Claw's optional any-player cast program
+// with Eviscerator/Black Knight's protections field.
+(
+  id: "kor_firewalker",
+  name: "Kor Firewalker",
+  face_id: "kor_firewalker",
+  mana_cost: "{W}{W}",
+  types: ["Creature", "Kor", "Soldier"],
+  power: 2,
+  toughness: 2,
+  protections: [Color(Red)],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverPlayerCastsSpell(caster: AnyPlayer, filter: (is_color: Some(Red))),
+    program: Some((body: (steps: [
+      (id: "may_gain", kind: Choose(
+        choice: "may_gain",
+        chooser: Controller,
+        optional: true,
+        branches: [(
+          branch_id: "gain_one",
+          presentation: OracleLines([2]),
+          cost: None,
+          body: (steps: [
+            (id: "gain_one_life", kind: Perform(GainLife(amount: 1))),
+          ]),
+        )],
+        otherwise: (),
+      )),
+    ]))),
+  )],
+)

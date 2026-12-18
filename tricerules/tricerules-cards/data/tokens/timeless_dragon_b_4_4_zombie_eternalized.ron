@@ -1,0 +1,34 @@
+// CR 702.129a and the pinned 2021-06-18 Timeless Dragon rulings: the token copies the printed
+// card except it is a 4/4 black Zombie Dragon with no mana cost. The printed flying and both
+// printed activated abilities are retained for copy fidelity (inert on a token outside the
+// battlefield). Copy of Adorned Pouncer's eternalize token template.
+(
+  id: "timeless_dragon_b_4_4_zombie_eternalized",
+  name: "Timeless Dragon",
+  face_id: "timeless_dragon_b_4_4_zombie_eternalized",
+  types: ["Creature", "Dragon", "Zombie"],
+  colors: [Black],
+  power: 4,
+  toughness: 4,
+  keywords: [Flying],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: Fallback,
+      source_zone: Hand,
+      costs: [Mana("{2}"), DiscardSelf],
+      effect: [SearchLibrary(
+        filter: Some((required_subtypes: ["Plains"])),
+        reveal: true,
+      )],
+    ),
+    (
+      ability_id: "activated_02",
+      presentation: Fallback,
+      source_zone: Graveyard,
+      costs: [Mana("{2}{W}{W}"), ExileSelf],
+      effect: [CreateTokens(token: "timeless_dragon_b_4_4_zombie_eternalized", count: 1)],
+      timing: SorcerySpeed,
+    ),
+  ],
+)

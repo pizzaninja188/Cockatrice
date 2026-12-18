@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "d4cde3d5-eb13-4ad5-8178-08780dc85d39",
+  "spans": [
+    {
+      "face_id": "radstorm",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_keywords/0"
+      ]
+    },
+    {
+      "face_id": "radstorm",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellKeyword::Storm",
+      "typed_path": "/faces/0/spell_keywords/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Proliferate",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q191_batch_a::q191_keyword_cards_radstorm_storm_copies_and_proliferates",
+      "covers": "actual Radstorm casts for {3}{U}, Storm creates one copy after one earlier spell, both resolutions proliferate across every counter kind on own/opponent permanents and opponent players, and choosing zero proliferate recipients is legal"
+    },
+    {
+      "test": "scenario q191_batch_a::q191_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual radstorm rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q191_batch_a::q191_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness, keywords, protections and printed spell keyword for radstorm"
+    },
+    {
+      "test": "mechanic_registry::q191_batch_a::q191_keyword_composition_shapes",
+      "covers": "printed Storm spell keyword plus Proliferate with no targets for radstorm"
+    },
+    {
+      "test": "mechanic_registry::q191_batch_a::q191_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for radstorm"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

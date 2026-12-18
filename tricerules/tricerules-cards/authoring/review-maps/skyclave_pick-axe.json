@@ -1,0 +1,103 @@
+{
+  "format_version": 1,
+  "oracle_id": "6d2cf8b4-1468-4e00-94ca-65ef0c564b09",
+  "spans": [
+    {
+      "face_id": "skyclave_pick_axe",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/trigger",
+        "/faces/0/triggered_abilities/0/effect/0",
+        "/faces/0/triggered_abilities/0/targeting"
+      ]
+    },
+    {
+      "face_id": "skyclave_pick_axe",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/1",
+        "/faces/0/triggered_abilities/1/trigger",
+        "/faces/0/triggered_abilities/1/effect/0"
+      ]
+    },
+    {
+      "face_id": "skyclave_pick_axe",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/costs/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::AttachSource",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverPermanentEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/1/trigger"
+    },
+    {
+      "symbol": "PermanentEventFilter.permanent_type",
+      "typed_path": "/faces/0/triggered_abilities/1/trigger/WheneverPermanentEntersBattlefield/filter"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/triggered_abilities/1/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::AttachedObject",
+      "typed_path": "/faces/0/triggered_abilities/1/effect/0/PumpTarget/subject"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Equip",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q191_batch_a::q191_canary_permanent_hardest_skyclave_pick_axe",
+      "covers": "canary hardest: actual Skyclave Pick-Axe casts for {G}, enters and attaches through its free entry trigger, landfall pumps the equipped creature +2/+2 until cleanup, and {2}{G} re-equips it without transferring the previous pump"
+    },
+    {
+      "test": "scenario q191_batch_a::q191_permanent_abilities_skyclave_pick_axe_rulings_and_rejections",
+      "covers": "actual Skyclave Pick-Axe rejects opponent entry targets, leaves itself unattached on a stale entry target, pumps no creature with no equipped creature, ignores an opponent's land, requires sorcery timing and a legal controlled creature, rejects insufficient mana and foreign activation"
+    },
+    {
+      "test": "scenario q191_batch_a::q191_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual skyclave_pick-axe rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q191_batch_a::q191_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness, keywords, protections and printed spell keyword for skyclave_pick-axe"
+    },
+    {
+      "test": "mechanic_registry::q191_batch_a::q191_permanent_ability_shapes",
+      "covers": "entry AttachSource trigger, landfall attached-creature PumpTarget and printed {2}{G} Equip ability for skyclave_pick_axe"
+    },
+    {
+      "test": "mechanic_registry::q191_batch_a::q191_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for skyclave_pick-axe"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

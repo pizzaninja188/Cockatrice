@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "a1f55890-31c5-4ed4-a2cd-7a4a9f05f8ca",
+  "spans": [
+    {
+      "face_id": "reverberate",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::CopyTargetSpell",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q191_batch_a::q191_spell_effects_reverberate_copies_and_chooses_new_targets",
+      "covers": "actual Reverberate casts for {R}{R}, copies an opponent's instant spell, lets its controller choose a new target, the copy is not cast, and the original still resolves at its original target"
+    },
+    {
+      "test": "scenario q191_batch_a::q191_spell_effects_reject_illegal_targets_and_stale_targets",
+      "covers": "actual Reverberate rejects a non-instant/sorcery spell target without spending mana"
+    },
+    {
+      "test": "scenario q191_batch_a::q191_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual reverberate rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q191_batch_a::q191_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness, keywords, protections and printed spell keyword for reverberate"
+    },
+    {
+      "test": "mechanic_registry::q191_batch_a::q191_spell_effect_shapes",
+      "covers": "CopyTargetSpell filtered to instant or sorcery spells for reverberate"
+    },
+    {
+      "test": "mechanic_registry::q191_batch_a::q191_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for reverberate"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

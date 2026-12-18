@@ -1,0 +1,28 @@
+// Oracle a31a66ee-5ddf-4d70-9ae9-725fc7327706; source/rulings checked 2026-12-18 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 115.1a/601.2c (one permanent target), 400.3 (owner's zone), 608.2b (a stale sole target
+// means the spell doesn't resolve and won't investigate), 608.2c (printed order) and
+// 701.16a/111.10f (investigate creates one Clue token). The four pinned 2016-04-08 rulings:
+// the stale-target rule, Clue artifact-type scope and Clue token facts. Copy of Temporal Spring's
+// PutInOwnersLibrary(Top) Program with Drag the Canal's Investigate leaf appended.
+(
+  id: "gone_missing",
+  name: "Gone Missing",
+  face_id: "gone_missing",
+  mana_cost: "{4}{U}",
+  types: ["Sorcery"],
+  spell_program: Some((
+    body: (steps: [
+      (id: "put_in_owners_library",
+        kind: Perform(PutInOwnersLibrary(
+          subject: Chosen((kind: AnyPermanent)),
+          placement: Top,
+        ))),
+      (id: "investigate",
+        kind: Perform(Investigate(count: 1))),
+    ]),
+    target_bindings: [(instruction_id: "put_in_owners_library", role: Subject, target_group_index: 0)],
+  )),
+  targeting: Some((groups: [(min: 1, max: 1, effect_indices: [])])),
+)
