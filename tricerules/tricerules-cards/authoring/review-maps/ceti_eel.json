@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "b1914241-6b2b-4b3e-8626-aeb0b8cbc12d",
+  "spans": [
+    {
+      "face_id": "ceti_eel",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Mill",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q188_batch_a::q188_creature_ceti_eel_and_alloy_animist",
+      "covers": "actual Ceti Eel casts for {3}{B} as a 2/2 Worm, mills exactly two cards, then adds one +1/+1 counter for each artifact and/or creature card in its controller's graveyard after the mill, counting each qualifying card once and ignoring opponents and other card types"
+    },
+    {
+      "test": "scenario q188_batch_a::q188_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual ceti_eel rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q188_batch_a::q188_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value, types and 2/2 body for ceti_eel"
+    },
+    {
+      "test": "mechanic_registry::q188_batch_a::q188_creature_composition_shapes",
+      "covers": "exact enter-trigger mill-two then graveyard artifact-or-creature counted +1/+1 counter shape for ceti_eel"
+    },
+    {
+      "test": "mechanic_registry::q188_batch_a::q188_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for ceti_eel"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

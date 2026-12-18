@@ -1,0 +1,38 @@
+// Oracle e5c4ed40-5069-4606-81f2-59dcfa1345bd; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 700.2 (modes chosen at cast), 601.2b/601.2c (mode and targets), 115.1a/115.3 (zero to two
+// distinct creature targets), 121.1/121.2 (draw), 400.3/400.7 (bounce to owner's hand) and
+// 608.2b (stale targets). No pinned rulings for this card. Copy of Divination-type Draw(count: 3)
+// and Floodwaters/Into the Void's up-to-two-target creature bounce in the modal form.
+(
+  id: "read_the_tides",
+  name: "Read the Tides",
+  face_id: "read_the_tides",
+  mana_cost: "{5}{U}",
+  types: ["Sorcery"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 1,
+    modes: [
+      (
+        mode_id: "draw_three",
+        presentation: OracleLines([2]),
+        effects: [Draw(count: 3)],
+      ),
+      (
+        mode_id: "return_up_to_two",
+        presentation: OracleLines([3]),
+        effects: [ReturnToOwnersHand(subject: Chosen((kind: Creature)))],
+        targeting: Some((groups: [
+          (
+            min: 0,
+            max: 2,
+            prompt: "Choose up to two target creatures",
+            effect_indices: [0],
+          ),
+        ])),
+      ),
+    ],
+  ),
+)

@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "e5c4ed40-5069-4606-81f2-59dcfa1345bd",
+  "spans": [
+    {
+      "face_id": "read_the_tides",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "read_the_tides",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "read_the_tides",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnToOwnersHand",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/1/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q188_batch_a::q188_modal_read_the_tides_modes_and_up_to_two",
+      "covers": "actual Read the Tides casts for {5}{U}; mode 0 draws exactly three cards; mode 1 accepts zero, one or two target creatures, returns each to its owner's hand, rechecks stale targets and fizzles when all targets leave"
+    },
+    {
+      "test": "scenario q188_batch_a::q188_modal_spells_reject_illegal_targets_and_underfunded_casts",
+      "covers": "actual Read the Tides rejects a noncreature return target, more than two targets, an invalid mode and a zero-mode cast atomically"
+    },
+    {
+      "test": "scenario q188_batch_a::q188_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual read_the_tides rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q188_batch_a::q188_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value and types for read_the_tides"
+    },
+    {
+      "test": "mechanic_registry::q188_batch_a::q188_modal_charm_shapes",
+      "covers": "exact printed two-mode choose-one shape, draw three and up-to-two creature bounce payloads for read_the_tides"
+    },
+    {
+      "test": "mechanic_registry::q188_batch_a::q188_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for read_the_tides"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

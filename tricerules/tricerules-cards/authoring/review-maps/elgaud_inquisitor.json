@@ -1,0 +1,62 @@
+{
+  "format_version": 1,
+  "oracle_id": "e84164cf-c3bf-45ae-9a0a-9dfeacd36768",
+  "spans": [
+    {
+      "face_id": "elgaud_inquisitor",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "elgaud_inquisitor",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Lifelink",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfDies",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [
+    "spirit_w_1_1_flying"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q188_batch_a::q188_canary_creature_simplest_elgaud_inquisitor",
+      "covers": "canary simplest: actual Elgaud Inquisitor casts for {3}{W} as a lifelink 2/2 Human Cleric, gains its controller life for combat damage, and dies into exactly one 1/1 white flying Spirit token under the dying creature's controller without triggering on exile"
+    },
+    {
+      "test": "scenario q188_batch_a::q188_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual elgaud_inquisitor rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q188_batch_a::q188_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value, types, 2/2 body and lifelink keyword for elgaud_inquisitor"
+    },
+    {
+      "test": "mechanic_registry::q188_batch_a::q188_creature_composition_shapes",
+      "covers": "exact lifelink keyword and WhenSelfDies Spirit-token trigger shape for elgaud_inquisitor"
+    },
+    {
+      "test": "mechanic_registry::q188_batch_a::q188_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for elgaud_inquisitor"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

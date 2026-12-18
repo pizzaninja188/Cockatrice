@@ -1,0 +1,31 @@
+// Oracle 48c2dc82-7bed-4730-8b8b-1970b743414f; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 509.1b (maximum blocker count), 510.1-510.2 (combat damage), 603.2 (trigger) and 122.1
+// (+1/+1 counter is a permanent's counter). No pinned ruling. Copy of
+// Bristling Boar's maximum-one-blocker restriction and Bloodcrazed Neonate/Slith Firewalker's
+// combat-damage-to-player counter with the printed {3}{G} 4/4 body.
+(
+  id: "tenacious_tosk",
+  name: "Tenacious Tosk",
+  face_id: "tenacious_tosk",
+  mana_cost: "{3}{G}",
+  types: ["Creature", "Tosk", "Rogue"],
+  power: 4,
+  toughness: 4,
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: SelfCombatRestriction(restriction: (maximum_blockers: Some(1))),
+    ),
+  ],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WheneverSelfDealsCombatDamageToPlayer,
+      effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source)],
+    ),
+  ],
+)

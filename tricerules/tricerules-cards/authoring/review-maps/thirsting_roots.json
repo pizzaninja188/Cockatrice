@@ -1,0 +1,72 @@
+{
+  "format_version": 1,
+  "oracle_id": "c0ef21d5-f4bf-4417-b701-d98c2dbbaa43",
+  "spans": [
+    {
+      "face_id": "thirsting_roots",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "thirsting_roots",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "thirsting_roots",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "SpellEffectKind::SearchLibrary",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Proliferate",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q188_batch_a::q188_canary_modal_simplest_thirsting_roots",
+      "covers": "canary simplest: actual Thirsting Roots casts for {G}; mode 0 privately searches a basic land and reveals it into hand; mode 1 proliferates chosen permanents and players, adding one of each existing counter kind and allowing zero recipients"
+    },
+    {
+      "test": "scenario q188_batch_a::q188_modal_spells_reject_illegal_targets_and_underfunded_casts",
+      "covers": "actual Thirsting Roots rejects an invalid mode and a zero-mode cast atomically"
+    },
+    {
+      "test": "scenario q188_batch_a::q188_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual thirsting_roots rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q188_batch_a::q188_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value and types for thirsting_roots"
+    },
+    {
+      "test": "mechanic_registry::q188_batch_a::q188_modal_charm_shapes",
+      "covers": "exact printed two-mode choose-one shape, basic-land search and Proliferate payloads for thirsting_roots"
+    },
+    {
+      "test": "mechanic_registry::q188_batch_a::q188_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for thirsting_roots"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

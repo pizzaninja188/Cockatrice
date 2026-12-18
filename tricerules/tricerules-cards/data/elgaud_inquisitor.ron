@@ -1,0 +1,24 @@
+// Oracle e84164cf-c3bf-45ae-9a0a-9dfeacd36768; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.15 (lifelink), 603.6c/603.10a (a dies trigger looks back in time), 111.1/111.10 (token
+// creation) and 702.9 (flying). No pinned ruling. Copy of Lifelink baseline keyword and Doomed
+// Traveler's dies-trigger Spirit token with the printed {3}{W} 2/2 Human Cleric body.
+(
+  id: "elgaud_inquisitor",
+  name: "Elgaud Inquisitor",
+  face_id: "elgaud_inquisitor",
+  mana_cost: "{3}{W}",
+  types: ["Creature", "Human", "Cleric"],
+  power: 2,
+  toughness: 2,
+  keywords: [Lifelink],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfDies,
+      effect: [CreateTokens(token: "spirit_w_1_1_flying", count: 1)],
+    ),
+  ],
+)

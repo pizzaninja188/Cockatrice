@@ -1,0 +1,35 @@
+// Oracle b1914241-6b2b-4b3e-8626-aeb0b8cbc12d; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.6a (entry trigger), 701.17a-b (mill), 122.1 (+1/+1 counter) and 608.2h (the count is read
+// after the mill in the same resolution). No pinned ruling. Copy of Ooze Patrol's exact
+// enter-trigger composition with the printed {3}{B} black Worm body.
+(
+  id: "ceti_eel",
+  name: "Ceti Eel",
+  face_id: "ceti_eel",
+  mana_cost: "{3}{B}",
+  types: ["Creature", "Worm"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [
+        Mill(count: 2),
+        PutCounters(
+          counter: PlusOnePlusOne,
+          count: Count(
+            GraveyardCards(
+              owners: Controller,
+              filter: Some((any_of: Some([(card_type: Some(Artifact)), (card_type: Some(Creature))]))),
+            ),
+          ),
+          subject: Source,
+        ),
+      ],
+    ),
+  ],
+)
