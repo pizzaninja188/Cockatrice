@@ -1,0 +1,65 @@
+{
+  "format_version": 1,
+  "oracle_id": "2bd81743-84c8-43ec-86f5-68230036827b",
+  "spans": [
+    {
+      "face_id": "wizards_lightning",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cost_modifiers/0"
+      ]
+    },
+    {
+      "face_id": "wizards_lightning",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellCostModifier::ConditionalGenericReduction",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q196_batch_a::q196_canary_cost_simplest_wizards_lightning",
+      "covers": "simplest cost-reduction canary: actual Wizard's Lightning costs {2}{R} without a Wizard and exactly {R} with one, dealing 3 damage to the chosen player"
+    },
+    {
+      "test": "scenario q196_batch_a::q196_wizards_lightning_target_scope_cost_lock_and_rejections",
+      "covers": "actual Wizard's Lightning ignores an opponent's Wizard, caps multiple Wizards at one {2} reduction, keeps its paid cost locked when the Wizard is destroyed in response, rejects non-targets and fizzles stale targets"
+    },
+    {
+      "test": "scenario q196_batch_a::q196_all_cards_reject_underfunded_casts_atomically",
+      "covers": "Wizard's Lightning rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q196_batch_a::q196_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, Instant type, colors and mana value for wizards_lightning"
+    },
+    {
+      "test": "mechanic_registry::q196_batch_a::q196_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for wizards_lightning"
+    },
+    {
+      "test": "mechanic_registry::q196_batch_a::q196_cost_reduction_shapes",
+      "covers": "conditional {2} generic reduction for controlling a Wizard and DamageTarget(3, AnyTarget) targeting"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

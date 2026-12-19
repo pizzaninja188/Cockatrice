@@ -1,0 +1,84 @@
+{
+  "format_version": 1,
+  "oracle_id": "21613fac-d959-44ba-9bcb-0a30b5e6545e",
+  "spans": [
+    {
+      "face_id": "storm_gods_oracle",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/costs/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    },
+    {
+      "face_id": "storm_gods_oracle",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0",
+        "/faces/0/triggered_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfDies",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q196_batch_a::q196_canary_shrink_hardest_storm_gods_oracle",
+      "covers": "hardest shrink-pump canary: actual Storm God's Oracle casts for {1}{U}{R} as a 1/3 Enchantment Creature, pays {1} for +1/-1, dies at zero toughness and its dies trigger deals exactly 3 damage to the chosen opponent"
+    },
+    {
+      "test": "scenario q196_batch_a::q196_storm_gods_oracle_pump_dies_trigger_scope_and_stale",
+      "covers": "actual Storm God's Oracle pump expires at cleanup; dies trigger can target a creature, planeswalker or player and fizzles on a stale target; exiling it does not trigger"
+    },
+    {
+      "test": "scenario q196_batch_a::q196_shrink_pump_cards_reject_underfunded_scope_and_foreign_activations",
+      "covers": "Storm God's Oracle rejects underfunded casts and foreign activations atomically"
+    },
+    {
+      "test": "scenario q196_batch_a::q196_shrink_pump_cards_source_left_resolution",
+      "covers": "Storm God's Oracle dies in response to its own pump: the dies trigger still resolves and the source-bound pump fizzles"
+    },
+    {
+      "test": "scenario q196_batch_a::q196_all_cards_reject_underfunded_casts_atomically",
+      "covers": "Storm God's Oracle rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q196_batch_a::q196_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, Enchantment Creature type line, body, colors and mana value for storm_gods_oracle"
+    },
+    {
+      "test": "mechanic_registry::q196_batch_a::q196_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for storm_gods_oracle"
+    },
+    {
+      "test": "mechanic_registry::q196_batch_a::q196_shrink_pump_shapes",
+      "covers": "{1} PumpTarget(+1/-1, Source) and WhenSelfDies DamageTarget(3, AnyTarget) targeting shape"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

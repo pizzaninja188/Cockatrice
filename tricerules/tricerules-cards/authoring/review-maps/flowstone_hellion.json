@@ -1,0 +1,74 @@
+{
+  "format_version": 1,
+  "oracle_id": "69ea4ef2-794d-4c76-904f-0435b0efd6a0",
+  "spans": [
+    {
+      "face_id": "flowstone_hellion",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "flowstone_hellion",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/costs/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/PumpTarget/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q196_batch_a::q196_canary_shrink_simplest_flowstone_hellion",
+      "covers": "simplest shrink-pump canary: actual Flowstone Hellion casts for {4}{R} as a 3/3 Haste creature, pays {0} for +1/-1 and expires at cleanup"
+    },
+    {
+      "test": "scenario q196_batch_a::q196_flowstone_hellion_zero_toughness_and_haste",
+      "covers": "actual Flowstone Hellion dies immediately at zero toughness per the 2004 ruling with no further activation, attacks on entry due to Haste, rejects a missing-red cast, and its source-bound pump fizzles if it leaves"
+    },
+    {
+      "test": "scenario q196_batch_a::q196_shrink_pump_cards_reject_underfunded_scope_and_foreign_activations",
+      "covers": "Flowstone Hellion rejects underfunded casts and foreign activations atomically"
+    },
+    {
+      "test": "scenario q196_batch_a::q196_all_cards_reject_underfunded_casts_atomically",
+      "covers": "Flowstone Hellion rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q196_batch_a::q196_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, body, colors and keywords for flowstone_hellion"
+    },
+    {
+      "test": "mechanic_registry::q196_batch_a::q196_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for flowstone_hellion"
+    },
+    {
+      "test": "mechanic_registry::q196_batch_a::q196_shrink_pump_shapes",
+      "covers": "Haste keyword and {0} PumpTarget(+1/-1, Source) shape for flowstone_hellion"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
