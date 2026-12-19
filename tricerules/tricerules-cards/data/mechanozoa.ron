@@ -1,0 +1,44 @@
+// Oracle 1aeb43f7-4d8a-4648-9c13-fd101081b448; source/rulings checked 2026-12-19 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.6a (entry trigger), 701.26 (tap), 122.1f (stun counter), 702.185a (Warp alternative
+// cost and delayed exile), 115.1/608.2b (one opponent artifact-or-creature target, stale target)
+// and 110.5 (tapped status). No pinned ruling. Copy of Type-2 Phaser's tap-plus-stun entry
+// shape with the printed artifact-or-creature target filter and Warp field.
+(
+  id: "mechanozoa",
+  name: "Mechanozoa",
+  face_id: "mechanozoa",
+  mana_cost: "{4}{U}{U}",
+  warp_cost: Some("{2}{U}"),
+  types: ["Artifact", "Creature", "Robot", "Jellyfish"],
+  power: 5,
+  toughness: 5,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [
+      Tap(subject: Chosen((
+        kind: AnyPermanent,
+        controller: Opponent,
+        permanent_types: [Artifact, Creature],
+      ))),
+      PutCounters(
+        counter: Stun,
+        count: 1,
+        subject: Chosen((
+          kind: AnyPermanent,
+          controller: Opponent,
+          permanent_types: [Artifact, Creature],
+        )),
+      ),
+    ],
+    targeting: Some((groups: [(
+      min: 1,
+      max: 1,
+      prompt: "Choose target artifact or creature an opponent controls",
+      effect_indices: [0, 1],
+    )])),
+  )],
+)

@@ -1,0 +1,75 @@
+{
+  "format_version": 1,
+  "oracle_id": "df7d4964-35a2-42f7-a4f5-05122f78cbba",
+  "spans": [
+    {
+      "face_id": "status",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "statue",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/1/spell_effect/0",
+        "/faces/1/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywords",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "Keyword::Deathtouch",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/1/spell_effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/1/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q198_batch_a::q198_status_statue_pump_deathtouch_and_destroy_targets",
+      "covers": "Status pays both hybrid colors for +1/+1 and deathtouch until cleanup, rejects noncreature/player targets and fizzles stale targets; Statue destroys artifact/creature/enchantment targets for {2}{B}{G}, rejects land/player targets and fizzles stale targets"
+    },
+    {
+      "test": "scenario q198_batch_a::q198_all_cards_reject_underfunded_casts_atomically",
+      "covers": "Status // Statue rejects underfunded casts of both faces atomically"
+    },
+    {
+      "test": "mechanic_registry::q198_batch_a::q198_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors and mana value"
+    },
+    {
+      "test": "mechanic_registry::q198_batch_a::q198_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q198_batch_a::q198_split_spell_shapes",
+      "covers": "pump plus deathtouch grant and artifact-or-creature-or-enchantment destroy shapes"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

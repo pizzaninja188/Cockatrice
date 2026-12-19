@@ -1,0 +1,83 @@
+{
+  "format_version": 1,
+  "oracle_id": "1aeb43f7-4d8a-4648-9c13-fd101081b448",
+  "spans": [
+    {
+      "face_id": "mechanozoa",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0",
+        "/faces/0/triggered_abilities/0/effect/1",
+        "/faces/0/triggered_abilities/0/targeting"
+      ]
+    },
+    {
+      "face_id": "mechanozoa",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/warp_cost"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Tap",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/1"
+    },
+    {
+      "symbol": "CounterKind::Stun",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/1"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    },
+    {
+      "symbol": "warp_cost",
+      "typed_path": "/faces/0/warp_cost"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q198_batch_a::q198_mechanozoa_taps_stuns_artifact_or_creature",
+      "covers": "actual Mechanozoa casts for {4}{U}{U} as a 5/5, taps an opponent artifact or creature and puts a stun counter on it, rejects own/land/player targets, handles an already-tapped creature and its skipped untap, and a stale target fizzles"
+    },
+    {
+      "test": "scenario q198_batch_a::q198_warp_costs_lifecycle_and_delayed_exile",
+      "covers": "Warp {2}{U} cast, end-step exile, later-turn normal recast and permission consumption"
+    },
+    {
+      "test": "scenario q198_batch_a::q198_warp_cards_reject_underfunded_warp_costs_atomically",
+      "covers": "Mechanozoa rejects an underfunded Warp cast atomically"
+    },
+    {
+      "test": "scenario q198_batch_a::q198_all_cards_reject_underfunded_casts_atomically",
+      "covers": "Mechanozoa rejects an underfunded normal cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q198_batch_a::q198_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors and mana value"
+    },
+    {
+      "test": "mechanic_registry::q198_batch_a::q198_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q198_batch_a::q198_warp_creatures_shapes",
+      "covers": "artifact-or-creature opponent target Tap plus Stun entry trigger and Warp {2}{U} field"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,96 @@
+{
+  "format_version": 1,
+  "oracle_id": "fb5e53cf-e12e-469b-b9ea-9debc967e77e",
+  "spans": [
+    {
+      "face_id": "oberth_class_starship",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    },
+    {
+      "face_id": "oberth_class_starship",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/costs/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    },
+    {
+      "face_id": "oberth_class_starship",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/0",
+        "/faces/0/static_abilities/0/definition"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::SearchLibrary",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "CardTypeFilter::BasicLand",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SearchDestination::Hand",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::TapPermanents",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::ConditionalSelfModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q198_batch_a::q198_canary_station_hardest_oberth",
+      "covers": "hardest Station-family canary: actual Oberth-Class Starship casts for {1}{W}, searches only its own library for a basic Plains card (excluding non-Plains, nonbasic Plains and opponent libraries) into hand and shuffles, then activates Station twice to reach 6+ counters and animate as a 2/2 Flying artifact creature"
+    },
+    {
+      "test": "scenario q198_batch_a::q198_station_shared_activation_validation",
+      "covers": "shared Station activation and cost rejection matrix for all four Station cards"
+    },
+    {
+      "test": "scenario q198_batch_a::q198_all_cards_reject_underfunded_casts_atomically",
+      "covers": "Oberth-Class Starship rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q198_batch_a::q198_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors and mana value"
+    },
+    {
+      "test": "mechanic_registry::q198_batch_a::q198_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q198_batch_a::q198_station_spacecraft_shapes",
+      "covers": "basic Plains reveal-and-shuffle search, Station and 6+ Flying animation shape"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

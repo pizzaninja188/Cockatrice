@@ -1,0 +1,33 @@
+// Oracle 926d52a5-4db1-46ce-9567-17c28bf56ae7; source/rulings checked 2026-12-19 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.2/603.6a (another creature or artifact enters trigger), 109.5 ("you" is the
+// controller), 120.3 (1 damage to each opponent), 608.2c (each opponent of the ability's
+// controller) and 702.185a (Warp alternative cost and delayed exile). No pinned ruling.
+// Copy of Attended Socialite's excluded-self entry watcher widened to the printed
+// creature-or-artifact any_of filter with Electrostatic Field's each-opponent damage.
+(
+  id: "weftstalker_ardent",
+  name: "Weftstalker Ardent",
+  face_id: "weftstalker_ardent",
+  mana_cost: "{2}{R}",
+  warp_cost: Some("{R}"),
+  types: ["Creature", "Drix", "Artificer"],
+  power: 2,
+  toughness: 3,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverPermanentEntersBattlefield(
+      controller: Controller,
+      filter: (
+        exclude_source: true,
+        any_of: Some([
+          (permanent_type: Some(Creature)),
+          (permanent_type: Some(Artifact)),
+        ]),
+      ),
+    ),
+    effect: [DamagePlayer(amount: 1, who: EachOpponent)],
+  )],
+)

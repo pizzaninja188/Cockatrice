@@ -1,0 +1,81 @@
+{
+  "format_version": 1,
+  "oracle_id": "926d52a5-4db1-46ce-9567-17c28bf56ae7",
+  "spans": [
+    {
+      "face_id": "weftstalker_ardent",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    },
+    {
+      "face_id": "weftstalker_ardent",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/warp_cost"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverPermanentEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "PermanentEventFilter",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::DamagePlayer",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "PlayerRecipient::EachOpponent",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "warp_cost",
+      "typed_path": "/faces/0/warp_cost"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q198_batch_a::q198_canary_warp_hardest_weftstalker_ardent",
+      "covers": "hardest Warp-family canary: actual Weftstalker Ardent casts for {2}{R} as a 2/3, does not damage on its own entry, and another controlled creature entering deals 1 damage to the opponent"
+    },
+    {
+      "test": "scenario q198_batch_a::q198_weftstalker_ardent_entry_trigger_scope_and_warp",
+      "covers": "actual Weftstalker Ardent ignores lands and opponent permanents, triggers on another controlled creature or artifact, and a three-player game deals 1 damage to each opponent"
+    },
+    {
+      "test": "scenario q198_batch_a::q198_warp_costs_lifecycle_and_delayed_exile",
+      "covers": "Warp {R} cast, end-step exile, later-turn normal recast and permission consumption"
+    },
+    {
+      "test": "scenario q198_batch_a::q198_warp_cards_reject_underfunded_warp_costs_atomically",
+      "covers": "Weftstalker Ardent rejects an underfunded Warp cast atomically"
+    },
+    {
+      "test": "scenario q198_batch_a::q198_all_cards_reject_underfunded_casts_atomically",
+      "covers": "Weftstalker Ardent rejects an underfunded normal cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q198_batch_a::q198_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors and mana value"
+    },
+    {
+      "test": "mechanic_registry::q198_batch_a::q198_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q198_batch_a::q198_warp_creatures_shapes",
+      "covers": "excluded-self creature-or-artifact any_of entry trigger dealing 1 damage to each opponent and Warp {R} field"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

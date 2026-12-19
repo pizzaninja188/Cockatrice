@@ -1,0 +1,56 @@
+// Oracle 5d2016ed-3ea0-4938-b95e-ee582307e475; source/rulings checked 2026-12-19 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.6a (entry trigger), 121.1 (draw), 702.184a (Station), 722.2/722.2a/722.2b (the 5+
+// threshold striation and base P/T) and 613.4c (layer 7). Thirteen pinned 2026-10-07 rulings
+// are dispositioned in the family record. Copy of Wall of Omens/Dusk Legion Zealot's ETB draw
+// and Synthesizer Labship's Station activation with conditional 5+ animation.
+(
+  id: "suurok-class_science_vessel",
+  name: "Suurok-Class Science Vessel",
+  face_id: "suurok_class_science_vessel",
+  mana_cost: "{2}{U}",
+  types: ["Artifact", "Spacecraft"],
+  power: 3,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [Draw(count: 1)],
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [TapPermanents(
+      constraint: ExactCount(1),
+      filter: (kind: Creature, controller: You),
+      exclude_source: true,
+    )],
+    effect: [PutCounters(
+      counter: Charge,
+      count: Count(CardResultCharacteristicSum(
+        filter: (
+          source: Payment,
+          action: Tap,
+          players: Controller,
+          card_type: Some(Creature),
+        ),
+        characteristic: Power,
+      )),
+      subject: Source,
+    )],
+    timing: SorcerySpeed,
+  )],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([3]),
+    definition: ConditionalSelfModifier(
+      condition: Quantity(count: SourceCounterCount(counter: Charge), min: Some(5)),
+      add_types: (card_types: [Creature]),
+      base_power: Some(3),
+      base_toughness: Some(2),
+      keywords: [Flying],
+    ),
+  )],
+)
