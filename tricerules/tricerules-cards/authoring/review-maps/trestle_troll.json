@@ -1,0 +1,74 @@
+{
+  "format_version": 1,
+  "oracle_id": "8661d773-3b92-4fcf-8ffc-aced1ff7be8a",
+  "spans": [
+    {
+      "face_id": "trestle_troll",
+      "start_line": 1,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "trestle_troll",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/costs/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Defender",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Reach",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Regenerate",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q194_batch_a::q194_self_modify_cards_cast_with_exact_characteristics_and_keywords",
+      "covers": "actual trestle_troll casts for {1}{B}{G} with exact Troll body, colors, Defender and Reach"
+    },
+    {
+      "test": "scenario q194_batch_a::q194_self_modify_cards_regenerate_wither_vigilance_and_combat_roles",
+      "covers": "actual trestle_troll regenerates at {1}{B}{G}, refuses to attack with Defender, and blocks a flyer with Reach"
+    },
+    {
+      "test": "scenario q194_batch_a::q194_self_modify_cards_reject_underfunded_foreign_and_stale_source",
+      "covers": "actual trestle_troll rejects underfunded and foreign regeneration activations atomically with state preservation, and regeneration has no stale effect when the source leaves before resolution"
+    },
+    {
+      "test": "scenario q194_batch_a::q194_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual trestle_troll rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q194_batch_a::q194_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, body, Defender/Reach and keywords for trestle_troll"
+    },
+    {
+      "test": "mechanic_registry::q194_batch_a::q194_self_modify_shapes",
+      "covers": "Defender, Reach and {1}{B}{G} Regenerate(Source) shape for trestle_troll"
+    },
+    {
+      "test": "mechanic_registry::q194_batch_a::q194_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for trestle_troll"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

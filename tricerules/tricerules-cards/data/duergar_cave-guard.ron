@@ -1,0 +1,25 @@
+// Oracle 79d7950b-92c1-4431-a69e-26544eb0c7f0; source/rulings checked 2026-12-18 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.80a-b (wither), 602.1/602.2 (activated ability), 107.4e (hybrid cost may be paid with
+// either half), 118.3 (cost), 611.2c/613.4c/514.2 (until-end-of-turn pump). No pinned card
+// ruling. Copy of Sickle Ripper's Wither plus Parapet Watchers' {W/U}-style hybrid pump with
+// the printed {R/W} cost and +1/+0 delta.
+(
+  id: "duergar_cave-guard",
+  name: "Duergar Cave-Guard",
+  face_id: "duergar_cave_guard",
+  mana_cost: "{3}{R}",
+  types: ["Creature", "Dwarf", "Warrior"],
+  power: 1,
+  toughness: 3,
+  keywords: [Wither],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{R/W}")],
+      effect: [PumpTarget(power: 1, toughness: 0, subject: Source)],
+    ),
+  ],
+)

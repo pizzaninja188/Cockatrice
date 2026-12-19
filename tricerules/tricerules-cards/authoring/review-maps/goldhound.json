@@ -1,0 +1,91 @@
+{
+  "format_version": 1,
+  "oracle_id": "b5eb72bb-897f-4911-a797-3153c31df3e0",
+  "spans": [
+    {
+      "face_id": "goldhound",
+      "start_line": 1,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "goldhound",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/costs/0",
+        "/faces/0/activated_abilities/0/costs/1",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::FirstStrike",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Menace",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::SacrificeSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q194_batch_a::q194_canary_mana_hardest_goldhound",
+      "covers": "canary hardest: actual goldhound casts for {R} as a 1/1 artifact Treasure Dog with First strike and Menace, rejects same-turn summoning-sick tap, then next turn sacrifices itself for green mana"
+    },
+    {
+      "test": "scenario q194_batch_a::q194_mana_cards_cast_or_play_with_exact_characteristics_and_identity",
+      "covers": "actual goldhound casts with exact Artifact Creature Treasure Dog types, body, colors, keywords and color identity"
+    },
+    {
+      "test": "scenario q194_batch_a::q194_mana_cards_produce_exact_mana_options_and_reject_extra_options",
+      "covers": "actual goldhound offers each of five mana colors and rejects a sixth option"
+    },
+    {
+      "test": "scenario q194_batch_a::q194_mana_cards_require_exact_costs_and_respect_summoning_sickness",
+      "covers": "actual goldhound cannot activate its tapped ability while tapped and does not sacrifice itself on rejection"
+    },
+    {
+      "test": "scenario q194_batch_a::q194_mana_cards_reject_foreign_activation_and_unsupported_costs",
+      "covers": "actual goldhound rejects foreign activation and an unsupported mana option with pool/source state preserved"
+    },
+    {
+      "test": "scenario q194_batch_a::q194_goldhound_treasure_and_dog_subtypes_match_actual_card_predicates",
+      "covers": "actual goldhound counts as a Treasure artifact for Gold Rush and satisfies artifact/creature destruction targets per pinned type rulings"
+    },
+    {
+      "test": "scenario q194_batch_a::q194_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual goldhound rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q194_batch_a::q194_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, Artifact Creature Treasure Dog types, colors, color identity, mana value, body, keywords and rulings identity for goldhound"
+    },
+    {
+      "test": "mechanic_registry::q194_batch_a::q194_mana_ability_shapes",
+      "covers": "First strike, Menace and {T}, SacrificeSelf five-color ProduceMana shape for goldhound"
+    },
+    {
+      "test": "mechanic_registry::q194_batch_a::q194_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for goldhound"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
