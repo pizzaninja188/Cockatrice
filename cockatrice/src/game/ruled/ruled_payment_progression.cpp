@@ -2683,6 +2683,10 @@ bool RuledPaymentUi::tryRuledActivateAbilityMenu(CardItem *card, bool leftClick)
     } else if (handSource) {
         const int handSlot = handler->engineHandSlotForServerCard(ownerPlayerId, card->getId());
         oid = handler->zoneAbilityOidForHandSlot(handSlot);
+        if (oid == 0) {
+            // CR 116.2k: a hand card whose only menu entry beyond casting is a special action (Plot).
+            oid = handler->permanentActionOidForHandSlot(handSlot);
+        }
     } else {
         oid = handler->graveyardEngineOidForOwnedCard(ownerPlayerId, card->getId());
         if (handler->abilitySourceZone(oid) != ruled::v1::ABILITY_SOURCE_ZONE_GRAVEYARD) {
@@ -2696,8 +2700,11 @@ bool RuledPaymentUi::tryRuledActivateAbilityMenu(CardItem *card, bool leftClick)
     const auto abilities = handler->activatedAbilitiesForOid(oid);
     const bool manaAbilitiesOnly = handler->isResolutionManaWindow() || applicable();
     const auto paymentContributions = contributionOptions(card);
-    const auto permanentActions = battlefieldSource && !manaAbilitiesOnly ? handler->permanentActionsForOid(oid)
-                                                                          : QVector<RuledPermanentAction>{};
+    // Battlefield special actions (unlock, turn face up) and hand special actions (CR 702.170a Plot)
+    // share the permanent-action channel and its payment flow.
+    const auto permanentActions = (battlefieldSource || handSource) && !manaAbilitiesOnly
+                                      ? handler->permanentActionsForOid(oid)
+                                      : QVector<RuledPermanentAction>{};
     std::optional<quint32> preparationCopy = std::nullopt;
     if (battlefieldSource && !manaAbilitiesOnly) {
         preparationCopy = handler->preparationCastCopy(oid);

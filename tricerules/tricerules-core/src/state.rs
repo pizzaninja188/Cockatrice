@@ -604,6 +604,17 @@ pub enum ExilePlayPermissionOrigin {
         source_object_id: ObjectId,
         source_generation: u64,
     },
+    /// CR 702.170d: the card is plotted. Its owner may cast it without paying its mana cost,
+    /// only during their own main phase with an empty stack, on a later turn.
+    Plot,
+}
+
+impl ExilePlayPermissionOrigin {
+    /// CR 702.170d: a plotted card is cast at sorcery timing even when it is an instant or has
+    /// flash. Every other origin follows the spell's own timing permissions.
+    pub fn requires_sorcery_timing(self) -> bool {
+        matches!(self, Self::Plot)
+    }
 }
 
 /// The base mana cost authorized by an exile permission. Ordinary permissions retain the

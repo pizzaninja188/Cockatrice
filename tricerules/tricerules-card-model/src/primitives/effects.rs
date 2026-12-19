@@ -3474,12 +3474,15 @@ impl ManaSpendFilter {
     }
 }
 
-/// Payment purposes for the existing Room-unlock and manifest face-up special actions.
-/// Kept separate from special-action prohibitions: these permissions constrain mana, not actions.
+/// Payment purposes for the mana-paid special actions (CR 116.2): Room unlocking, turning a
+/// permanent face up and plotting a card. Kept separate from special-action prohibitions: these
+/// permissions constrain mana, not actions.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SpecialActionManaPurpose {
     UnlockRoomDoor,
     TurnFaceUp,
+    /// CR 116.2k / 702.170a: the cost of exiling a card from hand with its plot ability.
+    Plot,
 }
 
 /// CR 106.6 additional effect carried by an individual mana contribution. Generator Servant and
@@ -3644,6 +3647,7 @@ impl ManaSpendingRestriction {
         purposes.extend(self.special_actions.iter().map(|purpose| match purpose {
             SpecialActionManaPurpose::UnlockRoomDoor => "unlock a door".into(),
             SpecialActionManaPurpose::TurnFaceUp => "turn a permanent face up".into(),
+            SpecialActionManaPurpose::Plot => "plot a card".into(),
         }));
         if self.all_nonspell_costs {
             purposes.push("pay a nonspell cost".into());

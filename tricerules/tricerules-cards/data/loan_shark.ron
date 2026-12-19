@@ -1,0 +1,18 @@
+// Oracle and the 2024-04-12 Plot rulings checked against Scryfall 2026-12-18. Plot: CR 702.170.
+(
+  id: "loan_shark",
+  name: "Loan Shark",
+  face_id: "loan_shark",
+  mana_cost: "{3}{U}",
+  plot_cost: Some("{3}{U}"),
+  types: ["Creature", "Shark", "Rogue"],
+  power: 3,
+  toughness: 4,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    intervening_if: Some(Quantity(count: SpellsCastThisTurn(players: Relative(Controller)), min: Some(2))),
+    effect: [Draw(count: 1)],
+  )],
+)

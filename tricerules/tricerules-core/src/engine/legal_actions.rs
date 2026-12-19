@@ -968,8 +968,8 @@ fn legal_zone_ability_actions(
                     source_zone: match source_zone {
                         AbilitySourceZone::Hand => rv1::AbilitySourceZone::Hand as i32,
                         AbilitySourceZone::Graveyard => rv1::AbilitySourceZone::Graveyard as i32,
-                        AbilitySourceZone::Battlefield => {
-                            rv1::AbilitySourceZone::Battlefield as i32
+                        AbilitySourceZone::Battlefield | AbilitySourceZone::Exile => {
+                            unreachable!("zone ability actions enumerate only hand and graveyard")
                         }
                     },
                     object_id,
@@ -1046,6 +1046,7 @@ fn legal_permanent_actions(eng: &GameEngine, player: PlayerId) -> Vec<rv1::Legal
                         ),
                     face_index: None,
                     face_up_procedure: option.procedure as i32,
+                    hand_index: None,
                 });
             }
         }
@@ -1076,8 +1077,46 @@ fn legal_permanent_actions(eng: &GameEngine, player: PlayerId) -> Vec<rv1::Legal
                             ),
                         face_index: Some(face_index as u32),
                         face_up_procedure: rv1::FaceUpProcedure::Unspecified as i32,
+                        hand_index: None,
                     });
                 }
+            }
+        }
+    }
+    // CR 116.2k / 702.170a: plot a card from hand during your main phase with an empty stack.
+    if eng.plot_timing_available(player) {
+        for (hand_index, &object_id) in eng.state.players[player_index].hand.iter().enumerate() {
+            let generation = eng
+                .state
+                .zone_change_generation
+                .get(&object_id)
+                .copied()
+                .unwrap_or(0);
+            for option in eng.plot_options(player, object_id) {
+                let name = eng
+                    .state
+                    .objects
+                    .get(&object_id)
+                    .and_then(|object| eng.registry.get(&object.card_id))
+                    .and_then(|definition| definition.face(option.face_index))
+                    .map(|face| face.name.clone())
+                    .unwrap_or_default();
+                let mana_cost = option.cost.to_string();
+                actions.push(rv1::LegalPermanentAction {
+                    kind: rv1::PermanentActionKind::Plot as i32,
+                    object_id,
+                    zone_change_generation: generation,
+                    label: format!("Plot {name} — {mana_cost}"),
+                    mana_cost,
+                    eligible_restricted_mana_group_ids: eng
+                        .eligible_restricted_mana_for_special_action(
+                            player_index,
+                            SpecialActionManaPurpose::Plot,
+                        ),
+                    face_index: Some(option.face_index as u32),
+                    face_up_procedure: rv1::FaceUpProcedure::Unspecified as i32,
+                    hand_index: Some(hand_index as u32),
+                });
             }
         }
     }
@@ -2865,8 +2904,13 @@ pub(super) fn legal_zone_cast_actions(
             }
             let cost_choices =
                 legal_spell_cost_choices(eng, pid, object.id, &object.card_id, face, None);
-            let cast_ok = eng.legendary_spell_cast_allowed(pid, face)
-                && face_cast_timing_available(face, &cost_choices, instant_ok, sorcery_ok);
+            // CR 702.170d: a plotted card is cast at sorcery timing whatever its type.
+            let timing_ok = if permission.origin.requires_sorcery_timing() {
+                sorcery_ok
+            } else {
+                face_cast_timing_available(face, &cost_choices, instant_ok, sorcery_ok)
+            };
+            let cast_ok = eng.legendary_spell_cast_allowed(pid, face) && timing_ok;
             if !cast_ok {
                 continue;
             }

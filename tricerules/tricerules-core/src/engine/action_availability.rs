@@ -119,6 +119,7 @@ pub(super) fn affordable_objects(
             Ok(rv1::PermanentActionKind::UnlockRoomDoor) => {
                 SpecialActionManaPurpose::UnlockRoomDoor
             }
+            Ok(rv1::PermanentActionKind::Plot) => SpecialActionManaPurpose::Plot,
             _ => {
                 ready.record(
                     action.object_id,

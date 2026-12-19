@@ -1,0 +1,24 @@
+// Oracle and the 2024-04-12 Plot rulings checked against Scryfall 2026-12-18. Plot: CR 702.170.
+// The becomes-plotted ability functions from exile (CR 113.6, 702.170a).
+(
+  id: "aloe_alchemist",
+  name: "Aloe Alchemist",
+  face_id: "aloe_alchemist",
+  mana_cost: "{1}{G}",
+  plot_cost: Some("{1}{G}"),
+  types: ["Creature", "Plant", "Warlock"],
+  power: 3,
+  toughness: 2,
+  keywords: [Trample],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfBecomesPlotted,
+    source_zone: Exile,
+    effect: [
+      PumpTarget(power: 3, toughness: 2, subject: Chosen((kind: Creature))),
+      GrantKeywords(subject: Chosen((kind: Creature)), keywords: [Trample]),
+    ],
+    targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0, 1])])),
+  )],
+)

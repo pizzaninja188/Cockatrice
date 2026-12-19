@@ -1,0 +1,10 @@
+// 2/2 blue and black Zombie Rogue creature token (Rictus Robber).
+(
+  id: "zombie_rogue_ub_2_2",
+  name: "Zombie Rogue",
+  face_id: "zombie_rogue",
+  types: ["Creature", "Zombie", "Rogue"],
+  colors: [Blue, Black],
+  power: 2,
+  toughness: 2,
+)

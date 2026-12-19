@@ -2958,7 +2958,7 @@ impl GameEngine {
                             && owner == plan.player
                             && self.state.players[plan.player_idx].graveyard.contains(&oid)
                     }
-                    AbilitySourceZone::Hand => false,
+                    AbilitySourceZone::Hand | AbilitySourceZone::Exile => false,
                 }
         });
         in_expected_zone

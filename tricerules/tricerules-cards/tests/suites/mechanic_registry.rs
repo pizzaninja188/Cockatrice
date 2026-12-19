@@ -1614,6 +1614,8 @@ mod spell_reflexive_triggers;
 
 #[path = "../issue_303_connive.rs"]
 mod issue_303_connive;
+#[path = "../issue_320_plot.rs"]
+mod issue_320_plot;
 #[path = "../issue_345_disguise.rs"]
 mod issue_345_disguise;
 

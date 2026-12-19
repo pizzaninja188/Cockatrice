@@ -343,6 +343,8 @@ struct RuledPermanentAction
     QString label;
     QString manaCost;
     std::optional<quint32> faceIndex;
+    // CR 116.2k / 702.170a: set when the special action's source is a hand card (Plot).
+    std::optional<quint32> handIndex;
     // CR 701.40b / 702.168c: which procedure turns a face-down permanent face up.
     ruled::v1::FaceUpProcedure faceUpProcedure = ruled::v1::FACE_UP_PROCEDURE_UNSPECIFIED;
     QSet<quint32> eligibleRestrictedManaGroupIds;
@@ -1326,6 +1328,21 @@ public:
     [[nodiscard]] quint32 zoneAbilityOidForHandSlot(int handSlot) const
     {
         return handAbilityOidBySlot.value(handSlot, 0);
+    }
+    /// CR 116.2k: the engine object of a hand card that has a published special action (Plot).
+    [[nodiscard]] quint32 permanentActionOidForHandSlot(int handSlot) const
+    {
+        if (handSlot < 0) {
+            return 0;
+        }
+        for (auto it = permanentActionsByOid.cbegin(); it != permanentActionsByOid.cend(); ++it) {
+            for (const auto &action : it.value()) {
+                if (action.handIndex == static_cast<quint32>(handSlot)) {
+                    return it.key();
+                }
+            }
+        }
+        return 0;
     }
     [[nodiscard]] ruled::v1::AbilitySourceZone abilitySourceZone(quint32 oid) const
     {

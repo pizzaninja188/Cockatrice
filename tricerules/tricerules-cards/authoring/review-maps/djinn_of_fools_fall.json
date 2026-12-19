@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "7dbb540f-ee96-4115-b6ef-28ffc73da8b7",
+  "spans": [
+    {
+      "face_id": "djinn_of_fool_s_fall",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "djinn_of_fool_s_fall",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/plot_cost"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "plot_cost",
+      "typed_path": "/faces/0/plot_cost"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_320_plot::issue_320_plot_is_a_main_phase_special_action_published_on_the_hand_card",
+      "covers": "the shared plot_cost path publishes a main-phase Plot special action for the hand card, pays the plot cost, exiles it face up, keeps priority and grants the owner a plotted cast permission"
+    },
+    {
+      "test": "scenario issue_320_plot::issue_320_plotted_card_waits_a_turn_then_casts_free_only_at_sorcery_timing",
+      "covers": "the shared plotted permission is unavailable the turn the card was plotted, then casts it without paying its mana cost during the owner's main phase"
+    },
+    {
+      "test": "scenario issue_320_plot::issue_320_plot_rejects_wrong_timing_and_insufficient_mana_without_changing_state",
+      "covers": "Plot is refused with insufficient mana, a nonempty stack, outside a main phase and on an opponent's turn"
+    },
+    {
+      "test": "mechanic_registry::issue_320_plot::issue_320_plot_cards_map_identity_body_keywords_and_plot_cost",
+      "covers": "reviewed identity, cost, types, body, printed keywords and plot cost of djinn_of_fools_fall"
+    },
+    {
+      "test": "mechanic_registry::issue_320_plot::issue_320_plot_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for djinn_of_fools_fall"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

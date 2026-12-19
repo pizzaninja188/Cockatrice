@@ -1,0 +1,12 @@
+// Oracle and the 2024-04-12 Plot rulings checked against Scryfall 2026-12-18. Plot: CR 702.170.
+(
+  id: "djinn_of_fools_fall",
+  name: "Djinn of Fool's Fall",
+  face_id: "djinn_of_fool_s_fall",
+  mana_cost: "{4}{U}",
+  plot_cost: Some("{3}{U}"),
+  types: ["Creature", "Djinn"],
+  power: 4,
+  toughness: 3,
+  keywords: [Flying],
+)

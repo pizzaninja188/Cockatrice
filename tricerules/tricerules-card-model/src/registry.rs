@@ -4304,6 +4304,14 @@ impl CardRegistry {
                         reason: "Warp requires a permanent spell face".into(),
                     });
                 }
+                // CR 702.170a / 702.170d: Plot exiles the card to be cast later, and lands are
+                // never cast, so a land face cannot carry a plot cost.
+                if face.plot_cost.is_some() && face.is_land {
+                    return Err(RegistryError::InvalidCard {
+                        id: card.id.clone(),
+                        reason: "Plot requires a nonland face".into(),
+                    });
+                }
                 // CR 702.168: Disguise appears only on permanent cards (lands included: Branch
                 // of Vitu-Ghazi), and only on the face a card is cast with from its owner's hand.
                 if face.disguise_cost.is_some()

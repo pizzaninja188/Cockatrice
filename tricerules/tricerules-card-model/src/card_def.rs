@@ -681,6 +681,10 @@ pub struct CardFace {
     /// (CR 702.168a-b). Dog Walker and Branch of Vitu-Ghazi (a land) both carry one.
     #[serde(default)]
     pub disguise_cost: Option<ManaCost>,
+    /// CR 702.170a: the cost of the Plot special action, which exiles this card from its
+    /// owner's hand as a plotted card (Djinn of Fool's Fall, Stagecoach Security).
+    #[serde(default)]
+    pub plot_cost: Option<ManaCost>,
     /// Mandatory nonmana costs paid in addition to this face's mana cost (CR 118.8).
     #[serde(default)]
     pub additional_costs: Vec<AdditionalCost>,
@@ -931,6 +935,7 @@ impl CardFace {
             &self.warp_cost,
             &self.sneak_cost,
             &self.disguise_cost,
+            &self.plot_cost,
         ]
         .into_iter()
         .flatten()
@@ -1187,6 +1192,8 @@ pub struct RawCardDefinition {
     #[serde(default)]
     pub disguise_cost: Option<ManaCost>,
     #[serde(default)]
+    pub plot_cost: Option<ManaCost>,
+    #[serde(default)]
     pub additional_costs: Vec<AdditionalCost>,
     #[serde(default)]
     pub cast_cost_groups: Vec<CastCostGroupDef>,
@@ -1284,6 +1291,7 @@ impl RawCardDefinition {
                 warp_cost: self.warp_cost,
                 sneak_cost: self.sneak_cost,
                 disguise_cost: self.disguise_cost,
+                plot_cost: self.plot_cost,
                 additional_costs: self.additional_costs,
                 cast_cost_groups: self.cast_cost_groups,
                 cast_conditions: self.cast_conditions,

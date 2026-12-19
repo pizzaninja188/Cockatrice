@@ -3036,6 +3036,9 @@ void RuledEventDispatcher::applyLegalActions(const ruled::v1::LegalActions &acti
         if (action.has_face_index()) {
             parsed.faceIndex = action.face_index();
         }
+        if (action.has_hand_index()) {
+            parsed.handIndex = action.hand_index();
+        }
         parsed.faceUpProcedure = action.face_up_procedure();
         for (const quint32 groupId : action.eligible_restricted_mana_group_ids()) {
             parsed.eligibleRestrictedManaGroupIds.insert(groupId);

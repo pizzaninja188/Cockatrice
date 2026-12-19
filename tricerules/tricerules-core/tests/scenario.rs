@@ -1077,6 +1077,8 @@ mod issue_440_remove_all_counters;
 
 #[path = "scenario/issue_303_connive.rs"]
 mod issue_303_connive;
+#[path = "scenario/issue_320_plot.rs"]
+mod issue_320_plot;
 #[path = "scenario/issue_321_offspring.rs"]
 mod issue_321_offspring;
 #[path = "scenario/issue_322_bargain.rs"]

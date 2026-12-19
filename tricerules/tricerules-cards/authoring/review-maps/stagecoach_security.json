@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "4b4589ff-d141-49a4-a0bd-1c73fc3651ef",
+  "spans": [
+    {
+      "face_id": "stagecoach_security",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "stagecoach_security",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/plot_cost"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpAll",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywordsAll",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/1"
+    },
+    {
+      "symbol": "plot_cost",
+      "typed_path": "/faces/0/plot_cost"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_320_plot::issue_320_plotted_creature_entering_later_runs_its_enters_trigger",
+      "covers": "cast from plot on a later turn it enters and gives creatures you control +1/+1 and vigilance until end of turn"
+    },
+    {
+      "test": "mechanic_registry::issue_320_plot::issue_320_enters_triggers_map_their_printed_effects",
+      "covers": "typed enters trigger pumping and granting vigilance to creatures you control"
+    },
+    {
+      "test": "scenario issue_320_plot::issue_320_plot_is_a_main_phase_special_action_published_on_the_hand_card",
+      "covers": "the shared plot_cost path publishes a main-phase Plot special action for the hand card, pays the plot cost, exiles it face up, keeps priority and grants the owner a plotted cast permission"
+    },
+    {
+      "test": "mechanic_registry::issue_320_plot::issue_320_plot_cards_map_identity_body_keywords_and_plot_cost",
+      "covers": "reviewed identity, cost, types, body, printed keywords and plot cost of stagecoach_security"
+    },
+    {
+      "test": "mechanic_registry::issue_320_plot::issue_320_plot_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for stagecoach_security"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

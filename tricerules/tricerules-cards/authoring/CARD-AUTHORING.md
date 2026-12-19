@@ -132,6 +132,7 @@ printed triggered ability that returns "this card from your graveyard" uses `sou
 (CR 113.6k/m): it observes its trigger only while the card is in its owner's graveyard, its owner
 controls it (CR 108.4a), and the battlefield copy never fires it. Graveyard triggers admit
 phase-beginning, crime and `WheneverControllerAttacks` conditions and reject trigger limits.
+`source_zone: Exile` is only for a becomes-plotted trigger (see Plot below).
 `PutAbilitySourceOntoBattlefield` returns the exact source if it has not changed zones since it
 triggered (CR 400.7), as a flat effect or in a `Choose` payment branch;
 `PutAbilitySourceOntoBattlefieldTappedAndAttacking` does the same tapped and attacking, with its
@@ -1871,6 +1872,26 @@ made an object face down, and that picks the special action that turns it face u
 
 The registry rejects `disguise_cost` on nonpermanent or multi-face cards. Disguise from zones
 other than the hand, and X in a disguise cost (Aurelia's Vindicator), are not modeled yet.
+
+### Plot (exile now, cast free later)
+
+`plot_cost: Some("{3}{U}")` on a nonland face is Plot (CR 702.170; Djinn of Fool's Fall). Author
+only the printed card. The engine publishes Plot as a special action (CR 116.2k) on the hand card
+through the permanent-action channel (`PERMANENT_ACTION_KIND_PLOT`, with `hand_index`), only
+during its owner's main phase with an empty stack. Paying the plot cost exiles the card face up
+and makes it *plotted*: its owner gets a generation-bound exile cast permission
+(`ExilePlayPermissionOrigin::Plot`) that is unavailable the turn the card was plotted, then
+allows a cast without paying its mana cost at sorcery timing on any later turn (CR 702.170d; X is
+0, other alternative costs can't be combined, additional costs are still paid). If the card leaves
+exile it is a new object and is no longer plotted (CR 400.7).
+
+An effect that plots a card ("it becomes plotted") calls the engine's shared `make_plotted`, so
+it fires the same `BecamePlotted` event as the special action. "When this card becomes plotted"
+is `trigger: WhenSelfBecomesPlotted` with `source_zone: Exile` (CR 113.6): that pairing is
+required both ways, it rejects trigger limits, and activated abilities don't yet function from
+exile (Longhorn Sharpshooter, Aloe Alchemist). The registry rejects `plot_cost` on lands. Plot
+cost reductions (Doc Aurlock) and effects that plot other cards (Kellan Joins Up, Lilah,
+Undefeated Slickshot) are not modeled yet.
 
 ### Permanent designations
 

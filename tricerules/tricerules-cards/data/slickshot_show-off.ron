@@ -1,0 +1,18 @@
+// Oracle and the 2024-04-12 Plot rulings checked against Scryfall 2026-12-18. Plot: CR 702.170.
+(
+  id: "slickshot_show-off",
+  name: "Slickshot Show-Off",
+  face_id: "slickshot_show_off",
+  mana_cost: "{1}{R}",
+  plot_cost: Some("{1}{R}"),
+  types: ["Creature", "Bird", "Wizard"],
+  power: 1,
+  toughness: 2,
+  keywords: [Flying, Haste],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverPlayerCastsSpell(caster: Controller, filter: (card_type: Some(Noncreature))),
+    effect: [PumpTarget(power: 2, toughness: 0, subject: Source)],
+  )],
+)

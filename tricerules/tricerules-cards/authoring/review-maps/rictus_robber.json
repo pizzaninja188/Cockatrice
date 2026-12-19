@@ -1,0 +1,66 @@
+{
+  "format_version": 1,
+  "oracle_id": "91e49e8e-575f-43c8-9263-a8568697e7f4",
+  "spans": [
+    {
+      "face_id": "rictus_robber",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "rictus_robber",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/plot_cost"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "GameCondition::Quantity",
+      "typed_path": "/faces/0/triggered_abilities/0/intervening_if"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "plot_cost",
+      "typed_path": "/faces/0/plot_cost"
+    }
+  ],
+  "tokens": [
+    "zombie_rogue_ub_2_2"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_320_plot::issue_320_intervening_if_enter_triggers_check_their_conditions",
+      "covers": "it creates a 2/2 blue and black Zombie Rogue only if a creature died this turn"
+    },
+    {
+      "test": "mechanic_registry::issue_320_plot::issue_320_intervening_if_enters_triggers_map_their_conditions",
+      "covers": "typed creature-death intervening-if and the Zombie Rogue token definition"
+    },
+    {
+      "test": "scenario issue_320_plot::issue_320_plot_is_a_main_phase_special_action_published_on_the_hand_card",
+      "covers": "the shared plot_cost path publishes a main-phase Plot special action for the hand card, pays the plot cost, exiles it face up, keeps priority and grants the owner a plotted cast permission"
+    },
+    {
+      "test": "mechanic_registry::issue_320_plot::issue_320_plot_cards_map_identity_body_keywords_and_plot_cost",
+      "covers": "reviewed identity, cost, types, body, printed keywords and plot cost of rictus_robber"
+    },
+    {
+      "test": "mechanic_registry::issue_320_plot::issue_320_plot_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for rictus_robber"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

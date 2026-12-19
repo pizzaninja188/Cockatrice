@@ -1596,6 +1596,21 @@ impl GameEngine {
                     })
                 })
                 .collect(),
+            // CR 702.170: the plotted card is in exile, so only its abilities that function
+            // from exile can see the event (CR 113.6). It is matched by exact incarnation.
+            GameEvent::BecamePlotted { object } => self
+                .trigger_source_snapshot_functioning_in(
+                    object.object_id,
+                    true,
+                    AbilitySourceZone::Exile,
+                )
+                .filter(|source| source.zone_change_generation == object.zone_change_generation)
+                .map(|source| {
+                    self.matching_snapshot_abilities(&source, |condition| {
+                        *condition == TriggerCondition::WhenSelfBecomesPlotted
+                    })
+                })
+                .unwrap_or_default(),
             GameEvent::TurnedFaceUp { object } => sources
                 .iter()
                 .filter(|candidate| {

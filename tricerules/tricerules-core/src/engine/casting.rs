@@ -1188,6 +1188,8 @@ impl GameEngine {
             ));
         }
         let from_hand = matches!(source, rv1::cast_source::Location::HandIndex(_));
+        // CR 702.170d: set only for a cast authorized by a plotted card's permission.
+        let mut sorcery_timing_permission = false;
         let (oid, exile_permission_scope) = match source {
             rv1::cast_source::Location::CommandZoneObjectId(source_oid) => {
                 if special
@@ -1336,6 +1338,7 @@ impl GameEngine {
                     if object.zone != Zone::Exile {
                         return Err(EngineError::Illegal("illegal cast from exile"));
                     }
+                    sorcery_timing_permission = permission.origin.requires_sorcery_timing();
                     (
                         *source_oid,
                         Some((permission.scope, permission.cast_cost.clone())),
@@ -1580,6 +1583,13 @@ impl GameEngine {
             });
         if special {
             // The resolving effect supplies timing permission (CR 608.2g).
+        } else if sorcery_timing_permission {
+            // CR 702.170d: even an instant or a spell with flash.
+            if !sorcery_ok {
+                return Err(EngineError::Illegal(
+                    "a plotted card may be cast only during your main phase with an empty stack",
+                ));
+            }
         } else if cast_method == SpellCastMethod::Sneak {
             if !instant_ok || self.state.active_player_id() != player {
                 return Err(EngineError::Illegal("Sneak is not available now"));
@@ -2716,6 +2726,7 @@ impl GameEngine {
             AbilitySourceZone::Battlefield => Zone::Battlefield,
             AbilitySourceZone::Hand => Zone::Hand,
             AbilitySourceZone::Graveyard => Zone::Graveyard,
+            AbilitySourceZone::Exile => Zone::Exile,
         };
         let in_player_zone = match source_zone {
             AbilitySourceZone::Battlefield => {
@@ -2729,6 +2740,8 @@ impl GameEngine {
             AbilitySourceZone::Graveyard => {
                 object.owner == player && self.state.players[idx].graveyard.contains(&permanent_id)
             }
+            // Registry validation admits no activated ability that functions from exile.
+            AbilitySourceZone::Exile => false,
         };
         if object.zone != expected_zone || !in_player_zone {
             return Err(EngineError::Illegal(
@@ -2757,6 +2770,9 @@ impl GameEngine {
                     .find(|effective| effective.slot == command.ability_index)
                     .ok_or(EngineError::Illegal("no such activated ability"))?;
                 (card_id, face_index, effective)
+            }
+            AbilitySourceZone::Exile => {
+                return Err(EngineError::Illegal("no such activated ability"));
             }
             AbilitySourceZone::Hand | AbilitySourceZone::Graveyard => {
                 let card_id = object.card_id.clone();
@@ -3695,6 +3711,7 @@ impl GameEngine {
             AbilitySourceZone::Battlefield => Zone::Battlefield,
             AbilitySourceZone::Hand => Zone::Hand,
             AbilitySourceZone::Graveyard => Zone::Graveyard,
+            AbilitySourceZone::Exile => return false,
         };
         if object.zone != expected_zone
             || (ability.source_zone == AbilitySourceZone::Battlefield
@@ -3990,6 +4007,7 @@ impl GameEngine {
                         && effective.definition.ability_id == ability.ability_id
                 })
                 .map(|effective| effective.occurrence),
+            AbilitySourceZone::Exile => None,
             AbilitySourceZone::Hand | AbilitySourceZone::Graveyard => {
                 let (_, _, face_index) = self
                     .authored_zone_activated_abilities(permanent_id, ability.source_zone)

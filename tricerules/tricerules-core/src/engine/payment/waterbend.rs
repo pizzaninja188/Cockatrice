@@ -112,6 +112,7 @@ impl GameEngine {
                             && object.owner == player
                             && self.state.players[idx].graveyard.contains(&source)
                     }
+                    AbilitySourceZone::Exile => false,
                 });
         if !source_current
             || self.payment_object_ref(source).zone_change_generation
@@ -120,6 +121,7 @@ impl GameEngine {
             return Err(EngineError::Illegal("stale activation source"));
         }
         let effective = match source_zone {
+            AbilitySourceZone::Exile => None,
             AbilitySourceZone::Battlefield => self
                 .effective_activated_abilities(source)
                 .into_iter()

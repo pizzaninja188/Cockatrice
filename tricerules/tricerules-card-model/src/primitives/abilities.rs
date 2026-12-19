@@ -620,6 +620,9 @@ impl ActivatedAbilityDef {
     fn validate_shape_inner(&self, allow_activated_modal_mode_effect: bool) -> Result<(), String> {
         self.ability_id.validate()?;
         self.presentation.validate()?;
+        if self.source_zone == AbilitySourceZone::Exile {
+            return Err("activated abilities do not yet function from exile".into());
+        }
         if let Some(keyword) = self.keyword {
             if allow_activated_modal_mode_effect || !keyword.matches_expanded_form(self) {
                 return Err(format!(
@@ -1145,6 +1148,10 @@ pub enum TriggerCondition {
     /// sorcery card that is revealed and left face down does not trigger it. Dog Walker and
     /// Exit Specialist trigger on their own disguise cost; Skirk Alarmist's effect counts too.
     WhenSelfTurnedFaceUp,
+    /// CR 702.170a / 702.170c: this card became plotted, by its own plot special action or by
+    /// an effect. The card is in exile by then, so the ability functions from exile and must
+    /// declare `source_zone: Exile`. Aloe Alchemist and Longhorn Sharpshooter.
+    WhenSelfBecomesPlotted,
     /// When this permanent enters or is put into a graveyard from the battlefield. Ichor
     /// Wellspring uses one printed ability for both the entry event (CR 603.6a) and the
     /// battlefield-to-graveyard event (CR 603.6c / 603.10a).
@@ -2302,6 +2309,9 @@ impl TriggeredAbilityDef {
                 TriggerCondition::WhenSelfTurnedFaceUp => {
                     Some(format!("When {face_name} is turned face up"))
                 }
+                TriggerCondition::WhenSelfBecomesPlotted => {
+                    Some(format!("When {face_name} becomes plotted"))
+                }
                 TriggerCondition::WhenSelfDies => Some(format!("When {face_name} dies")),
                 TriggerCondition::WheneverWatchedObjectDealsCombatDamage => {
                     Some("Whenever that creature deals combat damage".into())
@@ -2438,7 +2448,9 @@ impl TriggeredAbilityDef {
     /// Only a printed ability names the zone it functions from.
     pub(crate) fn require_printed_battlefield_zone(&self) -> Result<(), String> {
         if !self.source_zone.is_battlefield() {
-            return Err("only a printed triggered ability can function from a graveyard".into());
+            return Err(
+                "only a printed triggered ability can function outside the battlefield".into(),
+            );
         }
         Ok(())
     }
@@ -2481,7 +2493,27 @@ impl TriggeredAbilityDef {
             AbilitySourceZone::Battlefield if enters_source => Err(
                 "ability-source battlefield entry requires a graveyard triggered ability".into(),
             ),
+            AbilitySourceZone::Battlefield | AbilitySourceZone::Graveyard
+                if self.trigger == TriggerCondition::WhenSelfBecomesPlotted =>
+            {
+                Err("a becomes-plotted trigger functions from exile".into())
+            }
             AbilitySourceZone::Battlefield => Ok(()),
+            AbilitySourceZone::Exile => {
+                // CR 702.170: the plotted card is the only exiled source the engine matches.
+                if self.trigger != TriggerCondition::WhenSelfBecomesPlotted || enters_source {
+                    return Err(
+                        "an exile triggered ability requires the becomes-plotted trigger".into(),
+                    );
+                }
+                if self.triggers_only_once || self.max_triggers_per_turn.is_some() {
+                    return Err(
+                        "trigger limits are tracked per battlefield object, not per exiled card"
+                            .into(),
+                    );
+                }
+                Ok(())
+            }
             AbilitySourceZone::Hand => {
                 Err("triggered abilities do not yet function from a hand source".into())
             }
@@ -3564,6 +3596,9 @@ pub enum AbilitySourceZone {
     Battlefield,
     Hand,
     Graveyard,
+    /// CR 113.6: an ability that functions while its card is in exile. Only the
+    /// becomes-plotted trigger uses it so far.
+    Exile,
 }
 
 impl AbilitySourceZone {

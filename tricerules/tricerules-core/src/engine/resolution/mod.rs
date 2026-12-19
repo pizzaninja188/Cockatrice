@@ -1517,6 +1517,7 @@ fn resolve_zone_effect_subject(
         AbilitySourceZone::Battlefield => Zone::Battlefield,
         AbilitySourceZone::Hand => Zone::Hand,
         AbilitySourceZone::Graveyard => Zone::Graveyard,
+        AbilitySourceZone::Exile => Zone::Exile,
     };
     (engine
         .state

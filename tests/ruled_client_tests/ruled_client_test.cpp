@@ -14338,6 +14338,56 @@ TEST_F(RuledClientTest, MultiplePermanentActionsAreEngineAuthoredAndClearWhenNoL
     EXPECT_TRUE(state->permanentActionsForOid(9802u).isEmpty());
 }
 
+TEST_F(RuledClientTest, PlotSpecialActionBindsItsHandSlotAndClearsWhenNoLongerPublished)
+{
+    // CR 116.2k / 702.170a: Plot is a special action on a hand card, carried by the permanent-action
+    // channel with the hand slot that opens its menu.
+    ruled::v1::RuledEventBatch batch;
+    auto *plot = (*batch.mutable_legal_by_player())[kLocalPlayer].add_permanent_actions();
+    plot->set_kind(ruled::v1::PERMANENT_ACTION_KIND_PLOT);
+    plot->set_object_id(9902u);
+    plot->set_zone_change_generation(2u);
+    plot->set_label("Plot Djinn of Fool's Fall — {3}{U}");
+    plot->set_mana_cost("{3}{U}");
+    plot->set_face_index(0u);
+    plot->set_hand_index(4u);
+    auto *faceUp = (*batch.mutable_legal_by_player())[kLocalPlayer].add_permanent_actions();
+    faceUp->set_kind(ruled::v1::PERMANENT_ACTION_KIND_TURN_FACE_UP);
+    faceUp->set_object_id(9803u);
+    faceUp->set_zone_change_generation(5u);
+    faceUp->set_label("Turn face up — {1}{G}");
+    faceUp->set_mana_cost("{1}{G}");
+    faceUp->set_face_up_procedure(ruled::v1::FACE_UP_PROCEDURE_MANA_COST);
+    apply(batch);
+
+    EXPECT_EQ(state->permanentActionOidForHandSlot(4), 9902u);
+    EXPECT_EQ(state->permanentActionOidForHandSlot(0), 0u) << "a battlefield action binds no hand slot";
+    EXPECT_EQ(state->permanentActionOidForHandSlot(-1), 0u);
+    EXPECT_EQ(state->zoneAbilityOidForHandSlot(4), 0u) << "Plot is not an activated hand ability";
+    const auto parsed = state->permanentActionsForOid(9902u);
+    ASSERT_EQ(parsed.size(), 1);
+    EXPECT_EQ(parsed[0].kind, ruled::v1::PERMANENT_ACTION_KIND_PLOT);
+    ASSERT_TRUE(parsed[0].handIndex.has_value());
+    EXPECT_EQ(*parsed[0].handIndex, 4u);
+    EXPECT_EQ(parsed[0].manaCost, QString("{3}{U}"));
+    EXPECT_FALSE(state->permanentActionsForOid(9803u)[0].handIndex.has_value());
+
+    PendingActivatedAbility pending;
+    pending.valid = true;
+    pending.permanentAction = true;
+    pending.permanentActionKind = ruled::v1::PERMANENT_ACTION_KIND_PLOT;
+    pending.permanentActionFaceIndex = 0u;
+    pending.permanentOid = 9902u;
+    pending.expectedZoneChangeGeneration = 2u;
+    pending.abilityIndex = -1;
+    EXPECT_TRUE(ruledPendingAbilitySourceStillCurrent(*state, pending));
+    pending.expectedZoneChangeGeneration = 3u;
+    EXPECT_FALSE(ruledPendingAbilitySourceStillCurrent(*state, pending));
+
+    apply(ruled::v1::RuledEventBatch{});
+    EXPECT_EQ(state->permanentActionOidForHandSlot(4), 0u);
+}
+
 TEST_F(RuledClientTest, ZoneAbilityActionsBindHandSlotsAndGraveyardObjectsWithoutLeakingAcrossBatches)
 {
     ruled::v1::RuledEventBatch batch;

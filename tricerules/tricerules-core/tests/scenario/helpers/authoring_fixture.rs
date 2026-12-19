@@ -247,6 +247,11 @@ pub(crate) fn ability_source(
             e.state.objects.get_mut(&oid).unwrap().zone = Zone::Graveyard;
             oid
         }
+        tricerules_cards::AbilitySourceZone::Exile => {
+            unreachable!(
+                "registry validation admits no activated ability that functions from exile"
+            )
+        }
         tricerules_cards::AbilitySourceZone::Battlefield => {
             // Select the fixture face before the first battlefield publication seeds its slots.
             // This is initial setup, not a front-face permanent changing faces in play.

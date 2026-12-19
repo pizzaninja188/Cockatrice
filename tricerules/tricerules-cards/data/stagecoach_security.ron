@@ -1,0 +1,20 @@
+// Oracle and the 2024-04-12 Plot rulings checked against Scryfall 2026-12-18. Plot: CR 702.170.
+(
+  id: "stagecoach_security",
+  name: "Stagecoach Security",
+  face_id: "stagecoach_security",
+  mana_cost: "{4}{W}",
+  plot_cost: Some("{3}{W}"),
+  types: ["Creature", "Human", "Soldier"],
+  power: 4,
+  toughness: 5,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [
+      PumpAll(filter: (controller: YouControl), power: 1, toughness: 1),
+      GrantKeywordsAll(filter: (controller: YouControl), keywords: [Vigilance]),
+    ],
+  )],
+)

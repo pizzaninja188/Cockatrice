@@ -1,0 +1,21 @@
+// Oracle and the 2024-04-12 Plot rulings checked against Scryfall 2026-12-18. Plot: CR 702.170.
+// The becomes-plotted ability functions from exile (CR 113.6, 702.170a).
+(
+  id: "longhorn_sharpshooter",
+  name: "Longhorn Sharpshooter",
+  face_id: "longhorn_sharpshooter",
+  mana_cost: "{2}{R}",
+  plot_cost: Some("{3}{R}"),
+  types: ["Creature", "Minotaur", "Rogue"],
+  power: 3,
+  toughness: 3,
+  keywords: [Reach],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfBecomesPlotted,
+    source_zone: Exile,
+    effect: [DamageTarget(amount: 2, target: ())],
+    targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+  )],
+)

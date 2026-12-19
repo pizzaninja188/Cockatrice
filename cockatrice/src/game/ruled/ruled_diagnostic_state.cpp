@@ -361,6 +361,7 @@ QJsonValue value(const RuledPermanentAction &v)
     result.insert("label", value(v.label));
     result.insert("manaCost", value(v.manaCost));
     result.insert("faceIndex", value(v.faceIndex));
+    result.insert("handIndex", value(v.handIndex));
     result.insert("faceUpProcedure", static_cast<int>(v.faceUpProcedure));
     result.insert("eligibleRestrictedManaGroupIds", value(v.eligibleRestrictedManaGroupIds));
     return result;

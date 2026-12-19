@@ -420,6 +420,7 @@ impl TargetSourceIdentity {
             AbilitySourceZone::Battlefield => Zone::Battlefield,
             AbilitySourceZone::Hand => Zone::Hand,
             AbilitySourceZone::Graveyard => Zone::Graveyard,
+            AbilitySourceZone::Exile => Zone::Exile,
         };
         Self {
             expected_zone,

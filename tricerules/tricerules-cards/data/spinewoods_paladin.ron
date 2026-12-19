@@ -1,0 +1,18 @@
+// Oracle and the 2024-04-12 Plot rulings checked against Scryfall 2026-12-18. Plot: CR 702.170.
+(
+  id: "spinewoods_paladin",
+  name: "Spinewoods Paladin",
+  face_id: "spinewoods_paladin",
+  mana_cost: "{4}{G}",
+  plot_cost: Some("{3}{G}"),
+  types: ["Creature", "Human", "Knight"],
+  power: 5,
+  toughness: 4,
+  keywords: [Trample],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [GainLife(amount: 3)],
+  )],
+)

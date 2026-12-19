@@ -1,0 +1,17 @@
+// Oracle and the 2024-04-12 Plot rulings checked against Scryfall 2026-12-18. Plot: CR 702.170.
+(
+  id: "irascible_wolverine",
+  name: "Irascible Wolverine",
+  face_id: "irascible_wolverine",
+  mana_cost: "{2}{R}",
+  plot_cost: Some("{2}{R}"),
+  types: ["Creature", "Wolverine"],
+  power: 3,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [ExileTopWithPlayPermission(player: Controller, duration: ThisTurn)],
+  )],
+)

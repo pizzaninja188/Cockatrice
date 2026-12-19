@@ -405,15 +405,20 @@ impl GameEngine {
         if generation != command.expected_zone_change_generation {
             return Err(EngineError::Illegal("stale permanent action"));
         }
+        let kind = rv1::PermanentActionKind::try_from(command.kind).ok();
         let object = self
             .state
             .objects
             .get(&command.object_id)
             .ok_or(EngineError::Illegal("no such permanent"))?;
-        if object.zone != Zone::Battlefield || object.controller != player {
+        // Plot's source is a card in the actor's hand; every other special action names a
+        // permanent the actor controls.
+        if kind != Some(rv1::PermanentActionKind::Plot)
+            && (object.zone != Zone::Battlefield || object.controller != player)
+        {
             return Err(EngineError::Illegal("you do not control that permanent"));
         }
-        let (cost, purpose) = match rv1::PermanentActionKind::try_from(command.kind).ok() {
+        let (cost, purpose) = match kind {
             Some(rv1::PermanentActionKind::TurnFaceUp) => {
                 if !object.face_down {
                     return Err(EngineError::Illegal("permanent cannot be turned face up"));
@@ -458,6 +463,15 @@ impl GameEngine {
                     .map(|door| door.mana_cost.clone())
                     .ok_or(EngineError::Illegal("invalid Room door face"))?;
                 (cost, SpecialActionManaPurpose::UnlockRoomDoor)
+            }
+            Some(rv1::PermanentActionKind::Plot) => {
+                if !self.plot_timing_available(player) {
+                    return Err(EngineError::Illegal(
+                        "a card may be plotted only during your main phase with an empty stack",
+                    ));
+                }
+                let option = self.plot_option(player, command.object_id, command.face_index)?;
+                (option.cost, SpecialActionManaPurpose::Plot)
             }
             _ => return Err(EngineError::Illegal("unknown permanent action")),
         };

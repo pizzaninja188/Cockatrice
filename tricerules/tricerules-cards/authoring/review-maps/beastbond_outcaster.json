@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "19a32e29-45ec-433e-9cb4-b2c32cac8f80",
+  "spans": [
+    {
+      "face_id": "beastbond_outcaster",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "beastbond_outcaster",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/plot_cost"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "GameCondition::Quantity",
+      "typed_path": "/faces/0/triggered_abilities/0/intervening_if"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "plot_cost",
+      "typed_path": "/faces/0/plot_cost"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_320_plot::issue_320_intervening_if_enter_triggers_check_their_conditions",
+      "covers": "it draws a card only while you control a creature with power 4 or greater"
+    },
+    {
+      "test": "mechanic_registry::issue_320_plot::issue_320_intervening_if_enters_triggers_map_their_conditions",
+      "covers": "typed intervening-if on the greatest power among creatures you control"
+    },
+    {
+      "test": "scenario issue_320_plot::issue_320_plot_is_a_main_phase_special_action_published_on_the_hand_card",
+      "covers": "the shared plot_cost path publishes a main-phase Plot special action for the hand card, pays the plot cost, exiles it face up, keeps priority and grants the owner a plotted cast permission"
+    },
+    {
+      "test": "mechanic_registry::issue_320_plot::issue_320_plot_cards_map_identity_body_keywords_and_plot_cost",
+      "covers": "reviewed identity, cost, types, body, printed keywords and plot cost of beastbond_outcaster"
+    },
+    {
+      "test": "mechanic_registry::issue_320_plot::issue_320_plot_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for beastbond_outcaster"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

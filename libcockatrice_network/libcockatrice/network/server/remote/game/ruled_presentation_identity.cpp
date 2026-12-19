@@ -103,7 +103,10 @@ bool supportedSchema()
         // LegalPermanentAction (per-player) and ExecutePermanentAction, and StackPushed.face_down
         // (public). All are enum or boolean values; the concealed stack object keeps its already
         // projected object_id and adds no object or player identity.
-        const QByteArray expected("3343feb74db2e671de031f316874c0659019c053a6924c293578bd3261612ddb");
+        // Plot (CR 702.170) adds PERMANENT_ACTION_KIND_PLOT and LegalPermanentAction.hand_index
+        // (per-player). The hand index is a position in the viewer's own hand, never an object or
+        // player identity; the action's object_id keeps its existing generation pairing.
+        const QByteArray expected("529c021573b6ece61b1ef43f63bdc4c748468d370ca4d33cbc2a0075d88bfadb");
         if (digest != expected)
             qCritical() << "ruled presentation schema needs an identity audit:" << digest;
         return digest == expected;

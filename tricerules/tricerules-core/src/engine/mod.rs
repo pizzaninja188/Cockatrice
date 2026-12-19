@@ -256,6 +256,7 @@ mod opening;
 mod opening_gemstone_tests;
 mod payment;
 mod phasing;
+mod plot;
 mod preparation;
 mod presentation;
 mod priority;
@@ -1181,6 +1182,11 @@ enum GameEvent {
     /// CR 708.8: a face-down permanent was turned face up. Matched after the change, against
     /// the abilities of the face-up permanent.
     TurnedFaceUp {
+        object: TriggerObjectRef,
+    },
+    /// CR 702.170a / 702.170c: an exiled card became plotted. Matched against that card's
+    /// abilities that function from exile.
+    BecamePlotted {
         object: TriggerObjectRef,
     },
     /// One actual untapped-to-tapped status edge. The generation and controller are captured at
@@ -2286,8 +2292,47 @@ impl GameEngine {
             Some(rv1::PermanentActionKind::UnlockRoomDoor) => {
                 self.execute_unlock_room_door(player, command)
             }
+            Some(rv1::PermanentActionKind::Plot) => self.execute_plot(player, command),
             _ => Err(EngineError::Illegal("unknown permanent action")),
         }
+    }
+
+    /// CR 116.2k / 702.170a: pay the plot cost, then exile the card from hand as plotted.
+    fn execute_plot(
+        &mut self,
+        player: PlayerId,
+        command: &rv1::ExecutePermanentAction,
+    ) -> Result<RuledEventBatch, EngineError> {
+        let (prepared, _) = self.prepare_permanent_action_payment(player, command)?;
+        let selection = command.payment.as_ref().ok_or(EngineError::Illegal(
+            "permanent action payment was not previewed",
+        ))?;
+        let life =
+            self.validate_explicit_payment(player, command.object_id, false, &prepared, selection)?;
+        let plan = prepared.finish_explicit_with_any_color(
+            &self.state,
+            selection,
+            life,
+            self.may_spend_mana_as_any_color(player),
+        )?;
+        // Payment validation is read-only; re-check the source before committing anything.
+        let option = self.plot_option(player, command.object_id, command.face_index)?;
+        let generation = self
+            .state
+            .zone_change_generation
+            .get(&command.object_id)
+            .copied()
+            .unwrap_or(0);
+        if generation != command.expected_zone_change_generation
+            || !self.plot_timing_available(player)
+            || self.state.priority_player_id() != player
+        {
+            return Err(EngineError::Illegal("stale plot action"));
+        }
+        let payment = self.commit_cost_transaction(plan)?;
+        let mut events = payment.move_events;
+        self.perform_plot_action(player, command.object_id, &option.cost, &mut events)?;
+        Ok(events::finish_with_events(self, events))
     }
 
     fn execute_turn_face_up(
