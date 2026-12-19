@@ -1,0 +1,69 @@
+{
+  "format_version": 1,
+  "oracle_id": "66499407-3ad2-464b-bbfe-95d860f53616",
+  "spans": [
+    {
+      "face_id": "lash_of_the_balrog",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cast_cost_groups/0"
+      ]
+    },
+    {
+      "face_id": "lash_of_the_balrog",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CastCostOptionDef::SacrificePermanent",
+      "typed_path": "/faces/0/cast_cost_groups/0/options/0"
+    },
+    {
+      "symbol": "CastCostOptionDef::Mana",
+      "typed_path": "/faces/0/cast_cost_groups/0/options/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Chosen",
+      "typed_path": "/faces/0/spell_effect/0/Destroy/subject"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q199_batch_a::q199_additional_cost_lash_of_the_balrog_destroy_and_costs",
+      "covers": "actual Lash of the Balrog casts for {B} by sacrificing a creature or paying {4}, destroys a creature target, rejects no/doubled cost, land/player targets, opponent-creature/own-artifact sacrifices and underfunded mana, and fizzles a stale target while the paid sacrifice stays paid"
+    },
+    {
+      "test": "scenario q199_batch_a::q199_all_cards_reject_underfunded_casts_atomically",
+      "covers": "Lash of the Balrog rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q199_batch_a::q199_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, supertypes, body and keywords"
+    },
+    {
+      "test": "mechanic_registry::q199_batch_a::q199_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q199_batch_a::q199_additional_cost_or_pay_shapes",
+      "covers": "creature-sacrifice plus {4} cast-cost group and creature Destroy targeting shape"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

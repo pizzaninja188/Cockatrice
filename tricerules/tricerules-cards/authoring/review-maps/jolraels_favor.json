@@ -1,0 +1,80 @@
+{
+  "format_version": 1,
+  "oracle_id": "bf71cca7-be71-4429-9cb6-1eb34ff847eb",
+  "spans": [
+    {
+      "face_id": "jolraels_favor",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "jolraels_favor",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "jolraels_favor",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flash",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Regenerate",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::AttachedObject",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/Regenerate/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q199_batch_a::q199_canary_aura_simplest_jolraels_favor",
+      "covers": "simplest regenerate-aura canary: actual Jolrael's Favor flashes in for {1}{G}, attaches without a P/T modifier, rejects an unpaid {1}{G} regeneration activation, creates a shield that replaces one destruction while staying attached and expires at cleanup"
+    },
+    {
+      "test": "scenario q199_batch_a::q199_aura_regenerate_land_stale_target_and_flash_timing",
+      "covers": "actual Jolrael's Favor accepts Flash timing on the opponent turn and rejects a land target or stale creature target"
+    },
+    {
+      "test": "scenario q199_batch_a::q199_all_cards_reject_underfunded_casts_atomically",
+      "covers": "Jolrael's Favor rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q199_batch_a::q199_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, supertypes, body and keywords"
+    },
+    {
+      "test": "mechanic_registry::q199_batch_a::q199_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q199_batch_a::q199_regenerate_aura_shapes",
+      "covers": "Flash, AuraAttach and {1}{G} Regenerate(AttachedObject) shape"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

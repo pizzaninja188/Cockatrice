@@ -1,0 +1,72 @@
+{
+  "format_version": 1,
+  "oracle_id": "66f28905-c7fc-4ada-8fa0-199626d9bedb",
+  "spans": [
+    {
+      "face_id": "lorien_revealed",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "lorien_revealed",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::DiscardSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::SearchLibrary",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SearchDestination::Hand",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q199_batch_a::q199_canary_typecycling_simplest_lorien_revealed",
+      "covers": "simplest typecycling-family canary: actual L\u00f3rien Revealed casts for {3}{U}{U} and draws exactly three cards; Islandcycling {1} discards it as a cost, privately reveals and searches an Island (including nonbasic Tundra) into hand with no draw, may decline, and rejects underfunded and stale activations"
+    },
+    {
+      "test": "scenario q199_batch_a::q199_typecycling_shared_costs_subtypes_no_draw_and_discard_observer",
+      "covers": "actual L\u00f3rien Revealed shared typecycling costs, Island subtype filter, reveal/no-draw, decline, rejection and Hekma Sentinels discard/cycle observer"
+    },
+    {
+      "test": "scenario q199_batch_a::q199_all_cards_reject_underfunded_casts_atomically",
+      "covers": "L\u00f3rien Revealed rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q199_batch_a::q199_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, supertypes, body and keywords"
+    },
+    {
+      "test": "mechanic_registry::q199_batch_a::q199_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q199_batch_a::q199_typecycling_rider_shapes",
+      "covers": "Draw three and Islandcycling {1} hand-zone SearchLibrary shape"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
