@@ -81,6 +81,7 @@ mod destruction;
 #[cfg(test)]
 mod destruction_tests;
 mod dispatch;
+mod gift;
 #[cfg(test)]
 mod hand_entry_cohort_tests;
 mod join_forces;

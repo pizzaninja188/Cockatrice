@@ -1145,7 +1145,8 @@ fn spell_payment_result_actions(
             CastCostOptionDef::Blight { .. }
             | CastCostOptionDef::Mana { .. }
             | CastCostOptionDef::Behold { .. }
-            | CastCostOptionDef::PayLife { .. } => None,
+            | CastCostOptionDef::PayLife { .. }
+            | CastCostOptionDef::Gift { .. } => None,
         })
     {
         if !actions.contains(&action) {
@@ -3345,6 +3346,87 @@ fn validate_chosen_creature_type_links(face: &CardFace) -> Result<(), String> {
     producers[0].validate()
 }
 
+/// CR 702.174a-b, 702.174j: a gift is one optional "choose an opponent" cost together with the
+/// one effect that gives the gift. An instant or sorcery gives it as its first effect; a
+/// permanent gives it from an enters trigger whose intervening "if" is that same gift cost. A
+/// `GiveGift` anywhere else, or a gift cost nothing gives, is rejected.
+fn validate_gift_links(face: &CardFace) -> Result<(), String> {
+    let gift_options = face
+        .cast_cost_groups
+        .iter()
+        .flat_map(|group| {
+            group.options.iter().filter_map(move |option| match option {
+                CastCostOptionDef::Gift { option_id, .. } => Some(CastCostReceiptCondition {
+                    group_id: group.group_id.clone(),
+                    option_id: option_id.clone(),
+                    expected_selected: true,
+                }),
+                _ => None,
+            })
+        })
+        .collect::<Vec<_>>();
+    let is_gift = |effect: &SpellEffectKind| matches!(effect, SpellEffectKind::GiveGift { .. });
+    let spell_gifts = face
+        .spell_effect
+        .iter()
+        .filter(|effect| is_gift(effect))
+        .count();
+    let trigger_gifts = face_triggered_abilities(face)
+        .filter(|ability| ability.effect.iter().any(is_gift))
+        .collect::<Vec<_>>();
+    let elsewhere = face_activated_abilities(face)
+        .any(|ability| ability.effect.iter().any(is_gift))
+        || face.modal_spell.iter().any(|modal| {
+            modal
+                .modes
+                .iter()
+                .any(|mode| mode.effects.iter().any(is_gift))
+        });
+    if gift_options.is_empty() {
+        return if spell_gifts == 0 && trigger_gifts.is_empty() && !elsewhere {
+            Ok(())
+        } else {
+            Err("GiveGift requires the face's own Gift cast-cost option".into())
+        };
+    }
+    let [gift] = gift_options.as_slice() else {
+        return Err("a face has at most one Gift cast-cost option".into());
+    };
+    if elsewhere {
+        return Err("GiveGift is given only by a gift spell or its enters trigger".into());
+    }
+    if face.is_permanent() {
+        let [ability] = trigger_gifts.as_slice() else {
+            return Err("a gift permanent gives its gift from exactly one enters trigger".into());
+        };
+        if spell_gifts != 0
+            || ability.trigger != TriggerCondition::WhenSelfEntersBattlefield
+            || ability.intervening_if.as_ref()
+                != Some(&GameCondition::SelfCastCostPaid(gift.clone()))
+            || ability.effect.len() != 1
+            || ability.program.is_some()
+            || ability.modal.is_some()
+            || ability.targeting.is_some()
+            || ability.may
+        {
+            return Err(
+                "a gift permanent's trigger is \"When this enters, if its gift cost was paid\" and gives only the gift"
+                    .into(),
+            );
+        }
+    } else if !trigger_gifts.is_empty()
+        || spell_gifts != 1
+        || face.spell_program.is_some()
+        || !face.spell_effect.first().is_some_and(is_gift)
+    {
+        return Err(
+            "a gift instant or sorcery gives its gift as its first spell effect (CR 702.174j)"
+                .into(),
+        );
+    }
+    Ok(())
+}
+
 fn validate_granted_chosen_opponent(ability: &crate::TriggeredAbilityDef) -> Result<(), String> {
     if matches!(
         ability.trigger,
@@ -3852,6 +3934,7 @@ fn validate_face_identity(face: &CardFace) -> Result<(), String> {
             return Err(format!("duplicate cast cost group id '{}'", group.group_id));
         }
     }
+    validate_gift_links(face)?;
     // CR 607.2i: "if its [cost] was paid" is linked to this face's own announced cost.
     for ability in face_triggered_abilities(face) {
         for condition in ability

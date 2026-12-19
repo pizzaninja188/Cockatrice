@@ -562,6 +562,44 @@ bool RuledPendingCast::stageRepeatedCastCost(int optionIndex, quint32 count)
     return true;
 }
 
+namespace
+{
+/// The sole option of the current optional cast-cost group, if a modal prompt opened from `before`
+/// may still stage it: same draft and source, same group, nothing staged meanwhile.
+std::optional<std::pair<RuledCastCostOption, RuledCastCostOption>>
+soleOptionalCastCostStillCurrent(const PendingRuledSpellCast &before, const PendingRuledSpellCast &spell,
+                                 bool awaitingOption, int optionIndex)
+{
+    if (!before.valid || !awaitingOption || before.draftId != spell.draftId ||
+        spell.stage != PendingRuledSpellCast::Stage::Announcing || spell.engineTransactionId != 0 ||
+        spell.submissionPending || before.handIndex != spell.handIndex || before.source != spell.source ||
+        before.sourceZoneChangeGeneration != spell.sourceZoneChangeGeneration || before.faceIndex != spell.faceIndex ||
+        before.castMethod != spell.castMethod || before.castingPermissionId != spell.castingPermissionId ||
+        before.nextCastCostGroup != spell.nextCastCostGroup || before.nextCastCostGroup < 0 ||
+        before.nextCastCostGroup >= before.castCostGroups.size())
+        return std::nullopt;
+    const auto &original = before.castCostGroups.at(before.nextCastCostGroup);
+    const auto &current = spell.castCostGroups.at(spell.nextCastCostGroup);
+    if (original.groupIndex != current.groupIndex || current.min != 0 || current.max != 1 ||
+        current.options.size() != 1 || original.options.size() != 1 ||
+        ruledCastCostGroupSelectionCount(spell, current.groupIndex) != 0)
+        return std::nullopt;
+    const auto &oldOption = original.options.first();
+    const auto &liveOption = current.options.first();
+    if (oldOption.optionIndex != optionIndex || liveOption.optionIndex != optionIndex || !liveOption.selectable ||
+        oldOption.kind != liveOption.kind)
+        return std::nullopt;
+    return std::make_pair(oldOption, liveOption);
+}
+} // namespace
+
+bool RuledPendingCast::giftPromptStillCurrent(const PendingRuledSpellCast &before, int optionIndex, quint32 player) const
+{
+    const auto options = soleOptionalCastCostStillCurrent(before, spell, isAwaitingRuledCastCostOption(), optionIndex);
+    return options && options->second.kind == RuledCastCostOptionKind::Gift &&
+           options->second.validPlayerIds.contains(player);
+}
+
 bool RuledPendingCast::repeatedCastCostPromptStillCurrent(const PendingRuledSpellCast &before, int optionIndex) const
 {
     if (!before.valid || !isAwaitingRuledCastCostOption() || before.draftId != spell.draftId ||
@@ -881,6 +919,10 @@ bool RuledPendingCast::reconcileSpellCosts(const RuledClientState &state, int lo
                 if (selection.objectKind == RuledPendingCastCostSelection::ObjectKind::Hand) {
                     const int slot = state.engineHandSlotForServerCard(localPlayerId, selection.selectedId);
                     return slot >= 0 && option->validHandIndices.contains(static_cast<quint32>(slot));
+                }
+                if (selection.objectKind == RuledPendingCastCostSelection::ObjectKind::Player) {
+                    return option->kind == RuledCastCostOptionKind::Gift &&
+                           option->validPlayerIds.contains(selection.selectedId);
                 }
                 if (selection.objectKind == RuledPendingCastCostSelection::ObjectKind::Permanent) {
                     if (ruledCastCostUsesPermanentCohort(option->kind)) {

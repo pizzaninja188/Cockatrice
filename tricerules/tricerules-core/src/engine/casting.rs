@@ -207,7 +207,13 @@ fn validate_cast_cost_target_expansions(
             .iter()
             .filter(|target| target.group_index == group_index as u32)
         {
-            if rv1::TargetRefKind::try_from(target.kind) != Ok(rv1::TargetRefKind::Permanent)
+            // An unspecified kind names a permanent here, as it does for every other battlefield
+            // target role (`targeting::cost_target_matches`).
+            let names_permanent = matches!(
+                rv1::TargetRefKind::try_from(target.kind),
+                Ok(rv1::TargetRefKind::Permanent | rv1::TargetRefKind::Unspecified)
+            );
+            if !names_permanent
                 || !target_filter_legal_at_resolution(
                     engine,
                     &expansion.without_cost,

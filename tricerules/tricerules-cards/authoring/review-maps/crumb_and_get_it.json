@@ -1,0 +1,77 @@
+{
+  "format_version": 1,
+  "oracle_id": "93596258-bb44-4aa3-833d-9a0ab16b5ec1",
+  "spans": [
+    {
+      "face_id": "crumb_and_get_it",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cast_cost_groups/0",
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "crumb_and_get_it",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1",
+        "/faces/0/spell_effect/2",
+        "/faces/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CastCostOptionDef::Gift",
+      "typed_path": "/faces/0/cast_cost_groups/0/options/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GiveGift",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "GiftKind",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "SpellEffectKind::ConditionalCastCost",
+      "typed_path": "/faces/0/spell_effect/2"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywords",
+      "typed_path": "/faces/0/spell_effect/2/ConditionalCastCost/effect"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    }
+  ],
+  "tokens": [
+    "food"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_324_gift::crumb_and_get_it_adds_indestructible_only_when_the_food_was_promised",
+      "covers": "target creature you control gets +2/+2 either way; only the promised cast gives the opponent a Food and grants indestructible; an opposing creature is not a legal target"
+    },
+    {
+      "test": "mechanic_registry::issue_324_gift::issue_324_gift_cards_share_one_optional_promise_and_one_linked_gift",
+      "covers": "reviewed identity, optional single-option Gift cost and the gift given first (spell) or from the linked enters trigger (permanent)"
+    },
+    {
+      "test": "mechanic_registry::issue_324_gift::issue_324_registry_admits_the_two_linked_shapes_and_rejects_every_other_gift",
+      "covers": "registry rejects mandatory, grouped, unlinked, misplaced, repeated and non-entry gifts"
+    },
+    {
+      "test": "mechanic_registry::issue_324_gift::issue_324_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

@@ -578,6 +578,9 @@ RuledCostData parseCostData(const ruled::v1::LegalCostChoices &src,
                 case ruled::v1::CAST_COST_OPTION_KIND_PAY_LIFE:
                     parsedOption.kind = RuledCastCostOptionKind::PayLife;
                     break;
+                case ruled::v1::CAST_COST_OPTION_KIND_GIFT:
+                    parsedOption.kind = RuledCastCostOptionKind::Gift;
+                    break;
                 default:
                     parsedOption.kind = RuledCastCostOptionKind::Unspecified;
                     break;
@@ -592,6 +595,11 @@ RuledCostData parseCostData(const ruled::v1::LegalCostChoices &src,
             for (const quint32 candidate : option.valid_hand_indices()) {
                 parsedOption.validHandIndices.insert(candidate);
             }
+            for (const quint32 player : option.valid_player_ids()) {
+                parsedOption.validPlayerIds.append(player);
+            }
+            if (parsedOption.kind == RuledCastCostOptionKind::Gift && parsedOption.validPlayerIds.isEmpty())
+                parsedOption.selectable = false;
             for (const quint32 candidate : option.valid_permanent_ids()) {
                 parsedOption.validPermanentIds.insert(candidate);
             }

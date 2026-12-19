@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "8cb36a67-9206-4665-a03f-64f52ba559c4",
+  "spans": [
+    {
+      "face_id": "into_the_flood_maw",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cast_cost_groups/0",
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "into_the_flood_maw",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1",
+        "/faces/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CastCostOptionDef::Gift",
+      "typed_path": "/faces/0/cast_cost_groups/0/options/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GiveGift",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "GiftKind",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnToOwnersHand",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "CastCostTargetExpansion",
+      "typed_path": "/faces/0/targeting/groups/0/cast_cost_expansion"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    }
+  ],
+  "tokens": [
+    "fish_u_1_1"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_324_gift::into_the_flood_maw_reaches_noncreature_permanents_only_when_the_fish_is_promised",
+      "covers": "an opposing noncreature permanent is legal only with the promise (CR 702.174m), lands and your own permanents never are, and the gifted Fish enters tapped"
+    },
+    {
+      "test": "scenario issue_324_gift::into_the_flood_maw_without_the_promise_returns_an_opposing_creature",
+      "covers": "the unpromised cast returns an opposing creature and creates no Fish"
+    },
+    {
+      "test": "mechanic_registry::issue_324_gift::issue_324_gift_cards_share_one_optional_promise_and_one_linked_gift",
+      "covers": "reviewed identity, optional single-option Gift cost and the gift given first (spell) or from the linked enters trigger (permanent)"
+    },
+    {
+      "test": "mechanic_registry::issue_324_gift::issue_324_registry_admits_the_two_linked_shapes_and_rejects_every_other_gift",
+      "covers": "registry rejects mandatory, grouped, unlinked, misplaced, repeated and non-entry gifts"
+    },
+    {
+      "test": "mechanic_registry::issue_324_gift::issue_324_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

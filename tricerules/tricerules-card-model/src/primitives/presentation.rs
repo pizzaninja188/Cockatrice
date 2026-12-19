@@ -4,7 +4,7 @@
 //! None as a unit: a plausible but incomplete sentence is worse than an identified fallback.
 
 use super::{
-    AbilityCost, Amount, CardTypeFilter, EffectSubject, LibraryPartitionKind, LifeAmount,
+    AbilityCost, Amount, CardTypeFilter, EffectSubject, GiftKind, LibraryPartitionKind, LifeAmount,
     ManaAmount, ManaChoice, ManaRetention, ObjectFilter, PlayerRecipient, SearchDestination,
     SearchZoneSelection, SpellEffectKind, TargetController, TargetKind, ZoneCardFilter,
 };
@@ -322,6 +322,20 @@ pub(super) fn simple_effects(effects: &[SpellEffectKind]) -> Option<String> {
                     1 => "Investigate.".into(),
                     2 => "Investigate twice.".into(),
                     count => format!("Investigate {count} times."),
+                },
+                SpellEffectKind::GiveGift { gift } => match gift {
+                    GiftKind::Card => "The chosen opponent draws a card.".into(),
+                    GiftKind::Food => "The chosen opponent creates a Food token.".into(),
+                    GiftKind::Treasure => "The chosen opponent creates a Treasure token.".into(),
+                    GiftKind::TappedFish => {
+                        "The chosen opponent creates a tapped 1/1 blue Fish creature token.".into()
+                    }
+                    GiftKind::Octopus => {
+                        "The chosen opponent creates an 8/8 blue Octopus creature token.".into()
+                    }
+                    GiftKind::ExtraTurn => {
+                        "The chosen opponent takes an extra turn after this one.".into()
+                    }
                 },
                 SpellEffectKind::AddMana { amount, retention } => format!(
                     "Add {}.{}",

@@ -505,11 +505,14 @@ struct RuledPendingCastCostSelection
         None,
         Hand,
         Permanent,
+        /// CR 702.174a: selectedId is the engine player id a gift is promised to.
+        Player,
     };
     int groupIndex = -1;
     int optionIndex = -1;
     ObjectKind objectKind = ObjectKind::None;
-    /// Stable Server_Card.id for hand choices; engine ObjectId for battlefield choices.
+    /// Stable Server_Card.id for hand choices; engine ObjectId for battlefield choices; engine
+    /// player id for a promised gift.
     quint32 selectedId = 0;
     quint64 expectedZoneChangeGeneration = 0;
     int genericCostReduction = 0;
@@ -2055,6 +2058,8 @@ public:
     static std::optional<QMap<QChar, int>> repeatedCastCostFee(const RuledCastCostOption &option, quint32 count);
     bool stageRepeatedCastCost(int optionIndex, quint32 count);
     bool repeatedCastCostPromptStillCurrent(const PendingRuledSpellCast &before, int optionIndex) const;
+    /// True when a modal opponent prompt for this sole Gift option may still stage `player`.
+    bool giftPromptStillCurrent(const PendingRuledSpellCast &before, int optionIndex, quint32 player) const;
     bool expandRepeatedCastX(int chosenX);
     bool finalizeRepeatedCastManaCost(qint64 increase, qint64 reduction);
     static QString formatSimpleManaCost(const QMap<QChar, int> &cost);

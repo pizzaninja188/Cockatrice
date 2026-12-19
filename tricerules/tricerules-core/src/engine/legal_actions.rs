@@ -1847,6 +1847,19 @@ fn legal_spell_cost_choices(
                                 ..base
                             }
                         }
+                        CastCostOptionDef::Gift { .. } => {
+                            let valid_player_ids = eng
+                                .gift_recipient_candidates(player)
+                                .into_iter()
+                                .map(|recipient| recipient as u32)
+                                .collect::<Vec<_>>();
+                            rv1::LegalCastCostOption {
+                                kind: rv1::CastCostOptionKind::Gift as i32,
+                                selectable: !valid_player_ids.is_empty(),
+                                valid_player_ids,
+                                ..base
+                            }
+                        }
                         CastCostOptionDef::PayLife { amount, .. } => rv1::LegalCastCostOption {
                             kind: rv1::CastCostOptionKind::PayLife as i32,
                             selectable: u32::try_from(eng.state.players[player_idx].life)

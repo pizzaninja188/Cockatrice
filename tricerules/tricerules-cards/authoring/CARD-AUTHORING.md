@@ -2392,6 +2392,35 @@ triggered_abilities: [(
 )],
 ```
 
+Gift (CR 702.174) is one optional, single-option group whose option is `Gift`: announcing it
+names one current opponent, which the cast receipt keeps (a copy of the spell keeps the promise
+and the player). `GiveGift(gift: ...)` gives that player the gift: `Card` (draw a card), `Food`,
+`Treasure`, `TappedFish`, `Octopus` or `ExtraTurn`. An unpromised gift, or a chosen player who has
+left the game, gets nothing. The registry admits exactly two shapes. An instant or sorcery lists
+`GiveGift` as its first spell effect, because the gift comes before every other effect
+(CR 702.174j). A permanent gives it from a trigger that is exactly "When this enters, if its gift
+cost was paid" with no other effect. "If the gift was promised" in the rest of the text is the
+ordinary cast-cost link: `CastCost` amounts, `ConditionalCastCost` (with `expected_selected: false`
+for "wasn't promised"), `cast_cost_expansion` for a broader promised target (CR 702.174m), and
+`SelfCastCostPaid` on the permanent's other enters triggers (Blooming Blast, Scrapshooter):
+
+```ron
+cast_cost_groups: [(
+  group_id: "gift",
+  presentation: OracleLines([1]),
+  options: [Gift(option_id: "gift", presentation: OracleLines([1]))],
+)],
+spell_effect: [
+  GiveGift(gift: Treasure),
+  DamageTarget(amount: 2, target: (kind: Creature)),
+  DamagePlayer(
+    amount: CastCost(cast_cost: (group_id: "gift", option_id: "gift"), when_true: 3, otherwise: 0),
+    who: ControllerOfTargetGroup(group_index: 0),
+  ),
+],
+targeting: Some((groups: [(min: 1, max: 1, effect_indices: [1])])),
+```
+
 The same ledger records the distinct colors of mana the spell actually spent (CR 601.2h).
 `Count(ManaColorsSpentToCast)` reads that receipt wherever the cast is in scope: the object's own
 `EntersWithCounters(affected: Self_)` (sunburst, converge "enters with": Pentad Prism, Rancorous

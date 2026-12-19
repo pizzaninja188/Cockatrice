@@ -1,0 +1,9 @@
+(
+  id: "octopus_u_8_8",
+  name: "Octopus",
+  face_id: "octopus",
+  types: ["Creature", "Octopus"],
+  colors: [Blue],
+  power: 8,
+  toughness: 8,
+)

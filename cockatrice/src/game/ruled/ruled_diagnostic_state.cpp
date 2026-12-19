@@ -403,6 +403,7 @@ QJsonValue value(const RuledCastCostOption &v)
     result.insert("additionalManaCost", value(v.additionalManaCost));
     result.insert("maximumRepetitions", value(v.maximumRepetitions));
     result.insert("validHandIndices", value(v.validHandIndices));
+    result.insert("validPlayerIds", value(v.validPlayerIds));
     result.insert("validPermanentIds", value(v.validPermanentIds));
     result.insert("validPermanentGenerations", value(v.validPermanentGenerations));
     result.insert("validPermanentGenericReductions", value(v.validPermanentGenericReductions));

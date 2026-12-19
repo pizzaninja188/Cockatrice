@@ -117,6 +117,8 @@ mod issue_319_saddle;
 mod issue_321_offspring;
 #[path = "../issue_322_bargain.rs"]
 mod issue_322_bargain;
+#[path = "../issue_324_gift.rs"]
+mod issue_324_gift;
 #[path = "../issue_326_converge.rs"]
 mod issue_326_converge;
 #[path = "../issue_338_additional_costs.rs"]

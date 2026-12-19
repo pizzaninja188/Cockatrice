@@ -152,6 +152,8 @@ inline QJsonValue value(RuledCastCostOptionKind v)
             return QStringLiteral("DiscardCard");
         case RuledCastCostOptionKind::PayLife:
             return QStringLiteral("PayLife");
+        case RuledCastCostOptionKind::Gift:
+            return QStringLiteral("Gift");
     }
     return QJsonObject{{"unknown_enum_value", static_cast<int>(v)}};
 }
@@ -180,6 +182,8 @@ inline QJsonValue value(RuledPendingCastCostSelection::ObjectKind v)
             return QStringLiteral("Hand");
         case RuledPendingCastCostSelection::ObjectKind::Permanent:
             return QStringLiteral("Permanent");
+        case RuledPendingCastCostSelection::ObjectKind::Player:
+            return QStringLiteral("Player");
     }
     return QJsonObject{{"unknown_enum_value", static_cast<int>(v)}};
 }

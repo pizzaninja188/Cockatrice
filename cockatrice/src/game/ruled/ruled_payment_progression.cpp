@@ -7,6 +7,7 @@
 #include <libcockatrice/game/player/player_logic.h>
 #include "ruled_player_actions.h"
 #include <libcockatrice/game/player/player_info.h>
+#include <libcockatrice/game/player/player_manager.h>
 #include <libcockatrice/game/zones/card_zone_logic.h>
 #include "ruled_actions.h"
 #include "ruled_activation.h"
@@ -171,6 +172,26 @@ std::optional<quint32> promptMultikickerCount(const QString &cardName, quint32 m
     if (dialog.exec() != QDialog::Accepted)
         return std::nullopt;
     return skipped ? 0u : static_cast<quint32>(dialog.intValue());
+}
+
+/// CR 702.174a: name the opponent a gift is promised to, from the engine-published candidates.
+std::optional<quint32> promptGiftRecipient(PlayerLogic *caster, const QString &cardName, const QVector<quint32> &players)
+{
+    QStringList names;
+    for (const quint32 id : players) {
+        PlayerLogic *player = caster && caster->getGame() && caster->getGame()->getPlayerManager()
+                                  ? caster->getGame()->getPlayerManager()->getPlayers().value(static_cast<int>(id))
+                                  : nullptr;
+        names.append(player ? player->getPlayerInfo()->getName() : QObject::tr("Player %1").arg(id));
+    }
+    bool accepted = false;
+    const QString chosen = QInputDialog::getItem(nullptr, QObject::tr("Gift"),
+                                                 QObject::tr("Promise the gift of %1 to:").arg(cardName), names, 0,
+                                                 false, &accepted);
+    if (!accepted)
+        return std::nullopt;
+    const qsizetype index = names.indexOf(chosen);
+    return index < 0 ? std::nullopt : std::optional<quint32>(players.at(index));
 }
 
 std::optional<quint32>
@@ -1185,6 +1206,24 @@ void RuledPaymentUi::selectPendingRuledCastCostOption(int optionIndex)
                 actions->pendingRuledSpellCast.castCostSelections.append(
                     {group.groupIndex, option->optionIndex, RuledPendingCastCostSelection::ObjectKind::None, 0, 0, 0});
             }
+        } else if (option->kind == RuledCastCostOptionKind::Gift) {
+            // CR 702.174a: the gift cost is choosing one opponent. With a single opponent there is
+            // nothing to ask; otherwise the caster names one in a modal list.
+            quint32 recipient = option->validPlayerIds.value(0);
+            if (option->validPlayerIds.size() > 1) {
+                const auto beforePrompt = actions->pendingRuledSpellCast;
+                const auto chosen = promptGiftRecipient(actions->player, actions->pendingRuledSpellCast.cardName,
+                                                        option->validPlayerIds);
+                // exec() can reconcile legal offers, cancel this announcement, or begin another.
+                if (!chosen)
+                    return;
+                if (!actions->ruledPendingCast->giftPromptStillCurrent(beforePrompt, optionIndex, *chosen))
+                    return;
+                recipient = *chosen;
+            }
+            actions->pendingRuledSpellCast.castCostSelections.append({group.groupIndex, option->optionIndex,
+                                                                      RuledPendingCastCostSelection::ObjectKind::Player,
+                                                                      recipient, 0, 0});
         } else if (ruledCastCostUsesObjectChoice(option->kind)) {
             if (ruledCastCostUsesPermanentCohort(option->kind)) {
                 actions->pendingRuledSpellCast.castCostSelections.append(

@@ -1351,6 +1351,59 @@ fn default_put_permanent_from_hand_up_to_count() -> u32 {
 /// Registry token id of the predefined Clue token (CR 111.10f) that `Investigate` creates.
 pub const CLUE_TOKEN_ID: &str = "clue";
 
+/// What a gift gives its chosen player (CR 702.174d-i). Each kind is one fixed effect defined by
+/// the Comprehensive Rules, so card data names the kind instead of spelling the effect out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum GiftKind {
+    /// CR 702.174e "Gift a card": the chosen player draws a card (Long River's Pull, Kitnap).
+    Card,
+    /// CR 702.174d "Gift a Food": the chosen player creates a Food token (Nocturnal Hunger).
+    Food,
+    /// CR 702.174h "Gift a Treasure": the chosen player creates a Treasure token (Blooming Blast).
+    Treasure,
+    /// CR 702.174f "Gift a tapped Fish": the chosen player creates a tapped 1/1 blue Fish creature
+    /// token (Into the Flood Maw, Starforged Sword).
+    TappedFish,
+    /// CR 702.174i "Gift an Octopus": the chosen player creates an 8/8 blue Octopus creature token
+    /// (Octomancer).
+    Octopus,
+    /// CR 702.174g "Gift an extra turn": the chosen player takes an extra turn after this one
+    /// (Perch Protection).
+    ExtraTurn,
+}
+
+impl GiftKind {
+    /// The registry token this gift creates, if it creates one.
+    pub fn token_id(self) -> Option<&'static str> {
+        match self {
+            Self::Food => Some(FOOD_TOKEN_ID),
+            Self::Treasure => Some(TREASURE_TOKEN_ID),
+            Self::TappedFish => Some(FISH_TOKEN_ID),
+            Self::Octopus => Some(OCTOPUS_TOKEN_ID),
+            Self::Card | Self::ExtraTurn => None,
+        }
+    }
+
+    /// The printed keyword: "Gift a card", "Gift a tapped Fish".
+    pub fn keyword_label(self) -> &'static str {
+        match self {
+            Self::Card => "Gift a card",
+            Self::Food => "Gift a Food",
+            Self::Treasure => "Gift a Treasure",
+            Self::TappedFish => "Gift a tapped Fish",
+            Self::Octopus => "Gift an Octopus",
+            Self::ExtraTurn => "Gift an extra turn",
+        }
+    }
+}
+
+/// Registry token ids of the predefined tokens gifts create (CR 111.10a-b) and of the Fish and
+/// Octopus tokens CR 702.174f and 702.174i define.
+pub const FOOD_TOKEN_ID: &str = "food";
+pub const TREASURE_TOKEN_ID: &str = "treasure";
+pub const FISH_TOKEN_ID: &str = "fish_u_1_1";
+pub const OCTOPUS_TOKEN_ID: &str = "octopus_u_8_8";
+
 /// Registry token id of the white Spirit creature token that endure creates (CR 701.63a). Its
 /// printed 0/0 is never used: every creation sets its size through `CreateTokens::power_toughness`.
 pub const ENDURE_SPIRIT_TOKEN_ID: &str = "spirit_w_x_x";
@@ -2596,6 +2649,17 @@ pub enum SpellEffectKind {
         count: Amount,
         #[serde(default)]
         who: PlayerRecipient,
+    },
+    /// CR 702.174b: give this object's promised gift to the opponent chosen as its gift cost was
+    /// paid (CR 702.174a). The player and the promise come from the cast receipt: a resolving gift
+    /// spell reads its own (a copy keeps the original's promise and player), and a permanent's
+    /// gift trigger reads the receipt of the spell that became that exact permanent. Nothing
+    /// happens if no gift was promised or the chosen player has left the game. A gift instant or
+    /// sorcery lists it first, because the gift comes before every other effect (CR 702.174j);
+    /// a gift permanent puts it alone in a "When this enters, if its gift cost was paid" trigger.
+    /// Blooming Blast and Scrapshooter share it; the registry checks both shapes.
+    GiveGift {
+        gift: GiftKind,
     },
     /// CR 111 / 603.6: create one of each named token simultaneously under the resolving
     /// controller. Triplicate Titan and Bestial Menace need heterogeneous cohorts; separate
@@ -4072,6 +4136,8 @@ impl SpellEffectKind {
             self,
             SpellEffectKind::PumpTarget { .. }
                 | SpellEffectKind::GainLife { .. }
+                // Nocturnal Hunger: "If the gift wasn't promised, you lose 2 life."
+                | SpellEffectKind::LoseLife { .. }
                 | SpellEffectKind::Destroy { .. }
                 | SpellEffectKind::DestroyPreventingRegeneration { .. }
                 | SpellEffectKind::DamageTarget { .. }
@@ -5163,6 +5229,7 @@ impl SpellEffectKind {
             | SpellEffectKind::DamageAll { .. }
             | SpellEffectKind::CreateTokens { .. }
             | SpellEffectKind::Investigate { .. }
+            | SpellEffectKind::GiveGift { .. }
             | SpellEffectKind::CreateTokenBatch { .. }
             | SpellEffectKind::Amass { .. }
             | SpellEffectKind::Populate
@@ -6896,7 +6963,7 @@ impl SpellEffectKind {
                 }
                 if !effect.supports_cast_cost_conditional_instruction() {
                     return Err(
-                        "ConditionalCastCost currently supports PumpTarget, GainLife, Destroy, DamageTarget, and GrantKeywords effects".into(),
+                        "ConditionalCastCost currently supports PumpTarget, GainLife, LoseLife, Destroy, DamageTarget, and GrantKeywords effects".into(),
                     );
                 }
                 effect.validate(context)?;
@@ -8565,6 +8632,7 @@ impl SpellEffectKind {
                 vec![token.as_str()]
             }
             Self::Investigate { .. } => vec![CLUE_TOKEN_ID],
+            Self::GiveGift { gift } => gift.token_id().into_iter().collect(),
             Self::CreateTokenBatch { tokens } => tokens.iter().map(String::as_str).collect(),
             Self::Conditional { effect, .. } | Self::ConditionalCastCost { effect, .. } => {
                 effect.referenced_token_ids()

@@ -481,6 +481,8 @@ enum class RuledCastCostOptionKind : int
     SacrificePermanent,
     DiscardCard,
     PayLife,
+    /// CR 702.174a: promise a gift to one opponent from validPlayerIds.
+    Gift,
 };
 
 struct RuledCastCostOption
@@ -500,6 +502,8 @@ struct RuledCastCostOption
     RuledObjectContributionKind contributionKind = RuledObjectContributionKind::Unspecified;
     bool selectable = false;
     std::optional<quint32> maximumRepetitions;
+    /// Engine-published opponents a Gift option may name, in APNAP order.
+    QVector<quint32> validPlayerIds;
 };
 
 struct RuledCastCostGroup

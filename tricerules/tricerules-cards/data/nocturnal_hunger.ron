@@ -1,0 +1,25 @@
+// Oracle ed7f64d1-69ba-40f5-9863-3edba10e23c7; source and rulings checked 2026-12-19 against the pinned Scryfall bulk oracle-cards.jsonl.gz
+// (SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6) and the card's Scryfall
+// rulings (2024-07-26).
+// CR 702.174a/b/d/j/k (gift a Food), 701.8 (destroy) and 119.3 (losing life).
+(
+  id: "nocturnal_hunger",
+  name: "Nocturnal Hunger",
+  face_id: "nocturnal_hunger",
+  mana_cost: "{2}{B}",
+  types: ["Instant"],
+  cast_cost_groups: [(
+    group_id: "gift",
+    presentation: OracleLines([1]),
+    options: [Gift(option_id: "gift", presentation: OracleLines([1]))],
+  )],
+  spell_effect: [
+    GiveGift(gift: Food),
+    Destroy(subject: Chosen((kind: Creature))),
+    ConditionalCastCost(
+      condition: (group_id: "gift", option_id: "gift", expected_selected: false),
+      effect: LoseLife(amount: Fixed(2)),
+    ),
+  ],
+  targeting: Some((groups: [(min: 1, max: 1, effect_indices: [1])])),
+)

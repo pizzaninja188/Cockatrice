@@ -510,6 +510,19 @@ fn collect_token_references(value: &Value, tokens: &mut BTreeSet<String>) {
                 if key == "Endure" {
                     tokens.insert(crate::primitives::ENDURE_SPIRIT_TOKEN_ID.to_string());
                 }
+                // CR 702.174d-i: a token gift names its token through GiftKind::token_id.
+                if key == "GiveGift" {
+                    if let Some(token) = value
+                        .get("gift")
+                        .cloned()
+                        .and_then(|gift| {
+                            serde_json::from_value::<crate::primitives::GiftKind>(gift).ok()
+                        })
+                        .and_then(|gift| gift.token_id())
+                    {
+                        tokens.insert(token.to_string());
+                    }
+                }
                 if key == "CreateTokenBatch" {
                     if let Some(ids) = value.get("tokens").and_then(Value::as_array) {
                         tokens.extend(ids.iter().filter_map(Value::as_str).map(str::to_string));

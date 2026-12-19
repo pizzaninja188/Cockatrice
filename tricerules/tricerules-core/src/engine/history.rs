@@ -3144,6 +3144,7 @@ mod tests {
             }),
             label: "private linked receipt".into(),
             objects: vec![],
+            gift_recipient: None,
         };
         let expression = CountExpression::CastCostPaymentCount {
             cost: tricerules_card_model::CastCostOptionRef {
@@ -6042,6 +6043,7 @@ mod tests {
         let receipt = |cost_options| crate::state::EnteredSpellCastReceipt {
             cost_options,
             mana_colors_spent: Default::default(),
+            gift_recipient: None,
         };
         engine.state.entered_spell_cast_receipts.insert(
             77,
@@ -6115,6 +6117,7 @@ mod tests {
                 crate::state::EnteredSpellCastReceipt {
                     cost_options: Vec::new(),
                     mana_colors_spent: three,
+                    gift_recipient: None,
                 },
             )]
             .into(),

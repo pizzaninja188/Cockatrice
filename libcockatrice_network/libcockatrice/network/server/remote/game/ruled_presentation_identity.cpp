@@ -109,7 +109,10 @@ bool supportedSchema()
         // Untap-symbol costs (CR 107.6) add COST_CHOICE_KIND_UNTAP, an enum value only. Its
         // candidates reuse the already-projected, generation-paired CostObjectRef inside the
         // per-player LegalCostChoices, so it adds no object or player identity.
-        const QByteArray expected("a87e6fa099feae3627fe92d028aec9039647441532555db6869af5707b574b98");
+        // Gift (CR 702.174) adds CAST_COST_OPTION_KIND_GIFT, LegalCastCostOption.valid_player_ids
+        // (per-player) and CastCostGroupSelection.player_id, the chosen opponent. Both are seat
+        // player ids, which this relay never projects, so neither enters the object-identity domain.
+        const QByteArray expected("d25bacb355c1119311291205199cf71a7f59ff2657b1e6c5f8328887e54fbdd3");
         if (digest != expected)
             qCritical() << "ruled presentation schema needs an identity audit:" << digest;
         return digest == expected;

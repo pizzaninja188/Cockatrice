@@ -375,6 +375,10 @@ pub(super) fn spell_stack_presentation(
                     option_id,
                     presentation,
                     ..
+                }
+                | tricerules_card_model::CastCostOptionDef::Gift {
+                    option_id,
+                    presentation,
                 } => (option_id, presentation),
             };
             Some(presentation_ref(
@@ -479,6 +483,7 @@ mod tests {
                 multikicker: None,
                 label: "Kicker {2}".into(),
                 objects: vec![],
+                gift_recipient: None,
             }],
         );
         let option = presentation

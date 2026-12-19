@@ -626,7 +626,8 @@ mod tests {
         assert_eq!(decoded.cost_index, 2);
         assert!(decoded.selection.is_none());
         assert_eq!(decoded.encode_to_vec(), [0x08, 0x02]);
-        assert!(rv1::CostChoiceKind::try_from(10).is_err());
+        // A kind no schema assigns; new cost kinds keep taking the next small number.
+        assert!(rv1::CostChoiceKind::try_from(i32::MAX).is_err());
 
         // An explicitly present empty new message/list remains wire-present after schema
         // generation; old generated types drop these unknown fields and fail this assertion.

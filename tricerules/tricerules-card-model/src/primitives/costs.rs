@@ -652,6 +652,16 @@ pub enum CastCostOptionDef {
         kind: ObjectCastCostKind,
         filter: Box<ObjectFilter>,
     },
+    /// CR 702.174a: "As an additional cost to cast this spell, you may choose an opponent." The
+    /// announcement names one current opponent and pays nothing else; the receipt keeps that
+    /// player so the face's `GiveGift` instruction can deliver the gift (CR 702.174b) and its
+    /// linked text can ask whether the gift was promised (CR 702.174k). Every gift card shares
+    /// this option, whatever it gives: Blooming Blast (a Treasure) and Scrapshooter (a card).
+    Gift {
+        option_id: ChoiceId,
+        #[serde(default)]
+        presentation: ChoicePresentation,
+    },
 }
 
 impl CastCostGroupDef {
@@ -706,6 +716,15 @@ impl CastCostGroupDef {
         {
             return Err("Offspring must be one optional cast-cost option".into());
         }
+        // CR 702.174a: the gift cost is optional and can't be paid more than once.
+        if self
+            .options
+            .iter()
+            .any(|option| matches!(option, CastCostOptionDef::Gift { .. }))
+            && (self.min != 0 || self.max != 1 || self.options.len() != 1)
+        {
+            return Err("Gift must be one optional cast-cost option".into());
+        }
         let mut option_ids = std::collections::HashSet::new();
         for option in &self.options {
             let option_id = option.option_id();
@@ -734,7 +753,7 @@ impl CastCostGroupDef {
                     }
                 }
                 CastCostOptionDef::Behold { criterion, .. } => criterion.validate()?,
-                CastCostOptionDef::DiscardCard { .. } => {}
+                CastCostOptionDef::DiscardCard { .. } | CastCostOptionDef::Gift { .. } => {}
                 CastCostOptionDef::PayLife { amount, .. } => {
                     if *amount == 0 || *amount > i32::MAX as u32 {
                         return Err("life payment option requires a positive i32 amount".into());
@@ -831,7 +850,8 @@ impl CastCostOptionDef {
             | Self::DiscardCard { option_id, .. }
             | Self::PayLife { option_id, .. }
             | Self::TapPermanents { option_id, .. }
-            | Self::SacrificePermanent { option_id, .. } => option_id,
+            | Self::SacrificePermanent { option_id, .. }
+            | Self::Gift { option_id, .. } => option_id,
         }
     }
 
@@ -843,7 +863,8 @@ impl CastCostOptionDef {
             | Self::DiscardCard { presentation, .. }
             | Self::PayLife { presentation, .. }
             | Self::TapPermanents { presentation, .. }
-            | Self::SacrificePermanent { presentation, .. } => presentation,
+            | Self::SacrificePermanent { presentation, .. }
+            | Self::Gift { presentation, .. } => presentation,
         }
     }
 
@@ -856,7 +877,8 @@ impl CastCostOptionDef {
             | Self::Mana { .. }
             | Self::Behold { .. }
             | Self::DiscardCard { .. }
-            | Self::PayLife { .. } => None,
+            | Self::PayLife { .. }
+            | Self::Gift { .. } => None,
         }
     }
 
@@ -872,6 +894,7 @@ impl CastCostOptionDef {
             Self::Behold { option_id, .. } => choice_fallback("Behold", option_id),
             Self::DiscardCard { .. } => "Discard a card".into(),
             Self::PayLife { amount, .. } => format!("Pay {amount} life"),
+            Self::Gift { .. } => "Promise a gift to an opponent".into(),
             Self::TapPermanents { kind, .. } => match kind {
                 ObjectCastCostKind::Teamwork => "Pay teamwork cost".into(),
                 ObjectCastCostKind::Kicker => "Pay tap kicker cost".into(),

@@ -1661,6 +1661,8 @@ std::optional<ruled::v1::RuledCommand> RuledPaymentUi::buildCommand(RuledPlayerA
                 castSelection->set_permanent_id(selection.selectedId);
                 castSelection->set_expected_zone_change_generation(selection.expectedZoneChangeGeneration);
             }
+        } else if (selection.objectKind == RuledPendingCastCostSelection::ObjectKind::Player) {
+            castSelection->set_player_id(selection.selectedId);
         }
     }
     return ruledCommand;

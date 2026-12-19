@@ -1,0 +1,101 @@
+{
+  "format_version": 1,
+  "oracle_id": "235e3231-c5e5-4696-a867-705b2c4158fe",
+  "spans": [
+    {
+      "face_id": "scrapshooter",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cast_cost_groups/0",
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "scrapshooter",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "scrapshooter",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CastCostOptionDef::Gift",
+      "typed_path": "/faces/0/cast_cost_groups/0/options/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GiveGift",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "GiftKind",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "GameCondition::SelfCastCostPaid",
+      "typed_path": "/faces/0/triggered_abilities/0/intervening_if"
+    },
+    {
+      "symbol": "Keyword::Reach",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/1/trigger"
+    },
+    {
+      "symbol": "GameCondition::SelfCastCostPaid",
+      "typed_path": "/faces/0/triggered_abilities/1/intervening_if"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/triggered_abilities/1/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/1/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_324_gift::scrapshooter_gives_a_card_and_destroys_an_opposing_artifact_when_promised",
+      "covers": "the promised Scrapshooter has reach, the chosen opponent draws a card and the second trigger destroys their artifact"
+    },
+    {
+      "test": "scenario issue_324_gift::unpromised_scrapshooter_has_neither_enters_trigger",
+      "covers": "without the promise neither enters trigger goes on the stack"
+    },
+    {
+      "test": "scenario issue_324_gift::scrapshooter_gift_still_reaches_the_opponent_after_it_leaves",
+      "covers": "the gift trigger reads the receipt of the incarnation that entered after Scrapshooter leaves (CR 603.4)"
+    },
+    {
+      "test": "mechanic_registry::issue_324_gift::issue_324_gift_cards_share_one_optional_promise_and_one_linked_gift",
+      "covers": "reviewed identity, optional single-option Gift cost and the gift given first (spell) or from the linked enters trigger (permanent)"
+    },
+    {
+      "test": "mechanic_registry::issue_324_gift::issue_324_registry_admits_the_two_linked_shapes_and_rejects_every_other_gift",
+      "covers": "registry rejects mandatory, grouped, unlinked, misplaced, repeated and non-entry gifts"
+    },
+    {
+      "test": "mechanic_registry::issue_324_gift::issue_324_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

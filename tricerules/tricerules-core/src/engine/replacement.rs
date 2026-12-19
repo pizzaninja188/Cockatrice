@@ -3772,6 +3772,10 @@ impl GameEngine {
                     crate::state::EnteredSpellCastReceipt {
                         cost_options: cast_cost_options,
                         mana_colors_spent: event.mana_colors_spent_to_cast,
+                        gift_recipient: event
+                            .cast_cost_receipts
+                            .iter()
+                            .find_map(|receipt| receipt.gift_recipient),
                     },
                 );
         }

@@ -1,0 +1,31 @@
+// Oracle 8cb36a67-9206-4665-a03f-64f52ba559c4; source and rulings checked 2026-12-19 against the pinned Scryfall bulk oracle-cards.jsonl.gz
+// (SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6) and the card's Scryfall
+// rulings (2024-07-26).
+// CR 702.174a/b/f/j/k/m (gift a tapped Fish; the broader target only if promised), 400.3
+// (owner's hand) and 608.2b. The creature target is the unpromised target set; promising the
+// gift widens it to any nonland permanent an opponent controls.
+(
+  id: "into_the_flood_maw",
+  name: "Into the Flood Maw",
+  face_id: "into_the_flood_maw",
+  mana_cost: "{U}",
+  types: ["Instant"],
+  cast_cost_groups: [(
+    group_id: "gift",
+    presentation: OracleLines([1]),
+    options: [Gift(option_id: "gift", presentation: OracleLines([1]))],
+  )],
+  spell_effect: [
+    GiveGift(gift: TappedFish),
+    ReturnToOwnersHand(subject: Chosen((kind: AnyPermanent, controller: Opponent, excluded_permanent_types: [Land]))),
+  ],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    effect_indices: [1],
+    cast_cost_expansion: Some((
+      condition: (group_id: "gift", option_id: "gift"),
+      without_cost: (kind: Creature, controller: Opponent),
+    )),
+  )])),
+)

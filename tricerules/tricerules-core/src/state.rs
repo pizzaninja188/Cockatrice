@@ -536,6 +536,9 @@ pub struct SpellEntryFact {
 pub struct EnteredSpellCastReceipt {
     pub cost_options: Vec<CastCostOptionRef>,
     pub mana_colors_spent: ManaColorsSpent,
+    /// CR 702.174a: the opponent the spell's gift was promised to, which the permanent's gift
+    /// trigger gives the gift to (CR 702.174b).
+    pub gift_recipient: Option<PlayerId>,
 }
 
 /// The game entity an Aura or Equipment is attached to. Players are represented explicitly;
@@ -4046,6 +4049,9 @@ pub struct CastCostReceipt {
     pub multikicker: Option<MultikickerPaymentReceipt>,
     pub label: String,
     pub objects: Vec<CastCostObjectReceipt>,
+    /// CR 702.174a: the opponent chosen as this Gift cost was paid. A copy of the spell keeps
+    /// the promise and the player (CR 707.10).
+    pub gift_recipient: Option<PlayerId>,
 }
 
 /// The announced procedure used to cast a spell. This is distinct from its source zone: more

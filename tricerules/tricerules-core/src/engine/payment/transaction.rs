@@ -1055,6 +1055,7 @@ impl GameEngine {
                     return Err(EngineError::Illegal("invalid cast cost repetitions"));
                 }
                 let mut multikicker = None;
+                let mut gift_recipient = None;
                 let objects = match option {
                     CastCostOptionDef::Blight { count, .. } => {
                         let Some(rv1::cast_cost_group_selection::SelectedObject::PermanentId(
@@ -1199,7 +1200,7 @@ impl GameEngine {
                                     ),
                                 }]
                             }
-                            None => {
+                            None | Some(SelectedObject::PlayerId(_)) => {
                                 return Err(EngineError::Illegal(
                                     "behold requires a selected object",
                                 ))
@@ -1321,6 +1322,30 @@ impl GameEngine {
                             card_name: object_display_name(&self.state, self.registry, oid),
                         }]
                     }
+                    CastCostOptionDef::Gift { .. } => {
+                        // CR 702.174a: choosing the opponent is the whole gift cost.
+                        use rv1::cast_cost_group_selection::SelectedObject;
+                        let Some(SelectedObject::PlayerId(recipient)) = selection.selected_object
+                        else {
+                            return Err(EngineError::Illegal("a gift requires a chosen opponent"));
+                        };
+                        if selection.battlefield_objects.is_some()
+                            || selection.expected_zone_change_generation != 0
+                        {
+                            return Err(EngineError::Illegal(
+                                "a gift cost cannot select an object",
+                            ));
+                        }
+                        let recipient = PlayerId::try_from(recipient)
+                            .map_err(|_| EngineError::Illegal("invalid gift recipient"))?;
+                        if !self.gift_recipient_candidates(player).contains(&recipient) {
+                            return Err(EngineError::Illegal(
+                                "a gift is promised only to a current opponent",
+                            ));
+                        }
+                        gift_recipient = Some(recipient);
+                        vec![]
+                    }
                 };
                 let label = if multikicker.is_some() {
                     format!("{} × {repetitions}", option.fallback_label())
@@ -1336,6 +1361,7 @@ impl GameEngine {
                     multikicker,
                     label,
                     objects,
+                    gift_recipient,
                 });
             }
         }
@@ -1398,6 +1424,7 @@ impl GameEngine {
                     option_id: None,
                     object_cost_kind: None,
                     multikicker: None,
+                    gift_recipient: None,
                     label: format!(
                         "Harmonize — tap {} (reduce {{{harmonize_reduction}}})",
                         object_display_name(&self.state, self.registry, object_id)
