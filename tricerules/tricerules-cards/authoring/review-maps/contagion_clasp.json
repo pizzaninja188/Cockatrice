@@ -1,0 +1,83 @@
+{
+  "format_version": 1,
+  "oracle_id": "43f2d81e-aa01-4fa9-9046-6a27a05dbd2d",
+  "spans": [
+    {
+      "face_id": "contagion_clasp",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0",
+        "/faces/0/triggered_abilities/0/targeting"
+      ]
+    },
+    {
+      "face_id": "contagion_clasp",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/program/body/steps/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "CounterKind::MinusOneMinusOne",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Proliferate",
+      "typed_path": "/faces/0/activated_abilities/0/program/body/steps/0/kind/Perform"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q197_batch_a::q197_canary_artifact_hardest_contagion_clasp",
+      "covers": "hardest artifact-family canary: actual Contagion Clasp casts for {2}, puts a mandatory -1/-1 counter on target creature, then pays {4}, {T} to proliferate through the ChoiceKind::Proliferate recipient offer"
+    },
+    {
+      "test": "scenario q197_batch_a::q197_contagion_clasp_target_and_proliferate_rulings",
+      "covers": "own-creature mandatory target, +/-1 counter pair cancellation SBA, no-creature trigger removal, and all seven 2023-02-04 proliferate rulings including zero recipients with WheneverYouProliferate, opponent/multi-kind/player choices and graveyard rejection"
+    },
+    {
+      "test": "scenario q197_batch_a::q197_all_cards_reject_underfunded_casts_atomically",
+      "covers": "Contagion Clasp rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q197_batch_a::q197_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, Artifact type line and colorless identity for contagion_clasp"
+    },
+    {
+      "test": "mechanic_registry::q197_batch_a::q197_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for contagion_clasp"
+    },
+    {
+      "test": "mechanic_registry::q197_batch_a::q197_artifact_utility_shapes",
+      "covers": "entry PutCounters(-1/-1, Chosen creature) and {4}, {T} Proliferate program shape"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,80 @@
+{
+  "format_version": 1,
+  "oracle_id": "447f1cce-bbc5-473b-a838-34070f8fd2dc",
+  "spans": [
+    {
+      "face_id": "uktabi_faerie",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "uktabi_faerie",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/costs/0",
+        "/faces/0/activated_abilities/0/costs/1",
+        "/faces/0/activated_abilities/0/effect/0",
+        "/faces/0/activated_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::SacrificeSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Chosen",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/Destroy/subject"
+    },
+    {
+      "symbol": "PermanentTypeFilter::Artifact",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/Destroy/subject/Chosen/permanent_types"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/activated_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q197_batch_a::q197_uktabi_faerie_sacrifice_destroy_and_stale_paths",
+      "covers": "actual Uktabi Faerie casts for {1}{G} as a 1/1 Flying Faerie; {3}{G}, sacrifice self destroys an opponent's artifact only on resolution, artifact creatures and own artifacts are legal targets, nonartifacts/underfunded/foreign rejections preserve state, and a stale target keeps the paid sacrifice"
+    },
+    {
+      "test": "scenario q197_batch_a::q197_all_cards_reject_underfunded_casts_atomically",
+      "covers": "Uktabi Faerie rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q197_batch_a::q197_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, 1/1 Faerie body and Flying for uktabi_faerie"
+    },
+    {
+      "test": "mechanic_registry::q197_batch_a::q197_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for uktabi_faerie"
+    },
+    {
+      "test": "mechanic_registry::q197_batch_a::q197_activated_creature_shapes",
+      "covers": "Flying plus {3}{G}, SacrificeSelf Destroy(target artifact) activation shape"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

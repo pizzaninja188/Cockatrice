@@ -1,0 +1,22 @@
+// Oracle 623f3efb-5431-42d4-98aa-9caac40e4e83; source/rulings checked 2026-12-19 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.9a-b (flying), 602.1/602.2 (activated ability), 118.3 (cost) and 400.7/608.2h
+// (returning the exact source permanent to its owner's hand). No pinned ruling. Copy of Crystal
+// Seer's activated ReturnToOwnersHand(Source) with the printed {1}{U} cost and Flying.
+(
+  id: "fleeting_image",
+  name: "Fleeting Image",
+  face_id: "fleeting_image",
+  mana_cost: "{2}{U}",
+  types: ["Creature", "Illusion"],
+  power: 2,
+  toughness: 1,
+  keywords: [Flying],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [Mana("{1}{U}")],
+    effect: [ReturnToOwnersHand(subject: Source)],
+  )],
+)

@@ -1,0 +1,19 @@
+// Oracle 16d1023b-2162-4010-8bf4-218dbe7c99a0; source/rulings checked 2026-12-19 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 503.1a (upkeep trigger), 603.3a (trigger controller), 608.2c and 120.3 (damage to the
+// player whose upkeep it is) and 603.3b (APNAP ordering). No pinned ruling. Copy of Sulfuric
+// Vortex's AtBeginningOfUpkeep(AnyPlayer) DamagePlayer(AffectedPlayer) shape at the printed 1.
+(
+  id: "copper_tablet",
+  name: "Copper Tablet",
+  face_id: "copper_tablet",
+  mana_cost: "{2}",
+  types: ["Artifact"],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: AtBeginningOfUpkeep(player: AnyPlayer),
+    effect: [DamagePlayer(amount: 1, who: AffectedPlayer)],
+  )],
+)

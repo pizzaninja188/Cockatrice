@@ -1,0 +1,48 @@
+// Oracle b2d597f4-162f-4adc-9dc9-6d44815b7a68; source/rulings checked 2026-12-19 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.8a (flash), 702.9a-b (flying), 603.6a (two entry triggers), 603.3b (controller orders
+// simultaneous triggers), 115.1d/608.2c-d (the returned creature is chosen on resolution, not
+// targeted), 400.7 (the returned card is a new object), 406.2/701.7b (targeted graveyard exile)
+// and 608.2b (stale graveyard target). Both pinned 2021-03-19 rulings: Stonecloaker may return
+// itself and must when it is the only creature you control; no player acts between choice and
+// return. Copy of Azorius Chancery's choose-and-return program and Withered Wretch's graveyard
+// exile target.
+(
+  id: "stonecloaker",
+  name: "Stonecloaker",
+  face_id: "stonecloaker",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Gargoyle"],
+  power: 3,
+  toughness: 2,
+  keywords: [Flash, Flying],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([3]),
+      trigger: WhenSelfEntersBattlefield,
+      program: Some((body: (steps: [
+        (id: "choose_creature", bind: ["creature"], kind: Perform(ChoosePermanents(
+          filter: (kind: Creature, controller: You),
+          min: 1,
+          max: 1,
+        ))),
+        (id: "return_creature", input: Some("creature"), kind: Perform(
+          ReturnToOwnersHand(subject: PreviousEffectObject))),
+      ]))),
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([4]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [MoveGraveyardCards(filter: (owner: AnyPlayer), destination: Exile)],
+      targeting: Some((groups: [(
+        min: 1,
+        max: 1,
+        prompt: "Choose target card in a graveyard",
+        effect_indices: [0],
+      )])),
+    ),
+  ],
+)

@@ -1,0 +1,91 @@
+{
+  "format_version": 1,
+  "oracle_id": "9d4d3682-e904-412d-b8ae-734962865dfb",
+  "spans": [
+    {
+      "face_id": "type_2_phaser",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0",
+        "/faces/0/triggered_abilities/0/effect/1",
+        "/faces/0/triggered_abilities/0/targeting"
+      ]
+    },
+    {
+      "face_id": "type_2_phaser",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "type_2_phaser",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Tap",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/1"
+    },
+    {
+      "symbol": "CounterKind::Stun",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/1"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Equip",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q197_batch_a::q197_type_2_phaser_taps_stuns_and_equips",
+      "covers": "actual Type-2 Phaser casts for {2}, taps an opponent creature and adds a stun counter (already-tapped target legal), stun replaces the next untap, equips for {3} with +3/+0, re-equips, rejects stale entry and foreign equip activation"
+    },
+    {
+      "test": "scenario q197_batch_a::q197_all_cards_reject_underfunded_casts_atomically",
+      "covers": "Type-2 Phaser rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q197_batch_a::q197_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, Equipment type line and colorless identity for type-2_phaser"
+    },
+    {
+      "test": "mechanic_registry::q197_batch_a::q197_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for type-2_phaser"
+    },
+    {
+      "test": "mechanic_registry::q197_batch_a::q197_artifact_utility_shapes",
+      "covers": "entry Tap plus PutCounters(Stun,1), AttachedModifier(+3/+0) and {3} Equip shape"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

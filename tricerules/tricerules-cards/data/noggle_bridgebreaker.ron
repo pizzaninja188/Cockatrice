@@ -1,0 +1,30 @@
+// Oracle d7e127e4-56fd-4116-9c1a-421beab58e5c; source/rulings checked 2026-12-19 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.6a (entry trigger), 603.3d/608.2c-d (the land is chosen on resolution, not targeted),
+// 400.7 (the returned card is a new object), 107.4e (hybrid mana {U/R}) and 400.3 (hand).
+// No pinned ruling. Copy of Azorius Chancery's choose-and-return program with the printed land
+// filter and Noggle Bridgebreaker's exact hybrid cost.
+(
+  id: "noggle_bridgebreaker",
+  name: "Noggle Bridgebreaker",
+  face_id: "noggle_bridgebreaker",
+  mana_cost: "{2}{U/R}{U/R}",
+  types: ["Creature", "Noggle", "Rogue"],
+  power: 4,
+  toughness: 3,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    program: Some((body: (steps: [
+      (id: "choose_land", bind: ["land"], kind: Perform(ChoosePermanents(
+        filter: (kind: AnyPermanent, permanent_types: [Land], controller: You),
+        min: 1,
+        max: 1,
+      ))),
+      (id: "return_land", input: Some("land"), kind: Perform(
+        ReturnToOwnersHand(subject: PreviousEffectObject))),
+    ]))),
+  )],
+)
