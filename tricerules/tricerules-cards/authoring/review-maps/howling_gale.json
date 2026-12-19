@@ -1,0 +1,69 @@
+{
+  "format_version": 1,
+  "oracle_id": "06118cec-ae63-4720-988d-df9cc15ccfab",
+  "spans": [
+    {
+      "face_id": "howling_gale",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1"
+      ]
+    },
+    {
+      "face_id": "howling_gale",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/flashback_cost"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DamageAll",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamagePlayer",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "PlayerRecipient::EachPlayer",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "CardFace::flashback_cost",
+      "typed_path": "/faces/0/flashback_cost"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q200_batch_a::q200_flashback_howling_gale_damages_only_fliers_and_each_player_and_flashbacks",
+      "covers": "actual Howling Gale exact {1}{G} and flashback costs, flying-only creature damage, each-player damage, repeated flashback exile and ground/flier interactions"
+    },
+    {
+      "test": "scenario q200_batch_a::q200_flashback_shared_underfunded_wrong_zone_and_timing_paths",
+      "covers": "Howling Gale underfunded normal/flashback rejections, wrong cast method/zone paths and instant timing on the opponent turn"
+    },
+    {
+      "test": "scenario q200_batch_a::q200_flashback_countered_spell_is_still_exiled",
+      "covers": "actual countered flashback spell still exiles and skips its effect"
+    },
+    {
+      "test": "mechanic_registry::q200_batch_a::q200_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity and printed characteristics"
+    },
+    {
+      "test": "mechanic_registry::q200_batch_a::q200_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q200_batch_a::q200_flashback_riders_match_printed_shapes",
+      "covers": "DamageAll requiring Flying plus DamagePlayer(EachPlayer) shape and printed flashback cost"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

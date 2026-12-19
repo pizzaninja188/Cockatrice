@@ -1,0 +1,29 @@
+// Oracle 7b92ac54-3883-48cf-b01e-be9797dc1649; source/rulings checked 2026-12-19 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 119.3 (life gain), 608.2h (count the controller's creature cards in their graveyard as the
+// spell resolves) and 702.34a-d (flashback alternative cost and exile on any stack departure).
+// Six pinned 2021-03-19 flashback rulings: alternative cost paid instead of printed mana cost,
+// printed mana value preserved, normal instant timing, castable even if put into the graveyard
+// without being cast, castable at priority during the turn it entered the graveyard, and exiled
+// afterward whether it resolves, is countered or leaves the stack another way. Exercised by the
+// gnaw-to-the-bone scenario and shared flashback lifecycle/underfunded/timing tests.
+// Copy of Folk Medicine / Aerial Assault's counted `GainLife` payload and Calamitous Cave-In's
+// `Affine` graveyard-card count, with Dream Twist's face-level flashback field.
+(
+  id: "gnaw_to_the_bone",
+  name: "Gnaw to the Bone",
+  face_id: "gnaw_to_the_bone",
+  mana_cost: "{2}{G}",
+  flashback_cost: Some("{2}{G}"),
+  types: ["Instant"],
+  spell_effect: [GainLife(
+    amount: Count(Affine(terms: [(
+      coefficient: 2,
+      quantity: GraveyardCards(
+        owners: Controller,
+        filter: Some((card_type: Some(Creature))),
+      ),
+    )])),
+  )],
+)

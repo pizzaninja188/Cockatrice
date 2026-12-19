@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "00efb113-ba5a-4749-b42b-5693b980f26f",
+  "spans": [
+    {
+      "face_id": "dakmor_lancer",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q200_batch_a::q200_etb_destroy_dakmor_lancer_destroys_only_a_nonblack_creature",
+      "covers": "actual Dakmor Lancer exact {4}{B}{B} 3/3 body, nonblack creature destroyed, black creature and artifact rejected, and own nonblack creature legal on a second cast"
+    },
+    {
+      "test": "scenario q200_batch_a::q200_etb_destroy_cohort_fizzles_stale_targets_and_leaves_bystanders",
+      "covers": "actual dakmor_lancer stale-target fizzle, bystander preservation and all four cohort cards"
+    },
+    {
+      "test": "scenario q200_batch_a::q200_etb_destroy_cohort_without_a_legal_target_leaves_no_trigger",
+      "covers": "actual dakmor_lancer leaves no trigger when it has no legal target"
+    },
+    {
+      "test": "mechanic_registry::q200_batch_a::q200_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, body and keywords"
+    },
+    {
+      "test": "mechanic_registry::q200_batch_a::q200_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q200_batch_a::q200_etb_destroy_cohort_matches_printed_shapes",
+      "covers": "entry Destroy trigger, printed filter/controller/keyword shape and single target group"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

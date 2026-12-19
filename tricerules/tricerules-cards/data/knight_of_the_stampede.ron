@@ -1,0 +1,27 @@
+// Oracle 801d60c1-40b1-48b6-8800-afe1a21386f3; source/rulings checked 2026-12-19 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 601.2f (only generic mana is reduced), 202.3 (mana value remains the printed cost) and
+// 205.3 (Dinosaur subtype). One pinned 2018-01-19 ruling: an effect referring to a "[subtype]
+// spell" or "[subtype] card" matches only a card with that subtype -> exercised by the Dinosaur
+// spell receiving the reduction and the non-Dinosaur spell receiving zero.
+// Copy of Dragonlord's Servant's `SpellGenericReduction` with required subtype Dinosaur and
+// amount two; printed 2/4 Human Knight body.
+(
+  id: "knight_of_the_stampede",
+  name: "Knight of the Stampede",
+  face_id: "knight_of_the_stampede",
+  mana_cost: "{3}{G}",
+  types: ["Creature", "Human", "Knight"],
+  power: 2,
+  toughness: 4,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SpellGenericReduction(
+      casters: Controller,
+      spell_filter: Some((required_subtypes: ["Dinosaur"])),
+      amount: 2,
+    ),
+  )],
+)

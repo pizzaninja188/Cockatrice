@@ -1,0 +1,30 @@
+// Oracle bba6075b-8bbb-4496-80a9-bfa7f003d1e8; source/rulings checked 2026-12-19 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 601.2f (total cost arithmetic and generic reductions), 202.3 (mana value comes only from the
+// printed mana cost) and 205.3 (Dinosaur is a creature subtype). Two pinned
+// rulings disposition: (2017-09-29) start with the mana cost or alternative cost, add increases,
+// then apply reductions; the mana value of the reduced spell remains unchanged -> exercised by
+// the canary's exact {3}{G}{G} reduced payment for {4}{G}{G} Colossal Dreadmaw and unchanged
+// printed mana value; (2018-01-19) "[subtype] spell" refers only to a spell with that subtype ->
+// exercised by the non-Dinosaur spell having zero reduction.
+// Copy of Dragonlord's Servant's `SpellGenericReduction` with required subtype Dinosaur and the
+// printed 0/3 Human Cleric body.
+(
+  id: "kinjallis_caller",
+  name: "Kinjalli's Caller",
+  face_id: "kinjallis_caller",
+  mana_cost: "{W}",
+  types: ["Creature", "Human", "Cleric"],
+  power: 0,
+  toughness: 3,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SpellGenericReduction(
+      casters: Controller,
+      spell_filter: Some((required_subtypes: ["Dinosaur"])),
+      amount: 1,
+    ),
+  )],
+)
