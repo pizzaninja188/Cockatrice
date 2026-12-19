@@ -1,0 +1,27 @@
+// Oracle 44f3241f-af82-4f2e-b15d-7f279bf6e816 (pinned oracle_cards snapshot).
+// Rulings checked 2026-12-18 via Scryfall: {Q} can't be paid while untapped and obeys the summoning-sickness rule unless haste;
+// the untap is a cost and can't be responded to. CR 107.6, 302.6, 602.5a and 702.10c govern {Q}.
+// CR 113.10 / 613.1f: the equipped creature has the ability; its {Q} untaps that creature.
+(
+  id: "umbral_mantle",
+  name: "Umbral Mantle",
+  face_id: "umbral_mantle",
+  mana_cost: "{3}",
+  types: ["Artifact", "Equipment"],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: AttachedModifier(activated_abilities: [(
+      ability_id: "activated_01",
+      presentation: OracleFragment(line: 1, part: Quote(1)),
+      costs: [Mana("{3}"), Untap],
+      effect: [PumpTarget(power: 2, toughness: 2, subject: Source)],
+    )]),
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [Mana("{0}")],
+    effect: [Equip(target: (kind: Creature, controller: You))],
+  )],
+)

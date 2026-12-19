@@ -788,19 +788,8 @@ impl GameEngine {
                 "activation source incarnation changed",
             ));
         }
-        if self
-            .pending_ability_activation_internal
-            .as_ref()
-            .is_some_and(|internal| {
-                internal
-                    .effective
-                    .definition
-                    .costs
-                    .iter()
-                    .any(|cost| matches!(cost, AbilityCost::Tap))
-            })
-        {
-            self.check_tappable(source.id, &source.card_id)?;
+        if let Some(internal) = self.pending_ability_activation_internal.as_ref() {
+            self.check_source_tap_state_costs(source.id, &internal.effective.definition.costs)?;
         }
         let mut costs = self
             .pending_ability_activation_internal

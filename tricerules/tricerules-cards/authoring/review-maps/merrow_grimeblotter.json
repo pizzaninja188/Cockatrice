@@ -1,0 +1,49 @@
+{
+  "format_version": 1,
+  "oracle_id": "4e9a63d2-b48b-4740-95ba-7966ada95baf",
+  "spans": [
+    {
+      "face_id": "merrow_grimeblotter",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Untap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/activated_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_564_untap_symbol::issue_564_merrow_grimeblotter_and_silkbind_faerie_affect_their_targets",
+      "covers": "actual card: {1}{U/B}, {Q} gives an opponent's 2/2 -2/-0"
+    },
+    {
+      "test": "mechanic_registry::issue_564_untap_symbol::issue_564_targeted_untap_cards_map_their_printed_costs_and_targets",
+      "covers": "reviewed identity, {1}{U/B}, {Q} cost and one creature target"
+    },
+    {
+      "test": "mechanic_registry::issue_564_untap_symbol::issue_564_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for merrow_grimeblotter"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

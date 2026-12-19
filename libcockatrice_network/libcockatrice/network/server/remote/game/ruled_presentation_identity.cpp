@@ -106,7 +106,10 @@ bool supportedSchema()
         // Plot (CR 702.170) adds PERMANENT_ACTION_KIND_PLOT and LegalPermanentAction.hand_index
         // (per-player). The hand index is a position in the viewer's own hand, never an object or
         // player identity; the action's object_id keeps its existing generation pairing.
-        const QByteArray expected("529c021573b6ece61b1ef43f63bdc4c748468d370ca4d33cbc2a0075d88bfadb");
+        // Untap-symbol costs (CR 107.6) add COST_CHOICE_KIND_UNTAP, an enum value only. Its
+        // candidates reuse the already-projected, generation-paired CostObjectRef inside the
+        // per-player LegalCostChoices, so it adds no object or player identity.
+        const QByteArray expected("a87e6fa099feae3627fe92d028aec9039647441532555db6869af5707b574b98");
         if (digest != expected)
             qCritical() << "ruled presentation schema needs an identity audit:" << digest;
         return digest == expected;

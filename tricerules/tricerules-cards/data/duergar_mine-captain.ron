@@ -1,0 +1,19 @@
+// Oracle 3ac276ca-91d5-4c7d-a355-e56c67ac3ba9 (pinned oracle_cards snapshot).
+// Rulings checked 2026-12-18 via Scryfall: {Q} can't be paid while untapped and obeys the summoning-sickness rule unless haste;
+// the untap is a cost and can't be responded to. CR 107.6, 302.6, 602.5a and 702.10c govern {Q}.
+// Ruling (2008-08-01): only creatures attacking as the ability resolves get +1/+0 (CR 611.2c).
+(
+  id: "duergar_mine-captain",
+  name: "Duergar Mine-Captain",
+  face_id: "duergar_mine_captain",
+  mana_cost: "{2}{R/W}",
+  types: ["Creature", "Dwarf", "Soldier"],
+  power: 2,
+  toughness: 1,
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([1]),
+    costs: [Mana("{1}{R/W}"), Untap],
+    effect: [PumpAll(filter: (matching: (kind: Creature, combat_role: Some(Attacking))), power: 1, toughness: 0)],
+  )],
+)

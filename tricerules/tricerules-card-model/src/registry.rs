@@ -1169,6 +1169,8 @@ fn ability_cost_result_actions(costs: &[AbilityCost]) -> Vec<CardResultAction> {
                 Some(CardResultAction::Sacrifice)
             }
             AbilityCost::Tap
+            | AbilityCost::Untap
+            | AbilityCost::UntapPermanents { .. }
             | AbilityCost::PayLife { .. }
             | AbilityCost::PayXLife
             | AbilityCost::PayCommanderColorIdentityLife

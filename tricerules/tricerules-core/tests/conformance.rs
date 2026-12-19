@@ -542,7 +542,8 @@ fn rich_board(e: &mut GameEngine, case: &Case) {
     };
     use tricerules_cards::CounterKind;
     // Player 0: other basic land types, a flier, typed creatures (Soldier, Legendary, Golem,
-    // Goblin), a Vehicle, a Mount, Food/Treasure/Clue tokens, a tapped creature, counters on another creature and enough
+    // Goblin), a Vehicle, a Mount, Food/Treasure/Clue tokens, a tapped creature, two untapped red
+    // and two tapped blue creatures, counters on another creature and enough
     // untapped power for large Crew and total-power costs.
     for land in ["swamp", "plains", "mountain"] {
         permanent(e, 0, land);
@@ -561,6 +562,12 @@ fn rich_board(e: &mut GameEngine, case: &Case) {
     creature(e, 0, "alacrian_jaguar");
     let goblin = creature(e, 0, "crazed_goblin");
     e.state.objects.get_mut(&goblin).unwrap().tapped = true;
+    // Colored tap and untap cohorts: two untapped red creatures and two tapped blue ones.
+    for _ in 0..2 {
+        creature(e, 0, "raging_goblin");
+        let merfolk = creature(e, 0, "coral_merfolk");
+        e.state.objects.get_mut(&merfolk).unwrap().tapped = true;
+    }
     permanent(e, 0, "food");
     permanent(e, 0, "treasure");
     permanent(e, 0, "clue");

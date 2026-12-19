@@ -1,0 +1,42 @@
+// Oracle 59a6cb4e-1646-42b5-b482-da641c0f7f6f (pinned oracle_cards snapshot).
+// Rulings checked 2026-12-18 via Scryfall: {Q} can't be paid while untapped and obeys the summoning-sickness rule unless haste;
+// the untap is a cost and can't be responded to. CR 107.6, 302.6, 602.5a and 702.10c govern {Q}.
+// Ruling (2008-08-01): either ability needs Crackleburr plus two other creatures; only
+// Crackleburr is subject to the summoning-sickness rule. Tapping or untapping the two other
+// creatures is a selection cost, not a target (CR 602.2b, 701.26).
+(
+  id: "crackleburr",
+  name: "Crackleburr",
+  face_id: "crackleburr",
+  mana_cost: "{1}{U/R}{U/R}",
+  types: ["Creature", "Elemental"],
+  power: 2,
+  toughness: 2,
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([1]),
+      costs: [
+        Mana("{U/R}{U/R}"),
+        Tap,
+        TapPermanents(
+          constraint: ExactCount(2),
+          filter: (kind: Creature, controller: You, is_color: Some(Red)),
+          exclude_source: true,
+        ),
+      ],
+      effect: [DamageTarget(amount: 3, target: (kind: AnyTarget))],
+    ),
+    (
+      ability_id: "activated_02",
+      presentation: OracleLines([2]),
+      costs: [
+        Mana("{U/R}{U/R}"),
+        Untap,
+        UntapPermanents(count: 2, filter: (kind: Creature, controller: You, is_color: Some(Blue))),
+      ],
+      effect: [ReturnToOwnersHand(subject: Chosen((kind: Creature)))],
+      targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+    ),
+  ],
+)

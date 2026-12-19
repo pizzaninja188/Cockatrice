@@ -3796,11 +3796,9 @@ impl GameEngine {
         if !self.activation_limit_allows(permanent_id, ability_index, ability) {
             return false;
         }
-        if ability
-            .costs
-            .iter()
-            .any(|cost| matches!(cost, AbilityCost::Tap))
-            && self.check_tappable(permanent_id, &object.card_id).is_err()
+        if self
+            .check_source_tap_state_costs(permanent_id, &ability.costs)
+            .is_err()
         {
             return false;
         }
@@ -4230,9 +4228,6 @@ impl GameEngine {
         permanent_id: ObjectId,
         _card_id: &str,
     ) -> Result<(), EngineError> {
-        let has_haste = self
-            .characteristics(permanent_id)
-            .is_some_and(|value| value.has_keyword(tricerules_card_model::Keyword::Haste));
         let o = self
             .state
             .objects
@@ -4241,15 +4236,69 @@ impl GameEngine {
         if o.tapped {
             return Err(EngineError::Illegal("permanent is already tapped"));
         }
-        let is_creature = self
-            .characteristics(permanent_id)
-            .is_some_and(|value| value.is_creature());
-        if is_creature && o.summoning_sick && !has_haste {
+        self.check_source_tap_symbol_control(permanent_id)
+    }
+
+    /// CR 107.6: `{Q}` is payable only by a tapped source that can become untapped. A
+    /// continuous "can't untap" prohibition leaves nothing to pay, while a stun counter is a
+    /// replacement of the untap event (CR 122.1d) and does not make the cost unpayable.
+    pub(super) fn check_untappable_source(
+        &self,
+        permanent_id: ObjectId,
+    ) -> Result<(), EngineError> {
+        let o = self
+            .state
+            .objects
+            .get(&permanent_id)
+            .ok_or(EngineError::Illegal("permanent missing"))?;
+        if !o.tapped {
+            return Err(EngineError::Illegal("permanent is already untapped"));
+        }
+        if super::prepare_untap(self, permanent_id).is_none() {
+            return Err(EngineError::Illegal("permanent can't become untapped"));
+        }
+        self.check_source_tap_symbol_control(permanent_id)
+    }
+
+    /// CR 302.6 / 602.5a / 702.10c: a creature's ability with `{T}` or `{Q}` in its cost needs
+    /// continuous control since its controller's most recent turn began, unless it has haste.
+    fn check_source_tap_symbol_control(&self, permanent_id: ObjectId) -> Result<(), EngineError> {
+        let characteristics = self.characteristics(permanent_id);
+        let has_haste = characteristics
+            .as_ref()
+            .is_some_and(|value| value.has_keyword(tricerules_card_model::Keyword::Haste));
+        let is_creature = characteristics.is_some_and(|value| value.is_creature());
+        let summoning_sick = self
+            .state
+            .objects
+            .get(&permanent_id)
+            .is_some_and(|object| object.summoning_sick);
+        if is_creature && summoning_sick && !has_haste {
             return Err(EngineError::Illegal(
                 "cannot use tap ability due to summoning sickness",
             ));
         }
         Ok(())
+    }
+
+    /// Check every source tap-state symbol in one activation cost. One cost cannot both tap and
+    /// untap its source: that payment is order-dependent (CR 601.2h) and no supported card
+    /// prints it, so it fails closed rather than guessing an order.
+    pub(super) fn check_source_tap_state_costs(
+        &self,
+        permanent_id: ObjectId,
+        costs: &[AbilityCost],
+    ) -> Result<(), EngineError> {
+        let taps = costs.contains(&AbilityCost::Tap);
+        let untaps = costs.contains(&AbilityCost::Untap);
+        match (taps, untaps) {
+            (true, true) => Err(EngineError::Illegal(
+                "one activation cannot both tap and untap its source",
+            )),
+            (true, false) => self.check_tappable(permanent_id, ""),
+            (false, true) => self.check_untappable_source(permanent_id),
+            (false, false) => Ok(()),
+        }
     }
 
     #[allow(clippy::too_many_arguments)]

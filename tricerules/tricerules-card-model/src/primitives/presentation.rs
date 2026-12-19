@@ -82,6 +82,7 @@ pub(super) fn simple_costs(costs: &[AbilityCost], source: &str) -> Option<String
         .map(|cost| {
             Some(match cost {
                 AbilityCost::Tap => "{T}".into(),
+                AbilityCost::Untap => "{Q}".into(),
                 AbilityCost::Mana(mana) => mana.to_string(),
                 AbilityCost::RemoveXStorageCountersFromSource => {
                     format!("Remove X storage counters from {source}")

@@ -44,6 +44,13 @@ pub(in crate::engine) enum ObjectPaymentComponent {
         excluded: Option<rv1::CostObjectRef>,
         cast_cost_kind: Option<ObjectCastCostKind>,
     },
+    /// The inverse of [`Self::Tap`]: tapped matching permanents, untapped together as one
+    /// cost instruction. `excluded` is the source incarnation when it already pays `{Q}`.
+    Untap {
+        count: u32,
+        filter: PermanentPaymentFilter,
+        excluded: Option<rv1::CostObjectRef>,
+    },
     Blight {
         count: u32,
     },
@@ -102,6 +109,25 @@ impl ObjectPaymentComponent {
             constraint,
             excluded,
             cast_cost_kind,
+        }
+    }
+
+    /// An announced untap cost. A source that also pays its own `{Q}` cannot be untapped a
+    /// second time by the same activation, so it is excluded from the selectable cohort.
+    pub(in crate::engine) fn announced_untap(
+        engine: &GameEngine,
+        source: ObjectId,
+        filter: &ObjectFilter,
+        count: u32,
+        source_pays_untap_symbol: bool,
+    ) -> Self {
+        Self::Untap {
+            count,
+            filter: PermanentPaymentFilter::Announced {
+                source: Some(source),
+                filter: Box::new(filter.clone()),
+            },
+            excluded: source_pays_untap_symbol.then(|| engine.payment_object_ref(source)),
         }
     }
 
@@ -208,6 +234,17 @@ impl ObjectPaymentComponent {
                 });
                 !object.tapped && !excluded_incarnation && filter.matches(engine, player, oid)
             }
+            Self::Untap {
+                filter, excluded, ..
+            } => {
+                let excluded_incarnation = excluded.as_ref().is_some_and(|excluded| {
+                    excluded.object_id == oid && engine.payment_object_ref(oid) == *excluded
+                });
+                object.tapped
+                    && !excluded_incarnation
+                    && super::super::prepare_untap(engine, oid).is_some()
+                    && filter.matches(engine, player, oid)
+            }
             Self::Blight { .. } => engine.can_blight_creature(player, oid),
         }
     }
@@ -262,7 +299,9 @@ impl ObjectPaymentComponent {
             Self::Tap { constraint, .. } => {
                 engine.object_payment_selection_satisfies(*constraint, objects)
             }
-            Self::Sacrifice { count, .. } => *count > 0 && objects.len() == *count as usize,
+            Self::Sacrifice { count, .. } | Self::Untap { count, .. } => {
+                *count > 0 && objects.len() == *count as usize
+            }
             _ => objects.len() == 1,
         };
         let candidates = self.candidates(engine, player);
@@ -393,6 +432,12 @@ impl GameEngine {
                     .collect(),
                 constraint: Some(constraint),
                 cast_cost_kind,
+            },
+            ObjectPaymentComponent::Untap { .. } => CostDebit::UntapGroup {
+                objects: objects
+                    .into_iter()
+                    .map(|object| (object.object_id, object.zone_change_generation))
+                    .collect(),
             },
             ObjectPaymentComponent::Blight { count } => CostDebit::Blight {
                 object: objects[0],

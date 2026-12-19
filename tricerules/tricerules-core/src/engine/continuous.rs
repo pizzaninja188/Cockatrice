@@ -1099,6 +1099,13 @@ impl GameEngine {
                     // CR 502.3 turn-based hook, queried at the untap boundary. It emits no
                     // independent continuous-effect record.
                 }
+                StaticAbilityDef::SelfDoesntUntapDuringUntapStep => {
+                    self.state.continuous_effects.push(static_effect(
+                        AffectedScope::Single(object_id),
+                        ContinuousEffectKind::DoesntUntapDuringUntapStep,
+                        None,
+                    ));
+                }
                 StaticAbilityDef::SelfDoesntUntapDuringUntapStepUnless { condition } => {
                     self.state.continuous_effects.push(static_effect(
                         AffectedScope::Single(object_id),

@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "22534fab-2c62-4113-bcea-f305ae9f664f",
+  "spans": [
+    {
+      "face_id": "safehold_sentry",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Untap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_564_untap_symbol::issue_564_safehold_sentry_obeys_summoning_sickness_then_gets_plus_zero_plus_two",
+      "covers": "actual card: summoning-sick it can't pay {Q} (CR 302.6); once controlled since the turn began it untaps and becomes 2/4"
+    },
+    {
+      "test": "mechanic_registry::issue_564_untap_symbol::issue_564_self_untap_cards_map_their_printed_costs_and_effects",
+      "covers": "reviewed identity, {2}{W}, {Q} cost and +0/+2 to itself"
+    },
+    {
+      "test": "mechanic_registry::issue_564_untap_symbol::issue_564_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for safehold_sentry"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

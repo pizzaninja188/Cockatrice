@@ -1,0 +1,20 @@
+// Oracle fbf4ce62-26f1-4886-952a-efdc1f4946b6 (pinned oracle_cards snapshot).
+// Rulings checked 2026-12-18 via Scryfall: {Q} can't be paid while untapped and obeys the summoning-sickness rule unless haste;
+// the untap is a cost and can't be responded to. CR 107.6, 302.6, 602.5a and 702.10c govern {Q}.
+(
+  id: "silkbind_faerie",
+  name: "Silkbind Faerie",
+  face_id: "silkbind_faerie",
+  mana_cost: "{2}{W/U}",
+  types: ["Creature", "Faerie", "Rogue"],
+  power: 1,
+  toughness: 3,
+  keywords: [Flying],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [Mana("{1}{W/U}"), Untap],
+    effect: [Tap(subject: Chosen((kind: Creature)))],
+    targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+  )],
+)

@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "681d07e6-234f-4544-a2ea-bfbefe6b0b36",
+  "spans": [
+    {
+      "face_id": "hateflayer",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "hateflayer",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Wither",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Untap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_564_untap_symbol::issue_564_hateflayer_deals_damage_equal_to_its_power_with_wither",
+      "covers": "actual card: 5 damage to a player; wither damage kills a 3/3"
+    },
+    {
+      "test": "scenario issue_564_untap_symbol::issue_564_hateflayer_wither_damage_becomes_minus_one_counters",
+      "covers": "actual card: ability damage to a creature becomes -1/-1 counters, not marked damage"
+    },
+    {
+      "test": "mechanic_registry::issue_564_untap_symbol::issue_564_targeted_untap_cards_map_their_printed_costs_and_targets",
+      "covers": "reviewed identity, wither, {2}{R}, {Q} cost and any-target damage"
+    },
+    {
+      "test": "mechanic_registry::issue_564_untap_symbol::issue_564_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for hateflayer"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

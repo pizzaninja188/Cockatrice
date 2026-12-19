@@ -144,6 +144,11 @@ pub enum AbilityCost {
     LoyaltyX,
     /// {T}: tap the source permanent.
     Tap,
+    /// CR 107.6: the untap symbol `{Q}` means "Untap this permanent." Payable only while the
+    /// source is tapped and able to untap; a creature's `{Q}` ability obeys the same CR 302.6 /
+    /// 602.5a control-since-turn-start rule as `{T}` (haste ignores it, CR 702.10c). Pili-Pala,
+    /// Patrol Signaler and Umbral Mantle's granted ability are data consumers.
+    Untap,
     /// Tap exactly `count` untapped permanents the activating player controls that match
     /// `filter`. This is a selection cost, not targeting, and summoning sickness does not apply
     /// unless the selected object is also paying a separate `{T}` source cost.
@@ -153,6 +158,12 @@ pub enum AbilityCost {
         #[serde(default)]
         exclude_source: bool,
     },
+    /// Untap exactly `count` tapped permanents the activating player controls that match
+    /// `filter` (Crackleburr's "Untap two tapped blue creatures you control", Halo Fountain).
+    /// The inverse of [`Self::TapPermanents`]: a selection cost, not targeting, with no
+    /// summoning-sickness rule. When the same ability also has [`Self::Untap`], the source
+    /// cannot pay both, so it is never offered for this group.
+    UntapPermanents { count: u32, filter: ObjectFilter },
     /// Pay mana (e.g. `"{4}"`, `"{2}{R}"`). Same brace syntax as `CardDefinition.mana_cost`.
     Mana(ManaCost),
     /// CR 701.67: Foggy Swamp Vinebender and Watery Grasp permit untapped artifacts or
@@ -194,6 +205,13 @@ pub enum AbilityCost {
 }
 
 impl AbilityCost {
+    /// CR 302.6 / 602.5a: the tap symbol and the untap symbol are the two source tap-state
+    /// costs. A creature's ability with either can't be activated unless its controller has
+    /// controlled it continuously since their most recent turn began (haste excepted).
+    pub fn is_source_tap_symbol(&self) -> bool {
+        matches!(self, Self::Tap | Self::Untap)
+    }
+
     /// CR 605.1a: an ability whose cost moves a card to or from a library is not a mana
     /// ability. No current cost does; the exhaustive match makes each new cost kind decide.
     pub fn moves_library_card(&self) -> bool {
@@ -210,7 +228,9 @@ impl AbilityCost {
             | Self::Loyalty(_)
             | Self::LoyaltyX
             | Self::Tap
+            | Self::Untap
             | Self::TapPermanents { .. }
+            | Self::UntapPermanents { .. }
             | Self::Mana(_)
             | Self::Waterbend(_)
             | Self::Discard
@@ -303,6 +323,10 @@ impl AbilityCost {
                 constraint.validate_for(ObjectContributionKind::CurrentPower, "permanent tap")?;
                 filter.validate_characteristic_constraints()
             }
+            Self::UntapPermanents { count: 0, .. } => {
+                Err("permanent untap cost requires a positive count".into())
+            }
+            Self::UntapPermanents { filter, .. } => filter.validate_characteristic_constraints(),
             Self::ExileGraveyardCards {
                 constraint, filter, ..
             } => {

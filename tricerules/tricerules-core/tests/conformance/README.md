@@ -85,8 +85,8 @@ and a later profile never retries an execution failure.
    Every case is tried here first, so cases that already passed keep their original board.
 2. **Rich.** Base, plus vanilla or near-vanilla registry cards.
    - **Player 0's battlefield:** the other basic land types, a flier, a Soldier with +1/+1
-     counters, a legendary creature, a Golem, a Vehicle, a tapped Goblin, Food and Treasure
-     tokens.
+     counters, a legendary creature, a Golem, a Vehicle, a tapped Goblin, two untapped red
+     creatures, two tapped blue creatures, Food and Treasure tokens.
    - **Opponent's battlefield:** a flier, a tapped black creature with a stun counter, an
      enchantment and a nonbasic land.
    - **Both graveyards:** typed cards, plus two extra copies of the case card in player 0's
@@ -112,6 +112,7 @@ claim to cover that face's entry or transform sequence. Because direct relocatio
 battlefield source is seeded with:
 - its fixed self enters-with-counters amounts
 - enough of each counter kind that its own source-paid removal cost names
+- the tapped state its own untap-symbol (`{Q}`) cost requires
 
 Planeswalkers are seeded with enough loyalty for the ability under test.
 

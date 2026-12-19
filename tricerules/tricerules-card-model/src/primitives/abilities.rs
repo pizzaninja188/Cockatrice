@@ -994,7 +994,8 @@ impl ActivatedAbilityDef {
         for cost in &self.costs {
             cost.validate()?;
             if let AbilityCost::SacrificePermanent { filter, .. }
-            | AbilityCost::TapPermanents { filter, .. } = cost
+            | AbilityCost::TapPermanents { filter, .. }
+            | AbilityCost::UntapPermanents { filter, .. } = cost
             {
                 filter.validate_characteristic_constraints()?;
                 if !filter.all_terminal_filters_match(|leaf| {
@@ -1011,11 +1012,15 @@ impl ActivatedAbilityDef {
         if self.costs.iter().any(|cost| {
             matches!(
                 cost,
-                AbilityCost::Tap | AbilityCost::TapPermanents { .. } | AbilityCost::SacrificeSelf
+                AbilityCost::Tap
+                    | AbilityCost::Untap
+                    | AbilityCost::TapPermanents { .. }
+                    | AbilityCost::UntapPermanents { .. }
+                    | AbilityCost::SacrificeSelf
             )
         }) && self.source_zone != AbilitySourceZone::Battlefield
         {
-            return Err("tap and sacrifice-self costs require a battlefield source".into());
+            return Err("tap, untap and sacrifice-self costs require a battlefield source".into());
         }
         if self.costs.contains(&AbilityCost::DiscardSelf)
             && self.source_zone != AbilitySourceZone::Hand
@@ -4199,6 +4204,10 @@ pub enum StaticAbilityDef {
         #[serde(default)]
         permanent_types: Vec<PermanentTypeFilter>,
     },
+    /// CR 502.3: this permanent never untaps during its controller's untap step; other untap
+    /// effects, including paying its own `{Q}` cost, still untap it. Farmstead Gleaner is the
+    /// first consumer; the conditional form below covers "unless" exceptions.
+    SelfDoesntUntapDuringUntapStep,
     /// CR 502.3: exclude this permanent from the ordinary untap-step action while `condition`
     /// is false. Bombur, Gentle Dreamer and Deep-Slumber Titan exercise conditional exceptions
     /// to the same turn-based untap restriction.

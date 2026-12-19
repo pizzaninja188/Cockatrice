@@ -1226,6 +1226,8 @@ mod issue_555_graveyard_count_cdas;
 mod issue_557_preparation_cards;
 #[path = "scenario/issue_558_protection_qualities.rs"]
 mod issue_558_protection_qualities;
+#[path = "scenario/issue_564_untap_symbol.rs"]
+mod issue_564_untap_symbol;
 #[path = "scenario/spell_reflexive_triggers.rs"]
 mod spell_reflexive_triggers;
 

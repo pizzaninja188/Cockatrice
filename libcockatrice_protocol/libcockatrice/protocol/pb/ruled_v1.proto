@@ -1160,6 +1160,8 @@ enum CostChoiceKind {
   COST_CHOICE_KIND_RETURN_UNBLOCKED_ATTACKER = 7;
   COST_CHOICE_KIND_RETURN_TAPPED_CREATURE = 8;
   COST_CHOICE_KIND_REMOVE_COUNTERS_FROM_PERMANENTS = 9;
+  // Untap tapped permanents you control (Crackleburr, Halo Fountain); the inverse of TAP.
+  COST_CHOICE_KIND_UNTAP = 10;
 }
 
 // An engine-offered object choice bound to the exact zone-change generation that was published.

@@ -1648,7 +1648,7 @@ impl TargetingDef {
             return Ok(());
         }
         let supported_costs = costs.iter().all(|cost| match cost {
-            super::AbilityCost::Tap => true,
+            super::AbilityCost::Tap | super::AbilityCost::Untap => true,
             super::AbilityCost::Mana(mana) => !mana.pips.contains(&crate::ManaSymbol::X),
             super::AbilityCost::Loyalty(delta) => *delta > 0,
             _ => false,

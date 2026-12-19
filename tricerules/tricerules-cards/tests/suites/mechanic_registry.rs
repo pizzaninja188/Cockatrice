@@ -1605,6 +1605,8 @@ mod issue_554_any_number_divided_damage;
 mod issue_555_graveyard_count_cdas;
 #[path = "../issue_557_preparation_cards.rs"]
 mod issue_557_preparation_cards;
+#[path = "../issue_564_untap_symbol.rs"]
+mod issue_564_untap_symbol;
 
 #[path = "../issue_558_protection_qualities.rs"]
 mod issue_558_protection_qualities;

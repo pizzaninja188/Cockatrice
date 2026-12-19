@@ -425,6 +425,9 @@ RuledCostData parseCostData(const ruled::v1::LegalCostChoices &src,
             case ruled::v1::COST_CHOICE_KIND_TAP:
                 parsed.kind = RuledCostChoiceKind::Tap;
                 break;
+            case ruled::v1::COST_CHOICE_KIND_UNTAP:
+                parsed.kind = RuledCostChoiceKind::Untap;
+                break;
             case ruled::v1::COST_CHOICE_KIND_BLIGHT:
                 parsed.kind = RuledCostChoiceKind::Blight;
                 break;

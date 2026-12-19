@@ -285,6 +285,19 @@ pub(crate) fn ability_source(
     }
     if source_zone == tricerules_cards::AbilitySourceZone::Battlefield {
         seed_definition_counters(e, oid, card_face, ability);
+        // CR 107.6: an untap-symbol cost is payable only while the source is tapped. Seed the
+        // tap state this exact ability's own `{Q}` cost requires.
+        if card_face
+            .activated_abilities
+            .get(ability)
+            .is_some_and(|definition| {
+                definition
+                    .costs
+                    .contains(&tricerules_cards::AbilityCost::Untap)
+            })
+        {
+            e.state.objects.get_mut(&oid).unwrap().tapped = true;
+        }
     }
     if card == "pentad_prism" {
         // Direct relocation skips casting/entry. Dedicated paid scenarios prove Sunburst.

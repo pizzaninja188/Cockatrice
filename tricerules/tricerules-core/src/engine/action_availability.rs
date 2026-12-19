@@ -718,7 +718,10 @@ fn ability_payable(
         || !proofs::announcements_complete(engine, &ManaCost::default(), &choices, targets, &[])
         || ability.costs.iter().any(|cost| match cost {
             AbilityCost::Mana(mana) => mana.has_x(),
-            AbilityCost::Tap | AbilityCost::SacrificeSelf | AbilityCost::Loyalty(_) => false,
+            AbilityCost::Tap
+            | AbilityCost::Untap
+            | AbilityCost::SacrificeSelf
+            | AbilityCost::Loyalty(_) => false,
             _ => true,
         });
     let mut xs = BTreeSet::from([0]);

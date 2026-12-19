@@ -9214,6 +9214,26 @@ TEST_F(RuledClientTest, UnknownCounterKindsDisablePositiveLegacyCostOffers)
     }
 }
 
+TEST_F(RuledClientTest, UntapCostChoicesParseAsSelectedObjectRefs)
+{
+    // Crackleburr's "Untap two tapped blue creatures you control" (issue #564) is the inverse of a
+    // tap cohort. The client renders it from the engine's kind and never infers it from candidates.
+    apply(unsupportedCostBatch(static_cast<int>(ruled::v1::COST_CHOICE_KIND_UNTAP)));
+    const auto choices = state->abilityCostChoices(kUnsupportedCostSourceOid, kUnsupportedCostAbilityIndex);
+    ASSERT_EQ(choices.size(), 1);
+    const auto &choice = choices.front();
+    EXPECT_EQ(choice.kind, RuledCostChoiceKind::Untap);
+    EXPECT_EQ(choice.candidateIds, QSet<quint32>{901});
+    EXPECT_EQ(choice.candidateGenerations.value(901), 13u);
+    EXPECT_TRUE(ruledCostUsesObjectRefs(choice));
+    EXPECT_TRUE(ruledCostNeedsConfirmation(choice));
+    EXPECT_TRUE(ruledCostSelectionPrompt(choice, QStringLiteral("Crackleburr")).contains(QStringLiteral("untap")));
+    const auto key = RuledClientState::abilityTargetKey(kUnsupportedCostSourceOid, kUnsupportedCostAbilityIndex);
+    ASSERT_TRUE(state->abilityCostData.contains(key));
+    EXPECT_TRUE(state->abilityCostData.value(key).nonManaCostsPayable);
+    EXPECT_TRUE(state->abilityActivatable(kUnsupportedCostSourceOid, kUnsupportedCostAbilityIndex));
+}
+
 TEST_F(RuledClientTest, UnsupportedCostRefreshInvalidatesOnlyUnacceptedOrdinaryDrafts)
 {
     apply(unsupportedCostBatch(static_cast<int>(ruled::v1::COST_CHOICE_KIND_TAP), true));

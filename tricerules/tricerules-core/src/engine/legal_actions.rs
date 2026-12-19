@@ -775,6 +775,10 @@ pub(super) fn activated_ability_info(
                 "Remove X storage counters from this land".to_string()
             }
             AbilityCost::Tap => "{T}".to_string(),
+            AbilityCost::Untap => "{Q}".to_string(),
+            AbilityCost::UntapPermanents { count, .. } => {
+                format!("Untap {count} tapped permanents")
+            }
             AbilityCost::TapPermanents { constraint, .. } => match constraint {
                 ObjectPaymentConstraint::ExactCount(count) => format!("Tap {count} permanents"),
                 ObjectPaymentConstraint::AggregateMinimum { minimum, .. } => {
@@ -1526,6 +1530,26 @@ pub(super) fn legal_ability_cost_choices(
                 requirements.push(requirement);
                 choices.push(choice);
             }
+            AbilityCost::UntapPermanents { count, filter } => {
+                let candidate_ids = ObjectPaymentComponent::announced_untap(
+                    eng,
+                    source,
+                    filter,
+                    *count,
+                    ability.costs.contains(&AbilityCost::Untap),
+                )
+                .candidates(eng, player);
+                let (requirement, choice) = object_payment_choice(
+                    eng,
+                    cost_index,
+                    rv1::CostChoiceZone::Battlefield,
+                    rv1::CostChoiceKind::Untap,
+                    candidate_ids,
+                    ObjectPaymentConstraint::ExactCount(*count),
+                );
+                requirements.push(requirement);
+                choices.push(choice);
+            }
             AbilityCost::ExileGraveyardCards {
                 constraint,
                 filter,
@@ -1557,6 +1581,7 @@ pub(super) fn legal_ability_cost_choices(
                 choices.push(choice);
             }
             AbilityCost::Tap
+            | AbilityCost::Untap
             | AbilityCost::PayLife { .. }
             | AbilityCost::PayXLife
             | AbilityCost::PayCommanderColorIdentityLife

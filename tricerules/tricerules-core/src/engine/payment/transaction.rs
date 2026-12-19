@@ -59,6 +59,12 @@ pub(super) enum CostDebit {
         constraint: Option<ObjectPaymentConstraint>,
         cast_cost_kind: Option<ObjectCastCostKind>,
     },
+    /// CR 107.6 `{Q}` (the source alone) or one announced untap cohort. Members untap
+    /// simultaneously through the shared CR 122.1d / 614.1a untap-replacement boundary, so a
+    /// stun counter replaces the untap while the cost is still paid.
+    UntapGroup {
+        objects: Vec<(ObjectId, u64)>,
+    },
     Mana(ManaPaymentPlan),
     Life {
         amount: u32,
@@ -1763,6 +1769,8 @@ impl GameEngine {
         let mut mana_cost = ManaCost::default();
         let mut waterbend_limit = None;
         let mut saw_tap = false;
+        let mut saw_untap = false;
+        self.check_source_tap_state_costs(permanent_id, costs)?;
         let eligible_restricted_mana = self.eligible_restricted_mana_for_ability(idx, permanent_id);
         let aggregate_inventory = trusted_aggregate
             .as_ref()
@@ -2082,6 +2090,48 @@ impl GameEngine {
                             .copied()
                             .unwrap_or(0),
                     });
+                }
+                AbilityCost::Untap => {
+                    if saw_untap {
+                        return Err(EngineError::Illegal("duplicate untap cost"));
+                    }
+                    self.check_untappable_source(permanent_id)?;
+                    saw_untap = true;
+                    debits.push(CostDebit::UntapGroup {
+                        objects: vec![(
+                            permanent_id,
+                            self.payment_object_ref(permanent_id).zone_change_generation,
+                        )],
+                    });
+                }
+                AbilityCost::UntapPermanents { count, filter } => {
+                    expected_selections += 1;
+                    let Some(selection) = by_index.get(&cost_index) else {
+                        return Err(EngineError::Illegal("missing untap cost selection"));
+                    };
+                    let Some(Selection::BattlefieldObjects(selected)) =
+                        selection.selection.as_ref()
+                    else {
+                        return Err(EngineError::Illegal(
+                            "untap cost requires battlefield object references",
+                        ));
+                    };
+                    debits.push(self.plan_object_payment(
+                        player,
+                        ObjectPaymentComponent::announced_untap(
+                            self,
+                            permanent_id,
+                            filter,
+                            *count,
+                            costs.contains(&AbilityCost::Untap),
+                        ),
+                        &selected.objects,
+                    )?);
+                    for selected in &selected.objects {
+                        if !consumed.insert(selected.object_id) {
+                            return Err(EngineError::Illegal("one object cannot pay two costs"));
+                        }
+                    }
                 }
                 AbilityCost::TapPermanents {
                     constraint,
@@ -2626,6 +2676,10 @@ impl GameEngine {
                     );
                     payment.trigger_events.extend(tapped_events);
                 }
+                CostDebit::UntapGroup { objects } => {
+                    let ids = objects.iter().map(|(oid, _)| *oid).collect::<Vec<_>>();
+                    super::super::prepare_and_commit_untaps(self, &ids);
+                }
                 CostDebit::Mana(mana) => {
                     let spent = mana.mana_spent();
                     payment.mana_spent += spent;
@@ -3014,14 +3068,14 @@ impl GameEngine {
                     objects.iter().all(|(oid, _, _)| consumed.insert(*oid))
                 }
                 CostDebit::Tap { object_id, .. } => tapped.insert(*object_id),
-                CostDebit::TapGroup { objects, .. } => {
+                CostDebit::TapGroup { objects, .. } | CostDebit::UntapGroup { objects } => {
                     objects.iter().all(|(oid, _)| tapped.insert(*oid))
                 }
                 _ => true,
             };
             if !unique {
                 return Err(EngineError::Illegal(
-                    "one object cannot pay two consuming or tap costs",
+                    "one object cannot pay two consuming or tap-state costs",
                 ));
             }
             let valid = match debit {
@@ -3174,6 +3228,14 @@ impl GameEngine {
                         }) && self.payment_object_ref(*oid).zone_change_generation == *generation
                     })
                 }
+                CostDebit::UntapGroup { objects } => objects.iter().all(|(oid, generation)| {
+                    self.state
+                        .objects
+                        .get(oid)
+                        .is_some_and(|object| object.zone == Zone::Battlefield && object.tapped)
+                        && self.payment_object_ref(*oid).zone_change_generation == *generation
+                        && super::super::prepare_untap(self, *oid).is_some()
+                }),
                 CostDebit::Discard {
                     object_id,
                     generation,

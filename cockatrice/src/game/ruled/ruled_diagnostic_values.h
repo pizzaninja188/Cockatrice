@@ -114,6 +114,8 @@ inline QJsonValue value(RuledCostChoiceKind v)
             return QStringLiteral("ReturnUnblockedAttacker");
         case RuledCostChoiceKind::ReturnTappedCreature:
             return QStringLiteral("ReturnTappedCreature");
+        case RuledCostChoiceKind::Untap:
+            return QStringLiteral("Untap");
     }
     return QJsonObject{{"unknown_enum_value", static_cast<int>(v)}};
 }

@@ -1,0 +1,20 @@
+// Oracle a4441c7d-e22a-4e19-8365-34d52da9fe86 (pinned oracle_cards snapshot).
+// Rulings checked 2026-12-18 via Scryfall: {Q} can't be paid while untapped and obeys the summoning-sickness rule unless haste;
+// the untap is a cost and can't be responded to. CR 107.6, 302.6, 602.5a and 702.10c govern {Q}.
+// Ruling (2008-08-01): every kind of counter on the target is doubled (CR 701.10e).
+(
+  id: "gilder_bairn",
+  name: "Gilder Bairn",
+  face_id: "gilder_bairn",
+  mana_cost: "{1}{G/U}{G/U}",
+  types: ["Creature", "Ouphe"],
+  power: 1,
+  toughness: 3,
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([1]),
+    costs: [Mana("{2}{G/U}"), Untap],
+    effect: [DoubleCounters(target: (kind: AnyPermanent))],
+    targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+  )],
+)

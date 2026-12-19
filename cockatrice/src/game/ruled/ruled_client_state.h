@@ -369,6 +369,7 @@ enum class RuledCostChoiceKind : int
     ReturnUnblockedAttacker,
     ReturnTappedCreature,
     RemoveCountersFromPermanents,
+    Untap,
 };
 
 enum class RuledObjectContributionKind : int

@@ -26,7 +26,7 @@ ruledCounterQuantityRows(const RuledCounterQuantityDialog::Context &context,
 /// Wire shape and presentation only. Rust publishes candidates and decides payment legality.
 inline bool ruledCostUsesObjectRefs(RuledCostChoiceKind kind)
 {
-    return kind == RuledCostChoiceKind::Tap || kind == RuledCostChoiceKind::Blight ||
+    return kind == RuledCostChoiceKind::Tap || kind == RuledCostChoiceKind::Untap || kind == RuledCostChoiceKind::Blight ||
            kind == RuledCostChoiceKind::ReturnUnblockedAttacker ||
            kind == RuledCostChoiceKind::ReturnTappedCreature;
 }
@@ -101,6 +101,8 @@ inline QString ruledCostSelectionPrompt(const RuledCostChoice &choice, const QSt
                 .arg(name);
     if (choice.kind == RuledCostChoiceKind::Tap)
         return tr("Choose %1 untapped permanent(s) to tap for %2.").arg(choice.max).arg(name);
+    if (choice.kind == RuledCostChoiceKind::Untap)
+        return tr("Choose %1 tapped permanent(s) to untap for %2.").arg(choice.max).arg(name);
     if (choice.kind == RuledCostChoiceKind::Sacrifice && choice.max > 1)
         return tr("Choose %1 permanents to sacrifice for %2.").arg(choice.min).arg(name);
     return tr("Choose a permanent to sacrifice for %1.").arg(name);

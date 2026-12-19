@@ -1,0 +1,21 @@
+// Oracle 681d07e6-234f-4544-a2ea-bfbefe6b0b36 (pinned oracle_cards snapshot).
+// Rulings checked 2026-12-18 via Scryfall: {Q} can't be paid while untapped and obeys the summoning-sickness rule unless haste;
+// the untap is a cost and can't be responded to. CR 107.6, 302.6, 602.5a and 702.10c govern {Q}.
+// Ruling (2008-08-01): wither applies to its ability damage to creatures too (CR 702.80a). The
+// amount is its power as the ability resolves, or its last-known power (CR 608.2h).
+(
+  id: "hateflayer",
+  name: "Hateflayer",
+  face_id: "hateflayer",
+  mana_cost: "{5}{R}{R}",
+  types: ["Creature", "Elemental"],
+  power: 5,
+  toughness: 5,
+  keywords: [Wither],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [Mana("{2}{R}"), Untap],
+    effect: [DamageTarget(amount: Count(SourcePower), target: (kind: AnyTarget))],
+  )],
+)

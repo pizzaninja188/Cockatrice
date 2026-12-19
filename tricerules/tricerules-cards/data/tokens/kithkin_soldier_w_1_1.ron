@@ -1,0 +1,10 @@
+// 1/1 white Kithkin Soldier creature token (Patrol Signaler).
+(
+  id: "kithkin_soldier_w_1_1",
+  name: "Kithkin Soldier",
+  face_id: "kithkin_soldier",
+  types: ["Creature", "Kithkin", "Soldier"],
+  colors: [White],
+  power: 1,
+  toughness: 1,
+)

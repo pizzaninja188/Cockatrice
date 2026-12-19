@@ -1,0 +1,24 @@
+// Oracle e26f7255-8b18-47d6-aafa-22ca22c35d2e (pinned oracle_cards snapshot).
+// Rulings checked 2026-12-18 via Scryfall (2019-06-14): {Q} can't be paid while untapped and
+// needs continuous control since the turn began; untapping an attacker doesn't remove it from
+// combat. CR 502.3 (untap-step exclusion), 107.6, 302.6 and 602.5a ({Q}).
+(
+  id: "farmstead_gleaner",
+  name: "Farmstead Gleaner",
+  face_id: "farmstead_gleaner",
+  mana_cost: "{3}",
+  types: ["Artifact", "Creature", "Scarecrow"],
+  power: 2,
+  toughness: 2,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SelfDoesntUntapDuringUntapStep,
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [Mana("{2}"), Untap],
+    effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source)],
+  )],
+)

@@ -1958,6 +1958,33 @@ Two triggers read these events:
   Reckless Velocitaur). A P/T bonus given to a Vehicle that is not yet a creature applies once it
   becomes one (CR 208.3a).
 
+### Untap-symbol and untap costs
+
+`{Q}` (CR 107.6) is `AbilityCost::Untap`: "Untap this permanent." It is the mirror of `Tap` and is
+written beside the mana cost, `costs: [Mana("{1}{W}"), Untap]` (Patrol Signaler).
+
+- The source must be tapped and able to untap. A continuous "can't untap" effect makes it
+  unpayable; a stun counter does not, because CR 122.1d replaces the untap event and the cost is
+  still paid (the permanent stays tapped and loses the counter).
+- A creature's `{Q}` ability follows the same CR 302.6 / 602.5a control-since-turn-start rule as
+  `{T}`, and haste ignores it (CR 702.10c).
+- One ability cannot both tap and untap its source. That payment depends on order (CR 601.2h)
+  and no supported card prints it, so the engine rejects it.
+- `{Q}` untaps rather than taps for mana, so effects that apply when a permanent is tapped for mana
+  (CR 106.12) don't apply to a `{Q}` mana ability (Pili-Pala ruling).
+- Granted abilities use the same cost: Umbral Mantle's `AttachedModifier(activated_abilities: ...)`
+  gives the equipped creature `[Mana("{3}"), Untap]`, which untaps that creature.
+
+`UntapPermanents(count, filter)` is the inverse of `TapPermanents`: untap exactly `count` tapped
+permanents you control that match `filter`. It is a selection cost, not a target, and has no
+summoning-sickness rule. When the same ability also has `Untap`, the source is never offered for
+the cohort, because it can't be untapped twice (Crackleburr's ruling: "Crackleburr plus two other
+creatures"). The client receives it as `COST_CHOICE_KIND_UNTAP`. Halo Fountain is the other
+corpus card with this cost.
+
+`SelfDoesntUntapDuringUntapStep` is the unconditional CR 502.3 untap-step exclusion (Farmstead
+Gleaner). Use `SelfDoesntUntapDuringUntapStepUnless(condition)` for "unless" exceptions.
+
 ### Trigger-event "while" conditions
 
 "Whenever this creature attacks while saddled" and "Whenever this creature attacks while you

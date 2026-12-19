@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "f6c325e8-b9bd-44ab-9370-196a40c71e1f",
+  "spans": [
+    {
+      "face_id": "merrow_wavebreakers",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Untap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywords",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_564_untap_symbol::issue_564_a_stun_counter_replaces_the_untap_but_the_cost_is_paid",
+      "covers": "actual card: with a stun counter the {Q} cost is paid by removing the counter (CR 122.1d) and it gains flying"
+    },
+    {
+      "test": "scenario issue_564_untap_symbol::issue_564_crackleburr_untaps_two_other_tapped_blue_creatures_to_bounce_a_creature",
+      "covers": "actual card as a blue creature untapped by Crackleburr's cost"
+    },
+    {
+      "test": "mechanic_registry::issue_564_untap_symbol::issue_564_self_untap_cards_map_their_printed_costs_and_effects",
+      "covers": "reviewed identity, {1}{U}, {Q} cost and flying for itself"
+    },
+    {
+      "test": "mechanic_registry::issue_564_untap_symbol::issue_564_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for merrow_wavebreakers"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}
