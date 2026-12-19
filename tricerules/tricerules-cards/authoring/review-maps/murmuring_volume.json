@@ -1,0 +1,86 @@
+{
+  "format_version": 1,
+  "oracle_id": "4baa7847-dfcc-4aa3-aa64-2deeaa3f013b",
+  "spans": [
+    {
+      "face_id": "murmuring_volume",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/costs/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    },
+    {
+      "face_id": "murmuring_volume",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/1",
+        "/faces/0/activated_abilities/1/costs/0",
+        "/faces/0/activated_abilities/1/costs/1",
+        "/faces/0/activated_abilities/1/costs/2",
+        "/faces/0/activated_abilities/1/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/1/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/1/costs/1"
+    },
+    {
+      "symbol": "AbilityCost::Discard",
+      "typed_path": "/faces/0/activated_abilities/1/costs/2"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q195_batch_a::q195_artifact_cards_cast_with_exact_characteristics_and_identity",
+      "covers": "actual artifact/creature casts with exact printed characteristics and types"
+    },
+    {
+      "test": "scenario q195_batch_a::q195_canary_artifacts_simplest_murmuring_volume",
+      "covers": "canary simplest: actual murmuring_volume taps for each color and pays {2}, {T}, discard to draw a card; only the controller draws and opponent hand/library stay unchanged"
+    },
+    {
+      "test": "scenario q195_batch_a::q195_murmuring_volume_offers_each_color_and_rejects_invalid_costs",
+      "covers": "actual murmuring_volume offers each of five colors, rejects a sixth option, draws one after the discard cost (including after the source leaves), and rejects empty-hand, underfunded, tapped and foreign activations with exact foreign mana"
+    },
+    {
+      "test": "scenario q195_batch_a::q195_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual murmuring_volume rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q195_batch_a::q195_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, Artifact \u2014 Book type, mana value and colorless identity for murmuring_volume"
+    },
+    {
+      "test": "mechanic_registry::q195_batch_a::q195_artifact_shapes",
+      "covers": "exact five-color tap mana and {2}, {T}, discard draw shape for murmuring_volume"
+    },
+    {
+      "test": "mechanic_registry::q195_batch_a::q195_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for murmuring_volume"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

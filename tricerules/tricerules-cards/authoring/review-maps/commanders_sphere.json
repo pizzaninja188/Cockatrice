@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "0b67c4e2-f88b-4e01-85a1-9d5f5b8db13b",
+  "spans": [
+    {
+      "face_id": "commanders_sphere",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/costs/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    },
+    {
+      "face_id": "commanders_sphere",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/1",
+        "/faces/0/activated_abilities/1/costs/0",
+        "/faces/0/activated_abilities/1/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::SacrificeSelf",
+      "typed_path": "/faces/0/activated_abilities/1/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q195_batch_a::q195_artifact_cards_cast_with_exact_characteristics_and_identity",
+      "covers": "actual artifact/creature casts with exact printed characteristics and types"
+    },
+    {
+      "test": "scenario q195_batch_a::q195_canary_artifacts_hardest_commanders_sphere",
+      "covers": "canary hardest: actual commander's sphere chooses black from WUBG commander identity and sacrifices itself to draw a card"
+    },
+    {
+      "test": "scenario q195_batch_a::q195_commanders_sphere_commander_identity_rulings_and_activation_paths",
+      "covers": "actual commander's sphere exercises each WUBG option, rejects an extra option, unions two commanders' colors, produces no mana with no or a colorless commander without producing {C}, and rejects underfunded, tapped and foreign activations"
+    },
+    {
+      "test": "scenario q195_batch_a::q195_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual commanders_sphere rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q195_batch_a::q195_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, mana value, Artifact type and colorless identity for commanders_sphere"
+    },
+    {
+      "test": "mechanic_registry::q195_batch_a::q195_artifact_shapes",
+      "covers": "exact commander_color_identity ProduceMana and sacrifice-self draw shape for commanders_sphere"
+    },
+    {
+      "test": "mechanic_registry::q195_batch_a::q195_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for commanders_sphere"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

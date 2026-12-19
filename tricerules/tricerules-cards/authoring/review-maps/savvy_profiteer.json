@@ -1,0 +1,79 @@
+{
+  "format_version": 1,
+  "oracle_id": "e96a9f9a-9326-4f0b-98ad-23210c97299f",
+  "spans": [
+    {
+      "face_id": "savvy_profiteer",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/costs/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    },
+    {
+      "face_id": "savvy_profiteer",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/1",
+        "/faces/0/activated_abilities/1/costs/0",
+        "/faces/0/activated_abilities/1/costs/1",
+        "/faces/0/activated_abilities/1/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/1/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/1/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0"
+    }
+  ],
+  "tokens": [
+    "treasure"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q195_batch_a::q195_artifact_cards_cast_with_exact_characteristics_and_identity",
+      "covers": "actual artifact/creature casts with exact printed characteristics and types"
+    },
+    {
+      "test": "scenario q195_batch_a::q195_savvy_profiteer_respects_summoning_sickness_and_creates_one_treasure",
+      "covers": "actual savvy_profiteer respects summoning sickness on both {T} abilities, taps for red, pays {3}, {T} to create exactly one Treasure for its controller, and rejects underfunded, tapped and foreign activations; effect still resolves after source leaves"
+    },
+    {
+      "test": "scenario q195_batch_a::q195_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual savvy_profiteer rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q195_batch_a::q195_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, red color identity and 2/1 Ferengi Rogue body for savvy_profiteer"
+    },
+    {
+      "test": "mechanic_registry::q195_batch_a::q195_artifact_shapes",
+      "covers": "exact {T}: Add {R} and {3}, {T} CreateTokens treasure shape for savvy_profiteer"
+    },
+    {
+      "test": "mechanic_registry::q195_batch_a::q195_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for savvy_profiteer"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,90 @@
+{
+  "format_version": 1,
+  "oracle_id": "f29dc596-2121-4421-8463-15f6c2e8b9b3",
+  "spans": [
+    {
+      "face_id": "rogues_passage",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/costs/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    },
+    {
+      "face_id": "rogues_passage",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/1",
+        "/faces/0/activated_abilities/1/costs/0",
+        "/faces/0/activated_abilities/1/costs/1",
+        "/faces/0/activated_abilities/1/effect/0",
+        "/faces/0/activated_abilities/1/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/1/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/1/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::ApplyCombatRestriction",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0"
+    },
+    {
+      "symbol": "CombatRestriction.cant_be_blocked",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0/ApplyCombatRestriction/restriction"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/activated_abilities/1/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q195_batch_a::q195_land_cards_cast_or_play_with_exact_characteristics_and_mana",
+      "covers": "actual land plays with exact types, colors, entry state and color identity"
+    },
+    {
+      "test": "scenario q195_batch_a::q195_canary_lands_hardest_rogues_passage",
+      "covers": "canary hardest: actual rogue's passage pays {4}, {T} to make a target creature unblockable and rejects an illegal block"
+    },
+    {
+      "test": "scenario q195_batch_a::q195_rogues_passage_restriction_expires_fizzles_after_block_and_rejects_bad_activation",
+      "covers": "actual rogue's passage restriction expires at cleanup, fizzles on a stale target, does not undo an existing block (2018-12-07 ruling), and rejects underfunded, tapped and foreign activations"
+    },
+    {
+      "test": "scenario q195_batch_a::q195_land_cards_source_left_scope_and_mana_rejections",
+      "covers": "actual rogue's passage restriction resolves after the land leaves, rejects empty/player/noncreature target choices atomically, and rejects tapped and foreign mana-ability activations"
+    },
+    {
+      "test": "mechanic_registry::q195_batch_a::q195_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, type line, color identity and zero mana value for rogues_passage"
+    },
+    {
+      "test": "mechanic_registry::q195_batch_a::q195_land_shapes",
+      "covers": "exact {T} colorless mana and {4}, {T} ApplyCombatRestriction cant_be_blocked shape for rogues_passage"
+    },
+    {
+      "test": "mechanic_registry::q195_batch_a::q195_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for rogues_passage"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

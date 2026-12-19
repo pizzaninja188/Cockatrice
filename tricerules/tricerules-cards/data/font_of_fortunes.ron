@@ -1,0 +1,21 @@
+// Oracle 4aeaf1cd-7346-4492-847d-1c4dad14fafd; source/rulings checked 2026-12-18 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 602.1/602.2 (activation), 118.3 (costs), 701.21a (sacrificing the source as a cost) and
+// 121.1 (draw two). No pinned ruling. Copy of Alchemist's Apprentice's sacrifice-self draw with
+// the printed {1}{U} cost and two-card draw.
+(
+  id: "font_of_fortunes",
+  name: "Font of Fortunes",
+  face_id: "font_of_fortunes",
+  mana_cost: "{1}{U}",
+  types: ["Enchantment"],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([1]),
+      costs: [Mana("{1}{U}"), SacrificeSelf],
+      effect: [Draw(count: 2)],
+    ),
+  ],
+)

@@ -1,0 +1,95 @@
+{
+  "format_version": 1,
+  "oracle_id": "cfa3288d-e521-4a13-bcb3-7950a94e1746",
+  "spans": [
+    {
+      "face_id": "smoldering_spires",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "smoldering_spires",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/targeting"
+      ]
+    },
+    {
+      "face_id": "smoldering_spires",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/costs/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::EntersTapped",
+      "typed_path": "/faces/0/static_abilities/0"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::ApplyCombatRestriction",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "CombatRestriction.cant_block",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/ApplyCombatRestriction/restriction"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q195_batch_a::q195_land_cards_cast_or_play_with_exact_characteristics_and_mana",
+      "covers": "actual land plays with exact types, colors, entry state and color identity"
+    },
+    {
+      "test": "scenario q195_batch_a::q195_smoldering_spires_enters_tapped_and_restricts_the_chosen_creature",
+      "covers": "actual smoldering_spires enters tapped, makes the chosen target unable to block for the turn while another blocker remains legal, and expires at cleanup"
+    },
+    {
+      "test": "scenario q195_batch_a::q195_smoldering_spires_has_no_trigger_without_a_creature_and_fizzles_stale_target",
+      "covers": "actual smoldering_spires has no entry trigger without a creature and fizzles when its chosen target leaves"
+    },
+    {
+      "test": "scenario q195_batch_a::q195_land_cards_source_left_scope_and_mana_rejections",
+      "covers": "actual smoldering_spires ETB restriction resolves after the land leaves, allows an own creature target, rejects empty/player/noncreature target choices while waiting, and rejects tapped and foreign mana-ability activations"
+    },
+    {
+      "test": "mechanic_registry::q195_batch_a::q195_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, type line and red color identity for smoldering_spires"
+    },
+    {
+      "test": "mechanic_registry::q195_batch_a::q195_land_shapes",
+      "covers": "exact EntersTapped, ETB cant_block and {T}: Add {R} shape for smoldering_spires"
+    },
+    {
+      "test": "mechanic_registry::q195_batch_a::q195_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for smoldering_spires"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

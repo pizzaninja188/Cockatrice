@@ -1,0 +1,27 @@
+// Oracle 4baa7847-dfcc-4aa3-aa64-2deeaa3f013b; source/rulings checked 2026-12-18 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 605.1a/605.3b (mana ability), 602.1/602.2 (activation), 118.3/701.26 (mana and tap costs),
+// 701.8 (discard as a cost) and 121.1 (draw). No pinned ruling. Copy of Alloy Myr's five-color
+// tapped mana ability and Trading Post's {2}, {T}, discard draw shape.
+(
+  id: "murmuring_volume",
+  name: "Murmuring Volume",
+  face_id: "murmuring_volume",
+  mana_cost: "{3}",
+  types: ["Artifact", "Book"],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([1]),
+      costs: [Tap],
+      effect: [ProduceMana(options: [(w: 1), (u: 1), (b: 1), (r: 1), (g: 1)])],
+    ),
+    (
+      ability_id: "activated_02",
+      presentation: OracleLines([2]),
+      costs: [Mana("{2}"), Tap, Discard],
+      effect: [Draw(count: 1)],
+    ),
+  ],
+)
