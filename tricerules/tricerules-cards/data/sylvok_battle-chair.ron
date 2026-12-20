@@ -1,0 +1,34 @@
+// Oracle 2f6c21a1-d618-497c-bfde-c0f2e1014d99 (pinned oracle_cards snapshot); Scryfall rulings checked 2026-12-20.
+// CR 702.163a (For Mirrodin!) and 111.4 (the Rebel token); CR 301.5 / 701.3 (attach), 613.1d/f and 613.4c (equipped-creature modifiers).
+// Rulings 2023-02-04: the Rebel enters as a 2/2, then the Equipment attaches; with two Rebels it attaches to only one.
+(
+  id: "sylvok_battle-chair",
+  name: "Sylvok Battle-Chair",
+  face_id: "sylvok_battle_chair",
+  mana_cost: "{4}{G}{G}",
+  types: ["Artifact", "Equipment"],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    program: Some((body: (steps: [
+      (id: "create_tokens", bind: ["created_tokens"],
+        kind: Perform(CreateTokens(token: "rebel_r_2_2", count: 1))),
+      (id: "attach_created_tokens", input: Some("created_tokens"),
+        kind: Perform(AttachEquipment(equipment: Source, creature: PreviousEffectObjects))),
+    ]))),
+  )],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: AttachedModifier(delta_power: 4, delta_toughness: 4, keywords: [Trample]),
+    ),
+  ],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([3]),
+    costs: [Mana("{5}{G}{G}")],
+    effect: [Equip(target: (kind: Creature, controller: You))],
+  )],
+)

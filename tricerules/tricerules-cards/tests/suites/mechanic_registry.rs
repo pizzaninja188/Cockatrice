@@ -1583,6 +1583,8 @@ mod issue_536_heroes_for_hire;
 #[path = "../issue_538_depletion_lands.rs"]
 mod issue_538_depletion_lands;
 
+#[path = "../issue_325_equipment_entry_tokens.rs"]
+mod issue_325_equipment_entry_tokens;
 #[path = "../issue_346_suspect.rs"]
 mod issue_346_suspect;
 #[path = "../issue_409_combat_damage_immunity.rs"]

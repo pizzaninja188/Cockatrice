@@ -1,0 +1,82 @@
+{
+  "format_version": 1,
+  "oracle_id": "5cfdfcac-57fb-4507-a97a-cccbac2d1327",
+  "spans": [
+    {
+      "face_id": "flayer_husk",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "flayer_husk",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "flayer_husk",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform"
+    },
+    {
+      "symbol": "SpellEffectKind::AttachEquipment",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/1/kind/Perform"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Equip",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [
+    "phyrexian_germ_b_0_0"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_325_equipment_entry_tokens::issue_325_each_equipment_creates_its_token_and_attaches_to_it",
+      "covers": "actual card: casting it creates one phyrexian_germ_b_0_0 that it attaches to, with the printed equipped P/T, type and keywords"
+    },
+    {
+      "test": "scenario issue_325_equipment_entry_tokens::issue_325_doubled_germs_wait_for_the_attachment_choice_then_the_other_one_dies",
+      "covers": "Doubling Season: both 0/0 Germs survive until the controller chooses one; the other then dies"
+    },
+    {
+      "test": "scenario issue_325_equipment_entry_tokens::issue_325_tokens_are_created_unequipped_when_the_equipment_left_first",
+      "covers": "the Germ is still created if the Equipment left first, then dies as a 0/0"
+    },
+    {
+      "test": "scenario issue_325_equipment_entry_tokens::issue_325_equipping_another_creature_kills_the_germ",
+      "covers": "Equip {2} moves the Husk; the unequipped Germ dies"
+    },
+    {
+      "test": "mechanic_registry::issue_325_equipment_entry_tokens::issue_325_cards_map_their_printed_entry_token_modifiers_and_equip",
+      "covers": "reviewed identity, entry Program, equipped-creature modifiers and Equip cost"
+    },
+    {
+      "test": "mechanic_registry::issue_325_equipment_entry_tokens::issue_325_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for flayer_husk"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

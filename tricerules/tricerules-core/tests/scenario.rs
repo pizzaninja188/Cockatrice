@@ -1214,6 +1214,8 @@ mod issue_550_additional_main_phase;
 #[path = "scenario/issue_551_fear.rs"]
 mod issue_551_fear;
 
+#[path = "scenario/issue_325_equipment_entry_tokens.rs"]
+mod issue_325_equipment_entry_tokens;
 #[path = "scenario/issue_482_mass_damage_players.rs"]
 mod issue_482_mass_damage_players;
 #[path = "scenario/issue_552_power_toughness_counters.rs"]

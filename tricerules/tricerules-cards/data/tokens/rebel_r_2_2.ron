@@ -1,0 +1,10 @@
+// CR 702.163a: the 2/2 red Rebel creature token created by For Mirrodin!.
+(
+  id: "rebel_r_2_2",
+  name: "Rebel",
+  face_id: "rebel",
+  types: ["Creature", "Rebel"],
+  colors: [Red],
+  power: 2,
+  toughness: 2,
+)

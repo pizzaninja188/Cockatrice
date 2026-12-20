@@ -1,0 +1,10 @@
+// CR 702.92a: the 0/0 black Phyrexian Germ creature token created by living weapon.
+(
+  id: "phyrexian_germ_b_0_0",
+  name: "Phyrexian Germ",
+  face_id: "phyrexian_germ",
+  types: ["Creature", "Phyrexian", "Germ"],
+  colors: [Black],
+  power: 0,
+  toughness: 0,
+)

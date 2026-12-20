@@ -1,0 +1,70 @@
+{
+  "format_version": 1,
+  "oracle_id": "55a4b186-c6d4-4b08-bf45-481429693948",
+  "spans": [
+    {
+      "face_id": "strandwalker",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "strandwalker",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "strandwalker",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform"
+    },
+    {
+      "symbol": "SpellEffectKind::AttachEquipment",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/1/kind/Perform"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Equip",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [
+    "phyrexian_germ_b_0_0"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_325_equipment_entry_tokens::issue_325_each_equipment_creates_its_token_and_attaches_to_it",
+      "covers": "actual card: casting it creates one phyrexian_germ_b_0_0 that it attaches to, with the printed equipped P/T, type and keywords"
+    },
+    {
+      "test": "mechanic_registry::issue_325_equipment_entry_tokens::issue_325_cards_map_their_printed_entry_token_modifiers_and_equip",
+      "covers": "reviewed identity, entry Program, equipped-creature modifiers and Equip cost"
+    },
+    {
+      "test": "mechanic_registry::issue_325_equipment_entry_tokens::issue_325_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for strandwalker"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

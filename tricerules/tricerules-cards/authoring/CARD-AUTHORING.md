@@ -1893,6 +1893,34 @@ exile (Longhorn Sharpshooter, Aloe Alchemist). The registry rejects `plot_cost` 
 cost reductions (Doc Aurlock) and effects that plot other cards (Kellan Joins Up, Lilah,
 Undefeated Slickshot) are not modeled yet.
 
+### Equipment that enters with its own creature (Job select, living weapon, For Mirrodin!)
+
+Job select (CR 702.182a), living weapon (CR 702.92a) and For Mirrodin! (CR 702.163a) are one
+triggered ability with different tokens: "When this Equipment enters, create a [token], then
+attach this Equipment to it." Author it in expanded form, like every other keyword trigger, as
+the token-cohort attachment Program above with `presentation: OracleLines([1])`:
+
+```ron
+trigger: WhenSelfEntersBattlefield,
+program: Some((body: (steps: [
+  (id: "create_tokens", bind: ["created_tokens"],
+    kind: Perform(CreateTokens(token: "hero_c_1_1", count: 1))),
+  (id: "attach_created_tokens", input: Some("created_tokens"),
+    kind: Perform(AttachEquipment(equipment: Source, creature: PreviousEffectObjects))),
+]))),
+```
+
+The tokens are `hero_c_1_1` (Job select), `phyrexian_germ_b_0_0` (living weapon) and
+`rebel_r_2_2` (For Mirrodin!). No keyword-specific vocabulary is needed: the receipt already
+attaches one token automatically, offers the Equipment's controller one of several (Doubling
+Season, CR 301.5c), creates the token unequipped if the Equipment has left or can no longer equip,
+and holds state-based actions until the choice is made, so a 0/0 Germ survives until it is
+equipped. The equipped-creature text is an ordinary `AttachedModifier`: the Job type is
+`add_types: (creature_types: [...])`, and a quoted ability is a granted triggered or activated
+ability. Granted ward uses the same captured-input Program as printed ward on the granted
+triggered ability (Paladin's Arms). Monk's Fist, Flayer Husk and Mirran Bardiche are analogues;
+the shared evidence is `tricerules-core/tests/scenario/issue_325_equipment_entry_tokens.rs`.
+
 ### Permanent designations
 
 A designation such as suspected (CR 701.60) or a solved Case (CR 719.3a) is a status, not an

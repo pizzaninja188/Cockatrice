@@ -1,0 +1,34 @@
+// Oracle 5cfdfcac-57fb-4507-a97a-cccbac2d1327 (pinned oracle_cards snapshot); Scryfall rulings checked 2026-12-20.
+// CR 702.92a (living weapon) and 111.4 (the 0/0 Germ token); CR 301.5 / 701.3 (attach), 613.1d/f and 613.4c (equipped-creature modifiers).
+// Rulings 2020-08-07: the Germ enters as a 0/0 and the Equipment attaches before state-based actions; with two Germs it attaches to one.
+(
+  id: "flayer_husk",
+  name: "Flayer Husk",
+  face_id: "flayer_husk",
+  mana_cost: "{1}",
+  types: ["Artifact", "Equipment"],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    program: Some((body: (steps: [
+      (id: "create_tokens", bind: ["created_tokens"],
+        kind: Perform(CreateTokens(token: "phyrexian_germ_b_0_0", count: 1))),
+      (id: "attach_created_tokens", input: Some("created_tokens"),
+        kind: Perform(AttachEquipment(equipment: Source, creature: PreviousEffectObjects))),
+    ]))),
+  )],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: AttachedModifier(delta_power: 1, delta_toughness: 1),
+    ),
+  ],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([3]),
+    costs: [Mana("{2}")],
+    effect: [Equip(target: (kind: Creature, controller: You))],
+  )],
+)

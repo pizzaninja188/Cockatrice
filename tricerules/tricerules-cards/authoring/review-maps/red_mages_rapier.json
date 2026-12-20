@@ -1,0 +1,79 @@
+{
+  "format_version": 1,
+  "oracle_id": "35ad9e15-3e00-4bd2-96cf-36a6ef49059f",
+  "spans": [
+    {
+      "face_id": "red_mages_rapier",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "red_mages_rapier",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0",
+        "/faces/0/static_abilities/0/definition/AttachedModifier/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "red_mages_rapier",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform"
+    },
+    {
+      "symbol": "SpellEffectKind::AttachEquipment",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/1/kind/Perform"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/static_abilities/0/definition/AttachedModifier/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Equip",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [
+    "hero_c_1_1"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_325_equipment_entry_tokens::issue_325_each_equipment_creates_its_token_and_attaches_to_it",
+      "covers": "actual card: casting it creates one hero_c_1_1 that it attaches to, with the printed equipped P/T, type and keywords"
+    },
+    {
+      "test": "scenario issue_325_equipment_entry_tokens::issue_325_red_mages_rapier_pumps_on_noncreature_spells",
+      "covers": "noncreature spell: +2/+0 until end of turn"
+    },
+    {
+      "test": "mechanic_registry::issue_325_equipment_entry_tokens::issue_325_cards_map_their_printed_entry_token_modifiers_and_equip",
+      "covers": "reviewed identity, entry Program, equipped-creature modifiers and Equip cost"
+    },
+    {
+      "test": "mechanic_registry::issue_325_equipment_entry_tokens::issue_325_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for red_mages_rapier"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}
