@@ -10,6 +10,7 @@ use crate::state::{
     BattlefieldEntryCompletion, BattlefieldEntryEvent, EntryCounterReplacementResume,
     EntryCounterSource,
 };
+use tricerules_card_model::primitives::OpeningBattlefieldEntry;
 
 pub(crate) fn shuffle_player_library(state: &mut GameState, player_idx: usize, mix: u64) {
     let mut rng = rand::rngs::StdRng::seed_from_u64(mix);
@@ -358,7 +359,7 @@ impl GameEngine {
                     &mut events,
                 )?;
             }
-            Some(Cmd::BeginWithGemstoneCaverns(command)) => {
+            Some(Cmd::BeginGameOnBattlefield(command)) => {
                 let reference = |value: &rv1::CostObjectRef| TriggerObjectRef {
                     object_id: value.object_id,
                     zone_change_generation: value.zone_change_generation,
@@ -371,8 +372,9 @@ impl GameEngine {
                         .ok_or(EngineError::Illegal("missing opening source"))?,
                 );
                 let exile = command.exile.as_ref().map(reference);
-                self.validate_opening_hand_entry(player, source, exile)?;
+                let profile = self.validate_opening_hand_entry(player, source, exile)?;
                 let card_id = self.state.objects[&source.object_id].card_id.clone();
+                let name = self.opening_card_name(source.object_id);
                 let item = StackItem {
                     source_zone_change: source.zone_change_generation,
                     ..StackItem::entry_context(
@@ -388,13 +390,13 @@ impl GameEngine {
                     self.player_life_snapshot(),
                 );
                 // Presentation of the accepted public proposed entry, not a CR 103.6b reveal
-                // instruction. Only this source is announced; the later exile choice stays private.
+                // instruction. Only this source is announced; a later exile choice stays private.
                 if let Some(mut reveal) = super::reveals::reveal_choice(
                     &self.state,
                     self.registry,
                     &[source.object_id],
                     source.object_id,
-                    "Gemstone Caverns opening action",
+                    &format!("{name} opening action"),
                 ) {
                     reveal.reveal_id = format!(
                         "opening:{}:{}:{}",
@@ -405,16 +407,18 @@ impl GameEngine {
                     });
                     event.entry_reveal_receipts.push(reveal);
                 }
-                append_entry_counter_placement(
-                    &mut event,
-                    player,
-                    [(CounterKind::Luck, 1)],
-                    EntryCounterSource::OpeningHandAction {
-                        source_object_id: source.object_id,
-                        source_zone_change_generation: source.zone_change_generation,
-                    },
-                    false,
-                );
+                if !profile.counters.is_empty() {
+                    append_entry_counter_placement(
+                        &mut event,
+                        player,
+                        profile.counters.iter().copied(),
+                        EntryCounterSource::OpeningHandAction {
+                            source_object_id: source.object_id,
+                            source_zone_change_generation: source.zone_change_generation,
+                        },
+                        false,
+                    );
+                }
                 match self.begin_battlefield_entry(
                     item,
                     event,
@@ -495,14 +499,17 @@ impl GameEngine {
             unreachable!()
         };
         self.validate_opening_hand_entry(*actor, *source, *exile)
+            .map(|_| ())
     }
 
+    /// Checks a CR 103.6a action against the live window and returns the source's printed
+    /// entry profile, so later stages never act on a stale or ineligible choice.
     fn validate_opening_hand_entry(
         &self,
         actor: PlayerId,
         source: TriggerObjectRef,
         exile: Option<TriggerObjectRef>,
-    ) -> Result<(), EngineError> {
+    ) -> Result<OpeningBattlefieldEntry, EngineError> {
         let window = self
             .state
             .opening
@@ -525,23 +532,24 @@ impl GameEngine {
                 })
             })
         };
-        if !current(source)
-            || !self.opening_gemstone_cards(actor).iter().any(|card| {
-                card.object
-                    .as_ref()
-                    .is_some_and(|object| object.object_id == source.object_id)
-            })
-        {
-            return Err(EngineError::Illegal(
+        let profile = current(source)
+            .then(|| self.opening_battlefield_entry_profile(actor, source.object_id))
+            .flatten()
+            .ok_or(EngineError::Illegal(
                 "opening source is stale or ineligible",
-            ));
-        }
+            ))?;
         let has_other = self.opening_hand_cards(actor).iter().any(|card| {
             card.object
                 .as_ref()
                 .is_some_and(|object| object.object_id != source.object_id)
         });
-        if has_other != exile.is_some()
+        if !profile.exile_card_from_hand {
+            if exile.is_some() {
+                return Err(EngineError::Illegal(
+                    "this opening action exiles no card from your hand",
+                ));
+            }
+        } else if has_other != exile.is_some()
             || exile.is_some_and(|reference| {
                 reference.object_id == source.object_id || !current(reference)
             })
@@ -550,7 +558,7 @@ impl GameEngine {
                 "choose an exact other hand card to exile if available",
             ));
         }
-        Ok(())
+        Ok(profile)
     }
 
     pub(super) fn commit_opening_hand_entry(
@@ -587,8 +595,9 @@ impl GameEngine {
                 rv1::permanent_moved::Destination::Exile,
             ));
         }
+        let name = self.opening_card_name(source.object_id);
         events.push(ev_log(format!(
-            "P{actor} begins the game with Gemstone Caverns on the battlefield."
+            "P{actor} begins the game with {name} on the battlefield."
         )));
         self.continue_opening_hand_actions(actor, events)
     }
@@ -628,36 +637,53 @@ impl GameEngine {
             .collect()
     }
 
-    pub(super) fn opening_gemstone_cards(&self, player: PlayerId) -> Vec<rv1::OpeningHandCard> {
-        let Some(opening) = &self.state.opening else {
-            return vec![];
-        };
-        if opening.original_starting_player.is_none()
-            || opening.original_starting_player == Some(player)
-        {
-            return vec![];
-        }
+    /// The opening-hand cards `player` may begin the game with on the battlefield now
+    /// (CR 103.6a), with each card's printed entry profile.
+    pub(super) fn opening_battlefield_entries(
+        &self,
+        player: PlayerId,
+    ) -> Vec<(rv1::OpeningHandCard, OpeningBattlefieldEntry)> {
         self.opening_hand_cards(player)
             .into_iter()
-            .filter(|card| {
-                card.object
-                    .as_ref()
-                    .and_then(|reference| self.state.objects.get(&reference.object_id))
-                    .and_then(|object| self.registry.get(&object.card_id))
-                    .is_some_and(|definition| {
-                        definition
-                            .primary_face()
-                            .static_abilities
-                            .iter()
-                            .any(|ability| {
-                                matches!(
-                                    ability.definition,
-                                    StaticAbilityDef::GemstoneCavernsOpening
-                                )
-                            })
-                    })
+            .filter_map(|card| {
+                let object_id = card.object.as_ref()?.object_id;
+                let profile = self.opening_battlefield_entry_profile(player, object_id)?;
+                Some((card, profile))
             })
             .collect()
+    }
+
+    /// A hand card's front-face `BeginGameOnBattlefield` profile, if `player` may use it now.
+    /// Gemstone Caverns' restriction reads the player originally chosen to play first.
+    fn opening_battlefield_entry_profile(
+        &self,
+        player: PlayerId,
+        object_id: ObjectId,
+    ) -> Option<OpeningBattlefieldEntry> {
+        let opening = self.state.opening.as_ref()?;
+        let starting_player = opening.original_starting_player?;
+        let object = self.state.objects.get(&object_id)?;
+        self.registry
+            .get(&object.card_id)?
+            .primary_face()
+            .static_abilities
+            .iter()
+            .find_map(|ability| match &ability.definition {
+                StaticAbilityDef::BeginGameOnBattlefield(profile)
+                    if !(profile.only_if_not_starting_player && starting_player == player) =>
+                {
+                    Some(profile.clone())
+                }
+                _ => None,
+            })
+    }
+
+    fn opening_card_name(&self, object_id: ObjectId) -> String {
+        self.state
+            .objects
+            .get(&object_id)
+            .and_then(|object| self.registry.get(&object.card_id))
+            .map_or_else(|| "a card".to_string(), |card| card.name.clone())
     }
 
     fn opening_advance_hand_window(
@@ -679,7 +705,7 @@ impl GameEngine {
             if finished {
                 continue;
             }
-            if eng.opening_gemstone_cards(player).is_empty() {
+            if eng.opening_battlefield_entries(player).is_empty() {
                 eng.state
                     .opening
                     .as_mut()

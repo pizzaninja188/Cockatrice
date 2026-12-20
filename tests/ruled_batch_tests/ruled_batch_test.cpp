@@ -11079,13 +11079,14 @@ TEST_F(RuledBatchTest, GemstoneOpeningReconnectRestoresParkedReplacementAndPubli
     }
 }
 
-TEST_F(RuledBatchTest, GemstoneOpeningPrivateReferencesRoundTripThroughPresentationIdentity)
+TEST_F(RuledBatchTest, OpeningBattlefieldEntryPrivateReferencesRoundTripThroughPresentationIdentity)
 {
     ruled::v1::RuledEventBatch batch;
     auto *opening=(*batch.mutable_legal_by_player())[p1->getPlayerId()].mutable_opening();
     opening->set_stage(ruled::v1::OPENING_STAGE_HAND_ACTIONS);
     opening->set_deciding_player_id(p1->getPlayerId()); opening->set_can_finish_hand_actions(true);
-    auto *source=opening->add_gemstone_caverns(); source->set_hand_index(2);
+    auto *offerEntry=opening->add_battlefield_entries(); offerEntry->set_exiles_card_from_hand(true);
+    auto *source=offerEntry->mutable_card(); source->set_hand_index(2);
     source->mutable_object()->set_object_id(801); source->mutable_object()->set_zone_change_generation(7);
     opening->add_exile_candidates()->CopyFrom(*source);
     auto *exile=opening->add_exile_candidates(); exile->set_hand_index(4);
@@ -11095,19 +11096,20 @@ TEST_F(RuledBatchTest, GemstoneOpeningPrivateReferencesRoundTripThroughPresentat
     const auto other=redactFor(batch,p2);
     EXPECT_TRUE(other.legal_by_player().empty());
     const auto &offer=owner.legal_by_player().at(p1->getPlayerId()).opening();
-    ASSERT_EQ(offer.gemstone_caverns_size(),1);
+    ASSERT_EQ(offer.battlefield_entries_size(),1);
     ASSERT_EQ(offer.exile_candidates_size(),2);
-    EXPECT_EQ(offer.gemstone_caverns(0).hand_index(),2u);
+    EXPECT_EQ(offer.battlefield_entries(0).card().hand_index(),2u);
+    EXPECT_TRUE(offer.battlefield_entries(0).exiles_card_from_hand());
     ruled::v1::RuledCommand command;
-    command.mutable_begin_with_gemstone_caverns()->mutable_source()->CopyFrom(offer.gemstone_caverns(0).object());
-    command.mutable_begin_with_gemstone_caverns()->mutable_exile()->CopyFrom(offer.exile_candidates(1).object());
+    command.mutable_begin_game_on_battlefield()->mutable_source()->CopyFrom(offer.battlefield_entries(0).card().object());
+    command.mutable_begin_game_on_battlefield()->mutable_exile()->CopyFrom(offer.exile_candidates(1).object());
     auto unauthorized=command;
     EXPECT_FALSE(canonicalizeClientCommand(p2->getPlayerId(),unauthorized));
     ASSERT_TRUE(canonicalizeClientCommand(p1->getPlayerId(),command));
-    EXPECT_EQ(command.begin_with_gemstone_caverns().source().object_id(),801u);
-    EXPECT_EQ(command.begin_with_gemstone_caverns().source().zone_change_generation(),7u);
-    EXPECT_EQ(command.begin_with_gemstone_caverns().exile().object_id(),802u);
-    EXPECT_EQ(command.begin_with_gemstone_caverns().exile().zone_change_generation(),11u);
+    EXPECT_EQ(command.begin_game_on_battlefield().source().object_id(),801u);
+    EXPECT_EQ(command.begin_game_on_battlefield().source().zone_change_generation(),7u);
+    EXPECT_EQ(command.begin_game_on_battlefield().exile().object_id(),802u);
+    EXPECT_EQ(command.begin_game_on_battlefield().exile().zone_change_generation(),11u);
 }
 
 TEST_F(RuledBatchTest, CommandZoneCastSourceAndPublicBindingRoundTripThroughProjection)

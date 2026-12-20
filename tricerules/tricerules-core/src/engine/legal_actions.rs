@@ -3553,7 +3553,14 @@ fn opening_actions(eng: &GameEngine, pid: PlayerId) -> Option<rv1::OpeningAction
         actions.stage = rv1::OpeningStage::HandActions as i32;
         actions.deciding_player_id = window.actor;
         if pid == window.actor && eng.state.pending_resolution.is_none() {
-            actions.gemstone_caverns = eng.opening_gemstone_cards(pid);
+            actions.battlefield_entries = eng
+                .opening_battlefield_entries(pid)
+                .into_iter()
+                .map(|(card, profile)| rv1::OpeningBattlefieldEntryOffer {
+                    card: Some(card),
+                    exiles_card_from_hand: profile.exile_card_from_hand,
+                })
+                .collect();
             actions.exile_candidates = eng.opening_hand_cards(pid);
             actions.can_finish_hand_actions = true;
         }

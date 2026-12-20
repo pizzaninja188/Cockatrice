@@ -1018,6 +1018,7 @@ impl GameEngine {
             let ability_condition = static_ability.condition;
             match static_ability.definition {
                 StaticAbilityDef::AddTypesToPermanents { .. }
+                | StaticAbilityDef::SetColorsOfPermanents { .. }
                 | StaticAbilityDef::AllCardsSpellsAndPermanentsAreColorless
                 | StaticAbilityDef::AllPlayersMaySpendManaAsThoughAnyColor
                 | StaticAbilityDef::SourceLoyaltyAbilitiesAtInstantTiming => {
@@ -1647,7 +1648,7 @@ impl GameEngine {
                     ));
                 }
                 StaticAbilityDef::DuplicantImprint { .. } => {}
-                StaticAbilityDef::GemstoneCavernsOpening => {}
+                StaticAbilityDef::BeginGameOnBattlefield(_) => {}
                 StaticAbilityDef::AsForetoldAlternativeCost => {}
             }
             for effect in &mut self.state.continuous_effects[static_start..] {

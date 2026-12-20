@@ -1,0 +1,33 @@
+// Oracle 6b2e6a51-b9e6-4848-b7d7-98f02f2b897f and rulings checked against Scryfall on 2026-12-20.
+// CR 103.6a opening action; CR 105.3/613.1e sets colors; CR 305.6/305.7 and 613.1d add every
+// basic land type, which grants each type's intrinsic mana ability (2024-02-02 ruling).
+(
+  id: "leyline_of_the_guildpact",
+  name: "Leyline of the Guildpact",
+  face_id: "leyline_of_the_guildpact",
+  mana_cost: "{G/W}{G/U}{B/G}{R/G}",
+  types: ["Enchantment"],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: BeginGameOnBattlefield(()),
+    ),
+    (
+      ability_id: "static_02",
+      presentation: OracleLines([2]),
+      definition: SetColorsOfPermanents(
+        filter: (kind: AnyPermanent, controller: You, excluded_permanent_types: [Land]),
+        colors: [White, Blue, Black, Red, Green],
+      ),
+    ),
+    (
+      ability_id: "static_03",
+      presentation: OracleLines([3]),
+      definition: AddTypesToPermanents(
+        filter: (kind: AnyPermanent, controller: You, permanent_types: [Land]),
+        addition: (land_types: [Plains, Island, Swamp, Mountain, Forest]),
+      ),
+    ),
+  ],
+)

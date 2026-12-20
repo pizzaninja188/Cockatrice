@@ -3811,10 +3811,13 @@ pub enum LibraryDrawReplacement {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum StaticAbilityDef {
-    /// Gemstone Caverns' closed CR 103.6 opening-hand action: a nonstarting player may
-    /// put this legendary land onto the battlefield with a luck counter, then exile a card.
-    /// Other opening-hand cards have different sequences and are not admitted by this profile.
-    GemstoneCavernsOpening,
+    /// CR 103.6a: "If this card is in your opening hand, you may begin the game with it on the
+    /// battlefield." The Leyline cycle (Leyline of the Void, Leyline Axe) uses the bare form.
+    /// Gemstone Caverns adds its own restriction, a luck counter and a hand exile; see
+    /// [`OpeningBattlefieldEntry`]. The action is taken in the CR 103.6 window after mulligans,
+    /// so this ability does nothing once the card is anywhere other than an opening hand.
+    /// CR 103.6b opening-hand reveals (the Chancellor cycle) are a different action.
+    BeginGameOnBattlefield(OpeningBattlefieldEntry),
     /// Ashiok, Dream Render: an opponent's spell or ability cannot cause that same opponent
     /// to search their own library. Searching another player's library is unaffected.
     OpponentsCannotCauseOwnLibrarySearch,
@@ -4242,6 +4245,14 @@ pub enum StaticAbilityDef {
         filter: ObjectFilter,
         addition: TypeLineAddition,
     },
+    /// CR 105.3 / 613.1e: matching permanents are exactly `colors`, replacing their other colors.
+    /// Leyline of the Guildpact makes nonland permanents its controller controls all five colors,
+    /// Darkest Hour makes all creatures black, and Thran Lens (an empty list) makes all
+    /// permanents colorless. The evolving scope reads layers before color, as for type grants.
+    SetColorsOfPermanents {
+        filter: ObjectFilter,
+        colors: Vec<Color>,
+    },
     /// CR 105.2 / 613.1e: Mycosynth Lattice makes cards in the game, spells, and permanents
     /// colorless. This exact unconditional scope is separate from its type and spending abilities.
     AllCardsSpellsAndPermanentsAreColorless,
@@ -4480,6 +4491,43 @@ impl StaticAbilityDef {
                 | Self::LibraryTopPermission { .. }
                 | Self::ProhibitSpellCasts(_)
         )
+    }
+}
+
+/// How a [`StaticAbilityDef::BeginGameOnBattlefield`] card begins the game on the battlefield
+/// (CR 103.6a). Every field defaults to the plain Leyline wording.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OpeningBattlefieldEntry {
+    /// Gemstone Caverns: "If this card is in your opening hand and you're not the starting
+    /// player". This is the player chosen to play first, kept even if that player later leaves
+    /// a multiplayer game before the first turn.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub only_if_not_starting_player: bool,
+    /// Counters it begins the game with, as part of its entry (CR 122.6; Gemstone Caverns'
+    /// luck counter). Each kind appears once with a positive amount.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub counters: Vec<(CounterKind, u32)>,
+    /// Gemstone Caverns: "If you do, exile a card from your hand." The player chooses another
+    /// card that remains in their hand. With no other card there is nothing to exile.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub exile_card_from_hand: bool,
+}
+
+impl OpeningBattlefieldEntry {
+    pub(crate) fn validate(&self) -> Result<(), String> {
+        let mut seen = Vec::new();
+        for (counter, amount) in &self.counters {
+            counter.validate()?;
+            if *amount == 0 {
+                return Err("BeginGameOnBattlefield counters need a positive amount".into());
+            }
+            if seen.contains(counter) {
+                return Err("BeginGameOnBattlefield repeats a counter kind".into());
+            }
+            seen.push(*counter);
+        }
+        Ok(())
     }
 }
 

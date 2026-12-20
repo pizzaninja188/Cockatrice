@@ -1258,17 +1258,28 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                     reason,
                 })?;
         }
-        if matches!(ability, StaticAbilityDef::GemstoneCavernsOpening)
-            && (!face.is_land
-                || !face
-                    .supertypes
-                    .iter()
-                    .any(|supertype| supertype == "Legendary"))
-        {
-            return Err(RegistryError::InvalidCard {
-                id: card.id.clone(),
-                reason: "GemstoneCavernsOpening requires a legendary land face".into(),
-            });
+        if let StaticAbilityDef::BeginGameOnBattlefield(entry) = ability {
+            // A card in an opening hand has only its front face's characteristics (CR 712.8a),
+            // and only a permanent card can be put onto the battlefield (CR 103.6a, 110.1).
+            let reason = if !std::ptr::eq(face, card.primary_face()) {
+                Some("BeginGameOnBattlefield must be on the card's front face".to_string())
+            } else if !face.is_permanent() {
+                Some("BeginGameOnBattlefield requires a permanent card".to_string())
+            } else if !face
+                .static_abilities
+                .iter()
+                .any(|direct| std::ptr::eq(direct, identified))
+            {
+                Some("BeginGameOnBattlefield cannot be granted by a Class level".to_string())
+            } else {
+                entry.validate().err()
+            };
+            if let Some(reason) = reason {
+                return Err(RegistryError::InvalidCard {
+                    id: card.id.clone(),
+                    reason,
+                });
+            }
         }
         if matches!(
             ability,
@@ -1434,6 +1445,16 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
             }
             StaticAbilityDef::AddTypesToPermanents { filter, .. } => {
                 Some((filter, CharacteristicLayer::Type))
+            }
+            StaticAbilityDef::SetColorsOfPermanents { filter, colors } => {
+                let unique: std::collections::HashSet<_> = colors.iter().collect();
+                if unique.len() != colors.len() {
+                    return Err(RegistryError::InvalidCard {
+                        id: card.id.clone(),
+                        reason: "SetColorsOfPermanents repeats a color".into(),
+                    });
+                }
+                Some((filter, CharacteristicLayer::Color))
             }
             _ => None,
         };

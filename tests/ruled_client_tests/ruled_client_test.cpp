@@ -20070,7 +20070,7 @@ TEST_F(RuledClientTest, GemstoneOpeningStageProvidesItsOwnPromptInsteadOfBottomi
     opening->set_stage(ruled::v1::OPENING_STAGE_HAND_ACTIONS);
     opening->set_deciding_player_id(kLocalPlayer);
     opening->set_can_finish_hand_actions(true);
-    auto *source = opening->add_gemstone_caverns();
+    auto *source = opening->add_battlefield_entries()->mutable_card();
     source->set_hand_index(2);
     source->mutable_object()->set_object_id(801);
     source->mutable_object()->set_zone_change_generation(7);
@@ -20087,7 +20087,9 @@ TEST_F(RuledClientTest, GemstoneOpeningUsesExactPhysicalBindingsAndClearsSelecti
     opening->set_stage(ruled::v1::OPENING_STAGE_HAND_ACTIONS);
     opening->set_deciding_player_id(kLocalPlayer);
     opening->set_can_finish_hand_actions(true);
-    auto *source = opening->add_gemstone_caverns();
+    auto *entry = opening->add_battlefield_entries();
+    entry->set_exiles_card_from_hand(true);
+    auto *source = entry->mutable_card();
     source->set_hand_index(2);
     source->mutable_object()->set_object_id(801);
     source->mutable_object()->set_zone_change_generation(7);
@@ -20104,7 +20106,7 @@ TEST_F(RuledClientTest, GemstoneOpeningUsesExactPhysicalBindingsAndClearsSelecti
     apply(batch);
     state->selectOpeningHandCard(kOpponent,90);
     state->selectOpeningHandCard(kLocalPlayer,2); // visual position is never an identity fallback
-    EXPECT_EQ(state->openingGemstoneSelected,-1);
+    EXPECT_EQ(state->openingEntrySelected,-1);
     state->selectOpeningHandCard(kLocalPlayer,90);
     EXPECT_EQ(state->openingHandSelectionOrder(kLocalPlayer,90),1);
     EXPECT_FALSE(state->openingHandConfirmable());
@@ -20116,13 +20118,13 @@ TEST_F(RuledClientTest, GemstoneOpeningUsesExactPhysicalBindingsAndClearsSelecti
     state->openingHandDone();
     state->openingHandDone();
     ASSERT_EQ(host.sentCommands.size(),1);
-    const auto &command = host.sentCommands[0].begin_with_gemstone_caverns();
+    const auto &command = host.sentCommands[0].begin_game_on_battlefield();
     EXPECT_EQ(command.source().SerializeAsString(),source->object().SerializeAsString());
     EXPECT_EQ(command.exile().SerializeAsString(),exile->object().SerializeAsString());
     host.answerPendingAck(false);
     EXPECT_TRUE(state->openingHandConfirmable());
     apply(batch);
-    EXPECT_EQ(state->openingGemstoneSelected,-1);
+    EXPECT_EQ(state->openingEntrySelected,-1);
     EXPECT_EQ(state->openingExileSelected,-1);
     state->openingHandDone();
     ASSERT_EQ(host.sentCommands.size(),2);
@@ -20136,7 +20138,8 @@ TEST_F(RuledClientTest, GemstoneOpeningSoleCardNeedsNoExileAndOtherSeatsReceiveN
     opening->set_stage(ruled::v1::OPENING_STAGE_HAND_ACTIONS);
     opening->set_deciding_player_id(kLocalPlayer);
     opening->set_can_finish_hand_actions(true);
-    auto *source=opening->add_gemstone_caverns();
+    auto *entry=opening->add_battlefield_entries(); entry->set_exiles_card_from_hand(true);
+    auto *source=entry->mutable_card();
     source->set_hand_index(0); source->mutable_object()->set_object_id(901);
     source->mutable_object()->set_zone_change_generation(2);
     opening->add_exile_candidates()->CopyFrom(*source);
@@ -20146,13 +20149,55 @@ TEST_F(RuledClientTest, GemstoneOpeningSoleCardNeedsNoExileAndOtherSeatsReceiveN
     state->selectOpeningHandCard(kLocalPlayer,51);
     state->openingHandDone();
     ASSERT_EQ(host.sentCommands.size(),1);
-    EXPECT_TRUE(host.sentCommands[0].has_begin_with_gemstone_caverns());
-    EXPECT_FALSE(host.sentCommands[0].begin_with_gemstone_caverns().has_exile());
+    EXPECT_TRUE(host.sentCommands[0].has_begin_game_on_battlefield());
+    EXPECT_FALSE(host.sentCommands[0].begin_game_on_battlefield().has_exile());
     opening->set_deciding_player_id(kOpponent);
     apply(batch);
     EXPECT_EQ(state->getOpeningUiKind(),RuledClientState::RuledOpeningUiKind::None);
-    EXPECT_TRUE(state->openingGemstoneCards.isEmpty());
+    EXPECT_TRUE(state->openingEntryCards.isEmpty());
     EXPECT_EQ(state->choiceWaitingPlayerId,kOpponent);
+}
+
+TEST_F(RuledClientTest, LeylineOpeningNeedsNoExileAndAClickSwitchesBetweenLeylines)
+{
+    // CR 103.6a without a rider: the offer does not exile, so another hand card is not an exile
+    // choice; clicking a second offered card moves the selection instead.
+    ruled::v1::RuledEventBatch batch;
+    auto *opening = (*batch.mutable_legal_by_player())[kLocalPlayer].mutable_opening();
+    opening->set_stage(ruled::v1::OPENING_STAGE_HAND_ACTIONS);
+    opening->set_deciding_player_id(kLocalPlayer);
+    opening->set_can_finish_hand_actions(true);
+    auto *map = batch.add_events()->mutable_hand_slot_map();
+    for (auto [serverId, slot, objectId] : {std::tuple{60, 0, 701u}, std::tuple{61, 1, 702u}, std::tuple{62, 2, 703u}}) {
+        auto *hand = opening->add_exile_candidates();
+        hand->set_hand_index(slot);
+        hand->mutable_object()->set_object_id(objectId);
+        hand->mutable_object()->set_zone_change_generation(3);
+        if (slot < 2)
+            opening->add_battlefield_entries()->mutable_card()->CopyFrom(*hand);
+        auto *entry = map->add_entries();
+        entry->set_player_id(kLocalPlayer);
+        entry->set_server_card_id(serverId);
+        entry->set_hand_index(slot);
+    }
+    apply(batch);
+    EXPECT_TRUE(state->openingEntryExilesCard.isEmpty());
+    state->selectOpeningHandCard(kLocalPlayer, 62); // not offered: ignored
+    EXPECT_EQ(state->openingEntrySelected, -1);
+    state->selectOpeningHandCard(kLocalPlayer, 60);
+    EXPECT_EQ(state->openingHandSelectionOrder(kLocalPlayer, 60), 1);
+    EXPECT_TRUE(state->openingHandConfirmable());
+    state->selectOpeningHandCard(kLocalPlayer, 62); // a plain Leyline has no exile choice
+    EXPECT_EQ(state->openingExileSelected, -1);
+    state->selectOpeningHandCard(kLocalPlayer, 61);
+    EXPECT_EQ(state->openingHandSelectionOrder(kLocalPlayer, 60), 0);
+    EXPECT_EQ(state->openingHandSelectionOrder(kLocalPlayer, 61), 1);
+    EXPECT_EQ(state->openingHandPromptText(), QStringLiteral("Choose Begin to put the card marked 1 onto the battlefield."));
+    state->openingHandDone();
+    ASSERT_EQ(host.sentCommands.size(), 1);
+    ASSERT_TRUE(host.sentCommands[0].has_begin_game_on_battlefield());
+    EXPECT_EQ(host.sentCommands[0].begin_game_on_battlefield().source().object_id(), 702u);
+    EXPECT_FALSE(host.sentCommands[0].begin_game_on_battlefield().has_exile());
 }
 
 TEST_F(RuledClientTest, OpeningBottomSendsIndicesAdjustedForPriorRemovals)

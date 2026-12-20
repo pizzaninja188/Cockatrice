@@ -1024,9 +1024,12 @@ public:
     int openingBottomRemaining = 0;
     bool openingCanKeep = false;
     bool openingCanRedraw = false;
-    QMap<int, ruled::v1::CostObjectRef> openingGemstoneCards;
+    /// CR 103.6a: hand slot -> exact source of each offered "begin the game on the
+    /// battlefield" action, and the slots whose action also exiles another hand card.
+    QMap<int, ruled::v1::CostObjectRef> openingEntryCards;
+    QSet<int> openingEntryExilesCard;
     QMap<int, ruled::v1::CostObjectRef> openingExileCards;
-    int openingGemstoneSelected = -1;
+    int openingEntrySelected = -1;
     int openingExileSelected = -1;
     bool openingCanFinishHandActions = false;
     bool openingHandSubmitted = false;
@@ -2381,6 +2384,7 @@ public:
     [[nodiscard]] int openingHandSelectionOrder(int ownerPlayerId, int serverCardId) const;
     [[nodiscard]] QString openingHandPromptText() const;
     [[nodiscard]] bool openingHandConfirmable() const;
+    [[nodiscard]] bool openingSelectedEntryExilesCard() const;
 
 public slots:
     void openingPickFirstSeat(int seatId);

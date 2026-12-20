@@ -3105,9 +3105,15 @@ void RuledEventDispatcher::applyLegalActions(const ruled::v1::LegalActions &acti
                 if (localActor && opening.can_finish_hand_actions()) {
                     state->openingUiKind = RuledOpeningUiKind::HandActions;
                     state->openingCanFinishHandActions = true;
-                    for (const auto &card : opening.gemstone_caverns())
-                        if (card.has_object() && card.object().object_id())
-                            state->openingGemstoneCards.insert(static_cast<int>(card.hand_index()), card.object());
+                    for (const auto &offer : opening.battlefield_entries()) {
+                        const auto &card = offer.card();
+                        if (!card.has_object() || !card.object().object_id())
+                            continue;
+                        const int slot = static_cast<int>(card.hand_index());
+                        state->openingEntryCards.insert(slot, card.object());
+                        if (offer.exiles_card_from_hand())
+                            state->openingEntryExilesCard.insert(slot);
+                    }
                     for (const auto &card : opening.exile_candidates())
                         if (card.has_object() && card.object().object_id())
                             state->openingExileCards.insert(static_cast<int>(card.hand_index()), card.object());

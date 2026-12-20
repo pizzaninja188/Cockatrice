@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "6b2e6a51-b9e6-4848-b7d7-98f02f2b897f",
+  "spans": [
+    {
+      "face_id": "leyline_of_the_guildpact",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "leyline_of_the_guildpact",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/1"
+      ]
+    },
+    {
+      "face_id": "leyline_of_the_guildpact",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/2"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::BeginGameOnBattlefield",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "StaticAbilityDef::SetColorsOfPermanents",
+      "typed_path": "/faces/0/static_abilities/1/definition"
+    },
+    {
+      "symbol": "StaticAbilityDef::AddTypesToPermanents",
+      "typed_path": "/faces/0/static_abilities/2/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_330_leylines::leyline_of_the_guildpact_begins_the_game_from_an_opening_hand",
+      "covers": "actual card: begins the game on the battlefield from the starting player's opening hand; the first turn starts when no other player has such a card"
+    },
+    {
+      "test": "scenario issue_330_leylines::leyline_of_the_guildpact_colors_your_nonland_permanents_and_gives_your_lands_every_basic_type",
+      "covers": "actual card: your nonland permanents (itself, a creature, a colorless artifact) are all five colors; your lands stay colorless and gain all five basic land types and each one's mana ability; opponents' permanents are unchanged; both effects end when it leaves"
+    },
+    {
+      "test": "mechanic_registry::issue_330_leylines::issue_330_leylines_open_with_the_bare_begin_game_on_battlefield_profile",
+      "covers": "reviewed identity, hybrid mana cost and the bare opening-hand profile"
+    },
+    {
+      "test": "mechanic_registry::issue_330_leylines::issue_330_leyline_of_the_guildpact_maps_its_color_and_land_type_statics",
+      "covers": "color-setting and land-type statics with controller scope"
+    },
+    {
+      "test": "mechanic_registry::issue_330_leylines::issue_330_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for leyline_of_the_guildpact"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

@@ -3255,7 +3255,7 @@ impl GameEngine {
             }
             Some(Cmd::ChooseStartingPlayer(_))
             | Some(Cmd::PutOpeningHandOnBottom(_))
-            | Some(Cmd::BeginWithGemstoneCaverns(_))
+            | Some(Cmd::BeginGameOnBattlefield(_))
             | Some(Cmd::FinishOpeningHandActions(_)) => {
                 return Err(EngineError::Illegal("opening-only command"));
             }

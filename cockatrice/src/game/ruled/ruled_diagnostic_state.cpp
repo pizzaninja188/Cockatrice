@@ -28,7 +28,7 @@ QJsonObject RuledClientState::diagnosticSnapshot() const
     FIELD(openingBottomRemaining);
     FIELD(openingCanKeep);
     FIELD(openingCanRedraw);
-    FIELD(openingGemstoneSelected);
+    FIELD(openingEntrySelected);
     FIELD(openingExileSelected);
     FIELD(openingCanFinishHandActions);
     FIELD(openingHandSubmitted);

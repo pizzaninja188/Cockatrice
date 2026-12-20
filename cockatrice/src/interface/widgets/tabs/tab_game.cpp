@@ -1045,7 +1045,7 @@ GamePromptWidget::PromptMode TabGame::refreshRuledPromptState()
         state.selected = h->openingBottomSelectedCount();
     } else if (opening == OpeningKind::HandActions) {
         state.mode = PromptMode::OpeningHandActions;
-        state.selected = h->openingGemstoneSelected >= 0 ? 1 : 0;
+        state.selected = h->openingEntrySelected >= 0 ? 1 : 0;
         state.openingHandConfirmable = h->openingHandConfirmable();
         state.text = h->openingHandPromptText();
     } else if (h->localPlayerMustCleanupDiscard()) {

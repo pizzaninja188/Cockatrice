@@ -35,6 +35,15 @@ pub(in crate::engine) fn materialize_early_static_components(
             ContinuousEffectKind::Layer4AddTypes(addition.clone()),
             None,
         ),
+        StaticAbilityDef::SetColorsOfPermanents { filter, colors } => emit(
+            AffectedScope::PermanentsMatching {
+                reference_player: controller,
+                filter: Box::new(filter.clone()),
+                exclude: None,
+            },
+            ContinuousEffectKind::Layer5SetColors(colors.clone()),
+            None,
+        ),
         StaticAbilityDef::AllCardsSpellsAndPermanentsAreColorless => emit(
             AffectedScope::CardsSpellsAndPermanents,
             ContinuousEffectKind::Layer5SetColors(Vec::new()),

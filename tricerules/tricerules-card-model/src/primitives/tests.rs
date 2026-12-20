@@ -24538,22 +24538,68 @@ fn tamiyo_hand_cast_emblem_is_a_closed_static_permission() {
 }
 
 #[test]
-fn gemstone_opening_profile_is_closed_and_requires_a_legendary_land() {
-    let source = r#"(id:"synthetic_caverns",name:"Synthetic Caverns",face_id:"synthetic_caverns",
-        supertypes:["Legendary"],types:["Land"],static_abilities:[(
-            ability_id:"opening",presentation:Fallback,definition:GemstoneCavernsOpening)])"#;
-    crate::CardRegistry::from_chunks_and_tokens(&[source], &[])
-        .expect("closed Gemstone Caverns opening profile is supported");
+fn begin_game_on_battlefield_admits_permanent_front_faces_with_valid_riders() {
+    let source = r#"(id:"synthetic_leyline",name:"Synthetic Leyline",face_id:"synthetic_leyline",
+        mana_cost:"{2}{B}{B}",types:["Enchantment"],static_abilities:[(
+            ability_id:"opening",presentation:Fallback,definition:BeginGameOnBattlefield(()))])"#;
+    let registry = crate::CardRegistry::from_chunks_and_tokens(&[source], &[])
+        .expect("the bare Leyline form is supported");
+    assert_eq!(
+        registry
+            .get("synthetic_leyline")
+            .unwrap()
+            .primary_face()
+            .static_abilities[0]
+            .definition,
+        StaticAbilityDef::BeginGameOnBattlefield(OpeningBattlefieldEntry::default())
+    );
+    let gemstone = source.replace(
+        "BeginGameOnBattlefield(())",
+        "BeginGameOnBattlefield((only_if_not_starting_player:true,counters:[(Luck,1)],exile_card_from_hand:true))",
+    );
+    let registry = crate::CardRegistry::from_chunks_and_tokens(&[&gemstone], &[])
+        .expect("the Gemstone Caverns riders are supported");
+    assert_eq!(
+        registry
+            .get("synthetic_leyline")
+            .unwrap()
+            .primary_face()
+            .static_abilities[0]
+            .definition,
+        StaticAbilityDef::BeginGameOnBattlefield(OpeningBattlefieldEntry {
+            only_if_not_starting_player: true,
+            counters: vec![(CounterKind::Luck, 1)],
+            exile_card_from_hand: true,
+        })
+    );
     for invalid in [
-        source.replace("types:[\"Land\"]", "types:[\"Artifact\"]"),
-        source.replace("supertypes:[\"Legendary\"]", "supertypes:[]"),
+        // CR 103.6a: only a permanent card can begin the game on the battlefield.
+        source.replace("types:[\"Enchantment\"]", "types:[\"Sorcery\"]"),
         source.replace(
-            "GemstoneCavernsOpening",
-            "GemstoneCavernsOpening(counter: Charge)",
+            "BeginGameOnBattlefield(())",
+            "BeginGameOnBattlefield((counters:[(Luck,0)]))",
+        ),
+        source.replace(
+            "BeginGameOnBattlefield(())",
+            "BeginGameOnBattlefield((counters:[(Luck,1),(Luck,2)]))",
+        ),
+        source.replace(
+            "BeginGameOnBattlefield(())",
+            "BeginGameOnBattlefield((counter:Charge))",
         ),
     ] {
         assert!(crate::CardRegistry::from_chunks_and_tokens(&[&invalid], &[]).is_err());
     }
+    // A back face is never in an opening hand (CR 712.8a), so it cannot carry the ability.
+    let back_face = r#"(id:"synthetic_leyline_back",name:"Synthetic Leyline // Back",layout:ModalDfc,faces:[
+        (face_id:"synthetic_leyline",name:"Synthetic Leyline",mana_cost:"{2}",types:["Enchantment"]),
+        (face_id:"back",name:"Back",mana_cost:"{2}",types:["Enchantment"],static_abilities:[(
+            ability_id:"opening",presentation:Fallback,definition:BeginGameOnBattlefield(()))])])"#;
+    let error = crate::CardRegistry::from_chunks_and_tokens(&[back_face], &[]).unwrap_err();
+    assert!(
+        format!("{error:?}").contains("front face"),
+        "unexpected error: {error:?}"
+    );
 }
 
 #[test]

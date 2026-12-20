@@ -4,7 +4,7 @@ use super::*;
 // or a claim of a legal constructed deck. Strict actual-card startup is separate.
 const SOURCE: &str = r#"(id:"synthetic_caverns",name:"Synthetic Caverns",face_id:"synthetic_caverns",
     supertypes:["Legendary"],types:["Land"],static_abilities:[(
-        ability_id:"opening",presentation:Fallback,definition:GemstoneCavernsOpening)],
+        ability_id:"opening",presentation:Fallback,definition:BeginGameOnBattlefield((only_if_not_starting_player:true,counters:[(Luck,1)],exile_card_from_hand:true)))],
     activated_abilities:[(ability_id:"mana",presentation:Fallback,costs:[Tap],effect:[ProduceMana(
         options:[(c:1)],conditional:Some((condition:Quantity(count:SourceCounterCount(counter:Luck),min:Some(1)),
         options:[(w:1),(u:1),(b:1),(r:1),(g:1)])))])])"#;
@@ -86,8 +86,8 @@ fn fixture_with_source(players: &[PlayerId], source: &str) -> GameEngine {
 
 #[test]
 fn gemstone_opening_entry_replacement_announcement_never_reveals_the_exile_choice() {
-    let copying=SOURCE.replace("definition:GemstoneCavernsOpening)",
-        "definition:GemstoneCavernsOpening),(ability_id:\"copy\",presentation:Fallback,definition:EntersAsCopy(filter:(kind:AnyPermanent),artifact_in_addition:false))");
+    let copying=SOURCE.replace("definition:BeginGameOnBattlefield((only_if_not_starting_player:true,counters:[(Luck,1)],exile_card_from_hand:true)))",
+        "definition:BeginGameOnBattlefield((only_if_not_starting_player:true,counters:[(Luck,1)],exile_card_from_hand:true))),(ability_id:\"copy\",presentation:Fallback,definition:EntersAsCopy(filter:(kind:AnyPermanent),artifact_in_addition:false))");
     let mut engine = fixture_with_source(&[0, 1, 2], &copying);
     keep_all(&mut engine, 0);
     install_doublers(&mut engine, 1);
@@ -152,7 +152,7 @@ fn begin_first(engine: &mut GameEngine, actor: PlayerId) -> RuledEventBatch {
     command(
         engine,
         actor,
-        rv1::ruled_command::Cmd::BeginWithGemstoneCaverns(rv1::BeginWithGemstoneCaverns {
+        rv1::ruled_command::Cmd::BeginGameOnBattlefield(rv1::BeginGameOnBattlefield {
             source: cards[0].object,
             exile: cards.get(1).and_then(|card| card.object),
         }),
@@ -185,7 +185,7 @@ fn gemstone_opening_actor_departure_retires_parked_entry_before_next_player() {
             .actor,
         2
     );
-    assert!(!engine.opening_gemstone_cards(2).is_empty());
+    assert!(!engine.opening_battlefield_entries(2).is_empty());
     begin_first(&mut engine, 2);
 }
 
@@ -303,7 +303,7 @@ fn gemstone_opening_parked_counter_choices_preserve_private_receipts_and_resume_
         .opening
         .as_ref()
         .unwrap()
-        .gemstone_caverns
+        .battlefield_entries
         .is_empty());
     assert!(
         !batch.legal_by_player[&1]
@@ -404,8 +404,8 @@ fn gemstone_opening_rejects_wrong_actor_stale_and_same_card_refs_atomically() {
             .apply_command(
                 actor,
                 &RuledCommand {
-                    cmd: Some(rv1::ruled_command::Cmd::BeginWithGemstoneCaverns(
-                        rv1::BeginWithGemstoneCaverns {
+                    cmd: Some(rv1::ruled_command::Cmd::BeginGameOnBattlefield(
+                        rv1::BeginGameOnBattlefield {
                             source: Some(source),
                             exile
                         }
@@ -525,7 +525,7 @@ fn gemstone_opening_entry_exiles_the_exact_other_card_without_a_land_play_or_cas
     let batch = command(
         &mut engine,
         1,
-        rv1::ruled_command::Cmd::BeginWithGemstoneCaverns(rv1::BeginWithGemstoneCaverns {
+        rv1::ruled_command::Cmd::BeginGameOnBattlefield(rv1::BeginGameOnBattlefield {
             source: Some(source),
             exile: Some(exile),
         }),
@@ -544,7 +544,7 @@ fn gemstone_opening_entry_exiles_the_exact_other_card_without_a_land_play_or_cas
             .opening
             .as_ref()
             .unwrap()
-            .gemstone_caverns
+            .battlefield_entries
             .len(),
         5
     );
@@ -587,7 +587,7 @@ fn gemstone_original_starter_departure_does_not_disqualify_the_next_live_first_p
         assert_eq!(opening.original_starting_player, Some(0));
         assert_eq!(opening.starting_player, Some(1));
         assert_eq!(opening.hand_window.as_ref().unwrap().actor, 1);
-        assert_eq!(engine.opening_gemstone_cards(1).len(), 7);
+        assert_eq!(engine.opening_battlefield_entries(1).len(), 7);
         for actor in [1, 2, 3] {
             command(
                 &mut engine,
@@ -645,13 +645,13 @@ fn gemstone_opening_runtime_waits_for_last_bottom_before_nonstarter_hand_actions
     let offer = batch.legal_by_player[&1].opening.as_ref().unwrap();
     assert_eq!(offer.stage, 4, "post-mulligan opening-hand action stage");
     assert_eq!(offer.deciding_player_id, 1);
-    assert!(!offer.gemstone_caverns.is_empty());
+    assert!(!offer.battlefield_entries.is_empty());
     assert!(offer.can_finish_hand_actions);
     assert!(batch.legal_by_player[&0]
         .opening
         .as_ref()
         .unwrap()
-        .gemstone_caverns
+        .battlefield_entries
         .is_empty());
     assert!(!batch.events.iter().any(|event| matches!(&event.ev,
         Some(rv1::ruled_event::Ev::PhaseChanged(phase)) if phase.phase_id == rv1::PhaseId::Upkeep as i32)));

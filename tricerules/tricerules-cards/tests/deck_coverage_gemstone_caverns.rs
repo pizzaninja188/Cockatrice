@@ -1,5 +1,6 @@
 use tricerules_cards::primitives::{
-    AbilityCost, CounterKind, GameCondition, ManaAmount, SpellEffectKind, StaticAbilityDef,
+    AbilityCost, CounterKind, GameCondition, ManaAmount, OpeningBattlefieldEntry, SpellEffectKind,
+    StaticAbilityDef,
 };
 use tricerules_cards::AbilityPresentation;
 
@@ -20,7 +21,11 @@ fn gemstone_caverns_exact_identity_opening_profile_and_conditional_mana() {
     assert_eq!(face.static_abilities.len(), 1);
     assert_eq!(
         face.static_abilities[0].definition,
-        StaticAbilityDef::GemstoneCavernsOpening
+        StaticAbilityDef::BeginGameOnBattlefield(OpeningBattlefieldEntry {
+            only_if_not_starting_player: true,
+            counters: vec![(CounterKind::Luck, 1)],
+            exile_card_from_hand: true,
+        })
     );
     assert_eq!(
         face.static_abilities[0].presentation,

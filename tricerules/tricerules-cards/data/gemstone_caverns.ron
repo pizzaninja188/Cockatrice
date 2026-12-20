@@ -11,7 +11,11 @@
     (
       ability_id: "static_01",
       presentation: OracleLines([1]),
-      definition: GemstoneCavernsOpening,
+      definition: BeginGameOnBattlefield((
+        only_if_not_starting_player: true,
+        counters: [(Luck, 1)],
+        exile_card_from_hand: true,
+      )),
     ),
   ],
   activated_abilities: [

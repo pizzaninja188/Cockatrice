@@ -1777,7 +1777,8 @@ consumer is checked against every layer it writes (CR 613.8):
   `LayeredEffectScope`), with one difference: the engine matches each layer's scopes against that
   layer's own input, so a layer-7 scope also sees finished layer 6. A P/T anthem may pick creatures
   with flying. A keyword, ability or trigger grant may read through colors but not keywords. A type
-  grant (`AddTypesToPermanents`) may read types but not colors. An effect spanning several layers
+  grant (`AddTypesToPermanents`) may read types but not colors, and a color setter
+  (`SetColorsOfPermanents`) may read types and colors set earlier. An effect spanning several layers
   fixes its recipients in its first layer (CR 613.6), so `ConditionalPermanentTransformation` is
   checked as a layer-4 scope. `AnthemPt`, `AnthemKeyword`, `GrantKeywordToPermanents`,
   `GrantActivatedAbilityToPermanents`, `GrantTriggeredAbilityToPermanents` and static emblem P/T and
@@ -1920,6 +1921,29 @@ equipped. The equipped-creature text is an ordinary `AttachedModifier`: the Job 
 ability. Granted ward uses the same captured-input Program as printed ward on the granted
 triggered ability (Paladin's Arms). Monk's Fist, Flayer Husk and Mirran Bardiche are analogues;
 the shared evidence is `tricerules-core/tests/scenario/issue_325_equipment_entry_tokens.rs`.
+
+### Beginning the game on the battlefield (Leylines, Gemstone Caverns)
+
+"If this card is in your opening hand, you may begin the game with it on the battlefield" is the
+CR 103.6a opening-hand action. Author it as the front-face static
+`BeginGameOnBattlefield(())` with `presentation: OracleLines([1])`; the registry rejects it on a
+back face, a nonpermanent card or a Class level. After every player has kept, the engine offers the
+starting player each eligible hand card, then each other player in turn order (CR 103.6); a player
+may take any number of these actions before choosing Finish, and the first turn starts once every
+player has finished. The entry is an ordinary battlefield entry, so entry replacements apply, and
+it is neither a cast nor a land play. Gemstone Caverns is the same action with its riders:
+
+```ron
+definition: BeginGameOnBattlefield((
+  only_if_not_starting_player: true,
+  counters: [(Luck, 1)],
+  exile_card_from_hand: true,
+)),
+```
+
+Leyline Axe and Gemstone Caverns are analogues; the shared evidence is
+`tricerules-core/tests/scenario/issue_330_leylines.rs`. Opening-hand reveals (CR 103.6b, the
+Chancellor cycle) are a different action and are not modeled yet.
 
 ### Permanent designations
 

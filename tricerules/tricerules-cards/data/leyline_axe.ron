@@ -1,0 +1,29 @@
+// Oracle 4f597675-0f6d-438c-990c-337171927a5e and rulings checked against Scryfall on 2026-12-20.
+// CR 103.6/103.6a: the opening-hand action is taken after mulligans, starting player first.
+(
+  id: "leyline_axe",
+  name: "Leyline Axe",
+  face_id: "leyline_axe",
+  mana_cost: "{4}",
+  types: ["Artifact", "Equipment"],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: BeginGameOnBattlefield(()),
+    ),
+    (
+      ability_id: "static_02",
+      presentation: OracleLines([2]),
+      definition: AttachedModifier(delta_power: 1, delta_toughness: 1, keywords: [DoubleStrike, Trample]),
+    ),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([3]),
+      costs: [Mana("{3}")],
+      effect: [Equip()],
+    ),
+  ],
+)

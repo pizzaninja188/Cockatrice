@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "4f597675-0f6d-438c-990c-337171927a5e",
+  "spans": [
+    {
+      "face_id": "leyline_axe",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "leyline_axe",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/1"
+      ]
+    },
+    {
+      "face_id": "leyline_axe",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::BeginGameOnBattlefield",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/1/definition"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Equip",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_330_leylines::leyline_starting_player_acts_first_then_each_other_player_before_the_first_turn",
+      "covers": "actual card: the starting player, then the other player, may each begin the game with any number of copies on the battlefield before the first turn; no exile, counters or land play; stale, out-of-turn and exiling commands are rejected without state change"
+    },
+    {
+      "test": "scenario issue_330_leylines::leyline_offers_follow_each_cards_profile_beside_gemstone_caverns",
+      "covers": "actual card beside Gemstone Caverns: offered to the starting player and to others, never with an exile choice"
+    },
+    {
+      "test": "scenario issue_330_leylines::leyline_axe_equips_for_three_with_plus_one_double_strike_and_trample",
+      "covers": "actual card: Equip {3} only onto your creature; equipped creature gets +1/+1, double strike and trample"
+    },
+    {
+      "test": "mechanic_registry::issue_330_leylines::issue_330_leylines_open_with_the_bare_begin_game_on_battlefield_profile",
+      "covers": "reviewed identity, mana cost and the bare opening-hand profile"
+    },
+    {
+      "test": "mechanic_registry::issue_330_leylines::issue_330_leyline_axe_maps_its_equipped_modifier_and_equip_cost",
+      "covers": "equipped-creature modifier and Equip cost"
+    },
+    {
+      "test": "mechanic_registry::issue_330_leylines::issue_330_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for leyline_axe"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

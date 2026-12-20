@@ -162,12 +162,10 @@ fn gemstone_actual_opening_uses_printed_profile_and_exact_exile_then_finishes() 
             .unwrap_or(0),
     };
     let entry = RuledCommand {
-        cmd: Some(Cmd::BeginWithGemstoneCaverns(
-            rv1::BeginWithGemstoneCaverns {
-                source: Some(reference(first)),
-                exile: Some(reference(other)),
-            },
-        )),
+        cmd: Some(Cmd::BeginGameOnBattlefield(rv1::BeginGameOnBattlefield {
+            source: Some(reference(first)),
+            exile: Some(reference(other)),
+        })),
     };
     reject(&mut engine, 0, &entry);
     let batch = engine.apply_scenario_command(1, &entry).unwrap();
@@ -184,7 +182,7 @@ fn gemstone_actual_opening_uses_printed_profile_and_exact_exile_then_finishes() 
             .opening
             .as_ref()
             .unwrap()
-            .gemstone_caverns
+            .battlefield_entries
             .len(),
         5
     );
@@ -192,7 +190,7 @@ fn gemstone_actual_opening_uses_printed_profile_and_exact_exile_then_finishes() 
         .opening
         .as_ref()
         .unwrap()
-        .gemstone_caverns
+        .battlefield_entries
         .is_empty());
     engine
         .apply_scenario_command(

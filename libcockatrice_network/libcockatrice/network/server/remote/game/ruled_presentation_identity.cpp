@@ -112,7 +112,12 @@ bool supportedSchema()
         // Gift (CR 702.174) adds CAST_COST_OPTION_KIND_GIFT, LegalCastCostOption.valid_player_ids
         // (per-player) and CastCostGroupSelection.player_id, the chosen opponent. Both are seat
         // player ids, which this relay never projects, so neither enters the object-identity domain.
-        const QByteArray expected("d25bacb355c1119311291205199cf71a7f59ff2657b1e6c5f8328887e54fbdd3");
+        // Opening-hand battlefield entry (CR 103.6a) generalizes the Gemstone Caverns action:
+        // BeginWithGemstoneCaverns becomes BeginGameOnBattlefield (same source/exile fields), and
+        // OpeningActions.gemstone_caverns (8, reserved) becomes battlefield_entries, a per-player
+        // OpeningBattlefieldEntryOffer wrapping the existing OpeningHandCard and a boolean. Its only
+        // object reference is the already generation-paired CostObjectRef, projected by type.
+        const QByteArray expected("2fc6cdcffe41d2d8c633789e53e2bf55e3ad2f97e43443b167fc49a1322b2824");
         if (digest != expected)
             qCritical() << "ruled presentation schema needs an identity audit:" << digest;
         return digest == expected;
