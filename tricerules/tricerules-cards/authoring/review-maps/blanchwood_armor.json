@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "80ea56ad-e741-4a85-b4e8-ce62e7d593d5",
+  "spans": [
+    {
+      "face_id": "blanchwood_armor",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "blanchwood_armor",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0"
+    },
+    {
+      "symbol": "CountExpression::BattlefieldPermanents",
+      "typed_path": "/faces/0/static_abilities/0/definition/AttachedModifier/count"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q206_batch_a::q206_canary_aura_simplest_blanchwood_armor_counts_live_forests",
+      "covers": "actual-card execution evidence for q206_canary_aura_simplest_blanchwood_armor_counts_live_forests"
+    },
+    {
+      "test": "scenario q206_batch_a::q206_land_count_auras_scale_live_with_aura_controller_basic_subtype_lands",
+      "covers": "actual-card execution evidence for q206_land_count_auras_scale_live_with_aura_controller_basic_subtype_lands"
+    },
+    {
+      "test": "scenario q206_batch_a::q206_land_count_auras_fizzle_stale_targets_and_reject_noncreatures",
+      "covers": "actual-card execution evidence for q206_land_count_auras_fizzle_stale_targets_and_reject_noncreatures"
+    },
+    {
+      "test": "mechanic_registry::q206_batch_a::q206_batch_identity_matches_the_pinned_bulk",
+      "covers": "actual-card execution evidence for q206_batch_identity_matches_the_pinned_bulk"
+    },
+    {
+      "test": "mechanic_registry::q206_batch_a::q206_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "actual-card execution evidence for q206_cards_fingerprint_match_pinned_oracle_text"
+    },
+    {
+      "test": "mechanic_registry::q206_batch_a::q206_land_count_auras_match_printed_shapes",
+      "covers": "actual-card execution evidence for q206_land_count_auras_match_printed_shapes"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

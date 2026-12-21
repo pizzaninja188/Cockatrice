@@ -1962,3 +1962,6 @@ mod q204_batch_a;
 
 #[path = "../q205_batch_a.rs"]
 mod q205_batch_a;
+
+#[path = "../q206_batch_a.rs"]
+mod q206_batch_a;
