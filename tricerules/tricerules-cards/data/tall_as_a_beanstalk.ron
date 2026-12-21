@@ -1,0 +1,24 @@
+// Oracle b638c475-778c-4251-8dac-6a18c3394ae5; source/rulings checked 2026-12-21 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 303.4 (Aura enchant and attachment), 613.1d (layer 4 type addition), 613.1f (layer 6
+// keyword), 613.4c (layer 7c) and 704.5m (unattached Aura). No pinned ruling. Copy of Dub's
+// type-addition + P/T + keyword AttachedModifier with the printed Giant addition, +3/+3 and reach.
+(
+  id: "tall_as_a_beanstalk",
+  name: "Tall as a Beanstalk",
+  face_id: "tall_as_a_beanstalk",
+  mana_cost: "{3}{G}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: AttachedModifier(
+      add_types: (creature_types: ["Giant"]),
+      delta_power: 3,
+      delta_toughness: 3,
+      keywords: [Reach],
+    ),
+  )],
+)

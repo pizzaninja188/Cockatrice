@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "f20aa69a-e2eb-4103-9684-12390ef07c6c",
+  "spans": [
+    {
+      "face_id": "phyrexian_snowcrusher",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/must_attack_if_able"
+      ]
+    },
+    {
+      "face_id": "phyrexian_snowcrusher",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "must_attack_if_able",
+      "typed_path": "/faces/0/must_attack_if_able"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q202_batch_a::q202_phyrexian_snowcrusher_must_attack_and_pumps_until_cleanup",
+      "covers": "actual phyrexian_snowcrusher execution evidence"
+    },
+    {
+      "test": "scenario q202_batch_a::q202_snow_cards_cast_with_exact_characteristics_and_snow_supertype",
+      "covers": "actual phyrexian_snowcrusher execution evidence"
+    },
+    {
+      "test": "scenario q202_batch_a::q202_snow_cards_cast_costs_and_underfunded_rejections",
+      "covers": "actual phyrexian_snowcrusher execution evidence"
+    },
+    {
+      "test": "scenario q202_batch_a::q202_snow_activated_costs_reject_nonsnow_and_missing_resources",
+      "covers": "actual phyrexian_snowcrusher execution evidence"
+    },
+    {
+      "test": "mechanic_registry::q202_batch_a::q202_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, supertypes, body and keywords for phyrexian_snowcrusher"
+    },
+    {
+      "test": "mechanic_registry::q202_batch_a::q202_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for phyrexian_snowcrusher"
+    },
+    {
+      "test": "mechanic_registry::q202_batch_a::q202_snow_activated_cohort_match_printed_shapes",
+      "covers": "printed snow activated ability cost, target, effect and presentation shape for phyrexian_snowcrusher"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

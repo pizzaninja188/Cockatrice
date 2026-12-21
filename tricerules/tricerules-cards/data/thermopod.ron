@@ -1,0 +1,33 @@
+// Oracle c886fa01-bcee-4c73-9c46-2328711fc4f0; source/rulings checked 2026-12-21 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 205.4g (Snow is a supertype), 107.4h ({S} is paid only with mana from a snow source),
+// 602.1/602.2 (activated abilities and printed costs), 702.10a-b (haste), 701.21a (sacrifice as a
+// cost), 605.1a/605.3a-b (the targetless mana ability resolves immediately) and 106.1a (produced
+// red mana). No pinned ruling. Two independent typed entries: Disciple of the Old Ways' self-haste
+// grant at {S}, and Krark-Clan Ironworks' sacrifice-for-mana shape with the printed creature
+// filter and one red mana.
+(
+  id: "thermopod",
+  name: "Thermopod",
+  face_id: "thermopod",
+  mana_cost: "{4}{R}",
+  supertypes: ["Snow"],
+  types: ["Creature", "Slug"],
+  power: 4,
+  toughness: 3,
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([1]),
+      costs: [Mana("{S}")],
+      effect: [GrantKeywords(subject: Source, keywords: [Haste])],
+    ),
+    (
+      ability_id: "activated_02",
+      presentation: OracleLines([2]),
+      costs: [SacrificePermanent(filter: (kind: Creature, controller: You))],
+      effect: [ProduceMana(options: [(r: 1)])],
+    ),
+  ],
+)

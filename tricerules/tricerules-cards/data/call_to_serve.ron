@@ -1,0 +1,26 @@
+// Oracle bb4be6b2-507c-4d7c-bea4-010670dce3da; source/rulings checked 2026-12-21 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 303.4 (Aura enchant and attachment), 105.2 (nonblack), 613.1d (layer 4 type addition),
+// 613.1f (layer 6 keyword), 613.4c (layer 7c), 704.5m (Aura on an illegal permanent) and 702.9a
+// (flying). Pinned 2012-05-01 ruling: if the enchanted creature becomes black, Call to Serve is put
+// into its owner's graveyard by state-based actions. Copy of Dub's type-addition + P/T + keyword
+// AttachedModifier with the printed nonblack enchant restriction, Angel addition and flying.
+(
+  id: "call_to_serve",
+  name: "Call to Serve",
+  face_id: "call_to_serve",
+  mana_cost: "{1}{W}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach(target: (kind: Creature, not_color: Black))],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: AttachedModifier(
+      add_types: (creature_types: ["Angel"]),
+      delta_power: 1,
+      delta_toughness: 2,
+      keywords: [Flying],
+    ),
+  )],
+)

@@ -1,0 +1,65 @@
+{
+  "format_version": 1,
+  "oracle_id": "d3828907-1321-40ca-9531-30401e82a6b8",
+  "spans": [
+    {
+      "face_id": "oathsworn_giant",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "oathsworn_giant",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0",
+        "/faces/0/static_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CardFace::keywords",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::AnthemPt",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "StaticAbilityDef::AnthemKeyword",
+      "typed_path": "/faces/0/static_abilities/1/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q202_batch_a::q202_lords_each_card_pumps_only_matching_other_controlled_creatures",
+      "covers": "actual oathsworn_giant execution evidence"
+    },
+    {
+      "test": "scenario q202_batch_a::q202_lords_apply_dynamically_stack_and_stop_when_source_leaves",
+      "covers": "actual oathsworn_giant execution evidence"
+    },
+    {
+      "test": "scenario q202_batch_a::q202_lords_cast_costs_and_underfunded_rejections",
+      "covers": "actual oathsworn_giant execution evidence"
+    },
+    {
+      "test": "mechanic_registry::q202_batch_a::q202_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, supertypes, body and keywords for oathsworn_giant"
+    },
+    {
+      "test": "mechanic_registry::q202_batch_a::q202_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for oathsworn_giant"
+    },
+    {
+      "test": "mechanic_registry::q202_batch_a::q202_subtype_lords_ii_match_printed_shapes",
+      "covers": "printed subtype/artifact anthem filter, modifier and optional granted keyword shape for oathsworn_giant"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

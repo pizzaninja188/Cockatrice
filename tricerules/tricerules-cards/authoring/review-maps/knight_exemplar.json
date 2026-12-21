@@ -1,0 +1,73 @@
+{
+  "format_version": 1,
+  "oracle_id": "ecb198fc-5663-4380-b2da-ad54421e966d",
+  "spans": [
+    {
+      "face_id": "knight_exemplar",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "knight_exemplar",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0",
+        "/faces/0/static_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CardFace::keywords",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::AnthemPt",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "StaticAbilityDef::AnthemKeyword",
+      "typed_path": "/faces/0/static_abilities/1/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q202_batch_a::q202_lords_each_card_pumps_only_matching_other_controlled_creatures",
+      "covers": "actual knight_exemplar execution evidence"
+    },
+    {
+      "test": "scenario q202_batch_a::q202_lords_apply_dynamically_stack_and_stop_when_source_leaves",
+      "covers": "actual knight_exemplar execution evidence"
+    },
+    {
+      "test": "scenario q202_batch_a::q202_lords_cast_costs_and_underfunded_rejections",
+      "covers": "actual knight_exemplar execution evidence"
+    },
+    {
+      "test": "scenario q202_batch_a::q202_canary_lords_hardest_knight_exemplar_grants_indestructible_and_survives_destruction",
+      "covers": "actual knight_exemplar execution evidence"
+    },
+    {
+      "test": "scenario q202_batch_a::q202_knight_exemplar_rulings_and_chief_of_the_foundry_marked_damage",
+      "covers": "actual knight_exemplar execution evidence"
+    },
+    {
+      "test": "mechanic_registry::q202_batch_a::q202_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, supertypes, body and keywords for knight_exemplar"
+    },
+    {
+      "test": "mechanic_registry::q202_batch_a::q202_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for knight_exemplar"
+    },
+    {
+      "test": "mechanic_registry::q202_batch_a::q202_subtype_lords_ii_match_printed_shapes",
+      "covers": "printed subtype/artifact anthem filter, modifier and optional granted keyword shape for knight_exemplar"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,27 @@
+// Oracle 4fdfa41a-75a5-4b36-8c9e-083e26d137e2; source/rulings checked 2026-12-21 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 604.2/611.3b (continuous static ability while the source remains), 613.4c (layer 7c), 109.5
+// ("you" is the source's controller) and 205.3m (Construct creature subtype) with the Artifact
+// card type. The printed "other"
+// excludes the source. Pinned 2020-08-07 ruling: damage remains marked and becomes lethal if Chief
+// of the Foundry leaves the battlefield during that turn. Copy of Benalish Marshal's AnthemPt with
+// the printed artifact-creature filter (Creature plus permanent_types [Artifact]) and +1/+1.
+(
+  id: "chief_of_the_foundry",
+  name: "Chief of the Foundry",
+  face_id: "chief_of_the_foundry",
+  mana_cost: "{3}",
+  types: ["Artifact", "Creature", "Construct"],
+  power: 2,
+  toughness: 3,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: AnthemPt(
+      filter: (controller: YouControl, exclude_self: true, matching: (kind: Creature, permanent_types: [Artifact])),
+      delta_power: 1,
+      delta_toughness: 1,
+    ),
+  )],
+)

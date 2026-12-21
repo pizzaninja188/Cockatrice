@@ -1,0 +1,72 @@
+{
+  "format_version": 1,
+  "oracle_id": "c886fa01-bcee-4c73-9c46-2328711fc4f0",
+  "spans": [
+    {
+      "face_id": "thermopod",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    },
+    {
+      "face_id": "thermopod",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywords",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::SacrificePermanent",
+      "typed_path": "/faces/0/activated_abilities/1/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q202_batch_a::q202_thermopod_grants_haste_and_sacrifices_a_creature_for_red_mana",
+      "covers": "actual thermopod execution evidence"
+    },
+    {
+      "test": "scenario q202_batch_a::q202_snow_cards_cast_with_exact_characteristics_and_snow_supertype",
+      "covers": "actual thermopod execution evidence"
+    },
+    {
+      "test": "scenario q202_batch_a::q202_snow_cards_cast_costs_and_underfunded_rejections",
+      "covers": "actual thermopod execution evidence"
+    },
+    {
+      "test": "scenario q202_batch_a::q202_snow_activated_costs_reject_nonsnow_and_missing_resources",
+      "covers": "actual thermopod execution evidence"
+    },
+    {
+      "test": "mechanic_registry::q202_batch_a::q202_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, supertypes, body and keywords for thermopod"
+    },
+    {
+      "test": "mechanic_registry::q202_batch_a::q202_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for thermopod"
+    },
+    {
+      "test": "mechanic_registry::q202_batch_a::q202_snow_activated_cohort_match_printed_shapes",
+      "covers": "printed snow activated ability cost, target, effect and presentation shape for thermopod"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

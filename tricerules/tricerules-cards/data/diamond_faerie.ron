@@ -1,0 +1,31 @@
+// Oracle 7a25ccf3-0fe1-447c-bdf4-57ec31b19a0f; source/rulings checked 2026-12-21 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 205.4g (Snow is a supertype), 107.4h ({S} is paid only with mana from a snow source), 702.9a
+// (flying), 602.1/602.2 (activated ability and printed {1}{S} cost), 611.2a/613.4c/514.2
+// (until-end-of-turn +1/+1), 109.5 ("you" is the ability's controller) and 118.3 (paying costs).
+// No pinned ruling. Copy of Goblin General's subtype-scoped controller pump with the printed Snow
+// supertype filter, {1}{S} cost and printed Flying keyword.
+(
+  id: "diamond_faerie",
+  name: "Diamond Faerie",
+  face_id: "diamond_faerie",
+  mana_cost: "{2}{G}{W}{U}",
+  supertypes: ["Snow"],
+  types: ["Creature", "Faerie"],
+  power: 3,
+  toughness: 3,
+  keywords: [Flying],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{1}{S}")],
+      effect: [PumpAll(
+        filter: (controller: YouControl, matching: (kind: Creature, required_supertypes: ["Snow"])),
+        power: 1,
+        toughness: 1,
+      )],
+    ),
+  ],
+)

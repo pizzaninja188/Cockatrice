@@ -1,0 +1,61 @@
+{
+  "format_version": 1,
+  "oracle_id": "18050051-63f6-4091-bf67-7a0701a0791d",
+  "spans": [
+    {
+      "face_id": "icebind_pillar",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q202_batch_a::q202_icebind_pillar_taps_target_artifact_or_creature_with_snow_and_tap_cost",
+      "covers": "actual icebind_pillar execution evidence"
+    },
+    {
+      "test": "scenario q202_batch_a::q202_snow_cards_cast_with_exact_characteristics_and_snow_supertype",
+      "covers": "actual icebind_pillar execution evidence"
+    },
+    {
+      "test": "scenario q202_batch_a::q202_snow_cards_cast_costs_and_underfunded_rejections",
+      "covers": "actual icebind_pillar execution evidence"
+    },
+    {
+      "test": "scenario q202_batch_a::q202_snow_activated_costs_reject_nonsnow_and_missing_resources",
+      "covers": "actual icebind_pillar execution evidence"
+    },
+    {
+      "test": "mechanic_registry::q202_batch_a::q202_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, supertypes, body and keywords for icebind_pillar"
+    },
+    {
+      "test": "mechanic_registry::q202_batch_a::q202_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for icebind_pillar"
+    },
+    {
+      "test": "mechanic_registry::q202_batch_a::q202_snow_activated_cohort_match_printed_shapes",
+      "covers": "printed snow activated ability cost, target, effect and presentation shape for icebind_pillar"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

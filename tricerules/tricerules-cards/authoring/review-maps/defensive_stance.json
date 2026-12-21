@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "19959b6d-eb8f-4273-94c8-65210e1998ab",
+  "spans": [
+    {
+      "face_id": "defensive_stance",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "defensive_stance",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q202_batch_a::q202_aura_modifiers_ii_each_card_applies_printed_stats_keywords_types_and_restrictions",
+      "covers": "actual defensive_stance execution evidence"
+    },
+    {
+      "test": "scenario q202_batch_a::q202_aura_modifiers_ii_reject_illegal_targets_and_fizzle_stale_targets",
+      "covers": "actual defensive_stance execution evidence"
+    },
+    {
+      "test": "scenario q202_batch_a::q202_aura_modifiers_ii_cast_costs_and_underfunded_rejections",
+      "covers": "actual defensive_stance execution evidence"
+    },
+    {
+      "test": "scenario q202_batch_a::q202_aura_modifiers_ii_can_enchant_opponent_creatures_and_apply_combat_restrictions",
+      "covers": "actual defensive_stance execution evidence"
+    },
+    {
+      "test": "scenario q202_batch_a::q202_canary_auras_simplest_defensive_stance_changes_stats",
+      "covers": "actual defensive_stance execution evidence"
+    },
+    {
+      "test": "mechanic_registry::q202_batch_a::q202_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, supertypes, body and keywords for defensive_stance"
+    },
+    {
+      "test": "mechanic_registry::q202_batch_a::q202_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for defensive_stance"
+    },
+    {
+      "test": "mechanic_registry::q202_batch_a::q202_aura_modifiers_ii_match_printed_shapes",
+      "covers": "printed AuraAttach restriction, attached P/T delta, color/type/keyword modifiers and restriction flags for defensive_stance"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
