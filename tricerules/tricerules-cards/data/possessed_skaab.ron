@@ -1,0 +1,33 @@
+// Oracle a42b567d-6bfc-49e7-8f91-917e2bb3046c and rulings checked against Scryfall on 2026-12-21.
+// CR 603.6a entry trigger targeting a card in your graveyard; CR 700.4 and 614.1a/614.6: it is
+// exiled instead of dying, whatever the cause, and dies triggers don't fire (2015-06-22 ruling).
+(
+  id: "possessed_skaab",
+  name: "Possessed Skaab",
+  face_id: "possessed_skaab",
+  mana_cost: "{3}{U}{B}",
+  types: ["Creature", "Zombie"],
+  power: 3,
+  toughness: 2,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [MoveGraveyardCards(
+        filter: (card: Some((any_of: Some([
+          (card_type: Some(InstantOrSorcery)),
+          (card_type: Some(Creature)),
+        ])))),
+        destination: Hand,
+      )],
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: ExileInsteadOfGraveyard(SelfDies),
+    ),
+  ],
+)

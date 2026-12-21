@@ -2946,5 +2946,7 @@ mod issue_420_spell_cast_prohibitions;
 #[path = "scenario/issue_561_attacking_self_statics.rs"]
 mod issue_561_attacking_self_statics;
 
+#[path = "scenario/issue_330_graveyard_replacement.rs"]
+mod issue_330_graveyard_replacement;
 #[path = "scenario/issue_330_leylines.rs"]
 mod issue_330_leylines;

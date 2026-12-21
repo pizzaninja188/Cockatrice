@@ -1,0 +1,36 @@
+// Oracle 73dad679-1edb-41c9-9d43-56dc93c3e9fe and rulings checked against Scryfall on 2026-12-21.
+// CR 700.4 and 614.1a/614.6: opponents' creatures are exiled instead of dying (2023-06-16 ruling).
+// CR 602.2 / 701.21a sacrifice cost; CR 608.2b: with an illegal target the ability does nothing,
+// so no card is drawn (2023-06-16 ruling).
+(
+  id: "stone_of_erech",
+  name: "Stone of Erech",
+  face_id: "stone_of_erech",
+  mana_cost: "{1}",
+  types: ["Artifact"],
+  supertypes: ["Legendary"],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: ExileInsteadOfGraveyard(Dies(filter: (kind: Creature, controller: Opponent))),
+    ),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{2}"), Tap, SacrificeSelf],
+      targeting: Some((groups: [(
+        min: 1,
+        max: 1,
+        effect_indices: [0],
+        player: Some(AnyPlayer),
+      )])),
+      effect: [
+        ExileGraveyards(players: TargetedPlayer(group_index: 0, kind: AnyPlayer)),
+        Draw(count: 1),
+      ],
+    ),
+  ],
+)

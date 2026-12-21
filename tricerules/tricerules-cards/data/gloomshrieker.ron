@@ -1,0 +1,31 @@
+// Oracle b58737a4-180e-4e2f-95ae-afd6d446d608 checked against Scryfall on 2026-12-21; no rulings.
+// CR 702.110a menace; CR 603.6a entry trigger targeting a permanent card (CR 110.4a) in your
+// graveyard; CR 700.4 and 614.1a/614.6: it is exiled instead of dying.
+(
+  id: "gloomshrieker",
+  name: "Gloomshrieker",
+  face_id: "gloomshrieker",
+  mana_cost: "{1}{B}{G}",
+  types: ["Enchantment", "Creature", "Cat", "Beast"],
+  power: 2,
+  toughness: 1,
+  keywords: [Menace],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [MoveGraveyardCards(
+        filter: (card: Some((excluded_card_types: [Instant, Sorcery]))),
+        destination: Hand,
+      )],
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([3]),
+      definition: ExileInsteadOfGraveyard(SelfDies),
+    ),
+  ],
+)

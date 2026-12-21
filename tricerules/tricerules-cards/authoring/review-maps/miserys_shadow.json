@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "928c62fe-9c4d-4e89-bd7a-0d3b6a81f393",
+  "spans": [
+    {
+      "face_id": "misery_s_shadow",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "misery_s_shadow",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::ExileInsteadOfGraveyard",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_330_graveyard_replacement::miserys_shadow_exiles_opponents_dying_creatures_without_dies_triggers",
+      "covers": "actual card: an opponent's creature is exiled and its dies trigger does not fire; yours still dies and triggers; {1} gives +1/+1"
+    },
+    {
+      "test": "scenario issue_330_graveyard_replacement::a_replacement_source_destroyed_with_its_cohort_still_applies_to_the_cohort",
+      "covers": "actual card: Wrath of God destroying it with opponents' creatures still exiles those creatures"
+    },
+    {
+      "test": "mechanic_registry::issue_330_graveyard_exile::issue_330_dies_cards_scope_opponents_creatures",
+      "covers": "reviewed identity, face id and the opponents'-creatures dies scope"
+    },
+    {
+      "test": "mechanic_registry::issue_330_graveyard_exile::issue_330_graveyard_exile_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for miserys_shadow"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

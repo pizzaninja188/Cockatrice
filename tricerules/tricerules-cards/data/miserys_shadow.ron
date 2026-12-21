@@ -1,0 +1,27 @@
+// Oracle 928c62fe-9c4d-4e89-bd7a-0d3b6a81f393 and rulings checked against Scryfall on 2026-12-21.
+// CR 700.4 and 614.1a/614.6: opponents' creatures are exiled instead of dying, so their dies
+// triggers don't fire (2022-10-14 ruling). CR 602.2 and 611.2a: pump until end of turn.
+(
+  id: "miserys_shadow",
+  name: "Misery's Shadow",
+  face_id: "misery_s_shadow",
+  mana_cost: "{1}{B}",
+  types: ["Creature", "Shade"],
+  power: 2,
+  toughness: 2,
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: ExileInsteadOfGraveyard(Dies(filter: (kind: Creature, controller: Opponent))),
+    ),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{1}")],
+      effect: [PumpTarget(power: 1, toughness: 1, subject: Source)],
+    ),
+  ],
+)

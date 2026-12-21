@@ -178,6 +178,13 @@ impl GameEngine {
             destination,
             None,
         )?;
+        // A replacement can still change where the card goes (CR 614.6): Leyline of the Void
+        // exiles it instead. It was discarded all the same, and is found where it went.
+        let committed = self
+            .state
+            .objects
+            .get(&object_id)
+            .map_or(destination, |object| object.zone);
         let receipt = DiscardReceipt {
             player,
             object_id,
@@ -188,18 +195,19 @@ impl GameEngine {
                 .get(&object_id)
                 .copied()
                 .unwrap_or(0),
-            destination,
+            destination: committed,
             cause,
-            known_card_id: (revealed || matches!(destination, Zone::Graveyard | Zone::Exile))
+            known_card_id: (revealed || matches!(committed, Zone::Graveyard | Zone::Exile))
                 .then_some(card_id),
             known_colors: None,
         };
+        // CR 702.35a: madness's own replacement chose exile.
         if destination == Zone::Exile {
             if let Some(cost) = madness {
                 self.stage_madness_trigger(player, object_id, before_generation, cost);
             }
         }
-        let destination = match destination {
+        let destination = match committed {
             Zone::Graveyard => rv1::permanent_moved::Destination::Graveyard,
             Zone::Exile => rv1::permanent_moved::Destination::Exile,
             Zone::Library => rv1::permanent_moved::Destination::Library,

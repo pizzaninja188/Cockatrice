@@ -123,9 +123,9 @@ mod zone_movement;
 #[cfg(test)]
 pub(super) use zone_movement::put_permanent_in_graveyard;
 pub(super) use zone_movement::{
-    commit_zone_move, consume_regen_shield, destroy_permanent, movement_identity_is_public,
-    prepare_zone_move, record_last_known_characteristics, sacrifice_permanent,
-    sacrifice_permanents, seat_resolved_spell_last_in_graveyard,
+    commit_prepared_graveyard_move, commit_zone_move, consume_regen_shield, destroy_permanent,
+    movement_identity_is_public, prepare_zone_move, record_last_known_characteristics,
+    sacrifice_permanent, sacrifice_permanents, seat_resolved_spell_last_in_graveyard,
 };
 pub(crate) use zone_movement::{
     move_object_to_zone, permanent_moved_event, permanent_moved_event_with_library_position,

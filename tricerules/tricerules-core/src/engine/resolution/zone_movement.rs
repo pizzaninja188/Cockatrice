@@ -1,6 +1,7 @@
 //! Zone movement preparation, commit, disclosure, and destruction helpers.
 
 use super::*;
+use tricerules_card_model::primitives::ExileInsteadOfGraveyard;
 
 /// A face-up public zone or a visible battlefield/stack object makes the movement observable.
 pub(in crate::engine) fn movement_identity_is_public(
@@ -163,6 +164,156 @@ pub(in crate::engine) fn record_last_known_characteristics(
         .record_names((oid, generation), characteristics.names);
 }
 
+/// CR 614.1a / 614.6: whether a replacement exiles `oid` instead of putting it into a graveyard
+/// from `origin`. Callers that move several objects at once prepare every move before committing
+/// any, so a replacement whose source leaves in the same event still applies to the rest, and to
+/// itself (Rest in Peace destroyed by Wrath of God). Every such replacement exiles, so the order
+/// CR 616.1 lets the affected player choose cannot change the outcome.
+fn graveyard_entry_exiled_instead(
+    state: &GameState,
+    registry: &'static CardRegistry,
+    oid: ObjectId,
+    origin: Option<Zone>,
+    prior_generation: u64,
+) -> bool {
+    let Some(object) = state.objects.get(&oid) else {
+        return false;
+    };
+    let dies = origin == Some(Zone::Battlefield);
+    // CR 122.1h finality counters, and "if it would die this turn" effects bound to this exact
+    // permanent (Puncturing Blow).
+    if dies
+        && (object.counter_count(CounterKind::Finality) > 0
+            || state.death_replacement_effects.iter().any(|effect| {
+                effect.object_id == oid && effect.zone_change_generation == prior_generation
+            }))
+    {
+        return true;
+    }
+    let mut sources = state
+        .players
+        .iter()
+        .flat_map(|player| player.battlefield.iter().copied())
+        .collect::<Vec<_>>();
+    sources.sort_unstable();
+    // The moving object's characteristics, as it exists before the move, read at most once.
+    let mut moving = None;
+    for source in sources {
+        let replacements =
+            super::super::continuous::active_static_abilities_from(state, registry, source)
+                .into_iter()
+                .filter_map(|ability| match ability.definition {
+                    StaticAbilityDef::ExileInsteadOfGraveyard(replacement) => Some(replacement),
+                    _ => None,
+                })
+                .collect::<Vec<_>>();
+        if replacements.is_empty()
+            || !super::super::characteristics::printed_static_source_is_available(
+                state, registry, source,
+            )
+        {
+            continue;
+        }
+        let Some(source_controller) =
+            super::super::characteristics::characteristics_from(state, registry, source)
+                .map(|characteristics| characteristics.controller)
+        else {
+            continue;
+        };
+        let moving =
+            moving.get_or_insert_with(|| moving_object_characteristics(state, registry, oid));
+        if replacements.iter().any(|replacement| {
+            exile_instead_applies(
+                state,
+                registry,
+                replacement,
+                source,
+                source_controller,
+                oid,
+                dies,
+                moving.as_ref(),
+            )
+        }) {
+            return true;
+        }
+    }
+    false
+}
+
+/// The characteristics a graveyard replacement reads: the permanent or spell as it currently
+/// exists, or a card in another zone with its own characteristics (none when face down in exile).
+fn moving_object_characteristics(
+    state: &GameState,
+    registry: &'static CardRegistry,
+    oid: ObjectId,
+) -> Option<super::super::characteristics::Characteristics> {
+    match state.objects.get(&oid)?.zone {
+        Zone::Battlefield | Zone::Stack => {
+            super::super::characteristics::characteristics_from(state, registry, oid)
+        }
+        _ => super::super::card_predicates::zone_card_characteristics_through_layer_5(
+            state, registry, oid,
+        ),
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn exile_instead_applies(
+    state: &GameState,
+    registry: &'static CardRegistry,
+    replacement: &ExileInsteadOfGraveyard,
+    source: ObjectId,
+    source_controller: PlayerId,
+    oid: ObjectId,
+    dies: bool,
+    moving: Option<&super::super::characteristics::Characteristics>,
+) -> bool {
+    let Some(object) = state.objects.get(&oid) else {
+        return false;
+    };
+    match replacement {
+        ExileInsteadOfGraveyard::FromAnywhere {
+            graveyards,
+            include_tokens,
+            filter,
+        } => {
+            let subject = state.is_card_object(oid) || (*include_tokens && object.is_token());
+            // CR 404.2: a card goes to its owner's graveyard.
+            subject
+                && super::super::history::relative_player_set_contains(
+                    state,
+                    *graveyards,
+                    source_controller,
+                    object.owner,
+                )
+                && filter.as_ref().is_none_or(|filter| {
+                    moving.zip(registry.get(&object.card_id)).is_some_and(
+                        |(characteristics, definition)| {
+                            super::super::card_predicates::zone_card_filter_matches(
+                                filter,
+                                characteristics,
+                                definition,
+                            )
+                        },
+                    )
+                })
+        }
+        ExileInsteadOfGraveyard::Dies { filter } => {
+            dies && moving.is_some_and(|characteristics| {
+                super::super::characteristics::permanent_matches_target_scope(
+                    state,
+                    filter,
+                    source_controller,
+                    Some(source),
+                    oid,
+                    characteristics,
+                )
+            })
+        }
+        ExileInsteadOfGraveyard::SelfDies => dies && source == oid,
+    }
+}
+
 /// Prepare every departure in a simultaneous instruction against the same battlefield.
 pub(in crate::engine) fn prepare_zone_move(
     state: &GameState,
@@ -190,16 +341,8 @@ pub(in crate::engine) fn prepare_zone_move(
     {
         return Ok(None);
     }
-    let has_finality = state
-        .objects
-        .get(&oid)
-        .is_some_and(|object| object.counter_count(CounterKind::Finality) > 0);
-    if old_zone == Some(Zone::Battlefield)
-        && z == Zone::Graveyard
-        && (has_finality
-            || state.death_replacement_effects.iter().any(|effect| {
-                effect.object_id == oid && effect.zone_change_generation == prior_generation
-            }))
+    if z == Zone::Graveyard
+        && graveyard_entry_exiled_instead(state, registry, oid, old_zone, prior_generation)
     {
         z = Zone::Exile;
     }
@@ -604,6 +747,28 @@ pub(in crate::engine) fn commit_zone_move(
         .flatten())
 }
 
+/// Commit one move prepared toward a graveyard, recording its graveyard-entry history. Returns
+/// whether the object actually reached a graveyard, which is false when a replacement exiled it
+/// (CR 614.6) and so it did not die (CR 700.4).
+pub(in crate::engine) fn commit_prepared_graveyard_move(
+    state: &mut GameState,
+    registry: &'static CardRegistry,
+    movement: PreparedZoneMove,
+) -> Result<bool, EngineError> {
+    let object_id = movement.object_id();
+    if let Some(fact) = commit_zone_move(state, registry, movement)? {
+        state
+            .turn_history
+            .current
+            .permanent_cards_entered_graveyard
+            .push(fact);
+    }
+    Ok(state
+        .objects
+        .get(&object_id)
+        .is_some_and(|object| object.zone == Zone::Graveyard))
+}
+
 pub(in crate::engine) fn destroy_permanent(
     state: &mut GameState,
     registry: &'static CardRegistry,
@@ -675,19 +840,10 @@ pub(in crate::engine) fn sacrifice_permanents(
                 .ok_or(EngineError::Illegal("sacrifice permanent missing"))?,
         );
     }
-    let mut deaths = Vec::with_capacity(prepared.len());
-    for movement in prepared {
-        let died = movement.z == Zone::Graveyard;
-        if let Some(fact) = commit_zone_move(state, registry, movement)? {
-            state
-                .turn_history
-                .current
-                .permanent_cards_entered_graveyard
-                .push(fact);
-        }
-        deaths.push(died);
-    }
-    Ok(deaths)
+    prepared
+        .into_iter()
+        .map(|movement| commit_prepared_graveyard_move(state, registry, movement))
+        .collect()
 }
 
 /// CR 608.2n: the spell enters its owner's graveyard after its effects have been applied. A

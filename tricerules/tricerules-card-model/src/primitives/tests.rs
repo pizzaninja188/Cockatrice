@@ -26032,3 +26032,74 @@ fn issue_319_delayed_triggers_reject_a_while_condition() {
         "{error}"
     );
 }
+
+#[test]
+fn exile_instead_of_graveyard_admits_its_three_subjects_and_rejects_unsupported_scopes() {
+    let card = |definition: &str| {
+        format!(
+            r#"(id:"synthetic_void",name:"Synthetic Void",face_id:"synthetic_void",
+            mana_cost:"{{2}}{{B}}",types:["Enchantment"],static_abilities:[(
+                ability_id:"void",presentation:Fallback,definition:ExileInsteadOfGraveyard({definition}))])"#
+        )
+    };
+    let definition = |source: &str| {
+        crate::CardRegistry::from_chunks_and_tokens(&[source], &[])
+            .unwrap_or_else(|error| panic!("{source}: {error}"))
+            .get("synthetic_void")
+            .unwrap()
+            .primary_face()
+            .static_abilities[0]
+            .definition
+            .clone()
+    };
+    assert_eq!(
+        definition(&card("FromAnywhere(graveyards: Opponents)")),
+        StaticAbilityDef::ExileInsteadOfGraveyard(ExileInsteadOfGraveyard::FromAnywhere {
+            graveyards: RelativePlayerSet::Opponents,
+            include_tokens: false,
+            filter: None,
+        })
+    );
+    assert_eq!(
+        definition(&card(
+            "FromAnywhere(graveyards: All, include_tokens: true, filter: Some((card_type: Some(InstantOrSorcery))))"
+        )),
+        StaticAbilityDef::ExileInsteadOfGraveyard(ExileInsteadOfGraveyard::FromAnywhere {
+            graveyards: RelativePlayerSet::All,
+            include_tokens: true,
+            filter: Some(ZoneCardFilter {
+                card_type: Some(CardTypeFilter::InstantOrSorcery),
+                ..Default::default()
+            }),
+        })
+    );
+    // Void Maw's "another creature" excludes the source; this is the only source relation.
+    assert!(matches!(
+        definition(&card(
+            "Dies(filter: (kind: Creature, excluded_objects: [Source]))"
+        )),
+        StaticAbilityDef::ExileInsteadOfGraveyard(ExileInsteadOfGraveyard::Dies { .. })
+    ));
+    assert_eq!(
+        definition(&card("SelfDies")),
+        StaticAbilityDef::ExileInsteadOfGraveyard(ExileInsteadOfGraveyard::SelfDies)
+    );
+    for invalid in [
+        // A graveyard scope is relative to the controller, never a target.
+        "FromAnywhere(graveyards: TargetedPlayer(group_index: 0, kind: AnyPlayer))",
+        // "Dies" reads a battlefield permanent.
+        "Dies(filter: (kind: AnyPlayer))",
+        "Dies(filter: (kind: Creature, tapped_for_source_keyword: Some([Saddle])))",
+    ] {
+        assert!(
+            crate::CardRegistry::from_chunks_and_tokens(&[&card(invalid)], &[]).is_err(),
+            "{invalid} must be rejected"
+        );
+    }
+    // A static wrapper condition is reserved for layer-free "as long as" statics.
+    let conditioned = card("SelfDies").replace(
+        "presentation:Fallback,",
+        "presentation:Fallback,condition:Some(ControllerLifeAtLeast(10)),",
+    );
+    assert!(crate::CardRegistry::from_chunks_and_tokens(&[&conditioned], &[]).is_err());
+}

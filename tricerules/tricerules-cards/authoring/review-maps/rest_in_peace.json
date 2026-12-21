@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "087f9ad7-e74f-40e2-8102-1ed2925d0418",
+  "spans": [
+    {
+      "face_id": "rest_in_peace",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "rest_in_peace",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::ExileGraveyards",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::ExileInsteadOfGraveyard",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_330_graveyard_replacement::rest_in_peace_exiles_all_graveyards_on_entry_then_every_card_and_token",
+      "covers": "actual card: the entry trigger exiles every graveyard; then your creature, your resolved spell and a token are all exiled"
+    },
+    {
+      "test": "scenario issue_330_graveyard_replacement::rest_in_peace_applies_to_itself_and_its_cohort_when_destroyed_at_once",
+      "covers": "actual card: destroyed together with other enchantments it exiles itself and them, then the spell reaches the graveyard; destroyed alone by Naturalize it is exiled"
+    },
+    {
+      "test": "mechanic_registry::issue_330_graveyard_exile::issue_330_from_anywhere_cards_scope_graveyards_tokens_and_card_types",
+      "covers": "reviewed identity, mana cost, entry trigger and the all-graveyards, tokens-included scope"
+    },
+    {
+      "test": "mechanic_registry::issue_330_graveyard_exile::issue_330_graveyard_exile_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for rest_in_peace"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

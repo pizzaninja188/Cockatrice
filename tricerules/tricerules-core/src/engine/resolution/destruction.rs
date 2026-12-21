@@ -2,6 +2,7 @@
 //! Selection, snapshot timing, result collection, and simultaneous trigger groups belong to
 //! callers. This is deliberately separate from sacrifice and lethal-damage SBA execution.
 use super::*;
+use crate::engine::zone_events::ZoneEventSnapshot;
 use crate::state::CardResultEntry;
 
 /// Facts captured at the caller's existing evaluation boundary. In particular, attachment
@@ -14,6 +15,44 @@ pub(super) struct DestroySnapshot {
     pub source: Option<TriggerSourceSnapshot>,
     pub characteristics: Option<Characteristics>,
     pub was_creature: bool,
+    /// The move to the graveyard, prepared with the rest of the cohort before any member moves.
+    /// CR 701.8: one instruction destroys all of them at once, so a replacement whose source is
+    /// destroyed alongside them still applies to every member (CR 614.6).
+    pub movement: Option<PreparedZoneMove>,
+}
+
+impl DestroySnapshot {
+    /// Capture one subject of a destroy instruction. Call this for every subject before
+    /// attempting the first destruction.
+    pub(super) fn capture(
+        engine: &GameEngine,
+        zone_snapshot: &ZoneEventSnapshot,
+        object_id: ObjectId,
+    ) -> Result<Self, EngineError> {
+        let characteristics = engine.characteristics(object_id);
+        Ok(Self {
+            object_id,
+            name: object_display_name(&engine.state, engine.registry, object_id),
+            indestructible: engine.effective_has_keyword(object_id, Keyword::Indestructible),
+            owner: engine
+                .state
+                .objects
+                .get(&object_id)
+                .map(|object| object.owner),
+            source: zone_snapshot.source(object_id),
+            was_creature: characteristics
+                .as_ref()
+                .is_some_and(|value| value.is_creature()),
+            characteristics,
+            movement: prepare_zone_move(
+                &engine.state,
+                engine.registry,
+                object_id,
+                Zone::Graveyard,
+                None,
+            )?,
+        })
+    }
 }
 
 /// Preserve the existing subject/cohort messages and log-before/log-after movement ordering.
@@ -52,6 +91,7 @@ pub(super) fn attempt_destroy(
         source,
         characteristics,
         was_creature,
+        movement,
     } = snapshot;
     if indestructible {
         events.push(ev_log(match log_style {
@@ -78,7 +118,12 @@ pub(super) fn attempt_destroy(
     if matches!(log_style, DestroyLogStyle::Subject) {
         events.push(log.clone());
     }
-    let died = destroy_permanent(&mut engine.state, engine.registry, object_id)?;
+    let died = match movement {
+        Some(movement) => {
+            commit_prepared_graveyard_move(&mut engine.state, engine.registry, movement)?
+        }
+        None => destroy_permanent(&mut engine.state, engine.registry, object_id)?,
+    };
     if matches!(log_style, DestroyLogStyle::Cohort) {
         events.push(log);
     }

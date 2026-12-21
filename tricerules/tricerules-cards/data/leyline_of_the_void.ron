@@ -1,0 +1,23 @@
+// Oracle f4e32fc1-1b8d-441e-8e76-71f19f98e925 and rulings checked against Scryfall on 2026-12-21.
+// CR 103.6a opening action; CR 614.1a/614.6 graveyard replacement. Rulings (2024-09-20): a
+// discarded card is still discarded and is found in exile; opponents' nontoken creatures are
+// exiled and don't die; tokens are not cards, so they still die.
+(
+  id: "leyline_of_the_void",
+  name: "Leyline of the Void",
+  face_id: "leyline_of_the_void",
+  mana_cost: "{2}{B}{B}",
+  types: ["Enchantment"],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: BeginGameOnBattlefield(()),
+    ),
+    (
+      ability_id: "static_02",
+      presentation: OracleLines([2]),
+      definition: ExileInsteadOfGraveyard(FromAnywhere(graveyards: Opponents)),
+    ),
+  ],
+)

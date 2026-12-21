@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "f4e32fc1-1b8d-441e-8e76-71f19f98e925",
+  "spans": [
+    {
+      "face_id": "leyline_of_the_void",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "leyline_of_the_void",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::BeginGameOnBattlefield",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "StaticAbilityDef::ExileInsteadOfGraveyard",
+      "typed_path": "/faces/0/static_abilities/1/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_330_graveyard_replacement::leyline_of_the_void_exiles_opponents_cards_from_every_zone_but_not_yours",
+      "covers": "actual card: an opponent's destroyed creature, milled cards and discarded cards are exiled and the discards still count; your own spell and milled card reach your graveyard"
+    },
+    {
+      "test": "scenario issue_330_graveyard_replacement::leyline_of_the_void_lets_opponents_tokens_die",
+      "covers": "actual card: an opponent's token is not a card, so it dies and is not exiled"
+    },
+    {
+      "test": "scenario issue_330_graveyard_replacement::rest_in_peace_applies_to_itself_and_its_cohort_when_destroyed_at_once",
+      "covers": "actual card: an opponent's Leyline destroyed together with Rest in Peace is exiled"
+    },
+    {
+      "test": "mechanic_registry::issue_330_graveyard_exile::issue_330_from_anywhere_cards_scope_graveyards_tokens_and_card_types",
+      "covers": "reviewed identity, mana cost and the opponents-only, cards-only replacement scope"
+    },
+    {
+      "test": "mechanic_registry::issue_330_graveyard_exile::issue_330_graveyard_exile_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for leyline_of_the_void"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

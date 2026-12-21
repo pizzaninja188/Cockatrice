@@ -171,37 +171,7 @@ impl GameEngine {
         &self,
         oid: ObjectId,
     ) -> Vec<tricerules_card_model::IdentifiedStaticAbility> {
-        super::read_memo::count_evaluation();
-        let Some(_object) = self.state.objects.get(&oid).filter(|object| {
-            object.zone == Zone::Battlefield && object.phase_status.is_none() && !object.face_down
-        }) else {
-            return Vec::new();
-        };
-        if let Some(faces) = self.room_faces(oid) {
-            return self
-                .state
-                .room_states
-                .get(&oid)
-                .copied()
-                .unwrap_or_default()
-                .unlocked_indices()
-                .flat_map(|door| faces[door].static_abilities.iter().cloned())
-                .collect();
-        }
-        let Some(face) = self.effective_face(oid) else {
-            return Vec::new();
-        };
-        let level = self.state.class_level(oid);
-        face.static_abilities
-            .iter()
-            .cloned()
-            .chain(
-                face.class_level_bars
-                    .iter()
-                    .filter(|bar| level >= bar.level)
-                    .flat_map(|bar| bar.static_abilities.iter().cloned()),
-            )
-            .collect()
+        active_static_abilities_from(&self.state, self.registry, oid)
     }
 
     pub(super) fn active_static_ability_definitions(&self, oid: ObjectId) -> Vec<StaticAbilityDef> {
@@ -1069,6 +1039,7 @@ impl GameEngine {
                 | StaticAbilityDef::ControllerPlaneswalkerLoyaltyCostsAdditionalOne
                 | StaticAbilityDef::OpponentsCannotCauseOwnLibrarySearch
                 | StaticAbilityDef::ReplaceCounterPlacement(_)
+                | StaticAbilityDef::ExileInsteadOfGraveyard(_)
                 | StaticAbilityDef::DoubleTokensCreatedUnderYourControl
                 | StaticAbilityDef::MultiplyManaFromTappedPermanents { .. } => {
                     // Queried at the relevant event; no independent effect record is needed.
@@ -2183,6 +2154,46 @@ impl GameEngine {
         self.state.damage_prevention_prohibitions.clear();
         self.state.death_replacement_effects.clear();
     }
+}
+
+/// The static abilities a face-up, phased-in battlefield permanent has: its unlocked Room
+/// doors', or its effective face's plus those of the Class levels it has reached. Whether they
+/// function is a separate check ([`super::characteristics::printed_static_source_is_available`]).
+pub(super) fn active_static_abilities_from(
+    state: &GameState,
+    registry: &'static CardRegistry,
+    oid: ObjectId,
+) -> Vec<tricerules_card_model::IdentifiedStaticAbility> {
+    super::read_memo::count_evaluation();
+    let Some(_object) = state.objects.get(&oid).filter(|object| {
+        object.zone == Zone::Battlefield && object.phase_status.is_none() && !object.face_down
+    }) else {
+        return Vec::new();
+    };
+    if let Some(faces) = super::room_faces_from(state, registry, oid) {
+        return state
+            .room_states
+            .get(&oid)
+            .copied()
+            .unwrap_or_default()
+            .unlocked_indices()
+            .flat_map(|door| faces[door].static_abilities.iter().cloned())
+            .collect();
+    }
+    let Some(face) = super::effective_face_from(state, registry, oid) else {
+        return Vec::new();
+    };
+    let level = state.class_level(oid);
+    face.static_abilities
+        .iter()
+        .cloned()
+        .chain(
+            face.class_level_bars
+                .iter()
+                .filter(|bar| level >= bar.level)
+                .flat_map(|bar| bar.static_abilities.iter().cloned()),
+        )
+        .collect()
 }
 
 /// Materialize zone-specific statics only after the common zone funnel has cleared

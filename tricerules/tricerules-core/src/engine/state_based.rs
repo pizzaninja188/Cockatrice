@@ -1,6 +1,6 @@
 use super::events::ev_log;
 use super::resolution::{
-    commit_zone_move, consume_regen_shield, destroy_permanent, move_object_to_zone,
+    commit_prepared_graveyard_move, consume_regen_shield, destroy_permanent, move_object_to_zone,
     permanent_moved_event, prepare_zone_move, PreparedZoneMove,
 };
 use super::*;
@@ -24,25 +24,6 @@ fn prepare_state_based_zone_move(
         ));
     }
     Ok(())
-}
-
-fn commit_prepared_state_based_zone_move(
-    state: &mut GameState,
-    registry: &'static CardRegistry,
-    movement: PreparedZoneMove,
-) -> Result<bool, EngineError> {
-    let object_id = movement.object_id();
-    if let Some(fact) = commit_zone_move(state, registry, movement)? {
-        state
-            .turn_history
-            .current
-            .permanent_cards_entered_graveyard
-            .push(fact);
-    }
-    Ok(state
-        .objects
-        .get(&object_id)
-        .is_some_and(|object| object.zone == Zone::Graveyard))
 }
 
 impl GameEngine {
@@ -456,8 +437,7 @@ impl GameEngine {
             let movement = prepared_zone_moves
                 .remove(&id)
                 .expect("toughness-zero SBA move was prepared from the frozen state");
-            let died =
-                commit_prepared_state_based_zone_move(&mut self.state, self.registry, movement)?;
+            let died = commit_prepared_graveyard_move(&mut self.state, self.registry, movement)?;
             changed = true;
             performed = true;
             if let Some(owner_id) = owner {
@@ -490,11 +470,8 @@ impl GameEngine {
                 let movement = prepared_zone_moves
                     .remove(&id)
                     .expect("lethal-damage SBA move was prepared from the frozen state");
-                let died = commit_prepared_state_based_zone_move(
-                    &mut self.state,
-                    self.registry,
-                    movement,
-                )?;
+                let died =
+                    commit_prepared_graveyard_move(&mut self.state, self.registry, movement)?;
                 changed = true;
                 performed = true;
                 if let Some(owner_id) = owner {
@@ -530,8 +507,7 @@ impl GameEngine {
             let movement = prepared_zone_moves
                 .remove(&id)
                 .expect("Saga sacrifice was prepared from the frozen state");
-            let died =
-                commit_prepared_state_based_zone_move(&mut self.state, self.registry, movement)?;
+            let died = commit_prepared_graveyard_move(&mut self.state, self.registry, movement)?;
             changed = true;
             performed = true;
             out.push(permanent_moved_event(
@@ -568,7 +544,7 @@ impl GameEngine {
                             let movement = prepared_zone_moves
                                 .remove(object_id)
                                 .expect("accepted Commander SBA move was prepared");
-                            commit_prepared_state_based_zone_move(
+                            commit_prepared_graveyard_move(
                                 &mut self.state,
                                 self.registry,
                                 movement,
@@ -611,7 +587,7 @@ impl GameEngine {
                             let Some(movement) = prepared_zone_moves.remove(&object_id) else {
                                 continue;
                             };
-                            let died = commit_prepared_state_based_zone_move(
+                            let died = commit_prepared_graveyard_move(
                                 &mut self.state,
                                 self.registry,
                                 movement,

@@ -1,0 +1,26 @@
+// Oracle 087f9ad7-e74f-40e2-8102-1ed2925d0418 and rulings checked against Scryfall on 2026-12-21.
+// CR 603.6a entry trigger and 701.13a graveyard exile; CR 614.1a/614.6 replacement for cards and
+// tokens (CR 111.1). Rulings (2018-03-16): dies triggers don't fire; destroyed by a spell, it is
+// exiled and then the spell goes to its graveyard; discarded cards still count as discarded.
+(
+  id: "rest_in_peace",
+  name: "Rest in Peace",
+  face_id: "rest_in_peace",
+  mana_cost: "{1}{W}",
+  types: ["Enchantment"],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [ExileGraveyards(players: All)],
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: ExileInsteadOfGraveyard(FromAnywhere(graveyards: All, include_tokens: true)),
+    ),
+  ],
+)

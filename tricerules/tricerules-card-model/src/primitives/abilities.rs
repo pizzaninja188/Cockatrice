@@ -3788,6 +3788,71 @@ pub enum AttackTaxDefender {
     ControllerPlaneswalkers,
 }
 
+/// CR 614.1a / 614.6: "If [an object] would be put into a graveyard, exile it instead." The
+/// replaced event never happens, so the object does not die (CR 700.4) and "dies" or
+/// "put into a graveyard" abilities don't trigger. Every variant has the same exile outcome, so
+/// several applying to one event need no CR 616.1 ordering choice. Player scopes are relative to
+/// the source's current controller.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ExileInsteadOfGraveyard {
+    /// "If a card [or token] would be put into [a / an opponent's / your] graveyard from
+    /// anywhere": every origin zone, keyed by the graveyard's owner. Leyline of the Void covers
+    /// opponents' cards, Rest in Peace every card and token, and Dryad Militant instant and
+    /// sorcery cards (`filter`, read from the object's characteristics in its current zone).
+    FromAnywhere {
+        graveyards: RelativePlayerSet,
+        /// Tokens are not cards: only "card or token" wording includes them (CR 111.1, 108.2).
+        #[serde(default, skip_serializing_if = "is_false")]
+        include_tokens: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        filter: Option<ZoneCardFilter>,
+    },
+    /// "If a creature an opponent controls would die" (CR 700.4): a battlefield permanent
+    /// matching `filter` as it last existed there. Misery's Shadow and Stone of Erech use
+    /// `controller: Opponent`; Void Maw's "another creature" excludes the source.
+    Dies { filter: ObjectFilter },
+    /// "If this creature would die": the source itself. Possessed Skaab, Gloomshrieker and
+    /// Wildwood Escort.
+    SelfDies,
+}
+
+impl ExileInsteadOfGraveyard {
+    pub(crate) fn validate(&self) -> Result<(), String> {
+        match self {
+            Self::FromAnywhere {
+                graveyards, filter, ..
+            } => {
+                if matches!(graveyards, RelativePlayerSet::TargetedPlayer { .. }) {
+                    return Err("ExileInsteadOfGraveyard graveyards cannot select a target".into());
+                }
+                if let Some(filter) = filter {
+                    filter.validate()?;
+                }
+                Ok(())
+            }
+            Self::Dies { filter } => {
+                filter.validate_target_constraints()?;
+                if !filter.all_terminal_filters_match(|leaf| {
+                    matches!(leaf.kind, TargetKind::Creature | TargetKind::AnyPermanent)
+                        && leaf.tapped_for_source_keyword.is_none()
+                        && leaf
+                            .excluded_objects
+                            .iter()
+                            .all(|excluded| *excluded == crate::TargetObjectExclusion::Source)
+                }) {
+                    return Err(
+                        "ExileInsteadOfGraveyard Dies needs a permanent filter whose only source \
+                         relation is excluding the source"
+                            .into(),
+                    );
+                }
+                Ok(())
+            }
+            Self::SelfDies => Ok(()),
+        }
+    }
+}
+
 /// The two mandatory draw-doubling applicability rules (CR 121, 614.11).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum DrawReplacementCondition {
@@ -3938,6 +4003,10 @@ pub enum StaticAbilityDef {
     /// CR 614.1a / 616: replace a proposed counter placement. One closed vocabulary covers the
     /// counter replacements printed across the corpus; see [`CounterPlacementReplacementDef`].
     ReplaceCounterPlacement(CounterPlacementReplacementDef),
+    /// CR 614.1a / 614.6: exile an object instead of putting it into a graveyard. Applied where
+    /// every zone change is prepared, before departure facts are captured; see
+    /// [`ExileInsteadOfGraveyard`].
+    ExileInsteadOfGraveyard(ExileInsteadOfGraveyard),
     /// CR 614.16: double tokens created under this permanent's controller by an effect.
     /// Doubling Season and Parallel Lives share this replacement behavior.
     DoubleTokensCreatedUnderYourControl,

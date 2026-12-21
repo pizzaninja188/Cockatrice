@@ -1,0 +1,33 @@
+// Oracle ce807ee3-a27c-4f3b-92a4-37faaca42aa1 checked against Scryfall on 2026-12-21; no rulings.
+// CR 603.6a entry trigger targeting a creature or battle card in your graveyard; CR 700.4 and
+// 614.1a/614.6: it is exiled instead of dying.
+(
+  id: "wildwood_escort",
+  name: "Wildwood Escort",
+  face_id: "wildwood_escort",
+  mana_cost: "{4}{G}",
+  types: ["Creature", "Elf", "Warrior"],
+  power: 3,
+  toughness: 3,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [MoveGraveyardCards(
+        filter: (card: Some((any_of: Some([
+          (card_type: Some(Creature)),
+          (card_type: Some(Battle)),
+        ])))),
+        destination: Hand,
+      )],
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: ExileInsteadOfGraveyard(SelfDies),
+    ),
+  ],
+)

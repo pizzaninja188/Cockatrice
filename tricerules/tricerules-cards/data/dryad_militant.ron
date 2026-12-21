@@ -1,0 +1,23 @@
+// Oracle b8ca5877-ac9e-4b15-8c23-c70f61b01895 and rulings checked against Scryfall on 2026-12-21.
+// CR 107.4e hybrid cost; CR 614.1a/614.6 replacement for instant and sorcery cards from any zone.
+// Rulings (2012-10-01): a spell that destroys it directly still goes to the graveyard, because
+// Dryad Militant has left first; discarded instant and sorcery cards still count as discarded.
+(
+  id: "dryad_militant",
+  name: "Dryad Militant",
+  face_id: "dryad_militant",
+  mana_cost: "{G/W}",
+  types: ["Creature", "Dryad", "Soldier"],
+  power: 2,
+  toughness: 1,
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: ExileInsteadOfGraveyard(FromAnywhere(
+        graveyards: All,
+        filter: Some((card_type: Some(InstantOrSorcery))),
+      )),
+    ),
+  ],
+)

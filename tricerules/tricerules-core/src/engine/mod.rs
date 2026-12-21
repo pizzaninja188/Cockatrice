@@ -2562,16 +2562,7 @@ impl GameEngine {
     }
 
     fn room_faces(&self, object_id: ObjectId) -> Option<&[CardFace]> {
-        let object = self.state.objects.get(&object_id)?;
-        object
-            .copiable_values
-            .as_ref()
-            .or(object.token_origin.as_ref())
-            .map(|values| values.room_faces.as_deref())
-            .unwrap_or_else(|| {
-                let definition = self.registry.get(&object.card_id)?;
-                (definition.layout == Layout::Room).then_some(definition.faces.as_slice())
-            })
+        room_faces_from(&self.state, self.registry, object_id)
     }
 
     fn refresh_source_static_abilities(&mut self, object_id: ObjectId) {
@@ -3451,6 +3442,24 @@ impl GameEngine {
     }
 }
 
+/// The Room faces this object has: its copiable values' or token's, else its own Room card's.
+fn room_faces_from<'a>(
+    state: &'a GameState,
+    registry: &'static CardRegistry,
+    object_id: ObjectId,
+) -> Option<&'a [CardFace]> {
+    let object = state.objects.get(&object_id)?;
+    object
+        .copiable_values
+        .as_ref()
+        .or(object.token_origin.as_ref())
+        .map(|values| values.room_faces.as_deref())
+        .unwrap_or_else(|| {
+            let definition = registry.get(&object.card_id)?;
+            (definition.layout == Layout::Room).then_some(definition.faces.as_slice())
+        })
+}
+
 fn effective_face_from<'a>(
     state: &'a GameState,
     registry: &'static CardRegistry,
@@ -3458,16 +3467,7 @@ fn effective_face_from<'a>(
 ) -> Option<Cow<'a, CardFace>> {
     let object = state.objects.get(&oid)?;
     if object.zone == Zone::Battlefield {
-        let room_faces = object
-            .copiable_values
-            .as_ref()
-            .or(object.token_origin.as_ref())
-            .map(|values| values.room_faces.as_deref())
-            .unwrap_or_else(|| {
-                let definition = registry.get(&object.card_id)?;
-                (definition.layout == Layout::Room).then_some(definition.faces.as_slice())
-            });
-        if let Some(faces) = room_faces {
+        if let Some(faces) = room_faces_from(state, registry, oid) {
             let unlocked: Vec<_> = state
                 .room_states
                 .get(&oid)

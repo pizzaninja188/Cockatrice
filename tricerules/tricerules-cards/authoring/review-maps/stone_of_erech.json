@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "73dad679-1edb-41c9-9d43-56dc93c3e9fe",
+  "spans": [
+    {
+      "face_id": "stone_of_erech",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "stone_of_erech",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::ExileInsteadOfGraveyard",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "SpellEffectKind::ExileGraveyards",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_330_graveyard_replacement::stone_of_erech_exiles_dying_opponents_creatures_and_its_target_players_graveyard",
+      "covers": "actual card: an opponent's creature is exiled instead of dying; {2}, tap, sacrifice exiles only the target player's graveyard and draws a card"
+    },
+    {
+      "test": "mechanic_registry::issue_330_graveyard_exile::issue_330_dies_cards_scope_opponents_creatures",
+      "covers": "reviewed identity, mana cost and the opponents'-creatures dies scope"
+    },
+    {
+      "test": "mechanic_registry::issue_330_graveyard_exile::issue_330_graveyard_exile_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for stone_of_erech"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

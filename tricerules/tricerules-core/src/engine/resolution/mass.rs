@@ -70,30 +70,12 @@ fn destroy_cohort(
     // Snapshot every destruction-relevant fact before the first permanent moves. In particular,
     // an earlier Aura or other static-effect source may leave during this simultaneous event;
     // its departure must not change whether a later member of the cohort is indestructible.
+    let zone_snapshot = engine.snapshot_zone_event();
     let snapshots = victims
         .into_iter()
-        .map(|oid| {
-            let name = object_display_name(&engine.state, engine.registry, oid);
-            let indestructible = engine.effective_has_keyword(oid, Keyword::Indestructible);
-            let owner = engine.state.objects.get(&oid).map(|object| object.owner);
-            let source = engine.trigger_source_snapshot(oid);
-            let characteristics = engine.characteristics(oid);
-            let was_creature = characteristics
-                .as_ref()
-                .is_some_and(|characteristics| characteristics.is_creature());
-            DestroySnapshot {
-                object_id: oid,
-                name,
-                indestructible,
-                owner,
-                source,
-                characteristics,
-                was_creature,
-            }
-        })
-        .collect::<Vec<_>>();
+        .map(|oid| DestroySnapshot::capture(engine, &zone_snapshot, oid))
+        .collect::<Result<Vec<_>, _>>()?;
 
-    let zone_snapshot = engine.snapshot_zone_event();
     let mut destroyed = Vec::new();
     let mut tap_events = Vec::new();
     for snapshot in snapshots {

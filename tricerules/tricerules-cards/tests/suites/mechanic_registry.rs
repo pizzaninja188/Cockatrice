@@ -1702,6 +1702,8 @@ mod issue_347_endure_cohort;
 #[path = "../issue_561_attacking_self_statics.rs"]
 mod issue_561_attacking_self_statics;
 
+#[path = "../issue_330_graveyard_exile.rs"]
+mod issue_330_graveyard_exile;
 #[path = "../issue_330_leylines.rs"]
 mod issue_330_leylines;
 #[path = "../issue_562_saddle_record.rs"]

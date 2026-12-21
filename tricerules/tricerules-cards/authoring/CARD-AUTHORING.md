@@ -1945,6 +1945,31 @@ Leyline Axe and Gemstone Caverns are analogues; the shared evidence is
 `tricerules-core/tests/scenario/issue_330_leylines.rs`. Opening-hand reveals (CR 103.6b, the
 Chancellor cycle) are a different action and are not modeled yet.
 
+### Exile instead of a graveyard (Leyline of the Void, Rest in Peace)
+
+"If [an object] would be put into a graveyard, exile it instead" is a CR 614.1a/614.6 replacement
+that functions while its source is on the battlefield. Author it as the static
+`ExileInsteadOfGraveyard(...)` with one of three subjects:
+
+- `FromAnywhere(graveyards, include_tokens, filter)`: a card going to the graveyard of a player in
+  `graveyards` (relative to the source's controller: `Opponents`, `Controller` or `All`), from
+  any zone. Tokens are not cards, so they are covered only with `include_tokens: true` ("a card or token",
+  Rest in Peace). `filter` is an optional `ZoneCardFilter` for "an instant or sorcery card"
+  (Dryad Militant). Leyline of the Void is `FromAnywhere(graveyards: Opponents)`.
+- `Dies(filter)`: a permanent matching the battlefield `ObjectFilter` would die ("a creature an
+  opponent controls would die", Misery's Shadow, Stone of Erech). The kind is `Creature` or
+  `AnyPermanent`; the only source relation is `excluded_objects: [Source]` ("another creature").
+- `SelfDies`: "If this creature would die, exile it instead" (Possessed Skaab).
+
+Every graveyard move, including sacrifice costs, discards, mill, a resolving spell and
+state-based actions, passes through `prepare_zone_move`. A replaced object never reaches a
+graveyard: it did not die (CR 700.4), so dies triggers don't fire, while a discard is still a
+discard (CR 701.9a). Simultaneous moves (Wrath, Tranquility, state-based actions) prepare every
+destination before anything moves, so a source destroyed in the same event still applies to the
+rest. All these replacements exile, so their order never matters (CR 616.1). A replacement whose
+text adds a rider such as "you gain 1 life" or "put a counter on this" needs its own primitive.
+The shared evidence is `tricerules-core/tests/scenario/issue_330_graveyard_replacement.rs`.
+
 ### Permanent designations
 
 A designation such as suspected (CR 701.60) or a solved Case (CR 719.3a) is a status, not an

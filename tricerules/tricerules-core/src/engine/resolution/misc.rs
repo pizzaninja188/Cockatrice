@@ -201,20 +201,12 @@ pub(super) fn destroy(
     let spell_label = cx.spell_label;
 
     let zone_snapshot = engine.snapshot_zone_event();
+    let snapshots = subjects
+        .into_iter()
+        .map(|tid| DestroySnapshot::capture(engine, &zone_snapshot, tid))
+        .collect::<Result<Vec<_>, _>>()?;
     let mut trigger_events = Vec::new();
-    for tid in subjects {
-        let characteristics = engine.characteristics(tid);
-        let snapshot = DestroySnapshot {
-            object_id: tid,
-            name: object_display_name(&engine.state, engine.registry, tid),
-            indestructible: engine.effective_has_keyword(tid, Keyword::Indestructible),
-            owner: engine.state.objects.get(&tid).map(|object| object.owner),
-            source: zone_snapshot.source(tid),
-            was_creature: characteristics
-                .as_ref()
-                .is_some_and(|value| value.is_creature()),
-            characteristics,
-        };
+    for snapshot in snapshots {
         match attempt_destroy(
             engine,
             snapshot,
