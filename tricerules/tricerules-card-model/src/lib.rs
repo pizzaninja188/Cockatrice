@@ -11,6 +11,7 @@ pub mod presentation_visit;
 pub mod primitives;
 pub mod registry;
 pub mod slug;
+pub mod speed;
 pub mod token_def;
 
 pub use card_def::{

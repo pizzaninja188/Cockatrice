@@ -757,7 +757,7 @@ fn failed_replacement_leaves_count_only_success_and_finish_discard_and_authored_
             .staged_trigger_groups
             .iter()
             .flat_map(|group| &group.triggers)
-            .filter(|trigger| trigger.source_permanent_id == observer)
+            .filter(|trigger| trigger.source_permanent_id == Some(observer))
             .count(),
         1,
         "failed replacement leaves cannot manufacture draw triggers"

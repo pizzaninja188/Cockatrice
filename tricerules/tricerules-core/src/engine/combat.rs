@@ -3396,6 +3396,7 @@ fn keyword_permits_block(
             | Keyword::Defender
             | Keyword::Flash
             | Keyword::ReadAhead
+            | Keyword::StartYourEngines
             | Keyword::Partner
             | Keyword::ChooseABackground,
             _,

@@ -2650,6 +2650,12 @@ pub enum SpellEffectKind {
         #[serde(default)]
         who: PlayerRecipient,
     },
+    /// The controller's speed increases by `amount`; a player with no speed gains that speed
+    /// (CR 702.179c). Specialized: the rules' inherent speed ability (CR 702.179d) is its only
+    /// user, because no printed card increases speed directly.
+    IncreaseSpeed {
+        amount: u32,
+    },
     /// CR 702.174b: give this object's promised gift to the opponent chosen as its gift cost was
     /// paid (CR 702.174a). The player and the promise come from the cast receipt: a resolving gift
     /// spell reads its own (a copy keeps the original's promise and player), and a permanent's
@@ -3999,11 +4005,12 @@ impl SpellEffectKind {
 
     /// Effects whose resolution selects its player set through the engine's shared recipient
     /// resolver and so may name [`PlayerRecipient::EachPlayerWho`]: each selected player
-    /// investigates (No Witnesses) or chooses permanents to sacrifice (Tectonic Hellion).
+    /// investigates (No Witnesses), chooses permanents to sacrifice (Tectonic Hellion) or is
+    /// dealt damage in one batch (Outpace Oblivion).
     pub fn admits_each_player_who(&self) -> bool {
         matches!(
             self,
-            Self::Investigate { .. } | Self::ChooseAndSacrifice { .. }
+            Self::Investigate { .. } | Self::ChooseAndSacrifice { .. } | Self::DamagePlayer { .. }
         )
     }
 
@@ -4033,8 +4040,8 @@ impl SpellEffectKind {
     /// are not walked; each helper owns that recursion. This is the single amount vocabulary
     /// that every amount-dependency helper derives from, so a new `Amount` field is added here.
     ///
-    /// [`Self::LoseLife`]'s `LifeAmount` and the `count_by_cast_cost` receipts are separate
-    /// vocabularies with their own validation.
+    /// [`Self::LoseLife`]'s target- and reveal-based `LifeAmount`s and the `count_by_cast_cost`
+    /// receipts are separate vocabularies with their own validation.
     pub(crate) fn amounts(&self) -> impl Iterator<Item = &Amount> {
         let amount = match self {
             Self::DamageTarget { amount, .. }
@@ -4063,6 +4070,10 @@ impl SpellEffectKind {
             | Self::CreateAttackingTokens { count: amount, .. }
             | Self::SelectHandCards { count: amount, .. }
             | Self::SetSourceBasePower { amount } => Some(amount),
+            Self::LoseLife {
+                amount: LifeAmount::Amount(amount),
+                ..
+            } => Some(amount.as_ref()),
             Self::PumpTarget { .. } | Self::PumpAll { .. } => {
                 self.pt_scale().and_then(PtScale::amount)
             }
@@ -5230,6 +5241,7 @@ impl SpellEffectKind {
             | SpellEffectKind::CreateTokens { .. }
             | SpellEffectKind::Investigate { .. }
             | SpellEffectKind::GiveGift { .. }
+            | SpellEffectKind::IncreaseSpeed { .. }
             | SpellEffectKind::CreateTokenBatch { .. }
             | SpellEffectKind::Amass { .. }
             | SpellEffectKind::Populate
@@ -5941,7 +5953,7 @@ impl SpellEffectKind {
             if matches!(recipient, PlayerRecipient::EachPlayerWho { .. }) {
                 if !self.admits_each_player_who() {
                     return Err(
-                        "EachPlayerWho is supported only by Investigate and ChooseAndSacrifice"
+                        "EachPlayerWho is supported only by Investigate, ChooseAndSacrifice and DamagePlayer"
                             .into(),
                     );
                 }
@@ -6998,6 +7010,10 @@ impl SpellEffectKind {
                     amount.validate_effect(context)?;
                 }
             }
+            SpellEffectKind::LoseLife {
+                amount: LifeAmount::Amount(amount),
+                ..
+            } => amount.validate_effect(context)?,
             SpellEffectKind::Mill { count, .. } => count.validate_recipient_mill(context)?,
             SpellEffectKind::PumpTarget {
                 scale: Some(scale), ..

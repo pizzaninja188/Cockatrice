@@ -1,0 +1,25 @@
+// Oracle 46b36d25-25bd-48c5-9a53-75230bb27dee; source checked 2026-12-21 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6;
+// Scryfall rulings dated 2025-02-07 checked 2026-12-21.
+// CR 702.179a-f (start your engines! and speed), 702.178 (max speed).
+(
+  id: "swiftwing_assailant",
+  name: "Swiftwing Assailant",
+  face_id: "swiftwing_assailant",
+  mana_cost: "{3}{W}",
+  types: ["Creature", "Bird", "Warrior"],
+  power: 3,
+  toughness: 3,
+  keywords: [Flying, StartYourEngines],
+  static_abilities: [
+    (
+      ability_id: "max_speed",
+      presentation: OracleLines([3]),
+      definition: ConditionalSelfModifier(
+        condition: ForPlayers(players: Relative(Controller), quantifier: Any, predicate: HasMaxSpeed),
+        delta_toughness: 1,
+        keywords: [Vigilance],
+      ),
+    ),
+  ],
+)

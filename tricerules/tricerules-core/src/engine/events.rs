@@ -743,6 +743,7 @@ impl GameEngine {
                 })
                 .collect(),
             has_enduring_story: p.has_enduring_story,
+            speed: p.speed,
             static_emblems: self
                 .state
                 .static_emblems
@@ -1495,12 +1496,14 @@ pub(super) fn ev_trigger_order_required(
                     .iter()
                     .map(|staged| rv1::TriggerOrderCandidate {
                         trigger_object_id: staged.object_id,
-                        source_permanent_id: staged.source_permanent_id,
+                        source_permanent_id: staged.source_permanent_id.unwrap_or(0),
                         ability_index: staged.ability_index as u32,
                         source_card_name: staged.card_name.clone(),
                         ability_text: staged.ability_text.clone(),
                         ability_presentation: staged.presentation.clone(),
-                        source_zone_change_generation: Some(staged.source_zone_change),
+                        source_zone_change_generation: staged
+                            .source_permanent_id
+                            .map(|_| staged.source_zone_change),
                     })
                     .collect(),
             },

@@ -401,8 +401,9 @@ and rejects `TargetedPlayer` (use `ForPlayers` for one chosen player). Kaito's
 `EachPlayerWho(players: <RelativePlayerSet>, predicate: <PlayerPredicate>)`: the players still in
 the game satisfying the predicate as the instruction begins to resolve, in APNAP order. No
 Witnesses investigates for `EachPlayerWho(players: All, predicate: HasMost(metric: CreatureCount))`
-and Tectonic Hellion's `ChooseAndSacrifice` uses `HasMost(metric: LandCount)`. Only `Investigate`
-and `ChooseAndSacrifice` admit it today (`SpellEffectKind::admits_each_player_who`); another
+and Tectonic Hellion's `ChooseAndSacrifice` uses `HasMost(metric: LandCount)`. Outpace Oblivion's
+`DamagePlayer` uses `LacksMaxSpeed`. Only `Investigate`, `ChooseAndSacrifice` and `DamagePlayer`
+admit it today (`SpellEffectKind::admits_each_player_who`); another
 effect needs its resolution routed through the engine's shared recipient resolver first.
 `validate_live()` performs structural validation; the compiler adds no card-shaped filter
 restrictions. Every bounded battlefield count is `Quantity` over a cohort, distinct names included
@@ -1670,8 +1671,8 @@ A layer-free "as long as X" (CR 604.1, 611.3a) goes on the static ability wrappe
 `ability_id` and `presentation`: `(ability_id: "static_01", presentation: OracleLines([2]),
 condition: Some(ActivePlayer(players: Opponents)), definition: SpellGenericReduction(...))`. The
 wrapper accepts it only on `MaximumHandSize`, `AdditionalTriggeredAbilityInstances`,
-`SpellGenericReduction`, `ProhibitPermanentChange`, `LibraryTopPermission` and
-`ProhibitSpellCasts` (`StaticAbilityDef::accepts_ability_condition`). It is validated once with `validate_live` and
+`SpellGenericReduction`, `ProhibitPermanentChange`, `LibraryTopPermission`,
+`DoubleControllerDraws` and `ProhibitSpellCasts` (`StaticAbilityDef::accepts_ability_condition`). It is validated once with `validate_live` and
 checked live each time the rule is queried. Layer-dependent conditions (`AnthemPt`,
 `AnthemKeyword`, `AttachedModifier`, `GrantTriggeredAbilityToPermanents`,
 `ConditionalPermanentTransformation`, `ConditionalSelfModifier`) stay on their variant, so the layer
@@ -2049,6 +2050,33 @@ crews, so it needs its own token definition. The keyword travels with the paymen
 changes, and any other total-power cost (Teamwork, Mossbridge Troll) reads its actual power. The
 ability stops applying when the creature loses its abilities. "Can't crew Vehicles" (Bound in Gold)
 and a multiplied power (Sulu, Heroic Helmsman) are not supported yet.
+
+### Start your engines! and max speed
+
+"Start your engines!" is the face keyword `StartYourEngines` (CR 702.179a). The keyword is all a
+card authors: the state-based action (CR 704.5aa) and the once-a-turn increase (CR 702.179d) belong
+to the engine, and the registry rejects the rules' own trigger, `InherentSpeed`, on a card. Speed is
+a value of the player, not a counter, so proliferate and counter effects never touch it.
+
+"Max speed — [Ability]" (CR 702.178a) is that one ability with the condition
+`ForPlayers(players: Relative(Controller), quantifier: Any, predicate: HasMaxSpeed)`, placed where
+the ability's kind already takes one:
+
+- a P/T or keyword static: `ConditionalSelfModifier(condition: ...)` (Walking Sarcophagus);
+- a layer-free static: the wrapper `condition: Some(...)` (Racers' Scoreboard, Vnwxt);
+- a triggered ability: `while_condition: Some(...)`, not `intervening_if`. Without max speed the
+  ability does not exist, and losing it later does not stop one that triggered (Embalmed Ascendant);
+- an activated ability: `conditions: [...]`. An ability that works from the graveyard also sets
+  `source_zone: Graveyard` (CR 702.178b; Goblin Surveyor).
+
+"X is your speed" is `Count(ControllerSpeed)`, which is 0 with no speed (CR 702.179f). `LoseLife`
+takes any such amount as `Amount(...)`: The Speed Demon's `LoseLife(amount:
+Amount(Count(ControllerSpeed)))`. "Unless you have max speed" on a restriction is
+`Quantity(count: ControllerSpeed, max: Some(3))` (Hazoret).
+
+Reducing a player's speed (Spikeshell Harrier), a search for up to your speed in cards (Point the
+Way) and a max speed permission to cast the card from the graveyard (Lightwheel Enhancements) are
+not supported yet.
 
 ### Untap-symbol and untap costs
 

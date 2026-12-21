@@ -456,7 +456,7 @@ impl GameEngine {
                 && predicate(&trigger.ability)
         }) || self.state.staged_trigger_groups.iter().any(|group| {
             group.triggers.iter().any(|trigger| {
-                trigger.source_permanent_id == source_id
+                trigger.source_permanent_id == Some(source_id)
                     && trigger.source_zone_change == source_generation
                     && predicate(&trigger.ability)
             })
@@ -466,7 +466,7 @@ impl GameEngine {
             .as_ref()
             .is_some_and(|pending| {
                 pending.candidates.iter().any(|trigger| {
-                    trigger.source_permanent_id == source_id
+                    trigger.source_permanent_id == Some(source_id)
                         && trigger.source_zone_change == source_generation
                         && predicate(&trigger.ability)
                 })
@@ -1161,7 +1161,7 @@ impl GameEngine {
                 let presentation = trigger.presentation;
                 StagedTrigger {
                     object_id,
-                    source_permanent_id: trigger.source_id,
+                    source_permanent_id: Some(trigger.source_id),
                     source_owner: self
                         .state
                         .objects
@@ -3903,7 +3903,7 @@ impl GameEngine {
     ) {
         let StagedTrigger {
             object_id: virtual_id,
-            source_permanent_id: source_id,
+            source_permanent_id,
             source_owner,
             source_face_index,
             source_zone_change,
@@ -3919,6 +3919,8 @@ impl GameEngine {
             trigger_context,
             ..
         } = trigger;
+        // An ability with no source is identified by its own stack object.
+        let source_id = source_permanent_id.unwrap_or(virtual_id);
         let authored_definition = ability_origin.as_ref().and_then(|origin| match origin {
             TriggerAbilityOrigin::Printed(definition)
             | TriggerAbilityOrigin::StaticGrant { definition, .. } => Some(definition),
@@ -3997,8 +3999,8 @@ impl GameEngine {
                 prototyped: false,
                 targets: vec![],
                 ability_text: Some(ability_text.clone()),
-                source_permanent_id: Some(source_id),
-                source_owner: Some(source_owner),
+                source_permanent_id,
+                source_owner: source_permanent_id.map(|_| source_owner),
                 source_zone_change,
                 trigger_use_key: ability_origin.clone().map(|ability_origin| TriggerUseKey {
                     object_id: source_id,
@@ -4070,7 +4072,7 @@ impl GameEngine {
 }
 
 fn millennium_calendar_state_trigger_key(
-    source_id: ObjectId,
+    source_id: impl Into<Option<ObjectId>>,
     source_zone_change: u64,
     ability: &TriggeredAbilityDef,
     origin: Option<&TriggerAbilityOrigin>,
@@ -4081,7 +4083,7 @@ fn millennium_calendar_state_trigger_key(
     )
     .then(|| {
         Some(TriggerUseKey {
-            object_id: source_id,
+            object_id: source_id.into()?,
             zone_change_generation: source_zone_change,
             ability_origin: origin?.clone(),
         })
@@ -6555,7 +6557,7 @@ mod tests {
             group
                 .triggers
                 .iter()
-                .map(|trigger| trigger.source_permanent_id)
+                .filter_map(|trigger| trigger.source_permanent_id)
                 .collect::<BTreeSet<_>>(),
             wardens.into_iter().collect(),
             "each entering Soul Warden observes the other"

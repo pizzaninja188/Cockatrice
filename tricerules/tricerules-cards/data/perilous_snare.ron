@@ -1,0 +1,43 @@
+// Oracle cff7499a-44b0-4a2a-b96c-ed2cafb1a90d; source checked 2026-12-21 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6;
+// Scryfall rulings dated 2025-02-07 checked 2026-12-21.
+// CR 702.179a-f (start your engines! and speed), 702.178 (max speed), 610.3.
+(
+  id: "perilous_snare",
+  name: "Perilous Snare",
+  face_id: "perilous_snare",
+  mana_cost: "{2}{W}",
+  types: ["Artifact"],
+  keywords: [StartYourEngines],
+  triggered_abilities: [
+    (
+      ability_id: "enters",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [ExileUntilSourceLeaves(target: (kind: AnyPermanent, controller: Opponent, excluded_permanent_types: [Land]))],
+    ),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "max_speed",
+      presentation: OracleLines([3]),
+      costs: [Tap],
+      effect: [PutCounters(
+        counter: PlusOnePlusOne,
+        count: 1,
+        subject: Chosen((any_of: Some([
+          (kind: Creature, controller: You),
+          (kind: AnyPermanent, controller: You, required_subtypes: ["Vehicle"]),
+        ]))),
+      )],
+      targeting: Some((groups: [(
+        min: 1,
+        max: 1,
+        prompt: "Choose target creature or Vehicle you control",
+        effect_indices: [0],
+      )])),
+      timing: SorcerySpeed,
+      conditions: [ForPlayers(players: Relative(Controller), quantifier: Any, predicate: HasMaxSpeed)],
+    ),
+  ],
+)

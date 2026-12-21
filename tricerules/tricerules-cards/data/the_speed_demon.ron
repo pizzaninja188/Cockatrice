@@ -1,0 +1,26 @@
+// Oracle c9fb22b4-dc22-4291-91f2-89c07cee7569; source checked 2026-12-21 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6;
+// Scryfall rulings dated 2025-02-07 checked 2026-12-21.
+// CR 702.179a-f (start your engines! and speed), 702.179f (no speed counts as 0).
+(
+  id: "the_speed_demon",
+  name: "The Speed Demon",
+  face_id: "the_speed_demon",
+  mana_cost: "{3}{B}{B}",
+  types: ["Creature", "Demon"],
+  supertypes: ["Legendary"],
+  power: 5,
+  toughness: 5,
+  keywords: [Flying, Trample, StartYourEngines],
+  triggered_abilities: [
+    (
+      ability_id: "end_step",
+      presentation: OracleLines([3]),
+      trigger: AtBeginningOfEndStep(),
+      effect: [
+        Draw(count: Count(ControllerSpeed)),
+        LoseLife(amount: Amount(Count(ControllerSpeed))),
+      ],
+    ),
+  ],
+)

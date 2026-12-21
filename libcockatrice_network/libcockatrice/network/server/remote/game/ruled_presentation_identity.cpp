@@ -117,7 +117,10 @@ bool supportedSchema()
         // OpeningActions.gemstone_caverns (8, reserved) becomes battlefield_entries, a per-player
         // OpeningBattlefieldEntryOffer wrapping the existing OpeningHandCard and a boolean. Its only
         // object reference is the already generation-paired CostObjectRef, projected by type.
-        const QByteArray expected("2fc6cdcffe41d2d8c633789e53e2bf55e3ad2f97e43443b167fc49a1322b2824");
+        // Speed (CR 702.179) adds RuledPerPlayerView.speed, a public player value and never an object
+        // or player identity. A speed trigger has no source, so its TriggerOrderCandidate carries
+        // source_permanent_id zero, which the pairing below already leaves unprojected.
+        const QByteArray expected("bc9584a97efc05a02e7015ce8c10a39eca0415ebb68db84c77fe394582d6a70a");
         if (digest != expected)
             qCritical() << "ruled presentation schema needs an identity audit:" << digest;
         return digest == expected;

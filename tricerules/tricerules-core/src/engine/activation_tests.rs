@@ -7492,7 +7492,7 @@ fn trigger_receipts(
         )
     {
         receipts.push((
-            trigger.source_permanent_id,
+            trigger.source_permanent_id.unwrap(),
             trigger.ability.trigger.clone(),
             trigger.trigger_context,
         ));

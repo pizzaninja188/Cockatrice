@@ -2363,7 +2363,7 @@ pub(super) fn create_reflexive_trigger(
         .push_back(StagedTriggerGroup {
             triggers: vec![StagedTrigger {
                 object_id,
-                source_permanent_id: source_id,
+                source_permanent_id: Some(source_id),
                 source_owner,
                 source_face_index: cx.top.face_index,
                 source_zone_change: source.zone_change_generation,

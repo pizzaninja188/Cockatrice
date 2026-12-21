@@ -92,7 +92,7 @@ fn devotion_actual_nylea_and_supporter_simultaneous_entry_use_complete_committed
     );
     assert!(collected
         .iter()
-        .all(|trigger| trigger.source_permanent_id == observer));
+        .all(|trigger| trigger.source_permanent_id == Some(observer)));
 }
 
 #[test]

@@ -198,7 +198,8 @@ void RuledBroadcastRouter::updatePendingResolutionChoiceCache(const ruled::v1::I
             // The reconnect copy needs public abilities and characteristics. Physical hand
             // identities come from the existing recipient-redacted server maps.
             for (auto &player : *view.mutable_per_player()) {
-                if (!player.static_emblems().empty() || !player.player_counters().empty())
+                if (!player.static_emblems().empty() || !player.player_counters().empty() ||
+                    player.has_speed())
                     publicEmblemOrCounterSnapshotRequired = true;
                 if (player.has_private_library_top()) {
                     privateLibraryTopByPlayer.insert(player.player_id(), player.private_library_top());

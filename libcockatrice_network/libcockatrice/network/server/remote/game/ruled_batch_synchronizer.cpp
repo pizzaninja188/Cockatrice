@@ -2070,13 +2070,13 @@ void RuledBatchSynchronizer::applyLifeManaAndCombatEvents(const ruled::v1::Ruled
                     continue;
                 }
                 auto *targetPlayer = static_cast<Server_Player *>(target);
-                for (const auto &playerCounter : playerView.player_counters()) {
-                    const QString counterName = QString::fromStdString(playerCounter.name()).trimmed();
+                // Create or update the visible counter that displays one engine-owned player value.
+                const auto projectPlayerValue = [&](const QString &counterName, uint32_t value) {
                     if (counterName.isEmpty()) {
-                        continue;
+                        return;
                     }
-                    const int count = static_cast<int>(std::min<uint32_t>(
-                        playerCounter.count(), static_cast<uint32_t>(std::numeric_limits<int>::max())));
+                    const int count =
+                        static_cast<int>(std::min<uint32_t>(value, static_cast<uint32_t>(std::numeric_limits<int>::max())));
                     Server_Counter *counter = nullptr;
                     for (Server_Counter *candidate : targetPlayer->getCounters()) {
                         if (candidate && candidate->getName().compare(counterName, Qt::CaseInsensitive) == 0) {
@@ -2086,7 +2086,7 @@ void RuledBatchSynchronizer::applyLifeManaAndCombatEvents(const ruled::v1::Ruled
                     }
                     if (!counter) {
                         if (count == 0) {
-                            continue;
+                            return;
                         }
                         counter = new Server_Counter(targetPlayer->newCounterId(), counterName,
                                                      makeColor(150, 255, 150), 20, count);
@@ -2103,6 +2103,13 @@ void RuledBatchSynchronizer::applyLifeManaAndCombatEvents(const ruled::v1::Ruled
                         combatGes.enqueueGameEvent(updated, target->getPlayerId());
                         combatGesHasEvents = true;
                     }
+                };
+                for (const auto &playerCounter : playerView.player_counters()) {
+                    projectPlayerValue(QString::fromStdString(playerCounter.name()).trimmed(), playerCounter.count());
+                }
+                // CR 702.179: speed is a player value, not a rules counter; it only shares the display.
+                if (playerView.has_speed()) {
+                    projectPlayerValue(QStringLiteral("speed"), playerView.speed());
                 }
             }
         }

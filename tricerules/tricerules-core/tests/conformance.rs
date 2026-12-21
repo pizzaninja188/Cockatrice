@@ -541,6 +541,8 @@ fn rich_board(e: &mut GameEngine, case: &Case) {
         inject_permanent_on_battlefield as permanent,
     };
     use tricerules_cards::CounterKind;
+    // Player 0 has max speed (CR 702.179e), for "Max speed — [ability]" conditions.
+    e.state.players[0].speed = Some(tricerules_cards::speed::MAX_SPEED);
     // Player 0: other basic land types, a flier, typed creatures (Soldier, Legendary, Golem,
     // Goblin), a Vehicle, a Mount, Food/Treasure/Clue tokens, a tapped creature, two untapped red
     // and two tapped blue creatures, counters on another creature and enough

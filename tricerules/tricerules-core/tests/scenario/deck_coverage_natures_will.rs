@@ -59,7 +59,7 @@ fn triggers_from(engine: &GameEngine, source: u32) -> Vec<&tricerules_core::stat
     pending
         .candidates
         .iter()
-        .filter(|trigger| trigger.source_permanent_id == source)
+        .filter(|trigger| trigger.source_permanent_id == Some(source))
         .collect()
 }
 

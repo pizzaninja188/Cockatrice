@@ -1,0 +1,82 @@
+{
+  "format_version": 1,
+  "oracle_id": "54c2b3b3-e247-4146-8045-d49480b795f2",
+  "spans": [
+    {
+      "face_id": "racers_scoreboard",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "racers_scoreboard",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/program/body/steps/0",
+        "/faces/0/triggered_abilities/0/program/body/steps/1"
+      ]
+    },
+    {
+      "face_id": "racers_scoreboard",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::StartYourEngines",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/Draw"
+    },
+    {
+      "symbol": "SpellEffectKind::Discard",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/1/kind/Perform/Discard"
+    },
+    {
+      "symbol": "StaticAbilityDef::SpellGenericReduction",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "PlayerPredicate::HasMaxSpeed",
+      "typed_path": "/faces/0/static_abilities/0/condition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_308_speed::issue_308_racers_scoreboard_loots_and_discounts_spells_at_max_speed",
+      "covers": "actual card: draws two then discards one; spells cost {1} less only at speed 4"
+    },
+    {
+      "test": "scenario issue_308_speed::issue_308_a_permanent_with_start_your_engines_sets_no_speed_to_one_without_the_stack",
+      "covers": "start your engines! as a state-based action"
+    },
+    {
+      "test": "scenario issue_308_speed::issue_308_speed_increases_through_the_stack_once_in_each_of_your_turns",
+      "covers": "the inherent speed ability, once each of your turns"
+    },
+    {
+      "test": "mechanic_registry::issue_308_speed::issue_308_cards_map_identity_and_put_max_speed_on_the_printed_ability",
+      "covers": "reviewed identity, mana cost, power and toughness, and the ability that carries the max speed condition"
+    },
+    {
+      "test": "mechanic_registry::issue_308_speed::issue_308_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for racers_scoreboard"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

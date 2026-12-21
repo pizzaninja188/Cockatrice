@@ -1126,6 +1126,11 @@ pub struct PlayerState {
     pub pending_library_loss: bool,
     /// CR 702.195: an irreversible public player designation established by Storied.
     pub has_enduring_story: bool,
+    /// CR 702.179b: no speed until a rule or effect sets one. A public value, not a counter.
+    pub speed: Option<u32>,
+    /// The turn whose one use of the inherent speed ability is spent (CR 702.179d). It is spent
+    /// when the ability triggers, so countering that ability does not refund it.
+    pub speed_triggered_turn_instance: Option<u64>,
     pub library: VecDeque<ObjectId>,
     pub hand: Vec<ObjectId>,
     pub battlefield: Vec<ObjectId>,
@@ -1151,6 +1156,11 @@ pub struct PlayerState {
 }
 
 impl PlayerState {
+    /// CR 702.179e: a player has max speed if their speed is 4.
+    pub fn has_max_speed(&self) -> bool {
+        self.speed == Some(tricerules_card_model::speed::MAX_SPEED)
+    }
+
     pub fn new(id: PlayerId, life: i32) -> Self {
         PlayerState {
             id,
@@ -1159,6 +1169,8 @@ impl PlayerState {
             has_lost: false,
             pending_library_loss: false,
             has_enduring_story: false,
+            speed: None,
+            speed_triggered_turn_instance: None,
             library: VecDeque::new(),
             hand: Vec::new(),
             battlefield: Vec::new(),
@@ -1201,7 +1213,8 @@ pub struct ManaSpendingOrigin {
 #[derive(serde::Serialize, Debug, Clone)]
 pub struct StagedTrigger {
     pub object_id: ObjectId,
-    pub source_permanent_id: ObjectId,
+    /// `None` for an ability the rules give a player rather than an object (CR 702.179d).
+    pub source_permanent_id: Option<ObjectId>,
     pub source_owner: PlayerId,
     pub source_face_index: usize,
     pub source_zone_change: u64,
@@ -5598,7 +5611,7 @@ impl GameState {
                 });
                 StagedTrigger {
                     object_id,
-                    source_permanent_id: delayed.source.object_id,
+                    source_permanent_id: Some(delayed.source.object_id),
                     source_owner: self
                         .objects
                         .get(&delayed.source.object_id)

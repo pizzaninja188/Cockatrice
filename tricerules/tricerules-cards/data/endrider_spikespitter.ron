@@ -1,0 +1,24 @@
+// Oracle 817f3b8b-4399-4c28-9453-7f57df4a7360; source checked 2026-12-21 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6;
+// Scryfall rulings dated 2025-02-07 checked 2026-12-21.
+// CR 702.179a-f (start your engines! and speed), 702.178 (max speed), 603.2 (without max speed
+// the ability does not exist, so nothing triggers).
+(
+  id: "endrider_spikespitter",
+  name: "Endrider Spikespitter",
+  face_id: "endrider_spikespitter",
+  mana_cost: "{3}{R}",
+  types: ["Creature", "Human", "Mercenary"],
+  power: 3,
+  toughness: 4,
+  keywords: [Reach, StartYourEngines],
+  triggered_abilities: [
+    (
+      ability_id: "max_speed",
+      presentation: OracleLines([3]),
+      trigger: AtBeginningOfUpkeep(),
+      effect: [ExileTopWithPlayPermission(player: Controller, duration: ThisTurn)],
+      while_condition: Some(ForPlayers(players: Relative(Controller), quantifier: Any, predicate: HasMaxSpeed)),
+    ),
+  ],
+)

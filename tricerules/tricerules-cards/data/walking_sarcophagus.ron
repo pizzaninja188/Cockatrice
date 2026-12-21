@@ -1,0 +1,25 @@
+// Oracle 791b8ac8-8db8-44b4-8c85-fcc9017c17ef; source checked 2026-12-21 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6;
+// Scryfall rulings dated 2025-02-07 checked 2026-12-21.
+// CR 702.179a-f (start your engines! and speed), 702.178 (max speed).
+(
+  id: "walking_sarcophagus",
+  name: "Walking Sarcophagus",
+  face_id: "walking_sarcophagus",
+  mana_cost: "{2}",
+  types: ["Artifact", "Creature", "Zombie", "Cat"],
+  power: 2,
+  toughness: 1,
+  keywords: [StartYourEngines],
+  static_abilities: [
+    (
+      ability_id: "max_speed",
+      presentation: OracleLines([2]),
+      definition: ConditionalSelfModifier(
+        condition: ForPlayers(players: Relative(Controller), quantifier: Any, predicate: HasMaxSpeed),
+        delta_power: 1,
+        delta_toughness: 2,
+      ),
+    ),
+  ],
+)

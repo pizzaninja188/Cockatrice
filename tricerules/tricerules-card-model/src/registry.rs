@@ -22,7 +22,7 @@ use thiserror::Error;
 pub type PresentationFragmentKey = (String, String, u16, OracleFragmentPart);
 
 /// `Option` fields need `IMPLICIT_SOME` so bare values (e.g. `2` for `Option<u32>`) deserialize.
-static RON_OPTS: Lazy<Options> =
+pub(crate) static RON_OPTS: Lazy<Options> =
     Lazy::new(|| Options::default().with_default_extension(Extensions::IMPLICIT_SOME));
 
 #[derive(Debug, Error)]
@@ -4171,13 +4171,13 @@ impl CardRegistry {
     ) -> Result<Self, RegistryError> {
         let mut reg = CardRegistry::default();
         // Tokens first: card effects (CreateTokens) are validated against the token namespace.
-        // The CR 708.2 face-down characteristic definitions share that never-a-deck-card
-        // namespace and its validation; every registry carries them (see `face_down`).
-        for chunk in token_chunks
-            .iter()
-            .copied()
-            .chain([crate::face_down::FACE_DOWN_WARD_2_RON])
-        {
+        // The CR 708.2 face-down characteristic definitions and the CR 702.179d speed ability
+        // share that never-a-deck-card namespace and its validation; every registry carries them
+        // (see `face_down` and `speed`).
+        for chunk in token_chunks.iter().copied().chain([
+            crate::face_down::FACE_DOWN_WARD_2_RON,
+            crate::speed::SPEED_RULE_RON,
+        ]) {
             let token: TokenDefinition = RON_OPTS.from_str(chunk)?;
             let mut def = token.to_card_def();
             def.derive_type_flags();
@@ -4237,6 +4237,14 @@ impl CardRegistry {
                     return Err(RegistryError::InvalidCard {
                         id: id.clone(),
                         reason: "delayed trigger conditions require CreateDelayedTrigger".into(),
+                    });
+                }
+                if ability.trigger == TriggerCondition::InherentSpeed
+                    && id != crate::speed::SPEED_RULE_ID
+                {
+                    return Err(RegistryError::InvalidCard {
+                        id: id.clone(),
+                        reason: crate::speed::INHERENT_SPEED_IS_RULES_OWNED.into(),
                     });
                 }
                 ability
@@ -4810,6 +4818,12 @@ impl CardRegistry {
                             id: card.id.clone(),
                             reason: "delayed trigger conditions require CreateDelayedTrigger"
                                 .into(),
+                        });
+                    }
+                    if ability.trigger == TriggerCondition::InherentSpeed {
+                        return Err(RegistryError::InvalidCard {
+                            id: card.id.clone(),
+                            reason: crate::speed::INHERENT_SPEED_IS_RULES_OWNED.into(),
                         });
                     }
                     ability

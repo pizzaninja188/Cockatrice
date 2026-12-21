@@ -288,7 +288,7 @@ fn goblin_wizardry_tokens_carry_and_trigger_prowess() {
     let mut prowess_sources: Vec<_> = prowess_order
         .candidates
         .iter()
-        .map(|trigger| trigger.source_permanent_id)
+        .filter_map(|trigger| trigger.source_permanent_id)
         .collect();
     prowess_sources.sort_unstable();
     let mut expected_sources = wizards.clone();

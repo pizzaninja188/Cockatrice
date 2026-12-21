@@ -1,0 +1,29 @@
+// Oracle 6454c457-a278-431a-9e8d-bfd1a966bdde; source checked 2026-12-21 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6;
+// Scryfall rulings dated 2025-02-07 checked 2026-12-21.
+// CR 702.179a-f (start your engines! and speed), 702.178 (max speed), 614.11 / 121.2 (each draw
+// is replaced; 611.3a for the condition).
+(
+  id: "vnwxt,_verbose_host",
+  name: "Vnwxt, Verbose Host",
+  face_id: "vnwxt_verbose_host",
+  mana_cost: "{1}{U}",
+  types: ["Creature", "Homunculus"],
+  supertypes: ["Legendary"],
+  power: 0,
+  toughness: 4,
+  keywords: [StartYourEngines],
+  static_abilities: [
+    (
+      ability_id: "hand_size",
+      presentation: OracleLines([2]),
+      definition: MaximumHandSize(players: Controller, maximum: Unlimited),
+    ),
+    (
+      ability_id: "max_speed",
+      presentation: OracleLines([3]),
+      condition: Some(ForPlayers(players: Relative(Controller), quantifier: Any, predicate: HasMaxSpeed)),
+      definition: DoubleControllerDraws(condition: Always),
+    ),
+  ],
+)

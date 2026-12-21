@@ -1,0 +1,73 @@
+{
+  "format_version": 1,
+  "oracle_id": "fe174586-d36b-40f6-babd-1f98e76eec22",
+  "spans": [
+    {
+      "face_id": "amonkhet_raceway",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "amonkhet_raceway",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    },
+    {
+      "face_id": "amonkhet_raceway",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/1",
+        "/faces/0/activated_abilities/1/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::StartYourEngines",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywords",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0"
+    },
+    {
+      "symbol": "PlayerPredicate::HasMaxSpeed",
+      "typed_path": "/faces/0/activated_abilities/1/conditions/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_308_speed::issue_308_raceways_tap_for_colorless_and_use_their_max_speed_abilities",
+      "covers": "actual card: starts your engines, taps for {C}, and uses its max speed ability at speed 4"
+    },
+    {
+      "test": "scenario issue_308_speed::issue_308_a_permanent_with_start_your_engines_sets_no_speed_to_one_without_the_stack",
+      "covers": "start your engines! as a state-based action"
+    },
+    {
+      "test": "scenario issue_308_speed::issue_308_speed_increases_through_the_stack_once_in_each_of_your_turns",
+      "covers": "the inherent speed ability, once each of your turns"
+    },
+    {
+      "test": "mechanic_registry::issue_308_speed::issue_308_cards_map_identity_and_put_max_speed_on_the_printed_ability",
+      "covers": "reviewed identity, mana cost, power and toughness, and the ability that carries the max speed condition"
+    },
+    {
+      "test": "mechanic_registry::issue_308_speed::issue_308_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for amonkhet_raceway"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

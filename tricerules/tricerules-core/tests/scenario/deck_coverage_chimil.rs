@@ -1524,7 +1524,7 @@ fn discover_cast_observers_preserve_random_bottom_privacy_and_physical_cohort() 
         pending_order
             .candidates
             .iter()
-            .map(|trigger| trigger.source_permanent_id)
+            .filter_map(|trigger| trigger.source_permanent_id)
             .collect::<std::collections::HashSet<_>>(),
         [observer_one, observer_two]
             .into_iter()

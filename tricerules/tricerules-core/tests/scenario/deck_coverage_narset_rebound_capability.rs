@@ -1130,7 +1130,7 @@ fn two_observers_share_one_exact_rebound_grant_after_separate_resolution() {
         .map(|candidate| candidate.source_permanent_id)
         .collect::<Vec<_>>();
     candidate_sources.sort_unstable();
-    let mut observer_sources = vec![first_source, second_source];
+    let mut observer_sources = vec![Some(first_source), Some(second_source)];
     observer_sources.sort_unstable();
     assert_eq!(candidate_sources, observer_sources);
     assert!(answer_trigger_order_in_engine_order(&mut engine));

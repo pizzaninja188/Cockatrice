@@ -1157,6 +1157,10 @@ pub enum TriggerCondition {
     /// an effect. The card is in exile by then, so the ability functions from exile and must
     /// declare `source_zone: Exile`. Aloe Alchemist and Longhorn Sharpshooter.
     WhenSelfBecomesPlotted,
+    /// CR 702.179d: "Whenever one or more opponents lose life during your turn", the event of the
+    /// rules' own sourceless speed ability ([`crate::speed`]). The engine matches it where life
+    /// changes are committed, so it has no permanent source; the registry rejects it on cards.
+    InherentSpeed,
     /// When this permanent enters or is put into a graveyard from the battlefield. Ichor
     /// Wellspring uses one printed ability for both the entry event (CR 603.6a) and the
     /// battlefield-to-graveyard event (CR 603.6c / 603.10a).
@@ -2279,6 +2283,12 @@ impl TriggeredAbilityDef {
         face_name: &str,
         ability_path: &[crate::AbilityId],
     ) -> String {
+        if self.trigger == TriggerCondition::InherentSpeed {
+            return "Whenever one or more opponents lose life during your turn, if your speed is \
+                    less than 4, your speed increases by 1. This ability triggers only once each \
+                    turn."
+                .into();
+        }
         if self.targeting.is_none()
             && self.modal.is_none()
             && self.intervening_if.is_none()
@@ -4583,8 +4593,8 @@ impl StaticAbilityDef {
     }
 
     /// CR 604.1 / 611.3a: whether this static ability may take an "as long as" condition on its
-    /// [`crate::IdentifiedStaticAbility`] wrapper. These are layer-free rules, cost, permission and
-    /// trigger-multiplier effects, so the condition is checked once where the active statics are
+    /// [`crate::IdentifiedStaticAbility`] wrapper. These are layer-free rules, cost, permission,
+    /// draw-replacement and trigger-multiplier effects, so the condition is checked once where the active statics are
     /// collected. Layer-dependent conditions (P/T, keyword, type and transformation effects) stay
     /// on their variants so the layer pipeline evaluates them in CR 613.8 dependency order; entry,
     /// "unless" and restriction predicates are not "as long as" conditions at all.
@@ -4597,6 +4607,7 @@ impl StaticAbilityDef {
                 | Self::ProhibitPermanentChange { .. }
                 | Self::LibraryTopPermission { .. }
                 | Self::ProhibitSpellCasts(_)
+                | Self::DoubleControllerDraws { .. }
         )
     }
 }

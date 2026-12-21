@@ -48,7 +48,8 @@ fn prompt_for_next_trigger(
             .candidates
             .iter()
             .find(|candidate| {
-                source_permanent_id.is_none_or(|source| candidate.source_permanent_id == source)
+                source_permanent_id
+                    .is_none_or(|source| candidate.source_permanent_id == Some(source))
             })
             .expect("the requested Monument source has an unplaced trigger");
         let trigger_object_id = candidate.object_id;

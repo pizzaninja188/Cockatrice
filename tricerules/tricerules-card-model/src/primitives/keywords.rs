@@ -315,6 +315,9 @@ pub enum Keyword {
     /// CR 702.28b: this creature can't be blocked by creatures without shadow, and it can't block
     /// creatures without shadow. Multiple instances are redundant (CR 702.28c).
     Shadow,
+    /// CR 702.179a: a player with no speed who controls this permanent has their speed become 1,
+    /// as a state-based action (CR 704.5aa). It has no other effect and never resets a speed.
+    StartYourEngines,
 }
 
 impl Keyword {
@@ -368,6 +371,7 @@ impl Keyword {
             Keyword::ChooseABackground => "Choose a Background",
             Keyword::Fear => "Fear",
             Keyword::Shadow => "Shadow",
+            Keyword::StartYourEngines => "Start your engines!",
         }
     }
 
@@ -397,6 +401,7 @@ impl Keyword {
             Keyword::Wither
             | Keyword::Convoke
             | Keyword::ReadAhead
+            | Keyword::StartYourEngines
             | Keyword::Partner
             | Keyword::ChooseABackground => None,
         }

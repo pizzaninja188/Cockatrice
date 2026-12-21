@@ -1,0 +1,83 @@
+{
+  "format_version": 1,
+  "oracle_id": "94868faf-9e88-4221-8db6-3ad10aa02da5",
+  "spans": [
+    {
+      "face_id": "kickoff_celebrations",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "kickoff_celebrations",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/program/body/steps/0",
+        "/faces/0/triggered_abilities/0/program/body/steps/1",
+        "/faces/0/triggered_abilities/0/program/body/steps/1/kind/IfResult/yes/steps/0"
+      ]
+    },
+    {
+      "face_id": "kickoff_celebrations",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::StartYourEngines",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Discard",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/Discard"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/1/kind/IfResult/yes/steps/0/kind/Perform/Draw"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywordsAllPermanents",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "PlayerPredicate::HasMaxSpeed",
+      "typed_path": "/faces/0/activated_abilities/0/conditions/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_308_speed::issue_308_kickoff_celebrations_rummages_and_grants_haste",
+      "covers": "actual card: discarding draws two, declining draws none, and your creatures and Vehicles gain haste"
+    },
+    {
+      "test": "scenario issue_308_speed::issue_308_a_permanent_with_start_your_engines_sets_no_speed_to_one_without_the_stack",
+      "covers": "start your engines! as a state-based action"
+    },
+    {
+      "test": "scenario issue_308_speed::issue_308_speed_increases_through_the_stack_once_in_each_of_your_turns",
+      "covers": "the inherent speed ability, once each of your turns"
+    },
+    {
+      "test": "mechanic_registry::issue_308_speed::issue_308_cards_map_identity_and_put_max_speed_on_the_printed_ability",
+      "covers": "reviewed identity, mana cost, power and toughness, and the ability that carries the max speed condition"
+    },
+    {
+      "test": "mechanic_registry::issue_308_speed::issue_308_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for kickoff_celebrations"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

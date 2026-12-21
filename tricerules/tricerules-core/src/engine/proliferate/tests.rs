@@ -1674,7 +1674,7 @@ fn saved_program_proliferate_refreshes_departed_recipient_after_independent_obse
             1,
             "{row}: only the first real event has fired"
         );
-        assert_eq!(staged[0].source_permanent_id, ezuri);
+        assert_eq!(staged[0].source_permanent_id, Some(ezuri));
         assert_eq!(staged[0].controller, 0);
         assert_eq!(staged[0].card_id, "ezuri,_stalker_of_spheres");
         assert_eq!(staged[0].ability_index, 1);
@@ -1960,7 +1960,7 @@ fn saved_program_proliferate_refreshes_departed_recipient_after_independent_obse
         assert_eq!(pending_order.deciding_player, 0, "{row}");
         assert_eq!(pending_order.candidates.len(), 2, "{row}");
         for trigger in &pending_order.candidates {
-            assert_eq!(trigger.source_permanent_id, ezuri, "{row}");
+            assert_eq!(trigger.source_permanent_id, Some(ezuri), "{row}");
             assert_eq!(trigger.controller, 0, "{row}");
             assert_eq!(trigger.card_id, "ezuri,_stalker_of_spheres", "{row}");
             assert_eq!(trigger.ability_index, 1, "{row}");
@@ -3025,7 +3025,7 @@ fn saved_nested_proliferate_recipient_retirement_finishes_leaf_before_remaining_
         .flat_map(|group| group.triggers.iter())
         .collect();
     assert_eq!(staged_before_retirement.len(), 1);
-    assert_eq!(staged_before_retirement[0].source_permanent_id, ezuri);
+    assert_eq!(staged_before_retirement[0].source_permanent_id, Some(ezuri));
     assert_eq!(staged_before_retirement[0].controller, 0);
     assert_eq!(staged_before_retirement[0].ability_index, 1);
 
@@ -3286,7 +3286,7 @@ fn saved_nested_proliferate_recipient_retirement_finishes_leaf_before_remaining_
     assert_eq!(pending_order.deciding_player, 0);
     assert_eq!(pending_order.candidates.len(), 4);
     for trigger in &pending_order.candidates {
-        assert_eq!(trigger.source_permanent_id, ezuri);
+        assert_eq!(trigger.source_permanent_id, Some(ezuri));
         assert_eq!(trigger.controller, 0);
         assert_eq!(trigger.card_id, "ezuri,_stalker_of_spheres");
         assert_eq!(trigger.ability_index, 1);

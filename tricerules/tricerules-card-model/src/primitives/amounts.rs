@@ -143,6 +143,9 @@ pub enum CountExpression {
     /// Committed crimes, retained even when the spell or ability leaves the stack. Servant of
     /// the Stinger and Take for a Ride share this history.
     CrimesCommittedThisTurn { players: RelativePlayerSet },
+    /// CR 702.179f: the controller's current speed, or 0 while they have none. The Speed Demon
+    /// draws that many cards; Momentum Breaker gains that much life.
+    ControllerSpeed,
     /// Permanent-entry facts captured with event-time characteristics. Landfall thresholds and
     /// Power-Up cost conditions share this history.
     PermanentsEnteredThisTurn {
@@ -655,6 +658,7 @@ impl CountExpression {
             | Self::PermanentCardsEnteredGraveyardThisTurn { .. }
             | Self::PermanentsSacrificedThisTurn { .. }
             | Self::CrimesCommittedThisTurn { .. }
+            | Self::ControllerSpeed
             | Self::SourceTotalCounterCount
             | Self::Devotion { .. }
             | Self::UnlockedRoomDoorCount { .. }
@@ -1480,16 +1484,20 @@ pub enum DamageDivision {
 
 /// How much life a [`SpellEffectKind::LoseLife`] causes each recipient to lose.
 ///
-/// Kept separate from [`Amount`] on purpose: its dynamic variants query shared engine context,
-/// while `TargetManaValue` specifically needs the resolving spell's target, so folding it into
-/// `Amount` would force target context through call sites where it is meaningless.
+/// Kept separate from [`Amount`] on purpose: `TargetManaValue` specifically needs the resolving
+/// spell's target, so folding it into `Amount` would force target context through call sites
+/// where it is meaningless. Amounts that need only shared engine context use [`Self::Amount`].
 ///
 /// Named for widening — a later `TargetPower` (Rite of Consumption, Fling) or
 /// `ManaValueOfRevealedCard` (Dark Confidant) is an added variant, not a rename.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum LifeAmount {
     /// A literal amount baked into the card data (Thoughtseize: `Fixed(2)`).
     Fixed(u32),
+    /// Any amount the shared [`Amount`] vocabulary computes as the instruction resolves: "you
+    /// lose X life, where X is your speed" (The Speed Demon) and "each opponent loses life equal
+    /// to the number of creatures you control" wordings. Write a plain number as `Fixed`.
+    Amount(Box<Amount>),
     /// CR 202.3: the mana value of the object this spell targets (Reanimate). Legal only in an
     /// effect list that also contains a target-bearing effect — enforced at registry load.
     TargetManaValue,

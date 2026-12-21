@@ -1,0 +1,40 @@
+// Oracle 94868faf-9e88-4221-8db6-3ad10aa02da5; source checked 2026-12-21 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6;
+// Scryfall rulings dated 2025-02-07 checked 2026-12-21.
+// CR 702.179a-f (start your engines! and speed), 702.178 (max speed).
+(
+  id: "kickoff_celebrations",
+  name: "Kickoff Celebrations",
+  face_id: "kickoff_celebrations",
+  mana_cost: "{1}{R}",
+  types: ["Enchantment"],
+  keywords: [StartYourEngines],
+  triggered_abilities: [
+    (
+      ability_id: "enters",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      program: Some((body: (steps: [
+        (id: "discard_one", bind: ["discarded"], kind: Perform(Discard(quantity: OptionalExact(1)))),
+        (id: "draw_if_discarded", kind: IfResult(condition: DiscardOutcome(result: "discarded", outcome: ChosenToPay),
+          yes: (steps: [(id: "draw_two", kind: Perform(Draw(count: 2)))]),
+          no: ())),
+      ]))),
+    ),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "max_speed",
+      presentation: OracleLines([3]),
+      costs: [SacrificeSelf],
+      effect: [GrantKeywordsAllPermanents(
+        filter: (any_of: Some([
+          (kind: AnyPermanent, controller: You, permanent_types: [Creature]),
+          (kind: AnyPermanent, controller: You, required_subtypes: ["Vehicle"]),
+        ])),
+        keywords: [Haste],
+      )],
+      conditions: [ForPlayers(players: Relative(Controller), quantifier: Any, predicate: HasMaxSpeed)],
+    ),
+  ],
+)

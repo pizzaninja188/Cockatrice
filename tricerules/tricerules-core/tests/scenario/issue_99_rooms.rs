@@ -385,11 +385,11 @@ fn fully_unlock_edge_shares_trigger_ordering_and_updates_door_count_power() {
     assert!(order
         .candidates
         .iter()
-        .any(|candidate| candidate.source_permanent_id == room));
+        .any(|candidate| candidate.source_permanent_id == Some(room)));
     assert!(order
         .candidates
         .iter()
-        .any(|candidate| candidate.source_permanent_id == apparition));
+        .any(|candidate| candidate.source_permanent_id == Some(apparition)));
 }
 
 #[test]

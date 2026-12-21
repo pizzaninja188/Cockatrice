@@ -1,0 +1,31 @@
+// Oracle 54c2b3b3-e247-4146-8045-d49480b795f2; source checked 2026-12-21 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6;
+// Scryfall lists no rulings (2026-12-21).
+// CR 702.179a-f (start your engines! and speed), 702.178 (max speed), 601.2f.
+(
+  id: "racers_scoreboard",
+  name: "Racers' Scoreboard",
+  face_id: "racers_scoreboard",
+  mana_cost: "{4}",
+  types: ["Artifact"],
+  keywords: [StartYourEngines],
+  static_abilities: [
+    (
+      ability_id: "max_speed",
+      presentation: OracleLines([3]),
+      condition: Some(ForPlayers(players: Relative(Controller), quantifier: Any, predicate: HasMaxSpeed)),
+      definition: SpellGenericReduction(casters: Controller, amount: 1),
+    ),
+  ],
+  triggered_abilities: [
+    (
+      ability_id: "enters",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      program: Some((body: (steps: [
+        (id: "draw_two", kind: Perform(Draw(count: 2))),
+        (id: "discard_one", kind: Perform(Discard(quantity: Exact(1)))),
+      ]))),
+    ),
+  ],
+)

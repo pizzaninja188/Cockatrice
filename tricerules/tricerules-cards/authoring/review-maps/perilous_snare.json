@@ -1,0 +1,77 @@
+{
+  "format_version": 1,
+  "oracle_id": "cff7499a-44b0-4a2a-b96c-ed2cafb1a90d",
+  "spans": [
+    {
+      "face_id": "perilous_snare",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "perilous_snare",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "perilous_snare",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::StartYourEngines",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::ExileUntilSourceLeaves",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "PlayerPredicate::HasMaxSpeed",
+      "typed_path": "/faces/0/activated_abilities/0/conditions/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_308_speed::issue_308_perilous_snare_exiles_until_it_leaves_and_grows_a_vehicle",
+      "covers": "actual card: exiles until it leaves; counters only your creature or Vehicle at max speed"
+    },
+    {
+      "test": "scenario issue_308_speed::issue_308_a_permanent_with_start_your_engines_sets_no_speed_to_one_without_the_stack",
+      "covers": "start your engines! as a state-based action"
+    },
+    {
+      "test": "scenario issue_308_speed::issue_308_speed_increases_through_the_stack_once_in_each_of_your_turns",
+      "covers": "the inherent speed ability, once each of your turns"
+    },
+    {
+      "test": "mechanic_registry::issue_308_speed::issue_308_cards_map_identity_and_put_max_speed_on_the_printed_ability",
+      "covers": "reviewed identity, mana cost, power and toughness, and the ability that carries the max speed condition"
+    },
+    {
+      "test": "mechanic_registry::issue_308_speed::issue_308_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for perilous_snare"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

@@ -1,0 +1,73 @@
+{
+  "format_version": 1,
+  "oracle_id": "2af236b0-6b30-4ddc-8735-864d2ffad68e",
+  "spans": [
+    {
+      "face_id": "pride_of_the_road",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "pride_of_the_road",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "pride_of_the_road",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::StartYourEngines",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::AtBeginningOfCombat",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywords",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "PlayerPredicate::HasMaxSpeed",
+      "typed_path": "/faces/0/triggered_abilities/0/while_condition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_308_speed::issue_308_pride_of_the_road_grants_double_strike_at_combat",
+      "covers": "actual card: targets your creature or Vehicle at combat, only at max speed"
+    },
+    {
+      "test": "scenario issue_308_speed::issue_308_a_permanent_with_start_your_engines_sets_no_speed_to_one_without_the_stack",
+      "covers": "start your engines! as a state-based action"
+    },
+    {
+      "test": "scenario issue_308_speed::issue_308_speed_increases_through_the_stack_once_in_each_of_your_turns",
+      "covers": "the inherent speed ability, once each of your turns"
+    },
+    {
+      "test": "mechanic_registry::issue_308_speed::issue_308_cards_map_identity_and_put_max_speed_on_the_printed_ability",
+      "covers": "reviewed identity, mana cost, power and toughness, and the ability that carries the max speed condition"
+    },
+    {
+      "test": "mechanic_registry::issue_308_speed::issue_308_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for pride_of_the_road"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

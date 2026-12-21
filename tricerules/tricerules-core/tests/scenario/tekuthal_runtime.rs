@@ -1620,7 +1620,7 @@ fn flat_gambit_empty_recipient_refresh_finishes_both_leaves_and_triggers_ezuri_t
     assert_eq!(trigger_order.deciding_player, 0);
     assert_eq!(trigger_order.candidates.len(), 2);
     assert!(trigger_order.candidates.iter().all(|trigger| {
-        trigger.source_permanent_id == ezuri
+        trigger.source_permanent_id == Some(ezuri)
             && trigger.controller == 0
             && trigger.card_id == "ezuri,_stalker_of_spheres"
             && trigger.ability_index == 1
@@ -2817,7 +2817,7 @@ fn counter_prohibitions_complete_both_ripples_children_without_a_cohort() {
     assert_eq!(trigger_order.deciding_player, 0);
     assert_eq!(trigger_order.candidates.len(), 2);
     assert!(trigger_order.candidates.iter().all(|trigger| {
-        trigger.source_permanent_id == ezuri
+        trigger.source_permanent_id == Some(ezuri)
             && trigger.controller == 0
             && trigger.card_id == "ezuri,_stalker_of_spheres"
             && trigger.ability_index == 1
@@ -3208,7 +3208,7 @@ fn ezuri_two_original_instructions_double_to_four_delayed_actions_without_interl
     assert_eq!(trigger_order.deciding_player, 0);
     assert_eq!(trigger_order.candidates.len(), 4);
     assert!(trigger_order.candidates.iter().all(|trigger| {
-        trigger.source_permanent_id == ezuri
+        trigger.source_permanent_id == Some(ezuri)
             && trigger.controller == 0
             && trigger.card_id == "ezuri,_stalker_of_spheres"
             && trigger.ability_index == 1
@@ -3392,7 +3392,7 @@ fn ezuri_two_original_instructions_double_to_four_delayed_actions_without_interl
     assert_eq!(no_counters_trigger_order.deciding_player, 0);
     assert_eq!(no_counters_trigger_order.candidates.len(), 4);
     assert!(no_counters_trigger_order.candidates.iter().all(|trigger| {
-        trigger.source_permanent_id == no_counters_ezuri
+        trigger.source_permanent_id == Some(no_counters_ezuri)
             && trigger.controller == 0
             && trigger.card_id == "ezuri,_stalker_of_spheres"
             && trigger.ability_index == 1

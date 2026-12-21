@@ -1,0 +1,23 @@
+// Oracle b4d970ed-f332-440c-8c2f-8a8a0191410b; source checked 2026-12-21 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6;
+// Scryfall rulings dated 2025-02-07 checked 2026-12-21.
+// CR 702.179a-f (start your engines! and speed), 702.178 (max speed), 605.1a (mana ability).
+(
+  id: "endrider_catalyzer",
+  name: "Endrider Catalyzer",
+  face_id: "endrider_catalyzer",
+  mana_cost: "{1}{R}",
+  types: ["Creature", "Human", "Warrior"],
+  power: 3,
+  toughness: 1,
+  keywords: [StartYourEngines],
+  activated_abilities: [
+    (
+      ability_id: "max_speed",
+      presentation: OracleLines([2]),
+      costs: [Tap],
+      effect: [ProduceMana(options: [(r: 2)])],
+      conditions: [ForPlayers(players: Relative(Controller), quantifier: Any, predicate: HasMaxSpeed)],
+    ),
+  ],
+)

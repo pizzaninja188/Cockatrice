@@ -222,18 +222,29 @@ impl GameEngine {
         if abilities.is_empty() || !self.printed_static_source_available(source) {
             return Vec::new();
         }
-        let context = self
-            .controller_of(source)
-            .map(|controller| self.static_source_condition_context(source, controller));
         abilities
             .into_iter()
-            .filter(|ability| match (&ability.condition, context) {
-                (None, _) => true,
-                (Some(condition), Some(context)) => self.condition_holds(condition, context),
-                (Some(_), None) => false,
-            })
+            .filter(|ability| self.static_wrapper_condition_holds(source, ability))
             .map(|ability| ability.definition)
             .collect()
+    }
+
+    /// Whether one layer-free static ability's own "as long as" condition currently holds, for
+    /// consumers that also need the ability's identity (draw replacements).
+    pub(super) fn static_wrapper_condition_holds(
+        &self,
+        source: ObjectId,
+        ability: &tricerules_card_model::IdentifiedStaticAbility,
+    ) -> bool {
+        let Some(condition) = &ability.condition else {
+            return true;
+        };
+        self.controller_of(source).is_some_and(|controller| {
+            self.condition_holds(
+                condition,
+                self.static_source_condition_context(source, controller),
+            )
+        })
     }
 
     /// Carth's additional loyalty cost is combined before payment. The actor, the source's

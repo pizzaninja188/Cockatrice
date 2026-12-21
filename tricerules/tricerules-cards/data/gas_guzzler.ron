@@ -1,0 +1,33 @@
+// Oracle 7c98626b-ba97-4d1e-9be7-291480ae8d22; source checked 2026-12-21 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6;
+// Scryfall rulings dated 2025-02-07 checked 2026-12-21.
+// CR 702.179a-f (start your engines! and speed), 702.178 (max speed).
+(
+  id: "gas_guzzler",
+  name: "Gas Guzzler",
+  face_id: "gas_guzzler",
+  mana_cost: "{B}",
+  types: ["Creature", "Vampire", "Rogue"],
+  power: 2,
+  toughness: 1,
+  keywords: [StartYourEngines],
+  static_abilities: [
+    (
+      ability_id: "enters_tapped",
+      presentation: OracleLines([2]),
+      definition: EntersTapped(affected: Self_),
+    ),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "max_speed",
+      presentation: OracleLines([3]),
+      costs: [Mana("{B}"), SacrificePermanent(filter: (any_of: Some([
+        (kind: Creature, controller: You, excluded_objects: [Source]),
+        (kind: AnyPermanent, controller: You, required_subtypes: ["Vehicle"], excluded_objects: [Source]),
+      ])))],
+      effect: [Draw(count: 1)],
+      conditions: [ForPlayers(players: Relative(Controller), quantifier: Any, predicate: HasMaxSpeed)],
+    ),
+  ],
+)

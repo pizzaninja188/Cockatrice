@@ -268,6 +268,7 @@ pub(crate) mod replacement;
 mod resolution;
 pub(crate) mod reveals;
 mod sagas;
+mod speed;
 mod spell_keywords;
 mod state_based;
 mod targeting;

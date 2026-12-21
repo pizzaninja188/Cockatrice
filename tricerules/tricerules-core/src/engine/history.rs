@@ -201,6 +201,9 @@ pub(super) fn commit_life_change(state: &mut GameState, player_idx: usize, delta
         &mut record.life_lost
     };
     *total = total.saturating_add(u64::from(delta.unsigned_abs()));
+    if delta < 0 {
+        super::speed::observe_life_loss(state, player_id);
+    }
 }
 
 /// Fallible life-gain/damage boundary. Preflight both counters before either mutation; command
@@ -234,6 +237,7 @@ pub(super) fn commit_life_change_checked(
         record.life_gained = history;
     } else {
         record.life_lost = history;
+        super::speed::observe_life_loss(state, player_id);
     }
     Ok(())
 }
@@ -541,6 +545,8 @@ pub(super) fn player_predicate_holds(
     let record = state.turn_history.current.player(player.id);
     match predicate {
         PlayerPredicate::HasEnduringStory => player.has_enduring_story,
+        PlayerPredicate::HasMaxSpeed => player.has_max_speed(),
+        PlayerPredicate::LacksMaxSpeed => !player.has_max_speed(),
         PlayerPredicate::AttackedThisTurn => record.attacked,
         PlayerPredicate::PermanentLeftBattlefieldThisTurn => record.permanent_left_battlefield,
         PlayerPredicate::LifeChangedThisTurn { change } => match change {
@@ -2275,6 +2281,9 @@ impl GameEngine {
                 *aggregate,
                 context.controller,
             )),
+            CountExpression::ControllerSpeed => {
+                super::speed::speed_value(&self.state, context.controller)
+            }
             CountExpression::CrimesCommittedThisTurn { players } => i64::from(
                 crimes_committed_count(&self.state, *players, context.controller),
             ),

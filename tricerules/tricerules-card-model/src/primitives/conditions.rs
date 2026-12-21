@@ -537,6 +537,14 @@ pub enum PlayerCountAggregate {
 pub enum PlayerPredicate {
     /// CR 702.195: the player has the enduring-story designation (Bifur, Bombur, Thorin).
     HasEnduringStory,
+    /// CR 702.179e: the player's speed is 4. "Max speed — [Ability]" (CR 702.178a) gates one
+    /// ability on this fact for its controller: a static ability's condition, a triggered
+    /// ability's `while_condition`, or an activated ability's `conditions` (Burnout Bashtronaut,
+    /// Embalmed Ascendant, Goblin Surveyor). Outpace Oblivion reads it for every player.
+    HasMaxSpeed,
+    /// The player's speed is less than 4, or they have none (CR 702.179e-f). Specialized to
+    /// Outpace Oblivion's "each player who doesn't have max speed".
+    LacksMaxSpeed,
     /// The player committed a nonempty attacker declaration this turn. Raid cards and
     /// "if you attacked this turn" abilities share this fact.
     AttackedThisTurn,
@@ -1094,6 +1102,8 @@ mod for_players_tests {
     fn for_players_parses_each_per_player_predicate() {
         for (authored, predicate) in [
             ("HasEnduringStory", PlayerPredicate::HasEnduringStory),
+            ("HasMaxSpeed", PlayerPredicate::HasMaxSpeed),
+            ("LacksMaxSpeed", PlayerPredicate::LacksMaxSpeed),
             ("AttackedThisTurn", PlayerPredicate::AttackedThisTurn),
             (
                 "PermanentLeftBattlefieldThisTurn",

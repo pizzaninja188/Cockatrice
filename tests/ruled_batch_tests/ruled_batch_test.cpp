@@ -4751,6 +4751,27 @@ TEST_F(RuledBatchTest, TriggerOrderRequiredSurvivesRedactionForEveryParticipant)
     }
 }
 
+// A player's speed ability has no source (CR 702.179d), so zero is not an object to project.
+TEST_F(RuledBatchTest, SourcelessTriggerOrderCandidateSurvivesRedaction)
+{
+    ruled::v1::RuledEventBatch batch;
+    auto *order = batch.add_events()->mutable_trigger_order_required();
+    order->set_deciding_player_id(1);
+    auto *candidate = order->add_candidates();
+    candidate->set_trigger_object_id(503);
+    candidate->set_source_card_name("Speed");
+
+    for (auto *participant : {p1, p2}) {
+        const auto redacted = redactFor(batch, participant);
+        ASSERT_EQ(redacted.events_size(), 1);
+        const auto &kept = redacted.events(0).trigger_order_required();
+        ASSERT_EQ(kept.candidates_size(), 1);
+        EXPECT_EQ(kept.candidates(0).trigger_object_id(), 503u);
+        EXPECT_EQ(kept.candidates(0).source_permanent_id(), 0u);
+        EXPECT_EQ(kept.candidates(0).source_card_name(), "Speed");
+    }
+}
+
 // The relay needs no code for this event: nothing physical moves, so applying a batch containing
 // only it must be a clean no-op. If a future change gives it card semantics, this fails first.
 TEST_F(RuledBatchTest, TriggerOrderRequiredMovesNoPhysicalCards)
@@ -9347,6 +9368,39 @@ TEST_F(RuledBatchTest, ApplyRuledBatchProjectsEnginePlayerCountersToVisibleCount
     }
     ASSERT_NE(poisonCounter, nullptr) << "the authoritative player counter must be displayed";
     EXPECT_EQ(poisonCounter->getCount(), 4);
+}
+
+TEST_F(RuledBatchTest, ApplyRuledBatchProjectsPublicSpeedToOneVisibleCounter)
+{
+    const auto speedCounters = [this] {
+        QList<Server_Counter *> found;
+        for (Server_Counter *counter : p2->getCounters()) {
+            if (counter && counter->getName() == QStringLiteral("speed")) {
+                found.append(counter);
+            }
+        }
+        return found;
+    };
+    ruled::v1::RuledPerPlayerView view;
+    view.set_player_id(p2->getPlayerId());
+    callPlayerCounterProjection(view);
+    EXPECT_TRUE(speedCounters().isEmpty()) << "a player without speed shows no speed counter";
+
+    view.set_speed(1);
+    callPlayerCounterProjection(view);
+    ASSERT_EQ(speedCounters().size(), 1);
+    EXPECT_EQ(speedCounters().first()->getCount(), 1);
+
+    view.set_speed(4);
+    callPlayerCounterProjection(view);
+    ASSERT_EQ(speedCounters().size(), 1) << "later snapshots update the same counter";
+    EXPECT_EQ(speedCounters().first()->getCount(), 4);
+
+    ruled::v1::RuledEventBatch batch;
+    *batch.add_events()->mutable_zone_view()->add_per_player() = view;
+    const auto opponentCopy = redactFor(batch, p1);
+    ASSERT_TRUE(opponentCopy.events(0).zone_view().per_player(0).has_speed()) << "speed is public";
+    EXPECT_EQ(opponentCopy.events(0).zone_view().per_player(0).speed(), 4u);
 }
 
 TEST_F(RuledBatchTest, ApplyRuledBatchUsesUpperGeneralCounterForColorlessMana)

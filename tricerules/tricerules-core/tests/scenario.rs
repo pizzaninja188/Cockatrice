@@ -2952,3 +2952,6 @@ mod issue_330_graveyard_replacement;
 mod issue_330_leylines;
 #[path = "scenario/issue_422_keyword_cost_contributions.rs"]
 mod issue_422_keyword_cost_contributions;
+
+#[path = "scenario/issue_308_speed.rs"]
+mod issue_308_speed;

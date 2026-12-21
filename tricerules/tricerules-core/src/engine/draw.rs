@@ -1776,6 +1776,10 @@ impl GameEngine {
             }
             let source_controller = self.characteristics(source).map(|value| value.controller);
             for ability in self.active_static_abilities(source) {
+                // CR 611.3a: the replacement exists only while its condition holds. Vnwxt doubles draws only at max speed.
+                if !self.static_wrapper_condition_holds(source, &ability) {
+                    continue;
+                }
                 let action = match ability.definition {
                     StaticAbilityDef::ZurWeirding => DrawReplacementAction::ZurWeirding,
                     StaticAbilityDef::DoubleControllerDraws { condition }

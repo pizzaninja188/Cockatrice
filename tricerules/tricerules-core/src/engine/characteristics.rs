@@ -985,6 +985,9 @@ impl CharacteristicsEvaluator<'_> {
             } => Some(i64::from(super::history::spells_cast_last_turn_count(
                 self.state, *players, filter, *aggregate, controller,
             ))),
+            CountExpression::ControllerSpeed => {
+                Some(super::speed::speed_value(self.state, controller))
+            }
             CountExpression::CrimesCommittedThisTurn { players } => Some(i64::from(
                 super::history::crimes_committed_count(self.state, *players, controller),
             )),

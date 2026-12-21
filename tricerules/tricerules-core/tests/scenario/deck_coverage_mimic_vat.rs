@@ -1478,7 +1478,7 @@ fn a_copied_vat_uses_its_own_linked_exile_occurrence() {
             .candidates
             .iter()
             .find(|trigger| {
-                trigger.source_permanent_id == source
+                trigger.source_permanent_id == Some(source)
                     && trigger
                         .trigger_context
                         .observed_object

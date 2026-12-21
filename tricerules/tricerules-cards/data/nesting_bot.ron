@@ -1,0 +1,32 @@
+// Oracle 7ffb8c2e-1737-4df3-b310-384a5000bfa5; source checked 2026-12-21 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6;
+// Scryfall rulings dated 2025-02-07 checked 2026-12-21.
+// CR 702.179a-f (start your engines! and speed), 702.178 (max speed).
+(
+  id: "nesting_bot",
+  name: "Nesting Bot",
+  face_id: "nesting_bot",
+  mana_cost: "{W}",
+  types: ["Artifact", "Creature", "Robot"],
+  power: 1,
+  toughness: 1,
+  keywords: [StartYourEngines],
+  static_abilities: [
+    (
+      ability_id: "max_speed",
+      presentation: OracleLines([3]),
+      definition: ConditionalSelfModifier(
+        condition: ForPlayers(players: Relative(Controller), quantifier: Any, predicate: HasMaxSpeed),
+        delta_power: 1,
+      ),
+    ),
+  ],
+  triggered_abilities: [
+    (
+      ability_id: "servo",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfDies,
+      effect: [CreateTokens(token: "servo_c_1_1", count: 1)],
+    ),
+  ],
+)

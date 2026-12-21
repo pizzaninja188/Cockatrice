@@ -251,6 +251,8 @@ impl GameEngine {
         // CR 704.5s: a Saga is sacrificed only after all chapter abilities from its current
         // generation have left every staging, choice, and stack container.
         let mut sagas_to_sacrifice = Vec::new();
+        // CR 704.5aa: players whose engines start in this same simultaneous set.
+        let mut starting_engines = BTreeSet::new();
         for id in candidate_ids {
             let Some(characteristics) = self.characteristics(id) else {
                 continue;
@@ -258,6 +260,9 @@ impl GameEngine {
             let Some(o) = self.state.objects.get(&id) else {
                 continue;
             };
+            if characteristics.has_keyword(Keyword::StartYourEngines) {
+                starting_engines.insert(o.controller);
+            }
             if characteristics.has_type("Planeswalker")
                 && o.counter_count(CounterKind::Loyalty) == 0
             {
@@ -404,6 +409,10 @@ impl GameEngine {
             || choice_set.is_some())
         .then(|| self.snapshot_zone_event());
         drop(detection_memo);
+        if self.start_engines(&starting_engines, out) {
+            changed = true;
+            performed = true;
+        }
         // Counter cancellation and deaths are one simultaneous SBA set. Capture all death decisions
         // and last-known characteristics before removing either kind of counter.
         for o in self.state.objects.values_mut() {
@@ -1975,7 +1984,7 @@ mod sba_tests {
                 .iter()
                 .flat_map(|group| &group.triggers)
                 .any(|trigger| {
-                    trigger.source_permanent_id == saga
+                    trigger.source_permanent_id == Some(saga)
                         && trigger.ability.ability_id.as_str() == "granted_saga_dies"
                 }),
             "the Saga's LTB event uses its trigger snapshot from before its grantor left"
@@ -1991,7 +2000,7 @@ mod sba_tests {
             .staged_trigger_groups
             .iter()
             .flat_map(|group| &group.triggers)
-            .filter(|trigger| trigger.source_permanent_id == observer)
+            .filter(|trigger| trigger.source_permanent_id == Some(observer))
             .count()
             + engine
                 .state

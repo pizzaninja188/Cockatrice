@@ -132,6 +132,11 @@ pub(super) fn lose_life(
 
     let amount = match amount {
         LifeAmount::Fixed(n) => n,
+        LifeAmount::Amount(amount) => engine.resolve_amount(
+            &amount,
+            AmountContext::for_stack_item(cx.top, cx.controller)
+                .with_previous_effect_result(cx.previous_effect_result),
+        ),
         LifeAmount::TargetManaValue => targets
             .first()
             .and_then(|tid| {

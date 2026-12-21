@@ -1,0 +1,37 @@
+// Oracle fb82cd81-0e71-43ab-88f9-b1fa158f5138; source checked 2026-12-21 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6;
+// Scryfall lists no rulings (2026-12-21).
+// CR 702.179a-f (start your engines! and speed), 702.178 (max speed), 603.2 (without max speed
+// the ability does not exist, so nothing triggers), 700.4 / 603.10a (dies, looking back).
+(
+  id: "zahur,_glorys_past",
+  name: "Zahur, Glory's Past",
+  face_id: "zahur_glorys_past",
+  mana_cost: "{W}{B}",
+  types: ["Creature", "Zombie", "Cat", "Warrior"],
+  supertypes: ["Legendary"],
+  power: 3,
+  toughness: 2,
+  keywords: [StartYourEngines],
+  triggered_abilities: [
+    (
+      ability_id: "max_speed",
+      presentation: OracleLines([3]),
+      trigger: WheneverCreatureDies(
+        controller: Controller,
+        filter: (permanent_type: Some(Creature), token: Some(false)),
+      ),
+      effect: [CreateTokens(token: "zombie_b_2_2", count: 1, tapped: true)],
+      while_condition: Some(ForPlayers(players: Relative(Controller), quantifier: Any, predicate: HasMaxSpeed)),
+    ),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "surveil",
+      presentation: OracleLines([2]),
+      costs: [SacrificePermanent(filter: (kind: Creature, controller: You, excluded_objects: [Source]))],
+      effect: [LibraryPartition(count: 1, top_min: 0, top_max: None, kind: Surveil)],
+      activation_limit: Some(PerTurn(max_activations: 1)),
+    ),
+  ],
+)

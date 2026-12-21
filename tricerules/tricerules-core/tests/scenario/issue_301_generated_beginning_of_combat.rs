@@ -308,7 +308,7 @@ fn issue_301_stages_and_orders_simultaneous_cohort_triggers_before_targeting() {
     let offered_sources = ordering
         .candidates
         .iter()
-        .map(|candidate| candidate.source_permanent_id)
+        .filter_map(|candidate| candidate.source_permanent_id)
         .collect::<std::collections::BTreeSet<_>>();
     assert_eq!(offered_sources, [dustspeaker, sloth].into_iter().collect());
     assert!(batch.legal_by_player[&0]

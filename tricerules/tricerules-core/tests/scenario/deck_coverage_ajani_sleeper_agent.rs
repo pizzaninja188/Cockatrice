@@ -475,7 +475,7 @@ fn actual_ajani_two_emblems_choose_opponents_independently() {
     let selected = pending
         .candidates
         .iter()
-        .find(|trigger| trigger.source_permanent_id == first)
+        .find(|trigger| trigger.source_permanent_id == Some(first))
         .unwrap()
         .object_id;
     engine

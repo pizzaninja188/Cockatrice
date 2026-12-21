@@ -57,7 +57,7 @@ fn pending_converter_discard_refs(
     pending_order
         .candidates
         .iter()
-        .filter(|trigger| trigger.source_permanent_id == converter)
+        .filter(|trigger| trigger.source_permanent_id == Some(converter))
         .map(|trigger| {
             let observed = trigger
                 .trigger_context

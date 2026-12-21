@@ -79,10 +79,10 @@ fn jace_trigger_occurrences(engine: &GameEngine, sources: &[u32]) -> Vec<(u32, O
         .collect::<Vec<_>>();
     if let Some(order) = &engine.state.pending_trigger_order {
         occurrences.extend(order.candidates.iter().filter_map(|trigger| {
-            is_source(trigger.source_permanent_id).then_some((
-                trigger.source_permanent_id,
-                trigger.trigger_context.affected_player,
-            ))
+            trigger
+                .source_permanent_id
+                .filter(|source| is_source(*source))
+                .map(|source| (source, trigger.trigger_context.affected_player))
         }));
     }
     occurrences.extend(
@@ -92,10 +92,10 @@ fn jace_trigger_occurrences(engine: &GameEngine, sources: &[u32]) -> Vec<(u32, O
             .iter()
             .flat_map(|group| &group.triggers)
             .filter_map(|trigger| {
-                is_source(trigger.source_permanent_id).then_some((
-                    trigger.source_permanent_id,
-                    trigger.trigger_context.affected_player,
-                ))
+                trigger
+                    .source_permanent_id
+                    .filter(|source| is_source(*source))
+                    .map(|source| (source, trigger.trigger_context.affected_player))
             }),
     );
     occurrences.sort_unstable();

@@ -1,0 +1,25 @@
+// Oracle f0f83ab8-6185-4139-b41e-a11500036915; source checked 2026-12-21 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6;
+// Scryfall rulings dated 2025-02-07 checked 2026-12-21.
+// CR 702.179a-f (start your engines! and speed), 702.178 (max speed), 702.178b and 113.6 (max
+// speed functions in the graveyard, where the granted ability works).
+(
+  id: "glitch_ghost_surveyor",
+  name: "Glitch Ghost Surveyor",
+  face_id: "glitch_ghost_surveyor",
+  mana_cost: "{2}{U}",
+  types: ["Creature", "Spirit", "Scout"],
+  power: 2,
+  toughness: 2,
+  keywords: [Flying, StartYourEngines],
+  activated_abilities: [
+    (
+      ability_id: "max_speed",
+      presentation: OracleLines([3]),
+      source_zone: Graveyard,
+      costs: [Mana("{3}"), ExileSelf],
+      effect: [Draw(count: 1)],
+      conditions: [ForPlayers(players: Relative(Controller), quantifier: Any, predicate: HasMaxSpeed)],
+    ),
+  ],
+)

@@ -1,0 +1,31 @@
+// Oracle d608a3fa-faee-44a4-9ab6-be701d3b7a49; source checked 2026-12-21 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6;
+// Scryfall rulings dated 2025-02-07 checked 2026-12-21.
+// CR 702.179a-f (start your engines! and speed), 702.178 (max speed), 605.1a (mana ability).
+(
+  id: "starting_column",
+  name: "Starting Column",
+  face_id: "starting_column",
+  mana_cost: "{3}",
+  types: ["Artifact"],
+  keywords: [StartYourEngines],
+  activated_abilities: [
+    (
+      ability_id: "mana",
+      presentation: OracleLines([2]),
+      costs: [Tap],
+      effect: [ProduceMana(options: [(w: 1), (u: 1), (b: 1), (r: 1), (g: 1)])],
+    ),
+    (
+      ability_id: "max_speed",
+      presentation: OracleLines([3]),
+      costs: [Tap, SacrificeSelf],
+      effect: [],
+      program: Some((body: (steps: [
+        (id: "draw_two", kind: Perform(Draw(count: 2))),
+        (id: "discard_one", kind: Perform(Discard(quantity: Exact(1)))),
+      ]))),
+      conditions: [ForPlayers(players: Relative(Controller), quantifier: Any, predicate: HasMaxSpeed)],
+    ),
+  ],
+)

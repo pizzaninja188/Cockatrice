@@ -1,0 +1,32 @@
+// Oracle 1b122fbb-c2e1-42d1-bfc5-fcacacdfa0bc; source checked 2026-12-21 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6;
+// Scryfall rulings dated 2025-02-07 checked 2026-12-21.
+// CR 702.179a-f (start your engines! and speed), 702.178 (max speed).
+(
+  id: "burnout_bashtronaut",
+  name: "Burnout Bashtronaut",
+  face_id: "burnout_bashtronaut",
+  mana_cost: "{R}",
+  types: ["Creature", "Goblin", "Warrior"],
+  power: 1,
+  toughness: 1,
+  keywords: [Menace, StartYourEngines],
+  static_abilities: [
+    (
+      ability_id: "max_speed",
+      presentation: OracleLines([4]),
+      definition: ConditionalSelfModifier(
+        condition: ForPlayers(players: Relative(Controller), quantifier: Any, predicate: HasMaxSpeed),
+        keywords: [DoubleStrike],
+      ),
+    ),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "pump",
+      presentation: OracleLines([3]),
+      costs: [Mana("{2}")],
+      effect: [PumpTarget(power: 1, toughness: 0, subject: Source)],
+    ),
+  ],
+)

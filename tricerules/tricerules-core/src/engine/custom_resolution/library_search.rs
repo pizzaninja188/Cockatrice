@@ -2829,7 +2829,7 @@ mod tests {
         assert!(
             engine.state.staged_trigger_groups.iter().any(|group| {
                 group.triggers.iter().any(|trigger| {
-                    trigger.source_permanent_id == candidate
+                    trigger.source_permanent_id == Some(candidate)
                         && trigger.ability.trigger
                             == tricerules_card_model::TriggerCondition::WhenSelfLeavesBattlefield
                 })

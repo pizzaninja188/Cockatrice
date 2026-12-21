@@ -291,7 +291,7 @@ fn two_emblems_order_and_target_independently_for_one_committed_cast() {
     let selected = pending
         .candidates
         .iter()
-        .find(|trigger| trigger.source_permanent_id == first)
+        .find(|trigger| trigger.source_permanent_id == Some(first))
         .unwrap()
         .object_id;
     engine
@@ -874,7 +874,7 @@ fn retiring_an_impossible_front_publishes_the_next_staged_offer_exactly_once() {
         prompt_emitted: true,
         candidates: vec![crate::state::StagedTrigger {
             object_id: reserved,
-            source_permanent_id: captured.source_permanent_id,
+            source_permanent_id: Some(captured.source_permanent_id),
             source_owner: captured.source_owner,
             source_face_index: captured.source_face_index,
             source_zone_change: captured.source_zone_change,

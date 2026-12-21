@@ -1044,7 +1044,7 @@ fn actual_tekuthal_ezuri_pays_once_and_delays_four_draws_until_parent_finishes()
     assert_eq!(trigger_order.deciding_player, 0);
     assert_eq!(trigger_order.candidates.len(), 4);
     assert!(trigger_order.candidates.iter().all(|trigger| {
-        trigger.source_permanent_id == ezuri
+        trigger.source_permanent_id == Some(ezuri)
             && trigger.controller == 0
             && trigger.card_id == "ezuri,_stalker_of_spheres"
             && trigger.ability_index == 1

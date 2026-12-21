@@ -1,0 +1,26 @@
+// Oracle b5fa5651-d714-44d6-867b-be0e3224b7ed; source checked 2026-12-21 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6;
+// Scryfall rulings dated 2025-02-07 checked 2026-12-21.
+// CR 702.179a-f (start your engines! and speed), 702.178 (max speed), 605.1a (mana ability).
+(
+  id: "muraganda_raceway",
+  name: "Muraganda Raceway",
+  face_id: "muraganda_raceway",
+  types: ["Land"],
+  keywords: [StartYourEngines],
+  activated_abilities: [
+    (
+      ability_id: "mana",
+      presentation: OracleLines([2]),
+      costs: [Tap],
+      effect: [ProduceMana(options: [(c: 1)])],
+    ),
+    (
+      ability_id: "max_speed",
+      presentation: OracleLines([3]),
+      costs: [Tap],
+      effect: [ProduceMana(options: [(c: 2)])],
+      conditions: [ForPlayers(players: Relative(Controller), quantifier: Any, predicate: HasMaxSpeed)],
+    ),
+  ],
+)
