@@ -578,6 +578,7 @@ fn rich_board(e: &mut GameEngine, case: &Case) {
         permanent(e, 0, land);
     }
     creature(e, 0, "air_elemental");
+    creature(e, 0, "walking_corpse");
     let soldier = creature(e, 0, "alaborn_trooper");
     e.state
         .objects

@@ -1,0 +1,73 @@
+{
+  "format_version": 1,
+  "oracle_id": "47944bf1-b954-4143-b479-45c10071e35a",
+  "spans": [
+    {
+      "face_id": "haunted_hellride",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/targeting"
+      ]
+    },
+    {
+      "face_id": "haunted_hellride",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverControllerAttacks",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywords",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Untap",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/2"
+    },
+    {
+      "symbol": "AbilityCost::TapPermanents",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::AddTypes",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q203_batch_a::q203_attack_riders_cast_costs_and_underfunded_rejections",
+      "covers": "actual haunted_hellride execution evidence"
+    },
+    {
+      "test": "scenario q203_batch_a::q203_haunted_hellride_crews_and_untaps_target_of_attack_trigger",
+      "covers": "actual haunted_hellride execution evidence"
+    },
+    {
+      "test": "mechanic_registry::q203_batch_a::q203_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, supertypes, body and keywords for haunted_hellride"
+    },
+    {
+      "test": "mechanic_registry::q203_batch_a::q203_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for haunted_hellride"
+    },
+    {
+      "test": "mechanic_registry::q203_batch_a::q203_attack_trigger_pump_riders_match_printed_shapes",
+      "covers": "printed typed shape for haunted_hellride"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}
