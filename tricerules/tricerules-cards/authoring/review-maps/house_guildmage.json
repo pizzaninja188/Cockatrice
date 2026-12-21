@@ -1,0 +1,94 @@
+{
+  "format_version": 1,
+  "oracle_id": "257cc8e9-55b4-4510-9d1f-5df8c1ae2061",
+  "spans": [
+    {
+      "face_id": "house_guildmage",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/targeting"
+      ]
+    },
+    {
+      "face_id": "house_guildmage",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/1",
+        "/faces/0/activated_abilities/1/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::SkipNextUntap",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/1/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/1/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::LibraryPartition",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0"
+    },
+    {
+      "symbol": "LibraryPartitionKind::Surveil",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0/LibraryPartition/kind"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q204_batch_a::q204_canary_surveil_hardest_house_guildmage_skips_untap_and_surveils_two",
+      "covers": "actual-card execution evidence for q204_canary_surveil_hardest_house_guildmage_skips_untap_and_surveils_two"
+    },
+    {
+      "test": "scenario q204_batch_a::q204_surveil_cards_cast_costs_bodies_and_underfunded_rejections",
+      "covers": "actual-card execution evidence for q204_surveil_cards_cast_costs_bodies_and_underfunded_rejections"
+    },
+    {
+      "test": "scenario q204_batch_a::q204_house_guildmage_skip_untap_untapped_stale_and_target_rejections",
+      "covers": "actual-card execution evidence for q204_house_guildmage_skip_untap_untapped_stale_and_target_rejections"
+    },
+    {
+      "test": "scenario q204_batch_a::q204_house_guildmage_surveil_two_keep_order_and_put_both",
+      "covers": "actual-card execution evidence for q204_house_guildmage_surveil_two_keep_order_and_put_both"
+    },
+    {
+      "test": "scenario q204_batch_a::q204_activated_abilities_reject_underfunded_and_tapped_sources_atomically",
+      "covers": "actual-card execution evidence for q204_activated_abilities_reject_underfunded_and_tapped_sources_atomically"
+    },
+    {
+      "test": "scenario q204_batch_a::q204_targeted_activated_abilities_reject_empty_and_player_targets_atomically",
+      "covers": "actual-card execution evidence for q204_targeted_activated_abilities_reject_empty_and_player_targets_atomically"
+    },
+    {
+      "test": "mechanic_registry::q204_batch_a::q204_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, supertypes, body and keywords"
+    },
+    {
+      "test": "mechanic_registry::q204_batch_a::q204_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q204_batch_a::q204_activated_surveil_permanents_match_printed_shapes",
+      "covers": "printed typed shape"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

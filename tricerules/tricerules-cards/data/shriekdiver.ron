@@ -1,0 +1,25 @@
+// Oracle f51e1660-e1c8-4122-8c43-321c820a1fc1; source/rulings checked against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and
+// pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.9a-b (flying), 602.1/602.2 (activated ability and printed cost), 611.2a/613.4c
+// (until-end-of-turn keyword grant) and 514.2 (cleanup expiry). No pinned card-specific ruling.
+// Copy of Disciple of the Old Ways's {R} self-keyword grant at the printed {1} cost with the
+// printed Flying keyword.
+(
+  id: "shriekdiver",
+  name: "Shriekdiver",
+  face_id: "shriekdiver",
+  mana_cost: "{2}{B}",
+  types: ["Creature", "Zombie", "Bird", "Warrior"],
+  power: 2,
+  toughness: 1,
+  keywords: [Flying],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{1}")],
+      effect: [GrantKeywords(subject: Source, keywords: [Haste])],
+    ),
+  ],
+)

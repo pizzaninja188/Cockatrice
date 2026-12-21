@@ -1,0 +1,24 @@
+// Oracle cf252d71-77e7-438f-b774-28e5ab2f09f6; source/rulings checked against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and
+// pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 602.1/602.2 (activated ability and printed cost), 611.2a/613.4c (until-end-of-turn keyword
+// grant), 514.2 (cleanup expiry) and 903.4 (color identity includes the {R} activation cost).
+// No pinned card-specific ruling.
+// Copy of Disciple of the Old Ways's {R} self-keyword grant at the printed cost.
+(
+  id: "serpentine_kavu",
+  name: "Serpentine Kavu",
+  face_id: "serpentine_kavu",
+  mana_cost: "{4}{G}",
+  types: ["Creature", "Kavu"],
+  power: 4,
+  toughness: 4,
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([1]),
+      costs: [Mana("{R}")],
+      effect: [GrantKeywords(subject: Source, keywords: [Haste])],
+    ),
+  ],
+)
