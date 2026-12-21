@@ -1,0 +1,70 @@
+{
+  "format_version": 1,
+  "oracle_id": "f00dc657-4695-497d-aad3-af7b6a3ccf94",
+  "spans": [
+    {
+      "face_id": "fortifying_provisions",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "fortifying_provisions",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::AnthemPt",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [
+    "food"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q201_batch_a::q201_toughness_anthems_fortifying_provisions_creates_food_and_honors_rulings",
+      "covers": "actual Fortifying Provisions creates exactly one Food token, honors the Food artifact-type ruling and consumes the token through its own single activation"
+    },
+    {
+      "test": "scenario q201_batch_a::q201_toughness_anthems_each_card_applies_printed_static_bonus",
+      "covers": "actual Fortifying Provisions applies its +0/+1 bonus to all controlled creatures and creates one Food token"
+    },
+    {
+      "test": "scenario q201_batch_a::q201_toughness_anthems_cast_costs_and_underfunded_rejections",
+      "covers": "actual Fortifying Provisions rejects underfunded casts and resolves at its exact printed mana cost"
+    },
+    {
+      "test": "scenario q201_batch_a::q201_toughness_anthems_apply_dynamically_and_end_when_source_leaves",
+      "covers": "actual Fortifying Provisions affects later entries and ends when the source leaves"
+    },
+    {
+      "test": "mechanic_registry::q201_batch_a::q201_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors and color identity for fortifying_provisions"
+    },
+    {
+      "test": "mechanic_registry::q201_batch_a::q201_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for fortifying_provisions"
+    },
+    {
+      "test": "mechanic_registry::q201_batch_a::q201_toughness_anthems_match_printed_shapes",
+      "covers": "printed AnthemPt +0/+1 and entry CreateTokens(food, 1) shape"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

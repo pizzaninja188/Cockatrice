@@ -1,0 +1,53 @@
+{
+  "format_version": 1,
+  "oracle_id": "ad73e5eb-197c-45a3-9d20-a406ba126c79",
+  "spans": [
+    {
+      "face_id": "spidersilk_armor",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0",
+        "/faces/0/static_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::AnthemPt",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "StaticAbilityDef::AnthemKeyword",
+      "typed_path": "/faces/0/static_abilities/1/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q201_batch_a::q201_toughness_anthems_each_card_applies_printed_static_bonus",
+      "covers": "actual Spidersilk Armor applies +0/+1 and reach to all controlled creatures but not opponents"
+    },
+    {
+      "test": "scenario q201_batch_a::q201_toughness_anthems_cast_costs_and_underfunded_rejections",
+      "covers": "actual Spidersilk Armor rejects underfunded casts and resolves at its exact printed mana cost"
+    },
+    {
+      "test": "scenario q201_batch_a::q201_toughness_anthems_apply_dynamically_and_end_when_source_leaves",
+      "covers": "actual Spidersilk Armor affects later entries and ends when the source leaves"
+    },
+    {
+      "test": "mechanic_registry::q201_batch_a::q201_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors and color identity for spidersilk_armor"
+    },
+    {
+      "test": "mechanic_registry::q201_batch_a::q201_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for spidersilk_armor"
+    },
+    {
+      "test": "mechanic_registry::q201_batch_a::q201_toughness_anthems_match_printed_shapes",
+      "covers": "printed controller-scoped AnthemPt +0/+1 and AnthemKeyword Reach pair sharing one printed line"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

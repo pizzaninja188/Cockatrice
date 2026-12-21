@@ -1,0 +1,23 @@
+// Oracle 33a64de1-dc78-43d3-b89e-b4b13049e174; source/rulings checked 2026-12-19 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 604.2/611.3b (continuous static effect while the source remains), 611.3a (re-evaluated
+// continuously as the affected set changes), 613.4c (layer 7c) and 109.5 ("you" resolves to the
+// source's controller). No pinned ruling.
+// Copy of Gaea's Anthem's AnthemPt with controller scope and the printed untapped-only filter.
+(
+  id: "builders_blessing",
+  name: "Builder's Blessing",
+  face_id: "builders_blessing",
+  mana_cost: "{3}{W}",
+  types: ["Enchantment"],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: AnthemPt(
+      filter: (controller: YouControl, matching: (kind: Creature, tapped: Some(false))),
+      delta_power: 0,
+      delta_toughness: 2,
+    ),
+  )],
+)

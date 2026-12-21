@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "06157e34-dbe1-4936-a718-3b1d70726794",
+  "spans": [
+    {
+      "face_id": "gallows_warden",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "gallows_warden",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CardFace::keywords",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::AnthemPt",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q201_batch_a::q201_lords_each_card_pumps_only_matching_other_controlled_creatures",
+      "covers": "actual gallows_warden applies its printed subtype-only anthem to matching other controlled creatures and excludes self, nonmatching creatures and opponents"
+    },
+    {
+      "test": "scenario q201_batch_a::q201_lords_apply_dynamically_stack_and_stop_when_source_leaves",
+      "covers": "actual gallows_warden applies to later entries, stacks with a second copy and ends when the source leaves"
+    },
+    {
+      "test": "scenario q201_batch_a::q201_lords_cast_costs_and_underfunded_rejections",
+      "covers": "actual gallows_warden rejects underfunded casts and resolves at its exact printed mana cost"
+    },
+    {
+      "test": "mechanic_registry::q201_batch_a::q201_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, body and keywords for gallows_warden"
+    },
+    {
+      "test": "mechanic_registry::q201_batch_a::q201_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for gallows_warden"
+    },
+    {
+      "test": "mechanic_registry::q201_batch_a::q201_subtype_lords_match_printed_shapes",
+      "covers": "printed subtype anthem filter, modifier and optional granted keyword shape"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

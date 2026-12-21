@@ -1,0 +1,69 @@
+{
+  "format_version": 1,
+  "oracle_id": "05b020fd-21be-495d-ae45-7de3b1224e6d",
+  "spans": [
+    {
+      "face_id": "angelic_shield",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "angelic_shield",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::AnthemPt",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "AbilityCost::SacrificeSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnToOwnersHand",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q201_batch_a::q201_canary_anthems_hardest_angelic_shield_sacrifices_and_bounces_with_ruling",
+      "covers": "hardest toughness-anthem canary: actual Angelic Shield exact cost, +0/+1, sacrifice-as-cost, target legality, 2009-10-01 ruling state-based destruction before return, and own/opponent creature return"
+    },
+    {
+      "test": "scenario q201_batch_a::q201_toughness_anthems_each_card_applies_printed_static_bonus",
+      "covers": "actual Angelic Shield applies its +0/+1 bonus to all controlled creatures only"
+    },
+    {
+      "test": "scenario q201_batch_a::q201_toughness_anthems_cast_costs_and_underfunded_rejections",
+      "covers": "actual Angelic Shield rejects underfunded casts and resolves at its exact printed mana cost"
+    },
+    {
+      "test": "scenario q201_batch_a::q201_toughness_anthems_apply_dynamically_and_end_when_source_leaves",
+      "covers": "actual Angelic Shield affects later entries and ends when the source leaves"
+    },
+    {
+      "test": "mechanic_registry::q201_batch_a::q201_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors and color identity for angelic_shield"
+    },
+    {
+      "test": "mechanic_registry::q201_batch_a::q201_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for angelic_shield"
+    },
+    {
+      "test": "mechanic_registry::q201_batch_a::q201_toughness_anthems_match_printed_shapes",
+      "covers": "printed AnthemPt +0/+1 plus SacrificeSelf activated ReturnToOwnersHand with one chosen creature target"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,25 @@
+// Oracle 2f8b07ef-9d00-4eb6-a395-b5033aa3f80e; source/rulings checked 2026-12-19 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 303.4 (Aura enchant and attachment), 702.9a-b (flying), 702.18 (shroud), 613.1f (layer 6
+// keyword grant), 613.4c (layer 7c attached P/T modifier) and 704.5m (unattached Aura). No
+// pinned ruling.
+// Copy of Oakenform's AttachedModifier +2/+2 combined with Flight's Flying and Protective
+// Bubble's Shroud keyword grants.
+(
+  id: "zephids_embrace",
+  name: "Zephid's Embrace",
+  face_id: "zephids_embrace",
+  mana_cost: "{2}{U}{U}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: AttachedModifier(
+      delta_power: 2,
+      delta_toughness: 2,
+      keywords: [Flying, Shroud],
+    ),
+  )],
+)

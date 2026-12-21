@@ -1,0 +1,24 @@
+// Oracle b5dbb212-0399-475b-a831-921f7c76cdc4; source/rulings checked 2026-12-19 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 303.4 (Aura enchant and attachment), 509.1b (blocking restriction), 613.4c (layer 7c
+// attached P/T modifier) and 704.5m (unattached Aura). No pinned ruling.
+// Copy of Demotion's AttachedModifier(cant_block: true) combined with Oakenform's printed +2/+2
+// modifier.
+(
+  id: "maniacal_rage",
+  name: "Maniacal Rage",
+  face_id: "maniacal_rage",
+  mana_cost: "{1}{R}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: AttachedModifier(
+      delta_power: 2,
+      delta_toughness: 2,
+      restriction: (cant_block: true),
+    ),
+  )],
+)
