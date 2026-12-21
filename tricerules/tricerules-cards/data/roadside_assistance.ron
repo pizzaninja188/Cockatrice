@@ -1,0 +1,26 @@
+// Oracle 814f30a1-c0d6-4243-839d-0645d7bcbe4c; source checked 2026-12-21 against the pinned Scryfall bulk
+// SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6; rulings fetched 2026-12-21.
+// CR 303.4 / 702.5 (enchant creature or Vehicle; the Aura stays on a Vehicle that stops being a
+// creature), 613.1f / 613.4c (lifelink and +1/+1) and 111.1 (Pilot token).
+(
+  id: "roadside_assistance",
+  name: "Roadside Assistance",
+  face_id: "roadside_assistance",
+  mana_cost: "{2}{W}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach(target: (any_of: Some([
+    (kind: Creature),
+    (kind: AnyPermanent, required_subtypes: ["Vehicle"]),
+  ])))],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [CreateTokens(token: "pilot_c_1_1", count: 1)],
+  )],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([3]),
+    definition: AttachedModifier(delta_power: 1, delta_toughness: 1, keywords: [Lifelink]),
+  )],
+)

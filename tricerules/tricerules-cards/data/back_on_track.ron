@@ -1,0 +1,21 @@
+// Oracle aaf46eaf-2e01-46ac-b79d-6b70739d11c2; source checked 2026-12-21 against the pinned Scryfall bulk
+// SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6; Scryfall lists no rulings (2026-12-21).
+// CR 608.2b (no token if the target has become illegal), 110.2 (the card enters under your control)
+// and 111.1 (Pilot token).
+(
+  id: "back_on_track",
+  name: "Back on Track",
+  face_id: "back_on_track",
+  mana_cost: "{4}{B}",
+  types: ["Sorcery"],
+  spell_effect: [
+    MoveGraveyardCards(
+      filter: (card: Some((any_of: Some([
+        (card_type: Some(Creature)),
+        (required_subtypes: ["Vehicle"]),
+      ])))),
+      destination: Battlefield(tapped: false),
+    ),
+    CreateTokens(token: "pilot_c_1_1", count: 1),
+  ],
+)

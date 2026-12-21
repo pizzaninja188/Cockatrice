@@ -1,0 +1,15 @@
+// 1/1 colorless Pilot creature token (Aetherdrift: Country Roads, Defend the Rider). The Pilot token
+// of Reckoner Bankbuster and Shorikai only crews Vehicles; it is a different token.
+(
+  id: "pilot_c_1_1",
+  name: "Pilot",
+  face_id: "pilot",
+  types: ["Creature", "Pilot"],
+  power: 1,
+  toughness: 1,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: Fallback,
+    definition: ContributesToKeywordCosts((keywords: [Saddle, Crew], contribution: PowerPlus(2))),
+  )],
+)

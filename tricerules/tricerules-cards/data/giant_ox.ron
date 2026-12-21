@@ -1,0 +1,18 @@
+// Oracle b42bdf54-9055-405c-87e6-0912dbe2bd68; source checked 2026-12-21 against the pinned Scryfall bulk
+// SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6; rulings fetched 2026-12-21.
+// CR 609.4 (its toughness is used only to pay crew costs, CR 702.122a; its power and toughness never
+// change). It saddles with its power.
+(
+  id: "giant_ox",
+  name: "Giant Ox",
+  face_id: "giant_ox",
+  mana_cost: "{1}{W}",
+  types: ["Creature", "Ox"],
+  power: 0,
+  toughness: 6,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: ContributesToKeywordCosts((keywords: [Crew], contribution: Toughness)),
+  )],
+)

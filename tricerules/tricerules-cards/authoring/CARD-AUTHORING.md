@@ -2035,6 +2035,21 @@ Two triggers read these events:
   Reckless Velocitaur). A P/T bonus given to a Vehicle that is not yet a creature applies once it
   becomes one (CR 208.3a).
 
+A creature that pays these costs with something other than its power uses the static
+`ContributesToKeywordCosts((keywords, contribution))` (CR 609.4):
+
+- `(keywords: [Saddle, Crew], contribution: PowerPlus(2))`: "This creature saddles Mounts and crews
+  Vehicles as though its power were 2 greater" (Dynamite Diver, the `pilot_c_1_1` token).
+- `(keywords: [Crew], contribution: Toughness)`: "This creature crews Vehicles using its toughness
+  rather than its power" (Giant Ox; Interface Ace names both keywords).
+
+List exactly the keywords the card prints. The Pilot token of Reckoner Bankbuster and Shorikai only
+crews, so it needs its own token definition. The keyword travels with the payment from the ability's
+`keyword` marker, so the offer, the validation and the commit agree. The creature's power never
+changes, and any other total-power cost (Teamwork, Mossbridge Troll) reads its actual power. The
+ability stops applying when the creature loses its abilities. "Can't crew Vehicles" (Bound in Gold)
+and a multiplied power (Sulu, Heroic Helmsman) are not supported yet.
+
 ### Untap-symbol and untap costs
 
 `{Q}` (CR 107.6) is `AbilityCost::Untap`: "Untap this permanent." It is the mirror of `Tap` and is

@@ -1,0 +1,26 @@
+// Oracle c4272676-a38a-4b23-988e-9cdb2feb46c1; source checked 2026-12-21 against the pinned Scryfall bulk
+// SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6; Scryfall lists no rulings (2026-12-21).
+// CR 609.4 (its toughness is used only to pay saddle and crew costs, CR 702.171a / 702.122a), 603.2
+// ("during your turn" is part of the trigger event) and 603.2h (triggers only once each turn).
+(
+  id: "interface_ace",
+  name: "Interface Ace",
+  face_id: "interface_ace",
+  mana_cost: "{1}{W}",
+  types: ["Artifact", "Creature", "Robot", "Pilot"],
+  power: 0,
+  toughness: 4,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: ContributesToKeywordCosts((keywords: [Saddle, Crew], contribution: Toughness)),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverSelfBecomesTapped,
+    while_condition: Some(ActivePlayer(players: Controller)),
+    effect: [Untap(subject: Source)],
+    max_triggers_per_turn: Some(1),
+  )],
+)

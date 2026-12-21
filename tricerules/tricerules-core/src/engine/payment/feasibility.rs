@@ -337,7 +337,7 @@ impl GameEngine {
             player,
             idx,
             oid,
-            &ability.costs,
+            ability,
             &[],
             selections,
             &[],

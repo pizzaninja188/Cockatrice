@@ -1,0 +1,25 @@
+// Oracle 5f9ef763-22aa-4d43-b084-ef02465b489c; source checked 2026-12-21 against the pinned Scryfall bulk
+// SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6; rulings fetched 2026-12-21.
+// CR 609.4 ("as though" applies only to paying saddle and crew costs, CR 702.171a / 702.122a; the
+// creature's power never changes),
+// 603.6c / 700.4 (dies trigger).
+(
+  id: "dynamite_diver",
+  name: "Dynamite Diver",
+  face_id: "dynamite_diver",
+  mana_cost: "{R}",
+  types: ["Creature", "Goblin", "Pilot"],
+  power: 1,
+  toughness: 1,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: ContributesToKeywordCosts((keywords: [Saddle, Crew], contribution: PowerPlus(2))),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfDies,
+    effect: [DamageTarget(amount: 1, target: (kind: AnyTarget))],
+  )],
+)

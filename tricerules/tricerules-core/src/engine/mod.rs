@@ -45,34 +45,35 @@ use thiserror::Error;
 use tricerules_card_model::mana::{ColorPip, FixedMana, ManaCost, ManaSymbol};
 use tricerules_card_model::primitives::TokenCopySource;
 use tricerules_card_model::primitives::{
-    AbilityCost, AbilitySourceZone, ActivatedAbilityDef, ActivatedCostModifier, AdditionalCost,
-    Amount, AttachmentFilter, AttachmentKind, AttackGroupDestination, AttackGroupTriggerTiming,
-    BasePowerToughnessValue, BasicLandType, BattlefieldPermanentFilter, CardResultAction,
-    CardSearchZone, CardTypeFilter, CastCostGroupDef, CastCostOptionDef, CastCostOptionRef,
-    CastCostReceiptCondition, CastOrdinalScope, CastTriggerPlayer, ChooseCardSource, Cohort,
-    CohortAggregate, Color, CombatDamageTriggerCardinality, CombatRestriction,
-    CombatRestrictionScope, ConditionObjectRef, ConditionPlayerSet, ConditionalSearchDestination,
-    ContinuousEffectKind, ControllerReference, CountExpression, CounterKind,
-    CounterPlacementReplacementDef, CounterRemovalPaymentSource, CreatureEventFilter,
+    AbilityCost, AbilitySourceZone, ActivatedAbilityDef, ActivatedCostModifier, ActivatedKeyword,
+    AdditionalCost, Amount, AttachmentFilter, AttachmentKind, AttackGroupDestination,
+    AttackGroupTriggerTiming, BasePowerToughnessValue, BasicLandType, BattlefieldPermanentFilter,
+    CardResultAction, CardSearchZone, CardTypeFilter, CastCostGroupDef, CastCostOptionDef,
+    CastCostOptionRef, CastCostReceiptCondition, CastOrdinalScope, CastTriggerPlayer,
+    ChooseCardSource, Cohort, CohortAggregate, Color, CombatDamageTriggerCardinality,
+    CombatRestriction, CombatRestrictionScope, ConditionObjectRef, ConditionPlayerSet,
+    ConditionalSearchDestination, ContinuousEffectKind, ControllerReference, CountExpression,
+    CounterKind, CounterPlacementReplacementDef, CounterRemovalPaymentSource, CreatureEventFilter,
     CreatureScopeController, CreatureScopeFilter, DamageDivision, DamageDoublingSubject,
     DamagePreventionAdditionalEffect, DamagePreventionSubject, DelayedTokenSacrificeTiming,
     EffectDuration, EffectSubject, EntersTappedAffected, EntersWithCountersAffected, EntryCost,
     Evasion, FaceChangeAction, GainControlDuration, GameCondition, HandCardAction, HandCardChooser,
-    HandChoiceVisibility, Keyword, LibraryBottomOrder, LibraryPartitionKind, LibraryPlacement,
-    LifeAmount, LifeChangeKind, ManaAmount, ManaSpendFilter, MassPlayerSet, ObjectCastCostKind,
-    ObjectCharacteristic, ObjectContributionKind, ObjectFilter, ObjectPaymentConstraint,
-    PermanentEventFilter, PermanentTypeFilter, PlayerComparisonMetric, PlayerCountAggregate,
-    PlayerLifeAggregate, PlayerPredicate, PlayerQuantifier, PlayerRecipient, PowerComparison,
-    PowerToughnessCharacteristic, PreventedDamageClass, PreventedDamageSourceFilter,
-    PreventionAmountBasis, ProhibitedPermanentChange, ProhibitedPermanentScope, ProtectionGrant,
-    ProtectionQuality, ProtectionSubject, PtScale, PtScaleBasis, RelativePlayerSet, ResolutionCost,
-    ResolvingEffectDuration, ResolvingPermanentModifier, ReturnController, SearchDestination,
-    SearchSelectionSlot, SearchZoneSelection, SpecialActionManaPurpose, SpellCastFilter,
-    SpellCastOrigin, SpellCostFilter, SpellCostModifier, SpellEffectKind, SpellKeyword,
-    SpellManaSpentComparison, StackSpellFilter, StaticAbilityDef, StaticDamagePreventionAmount,
-    StaticEmblemEffect, TapTriggerCardinality, TargetController, TargetKind, TargetOwner,
-    TargetingCostAction, TargetingCostProtected, TargetingDef, TargetingSourceFilter,
-    TriggerCondition, TriggeredAbilityDef, TriggeredCardReference, ZoneCardFilter,
+    HandChoiceVisibility, Keyword, KeywordCostPower, LibraryBottomOrder, LibraryPartitionKind,
+    LibraryPlacement, LifeAmount, LifeChangeKind, ManaAmount, ManaSpendFilter, MassPlayerSet,
+    ObjectCastCostKind, ObjectCharacteristic, ObjectContributionKind, ObjectFilter,
+    ObjectPaymentConstraint, PermanentEventFilter, PermanentTypeFilter, PlayerComparisonMetric,
+    PlayerCountAggregate, PlayerLifeAggregate, PlayerPredicate, PlayerQuantifier, PlayerRecipient,
+    PowerComparison, PowerToughnessCharacteristic, PreventedDamageClass,
+    PreventedDamageSourceFilter, PreventionAmountBasis, ProhibitedPermanentChange,
+    ProhibitedPermanentScope, ProtectionGrant, ProtectionQuality, ProtectionSubject, PtScale,
+    PtScaleBasis, RelativePlayerSet, ResolutionCost, ResolvingEffectDuration,
+    ResolvingPermanentModifier, ReturnController, SearchDestination, SearchSelectionSlot,
+    SearchZoneSelection, SpecialActionManaPurpose, SpellCastFilter, SpellCastOrigin,
+    SpellCostFilter, SpellCostModifier, SpellEffectKind, SpellKeyword, SpellManaSpentComparison,
+    StackSpellFilter, StaticAbilityDef, StaticDamagePreventionAmount, StaticEmblemEffect,
+    TapTriggerCardinality, TargetController, TargetKind, TargetOwner, TargetingCostAction,
+    TargetingCostProtected, TargetingDef, TargetingSourceFilter, TriggerCondition,
+    TriggeredAbilityDef, TriggeredCardReference, ZoneCardFilter,
 };
 use tricerules_card_model::{
     is_creature_type, mode_fallback, CardDefinition, CardFace, CardRegistry,
@@ -1542,6 +1543,7 @@ impl GameEngine {
         &self,
         oid: ObjectId,
         kind: ObjectContributionKind,
+        keyword: Option<ActivatedKeyword>,
     ) -> Option<i64> {
         match kind {
             ObjectContributionKind::ManaValue => {
@@ -1551,10 +1553,54 @@ impl GameEngine {
                     .map(|definition| i64::from(definition.mana_value_outside_stack()))
             }
             ObjectContributionKind::CurrentPower => {
-                Some(self.characteristics(oid)?.signed_power.unwrap_or(0))
+                let characteristics = self.characteristics(oid)?;
+                let power = characteristics.signed_power.unwrap_or(0);
+                let Some(keyword) = keyword else {
+                    return Some(power);
+                };
+                // CR 609.4: "as though" applies to this payment only. CR 613.11: bonuses from
+                // several abilities accumulate; toughness replaces power, so none of them apply.
+                let mut bonus = 0_i64;
+                for contribution in self.keyword_cost_contributions(oid, keyword) {
+                    match contribution {
+                        KeywordCostPower::Toughness => {
+                            return Some(characteristics.signed_toughness.unwrap_or(0));
+                        }
+                        KeywordCostPower::PowerPlus(amount) => bonus += i64::from(amount),
+                    }
+                }
+                Some(power + bonus)
             }
         }
     }
+
+    /// The functioning "saddles Mounts and crews Vehicles as though ..." abilities `oid` has for
+    /// `keyword`.
+    fn keyword_cost_contributions(
+        &self,
+        oid: ObjectId,
+        keyword: ActivatedKeyword,
+    ) -> Vec<KeywordCostPower> {
+        let contributions =
+            continuous::active_static_abilities_from(&self.state, self.registry, oid)
+                .into_iter()
+                .filter_map(|ability| match ability.definition {
+                    StaticAbilityDef::ContributesToKeywordCosts(definition)
+                        if definition.keywords.contains(&keyword) =>
+                    {
+                        Some(definition.contribution)
+                    }
+                    _ => None,
+                })
+                .collect::<Vec<_>>();
+        if contributions.is_empty()
+            || !characteristics::printed_static_source_is_available(&self.state, self.registry, oid)
+        {
+            return Vec::new();
+        }
+        contributions
+    }
+
     /// CR 701.26 / 603.10: finish the simultaneous status changes before observing the event.
     /// Callers supply the instructed player explicitly (not the source spell's controller).
     /// Entry state and rollback restoration deliberately bypass this helper.

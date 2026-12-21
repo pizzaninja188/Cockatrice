@@ -2960,7 +2960,7 @@ impl GameEngine {
             player,
             idx,
             permanent_id,
-            &ability.costs,
+            &ability,
             flex_payments,
             cost_selections,
             restricted_mana,
@@ -3938,9 +3938,11 @@ impl GameEngine {
                                 .iter()
                                 .filter(|candidate| candidates.contains(candidate))
                                 .any(|candidate| {
-                                    let Some(candidate_value) =
-                                        self.object_payment_contribution(*candidate, contribution)
-                                    else {
+                                    let Some(candidate_value) = self.object_payment_contribution(
+                                        *candidate,
+                                        contribution,
+                                        ability.keyword,
+                                    ) else {
                                         return false;
                                     };
                                     let other_max = candidates
@@ -3948,7 +3950,11 @@ impl GameEngine {
                                         .copied()
                                         .filter(|other| other != candidate)
                                         .filter_map(|other| {
-                                            self.object_payment_contribution(other, contribution)
+                                            self.object_payment_contribution(
+                                                other,
+                                                contribution,
+                                                ability.keyword,
+                                            )
                                         })
                                         .filter(|value| *value > 0)
                                         .try_fold(0_i64, |total, value| total.checked_add(value));
@@ -4450,7 +4456,7 @@ impl GameEngine {
             player,
             idx,
             permanent_id,
-            &ability.costs,
+            ability,
             flex_payments,
             cost_selections,
             restricted_mana,

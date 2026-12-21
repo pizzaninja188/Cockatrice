@@ -1,0 +1,40 @@
+{
+  "format_version": 1,
+  "oracle_id": "8576201b-186d-4e28-97d4-deb344f14436",
+  "spans": [
+    {
+      "face_id": "hotshot_mechanic",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::ContributesToKeywordCosts",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_422_keyword_cost_contributions::issue_422_crew_only_abilities_do_not_help_saddle",
+      "covers": "actual card: it pays Crew 3 alone, but its unmodified power cannot pay Saddle 3"
+    },
+    {
+      "test": "scenario issue_422_keyword_cost_contributions::issue_422_an_ordinary_creature_of_the_same_power_cannot_pay_alone",
+      "covers": "actual card: 2 + 2 plus a 2/2 pays Crew 6 exactly; the Mechanic alone doesn't"
+    },
+    {
+      "test": "mechanic_registry::issue_422_keyword_cost_contributions::issue_422_creatures_map_their_printed_keywords_and_contribution",
+      "covers": "reviewed identity, mana cost, power and toughness, Oracle line and printed keywords"
+    },
+    {
+      "test": "mechanic_registry::issue_422_keyword_cost_contributions::issue_422_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for hotshot_mechanic"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

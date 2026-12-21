@@ -1,0 +1,40 @@
+{
+  "format_version": 1,
+  "oracle_id": "b42bdf54-9055-405c-87e6-0912dbe2bd68",
+  "spans": [
+    {
+      "face_id": "giant_ox",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::ContributesToKeywordCosts",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_422_keyword_cost_contributions::issue_422_crew_only_abilities_do_not_help_saddle",
+      "covers": "actual card: it pays Crew 3 alone, but its unmodified power cannot pay Saddle 3"
+    },
+    {
+      "test": "scenario issue_422_keyword_cost_contributions::issue_422_toughness_replaces_power_and_follows_current_toughness",
+      "covers": "actual card: current toughness 6 pays Crew 6, damage doesn't matter, a -1/-1 counter does, and its power stays 0"
+    },
+    {
+      "test": "mechanic_registry::issue_422_keyword_cost_contributions::issue_422_creatures_map_their_printed_keywords_and_contribution",
+      "covers": "reviewed identity, mana cost, power and toughness, Oracle line and printed keywords"
+    },
+    {
+      "test": "mechanic_registry::issue_422_keyword_cost_contributions::issue_422_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for giant_ox"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

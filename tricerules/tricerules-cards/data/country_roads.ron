@@ -1,0 +1,40 @@
+// Oracle c5a39f76-dd1b-442c-9f52-08561ecb91ad; source checked 2026-12-21 against the pinned Scryfall bulk
+// SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6; Scryfall lists no rulings (2026-12-21).
+// CR 614.1d (enters tapped unless), 605.1a (mana ability), 602.5d (activate only as a sorcery) and
+// 111.1 (Pilot token).
+(
+  id: "country_roads",
+  name: "Country Roads",
+  face_id: "country_roads",
+  mana_cost: "",
+  types: ["Land"],
+  static_abilities: [(
+    ability_id: "enters_tapped",
+    presentation: OracleLines([1]),
+    definition: EntersTapped(
+      affected: Self_,
+      condition: Some(Quantity(count: BattlefieldPermanents(filter: (
+        controllers: Controller,
+        any_of: Some([
+          (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Mount"])),
+          (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Vehicle"])),
+        ]),
+      )), max: Some(0))),
+    ),
+  )],
+  activated_abilities: [
+    (
+      ability_id: "mana",
+      presentation: OracleLines([2]),
+      costs: [Tap],
+      effect: [ProduceMana(options: [(w: 1)])],
+    ),
+    (
+      ability_id: "pilot",
+      presentation: OracleLines([3]),
+      costs: [Mana("{1}{W}"), Tap, SacrificeSelf],
+      effect: [CreateTokens(token: "pilot_c_1_1", count: 1)],
+      timing: SorcerySpeed,
+    ),
+  ],
+)

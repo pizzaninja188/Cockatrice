@@ -1,68 +1,12 @@
-//! Issue #416 — the Roads cycle's "This land enters tapped unless you control a Mount or
-//! Vehicle." replacement condition (CR 614.1d).
-//!
-//! The five Roads identities stay unretained until blocker #319 can express the Pilot token's
-//! saddle/crew contribution static, so this scenario carries the exact `EntersTapped` definition
-//! the new recipe emits as an inline fixture face. The fixture face is attached through the
-//! engine's ordinary copiable-value channel, and the land is played through the real land-play
-//! command, exercising the shipped entry-replacement path rather than a card-specific dispatch.
+//! Issue #416: the Roads cycle's "This land enters tapped unless you control a Mount or Vehicle."
+//! replacement condition (CR 614.1d), on the actual Country Roads. The rest of the cycle shares the
+//! definition; the #422 registry test pins that.
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_cards::primitives::{
-    BattlefieldPermanentFilter, ContinuousEffectKind, EffectDuration, EntersTappedAffected,
-    GameCondition, RelativePlayerSet, StaticAbilityDef, TypeLineAddition,
-};
-use tricerules_cards::{AbilityPresentation, CardFace, CardRegistry};
-use tricerules_core::state::CopiableValues;
+use tricerules_cards::primitives::{ContinuousEffectKind, EffectDuration, TypeLineAddition};
 use tricerules_core::{AffectedScope, ContinuousEffect, Zone};
 use tricerules_proto::ruled::v1::RuledEventBatch;
-
-const FIXTURE_ID: &str = "issue_416_roads_fixture";
-
-/// The exact static ability emitted by
-/// `static.enters_tapped.unless_control_mount_or_vehicle`: tap unless the controller controls at
-/// least one Mount or Vehicle, so the condition holds only at a count of zero.
-fn roads_fixture_face() -> CardFace {
-    let fixture = r#"(id: "issue_416_roads_fixture", name: "Issue 416 Roads Fixture",
-        face_id: "issue_416_roads_fixture", types: ["Land"],
-        static_abilities: [(
-            ability_id: "static_01",
-            presentation: Fallback,
-            definition: EntersTapped(
-                affected: Self_,
-                condition: Some(Quantity(count: BattlefieldPermanents(filter: (
-                        controllers: Controller,
-                        any_of: Some([
-                            (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Mount"])),
-                            (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Vehicle"])),
-                        ]),
-                    )), max: Some(0))),
-            ),
-        )])"#;
-    CardRegistry::from_chunks_and_tokens(&[fixture], &[])
-        .expect("issue #416 entry fixture is valid card data")
-        .get(FIXTURE_ID)
-        .expect("fixture card is loaded")
-        .primary_face()
-        .clone()
-}
-
-fn attach_roads_face(engine: &mut GameEngine, object_id: u32) {
-    engine
-        .state
-        .objects
-        .get_mut(&object_id)
-        .expect("fixture object")
-        .copiable_values = Some(CopiableValues {
-        prototyped: false,
-        source_card_id: FIXTURE_ID.into(),
-        source_face_index: 0,
-        face: roads_fixture_face(),
-        room_faces: None,
-        display_name: "Issue 416 Roads Fixture".into(),
-    });
-}
 
 fn roads_engine(seed: u64) -> (GameEngine, u32) {
     let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
@@ -76,8 +20,7 @@ fn roads_engine(seed: u64) -> (GameEngine, u32) {
     )
     .expect("issue #416 scenario engine");
     advance_to_main1_from_game_start(&mut engine);
-    let land = inject_card_into_hand(&mut engine, 0, "island");
-    attach_roads_face(&mut engine, land);
+    let land = inject_card_into_hand(&mut engine, 0, "country_roads");
     (engine, land)
 }
 
@@ -103,15 +46,15 @@ fn inject_vehicle(engine: &mut GameEngine, player: usize) -> u32 {
     inject_permanent_on_battlefield(engine, player, "skybox_ferry")
 }
 
-fn play_fixture_land(engine: &mut GameEngine, land: u32) -> Vec<RuledEventBatch> {
+fn play_roads(engine: &mut GameEngine, land: u32) -> Vec<RuledEventBatch> {
     let index = engine.state.players[0]
         .hand
         .iter()
         .position(|object_id| *object_id == land)
-        .expect("fixture land is in hand");
+        .expect("Country Roads is in hand");
     let batch = engine
         .apply_scenario_command(engine.state.players[0].id, &play_land(index))
-        .expect("fixture land play");
+        .expect("Country Roads play");
     assert_eq!(engine.state.objects[&land].zone, Zone::Battlefield);
     vec![batch]
 }
@@ -141,7 +84,7 @@ fn issue_416_roads_entry_condition_covers_every_mount_vehicle_combination() {
         if vehicle {
             inject_vehicle(&mut engine, 0);
         }
-        play_fixture_land(&mut engine, land);
+        play_roads(&mut engine, land);
         assert_eq!(
             engine.state.objects[&land].tapped, expected_tapped,
             "Mount={mount} Vehicle={vehicle}"
@@ -154,7 +97,7 @@ fn issue_416_roads_entry_condition_ignores_other_players_permanents() {
     let (mut engine, land) = roads_engine(416_100);
     inject_mount(&mut engine, 1);
     inject_vehicle(&mut engine, 1);
-    play_fixture_land(&mut engine, land);
+    play_roads(&mut engine, land);
     assert!(
         engine.state.objects[&land].tapped,
         "an opponent's Mount and Vehicle do not satisfy the controller condition"
@@ -167,7 +110,7 @@ fn issue_416_roads_entry_condition_is_player_set_generic_in_multiplayer() {
     add_third_player(&mut engine);
     inject_mount(&mut engine, 2);
     inject_vehicle(&mut engine, 2);
-    play_fixture_land(&mut engine, land);
+    play_roads(&mut engine, land);
     assert!(
         engine.state.objects[&land].tapped,
         "a third player's Mount and Vehicle do not satisfy the controller condition"
@@ -177,7 +120,7 @@ fn issue_416_roads_entry_condition_is_player_set_generic_in_multiplayer() {
     add_third_player(&mut engine);
     inject_mount(&mut engine, 0);
     inject_vehicle(&mut engine, 2);
-    play_fixture_land(&mut engine, land);
+    play_roads(&mut engine, land);
     assert!(
         !engine.state.objects[&land].tapped,
         "the controller's own Mount plus a third player's Vehicle satisfy the condition"
@@ -189,7 +132,7 @@ fn issue_416_roads_entry_commands_replay_identically() {
     fn run() -> (Vec<RuledEventBatch>, bool) {
         let (mut engine, land) = roads_engine(416_300);
         inject_mount(&mut engine, 0);
-        let batches = play_fixture_land(&mut engine, land);
+        let batches = play_roads(&mut engine, land);
         (batches, engine.state.objects[&land].tapped)
     }
 
@@ -198,56 +141,4 @@ fn issue_416_roads_entry_commands_replay_identically() {
     assert_eq!(first, second);
     assert_eq!(tapped, replay_tapped);
     assert!(!tapped, "the controller's Mount keeps the land untapped");
-}
-
-/// The emitted static ability is exactly the fixture definition; the card identities themselves
-/// are checked by the recipes catalog tests. This guards the fixture against accidental drift.
-#[test]
-fn issue_416_roads_fixture_matches_the_emitted_definition() {
-    let face = roads_fixture_face();
-    let [ability] = face.static_abilities.as_slice() else {
-        panic!("fixture must carry exactly one static ability");
-    };
-    assert_eq!(
-        ability,
-        &tricerules_cards::IdentifiedStaticAbility {
-            ability_id: tricerules_cards::AbilityId::new("static_01").expect("stable id"),
-            presentation: AbilityPresentation::Fallback,
-            condition: None,
-            definition: StaticAbilityDef::EntersTapped {
-                affected: EntersTappedAffected::Self_,
-                condition: Some(GameCondition::Quantity { count: tricerules_card_model::primitives::CountExpression::Cohort { cohort: tricerules_card_model::primitives::Cohort::Battlefield(BattlefieldPermanentFilter {
-                        any_of: Some(vec![
-                            BattlefieldPermanentFilter {
-                                any_of: None,
-                                controllers: RelativePlayerSet::Controller,
-                                exclude_source: false,
-                                matching: Box::new(tricerules_card_model::primitives::ObjectFilter {
-                                    kind: tricerules_card_model::primitives::TargetKind::AnyPermanent,
-                                    required_subtypes: vec!["Mount".into()],
-                                    ..tricerules_card_model::primitives::ObjectFilter::default()
-                                }),
-                            },
-                            BattlefieldPermanentFilter {
-                                any_of: None,
-                                controllers: RelativePlayerSet::Controller,
-                                exclude_source: false,
-                                matching: Box::new(tricerules_card_model::primitives::ObjectFilter {
-                                    kind: tricerules_card_model::primitives::TargetKind::AnyPermanent,
-                                    required_subtypes: vec!["Vehicle".into()],
-                                    ..tricerules_card_model::primitives::ObjectFilter::default()
-                                }),
-                            },
-                        ]),
-                        controllers: RelativePlayerSet::Controller,
-                        exclude_source: false,
-                        matching: Box::new(tricerules_card_model::primitives::ObjectFilter {
-                            kind: tricerules_card_model::primitives::TargetKind::AnyPermanent,
-                            ..tricerules_card_model::primitives::ObjectFilter::default()
-                        }),
-                    }), aggregate: tricerules_card_model::primitives::CohortAggregate::Count }, min: None, max: Some(0) }),
-                unless_cost: None,
-            },
-        }
-    );
 }

@@ -20,6 +20,67 @@ pub(in crate::engine) enum PermanentPaymentFilter {
     },
 }
 
+/// How much a selected-object payment needs, and which keyword ability's cost it pays. A creature
+/// may contribute something other than its power to a saddle or crew cost (CR 609.4), so the two
+/// travel together through offering, validating and committing the payment.
+#[derive(Clone, Copy)]
+pub(in crate::engine) struct ObjectPaymentDemand {
+    pub constraint: ObjectPaymentConstraint,
+    pub keyword: Option<ActivatedKeyword>,
+}
+
+/// A payment that no keyword ability asks for: spell costs and resolution costs.
+impl From<ObjectPaymentConstraint> for ObjectPaymentDemand {
+    fn from(constraint: ObjectPaymentConstraint) -> Self {
+        Self {
+            constraint,
+            keyword: None,
+        }
+    }
+}
+
+/// An activated ability's costs together with the keyword ability they belong to, if any.
+#[derive(Clone, Copy)]
+pub(in crate::engine) struct AbilityCosts<'a> {
+    pub costs: &'a [AbilityCost],
+    pub keyword: Option<ActivatedKeyword>,
+}
+
+impl<'a> From<&'a tricerules_card_model::ActivatedAbilityDef> for AbilityCosts<'a> {
+    fn from(ability: &'a tricerules_card_model::ActivatedAbilityDef) -> Self {
+        Self {
+            costs: &ability.costs,
+            keyword: ability.keyword,
+        }
+    }
+}
+
+/// Bare cost lists are a unit-test convenience. Production callers name the ability, so its
+/// keyword can't be dropped by accident.
+#[cfg(test)]
+impl<'a> From<&'a [AbilityCost]> for AbilityCosts<'a> {
+    fn from(costs: &'a [AbilityCost]) -> Self {
+        Self {
+            costs,
+            keyword: None,
+        }
+    }
+}
+
+#[cfg(test)]
+impl<'a, const N: usize> From<&'a [AbilityCost; N]> for AbilityCosts<'a> {
+    fn from(costs: &'a [AbilityCost; N]) -> Self {
+        costs.as_slice().into()
+    }
+}
+
+#[cfg(test)]
+impl<'a> From<&'a Vec<AbilityCost>> for AbilityCosts<'a> {
+    fn from(costs: &'a Vec<AbilityCost>) -> Self {
+        costs.as_slice().into()
+    }
+}
+
 #[derive(Clone)]
 pub(in crate::engine) enum ObjectPaymentComponent {
     Discard {
@@ -39,7 +100,7 @@ pub(in crate::engine) enum ObjectPaymentComponent {
         only_source: Option<rv1::CostObjectRef>,
     },
     Tap {
-        constraint: ObjectPaymentConstraint,
+        demand: ObjectPaymentDemand,
         filter: PermanentPaymentFilter,
         excluded: Option<rv1::CostObjectRef>,
         cast_cost_kind: Option<ObjectCastCostKind>,
@@ -97,7 +158,7 @@ impl ObjectPaymentComponent {
     pub(in crate::engine) fn announced_tap(
         source: Option<ObjectId>,
         filter: &ObjectFilter,
-        constraint: ObjectPaymentConstraint,
+        demand: impl Into<ObjectPaymentDemand>,
         excluded: Option<rv1::CostObjectRef>,
         cast_cost_kind: Option<ObjectCastCostKind>,
     ) -> Self {
@@ -106,7 +167,7 @@ impl ObjectPaymentComponent {
                 source,
                 filter: Box::new(filter.clone()),
             },
-            constraint,
+            demand: demand.into(),
             excluded,
             cast_cost_kind,
         }
@@ -163,7 +224,7 @@ impl ObjectPaymentComponent {
                 filter,
                 exclude_source,
             } => Self::Tap {
-                constraint: ObjectPaymentConstraint::ExactCount(*count),
+                demand: ObjectPaymentConstraint::ExactCount(*count).into(),
                 filter: PermanentPaymentFilter::Resolution {
                     source,
                     filter: Box::new(filter.clone()),
@@ -296,9 +357,7 @@ impl ObjectPaymentComponent {
         objects: &[rv1::CostObjectRef],
     ) -> Result<(), EngineError> {
         let count_valid = match self {
-            Self::Tap { constraint, .. } => {
-                engine.object_payment_selection_satisfies(*constraint, objects)
-            }
+            Self::Tap { demand, .. } => engine.object_payment_selection_satisfies(*demand, objects),
             Self::Sacrifice { count, .. } | Self::Untap { count, .. } => {
                 *count > 0 && objects.len() == *count as usize
             }
@@ -422,7 +481,7 @@ impl GameEngine {
                     .collect::<Result<_, EngineError>>()?,
             },
             ObjectPaymentComponent::Tap {
-                constraint,
+                demand,
                 cast_cost_kind,
                 ..
             } => CostDebit::TapGroup {
@@ -430,7 +489,7 @@ impl GameEngine {
                     .into_iter()
                     .map(|object| (object.object_id, object.zone_change_generation))
                     .collect(),
-                constraint: Some(constraint),
+                demand: Some(demand),
                 cast_cost_kind,
             },
             ObjectPaymentComponent::Untap { .. } => CostDebit::UntapGroup {

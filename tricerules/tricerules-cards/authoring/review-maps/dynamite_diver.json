@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "5f9ef763-22aa-4d43-b084-ef02465b489c",
+  "spans": [
+    {
+      "face_id": "dynamite_diver",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "dynamite_diver",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::ContributesToKeywordCosts",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfDies",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_422_keyword_cost_contributions::issue_422_two_greater_applies_to_saddle_and_crew_without_changing_power",
+      "covers": "actual card: alone it pays Crew 3 and Saddle 3, the offer already counts the +2, and its power never changes"
+    },
+    {
+      "test": "scenario issue_422_keyword_cost_contributions::issue_422_other_total_power_costs_read_actual_power",
+      "covers": "actual card: it contributes 1 to Mossbridge Troll's cost, which is neither crew nor saddle"
+    },
+    {
+      "test": "scenario issue_422_keyword_cost_contributions::issue_422_a_creature_that_lost_its_abilities_contributes_its_power",
+      "covers": "actual card: without its abilities it contributes 1 and can't pay Crew 3"
+    },
+    {
+      "test": "scenario issue_422_keyword_cost_contributions::issue_422_dynamite_diver_deals_one_damage_when_it_dies",
+      "covers": "actual card: dying deals 1 damage to the chosen target"
+    },
+    {
+      "test": "mechanic_registry::issue_422_keyword_cost_contributions::issue_422_creatures_map_their_printed_keywords_and_contribution",
+      "covers": "reviewed identity, mana cost, power and toughness, Oracle line and printed keywords"
+    },
+    {
+      "test": "mechanic_registry::issue_422_keyword_cost_contributions::issue_422_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for dynamite_diver"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

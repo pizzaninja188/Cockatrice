@@ -1,0 +1,78 @@
+{
+  "format_version": 1,
+  "oracle_id": "36fbc8ba-bb4c-4e5e-9031-78c36e376851",
+  "spans": [
+    {
+      "face_id": "wild_roads",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "wild_roads",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    },
+    {
+      "face_id": "wild_roads",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::EntersTapped",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::SacrificeSelf",
+      "typed_path": "/faces/0/activated_abilities/1/costs/2"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0"
+    }
+  ],
+  "tokens": [
+    "pilot_c_1_1"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_416_roads_entry::issue_416_roads_entry_condition_covers_every_mount_vehicle_combination",
+      "covers": "shared definition on Country Roads: enters untapped only with a Mount or Vehicle"
+    },
+    {
+      "test": "scenario issue_416_roads_entry::issue_416_roads_entry_condition_ignores_other_players_permanents",
+      "covers": "shared definition on Country Roads: an opponent's Mount and Vehicle don't count"
+    },
+    {
+      "test": "scenario issue_422_keyword_cost_contributions::issue_422_each_road_makes_mana_and_trades_itself_for_a_pilot_at_sorcery_speed",
+      "covers": "actual card: printed mana color, sorcery timing, sacrifice, and a Pilot that crews 3 alone"
+    },
+    {
+      "test": "mechanic_registry::issue_422_keyword_cost_contributions::issue_422_roads_share_one_definition_apart_from_their_color",
+      "covers": "reviewed identity, costs and the shared entry condition"
+    },
+    {
+      "test": "mechanic_registry::issue_422_keyword_cost_contributions::issue_422_pilot_token_is_a_colorless_one_one_with_the_contribution",
+      "covers": "the created token is a 1/1 colorless Pilot that saddles and crews with +2"
+    },
+    {
+      "test": "mechanic_registry::issue_422_keyword_cost_contributions::issue_422_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for wild_roads"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

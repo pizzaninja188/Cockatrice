@@ -1,0 +1,17 @@
+// Oracle 8576201b-186d-4e28-97d4-deb344f14436; source checked 2026-12-21 against the pinned Scryfall bulk
+// SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6; Scryfall lists no rulings (2026-12-21).
+// CR 609.4 ("as though" applies only to paying crew costs, CR 702.122a). It saddles with its power.
+(
+  id: "hotshot_mechanic",
+  name: "Hotshot Mechanic",
+  face_id: "hotshot_mechanic",
+  mana_cost: "{W}",
+  types: ["Artifact", "Creature", "Fox", "Pilot"],
+  power: 2,
+  toughness: 1,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: ContributesToKeywordCosts((keywords: [Crew], contribution: PowerPlus(2))),
+  )],
+)

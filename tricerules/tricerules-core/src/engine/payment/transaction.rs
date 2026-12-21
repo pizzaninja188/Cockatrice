@@ -3,7 +3,10 @@
 use super::super::events::object_display_name;
 use super::super::resolution::{permanent_moved_event, sacrifice_permanents};
 use super::super::*;
-use super::components::{ObjectPaymentComponent, PermanentPaymentFilter, PlannedObjectPayment};
+use super::components::{
+    AbilityCosts, ObjectPaymentComponent, ObjectPaymentDemand, PermanentPaymentFilter,
+    PlannedObjectPayment,
+};
 #[cfg(test)]
 use super::mana::plan_mana_payment_with_restricted_reduction;
 use super::mana::{
@@ -56,7 +59,7 @@ pub(super) enum CostDebit {
     /// One authored multi-permanent tap component, distinct from a separate source {T} cost.
     TapGroup {
         objects: Vec<(ObjectId, u64)>,
-        constraint: Option<ObjectPaymentConstraint>,
+        demand: Option<ObjectPaymentDemand>,
         cast_cost_kind: Option<ObjectCastCostKind>,
     },
     /// CR 107.6 `{Q}` (the source alone) or one announced untap cohort. Members untap
@@ -621,7 +624,7 @@ impl PreparedPaymentCosts {
                 0,
                 CostDebit::TapGroup {
                     objects: taps,
-                    constraint: None,
+                    demand: None,
                     cast_cost_kind: None,
                 },
             );
@@ -703,7 +706,7 @@ impl GameEngine {
             player,
             idx,
             source,
-            &ability.costs,
+            ability.into(),
             flex,
             selections,
             &[],
@@ -816,9 +819,13 @@ impl GameEngine {
 
     pub(super) fn object_payment_selection_satisfies(
         &self,
-        constraint: ObjectPaymentConstraint,
+        demand: impl Into<ObjectPaymentDemand>,
         objects: &[rv1::CostObjectRef],
     ) -> bool {
+        let ObjectPaymentDemand {
+            constraint,
+            keyword,
+        } = demand.into();
         match constraint {
             ObjectPaymentConstraint::ExactCount(count) => objects.len() == count as usize,
             ObjectPaymentConstraint::AggregateMinimum {
@@ -827,7 +834,7 @@ impl GameEngine {
             } => objects
                 .iter()
                 .map(|object| {
-                    self.object_payment_contribution(object.object_id, contribution)
+                    self.object_payment_contribution(object.object_id, contribution, keyword)
                         .unwrap_or(i64::MIN)
                 })
                 .try_fold(0_i64, |total, value| total.checked_add(value))
@@ -1693,12 +1700,12 @@ impl GameEngine {
     }
 
     #[allow(clippy::too_many_arguments)]
-    pub(in crate::engine) fn prepare_ability_costs(
+    pub(in crate::engine) fn prepare_ability_costs<'a>(
         &self,
         player: PlayerId,
         idx: usize,
         permanent_id: ObjectId,
-        costs: &[AbilityCost],
+        costs: impl Into<AbilityCosts<'a>>,
         flex_payments: &[rv1::FlexPipPayment],
         selections: &[rv1::CostSelection],
         restricted_mana: &[rv1::ManaSpendSelection],
@@ -1710,7 +1717,7 @@ impl GameEngine {
             player,
             idx,
             permanent_id,
-            costs,
+            costs.into(),
             flex_payments,
             selections,
             restricted_mana,
@@ -1722,12 +1729,12 @@ impl GameEngine {
     }
 
     #[allow(clippy::too_many_arguments)]
-    pub(in crate::engine) fn prepare_ability_costs_with_trusted_aggregate(
+    pub(in crate::engine) fn prepare_ability_costs_with_trusted_aggregate<'a>(
         &self,
         player: PlayerId,
         idx: usize,
         permanent_id: ObjectId,
-        costs: &[AbilityCost],
+        costs: impl Into<AbilityCosts<'a>>,
         flex_payments: &[rv1::FlexPipPayment],
         selections: &[rv1::CostSelection],
         restricted_mana: &[rv1::ManaSpendSelection],
@@ -1740,7 +1747,7 @@ impl GameEngine {
             player,
             idx,
             permanent_id,
-            costs,
+            costs.into(),
             flex_payments,
             selections,
             restricted_mana,
@@ -1757,7 +1764,7 @@ impl GameEngine {
         player: PlayerId,
         idx: usize,
         permanent_id: ObjectId,
-        costs: &[AbilityCost],
+        costs: AbilityCosts<'_>,
         flex_payments: &[rv1::FlexPipPayment],
         selections: &[rv1::CostSelection],
         restricted_mana: &[rv1::ManaSpendSelection],
@@ -1773,6 +1780,7 @@ impl GameEngine {
                 "trusted aggregate counter context does not match its announcement",
             ));
         }
+        let AbilityCosts { costs, keyword } = costs;
         use rv1::cost_selection::Selection;
 
         let source_card_id = self
@@ -2181,7 +2189,10 @@ impl GameEngine {
                         ObjectPaymentComponent::announced_tap(
                             Some(permanent_id),
                             filter,
-                            *constraint,
+                            ObjectPaymentDemand {
+                                constraint: *constraint,
+                                keyword,
+                            },
                             (*exclude_source).then(|| self.payment_object_ref(permanent_id)),
                             None,
                         ),
@@ -2668,12 +2679,12 @@ impl GameEngine {
                 }
                 CostDebit::TapGroup {
                     objects,
-                    constraint,
+                    demand,
                     cast_cost_kind,
                     ..
                 } => {
                     let ids = objects.iter().map(|(oid, _)| *oid).collect::<Vec<_>>();
-                    if constraint.is_some() {
+                    if demand.is_some() {
                         for &oid in &ids {
                             payment.paid_card_costs.push(PaidCardCost::Tap {
                                 object_id: oid,
@@ -3234,9 +3245,7 @@ impl GameEngine {
                             == *generation
                 }
                 CostDebit::TapGroup {
-                    objects,
-                    constraint,
-                    ..
+                    objects, demand, ..
                 } => {
                     let refs = objects
                         .iter()
@@ -3245,15 +3254,16 @@ impl GameEngine {
                             zone_change_generation: *zone_change_generation,
                         })
                         .collect::<Vec<_>>();
-                    constraint.is_none_or(|constraint| {
-                        self.object_payment_selection_satisfies(constraint, &refs)
-                    }) && objects.iter().all(|(oid, generation)| {
-                        self.state.objects.get(oid).is_some_and(|object| {
-                            object.zone == Zone::Battlefield
-                                && !object.tapped
-                                && object.controller == plan.player
-                        }) && self.payment_object_ref(*oid).zone_change_generation == *generation
-                    })
+                    demand
+                        .is_none_or(|demand| self.object_payment_selection_satisfies(demand, &refs))
+                        && objects.iter().all(|(oid, generation)| {
+                            self.state.objects.get(oid).is_some_and(|object| {
+                                object.zone == Zone::Battlefield
+                                    && !object.tapped
+                                    && object.controller == plan.player
+                            }) && self.payment_object_ref(*oid).zone_change_generation
+                                == *generation
+                        })
                 }
                 CostDebit::UntapGroup { objects } => objects.iter().all(|(oid, generation)| {
                     self.state
@@ -4818,11 +4828,19 @@ mod convoke_transaction_tests {
             .unwrap()
             .set_counter(CounterKind::PlusOnePlusOne, 1);
         assert_eq!(
-            engine.object_payment_contribution(objects[1], ObjectContributionKind::CurrentPower),
+            engine.object_payment_contribution(
+                objects[1],
+                ObjectContributionKind::CurrentPower,
+                None
+            ),
             Some(2)
         );
         assert_eq!(
-            engine.object_payment_contribution(objects[2], ObjectContributionKind::CurrentPower),
+            engine.object_payment_contribution(
+                objects[2],
+                ObjectContributionKind::CurrentPower,
+                None
+            ),
             Some(3)
         );
         let tap_cost = [AbilityCost::TapPermanents {
@@ -6763,7 +6781,7 @@ mod convoke_transaction_tests {
                         references[1],
                         (objects[2], references[2].1 + u64::from(stale)),
                     ],
-                    constraint: None,
+                    demand: None,
                     cast_cost_kind: None,
                 },
             ],

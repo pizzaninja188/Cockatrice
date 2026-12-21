@@ -199,7 +199,7 @@ impl GameEngine {
             player,
             idx,
             source,
-            &ability.costs,
+            &ability,
             &command.flex_payments,
             &command.cost_selections,
             &command.restricted_mana,

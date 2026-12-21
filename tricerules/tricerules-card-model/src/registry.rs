@@ -1414,6 +1414,14 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                     reason,
                 })?;
         }
+        if let StaticAbilityDef::ContributesToKeywordCosts(contribution) = ability {
+            contribution
+                .validate()
+                .map_err(|reason| RegistryError::InvalidCard {
+                    id: card.id.clone(),
+                    reason,
+                })?;
+        }
         if let StaticAbilityDef::ProhibitSpellCasts(prohibition) = ability {
             prohibition
                 .validate()

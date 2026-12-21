@@ -1,7 +1,7 @@
 use super::casting::castable_at_instant_speed;
 use super::combat::priority_locked_for_combat_declaration;
 use super::events::object_display_name;
-use super::payment::components::ObjectPaymentComponent;
+use super::payment::components::{ObjectPaymentComponent, ObjectPaymentDemand};
 use super::presentation::{child_presentation_ref, node_presentation_ref, presentation_ref};
 use super::priority::{instant_timing_step_allowed, sorcery_speed_available};
 use super::targeting::{
@@ -1307,8 +1307,12 @@ fn object_payment_choice(
     zone: rv1::CostChoiceZone,
     kind: rv1::CostChoiceKind,
     candidates: Vec<ObjectId>,
-    constraint: ObjectPaymentConstraint,
+    demand: impl Into<ObjectPaymentDemand>,
 ) -> (ObjectPaymentRequirement, rv1::LegalCostChoice) {
+    let ObjectPaymentDemand {
+        constraint,
+        keyword,
+    } = demand.into();
     let requirement = match constraint {
         ObjectPaymentConstraint::ExactCount(count) => ObjectPaymentRequirement::Exact {
             candidates: candidates.clone(),
@@ -1321,7 +1325,7 @@ fn object_payment_choice(
             candidates: candidates
                 .iter()
                 .filter_map(|oid| {
-                    eng.object_payment_contribution(*oid, contribution)
+                    eng.object_payment_contribution(*oid, contribution, keyword)
                         .map(|value| (*oid, value))
                 })
                 .collect(),
@@ -1343,7 +1347,7 @@ fn object_payment_choice(
                     eng,
                     *oid,
                     contribution_kind
-                        .and_then(|kind| eng.object_payment_contribution(*oid, kind))
+                        .and_then(|kind| eng.object_payment_contribution(*oid, kind, keyword))
                         .unwrap_or(0),
                 )
             })
@@ -1511,10 +1515,14 @@ pub(super) fn legal_ability_cost_choices(
                 filter,
                 exclude_source,
             } => {
+                let demand = ObjectPaymentDemand {
+                    constraint: *constraint,
+                    keyword: ability.keyword,
+                };
                 let candidate_ids = ObjectPaymentComponent::announced_tap(
                     Some(source),
                     filter,
-                    *constraint,
+                    demand,
                     (*exclude_source).then(|| eng.payment_object_ref(source)),
                     None,
                 )
@@ -1525,7 +1533,7 @@ pub(super) fn legal_ability_cost_choices(
                     rv1::CostChoiceZone::Battlefield,
                     rv1::CostChoiceKind::Tap,
                     candidate_ids,
-                    *constraint,
+                    demand,
                 );
                 requirements.push(requirement);
                 choices.push(choice);
@@ -1888,6 +1896,7 @@ fn legal_spell_cost_choices(
                                             eng.object_payment_contribution(
                                                 *oid,
                                                 ObjectContributionKind::CurrentPower,
+                                                None,
                                             )
                                         })
                                         .filter(|value| *value > 0)
@@ -1910,6 +1919,7 @@ fn legal_spell_cost_choices(
                                             eng.object_payment_contribution(
                                                 *oid,
                                                 ObjectContributionKind::CurrentPower,
+                                                None,
                                             )
                                             .unwrap_or(0),
                                         )

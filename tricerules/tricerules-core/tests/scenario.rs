@@ -2950,3 +2950,5 @@ mod issue_561_attacking_self_statics;
 mod issue_330_graveyard_replacement;
 #[path = "scenario/issue_330_leylines.rs"]
 mod issue_330_leylines;
+#[path = "scenario/issue_422_keyword_cost_contributions.rs"]
+mod issue_422_keyword_cost_contributions;

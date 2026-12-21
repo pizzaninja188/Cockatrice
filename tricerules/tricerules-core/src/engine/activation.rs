@@ -1,5 +1,6 @@
 //! CR 602.3: engine-owned multi-actor target announcement before ability payment.
 use super::combat::priority_locked_for_combat_declaration;
+use super::payment::components::AbilityCosts;
 use super::payment::transaction::CostTransactionPlan;
 use super::payment::PreparedPaymentCosts;
 use super::targeting::{
@@ -393,7 +394,7 @@ impl GameEngine {
             player,
             player_index,
             source.id,
-            &effective.definition.costs,
+            &effective.definition,
             &command.flex_payments,
             &command.cost_selections,
             &[],
@@ -543,7 +544,10 @@ impl GameEngine {
             player,
             idx,
             source.id,
-            &base_costs,
+            AbilityCosts {
+                costs: &base_costs,
+                keyword: ability.keyword,
+            },
             &command.flex_payments,
             &[],
             &[],
@@ -746,7 +750,10 @@ impl GameEngine {
                     player,
                     idx,
                     source.id,
-                    &[AbilityCost::ReturnTappedCreature],
+                    AbilityCosts {
+                        costs: &[AbilityCost::ReturnTappedCreature],
+                        keyword: internal.effective.definition.keyword,
+                    },
                     &[],
                     &[selection],
                     &[],

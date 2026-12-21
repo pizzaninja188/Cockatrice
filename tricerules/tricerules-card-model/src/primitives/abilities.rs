@@ -1607,14 +1607,7 @@ impl TriggerCondition {
     pub(crate) fn validate(&self) -> Result<(), String> {
         match self {
             Self::WheneverSelfTappedForKeywordCost { keywords } => {
-                let mut sorted = keywords.clone();
-                sorted.sort();
-                sorted.dedup();
-                if keywords.is_empty() || sorted.len() != keywords.len() {
-                    Err("WheneverSelfTappedForKeywordCost needs distinct keywords".into())
-                } else {
-                    Ok(())
-                }
+                validate_distinct_keywords(keywords, "WheneverSelfTappedForKeywordCost")
             }
             Self::AtBeginningOfChosenPlayerUpkeep { link_id } => link_id.validate(),
             Self::SagaChapter { chapters } => {
@@ -3853,6 +3846,47 @@ impl ExileInsteadOfGraveyard {
     }
 }
 
+/// CR 609.4: "This creature saddles Mounts and crews Vehicles as though its power were 2 greater"
+/// or "... using its toughness rather than its power". Changes only what the creature contributes
+/// when it is tapped to pay the cost of one of `keywords`; its power never changes, and any other
+/// total-power cost (Teamwork, for example) reads its actual power.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct KeywordCostContribution {
+    /// Dynamite Diver names both keywords; Hotshot Mechanic and Giant Ox only `Crew`.
+    pub keywords: Vec<ActivatedKeyword>,
+    pub contribution: KeywordCostPower,
+}
+
+/// What a creature contributes to a saddle or crew cost in place of its current power.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum KeywordCostPower {
+    /// "as though its power were N greater" (Dynamite Diver, the Pilot tokens).
+    PowerPlus(u32),
+    /// "using its toughness rather than its power" (Interface Ace, Giant Ox). The creature's
+    /// power is not used at all, so a power bonus on the same creature adds nothing.
+    Toughness,
+}
+
+impl KeywordCostContribution {
+    pub(crate) fn validate(&self) -> Result<(), String> {
+        validate_distinct_keywords(&self.keywords, "ContributesToKeywordCosts")?;
+        if self.contribution == KeywordCostPower::PowerPlus(0) {
+            return Err("ContributesToKeywordCosts needs a positive power bonus".into());
+        }
+        Ok(())
+    }
+}
+
+fn validate_distinct_keywords(keywords: &[ActivatedKeyword], label: &str) -> Result<(), String> {
+    let mut sorted = keywords.to_vec();
+    sorted.sort();
+    sorted.dedup();
+    if keywords.is_empty() || sorted.len() != keywords.len() {
+        return Err(format!("{label} needs distinct keywords"));
+    }
+    Ok(())
+}
+
 /// The two mandatory draw-doubling applicability rules (CR 121, 614.11).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum DrawReplacementCondition {
@@ -4007,6 +4041,10 @@ pub enum StaticAbilityDef {
     /// every zone change is prepared, before departure facts are captured; see
     /// [`ExileInsteadOfGraveyard`].
     ExileInsteadOfGraveyard(ExileInsteadOfGraveyard),
+    /// CR 609.4 / 702.122a / 702.171a: this creature pays saddle or crew costs with something
+    /// other than its power; see [`KeywordCostContribution`]. Read wherever such a payment is
+    /// offered, validated or committed; it is not a layer effect.
+    ContributesToKeywordCosts(KeywordCostContribution),
     /// CR 614.16: double tokens created under this permanent's controller by an effect.
     /// Doubling Season and Parallel Lives share this replacement behavior.
     DoubleTokensCreatedUnderYourControl,

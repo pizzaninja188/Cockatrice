@@ -1,0 +1,47 @@
+{
+  "format_version": 1,
+  "oracle_id": "aaf46eaf-2e01-46ac-b79d-6b70739d11c2",
+  "spans": [
+    {
+      "face_id": "back_on_track",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::MoveGraveyardCards",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/spell_effect/1"
+    }
+  ],
+  "tokens": [
+    "pilot_c_1_1"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_422_keyword_cost_contributions::issue_422_back_on_track_returns_a_creature_or_vehicle_and_makes_a_pilot",
+      "covers": "actual card: returns your creature or Vehicle card and makes a Pilot, rejects other cards and other graveyards, and does nothing if the target is gone"
+    },
+    {
+      "test": "mechanic_registry::issue_422_keyword_cost_contributions::issue_422_other_pilot_makers_map_their_printed_clauses",
+      "covers": "reviewed identity, mana cost and typed clauses"
+    },
+    {
+      "test": "mechanic_registry::issue_422_keyword_cost_contributions::issue_422_pilot_token_is_a_colorless_one_one_with_the_contribution",
+      "covers": "the created token is a 1/1 colorless Pilot that saddles and crews with +2"
+    },
+    {
+      "test": "mechanic_registry::issue_422_keyword_cost_contributions::issue_422_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for back_on_track"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

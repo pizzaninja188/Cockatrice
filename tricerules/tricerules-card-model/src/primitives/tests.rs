@@ -26103,3 +26103,31 @@ fn exile_instead_of_graveyard_admits_its_three_subjects_and_rejects_unsupported_
     );
     assert!(crate::CardRegistry::from_chunks_and_tokens(&[&conditioned], &[]).is_err());
 }
+
+/// Issue #422: "saddles Mounts and crews Vehicles as though its power were 2 greater" (Dynamite
+/// Diver) and "crews Vehicles using its toughness rather than its power" (Giant Ox).
+#[test]
+fn issue_422_keyword_cost_contributions_need_distinct_keywords_and_a_real_bonus() {
+    let load = |definition: &str| {
+        let source = format!(
+            r#"(id:"synthetic_pilot",name:"Synthetic Pilot",face_id:"synthetic_pilot",
+            mana_cost:"{{R}}",types:["Creature","Pilot"],power:1,toughness:1,static_abilities:[(
+                ability_id:"pilot",presentation:Fallback,
+                definition:ContributesToKeywordCosts({definition}))])"#
+        );
+        crate::CardRegistry::from_chunks_and_tokens(&[&source], &[])
+    };
+    for valid in [
+        "(keywords: [Saddle, Crew], contribution: PowerPlus(2))",
+        "(keywords: [Crew], contribution: Toughness)",
+    ] {
+        assert!(load(valid).is_ok(), "{valid}");
+    }
+    for invalid in [
+        "(keywords: [], contribution: Toughness)",
+        "(keywords: [Crew, Crew], contribution: PowerPlus(2))",
+        "(keywords: [Crew], contribution: PowerPlus(0))",
+    ] {
+        assert!(load(invalid).is_err(), "{invalid} must be rejected");
+    }
+}

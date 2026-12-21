@@ -1040,6 +1040,7 @@ impl GameEngine {
                 | StaticAbilityDef::OpponentsCannotCauseOwnLibrarySearch
                 | StaticAbilityDef::ReplaceCounterPlacement(_)
                 | StaticAbilityDef::ExileInsteadOfGraveyard(_)
+                | StaticAbilityDef::ContributesToKeywordCosts(_)
                 | StaticAbilityDef::DoubleTokensCreatedUnderYourControl
                 | StaticAbilityDef::MultiplyManaFromTappedPermanents { .. } => {
                     // Queried at the relevant event; no independent effect record is needed.
