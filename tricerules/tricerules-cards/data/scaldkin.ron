@@ -1,0 +1,29 @@
+// Oracle 3fb2dbb3-e064-44bf-a8b6-10d58b1174d5; source/rulings checked 2026-12-21 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f6256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.9a (flying), 602.1/602.2 (activated ability and printed cost), 118.3/701.21a
+// (sacrifice as cost), 115.1 (any target), 120.3 (damage), 608.2b (stale target) and 903.4
+// (color identity includes the red activation symbol). No pinned ruling. Copy of the reviewed
+// self-sacrifice any-target damage ability plus Flying.
+(
+  id: "scaldkin",
+  name: "Scaldkin",
+  face_id: "scaldkin",
+  mana_cost: "{3}{U}",
+  types: ["Creature", "Elemental"],
+  power: 2,
+  toughness: 2,
+  keywords: [Flying],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [Mana("{2}{R}"), SacrificeSelf],
+    effect: [DamageTarget(amount: 2, target: (kind: AnyTarget))],
+    targeting: Some((groups: [(
+      min: 1,
+      max: 1,
+      prompt: "Choose any target",
+      effect_indices: [0],
+    )])),
+  )],
+)

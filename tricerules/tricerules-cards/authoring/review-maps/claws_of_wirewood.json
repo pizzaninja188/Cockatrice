@@ -1,0 +1,82 @@
+{
+  "format_version": 1,
+  "oracle_id": "4ef6ec4a-bbd2-487f-98c2-c0e78aebb550",
+  "spans": [
+    {
+      "face_id": "claws_of_wirewood",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1"
+      ]
+    },
+    {
+      "face_id": "claws_of_wirewood",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DamageAll",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamagePlayer",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "AbilitySourceZone::Hand",
+      "typed_path": "/faces/0/activated_abilities/0/source_zone"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::DiscardSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q205_batch_a::q205_canary_mass_flying_simplest_claws_of_wirewood_deals_three_to_flyers_and_players",
+      "covers": "actual-card execution evidence for q205_canary_mass_flying_simplest_claws_of_wirewood_deals_three_to_flyers_and_players"
+    },
+    {
+      "test": "scenario q205_batch_a::q205_mass_flying_damage_cast_costs_bodies_and_underfunded_rejections",
+      "covers": "actual-card execution evidence for q205_mass_flying_damage_cast_costs_bodies_and_underfunded_rejections"
+    },
+    {
+      "test": "scenario q205_batch_a::q205_mass_flying_damage_shared_scope_applies_to_flyers_and_each_player",
+      "covers": "actual-card execution evidence for q205_mass_flying_damage_shared_scope_applies_to_flyers_and_each_player"
+    },
+    {
+      "test": "scenario q205_batch_a::q205_claws_of_wirewood_cycling_is_hand_activated_and_rejects_illegal_costs",
+      "covers": "actual-card execution evidence for q205_claws_of_wirewood_cycling_is_hand_activated_and_rejects_illegal_costs"
+    },
+    {
+      "test": "mechanic_registry::q205_batch_a::q205_batch_identity_matches_the_pinned_bulk",
+      "covers": "actual-card execution evidence for q205_batch_identity_matches_the_pinned_bulk"
+    },
+    {
+      "test": "mechanic_registry::q205_batch_a::q205_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "actual-card execution evidence for q205_cards_fingerprint_match_pinned_oracle_text"
+    },
+    {
+      "test": "mechanic_registry::q205_batch_a::q205_mass_flying_damage_cards_match_printed_shapes",
+      "covers": "actual-card execution evidence for q205_mass_flying_damage_cards_match_printed_shapes"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,31 @@
+// Oracle 53295b03-717d-481d-9d5c-212c5f30bbbf; source/rulings checked 2026-12-21 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.8a (flash), 603.6a (entry trigger), 701.23 (optional search), 701.24 (shuffle),
+// 614.1c (enters tapped), 602.1/602.2 (activated ability), 118.3/701.21a (sacrifice as cost)
+// and 701.22 (scry). No pinned ruling. Copy of the optional basic-land search to the
+// battlefield tapped and Scry 2.
+(
+  id: "omen_of_the_hunt",
+  name: "Omen of the Hunt",
+  face_id: "omen_of_the_hunt",
+  mana_cost: "{2}{G}",
+  types: ["Enchantment"],
+  keywords: [Flash],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [SearchLibrary(
+      optional: true,
+      filter: Some((card_type: Some(BasicLand))),
+      destination: Battlefield(tapped: true),
+    )],
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([3]),
+    costs: [Mana("{2}{G}"), SacrificeSelf],
+    effect: [Scry(count: 2)],
+  )],
+)

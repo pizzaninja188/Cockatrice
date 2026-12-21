@@ -1,0 +1,27 @@
+// Oracle 41960d32-ddb5-42be-94b2-3a2e77ca148d; source/rulings checked 2026-12-21 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f6256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.8a (flash), 603.6a (entry trigger), 701.22 (scry before the draw), 121.1 (draw),
+// 602.1/602.2 (activated ability), 118.3/701.21a (sacrifice as cost) and 701.22 again for the
+// activated scry. No pinned ruling. Copy of Preordain's [Scry 2, Draw 1] order and the Scry 2
+// sacrifice ability.
+(
+  id: "omen_of_the_sea",
+  name: "Omen of the Sea",
+  face_id: "omen_of_the_sea",
+  mana_cost: "{1}{U}",
+  types: ["Enchantment"],
+  keywords: [Flash],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [Scry(count: 2), Draw(count: 1)],
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([3]),
+    costs: [Mana("{2}{U}"), SacrificeSelf],
+    effect: [Scry(count: 2)],
+  )],
+)
