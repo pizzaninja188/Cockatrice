@@ -264,21 +264,19 @@ fn issue_454_wretched_doll_is_a_black_toy_with_one_surveil_activation() {
 
 #[test]
 fn issue_454_excluded_two_mana_identities_stay_unregistered() {
+    // Lunatic Pandora and Coastal Bulwark were admitted as complete cards by queue-v204
+    // (q204-03-activated-surveil-permanents); Laser Screwdriver still prints unsupported clauses.
     let registry = tricerules_cards::registry::global();
-    for (id, name) in [
-        ("lunatic_pandora", "Lunatic Pandora"),
-        ("coastal_bulwark", "Coastal Bulwark"),
-        ("laser_screwdriver", "Laser Screwdriver"),
-    ] {
-        assert!(
-            registry.get(id).is_none(),
-            "{id} prints other unsupported clauses and must stay unregistered"
-        );
-        assert!(
-            registry.id_for_name(name).is_none(),
-            "{id} must not resolve by name"
-        );
-    }
+    let id = "laser_screwdriver";
+    let name = "Laser Screwdriver";
+    assert!(
+        registry.get(id).is_none(),
+        "{id} prints other unsupported clauses and must stay unregistered"
+    );
+    assert!(
+        registry.id_for_name(name).is_none(),
+        "{id} must not resolve by name"
+    );
 }
 
 #[test]
