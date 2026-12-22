@@ -4094,6 +4094,8 @@ pub enum SpellCastMethod {
     Normal,
     Flashback,
     Harmonize,
+    /// CR 702.187: cast from the graveyard the turn its owner discarded it.
+    Mayhem,
     SiegeDefeat,
     Warp,
     Permission,
@@ -4110,12 +4112,19 @@ impl SpellCastMethod {
         matches!(self, Self::Flashback | Self::Harmonize)
     }
 
+    /// The keywords that let a card's owner cast it from their graveyard for the keyword's cost
+    /// (CR 702.34a, 702.180a, 702.187b).
+    pub fn is_graveyard_keyword(self) -> bool {
+        matches!(self, Self::Flashback | Self::Harmonize | Self::Mayhem)
+    }
+
     pub fn label(self) -> Option<&'static str> {
         match self {
             Self::Madness => Some("Madness"),
             Self::Normal => None,
             Self::Flashback => Some("Flashback"),
             Self::Harmonize => Some("Harmonize"),
+            Self::Mayhem => Some("Mayhem"),
             Self::SiegeDefeat => Some("Siege defeat"),
             Self::Warp => Some("Warp"),
             Self::Permission => Some("Alternative cost"),
@@ -4835,6 +4844,9 @@ pub struct TurnRecord {
     pub keyword_cost_taps: Vec<KeywordCostTapFact>,
     /// CR 702.171b: each occurrence of a permanent incarnation becoming saddled this turn.
     pub became_saddled: Vec<(ObjectId, u64)>,
+    /// CR 701.9a: every card discarded this turn, as the exact incarnation the discard made of
+    /// it. Its owner discarded it, since only the owner's hand can hold it.
+    pub discarded_cards: Vec<(ObjectId, u64)>,
 }
 
 /// One creature tapped to pay the cost of a permanent's saddle or crew ability. The tapped

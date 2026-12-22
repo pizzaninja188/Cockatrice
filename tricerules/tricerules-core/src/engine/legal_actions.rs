@@ -2784,10 +2784,11 @@ fn legal_zone_cast_actions_for(
                 continue;
             }
             for offer in eng.graveyard_cast_offers(oid, definition, face_index) {
-                let cast_method = if offer.method == SpellCastMethod::Harmonize {
-                    rv1::CastMethod::Harmonize
-                } else {
-                    rv1::CastMethod::Flashback
+                let cast_method = match offer.method {
+                    SpellCastMethod::Flashback => rv1::CastMethod::Flashback,
+                    SpellCastMethod::Harmonize => rv1::CastMethod::Harmonize,
+                    SpellCastMethod::Mayhem => rv1::CastMethod::Mayhem,
+                    _ => unreachable!("graveyard offers carry a graveyard keyword"),
                 };
                 let mut cost_choices = legal_spell_cost_choices(eng, pid, oid, card_id, face, None);
                 if cast_method == rv1::CastMethod::Harmonize {

@@ -2939,6 +2939,8 @@ void RuledEventDispatcher::applyLegalActions(const ruled::v1::LegalActions &acti
             displayName += tr(" — Flashback");
         } else if (castMethod == ruled::v1::CAST_METHOD_HARMONIZE) {
             displayName += tr(" — Harmonize");
+        } else if (castMethod == ruled::v1::CAST_METHOD_MAYHEM) {
+            displayName += tr(" — Mayhem");
         }
         state->zoneCastActions.indicesByCardName.insert(cardName, objectId);
         appendCastFaceOptions(state->zoneCastActions.faceOptionsByIndex[objectId],

@@ -4445,6 +4445,13 @@ impl CardRegistry {
                         reason: "Warp requires a permanent spell face".into(),
                     });
                 }
+                // CR 702.187b: Mayhem with a cost casts the card, and lands are never cast.
+                if face.mayhem_cost.is_some() && face.is_land {
+                    return Err(RegistryError::InvalidCard {
+                        id: card.id.clone(),
+                        reason: "Mayhem with a cost requires a nonland face".into(),
+                    });
+                }
                 // CR 702.170a / 702.170d: Plot exiles the card to be cast later, and lands are
                 // never cast, so a land face cannot carry a plot cost.
                 if face.plot_cost.is_some() && face.is_land {
@@ -4558,6 +4565,7 @@ impl CardRegistry {
                         && face.prototype.is_none()
                         && face.flashback_cost.is_none()
                         && face.harmonize_cost.is_none()
+                        && face.mayhem_cost.is_none()
                         && face.warp_cost.is_none()
                         && face.sneak_cost.is_none()
                         && face.disguise_cost.is_none()

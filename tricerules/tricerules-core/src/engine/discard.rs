@@ -201,6 +201,11 @@ impl GameEngine {
                 .then_some(card_id),
             known_colors: None,
         };
+        self.state
+            .turn_history
+            .current
+            .discarded_cards
+            .push((object_id, receipt.after_generation));
         // CR 702.35a: madness's own replacement chose exile.
         if destination == Zone::Exile {
             if let Some(cost) = madness {
@@ -908,14 +913,32 @@ impl GameEngine {
 impl GameEngine {
     pub(super) fn card_result_generation(&self, entry: &CardResultEntry) -> u64 {
         if entry.action == tricerules_card_model::primitives::CardResultAction::Discard {
-            self.state
-                .discard_reference_successors
-                .get(&(entry.object_id, entry.zone_change_generation))
-                .copied()
-                .unwrap_or(entry.zone_change_generation)
+            self.discarded_card_generation(entry.object_id, entry.zone_change_generation)
         } else {
             entry.zone_change_generation
         }
+    }
+
+    /// CR 400.7k: the incarnation a reference to a discarded card finds. Declining a madness cast
+    /// moves the card on to a graveyard, where the reference still finds it.
+    fn discarded_card_generation(&self, object_id: ObjectId, discarded: u64) -> u64 {
+        self.state
+            .discard_reference_successors
+            .get(&(object_id, discarded))
+            .copied()
+            .unwrap_or(discarded)
+    }
+
+    /// CR 702.187b: "you discarded this card this turn". A card that has since changed zones is a
+    /// new object with no memory of the discard (CR 400.7).
+    pub(super) fn card_was_discarded_this_turn(&self, object_id: ObjectId) -> bool {
+        let generation = self.payment_object_ref(object_id).zone_change_generation;
+        self.state.turn_history.current.discarded_cards.iter().any(
+            |&(discarded, discarded_generation)| {
+                discarded == object_id
+                    && self.discarded_card_generation(discarded, discarded_generation) == generation
+            },
+        )
     }
 }
 

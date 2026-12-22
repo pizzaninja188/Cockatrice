@@ -1118,11 +1118,11 @@ pub(super) fn copy_target_spell(
                 // CR 707.2: the copy has the original's characteristics and choices. `None`
                 // for every spell today, but copying inherits it rather than dropping it.
                 trigger_context: src.trigger_context,
-                // CR 707.10 copies the Warp choice; Flashback/Harmonize stack-exit
-                // replacements still belong only to the spell actually cast that way.
+                // CR 707.10 copies the Warp, Sneak or Mayhem choice; Flashback/Harmonize
+                // stack-exit replacements still belong only to the spell actually cast that way.
                 cast_method: if matches!(
                     src.cast_method,
-                    SpellCastMethod::Warp | SpellCastMethod::Sneak
+                    SpellCastMethod::Warp | SpellCastMethod::Sneak | SpellCastMethod::Mayhem
                 ) {
                     src.cast_method
                 } else {

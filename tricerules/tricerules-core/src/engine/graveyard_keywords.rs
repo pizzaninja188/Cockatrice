@@ -5,6 +5,9 @@
 //! Granted flashback and harmonize join the printed costs as offers for casting the card
 //! (CR 702.34a, 702.180a). Granted embalm joins the card's graveyard activated abilities, because
 //! embalm is an activated ability and never a way to cast the card (CR 702.128a).
+//!
+//! Printed mayhem is offered beside them, but only for a card its owner discarded this turn, and
+//! it doesn't exile the spell afterwards (CR 702.187b).
 
 use super::events::{ev_log, object_display_name};
 use super::*;
@@ -22,8 +25,8 @@ struct LiveGraveyardGrant {
     origin: TriggerAbilityOrigin,
 }
 
-/// One flashback or harmonize instance that can cast a graveyard card's face. A card may have
-/// several, and its owner chooses which cost to pay.
+/// One flashback, harmonize or mayhem instance that can cast a graveyard card's face. A card may
+/// have several, and its owner chooses which cost to pay.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct GraveyardCastOffer {
     pub method: SpellCastMethod,
@@ -132,8 +135,8 @@ impl GameEngine {
         }
     }
 
-    /// Every flashback or harmonize instance that can cast face `face_index` of the graveyard card
-    /// `object_id`. Instances with the same keyword and cost are one offer, printed first.
+    /// Every flashback, harmonize or mayhem instance that can cast face `face_index` of the
+    /// graveyard card `object_id`. Instances with the same keyword and cost are one offer, printed first.
     pub(super) fn graveyard_cast_offers(
         &self,
         object_id: ObjectId,
@@ -143,13 +146,19 @@ impl GameEngine {
         let Some(face) = definition.face(face_index) else {
             return Vec::new();
         };
+        // CR 702.187b: mayhem works only on a card its owner discarded this turn.
+        let mayhem_cost = face
+            .mayhem_cost
+            .as_ref()
+            .filter(|_| self.card_was_discarded_this_turn(object_id));
         let mut offers: Vec<GraveyardCastOffer> = [
-            (SpellCastMethod::Flashback, &face.flashback_cost),
-            (SpellCastMethod::Harmonize, &face.harmonize_cost),
+            (SpellCastMethod::Flashback, face.flashback_cost.as_ref()),
+            (SpellCastMethod::Harmonize, face.harmonize_cost.as_ref()),
+            (SpellCastMethod::Mayhem, mayhem_cost),
         ]
         .into_iter()
         .filter_map(|(method, cost)| {
-            cost.as_ref().map(|cost| GraveyardCastOffer {
+            cost.map(|cost| GraveyardCastOffer {
                 method,
                 cost: cost.clone(),
                 permission_id: None,

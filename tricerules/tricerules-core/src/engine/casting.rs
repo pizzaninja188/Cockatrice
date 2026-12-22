@@ -1161,6 +1161,7 @@ impl GameEngine {
             Ok(rv1::CastMethod::Normal) => SpellCastMethod::Normal,
             Ok(rv1::CastMethod::Flashback) => SpellCastMethod::Flashback,
             Ok(rv1::CastMethod::Harmonize) => SpellCastMethod::Harmonize,
+            Ok(rv1::CastMethod::Mayhem) => SpellCastMethod::Mayhem,
             Ok(rv1::CastMethod::Warp) => SpellCastMethod::Warp,
             Ok(rv1::CastMethod::Permission) => SpellCastMethod::Permission,
             Ok(rv1::CastMethod::Sneak) => SpellCastMethod::Sneak,
@@ -1248,13 +1249,8 @@ impl GameEngine {
                 )
             }
             rv1::cast_source::Location::GraveyardObjectId(source_oid) => {
-                // A granted flashback or harmonize names its grant; `graveyard_cast_offers` checks it.
-                if command.casting_permission_id.is_some()
-                    && !matches!(
-                        cast_method,
-                        SpellCastMethod::Flashback | SpellCastMethod::Harmonize
-                    )
-                {
+                // A granted keyword names its grant; `graveyard_cast_offers` checks it.
+                if command.casting_permission_id.is_some() && !cast_method.is_graveyard_keyword() {
                     return Err(EngineError::Illegal(
                         "graveyard casts cannot name an exile permission",
                     ));
@@ -1262,10 +1258,8 @@ impl GameEngine {
                 if !self.state.players[idx].graveyard.contains(source_oid) {
                     return Err(EngineError::Illegal("card is not in your graveyard"));
                 }
-                if !(matches!(
-                    cast_method,
-                    SpellCastMethod::Flashback | SpellCastMethod::Harmonize
-                ) || legendary && cast_method == SpellCastMethod::WithoutManaCost)
+                if !(cast_method.is_graveyard_keyword()
+                    || legendary && cast_method == SpellCastMethod::WithoutManaCost)
                 {
                     return Err(EngineError::Illegal(
                         "graveyard casts require an alternative cast method",
@@ -1539,7 +1533,9 @@ impl GameEngine {
                     .sneak_cost
                     .clone()
                     .ok_or(EngineError::Illegal("card has no Sneak cost"))?,
-                SpellCastMethod::Flashback | SpellCastMethod::Harmonize => self
+                SpellCastMethod::Flashback
+                | SpellCastMethod::Harmonize
+                | SpellCastMethod::Mayhem => self
                     .graveyard_cast_offers(oid, def, face_index)
                     .into_iter()
                     .find(|offer| {
@@ -1548,7 +1544,7 @@ impl GameEngine {
                     })
                     .map(|offer| offer.cost)
                     .ok_or(EngineError::Illegal(
-                        "card has no such flashback or harmonize cost",
+                        "card has no such graveyard keyword cost",
                     ))?,
                 SpellCastMethod::Permission => match exile_permission_scope.as_ref() {
                     Some((_, crate::state::ExilePermissionCastCost::AlternativeManaCost(cost))) => {

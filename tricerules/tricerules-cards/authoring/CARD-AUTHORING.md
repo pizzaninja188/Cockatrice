@@ -549,7 +549,7 @@ ability-owned, and other recipient forms are not admitted by this shape.
 `ImportCastPayment` is a no-input spell-Program instruction that binds one typed
 `CastPaymentCohort(Discard, 1..1)`. Registry admission requires a nonmodal instant or sorcery face
 whose `additional_costs` is exactly `[DiscardCard]`, with no cast-cost groups, prototype,
-flashback, harmonize, warp, sneak, instant-speed cast cost, or cost modifier. It cannot be used by
+flashback, harmonize, mayhem, warp, sneak, instant-speed cast cost, or cost modifier. It cannot be used by
 ability or modal Programs or with another cost profile. At resolution start, input preflight checks
 for exactly one canonical discard `ActionFacts` entry before instruction zero, even when the import
 is nested. Its compiled slot retains the `CastPaymentCohort` descriptor while runtime stores the
@@ -1928,6 +1928,16 @@ appears when nothing qualifies, so opponents learn nothing. `max_mana_value: Som
 works only in a triggered ability. This is not playing a land (CR 305.4), and the card's own entry
 replacements still apply. The instruction publishes no result, so "If you do" and "If you put a Cave
 onto the battlefield this way" need another capability, and finite programs reject it.
+
+### Mayhem
+
+Author "Mayhem {1}{R}" as `mayhem_cost: Some("{1}{R}")` on the face (CR 702.187b; Electro's Bolt,
+Spider-Islanders). The engine offers the graveyard cast only while the card is the exact object its
+owner discarded this turn, as a cost, effect or cleanup discard. It keeps the face's normal timing
+and target rules, applies additional costs and cost changes, and doesn't exile the spell. Don't add
+a condition, permission or exile rider. Mayhem without a cost (CR 702.187c, on lands), mayhem
+granted to other cards and "if its mayhem cost was paid" are not modeled; a land face with a
+`mayhem_cost` is rejected.
 
 ### Granting flashback, harmonize or embalm to graveyard cards
 

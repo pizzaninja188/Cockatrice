@@ -243,6 +243,8 @@ mod mana_ability_riders;
 mod mana_spending;
 mod mass_sacrifice;
 #[cfg(test)]
+mod mayhem_tests;
+#[cfg(test)]
 mod multikicker_tests;
 
 mod as_foretold;

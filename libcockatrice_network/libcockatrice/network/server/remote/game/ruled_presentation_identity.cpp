@@ -120,7 +120,10 @@ bool supportedSchema()
         // Speed (CR 702.179) adds RuledPerPlayerView.speed, a public player value and never an object
         // or player identity. A speed trigger has no source, so its TriggerOrderCandidate carries
         // source_permanent_id zero, which the pairing below already leaves unprojected.
-        const QByteArray expected("bc9584a97efc05a02e7015ce8c10a39eca0415ebb68db84c77fe394582d6a70a");
+        // Mayhem (CR 702.187) adds CAST_METHOD_MAYHEM, an enum value only. The cast reuses the existing
+        // graveyard CastSource and its generation pairing; which cards were discarded this turn stays
+        // engine state and never reaches the wire, so it adds no object or player identity.
+        const QByteArray expected("a11527107c2ab248bf8f09c282023018185f720040ee68a98aa4ca4783039abd");
         if (digest != expected)
             qCritical() << "ruled presentation schema needs an identity audit:" << digest;
         return digest == expected;

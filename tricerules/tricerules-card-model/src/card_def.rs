@@ -670,6 +670,10 @@ pub struct CardFace {
     /// CR 702.180: alternative cost to cast this face from its owner's graveyard.
     #[serde(default)]
     pub harmonize_cost: Option<ManaCost>,
+    /// CR 702.187b: alternative cost to cast this face from its owner's graveyard during the turn
+    /// that player discarded it (Electro's Bolt, Spider-Islanders).
+    #[serde(default)]
+    pub mayhem_cost: Option<ManaCost>,
     /// CR 702.185: hand-only alternative cost (Knight Luminary, Weftblade Enhancer).
     #[serde(default)]
     pub warp_cost: Option<ManaCost>,
@@ -932,6 +936,7 @@ impl CardFace {
         for cost in [
             &self.flashback_cost,
             &self.harmonize_cost,
+            &self.mayhem_cost,
             &self.warp_cost,
             &self.sneak_cost,
             &self.disguise_cost,
@@ -1185,6 +1190,9 @@ pub struct RawCardDefinition {
     /// CR 702.180: alternative cost to cast this face from its owner's graveyard.
     #[serde(default)]
     pub harmonize_cost: Option<ManaCost>,
+    /// CR 702.187: alternative cost to cast this face the turn its owner discarded it.
+    #[serde(default)]
+    pub mayhem_cost: Option<ManaCost>,
     #[serde(default)]
     pub warp_cost: Option<ManaCost>,
     #[serde(default)]
@@ -1288,6 +1296,7 @@ impl RawCardDefinition {
                 prototype: self.prototype,
                 flashback_cost: self.flashback_cost,
                 harmonize_cost: self.harmonize_cost,
+                mayhem_cost: self.mayhem_cost,
                 warp_cost: self.warp_cost,
                 sneak_cost: self.sneak_cost,
                 disguise_cost: self.disguise_cost,
