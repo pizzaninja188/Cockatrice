@@ -29,11 +29,11 @@
   ],
   "primitive_references": [
     {
-      "symbol": "StaticAbilityDef::AsEntersChooseColor",
+      "symbol": "StaticAbilityDef::AsEntersChoose",
       "typed_path": "/faces/0/static_abilities/0/definition"
     },
     {
-      "symbol": "StaticAbilityDef::ChosenColorAnthemPt",
+      "symbol": "StaticAbilityDef::AnthemPt",
       "typed_path": "/faces/0/static_abilities/1/definition"
     },
     {

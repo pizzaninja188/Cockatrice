@@ -525,13 +525,7 @@ pub(in crate::engine) fn commit_zone_move(
         super::super::preparation::end_prepared_designation(state, oid, prior_generation);
         state.battle_protectors.remove(&oid);
         state
-            .chosen_opponents
-            .retain(|record| record.key.source_object_id != oid);
-        state
-            .chosen_creature_types
-            .retain(|record| record.key.source_object_id != oid);
-        state
-            .chosen_colors
+            .linked_choices
             .retain(|record| record.key.source_object_id != oid);
         {
             let object = TriggerObjectRef {

@@ -8,7 +8,7 @@
   static_abilities: [(
     ability_id: "choose_type",
     presentation: OracleLines([1]),
-    definition: AsEntersChooseCreatureType(link_id: "chosen_type"),
+    definition: AsEntersChoose(quality: CreatureType, link_id: "chosen_type"),
   )],
   triggered_abilities: [(
     ability_id: "copy_matching_creature",
@@ -18,7 +18,7 @@
       filter: (
         permanent_type: Some(Creature),
         token: Some(false),
-        source_chosen_creature_type: Some("chosen_type"),
+        source_chosen_quality: Some("chosen_type"),
       ),
     ),
     program: Some((body: (steps: [

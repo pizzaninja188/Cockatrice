@@ -303,9 +303,11 @@ pub(super) fn spell_cast_matches(
     filter: &SpellCastFilter,
     fact: &crate::state::SpellCastFact,
 ) -> bool {
-    filter
-        .card_type
-        .is_none_or(|kind| fact.matched_card_types.contains(&kind))
+    // CR 607.2d: an unbound link has no recorded choice, so nothing has the chosen quality.
+    filter.source_chosen_quality.is_none()
+        && filter
+            .card_type
+            .is_none_or(|kind| fact.matched_card_types.contains(&kind))
         && filter
             .is_color
             .is_none_or(|color| fact.colors.contains(&color))
@@ -857,20 +859,12 @@ pub(super) fn permanent_event_fact_matches(
     fact: &TurnObjectFact,
     context: ConditionContext<'_>,
 ) -> bool {
-    permanent_event_fact_matches_with_chosen_creature_type(state, filter, fact, context, None)
-}
-
-pub(super) fn permanent_event_fact_matches_with_chosen_creature_type(
-    state: &GameState,
-    filter: &PermanentEventFilter,
-    fact: &TurnObjectFact,
-    context: ConditionContext<'_>,
-    chosen_creature_type: Option<&str>,
-) -> bool {
     let type_matches = filter
         .permanent_type
         .is_none_or(|permanent_type| fact.has_type(permanent_type.as_str()));
-    type_matches
+    // CR 607.2d: an unbound link has no recorded choice, so nothing has the chosen quality.
+    filter.source_chosen_quality.is_none()
+        && type_matches
         && filter
             .excluded_types
             .iter()
@@ -890,23 +884,13 @@ pub(super) fn permanent_event_fact_matches_with_chosen_creature_type(
             .required_subtypes
             .iter()
             .all(|subtype| fact.has_type(subtype))
-        && filter
-            .source_chosen_creature_type
-            .as_ref()
-            .is_none_or(|_| chosen_creature_type.is_some_and(|chosen| fact.has_type(chosen)))
         && (!filter.exclude_source
             || fact.object_id != context.source_object_id
             || fact.zone_change_generation != context.source_zone_change)
         && filter.any_of.as_ref().is_none_or(|branches| {
-            branches.iter().any(|branch| {
-                permanent_event_fact_matches_with_chosen_creature_type(
-                    state,
-                    branch,
-                    fact,
-                    context,
-                    chosen_creature_type,
-                )
-            })
+            branches
+                .iter()
+                .any(|branch| permanent_event_fact_matches(state, branch, fact, context))
         })
 }
 

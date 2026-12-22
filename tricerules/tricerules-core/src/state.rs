@@ -85,22 +85,29 @@ pub struct LinkedChoiceKey {
     pub(crate) occurrence: LinkedChoiceOccurrence,
 }
 
+/// The value a linked as-enters choice recorded (CR 607.2d).
 #[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ChosenOpponentRecord {
-    pub key: LinkedChoiceKey,
-    pub player: PlayerId,
+pub enum LinkedChoiceValue {
+    Opponent(PlayerId),
+    CreatureType(String),
+    Color(Color),
 }
 
+/// What a waiting as-enters choice offers. The opponents are fixed when the prompt is made, so a
+/// branch index keeps its meaning after another player leaves.
 #[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ChosenCreatureTypeRecord {
-    pub key: LinkedChoiceKey,
-    pub creature_type: String,
+pub enum LinkedChoiceOptions {
+    Opponent(Vec<PlayerId>),
+    CreatureType,
+    Color,
 }
 
+/// One made choice. It belongs to one ability occurrence on one permanent incarnation, is not a
+/// copiable value, and is forgotten when that permanent leaves the battlefield.
 #[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ChosenColorRecord {
+pub(crate) struct LinkedChoiceRecord {
     pub key: LinkedChoiceKey,
-    pub color: Color,
+    pub value: LinkedChoiceValue,
 }
 
 /// CR 104: a game ends either with a winner or in a draw. Windfall's simultaneous
@@ -2656,27 +2663,14 @@ pub enum ResolutionContinuation {
         stack: ParkedStackResolution,
         effect_id: EntryReplacementEffectId,
     },
-    EntryChooseOpponent {
+    /// CR 614.12 / 607.2d: the would-be controller owes an "as this enters, choose" choice.
+    EntryLinkedChoice {
         stack: ParkedStackResolution,
         effect_id: EntryReplacementEffectId,
         key: LinkedChoiceKey,
         entering_zone: Zone,
         entering_generation: u64,
-        players: Vec<PlayerId>,
-    },
-    EntryChooseCreatureType {
-        stack: ParkedStackResolution,
-        effect_id: EntryReplacementEffectId,
-        key: LinkedChoiceKey,
-        entering_zone: Zone,
-        entering_generation: u64,
-    },
-    EntryChooseColor {
-        stack: ParkedStackResolution,
-        effect_id: EntryReplacementEffectId,
-        key: LinkedChoiceKey,
-        entering_zone: Zone,
-        entering_generation: u64,
+        options: LinkedChoiceOptions,
     },
     SagaReadAhead {
         stack: ParkedStackResolution,
@@ -2985,9 +2979,7 @@ impl ResolutionContinuation {
             | Self::EntryCost { stack, .. }
             | Self::EntryReveal { stack, .. }
             | Self::EntryBasicLandType { stack, .. }
-            | Self::EntryChooseOpponent { stack, .. }
-            | Self::EntryChooseCreatureType { stack, .. }
-            | Self::EntryChooseColor { stack, .. }
+            | Self::EntryLinkedChoice { stack, .. }
             | Self::SagaReadAhead { stack, .. }
             | Self::DamageReplacement { stack, .. }
             | Self::BattleProtector { stack }
@@ -3065,9 +3057,7 @@ impl ResolutionContinuation {
             | Self::EntryCost { stack, .. }
             | Self::EntryReveal { stack, .. }
             | Self::EntryBasicLandType { stack, .. }
-            | Self::EntryChooseOpponent { stack, .. }
-            | Self::EntryChooseCreatureType { stack, .. }
-            | Self::EntryChooseColor { stack, .. }
+            | Self::EntryLinkedChoice { stack, .. }
             | Self::SagaReadAhead { stack, .. }
             | Self::DamageReplacement { stack, .. }
             | Self::BattleProtector { stack }
@@ -3671,12 +3661,8 @@ pub struct BattlefieldEntryEvent {
     /// A basic land type chosen by a still-resolving intrinsic entry replacement. Kept on the
     /// proposed event so later replacement predicates see the provisional characteristics.
     pub chosen_basic_land_type: Option<tricerules_card_model::BasicLandType>,
-    /// Provisional linked choices; installed only with the committed incarnation.
-    pub(crate) chosen_opponents: Vec<ChosenOpponentRecord>,
-    /// CR 607 linked creature-type choices, installed only with the committed incarnation.
-    pub(crate) chosen_creature_types: Vec<ChosenCreatureTypeRecord>,
-    /// Chosen colors, with the same lifetime and the same absence from copiable values.
-    pub(crate) chosen_colors: Vec<ChosenColorRecord>,
+    /// CR 607.2d linked choices, installed only with the committed incarnation.
+    pub(crate) linked_choices: Vec<LinkedChoiceRecord>,
     /// Counter state accumulated by entry replacement effects before zone commitment.
     #[serde(serialize_with = "serialize_entry_counter_map_as_ordered_pairs")]
     pub entry_counters: BTreeMap<CounterKind, u32>,
@@ -3730,9 +3716,7 @@ impl BattlefieldEntryEvent {
             tapped: false,
             set_types: None,
             chosen_basic_land_type: None,
-            chosen_opponents: Vec::new(),
-            chosen_creature_types: Vec::new(),
-            chosen_colors: Vec::new(),
+            linked_choices: Vec::new(),
             entry_counters: Default::default(),
             entry_counter_placements: Vec::new(),
             entry_counter_replacements_resolved: false,
@@ -5037,12 +5021,9 @@ pub struct GameState {
     /// Permission is independent of the linked ability's authority to play or cast the card.
     pub(crate) hideaway_look_permissions:
         BTreeMap<(LinkedExileKey, ObjectId, u64), BTreeSet<PlayerId>>,
-    /// Small deterministic entry-ordered collection; designations are not copiable values.
-    pub(crate) chosen_opponents: Vec<ChosenOpponentRecord>,
-    /// Creature-type designations remain separate from copiable values and copy snapshots.
-    pub(crate) chosen_creature_types: Vec<ChosenCreatureTypeRecord>,
-    /// Chosen colors, with the same lifetime and the same absence from copiable values.
-    pub(crate) chosen_colors: Vec<ChosenColorRecord>,
+    /// CR 607.2d linked as-enters choices of every quality, in entry order. They are not
+    /// copiable values and never enter copy snapshots.
+    pub(crate) linked_choices: Vec<LinkedChoiceRecord>,
     /// Generation-bound temporary copy effects. Only their copiable-value baseline is restored;
     /// expiry metadata is never part of another object's copy snapshot.
     pub(crate) active_temporary_copies: Vec<ActiveTemporaryCopy>,

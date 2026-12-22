@@ -1,13 +1,14 @@
 use crate::card_def::{CardDefinition, CardFace, Layout, RawCardDefinition};
+use crate::presentation_visit::{visit_face_presentations, PresentationSubject};
 use crate::primitives::{
     program_effect_target_roles, AbilityCost, ActivatedCostModifier, AdditionalCost, Amount,
     CardResultAction, CardResultSource, CastCostGroupDef, CastCostOptionDef,
     CastCostReceiptCondition, CharacteristicLayer, CompiledProgram, DamagePreventionDirection,
-    DamagePreventionSubject, EffectContext, FaceChangeAction, GameCondition, MaximumHandSizeRule,
-    ObjectContributionKind, ObjectFilter, PermanentEventFilter, ProgramCastPaymentProfile,
-    ProgramRequiredInput, ProhibitedPermanentScope, RelativePlayerSet, SpellEffectKind,
-    SpellKeyword, StaticAbilityDef, TargetController, TargetKind, TargetSchema, TargetingDef,
-    TokenCopySource, TriggerCondition, ZoneCardFilter,
+    DamagePreventionSubject, EffectContext, FaceChangeAction, GameCondition, LinkedChoiceQuality,
+    MaximumHandSizeRule, ObjectContributionKind, ObjectFilter, PermanentEventFilter,
+    ProgramCastPaymentProfile, ProgramRequiredInput, ProhibitedPermanentScope, RelativePlayerSet,
+    SpellEffectKind, SpellKeyword, StaticAbilityDef, TargetController, TargetKind, TargetSchema,
+    TargetingDef, TokenCopySource, TriggerCondition, ZoneCardFilter,
 };
 use crate::token_def::TokenDefinition;
 use crate::{AbilityDefinitionId, ManaSymbol, ProgramOwnerId};
@@ -800,7 +801,6 @@ fn validate_scoped_granted_activation_metadata(
     if ability.intrinsic_land_mana {
         return Err("intrinsic land mana cannot be an independently granted ability".into());
     }
-    validate_granted_chosen_color(ability)?;
     ability.validate_shape()?;
     validate_effect_list_metadata(&ability.effect)?;
     if ability.cost_modifiers.iter().any(|modifier| {
@@ -1779,7 +1779,7 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
         } = ability
         {
             filter
-                .validate()
+                .validate_linked()
                 .map_err(|reason| RegistryError::InvalidCard {
                     id: card.id.clone(),
                     reason,
@@ -1799,23 +1799,8 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                     })?;
             }
         }
-        if let StaticAbilityDef::ChosenColorAnthemPt { filter, .. } = ability {
-            filter
-                .validate()
-                .and_then(|()| {
-                    if filter.matching.any_of.is_some() || filter.matching.is_color.is_some() {
-                        return Err("a chosen-color anthem's own color is the chosen one".into());
-                    }
-                    Ok(())
-                })
-                .map_err(|reason| RegistryError::InvalidCard {
-                    id: card.id.clone(),
-                    reason,
-                })?;
-        }
         let creature_scope = match ability {
-            StaticAbilityDef::AnthemPt { filter, .. }
-            | StaticAbilityDef::ChosenColorAnthemPt { filter, .. } => {
+            StaticAbilityDef::AnthemPt { filter, .. } => {
                 Some((filter, CharacteristicLayer::PowerToughness))
             }
             StaticAbilityDef::AnthemKeyword { filter, .. } => {
@@ -3350,72 +3335,72 @@ fn validate_linked_exile_copy_sources(face: &CardFace) -> Result<(), String> {
     Ok(())
 }
 
-fn validate_chosen_opponent_links(face: &CardFace) -> Result<(), String> {
-    let producers = face
-        .static_abilities
-        .iter()
-        .filter_map(|ability| match &ability.definition {
-            StaticAbilityDef::AsEntersChooseOpponent { link_id } => Some(link_id),
-            _ => None,
-        })
-        .collect::<Vec<_>>();
-    let consumers = face
-        .triggered_abilities
-        .iter()
-        .filter_map(|ability| match &ability.trigger {
-            TriggerCondition::AtBeginningOfChosenPlayerUpkeep { link_id } => Some(link_id),
-            _ => None,
-        })
-        .collect::<Vec<_>>();
-    if producers.is_empty() && consumers.is_empty() {
-        return Ok(());
+/// CR 607.2d: a printed "as enters, choose" ability and the printed abilities of the same face
+/// that read it. Each link has one choice and one or more readers, each able to use that quality.
+/// The engine binds only abilities printed directly on the face, so a choice or reader anywhere
+/// else (granted, delayed, emblem or Class-level) would never work and is rejected.
+fn validate_linked_choices(face: &CardFace) -> Result<(), String> {
+    fn printed<T>(abilities: &[T], ability: &T) -> bool {
+        abilities.iter().any(|other| std::ptr::eq(other, ability))
     }
-    if producers.len() != 1 || consumers.len() != 1 || producers[0] != consumers[0] {
+    let mut choices: Vec<(&crate::AbilityLinkId, LinkedChoiceQuality)> = Vec::new();
+    let mut readers = Vec::new();
+    let mut misplaced = false;
+    visit_face_presentations(face, |node| {
+        let (found, is_printed) = match node.subject {
+            PresentationSubject::Static(ability) => {
+                let is_printed = printed(&face.static_abilities, ability);
+                if let StaticAbilityDef::AsEntersChoose { quality, link_id } = &ability.definition {
+                    choices.push((link_id, *quality));
+                    misplaced |= !is_printed;
+                }
+                (ability.definition.linked_choice_readers(), is_printed)
+            }
+            PresentationSubject::Triggered(ability) => (
+                ability.trigger.linked_choice_readers(),
+                printed(&face.triggered_abilities, ability),
+            ),
+            PresentationSubject::Activated(ability) => (
+                ability.linked_choice_readers(),
+                printed(&face.activated_abilities, ability),
+            ),
+            _ => return,
+        };
+        misplaced |= !found.is_empty() && !is_printed;
+        readers.extend(found);
+    });
+    if misplaced {
         return Err(
-            "chosen-opponent link requires one matching printed producer and consumer".into(),
+            "a linked choice and its readers must be printed directly on the same face".into(),
         );
     }
-    producers[0].validate()
-}
-
-fn collect_chosen_creature_type_links(
-    filter: &crate::primitives::PermanentEventFilter,
-    links: &mut Vec<crate::AbilityLinkId>,
-) {
-    if let Some(link_id) = &filter.source_chosen_creature_type {
-        links.push(link_id.clone());
-    }
-    for branch in filter.any_of.iter().flatten() {
-        collect_chosen_creature_type_links(branch, links);
-    }
-}
-
-fn validate_chosen_creature_type_links(face: &CardFace) -> Result<(), String> {
-    let producers = face
-        .static_abilities
-        .iter()
-        .filter_map(|ability| match &ability.definition {
-            StaticAbilityDef::AsEntersChooseCreatureType { link_id } => Some(link_id),
-            _ => None,
-        })
-        .collect::<Vec<_>>();
-    let mut consumers = Vec::new();
-    for ability in &face.triggered_abilities {
-        if let TriggerCondition::WheneverPermanentEntersBattlefield { filter, .. } =
-            &ability.trigger
-        {
-            collect_chosen_creature_type_links(filter, &mut consumers);
+    for (index, (link_id, _)) in choices.iter().enumerate() {
+        link_id.validate()?;
+        if choices[..index].iter().any(|(other, _)| other == link_id) {
+            return Err(format!("linked choice {link_id:?} is made more than once"));
+        }
+        if !readers.iter().any(|reader| reader.link_id == *link_id) {
+            return Err(format!("linked choice {link_id:?} has no reader"));
         }
     }
-    if producers.is_empty() && consumers.is_empty() {
-        return Ok(());
+    for reader in readers {
+        let Some((_, quality)) = choices
+            .iter()
+            .find(|(link_id, _)| *link_id == reader.link_id)
+        else {
+            return Err(format!(
+                "linked choice reader {:?} has no matching printed choice",
+                reader.link_id
+            ));
+        };
+        if !reader.readable.contains(quality) {
+            return Err(format!(
+                "linked choice reader {:?} cannot read a chosen {quality:?}",
+                reader.link_id
+            ));
+        }
     }
-    if producers.len() != 1 || consumers.len() != 1 || producers[0] != &consumers[0] {
-        return Err(
-            "chosen-creature-type link requires one matching printed producer and observer".into(),
-        );
-    }
-    producers[0].validate()
+    Ok(())
 }
 
 /// CR 702.174a-b, 702.174j: a gift is one optional "choose an opponent" cost together with the
@@ -3495,54 +3480,6 @@ fn validate_gift_links(face: &CardFace) -> Result<(), String> {
             "a gift instant or sorcery gives its gift as its first spell effect (CR 702.174j)"
                 .into(),
         );
-    }
-    Ok(())
-}
-
-/// CR 607.2d: one printed color choice, read only by printed abilities of the same face.
-fn validate_chosen_color_links(face: &CardFace) -> Result<(), String> {
-    let mut producers = Vec::new();
-    let mut consumers = Vec::new();
-    for ability in &face.static_abilities {
-        match &ability.definition {
-            StaticAbilityDef::AsEntersChooseColor { link_id } => producers.push(link_id),
-            StaticAbilityDef::ChosenColorAnthemPt { link_id, .. } => consumers.push(link_id),
-            _ => {}
-        }
-    }
-    for ability in &face.activated_abilities {
-        consumers.extend(
-            ability
-                .chosen_color_mana_output()
-                .map(|(link_id, _)| link_id),
-        );
-    }
-    match producers.as_slice() {
-        [] if consumers.is_empty() => Ok(()),
-        [producer]
-            if !consumers.is_empty() && consumers.iter().all(|link_id| link_id == producer) =>
-        {
-            producer.validate()
-        }
-        _ => Err(
-            "chosen-color link requires one printed choice and at least one matching reader".into(),
-        ),
-    }
-}
-
-fn validate_granted_chosen_color(ability: &crate::ActivatedAbilityDef) -> Result<(), String> {
-    if ability.chosen_color_mana_output().is_some() {
-        return Err("chosen-color mana must be a printed ability linked to its own face".into());
-    }
-    Ok(())
-}
-
-fn validate_granted_chosen_opponent(ability: &crate::TriggeredAbilityDef) -> Result<(), String> {
-    if matches!(
-        ability.trigger,
-        TriggerCondition::AtBeginningOfChosenPlayerUpkeep { .. }
-    ) {
-        return Err("chosen-opponent upkeep links must be a printed face-local pair".into());
     }
     Ok(())
 }
@@ -3951,13 +3888,11 @@ fn validate_face_identity(face: &CardFace) -> Result<(), String> {
                             "intrinsic land mana cannot be an independently granted ability".into(),
                         );
                     }
-                    validate_granted_chosen_color(nested_ability)?;
                     nested_ability.validate_shape()?;
                     validate_effect_list_metadata(&nested_ability.effect)?;
                 }
                 for nested_ability in triggered_abilities {
                     insert_ability_id(&mut nested, &nested_ability.ability_id)?;
-                    validate_granted_chosen_opponent(nested_ability)?;
                     nested_ability.validate_shape()?;
                     validate_effect_list_metadata(&nested_ability.effect)?;
                 }
@@ -3974,13 +3909,11 @@ fn validate_face_identity(face: &CardFace) -> Result<(), String> {
                             "intrinsic land mana cannot be an independently granted ability".into(),
                         );
                     }
-                    validate_granted_chosen_color(nested_ability)?;
                     nested_ability.validate_shape()?;
                     validate_effect_list_metadata(&nested_ability.effect)?;
                 }
                 for nested_ability in triggered_abilities {
                     insert_ability_id(&mut nested, &nested_ability.ability_id)?;
-                    validate_granted_chosen_opponent(nested_ability)?;
                     nested_ability.validate_shape()?;
                     validate_effect_list_metadata(&nested_ability.effect)?;
                 }
@@ -4000,7 +3933,6 @@ fn validate_face_identity(face: &CardFace) -> Result<(), String> {
             } => {
                 for nested_ability in triggered_abilities {
                     insert_ability_id(&mut nested, &nested_ability.ability_id)?;
-                    validate_granted_chosen_opponent(nested_ability)?;
                     nested_ability.validate_shape()?;
                     validate_effect_list_metadata(&nested_ability.effect)?;
                 }
@@ -4011,7 +3943,6 @@ fn validate_face_identity(face: &CardFace) -> Result<(), String> {
             } => {
                 for nested_ability in triggered_abilities {
                     insert_ability_id(&mut nested, &nested_ability.ability_id)?;
-                    validate_granted_chosen_opponent(nested_ability)?;
                     nested_ability.validate_shape()?;
                     validate_effect_list_metadata(&nested_ability.effect)?;
                 }
@@ -4037,9 +3968,7 @@ fn validate_face_identity(face: &CardFace) -> Result<(), String> {
     }
     validate_linked_exile_pairs(face)?;
     validate_linked_exile_copy_sources(face)?;
-    validate_chosen_opponent_links(face)?;
-    validate_chosen_creature_type_links(face)?;
-    validate_chosen_color_links(face)?;
+    validate_linked_choices(face)?;
     let mut cast_cost_group_ids = HashSet::new();
     for group in &face.cast_cost_groups {
         group.validate()?;
@@ -4177,7 +4106,6 @@ fn validate_class_level_bars(
         for ability in &bar.activated_abilities {
             insert_ability_id(siblings, &ability.ability_id)?;
             ability.validate_shape()?;
-            validate_granted_chosen_color(ability)?;
             if ability.source_zone != crate::AbilitySourceZone::Battlefield
                 || ability.intrinsic_land_mana
             {
@@ -4215,10 +4143,7 @@ fn validate_class_level_bars(
                     | StaticAbilityDef::EntersAsCopy { .. }
                     | StaticAbilityDef::EntersAsCopyWithHasteUntilEndOfTurn { .. }
                     | StaticAbilityDef::EntersWithChosenBasicLandType { .. }
-                    | StaticAbilityDef::AsEntersChooseOpponent { .. }
-                    | StaticAbilityDef::AsEntersChooseCreatureType { .. }
-                    | StaticAbilityDef::AsEntersChooseColor { .. }
-                    | StaticAbilityDef::ChosenColorAnthemPt { .. }
+                    | StaticAbilityDef::AsEntersChoose { .. }
                     | StaticAbilityDef::Compleated
                     | StaticAbilityDef::EntersTapped { .. }
                     | StaticAbilityDef::EntersWithCounters { .. }

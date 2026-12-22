@@ -7,7 +7,7 @@
   static_abilities: [(
     ability_id: "static_01",
     presentation: OracleLines([1]),
-    definition: AsEntersChooseOpponent(link_id: "chosen_opponent"),
+    definition: AsEntersChoose(quality: Opponent, link_id: "chosen_opponent"),
   )],
   triggered_abilities: [(
     ability_id: "triggered_01",

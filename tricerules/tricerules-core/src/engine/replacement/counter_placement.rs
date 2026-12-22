@@ -72,17 +72,7 @@ impl GameEngine {
                     entering_generation,
                     ..
                 }
-                | ResolutionContinuation::EntryChooseOpponent {
-                    entering_zone,
-                    entering_generation,
-                    ..
-                }
-                | ResolutionContinuation::EntryChooseCreatureType {
-                    entering_zone,
-                    entering_generation,
-                    ..
-                }
-                | ResolutionContinuation::EntryChooseColor {
+                | ResolutionContinuation::EntryLinkedChoice {
                     entering_zone,
                     entering_generation,
                     ..

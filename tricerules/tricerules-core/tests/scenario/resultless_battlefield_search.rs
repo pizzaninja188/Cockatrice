@@ -111,7 +111,7 @@ const TEST_BASIC_LAND_CREATURE_WITH_ENTRY_CHOICE: &str = r#"(
   static_abilities: [(
     ability_id: "choose_type",
     presentation: OracleLines([1]),
-    definition: AsEntersChooseCreatureType(link_id: "chosen_type"),
+    definition: AsEntersChoose(quality: CreatureType, link_id: "chosen_type"),
   )],
   triggered_abilities: [(
     ability_id: "observe_chosen_type",
@@ -121,7 +121,7 @@ const TEST_BASIC_LAND_CREATURE_WITH_ENTRY_CHOICE: &str = r#"(
       filter: (
         permanent_type: Some(Creature),
         token: Some(false),
-        source_chosen_creature_type: Some("chosen_type"),
+        source_chosen_quality: Some("chosen_type"),
       ),
     ),
     effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source)],
@@ -1249,8 +1249,7 @@ fn resultless_battlefield_search_entry_choice_retains_cursor_until_entry_commits
     let serialized_pending =
         serde_json::to_value(pending).expect("pending continuation is serializable");
     assert!(
-        !serialized_pending["continuation"]["EntryChooseCreatureType"]["stack"]["program"]
-            .is_null(),
+        !serialized_pending["continuation"]["EntryLinkedChoice"]["stack"]["program"].is_null(),
         "the ZoneEntryBatch choice retains the complete typed program cursor"
     );
 
@@ -1335,8 +1334,7 @@ fn complete_typed_search_entry(seed: u64, include_elf: bool) -> TypedSearchAfter
         .expect("the result-producing search is parked before entry commits");
     let serialized_pending =
         serde_json::to_value(pending).expect("the parked entry continuation is serializable");
-    let program =
-        &serialized_pending["continuation"]["EntryChooseCreatureType"]["stack"]["program"];
+    let program = &serialized_pending["continuation"]["EntryLinkedChoice"]["stack"]["program"];
     assert!(program["slots"][0].is_null());
     assert!(program["frames"].is_array());
 
@@ -1692,7 +1690,7 @@ fn resultless_two_card_battlefield_search_retains_cursor_across_both_entry_choic
     let serialized_first_pending =
         serde_json::to_value(first_pending).expect("first continuation is serializable");
     assert!(
-        !serialized_first_pending["continuation"]["EntryChooseCreatureType"]["stack"]["program"]
+        !serialized_first_pending["continuation"]["EntryLinkedChoice"]["stack"]["program"]
             .is_null(),
         "the first ZoneEntryBatch choice retains the typed program cursor"
     );
@@ -1731,7 +1729,7 @@ fn resultless_two_card_battlefield_search_retains_cursor_across_both_entry_choic
     let serialized_second_pending =
         serde_json::to_value(second_pending).expect("second continuation is serializable");
     assert!(
-        !serialized_second_pending["continuation"]["EntryChooseCreatureType"]["stack"]["program"]
+        !serialized_second_pending["continuation"]["EntryLinkedChoice"]["stack"]["program"]
             .is_null(),
         "the second ZoneEntryBatch choice still retains the typed program cursor"
     );

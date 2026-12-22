@@ -1698,11 +1698,11 @@ impl TriggerCondition {
                 if filter.is_empty() {
                     return Err("permanent-entry creature filter cannot be empty".into());
                 }
-                event_filter.validate()?;
+                event_filter.validate_linked()?;
                 filter.validate()
             }
-            Self::WheneverPermanentEntersBattlefield { filter, .. }
-            | Self::WheneverCreatureDies { filter, .. }
+            Self::WheneverPermanentEntersBattlefield { filter, .. } => filter.validate_linked(),
+            Self::WheneverCreatureDies { filter, .. }
             | Self::WheneverPlayerSacrificesPermanent { filter, .. } => filter.validate(),
             Self::WheneverPermanentLeavesBattlefield {
                 filter,
@@ -1758,7 +1758,7 @@ impl TriggerCondition {
                 filter: Some(filter),
                 ..
             } => filter.validate(),
-            Self::WheneverPlayerCastsSpell { filter, .. } => filter.validate(),
+            Self::WheneverPlayerCastsSpell { filter, .. } => filter.validate_linked(),
             Self::WheneverSpellBecomesTarget { spell_filter, .. } => spell_filter.validate(),
             _ => Ok(()),
         }
@@ -2203,10 +2203,30 @@ pub struct SpellCastFilter {
     pub max_mana_value: Option<u32>,
     #[serde(default)]
     pub origin: Option<SpellCastOrigin>,
+    /// CR 607.2d: the spell must have the quality (color or creature type) chosen by this
+    /// source's linked [`StaticAbilityDef::AsEntersChoose`] ability: Diamond Mare's "a spell of
+    /// the chosen color", Chronicle of Victory's "of the chosen type". The engine narrows the
+    /// filter to the choice recorded at event time; with none it matches nothing. Only a printed
+    /// `WheneverPlayerCastsSpell` trigger accepts it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_chosen_quality: Option<AbilityLinkId>,
 }
 
 impl SpellCastFilter {
     pub(crate) fn validate(&self) -> Result<(), String> {
+        if self.has_linked_choice() {
+            return Err("source_chosen_quality is only read by a printed cast trigger".into());
+        }
+        self.validate_linked()
+    }
+
+    fn has_linked_choice(&self) -> bool {
+        self.source_chosen_quality.is_some()
+            || self.any_of.iter().flatten().any(Self::has_linked_choice)
+    }
+
+    /// As [`Self::validate`], for a trigger whose source's linked choice the engine binds.
+    pub(crate) fn validate_linked(&self) -> Result<(), String> {
         if self
             .min_mana_value
             .zip(self.max_mana_value)
@@ -2226,7 +2246,7 @@ impl SpellCastFilter {
                 return Err("cast filter any_of requires at least two branches".into());
             }
             for branch in branches {
-                branch.validate()?;
+                branch.validate_linked()?;
             }
         }
         Ok(())
@@ -3363,6 +3383,16 @@ fn is_creature_scope_matching(filter: &ObjectFilter) -> bool {
 impl CreatureScopeFilter {
     pub fn validate(&self) -> Result<(), String> {
         self.matching.validate_characteristic_constraints()?;
+        self.validate_wrapper()
+    }
+
+    /// As [`Self::validate`], for a static scope that may read its source's linked choice.
+    pub(crate) fn validate_linked(&self) -> Result<(), String> {
+        self.matching.validate_linked_characteristic_constraints()?;
+        self.validate_wrapper()
+    }
+
+    fn validate_wrapper(&self) -> Result<(), String> {
         if !self
             .matching
             .all_terminal_filters_match(|leaf| leaf.kind == TargetKind::Creature)
@@ -3775,12 +3805,6 @@ impl CounterPlacementReplacementDef {
             return Err("ReplaceCounterPlacement must name permanent or player recipients".into());
         }
         if let Some(permanents) = &self.permanents {
-            if permanents.filter.source_chosen_creature_type.is_some() {
-                return Err(
-                    "ReplaceCounterPlacement recipients cannot read a linked creature-type choice"
-                        .into(),
-                );
-            }
             permanents.filter.validate()?;
         }
         Ok(())
@@ -3867,7 +3891,7 @@ pub enum ExileInsteadOfGraveyard {
     /// "If a creature an opponent controls would die" (CR 700.4): a battlefield permanent
     /// matching `filter` as it last existed there. Misery's Shadow and Stone of Erech use
     /// `controller: Opponent`; Void Maw's "another creature" excludes the source.
-    Dies { filter: ObjectFilter },
+    Dies { filter: Box<ObjectFilter> },
     /// "If this creature would die": the source itself. Possessed Skaab, Gloomshrieker and
     /// Wildwood Escort.
     SelfDies,
@@ -4157,18 +4181,11 @@ pub enum StaticAbilityDef {
     EntersWithChosenBasicLandType {
         untapped_cost: EntryCost,
     },
-    /// CR 614.12 / 607.2d: Black Vise and The Rack choose before committing entry.
-    AsEntersChooseOpponent {
-        link_id: AbilityLinkId,
-    },
-    /// CR 614.12 / 607.2d: Molten Echoes records a creature type for the linked triggered
-    /// ability on this exact permanent ability occurrence.
-    AsEntersChooseCreatureType {
-        link_id: AbilityLinkId,
-    },
-    /// CR 614.12 / 607.2d: Uncharted Haven and Heraldic Banner record one of the five colors
-    /// (CR 105.4) for the linked abilities of this exact permanent ability occurrence.
-    AsEntersChooseColor {
+    /// CR 614.12 / 607.2d: "As this permanent enters, choose a [quality]." The choice is made
+    /// before the entry commits and belongs to this exact ability occurrence and incarnation.
+    /// Every other printed ability of the face that names `link_id` reads it.
+    AsEntersChoose {
+        quality: super::LinkedChoiceQuality,
         link_id: AbilityLinkId,
     },
     /// CR 702.150a: Vraska, Betrayal's Sting and Nissa, Ascended Animist share this entry ability.
@@ -4264,16 +4281,6 @@ pub enum StaticAbilityDef {
         /// turn-sensitive anthems such as Glory of Warfare and Street Riot.
         #[serde(default)]
         condition: Option<GameCondition>,
-        delta_power: i32,
-        delta_toughness: i32,
-    },
-    /// CR 607.2d / 613.4c: creatures matching `filter` that have the color chosen by the linked
-    /// `AsEntersChooseColor` ability get the modifier (Heraldic Banner, Caged Sun). It does
-    /// nothing without a recorded color.
-    ChosenColorAnthemPt {
-        link_id: AbilityLinkId,
-        #[serde(default)]
-        filter: CreatureScopeFilter,
         delta_power: i32,
         delta_toughness: i32,
     },

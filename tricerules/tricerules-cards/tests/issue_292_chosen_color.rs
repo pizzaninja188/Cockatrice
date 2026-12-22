@@ -1,6 +1,6 @@
 //! Issue #292: the reviewed mappings of the chosen-color permanents, and the registry's checks on
 //! the link between the choice and what reads it.
-use tricerules_cards::primitives::{SpellEffectKind, StaticAbilityDef};
+use tricerules_cards::primitives::{LinkedChoiceQuality, SpellEffectKind, StaticAbilityDef};
 use tricerules_cards::{AbilityCost, AbilitySourceZone, CardFace, CardRegistry, Keyword};
 
 type Row = (
@@ -62,7 +62,10 @@ fn issue_292_lands_map_their_printed_identity() {
                     .as_slice(),
                 [
                     StaticAbilityDef::EntersTapped { .. },
-                    StaticAbilityDef::AsEntersChooseColor { .. }
+                    StaticAbilityDef::AsEntersChoose {
+                        quality: LinkedChoiceQuality::Color,
+                        ..
+                    }
                 ]
             ),
             "{id}"
@@ -126,13 +129,16 @@ fn issue_292_heraldic_banner_links_both_readers_to_its_choice() {
     let [choice, anthem] = face.static_abilities.as_slice() else {
         panic!("two static abilities");
     };
-    let StaticAbilityDef::AsEntersChooseColor { link_id } = &choice.definition else {
+    let StaticAbilityDef::AsEntersChoose {
+        quality: LinkedChoiceQuality::Color,
+        link_id,
+    } = &choice.definition
+    else {
         panic!("a color choice");
     };
-    assert!(
-        matches!(&anthem.definition, StaticAbilityDef::ChosenColorAnthemPt {
-        link_id: reader, delta_power: 1, delta_toughness: 0, .. } if reader == link_id)
-    );
+    assert!(matches!(&anthem.definition, StaticAbilityDef::AnthemPt {
+        filter, condition: None, delta_power: 1, delta_toughness: 0 }
+            if filter.matching.source_chosen_quality.as_ref() == Some(link_id)));
     assert!(matches!(
         face.activated_abilities[0].effect.as_slice(),
         [SpellEffectKind::ProduceManaOfChosenColor { link_id: reader, amount: 1, .. }]
@@ -140,7 +146,7 @@ fn issue_292_heraldic_banner_links_both_readers_to_its_choice() {
     ));
 }
 
-const CHOICE: &str = r#"(ability_id: "choice", presentation: Fallback, definition: AsEntersChooseColor(link_id: "color"))"#;
+const CHOICE: &str = r#"(ability_id: "choice", presentation: Fallback, definition: AsEntersChoose(quality: Color, link_id: "color"))"#;
 const MANA: &str = r#"(ability_id: "mana", presentation: Fallback, costs: [Tap], effect: [ProduceManaOfChosenColor(link_id: "color")])"#;
 
 fn load(statics: &str, activated: &str) -> Result<CardRegistry, String> {
@@ -220,7 +226,7 @@ fn issue_292_a_class_level_bar_cannot_read_a_chosen_color() {
     );
     class(&fixed).expect("a fixed mana ability in a level bar loads");
     let error = class(&bar_mana).expect_err("a level bar cannot read the choice");
-    assert!(error.contains("chosen-color mana"), "{error}");
+    assert!(error.contains("printed directly"), "{error}");
 }
 
 #[test]

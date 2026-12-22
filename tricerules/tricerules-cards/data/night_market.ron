@@ -34,7 +34,7 @@
     (
       ability_id: "static_02",
       presentation: OracleLines([1]),
-      definition: AsEntersChooseColor(link_id: "chosen_color"),
+      definition: AsEntersChoose(quality: Color, link_id: "chosen_color"),
     ),
   ],
 )

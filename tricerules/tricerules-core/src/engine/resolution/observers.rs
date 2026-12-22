@@ -943,9 +943,7 @@ impl GameEngine {
                 | ResolutionContinuation::EntryCost { .. }
                 | ResolutionContinuation::EntryReveal { .. }
                 | ResolutionContinuation::EntryBasicLandType { .. }
-                | ResolutionContinuation::EntryChooseOpponent { .. }
-                | ResolutionContinuation::EntryChooseCreatureType { .. }
-                | ResolutionContinuation::EntryChooseColor { .. }
+                | ResolutionContinuation::EntryLinkedChoice { .. }
                 | ResolutionContinuation::SagaReadAhead { .. }
                 | ResolutionContinuation::BattleProtector { .. }
         ) {

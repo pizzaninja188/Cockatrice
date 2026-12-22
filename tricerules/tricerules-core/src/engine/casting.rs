@@ -2419,7 +2419,8 @@ impl GameEngine {
         } else if let Some((link_id, amount)) = ability.chosen_color_mana_output() {
             // CR 607.2d. With no recorded color the ability still activates and makes no mana.
             vec![self
-                .chosen_color_for(permanent_id, link_id)
+                .linked_choice_for(permanent_id, link_id)
+                .and_then(LinkedChoiceValue::color)
                 .map_or_else(Default::default, |color| {
                     mana_amount_for_color(color, amount)
                 })]

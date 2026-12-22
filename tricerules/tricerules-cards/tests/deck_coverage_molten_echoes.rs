@@ -1,7 +1,7 @@
 use tricerules_cards::primitives::{
-    Amount, CastTriggerPlayer, CompiledInstructionKind, EffectSubject, PermanentTypeFilter,
-    ProgramRequiredInput, ResultType, SpellEffectKind, StaticAbilityDef, TokenCopySource,
-    TriggerCondition,
+    Amount, CastTriggerPlayer, CompiledInstructionKind, EffectSubject, LinkedChoiceQuality,
+    PermanentTypeFilter, ProgramRequiredInput, ResultType, SpellEffectKind, StaticAbilityDef,
+    TokenCopySource, TriggerCondition,
 };
 use tricerules_cards::{
     AbilityDefinitionId, AbilityId, AbilityLinkId, CardFaceId, Layout, ManaCost, ProgramOwnerId,
@@ -26,7 +26,7 @@ fn molten_echoes_copy_matching_creature_is_a_mandatory_typed_program() {
     assert_eq!(choose_type.ability_id.as_str(), "choose_type");
     assert!(matches!(
         &choose_type.definition,
-        StaticAbilityDef::AsEntersChooseCreatureType { link_id }
+        StaticAbilityDef::AsEntersChoose { quality: LinkedChoiceQuality::CreatureType, link_id }
             if link_id == &AbilityLinkId::new("chosen_type").unwrap()
     ));
 
@@ -42,7 +42,7 @@ fn molten_echoes_copy_matching_creature_is_a_mandatory_typed_program() {
             creature_filter: None,
         } if filter.permanent_type == Some(PermanentTypeFilter::Creature)
             && filter.token == Some(false)
-            && filter.source_chosen_creature_type.as_ref()
+            && filter.source_chosen_quality.as_ref()
                 == Some(&AbilityLinkId::new("chosen_type").unwrap())
     ));
     assert!(trigger.effect.is_empty());

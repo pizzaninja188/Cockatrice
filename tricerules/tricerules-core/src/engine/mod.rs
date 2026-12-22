@@ -8,30 +8,29 @@ use crate::state::{
     AffectedScope, AttachmentRecipient, AttackingTokenBatch, BattlefieldEntryCompletion,
     BattlefieldEntryEvent, BlockingChoice, CardResultCohort, CardResultEntry,
     CardResultOutputVisibility, CardResultProvenance, CastCostObjectReceipt, CastCostReceipt,
-    ChainVeilPermission, ChosenCreatureTypeRecord, ChosenMode, ClassLevelDesignation,
-    CombatAttackAssignment, CombatDefenderTarget, CombatState, ContinuousEffect, CopiableValues,
-    CopyTargetChoiceProgress, CopyTargetObjectOffer, CopyTargetOccurrence,
-    CounterPlacementCompletion, DamageDoublingScope, DamagePreventionAmount,
-    DamagePreventionProhibition, DamagePreventionScope, DelayedTriggerPayload,
-    EntryReplacementApplication, EntryReplacementEffectId, EventObserverMatcher,
-    EventObserverPayload, ExilePlayPermissionScope, FaceDownEffect, GameObject, GameState,
-    ImmediateObserverAction, LinkedChoiceOccurrence, LinkedExileKey, LinkedExileOccurrence,
-    LinkedExiledObject, ObjectId, ObservedGameEvent, ObserverReturnEntry, OpeningSequence,
-    OperationInput, OperationResults, ParkedStackResolution, PendingAmass, PendingBattlefieldEntry,
-    PendingCopyCandidate, PendingEntryTimestampOrder, PendingHandChoice, PendingInvestigate,
-    PendingLibraryLookStage, PendingLibraryPartitionKind, PendingLibraryPartitionStage,
-    PendingManaPayment, PendingObserverReturnBatch, PendingPlayerDiscardChoice,
-    PendingPlayerSetDiscard, PendingProgramCohortPartitionStage, PendingProgramPartitionMoveStage,
-    PendingResolution, PendingResolutionBranch, PendingResolutionBranchStage,
-    PendingResolutionPresentation, PendingTokenEntryBatch, PendingTrigger, PendingTriggerOrder,
-    PendingWardPayment, PersistentActivationUseKey, PlayerId, PlayerState,
-    PreparedPermanentDesignation, ProgramCardPartition, ProgramCardRef, ProgramPartitionMovePlan,
-    ProgramRunState, ProgramValue, ReplacementPriority, ResolutionContinuation, ResolutionFacts,
-    RoomState, SimultaneousEntryBatch, SpellCastMethod, StackItem, StackObjectRef,
-    StackPresentation, StackTarget, StagedTrigger, StagedTriggerGroup, StaticEmblemInstance,
-    TokenBattlefieldEntry, TokenEntryBatchOptions, TriggerAbilityOrigin, TriggerContext,
-    TriggerObjectRef, TriggerStackObjectRef, TriggerUseKey, TurnHistory, TurnObjectFact, TurnStep,
-    UndoableManaAbility, Zone,
+    ChainVeilPermission, ChosenMode, ClassLevelDesignation, CombatAttackAssignment,
+    CombatDefenderTarget, CombatState, ContinuousEffect, CopiableValues, CopyTargetChoiceProgress,
+    CopyTargetObjectOffer, CopyTargetOccurrence, CounterPlacementCompletion, DamageDoublingScope,
+    DamagePreventionAmount, DamagePreventionProhibition, DamagePreventionScope,
+    DelayedTriggerPayload, EntryReplacementApplication, EntryReplacementEffectId,
+    EventObserverMatcher, EventObserverPayload, ExilePlayPermissionScope, FaceDownEffect,
+    GameObject, GameState, ImmediateObserverAction, LinkedChoiceRecord, LinkedChoiceValue,
+    LinkedExileKey, LinkedExileOccurrence, LinkedExiledObject, ObjectId, ObservedGameEvent,
+    ObserverReturnEntry, OpeningSequence, OperationInput, OperationResults, ParkedStackResolution,
+    PendingAmass, PendingBattlefieldEntry, PendingCopyCandidate, PendingEntryTimestampOrder,
+    PendingHandChoice, PendingInvestigate, PendingLibraryLookStage, PendingLibraryPartitionKind,
+    PendingLibraryPartitionStage, PendingManaPayment, PendingObserverReturnBatch,
+    PendingPlayerDiscardChoice, PendingPlayerSetDiscard, PendingProgramCohortPartitionStage,
+    PendingProgramPartitionMoveStage, PendingResolution, PendingResolutionBranch,
+    PendingResolutionBranchStage, PendingResolutionPresentation, PendingTokenEntryBatch,
+    PendingTrigger, PendingTriggerOrder, PendingWardPayment, PersistentActivationUseKey, PlayerId,
+    PlayerState, PreparedPermanentDesignation, ProgramCardPartition, ProgramCardRef,
+    ProgramPartitionMovePlan, ProgramRunState, ProgramValue, ReplacementPriority,
+    ResolutionContinuation, ResolutionFacts, RoomState, SimultaneousEntryBatch, SpellCastMethod,
+    StackItem, StackObjectRef, StackPresentation, StackTarget, StagedTrigger, StagedTriggerGroup,
+    StaticEmblemInstance, TokenBattlefieldEntry, TokenEntryBatchOptions, TriggerAbilityOrigin,
+    TriggerContext, TriggerObjectRef, TriggerStackObjectRef, TriggerUseKey, TurnHistory,
+    TurnObjectFact, TurnStep, UndoableManaAbility, Zone,
 };
 use crate::state::{DoubleFacedToken, PhaseSchedule, TokenCopySnapshot};
 use prost::Message;
@@ -212,7 +211,6 @@ mod board_scaling_tests;
 mod card_predicates;
 mod casting;
 mod characteristics;
-mod chosen_opponents;
 mod combat;
 mod continuous;
 use continuous::EffectiveActivatedAbility;
@@ -240,6 +238,7 @@ mod legendary_cast;
 mod legendary_resolution_cast_tests;
 mod library_choices;
 mod life_numeric;
+mod linked_choices;
 mod mana_ability_riders;
 mod mana_spending;
 mod mass_sacrifice;
@@ -1073,7 +1072,8 @@ struct TriggerSourceSnapshot {
     copy_snapshot: Option<Box<TokenCopySnapshot>>,
     /// Exact linked-exile pair occurrence captured with the source's event-time abilities.
     linked_exile_occurrence: Option<LinkedExileOccurrence>,
-    chosen_creature_types: Vec<ChosenCreatureTypeRecord>,
+    /// The linked as-enters choices of the source's current ability occurrence.
+    linked_choices: Vec<LinkedChoiceRecord>,
     counters: BTreeMap<CounterKind, u32>,
     /// Derived event-time types, captured before any member of a simultaneous departure moves.
     types: Vec<String>,
@@ -1487,9 +1487,7 @@ struct PlayerBattlefieldSnapshot {
 
 #[derive(Clone, PartialEq, Eq)]
 struct BattlefieldObjectSnapshot {
-    chosen_opponent_labels: Vec<String>,
-    chosen_creature_type_labels: Vec<String>,
-    chosen_color_labels: Vec<String>,
+    linked_choice_labels: Vec<String>,
     preparation: Option<PreparedPermanentDesignation>,
     phased_out: bool,
     object_id: ObjectId,
@@ -2036,9 +2034,7 @@ impl GameEngine {
             linked_exile_records: Default::default(),
             pending_linked_exile_play: None,
             hideaway_look_permissions: Default::default(),
-            chosen_opponents: Vec::new(),
-            chosen_creature_types: Vec::new(),
-            chosen_colors: Vec::new(),
+            linked_choices: Vec::new(),
             active_temporary_copies: Vec::new(),
             battle_protectors: HashMap::new(),
             stack: Vec::new(),

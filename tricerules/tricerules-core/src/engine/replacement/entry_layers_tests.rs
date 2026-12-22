@@ -1216,9 +1216,7 @@ fn event(engine: &GameEngine, oid: ObjectId) -> BattlefieldEntryEvent {
         tapped: false,
         set_types: None,
         chosen_basic_land_type: None,
-        chosen_opponents: Vec::new(),
-        chosen_creature_types: Vec::new(),
-        chosen_colors: Vec::new(),
+        linked_choices: Vec::new(),
         entry_counters: BTreeMap::new(),
         entry_counter_placements: Vec::new(),
         entry_counter_replacements_resolved: false,
@@ -1813,9 +1811,9 @@ fn black_vise_internal_entry_without_eligible_opponents_completes_undefined() {
     };
     engine.commit_battlefield_entry_state(*entry, None).unwrap();
     assert_eq!(engine.state.objects[&source].zone, Zone::Battlefield);
-    assert!(engine.state.chosen_opponents.is_empty());
+    assert!(engine.state.linked_choices.is_empty());
     assert!(engine.state.pending_resolution.is_none());
-    assert!(engine.chosen_opponent_labels(source).is_empty());
+    assert!(engine.linked_choice_labels(source).is_empty());
 }
 
 // No registered simultaneous hand-entry producer exists. This invokes the production batch

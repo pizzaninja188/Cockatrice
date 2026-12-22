@@ -388,8 +388,10 @@ fn black_vise_exact_single_face_and_complete_linked_damage_definition() {
     assert_eq!(face.static_abilities.len(), 1);
     assert_eq!(face.triggered_abilities.len(), 1);
     assert!(face.activated_abilities.is_empty() && face.spell_effect.is_empty());
-    let StaticAbilityDef::AsEntersChooseOpponent { link_id: producer } =
-        &face.static_abilities[0].definition
+    let StaticAbilityDef::AsEntersChoose {
+        quality: tricerules_cards::primitives::LinkedChoiceQuality::Opponent,
+        link_id: producer,
+    } = &face.static_abilities[0].definition
     else {
         panic!("as-entry linked opponent producer");
     };

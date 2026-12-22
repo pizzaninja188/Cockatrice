@@ -174,7 +174,12 @@ fn battlefield(
         excluded_designations,
         face_down,
         tapped_for_source_keyword,
-    } = filter;
+        // Never a target restriction; only a printed anthem's scope reads a linked choice.
+        source_chosen_quality: None,
+    } = filter
+    else {
+        return None;
+    };
     if let Some(branches) = any_of {
         return alternatives(
             branches

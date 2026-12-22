@@ -406,7 +406,7 @@ fn retained_cohort_opponent_entry_departure_skips_entrant_or_preserves_branch_id
             .as_ref()
             .unwrap()
             .continuation,
-        ResolutionContinuation::EntryChooseOpponent { .. }
+        ResolutionContinuation::EntryLinkedChoice { .. }
     ));
     concede(&mut engine, 9);
     assert!(engine.state.pending_resolution.is_none());

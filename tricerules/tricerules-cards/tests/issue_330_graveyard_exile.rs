@@ -69,11 +69,11 @@ fn issue_330_from_anywhere_cards_scope_graveyards_tokens_and_card_types() {
 #[test]
 fn issue_330_dies_cards_scope_opponents_creatures() {
     let opponents_creatures = ExileInsteadOfGraveyard::Dies {
-        filter: ObjectFilter {
+        filter: Box::new(ObjectFilter {
             kind: TargetKind::Creature,
             controller: TargetController::Opponent,
             ..Default::default()
-        },
+        }),
     };
     let shadow = face("miserys_shadow", "Misery's Shadow", "{1}{B}");
     assert_eq!(shadow.face_id.as_str(), "misery_s_shadow");

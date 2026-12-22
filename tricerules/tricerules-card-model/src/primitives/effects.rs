@@ -2887,7 +2887,7 @@ pub enum SpellEffectKind {
         options: Vec<ManaAmount>,
     },
     /// CR 605 / 607.2d mana ability: `amount` mana of the color this permanent's linked
-    /// `AsEntersChooseColor` ability recorded. Uncharted Haven makes one; Sunken Citadel makes two
+    /// `AsEntersChoose` ability recorded. Uncharted Haven makes one; Sunken Citadel makes two
     /// restricted mana. Choosing a color on activation would be a different ability, and with no
     /// recorded color it makes no mana, so there are no authored options.
     ProduceManaOfChosenColor {
@@ -7904,12 +7904,6 @@ impl SpellEffectKind {
                         "GrantTriggeredAbility supports only end-of-turn or indefinite duration"
                             .into(),
                     );
-                }
-                if matches!(
-                    ability.trigger,
-                    TriggerCondition::AtBeginningOfChosenPlayerUpkeep { .. }
-                ) {
-                    return Err("chosen-opponent upkeep links cannot be granted".into());
                 }
                 if let EffectSubject::Chosen(target) = subject {
                     if !target.all_terminal_filters_match(|leaf| {

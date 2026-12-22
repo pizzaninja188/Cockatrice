@@ -2712,6 +2712,10 @@ pub(super) fn permanent_matches_filter_characteristics(
             permanent_matches_filter_characteristics(state, branch, oid, characteristics)
         });
     }
+    // CR 607.2d: an unbound link has no recorded choice, so nothing has the chosen quality.
+    if filter.source_chosen_quality.is_some() {
+        return false;
+    }
     let Some(object) = state.objects.get(&oid) else {
         return false;
     };

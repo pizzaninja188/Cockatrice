@@ -814,10 +814,12 @@ pub struct PermanentEventFilter {
     pub token: Option<bool>,
     #[serde(default)]
     pub owner: Option<super::CastTriggerPlayer>,
-    /// Require the event permanent to have the type chosen by this source's matching linked
-    /// entry ability and observer occurrence. Missing or mismatched designations fail closed.
+    /// CR 607.2d: the event permanent must have the creature type chosen by this source's linked
+    /// [`super::StaticAbilityDef::AsEntersChoose`] ability (Molten Echoes). The engine narrows the
+    /// filter to the choice recorded at event time; with none it matches nothing. Only a printed
+    /// `WheneverPermanentEntersBattlefield` trigger accepts it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub source_chosen_creature_type: Option<AbilityLinkId>,
+    pub source_chosen_quality: Option<AbilityLinkId>,
     /// AND with the outer constraints; OR across branches, matching an object only once.
     #[serde(default)]
     pub any_of: Option<Vec<PermanentEventFilter>>,
@@ -828,7 +830,7 @@ impl PermanentEventFilter {
     pub(crate) fn reads_source(&self) -> bool {
         self.exclude_source
             || self.source_only
-            || self.source_chosen_creature_type.is_some()
+            || self.source_chosen_quality.is_some()
             || self
                 .any_of
                 .as_ref()
@@ -836,9 +838,19 @@ impl PermanentEventFilter {
     }
 
     pub(crate) fn validate(&self) -> Result<(), String> {
-        if let Some(link_id) = &self.source_chosen_creature_type {
-            link_id.validate()?;
+        if self.has_linked_choice() {
+            return Err("source_chosen_quality is only read by a printed enters trigger".into());
         }
+        self.validate_linked()
+    }
+
+    fn has_linked_choice(&self) -> bool {
+        self.source_chosen_quality.is_some()
+            || self.any_of.iter().flatten().any(Self::has_linked_choice)
+    }
+
+    /// As [`Self::validate`], for a trigger whose source's linked choice the engine binds.
+    pub(crate) fn validate_linked(&self) -> Result<(), String> {
         if self
             .required_subtypes
             .iter()
@@ -861,7 +873,7 @@ impl PermanentEventFilter {
                 return Err("permanent event alternatives cannot be empty".into());
             }
             for branch in branches {
-                branch.validate()?;
+                branch.validate_linked()?;
             }
         }
         Ok(())

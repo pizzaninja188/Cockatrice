@@ -1,6 +1,6 @@
 use tricerules_cards::CardRegistry;
 
-const PRODUCER: &str = r#"(ability_id: "producer", presentation: Fallback, definition: AsEntersChooseOpponent(link_id: "opponent"))"#;
+const PRODUCER: &str = r#"(ability_id: "producer", presentation: Fallback, definition: AsEntersChoose(quality: Opponent, link_id: "opponent"))"#;
 const CONSUMER: &str = r#"(ability_id: "consumer", presentation: Fallback, trigger: AtBeginningOfChosenPlayerUpkeep(link_id: "opponent"), effect: [DamagePlayer(amount: 1, who: AffectedPlayer)])"#;
 
 fn face(producers: &str, consumers: &str) -> String {
@@ -18,15 +18,15 @@ fn reject(producers: &str, consumers: &str, reason: &str) {
 }
 
 #[test]
-fn chosen_opponent_links_require_one_matching_printed_pair() {
+fn chosen_opponent_links_require_one_matching_printed_choice() {
     let valid = face(PRODUCER, CONSUMER);
     CardRegistry::from_chunks_and_tokens(&[&valid], &[]).unwrap();
-    reject(PRODUCER, "", "one matching printed producer and consumer");
-    reject("", CONSUMER, "one matching printed producer and consumer");
+    reject(PRODUCER, "", "has no reader");
+    reject("", CONSUMER, "no matching printed choice");
     reject(
         PRODUCER,
         &CONSUMER.replace("opponent\"", "other\""),
-        "one matching printed producer and consumer",
+        "has no reader",
     );
     reject(
         &format!(
@@ -34,16 +34,17 @@ fn chosen_opponent_links_require_one_matching_printed_pair() {
             PRODUCER.replace("producer\"", "producer_two\"")
         ),
         CONSUMER,
-        "one matching printed producer and consumer",
+        "made more than once",
     );
-    reject(
+    // CR 607.2d: every printed ability that names the choice reads it.
+    let two_readers = face(
         PRODUCER,
         &format!(
             "{CONSUMER},{}",
             CONSUMER.replace("consumer\"", "consumer_two\"")
         ),
-        "one matching printed producer and consumer",
     );
+    CardRegistry::from_chunks_and_tokens(&[&two_readers], &[]).unwrap();
     reject(
         &PRODUCER.replace("\"opponent\"", "\"\""),
         &CONSUMER.replace("\"opponent\"", "\"\""),
@@ -56,12 +57,12 @@ fn chosen_opponent_upkeep_cannot_be_statically_or_dynamically_granted() {
     let grant = format!(
         r#"(ability_id: "grant", presentation: Fallback, definition: GrantTriggeredAbilityToPermanents(filter: (kind: AnyPermanent), triggered_abilities: [{CONSUMER}]))"#
     );
-    reject(&grant, "", "printed face-local pair");
+    reject(&grant, "", "printed directly");
     let raw = format!(
         r#"(id: "grant_fixture", name: "Grant fixture", face_id: "grant_fixture", types: ["Instant"], spell_effect: [GrantTriggeredAbility(subject: Chosen((kind: AnyPermanent)), ability: {CONSUMER})])"#
     );
     let error = CardRegistry::from_chunks_and_tokens(&[&raw], &[])
         .unwrap_err()
         .to_string();
-    assert!(error.contains("cannot be granted"), "{error}");
+    assert!(error.contains("printed directly"), "{error}");
 }

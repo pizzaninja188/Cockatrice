@@ -249,11 +249,11 @@ fn mana_amount_ron_omits_zero_fields_and_round_trips() {
 }
 
 #[test]
-fn permanent_event_filter_omits_unset_linked_creature_type_from_ron() {
+fn permanent_event_filter_omits_unset_linked_choice_from_ron() {
     let mut filter = crate::primitives::PermanentEventFilter::default();
     let encoded_default = ron::ser::to_string(&filter).expect("filter should serialize");
     assert!(
-        !encoded_default.contains("source_chosen_creature_type"),
+        !encoded_default.contains("source_chosen_quality"),
         "an absent optional filter field must preserve existing generated RON"
     );
     assert_eq!(
@@ -262,10 +262,10 @@ fn permanent_event_filter_omits_unset_linked_creature_type_from_ron() {
         filter
     );
 
-    filter.source_chosen_creature_type =
+    filter.source_chosen_quality =
         Some(crate::AbilityLinkId::new("chosen_type").expect("stable link id should be valid"));
     let encoded_linked = ron::ser::to_string(&filter).expect("linked filter should serialize");
-    assert!(encoded_linked.contains("source_chosen_creature_type"));
+    assert!(encoded_linked.contains("source_chosen_quality"));
     assert_eq!(
         ron::from_str::<crate::primitives::PermanentEventFilter>(&encoded_linked)
             .expect("linked filter should round-trip"),
@@ -4412,8 +4412,8 @@ fn counter_placement_replacements_round_trip_and_reject_unscoped_definitions() {
             "cannot select a target",
         ),
         (
-            "(permanents: Some((filter: (source_chosen_creature_type: Some(\"chosen\")))), modification: PlusOne)",
-            "linked creature-type choice",
+            "(permanents: Some((filter: (source_chosen_quality: Some(\"chosen\")))), modification: PlusOne)",
+            "printed enters trigger",
         ),
     ] {
         let replacement: CounterPlacementReplacementDef = ron::from_str(invalid).unwrap();

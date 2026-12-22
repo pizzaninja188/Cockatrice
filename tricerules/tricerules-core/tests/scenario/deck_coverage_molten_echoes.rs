@@ -120,7 +120,7 @@ fn molten_echoes_reissues_entry_choice_after_unrelated_player_concedes() {
     assert_eq!(pending_before.deciding_player, 4);
     assert_eq!(pending_before.presentation.source_object_id, molten_echoes);
     let (key_before, entering_generation_before) = match &pending_before.continuation {
-        tricerules_core::state::ResolutionContinuation::EntryChooseCreatureType {
+        tricerules_core::state::ResolutionContinuation::EntryLinkedChoice {
             key,
             entering_generation,
             ..
@@ -145,7 +145,7 @@ fn molten_echoes_reissues_entry_choice_after_unrelated_player_concedes() {
     assert_eq!(pending_after.deciding_player, 4);
     assert_eq!(pending_after.presentation.source_object_id, molten_echoes);
     match &pending_after.continuation {
-        tricerules_core::state::ResolutionContinuation::EntryChooseCreatureType {
+        tricerules_core::state::ResolutionContinuation::EntryLinkedChoice {
             key,
             entering_generation,
             ..

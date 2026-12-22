@@ -2137,23 +2137,42 @@ changes, and any other total-power cost (Teamwork, Mossbridge Troll) reads its a
 ability stops applying when the creature loses its abilities. "Can't crew Vehicles" (Bound in Gold)
 and a multiplied power (Sulu, Heroic Helmsman) are not supported yet.
 
-### As enters, choose a color
+### As enters, choose a quality
 
-Spell "As this permanent enters, choose a color" as the static ability
-`AsEntersChooseColor(link_id: "chosen_color")` (CR 614.12, 607.2d). The would-be controller picks one
-of the five colors before the permanent enters. Write "enters tapped" on the same line as a separate
-`EntersTapped(affected: Self_)`. The choice asks no replacement-order question, because it commutes
-with every other entry replacement. The same face must have exactly one producer for a link and at
-least one reader; granted abilities, class bars and conditional modifiers cannot hold either.
+Spell "As this permanent enters, choose a [quality]" as the static ability
+`AsEntersChoose(quality: Color, link_id: "chosen_color")` (CR 614.12a, 607.2d). `quality` is
+`Opponent`, `CreatureType` or `Color`. The would-be controller chooses before the permanent enters.
+Write "enters tapped" on the same line as a separate `EntersTapped(affected: Self_)`. The choice asks
+no replacement-order question, because it commutes with every other entry replacement.
+
+Printed abilities of the same face read the choice by its `link_id`. "Of the chosen color" and "of the
+chosen type" are the field `source_chosen_quality: Some("chosen_color")` of an ordinary filter, so use
+the ordinary ability around it:
+
+- the `matching` filter of `AnthemPt` or `AnthemKeyword`: "Creatures you control of the chosen type
+  get +1/+1" (Patchwork Banner; Heraldic Banner for a color);
+- the filter of `WheneverPlayerCastsSpell`: "Whenever you cast a spell of the chosen color" (Diamond
+  Mare), or of the chosen type;
+- the filter of `WheneverPermanentEntersBattlefield`, for a creature type only (Molten Echoes).
+
+Two readers name the link directly because no filter expresses them:
 
 - `ProduceManaOfChosenColor(link_id, amount, restriction)` makes `amount` (default 1) mana of the
-  color, optionally with the ordinary mana restriction (Sunken Citadel).
-- `ChosenColorAnthemPt(link_id, filter, delta_power, delta_toughness)` pumps the filtered creatures
-  that are the color (Heraldic Banner). Its filter has no color of its own.
+  color, optionally with the ordinary mana restriction (Sunken Citadel);
+- `AtBeginningOfChosenPlayerUpkeep(link_id)` triggers in the chosen opponent's upkeep (Black Vise).
 
-With no recorded color the mana ability still activates and makes no mana, and the anthem does
-nothing. The color stays through control changes and lost abilities. It is not copiable, and a new
-object chooses again.
+A link has exactly one choice and any number of readers. The registry rejects a reader with no
+matching choice, a choice with no reader, a quality the reader cannot use, a chosen color beside the
+same filter's `is_color`, and a choice or reader in a granted, delayed, emblem or Class-level ability.
+Every other use of these filters rejects the field. To admit one, bind it in
+`engine/linked_choices.rs` and list it in `primitives/linked_choice.rs`.
+
+With no recorded choice a filter that reads it matches nothing, and the mana ability still activates
+and makes no mana (CR 607.5a). A trigger reads the choice as it was at event time. The choice stays
+through control changes and lost abilities. It is not copiable, and a new object chooses again.
+
+To add a quality, add it to `LinkedChoiceQuality`, `LinkedChoiceValue` and `LinkedChoiceOptions` with
+its options and labels. The record, prompt, stale-answer check, departure and pruning are shared.
 
 `ProduceManaForEachColorAmong(permanents)` is independent of the choice: it makes one mana of each
 color among the matching battlefield permanents (Tarnation Vista). Its costs are `[Tap]` or

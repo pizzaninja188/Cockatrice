@@ -526,11 +526,9 @@ impl GameEngine {
             .pending_resolution
             .as_ref()
             .is_some_and(|pending| {
-                let stack = match &pending.continuation {
-                    ResolutionContinuation::EntryChooseOpponent { stack, .. }
-                    | ResolutionContinuation::EntryChooseCreatureType { stack, .. }
-                    | ResolutionContinuation::EntryChooseColor { stack, .. } => stack,
-                    _ => return false,
+                let ResolutionContinuation::EntryLinkedChoice { stack, .. } = &pending.continuation
+                else {
+                    return false;
                 };
                 let Some(super::replacement::PendingReplacementEvent::BattlefieldEntry(entry)) =
                     self.state.pending_replacement_event.as_ref()
@@ -782,9 +780,7 @@ impl GameEngine {
                     // remaining instructions (CR 608.2m).
                     preserve = true;
                 }
-                ResolutionContinuation::EntryChooseOpponent { .. }
-                | ResolutionContinuation::EntryChooseCreatureType { .. }
-                | ResolutionContinuation::EntryChooseColor { .. }
+                ResolutionContinuation::EntryLinkedChoice { .. }
                     if resultless_battlefield_search_entry =>
                 {
                     // A typed resultless LibrarySearch ZoneEntryBatch has already begun. Preserve
@@ -799,9 +795,7 @@ impl GameEngine {
                     | ResolutionContinuation::EntryCost { .. }
                     | ResolutionContinuation::EntryReveal { .. }
                     | ResolutionContinuation::EntryBasicLandType { .. }
-                    | ResolutionContinuation::EntryChooseOpponent { .. }
-                    | ResolutionContinuation::EntryChooseCreatureType { .. }
-                    | ResolutionContinuation::EntryChooseColor { .. }
+                    | ResolutionContinuation::EntryLinkedChoice { .. }
                     | ResolutionContinuation::SagaReadAhead { .. }
                     | ResolutionContinuation::BattleProtector { .. }
                     | ResolutionContinuation::EntryCounterReplacement { .. }) =>
@@ -1043,13 +1037,7 @@ impl GameEngine {
             .retain(|id, _| !owned.contains(id));
         self.state.objects.retain(|id, _| !owned.contains(id));
         self.state
-            .chosen_opponents
-            .retain(|record| !owned.contains(&record.key.source_object_id));
-        self.state
-            .chosen_creature_types
-            .retain(|record| !owned.contains(&record.key.source_object_id));
-        self.state
-            .chosen_colors
+            .linked_choices
             .retain(|record| !owned.contains(&record.key.source_object_id));
         for (id, owner) in unowned_stack_cards {
             move_object_to_zone(&mut self.state, self.registry, id, Zone::Exile, None)?;
@@ -1410,8 +1398,7 @@ impl GameEngine {
         self.refresh_observer_aura_departure(events)?;
         self.refresh_single_entry_counters(events)?;
         self.refresh_participating_entry_departure(&departed_objects, events)?;
-        self.refresh_entry_opponent_departure(&departed_objects, events)?;
-        self.refresh_entry_quality_departure(&departed_objects, events)?;
+        self.refresh_entry_linked_choice_departure(&departed_objects, events)?;
         self.refresh_authored_branch_departure(events)?;
         self.refresh_program_choose_departure(events)?;
         self.refresh_optional_triggered_ability_departure(events)?;

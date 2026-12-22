@@ -2320,6 +2320,13 @@ pub struct ObjectFilter {
     /// is a relation to the source's identity, so it is accepted only where that identity is known.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tapped_for_source_keyword: Option<super::ActivatedKeyword>,
+    /// CR 607.2d: the object must have the quality (creature type or color) chosen by this
+    /// source's linked [`super::StaticAbilityDef::AsEntersChoose`] ability: Patchwork Banner's
+    /// "creatures you control of the chosen type", Heraldic Banner's "of the chosen color". The
+    /// engine narrows the filter to the recorded value, so until then, and when nothing was
+    /// recorded, it matches nothing. Only a printed static anthem's scope accepts it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_chosen_quality: Option<crate::AbilityLinkId>,
 }
 
 impl ObjectFilter {
@@ -2351,6 +2358,7 @@ impl ObjectFilter {
     /// is meaningful for every object-capable kind (including `AnyTarget`) but never player-only
     /// kinds.
     pub(crate) fn validate_target_constraints(&self) -> Result<(), String> {
+        self.reject_linked_choice()?;
         self.validate_tree(true)?;
         self.reject_duplicate_terminal_filters()?;
         Ok(())
@@ -2386,8 +2394,22 @@ impl ObjectFilter {
     /// Reject contradictory characteristic predicates wherever this filter is used, including
     /// untargeted mass effects and sacrifice selections.
     pub(crate) fn validate_characteristic_constraints(&self) -> Result<(), String> {
+        self.reject_linked_choice()?;
+        self.validate_linked_characteristic_constraints()
+    }
+
+    /// As [`Self::validate_characteristic_constraints`], for a consumer whose source's linked
+    /// choice the engine binds. The face validator matches the link to its printed choice.
+    pub(crate) fn validate_linked_characteristic_constraints(&self) -> Result<(), String> {
         self.validate_tree(false)?;
         self.reject_duplicate_terminal_filters()
+    }
+
+    fn reject_linked_choice(&self) -> Result<(), String> {
+        if self.any_terminal_filter_matches(|leaf| leaf.source_chosen_quality.is_some()) {
+            return Err("source_chosen_quality is only read by a printed anthem's scope".into());
+        }
+        Ok(())
     }
 
     fn validate_tree(&self, target_context: bool) -> Result<(), String> {
@@ -2608,6 +2630,7 @@ impl ObjectFilter {
             || self.toughness.is_some()
             || !self.required_keywords.is_empty()
             || !self.excluded_keywords.is_empty()
+            || self.source_chosen_quality.is_some()
     }
 
     fn reject_duplicate_terminal_filters(&self) -> Result<(), String> {
@@ -2721,6 +2744,7 @@ impl ObjectFilter {
             excluded_designations: _,
             face_down: _,
             tapped_for_source_keyword: _,
+            source_chosen_quality,
         } = self;
         // Ownership never changes (CR 108.3); counters, damage history, tokenness and
         // designations (CR 701.60b) are not characteristics.
@@ -2743,7 +2767,9 @@ impl ObjectFilter {
                 not_color.is_some()
                     || is_color.is_some()
                     || min_colors.is_some()
-                    || max_colors.is_some(),
+                    || max_colors.is_some()
+                    // A color or a creature type; the later of their layers covers both.
+                    || source_chosen_quality.is_some(),
                 Color,
             ),
             (reads_types, Type),

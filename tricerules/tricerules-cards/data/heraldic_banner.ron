@@ -21,14 +21,16 @@
     (
       ability_id: "static_01",
       presentation: OracleLines([1]),
-      definition: AsEntersChooseColor(link_id: "chosen_color"),
+      definition: AsEntersChoose(quality: Color, link_id: "chosen_color"),
     ),
     (
       ability_id: "static_02",
       presentation: OracleLines([2]),
-      definition: ChosenColorAnthemPt(
-        link_id: "chosen_color",
-        filter: (controller: Some(YouControl)),
+      definition: AnthemPt(
+        filter: (
+          controller: Some(YouControl),
+          matching: (kind: Creature, source_chosen_quality: Some("chosen_color")),
+        ),
         delta_power: 1,
         delta_toughness: 0,
       ),

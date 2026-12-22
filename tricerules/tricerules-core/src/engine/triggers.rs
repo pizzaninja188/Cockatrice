@@ -9,18 +9,6 @@ use super::*;
 use crate::engine::events::ev_log_ability;
 use tricerules_card_model::PresentationPathComponent;
 
-fn collect_source_chosen_creature_type_links(
-    filter: &PermanentEventFilter,
-    links: &mut Vec<tricerules_card_model::AbilityLinkId>,
-) {
-    if let Some(link_id) = &filter.source_chosen_creature_type {
-        links.push(link_id.clone());
-    }
-    for branch in filter.any_of.iter().flatten() {
-        collect_source_chosen_creature_type_links(branch, links);
-    }
-}
-
 /// One triggered ability that matched an event and is about to go on the stack (or be parked for
 /// target selection) — the unit a trigger scan yields and [`GameEngine::push_trigger`] consumes.
 ///
@@ -380,53 +368,6 @@ impl GameEngine {
                 stack_item: None,
                 previous_effect_result: None,
             },
-        )
-    }
-
-    fn event_filter_matches_with_trigger_origin(
-        &self,
-        filter: &PermanentEventFilter,
-        fact: &TurnObjectFact,
-        source: &TriggerSourceSnapshot,
-        origin: &TriggerAbilityOrigin,
-    ) -> bool {
-        let mut links = Vec::new();
-        collect_source_chosen_creature_type_links(filter, &mut links);
-        let chosen_creature_type = match links.as_slice() {
-            [] => None,
-            [link_id] => match origin {
-                TriggerAbilityOrigin::Printed(consumer) => {
-                    let mut matches = source.chosen_creature_types.iter().filter(|record| {
-                        record.key.source_object_id == source.object_id
-                            && record.key.source_zone_change == source.zone_change_generation
-                            && record.key.link_id == *link_id
-                            && record.key.producer.card_id == consumer.card_id
-                            && record.key.producer.face_id == consumer.face_id
-                    });
-                    match matches.next() {
-                        Some(record) if matches.next().is_none() => {
-                            Some(record.creature_type.as_str())
-                        }
-                        _ => None,
-                    }
-                }
-                _ => None,
-            },
-            _ => None,
-        };
-        super::history::permanent_event_fact_matches_with_chosen_creature_type(
-            &self.state,
-            filter,
-            fact,
-            ConditionContext {
-                controller: source.controller,
-                source_object_id: source.object_id,
-                source_zone_change: source.zone_change_generation,
-                resolving_spell_id: None,
-                stack_item: None,
-                previous_effect_result: None,
-            },
-            chosen_creature_type,
         )
     }
 
@@ -1654,36 +1595,32 @@ impl GameEngine {
 
                 for source in sources {
                     let src_ctrl = source.controller;
-                    out.extend(self.matching_snapshot_abilities_with_origin(
-                        source,
-                        |tc, origin| {
-                            let TriggerCondition::WheneverPermanentEntersBattlefield {
-                                controller,
-                                filter,
-                                creature_filter,
-                            } = tc
-                            else {
-                                return false;
-                            };
-                            let rel_ok = self.relative_player_matches(
-                                *controller,
-                                entering_controller,
-                                src_ctrl,
-                            );
-                            if !rel_ok {
-                                return false;
-                            }
-                            let fact = self.event_object_fact(entering_id).expect("entrant exists");
-                            self.event_filter_matches_with_trigger_origin(
-                                filter, &fact, source, origin,
-                            ) && creature_filter.as_ref().is_none_or(|filter| {
+                    out.extend(self.matching_snapshot_abilities(source, |tc| {
+                        let TriggerCondition::WheneverPermanentEntersBattlefield {
+                            controller,
+                            filter,
+                            creature_filter,
+                        } = tc
+                        else {
+                            return false;
+                        };
+                        let rel_ok = self.relative_player_matches(
+                            *controller,
+                            entering_controller,
+                            src_ctrl,
+                        );
+                        if !rel_ok {
+                            return false;
+                        }
+                        let fact = self.event_object_fact(entering_id).expect("entrant exists");
+                        self.event_filter_matches(filter, &fact, source)
+                            && creature_filter.as_ref().is_none_or(|filter| {
                                 Self::creature_event_filter_matches_characteristics(
                                     &entering_characteristics,
                                     filter,
                                 )
                             })
-                        },
-                    ));
+                    }));
                 }
                 self.retain_triggers_caused_by_entry(entering_id, &mut out);
                 out
@@ -2557,14 +2494,14 @@ impl GameEngine {
             } => sources
                 .iter()
                 .flat_map(|source| {
-                    self.matching_snapshot_abilities(source, |condition| {
+                    self.matching_snapshot_abilities_with_origin(source, |condition, origin| {
                         let player_filter = match (phase, condition) {
                             (
                                 rv1::PhaseId::Upkeep,
                                 TriggerCondition::AtBeginningOfChosenPlayerUpkeep { link_id },
                             ) => {
-                                return self.chosen_opponent_for(source.object_id, link_id)
-                                    == Some(*active_player)
+                                return source.linked_choice(link_id, origin)
+                                    == Some(&LinkedChoiceValue::Opponent(*active_player))
                                     && self
                                         .state
                                         .player_idx(*active_player)
@@ -3128,23 +3065,15 @@ impl GameEngine {
             .get(&source_id)
             .copied()
             .unwrap_or(0);
-        let active_choice_occurrence = if object.copiable_values.is_some() {
-            LinkedChoiceOccurrence::AcquiredCopy(
-                object
-                    .active_copy_occurrence
-                    .unwrap_or(object.copy_revision),
-            )
-        } else {
-            LinkedChoiceOccurrence::NativeOrTokenBase
-        };
-        let chosen_creature_types = self
+        let choice_occurrence = linked_choices::linked_choice_occurrence(object);
+        let linked_choices = self
             .state
-            .chosen_creature_types
+            .linked_choices
             .iter()
             .filter(|record| {
                 record.key.source_object_id == source_id
                     && record.key.source_zone_change == zone_change_generation
-                    && record.key.occurrence == active_choice_occurrence
+                    && record.key.occurrence == choice_occurrence
             })
             .cloned()
             .collect();
@@ -3171,7 +3100,7 @@ impl GameEngine {
             copy_snapshot: copying::token_copy_snapshot_from(&self.state, self.registry, source_id)
                 .map(Box::new),
             linked_exile_occurrence: self.linked_exile_occurrence(source_id),
-            chosen_creature_types,
+            linked_choices,
             counters: object.counters.clone(),
             owner: object.owner,
             is_token: object.is_token(),
@@ -3363,30 +3292,8 @@ impl GameEngine {
         source
             .triggered_abilities
             .iter()
-            .filter(|(_, ability, origin)| filter(&ability.trigger, origin))
             .filter(|(_, ability, origin)| {
-                let TriggerCondition::AtBeginningOfChosenPlayerUpkeep { link_id } =
-                    &ability.trigger
-                else {
-                    return true;
-                };
-                let TriggerAbilityOrigin::Printed(consumer) = origin else {
-                    return false;
-                };
-                self.effective_face(source.object_id)
-                    .and_then(|face| {
-                        self.chosen_opponent_key(
-                            source.object_id,
-                            source.face_index,
-                            &face,
-                            link_id,
-                        )
-                    })
-                    .is_some_and(|key| {
-                        key.source_zone_change == source.zone_change_generation
-                            && key.producer.card_id == consumer.card_id
-                            && key.producer.face_id == consumer.face_id
-                    })
+                filter(&source.bind_linked_choice(&ability.trigger, origin), origin)
             })
             .filter(|(_, ability, _)| {
                 let requires_event_context =
@@ -5456,7 +5363,7 @@ mod tests {
             source_concealed: false,
             copy_snapshot: None,
             linked_exile_occurrence: None,
-            chosen_creature_types: Vec::new(),
+            linked_choices: Vec::new(),
             counters: BTreeMap::new(),
             owner: 0,
             is_token: false,
@@ -5559,7 +5466,7 @@ mod tests {
             source_concealed: false,
             copy_snapshot: None,
             linked_exile_occurrence: None,
-            chosen_creature_types: Vec::new(),
+            linked_choices: Vec::new(),
             counters: BTreeMap::new(),
             owner: 1,
             is_token: false,
@@ -6162,7 +6069,7 @@ mod tests {
             source_concealed: false,
             copy_snapshot: None,
             linked_exile_occurrence: None,
-            chosen_creature_types: Vec::new(),
+            linked_choices: Vec::new(),
             counters: BTreeMap::new(),
             owner: 0,
             is_token: false,
@@ -6282,7 +6189,7 @@ mod tests {
             source_concealed: false,
             copy_snapshot: None,
             linked_exile_occurrence: None,
-            chosen_creature_types: Vec::new(),
+            linked_choices: Vec::new(),
             counters: BTreeMap::new(),
             owner: 0,
             is_token: false,
@@ -6386,7 +6293,7 @@ mod tests {
             source_concealed: false,
             copy_snapshot: None,
             linked_exile_occurrence: None,
-            chosen_creature_types: Vec::new(),
+            linked_choices: Vec::new(),
             counters: BTreeMap::new(),
             owner: 0,
             is_token: false,
@@ -7014,21 +6921,36 @@ mod tests {
             .static_abilities
             .iter()
             .find_map(|ability| match &ability.definition {
-                StaticAbilityDef::AsEntersChooseCreatureType { link_id } => Some(link_id.clone()),
+                StaticAbilityDef::AsEntersChoose { link_id, .. } => Some(link_id.clone()),
                 _ => None,
             })
             .expect("Molten Echoes has its linked entry choice");
         let mut key = engine
-            .chosen_creature_type_key(source, 0, &face, &link_id)
+            .linked_choice_key(source, 0, &face, &link_id)
             .expect("the printed producer has an occurrence key");
         key.source_zone_change = engine.state.zone_change_generation[&source];
-        engine
-            .state
-            .chosen_creature_types
-            .push(ChosenCreatureTypeRecord {
-                key,
-                creature_type: "Bear".into(),
-            });
+        engine.state.linked_choices.push(LinkedChoiceRecord {
+            key,
+            value: LinkedChoiceValue::CreatureType("Bear".into()),
+        });
+        // As trigger matching does: bind the printed filter from the event-time snapshot.
+        let matches = |engine: &GameEngine,
+                       filter: &PermanentEventFilter,
+                       fact: &TurnObjectFact,
+                       source: &TriggerSourceSnapshot| {
+            let printed = TriggerCondition::WheneverPermanentEntersBattlefield {
+                controller: CastTriggerPlayer::Controller,
+                filter: filter.clone(),
+                creature_filter: None,
+            };
+            let bound = source.bind_linked_choice(&printed, &source.triggered_abilities[0].2);
+            let TriggerCondition::WheneverPermanentEntersBattlefield { filter, .. } =
+                bound.as_ref()
+            else {
+                unreachable!()
+            };
+            engine.event_filter_matches(filter, fact, source)
+        };
 
         let bear = engine.state.players[0].hand[0];
         engine.state.objects.get_mut(&bear).unwrap().card_id = "grizzly_bears".into();
@@ -7047,37 +6969,26 @@ mod tests {
         };
 
         let native_snapshot = engine.trigger_source_snapshot(source).unwrap();
-        let origin = native_snapshot.triggered_abilities[0].2.clone();
-        assert!(engine.event_filter_matches_with_trigger_origin(
-            matching_filter,
-            &fact,
-            &native_snapshot,
-            &origin,
-        ));
+        assert!(matches(&engine, matching_filter, &fact, &native_snapshot));
         let mut nonmatching = fact.clone();
         nonmatching.types = vec!["Creature".into(), "Elf".into()];
-        assert!(!engine.event_filter_matches_with_trigger_origin(
+        assert!(!matches(
+            &engine,
             matching_filter,
             &nonmatching,
-            &native_snapshot,
-            &origin,
+            &native_snapshot
         ));
         let mut token = fact.clone();
         token.is_token = true;
-        assert!(!engine.event_filter_matches_with_trigger_origin(
-            matching_filter,
-            &token,
-            &native_snapshot,
-            &origin,
-        ));
+        assert!(!matches(&engine, matching_filter, &token, &native_snapshot));
         let mut changeling = fact.clone();
         changeling.types = vec!["Creature".into()];
         changeling.all_creature_types = true;
-        assert!(engine.event_filter_matches_with_trigger_origin(
+        assert!(matches(
+            &engine,
             matching_filter,
             &changeling,
-            &native_snapshot,
-            &origin,
+            &native_snapshot
         ));
 
         assert_eq!(
@@ -7110,13 +7021,12 @@ mod tests {
         object.copy_revision = object.copy_revision.saturating_add(1);
         object.active_copy_occurrence = Some(object.copy_revision);
         let acquired_snapshot = engine.trigger_source_snapshot(source).unwrap();
-        assert!(acquired_snapshot.chosen_creature_types.is_empty());
-        let acquired_origin = acquired_snapshot.triggered_abilities[0].2.clone();
-        assert!(!engine.event_filter_matches_with_trigger_origin(
+        assert!(acquired_snapshot.linked_choices.is_empty());
+        assert!(!matches(
+            &engine,
             matching_filter,
             &fact,
-            &acquired_snapshot,
-            &acquired_origin,
+            &acquired_snapshot
         ));
 
         let mut elf_alternative = PermanentEventFilter::default();
@@ -7125,27 +7035,16 @@ mod tests {
             any_of: Some(vec![matching_filter.clone(), elf_alternative]),
             ..matching_filter.clone()
         };
-        nested_or.source_chosen_creature_type = None;
+        nested_or.source_chosen_quality = None;
         let mut elf = fact.clone();
         elf.types = vec!["Creature".into(), "Elf".into()];
-        assert!(engine.event_filter_matches_with_trigger_origin(
-            &nested_or,
-            &elf,
-            &acquired_snapshot,
-            &acquired_origin,
-        ));
+        assert!(matches(&engine, &nested_or, &elf, &acquired_snapshot));
 
         let object = engine.state.objects.get_mut(&source).unwrap();
         object.copiable_values = None;
         object.active_copy_occurrence = None;
         let restored_snapshot = engine.trigger_source_snapshot(source).unwrap();
-        let restored_origin = restored_snapshot.triggered_abilities[0].2.clone();
-        assert!(engine.event_filter_matches_with_trigger_origin(
-            matching_filter,
-            &fact,
-            &restored_snapshot,
-            &restored_origin,
-        ));
+        assert!(matches(&engine, matching_filter, &fact, &restored_snapshot));
     }
 
     const JACE_OBSERVER_RUNTIME_FIXTURE: &str = r#"(
