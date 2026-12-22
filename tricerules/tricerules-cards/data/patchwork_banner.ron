@@ -1,0 +1,38 @@
+// Oracle 4fb00dbe-1f82-4ba6-b18c-97e816d10d3a; source/rulings checked 2026-12-22 against the pinned Scryfall bulk SHA-256
+// 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 614.12a (the as-enters choice), 607.2d (the linked type), 205.3m, 613.4c, 605.1a/605.3b.
+// Ruling: the choice is an existing creature type; card types such as artifact can't be chosen.
+(
+  id: "patchwork_banner",
+  name: "Patchwork Banner",
+  face_id: "patchwork_banner",
+  mana_cost: "{3}",
+  types: ["Artifact"],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([3]),
+      costs: [Tap],
+      effect: [ProduceMana(options: [(w: 1), (u: 1), (b: 1), (r: 1), (g: 1)])],
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: AsEntersChoose(quality: CreatureType, link_id: "chosen_type"),
+    ),
+    (
+      ability_id: "static_02",
+      presentation: OracleLines([2]),
+      definition: AnthemPt(
+        filter: (
+          controller: Some(YouControl),
+          matching: (kind: Creature, source_chosen_quality: Some("chosen_type")),
+        ),
+        delta_power: 1,
+        delta_toughness: 1,
+      ),
+    ),
+  ],
+)

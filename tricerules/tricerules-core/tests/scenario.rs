@@ -3360,3 +3360,6 @@ mod issue_293_mill_choice;
 
 #[path = "scenario/issue_295_hand_land.rs"]
 mod issue_295_hand_land;
+
+#[path = "scenario/issue_566_linked_choices.rs"]
+mod issue_566_linked_choices;

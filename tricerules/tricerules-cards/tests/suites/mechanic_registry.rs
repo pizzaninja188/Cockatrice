@@ -2079,6 +2079,9 @@ mod q206_batch_a;
 #[path = "../issue_292_chosen_color.rs"]
 mod issue_292_chosen_color;
 
+#[path = "../issue_566_linked_choices.rs"]
+mod issue_566_linked_choices;
+
 #[path = "../issue_293_mill_choice.rs"]
 mod issue_293_mill_choice;
 
