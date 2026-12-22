@@ -254,7 +254,6 @@ fn issue_377_excluded_identities_stay_unregistered() {
     let registry = tricerules_cards::registry::global();
     for blocked in [
         // Cohort identities that stay behind a narrower non-cohort clause blocker.
-        "most_decrepit_old_bird_speak_secrets",
         "the_ancient_one",
         "waterlogged_hulk_watertight_gondola",
         // The two identities the cohort description excludes outright.

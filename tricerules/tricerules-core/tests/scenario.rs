@@ -3354,3 +3354,6 @@ mod q206_batch_a;
 
 #[path = "scenario/issue_292_chosen_color.rs"]
 mod issue_292_chosen_color;
+
+#[path = "scenario/issue_293_mill_choice.rs"]
+mod issue_293_mill_choice;

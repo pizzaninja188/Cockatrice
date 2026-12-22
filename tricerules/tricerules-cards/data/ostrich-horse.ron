@@ -1,0 +1,37 @@
+// Oracle 2b6cb199-1564-4214-b24f-624dc962c907; checked 2026-12-22 against the pinned Scryfall
+// snapshot. Scryfall lists no rulings.
+// CR 603.6a (enters trigger), 701.17a-c (mill; the land is found in whichever public zone it
+// reached), 608.2c-d (order and resolution-time choice), 118.12 ("If you don't" checks whether you
+// chose a card, not where it ended up) and 122.1/400.7 (the counter goes on this exact creature).
+(
+  id: "ostrich-horse",
+  name: "Ostrich-Horse",
+  face_id: "ostrich_horse",
+  mana_cost: "{2}{G}",
+  types: ["Creature", "Bird", "Horse"],
+  power: 3,
+  toughness: 1,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    program: Some((body: (steps: [
+      (id: "mill_three", bind: ["milled"], kind: Perform(Mill(count: 3))),
+      (id: "take_land", bind: ["taken"], input: Some("milled"),
+        kind: Perform(ChooseCard(
+          source: CardResultCohort(players: Controller),
+          filter: (card_type: Some(Land)),
+          destination: Hand,
+          optional: true,
+        ))),
+      (id: "if_you_dont", kind: IfResult(
+        condition: CardResultCount(result: "taken", max: Some(0)),
+        yes: (steps: [
+          (id: "put_counter",
+            kind: Perform(PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source))),
+        ]),
+        no: (),
+      )),
+    ]))),
+  )],
+)

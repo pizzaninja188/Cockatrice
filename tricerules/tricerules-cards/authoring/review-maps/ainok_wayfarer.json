@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "8134f3fd-197a-4b44-a370-311cc955dea3",
+  "spans": [
+    {
+      "face_id": "ainok_wayfarer",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Mill",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/Mill"
+    },
+    {
+      "symbol": "SpellEffectKind::ChooseCard",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/1/kind/Perform/ChooseCard"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/2/kind/IfResult/yes/steps/0/kind/Perform/PutCounters"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_293_mill_choice::taking_a_milled_land_puts_no_counter",
+      "covers": "mills exactly three, offers only lands milled this way, puts the chosen one into hand and places no counter"
+    },
+    {
+      "test": "scenario issue_293_mill_choice::declining_the_land_puts_one_counter",
+      "covers": "declining leaves the lands in the graveyard and puts one +1/+1 counter on this creature only"
+    },
+    {
+      "test": "scenario issue_293_mill_choice::a_short_library_still_offers_its_land",
+      "covers": "a two-card library mills both and still offers its land"
+    },
+    {
+      "test": "scenario issue_293_mill_choice::each_trigger_reads_its_own_mill_and_choice",
+      "covers": "two triggers keep separate mill cohorts and choices in a three-player game"
+    },
+    {
+      "test": "mechanic_registry::issue_293_mill_choice::issue_293_enters_creatures_branch_on_the_land_choice",
+      "covers": "reviewed identity, trigger, mill count, land filter, optional choice and counter fallback"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}
