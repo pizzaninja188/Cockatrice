@@ -3258,6 +3258,9 @@ pub struct PendingHandChoice {
     pub revealed: bool,
     /// Exact triggered-ability occurrence that directly instructed the selected object to enter.
     pub entry_cause: Option<TriggerUseKey>,
+    /// The instruction puts the selected cards onto the battlefield tapped (CR 110.5b).
+    #[serde(default)]
+    pub entry_tapped: bool,
 }
 
 #[derive(serde::Serialize, Debug, Clone)]

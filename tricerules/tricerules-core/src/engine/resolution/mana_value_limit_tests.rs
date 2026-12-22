@@ -253,6 +253,7 @@ fn put_permanent_from_hand_rejects_activated_x_before_any_hand_choice_or_move() 
         filter: None,
         max_mana_value: Some(ManaValueLimit::ActivatedAbilityX),
         up_to_count: 1,
+        tapped: false,
     };
 
     let result = resolve_effect(&mut engine, effect, 1, Some(loyalty_x_owner()), false);

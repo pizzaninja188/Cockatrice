@@ -102,6 +102,7 @@ fn check_card(expected: &ExpectedCard) {
             }),
             max_mana_value: None,
             up_to_count: 1,
+            tapped: false,
         }],
         "{id}: optional land from hand"
     );

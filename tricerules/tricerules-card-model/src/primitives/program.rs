@@ -8497,6 +8497,7 @@ mod activated_x_mana_value_limit_program_rejections {
                 filter: None,
                 max_mana_value: Some(ManaValueLimit::TriggerObject),
                 up_to_count: 1,
+                tapped: false,
             },
             SpellEffectKind::MayBehold {
                 who: super::PlayerRecipient::Controller,

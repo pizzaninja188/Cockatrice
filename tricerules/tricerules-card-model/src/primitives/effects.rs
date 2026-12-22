@@ -1510,10 +1510,11 @@ pub enum SpellEffectKind {
     /// was activated or triggered. Urban Retreat enters from its hand-activated ability;
     /// Flamewake Phoenix, Darklight Phoenix and Forsaken Miner return from the graveyard.
     PutAbilitySourceOntoBattlefield,
-    /// Optionally put a permanent card from the resolving ability controller's hand onto the
-    /// battlefield. PuPu UFO narrows the private choice to lands; Kodama of the East Tree adds an
-    /// observed-object mana-value ceiling and retains exact trigger provenance through the choice.
-    /// `up_to_count` is the authored maximum for this optional selection.
+    /// Optionally put a permanent card from the resolving spell or ability controller's hand onto
+    /// the battlefield. PuPu UFO narrows the private choice to lands; Kodama of the East Tree adds
+    /// an observed-object mana-value ceiling and retains exact trigger provenance through the
+    /// choice. `up_to_count` is the authored maximum for this optional selection. `tapped` is
+    /// "onto the battlefield tapped" (Lessons from Life, Embrace the Paradox).
     PutPermanentFromHand {
         #[serde(default)]
         filter: Option<ZoneCardFilter>,
@@ -1521,6 +1522,8 @@ pub enum SpellEffectKind {
         max_mana_value: Option<ManaValueLimit>,
         #[serde(default = "default_put_permanent_from_hand_up_to_count")]
         up_to_count: u32,
+        #[serde(default)]
+        tapped: bool,
     },
     /// Create a persistent, nonpermanent emblem marker and its controller-scoped static effects.
     /// Effects remain active after the source planeswalker leaves.
@@ -6225,9 +6228,6 @@ impl SpellEffectKind {
         if matches!(self, Self::SolveCase) && context != EffectContext::Ability {
             return Err("SolveCase requires a permanent ability source".into());
         }
-        if matches!(self, Self::PutPermanentFromHand { .. }) && context != EffectContext::Ability {
-            return Err("PutPermanentFromHand requires an activated or triggered ability".into());
-        }
         if matches!(
             self,
             Self::ExileAll {
@@ -9472,21 +9472,10 @@ mod pupu_ufo_effect_validation_tests {
     }
 
     #[test]
-    fn source_only_pupu_effects_cannot_be_authored_as_spells() {
-        for effect in [
-            SpellEffectKind::PutPermanentFromHand {
-                filter: Some(ZoneCardFilter {
-                    card_type: Some(CardTypeFilter::Land),
-                    ..Default::default()
-                }),
-                max_mana_value: None,
-                up_to_count: 1,
-            },
-            source_power(Amount::Fixed(1)),
-        ] {
-            assert!(effect.validate(EffectContext::Ability).is_ok());
-            assert!(effect.validate(EffectContext::Spell).is_err());
-        }
+    fn source_base_power_cannot_be_authored_as_a_spell() {
+        let effect = source_power(Amount::Fixed(1));
+        assert!(effect.validate(EffectContext::Ability).is_ok());
+        assert!(effect.validate(EffectContext::Spell).is_err());
     }
 
     #[test]
@@ -9940,6 +9929,7 @@ mod activated_x_mana_value_limit_tests {
             filter: None,
             max_mana_value: Some(limit),
             up_to_count: 1,
+            tapped: false,
         };
 
         assert!(exile(ManaValueLimit::ActivatedAbilityX)
@@ -9959,6 +9949,30 @@ mod activated_x_mana_value_limit_tests {
     }
 
     #[test]
+    fn hand_entry_is_valid_in_spells_and_can_enter_tapped() {
+        let effect: SpellEffectKind = ron::from_str(
+            "PutPermanentFromHand(filter: Some((card_type: Some(Land))), tapped: true)",
+        )
+        .expect("tapped entry is an authored field");
+        for context in [EffectContext::Spell, EffectContext::Ability] {
+            assert_eq!(effect.validate(context), Ok(()));
+        }
+        assert_eq!(
+            ron::from_str::<SpellEffectKind>(&ron::to_string(&effect).unwrap()).unwrap(),
+            effect
+        );
+        let untapped: SpellEffectKind =
+            ron::from_str("PutPermanentFromHand(filter: Some((card_type: Some(Land))))").unwrap();
+        assert_ne!(effect, untapped, "omitting the flag enters untapped");
+        let bounded: SpellEffectKind =
+            ron::from_str("PutPermanentFromHand(max_mana_value: Some(TriggerObject))").unwrap();
+        assert!(
+            bounded.validate(EffectContext::Spell).is_err(),
+            "a spell has no trigger object"
+        );
+    }
+
+    #[test]
     fn authored_hand_entry_maximum_survives_typed_round_trip() {
         let effect: SpellEffectKind = ron::from_str(
             "PutPermanentFromHand(filter: None, max_mana_value: None, up_to_count: 7)",
@@ -9972,10 +9986,12 @@ mod activated_x_mana_value_limit_tests {
             filter,
             max_mana_value,
             up_to_count,
+            tapped,
         } = probe;
         assert_eq!(filter, None);
         assert_eq!(max_mana_value, None);
         assert_eq!(up_to_count, 7);
+        assert!(!tapped);
     }
 
     #[test]
@@ -9992,6 +10008,7 @@ mod activated_x_mana_value_limit_tests {
             filter: None,
             max_mana_value: None,
             up_to_count,
+            tapped: false,
         };
         for up_to_count in 1..=7 {
             assert!(hand_entry(up_to_count)
@@ -10035,6 +10052,7 @@ mod activated_x_mana_value_limit_tests {
             filter: Option<()>,
             max_mana_value: Option<()>,
             up_to_count: u32,
+            tapped: bool,
         },
     }
 }

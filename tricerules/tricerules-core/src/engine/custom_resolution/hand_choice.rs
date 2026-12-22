@@ -136,6 +136,10 @@ impl GameEngine {
         let mut events = vec![];
         if hand_entry {
             if chosen.is_empty() {
+                events.push(ev_log(format!(
+                    "P{} puts no card onto the battlefield.",
+                    hand_choice.affected_player
+                )));
                 return self.resume_parked_stack_with_completion(
                     stack,
                     OperationResults::default(),
@@ -151,6 +155,7 @@ impl GameEngine {
                         hand_choice.affected_player,
                     );
                     entry.entry_cause = hand_choice.entry_cause.clone();
+                    entry.tapped |= hand_choice.entry_tapped;
                     entry
                 })
                 .collect();

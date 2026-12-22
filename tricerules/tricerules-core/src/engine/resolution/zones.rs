@@ -1674,6 +1674,7 @@ pub(super) fn choose_hand_cards(
             action,
             put_prompt: None,
             entry_cause: None,
+            entry_tapped: false,
         },
     )
 }
@@ -1682,12 +1683,13 @@ pub(super) fn put_permanent_from_hand(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
 ) -> Result<EffectOutcome, EngineError> {
-    let (filter, max_mana_value, up_to_count) = match effect {
+    let (filter, max_mana_value, up_to_count, tapped) = match effect {
         SpellEffectKind::PutPermanentFromHand {
             filter,
             max_mana_value,
             up_to_count,
-        } => (filter, max_mana_value, up_to_count),
+            tapped,
+        } => (filter, max_mana_value, up_to_count, tapped),
         _ => return Err(EngineError::Illegal("resolution dispatch mismatch")),
     };
     let trigger_object_max_mana_value = match max_mana_value {
@@ -1755,6 +1757,7 @@ pub(super) fn put_permanent_from_hand(
             action: HandCardAction::PutOntoBattlefield,
             put_prompt: Some(put_prompt),
             entry_cause,
+            entry_tapped: tapped,
         },
     )
 }
@@ -1769,6 +1772,7 @@ struct HandCardChoiceSpec<'a> {
     action: HandCardAction,
     put_prompt: Option<&'a str>,
     entry_cause: Option<TriggerUseKey>,
+    entry_tapped: bool,
 }
 fn choose_hand_cards_for_player(
     cx: &mut EffectCx<'_>,
@@ -1785,6 +1789,7 @@ fn choose_hand_cards_for_player(
         action,
         put_prompt,
         entry_cause,
+        entry_tapped,
     } = spec;
     let controller = cx.controller;
     let top = cx.top;
@@ -1908,9 +1913,14 @@ fn choose_hand_cards_for_player(
     let verb = hand_action_verb(action);
     let prompt = if action == HandCardAction::PutOntoBattlefield {
         let put_prompt = put_prompt.unwrap_or("permanent card");
+        let destination = if entry_tapped {
+            "the battlefield tapped"
+        } else {
+            "the battlefield"
+        };
         if count == 1 {
             format!(
-                "P{deciding_player}: you may choose a {put_prompt} from your hand to put onto the battlefield."
+                "P{deciding_player}: you may choose a {put_prompt} from your hand to put onto {destination}."
             )
         } else {
             let plural_prompt = if put_prompt == "land card" {
@@ -1919,7 +1929,7 @@ fn choose_hand_cards_for_player(
                 "permanent cards"
             };
             format!(
-                "P{deciding_player}: you may choose up to {count} {plural_prompt} from your hand to put onto the battlefield."
+                "P{deciding_player}: you may choose up to {count} {plural_prompt} from your hand to put onto {destination}."
             )
         }
     } else if optional {
@@ -1998,6 +2008,7 @@ fn choose_hand_cards_for_player(
                     .collect(),
                 revealed: visibility == HandChoiceVisibility::PublicReveal,
                 entry_cause,
+                entry_tapped,
             },
         },
     ));
@@ -2104,6 +2115,7 @@ pub(super) fn select_hand_cards_for_program(
                     .collect(),
                 revealed: false,
                 entry_cause: None,
+                entry_tapped: false,
             },
         },
     ));

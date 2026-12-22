@@ -1912,6 +1912,23 @@ exile (Longhorn Sharpshooter, Aloe Alchemist). The registry rejects `plot_cost` 
 cost reductions (Doc Aurlock) and effects that plot other cards (Kellan Joins Up, Lilah,
 Undefeated Slickshot) are not modeled yet.
 
+### Putting a card from your hand onto the battlefield
+
+"You may put a land card from your hand onto the battlefield tapped" is one instruction in an
+ordinary spell or ability effect list:
+
+```ron
+PutPermanentFromHand(filter: Some((card_type: Some(Land))), tapped: true)
+```
+
+Omit `tapped` for an untapped entry (PuPu UFO), `filter` for any permanent card, and `up_to_count`
+(1 to 7) for one card. The choice is always optional, private to the controller, and made from the
+hand as it is after earlier instructions (Lessons from Life, Embrace the Paradox). The prompt also
+appears when nothing qualifies, so opponents learn nothing. `max_mana_value: Some(TriggerObject)`
+works only in a triggered ability. This is not playing a land (CR 305.4), and the card's own entry
+replacements still apply. The instruction publishes no result, so "If you do" and "If you put a Cave
+onto the battlefield this way" need another capability, and finite programs reject it.
+
 ### Granting flashback, harmonize or embalm to graveyard cards
 
 `GrantGraveyardKeyword` gives a card in a graveyard `Flashback`, `Harmonize` or `Embalm`

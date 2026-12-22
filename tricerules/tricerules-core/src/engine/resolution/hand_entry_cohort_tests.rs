@@ -38,6 +38,7 @@ fn hand_entry_stack_item(
             filter,
             max_mana_value: None,
             up_to_count,
+            tapped: false,
         },
         SpellEffectKind::GainLife {
             amount: tricerules_card_model::Amount::Fixed(2),
@@ -504,6 +505,7 @@ fn permanent_cards_drawn_before_the_choice_are_eligible_for_the_same_hand_effect
             filter: None,
             max_mana_value: None,
             up_to_count: 7,
+            tapped: false,
         },
     ];
 

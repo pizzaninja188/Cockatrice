@@ -110,6 +110,7 @@ fn ugin_has_its_exact_identity_and_three_primitive_abilities() {
                 filter: None,
                 max_mana_value: None,
                 up_to_count: 7,
+                tapped: false,
             },
         ]
     ));
