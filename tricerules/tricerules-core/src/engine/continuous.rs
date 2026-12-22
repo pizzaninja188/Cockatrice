@@ -1066,7 +1066,8 @@ impl GameEngine {
                 | StaticAbilityDef::EntersTapped { .. }
                 | StaticAbilityDef::EntersWithChosenBasicLandType { .. }
                 | StaticAbilityDef::AsEntersChooseOpponent { .. }
-                | StaticAbilityDef::AsEntersChooseCreatureType { .. } => {
+                | StaticAbilityDef::AsEntersChooseCreatureType { .. }
+                | StaticAbilityDef::AsEntersChooseColor { .. } => {
                     // CR 614.12 entry replacements are evaluated against the proposed event in
                     // `engine::replacement`; there is no post-entry continuous effect to emit.
                 }
@@ -1177,6 +1178,26 @@ impl GameEngine {
                         },
                         condition,
                     ));
+                }
+                StaticAbilityDef::ChosenColorAnthemPt {
+                    link_id,
+                    mut filter,
+                    delta_power,
+                    delta_toughness,
+                } => {
+                    // CR 607.2d: the entry choice is recorded before statics are emitted and never
+                    // changes for this occurrence; a copy or face change re-emits this ability.
+                    if let Some(color) = self.chosen_color_for(object_id, &link_id) {
+                        filter.matching.is_color = Some(color);
+                        self.state.continuous_effects.push(static_effect(
+                            resolve_creature_scope(&filter, controller, object_id),
+                            ContinuousEffectKind::PtModify {
+                                delta_power,
+                                delta_toughness,
+                            },
+                            None,
+                        ));
+                    }
                 }
                 StaticAbilityDef::TargetingCostIncrease { .. }
                 | StaticAbilityDef::SpellGenericReduction { .. } => {

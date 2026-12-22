@@ -1218,6 +1218,7 @@ fn event(engine: &GameEngine, oid: ObjectId) -> BattlefieldEntryEvent {
         chosen_basic_land_type: None,
         chosen_opponents: Vec::new(),
         chosen_creature_types: Vec::new(),
+        chosen_colors: Vec::new(),
         entry_counters: BTreeMap::new(),
         entry_counter_placements: Vec::new(),
         entry_counter_replacements_resolved: false,

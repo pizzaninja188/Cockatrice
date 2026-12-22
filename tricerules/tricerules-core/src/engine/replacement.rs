@@ -20,9 +20,9 @@ mod entry_layers_tests;
 mod poison_difference;
 mod targeted_poison;
 use crate::state::{
-    ChosenCreatureTypeRecord, ChosenOpponentRecord, CounterPlacementReceipt, EntryCounterPlacement,
-    EntryCounterPlacementHistory, EntryCounterReplacementReceipt, EntryCounterSource,
-    LinkedChoiceKey, PendingAuraEntryRecipient, ReplacementSourcePresentation,
+    ChosenColorRecord, ChosenCreatureTypeRecord, ChosenOpponentRecord, CounterPlacementReceipt,
+    EntryCounterPlacement, EntryCounterPlacementHistory, EntryCounterReplacementReceipt,
+    EntryCounterSource, LinkedChoiceKey, PendingAuraEntryRecipient, ReplacementSourcePresentation,
 };
 
 type CounterPlacementCandidates = Vec<(CounterPlacementReplacement, String)>;
@@ -35,6 +35,79 @@ type PreparedCounterPlacementBatch = (
 struct EntryCompleatedCounterGroup {
     replacement: EntryCompleatedReplacement,
     member_event_indices: Vec<usize>,
+}
+
+/// A quality chosen from a fixed public list as a permanent enters (CR 614.12). Both kinds share
+/// one prompt, freshness check and departure path.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum EntryQuality {
+    CreatureType,
+    Color,
+}
+
+impl EntryQuality {
+    fn prompt(self) -> &'static str {
+        match self {
+            Self::CreatureType => "Choose a creature type as this permanent enters.",
+            Self::Color => "Choose a color as this permanent enters.",
+        }
+    }
+
+    /// The options in wire order, as the prompt shows them.
+    fn labels(self) -> Vec<String> {
+        match self {
+            Self::CreatureType => tricerules_card_model::CREATURE_TYPES
+                .iter()
+                .map(|creature_type| (*creature_type).to_owned())
+                .collect(),
+            Self::Color => tricerules_card_model::Color::ALL
+                .iter()
+                .map(|color| format!("{color:?}"))
+                .collect(),
+        }
+    }
+}
+
+type EntryQualityContinuation<'a> = (
+    EntryQuality,
+    &'a ParkedStackResolution,
+    &'a EntryReplacementEffectId,
+    &'a LinkedChoiceKey,
+    Zone,
+    u64,
+);
+
+fn entry_quality_continuation(
+    continuation: &ResolutionContinuation,
+) -> Option<EntryQualityContinuation<'_>> {
+    let quality = match continuation {
+        ResolutionContinuation::EntryChooseCreatureType { .. } => EntryQuality::CreatureType,
+        _ => EntryQuality::Color,
+    };
+    match continuation {
+        ResolutionContinuation::EntryChooseCreatureType {
+            stack,
+            effect_id,
+            key,
+            entering_zone,
+            entering_generation,
+        }
+        | ResolutionContinuation::EntryChooseColor {
+            stack,
+            effect_id,
+            key,
+            entering_zone,
+            entering_generation,
+        } => Some((
+            quality,
+            stack,
+            effect_id,
+            key,
+            *entering_zone,
+            *entering_generation,
+        )),
+        _ => None,
+    }
 }
 
 fn entry_compleated_counter_group(
@@ -798,6 +871,10 @@ impl GameEngine {
                             ReplacementPriority::Other,
                             Some(format!("{} — choose a creature type", face.name)),
                         ),
+                        StaticAbilityDef::AsEntersChooseColor { .. } => (
+                            ReplacementPriority::Other,
+                            Some(format!("{} — choose a color", face.name)),
+                        ),
                         StaticAbilityDef::EntersTapped {
                             affected: EntersTappedAffected::Self_,
                             condition,
@@ -920,10 +997,19 @@ impl GameEngine {
         let Some(priority) = candidates.iter().map(|(_, priority, _)| *priority).min() else {
             return candidates;
         };
-        candidates
+        let candidates: Vec<_> = candidates
             .into_iter()
             .filter(|(_, candidate_priority, _)| *candidate_priority == priority)
-            .collect()
+            .collect();
+        // Choosing a color changes nothing another replacement effect reads or modifies, so its
+        // place in the CR 616.1 order has no effect. Take it first instead of asking.
+        match candidates
+            .iter()
+            .find(|(effect_id, _, _)| self.entry_color_key(event, effect_id).is_some())
+        {
+            Some(color_choice) => vec![color_choice.clone()],
+            None => candidates,
+        }
     }
 
     fn entry_copy_filter(
@@ -1090,37 +1176,81 @@ impl GameEngine {
         self.chosen_creature_type_key(*object_id, event.face_index, &face, link_id)
     }
 
-    fn entry_needs_creature_type_choice(
+    fn entry_color_key(
         &self,
         event: &BattlefieldEntryEvent,
         effect_id: &EntryReplacementEffectId,
-    ) -> bool {
-        let Some(key) = self.entry_creature_type_key(event, effect_id) else {
-            return false;
+    ) -> Option<LinkedChoiceKey> {
+        let EntryReplacementEffectId::Intrinsic {
+            object_id,
+            copy_revision,
+            ability_index,
+        } = effect_id
+        else {
+            return None;
         };
-        !event
-            .chosen_creature_types
-            .iter()
-            .any(|record| record.key == key)
+        let object = self.state.objects.get(object_id)?;
+        if *object_id != event.object_id || object.copy_revision != *copy_revision {
+            return None;
+        }
+        let face = self.battlefield_entry_face(event)?;
+        let StaticAbilityDef::AsEntersChooseColor { link_id } =
+            &face.static_abilities.get(*ability_index)?.definition
+        else {
+            return None;
+        };
+        self.chosen_color_key(*object_id, event.face_index, &face, link_id)
     }
 
-    fn entry_creature_type_choice_event(&self, event: &BattlefieldEntryEvent) -> rv1::RuledEvent {
+    fn entry_quality_key(
+        &self,
+        event: &BattlefieldEntryEvent,
+        effect_id: &EntryReplacementEffectId,
+        quality: EntryQuality,
+    ) -> Option<LinkedChoiceKey> {
+        match quality {
+            EntryQuality::CreatureType => self.entry_creature_type_key(event, effect_id),
+            EntryQuality::Color => self.entry_color_key(event, effect_id),
+        }
+    }
+
+    /// The quality this effect still has to choose for the entering permanent.
+    fn entry_needed_quality(
+        &self,
+        event: &BattlefieldEntryEvent,
+        effect_id: &EntryReplacementEffectId,
+    ) -> Option<(EntryQuality, LinkedChoiceKey)> {
+        if let Some(key) = self.entry_creature_type_key(event, effect_id) {
+            let made = event.chosen_creature_types.iter().any(|r| r.key == key);
+            return (!made).then_some((EntryQuality::CreatureType, key));
+        }
+        let key = self.entry_color_key(event, effect_id)?;
+        let made = event.chosen_colors.iter().any(|r| r.key == key);
+        (!made).then_some((EntryQuality::Color, key))
+    }
+
+    fn entry_quality_choice_event(
+        &self,
+        event: &BattlefieldEntryEvent,
+        quality: EntryQuality,
+    ) -> rv1::RuledEvent {
         rv1::RuledEvent {
             ev: Some(rv1::ruled_event::Ev::ResolutionChoiceRequired(
                 rv1::ResolutionChoiceRequired {
                     resolution_prompt_id: 0,
                     deciding_player_id: event.destination_controller,
                     source_object_id: event.object_id,
-                    prompt_text: "Choose a creature type as this permanent enters.".into(),
+                    prompt_text: quality.prompt().into(),
                     choice_kind: rv1::ChoiceKind::ResolutionBranch as i32,
                     min: 1,
                     max: 1,
-                    resolution_branches: tricerules_card_model::CREATURE_TYPES
-                        .iter()
+                    resolution_branches: quality
+                        .labels()
+                        .into_iter()
                         .enumerate()
-                        .map(|(index, creature_type)| rv1::ResolutionBranchOption {
+                        .map(|(index, label)| rv1::ResolutionBranchOption {
                             branch_index: index as u32,
-                            label: (*creature_type).to_owned(),
+                            label,
                             selectable: true,
                             ..Default::default()
                         })
@@ -1166,33 +1296,41 @@ impl GameEngine {
         ));
     }
 
-    fn park_entry_creature_type_choice(
+    fn park_entry_quality_choice(
         &mut self,
         item: StackItem,
         event: BattlefieldEntryEvent,
         completion: BattlefieldEntryCompletion,
         effect_id: EntryReplacementEffectId,
+        (quality, key): (EntryQuality, LinkedChoiceKey),
         events: &mut Vec<rv1::RuledEvent>,
     ) {
-        let key = self
-            .entry_creature_type_key(&event, &effect_id)
-            .expect("current intrinsic creature-type choice");
         let entering_zone = self.state.objects[&event.object_id].zone;
         let entering_generation = key.source_zone_change;
-        let prompt = "Choose a creature type as this permanent enters.".to_owned();
-        events.push(self.entry_creature_type_choice_event(&event));
-        self.park_entry_branch(
-            event,
-            completion,
-            prompt,
-            1,
-            ResolutionContinuation::EntryChooseCreatureType {
-                stack: ParkedStackResolution::dedicated(item),
+        let stack = ParkedStackResolution::dedicated(item);
+        let continuation = match quality {
+            EntryQuality::CreatureType => ResolutionContinuation::EntryChooseCreatureType {
+                stack,
                 effect_id,
                 key,
                 entering_zone,
                 entering_generation,
             },
+            EntryQuality::Color => ResolutionContinuation::EntryChooseColor {
+                stack,
+                effect_id,
+                key,
+                entering_zone,
+                entering_generation,
+            },
+        };
+        events.push(self.entry_quality_choice_event(&event, quality));
+        self.park_entry_branch(
+            event,
+            completion,
+            quality.prompt().to_owned(),
+            1,
+            continuation,
         );
     }
 
@@ -1662,7 +1800,7 @@ impl GameEngine {
         Ok(())
     }
 
-    pub(super) fn refresh_entry_creature_type_departure(
+    pub(super) fn refresh_entry_quality_departure(
         &mut self,
         departed_objects: &HashSet<ObjectId>,
         events: &mut Vec<rv1::RuledEvent>,
@@ -1670,13 +1808,8 @@ impl GameEngine {
         let Some(pending) = self.state.pending_resolution.clone() else {
             return Ok(());
         };
-        let ResolutionContinuation::EntryChooseCreatureType {
-            stack,
-            effect_id,
-            key,
-            entering_zone,
-            entering_generation,
-        } = &pending.continuation
+        let Some((quality, stack, effect_id, key, entering_zone, entering_generation)) =
+            entry_quality_continuation(&pending.continuation)
         else {
             return Ok(());
         };
@@ -1696,16 +1829,16 @@ impl GameEngine {
             .state
             .objects
             .get(&entry.event.object_id)
-            .is_some_and(|object| object.zone == *entering_zone)
+            .is_some_and(|object| object.zone == entering_zone)
             && self
                 .state
                 .zone_change_generation
                 .get(&entry.event.object_id)
                 .copied()
                 .unwrap_or(0)
-                == *entering_generation
+                == entering_generation
             && self
-                .entry_creature_type_key(&entry.event, effect_id)
+                .entry_quality_key(&entry.event, effect_id, quality)
                 .as_ref()
                 == Some(key);
         let decider_is_live = self
@@ -1715,7 +1848,7 @@ impl GameEngine {
         if source_is_current && decider_is_live {
             // Player departure clears the relay's cached prompt. Reproject the still-current
             // mandatory choice so a reconnecting decider receives the original entry decision.
-            events.push(self.entry_creature_type_choice_event(&entry.event));
+            events.push(self.entry_quality_choice_event(&entry.event, quality));
             return Ok(());
         }
 
@@ -3159,6 +3292,7 @@ impl GameEngine {
                     }
                     Some(StaticAbilityDef::AsEntersChooseOpponent { .. }) => {}
                     Some(StaticAbilityDef::AsEntersChooseCreatureType { .. }) => {}
+                    Some(StaticAbilityDef::AsEntersChooseColor { .. }) => {}
                     Some(StaticAbilityDef::EntersWithCounters {
                         affected: EntersWithCountersAffected::Self_,
                         counter,
@@ -3447,12 +3581,13 @@ impl GameEngine {
                         );
                         return BattlefieldEntryProgress::Parked;
                     }
-                    if self.entry_needs_creature_type_choice(&event, effect_id) {
-                        self.park_entry_creature_type_choice(
+                    if let Some(choice) = self.entry_needed_quality(&event, effect_id) {
+                        self.park_entry_quality_choice(
                             item,
                             event,
                             completion,
                             effect_id.clone(),
+                            choice,
                             events,
                         );
                         return BattlefieldEntryProgress::Parked;
@@ -3747,6 +3882,10 @@ impl GameEngine {
         for mut record in event.chosen_creature_types.iter().cloned() {
             record.key.source_zone_change = self.state.zone_change_generation[&event.object_id];
             self.state.chosen_creature_types.push(record);
+        }
+        for mut record in event.chosen_colors.iter().cloned() {
+            record.key.source_zone_change = self.state.zone_change_generation[&event.object_id];
+            self.state.chosen_colors.push(record);
         }
         self.state.continuous_effects.extend(spell_effects);
         // A spell copy was not cast but keeps its announced costs (CR 707.10) and spent no mana.
@@ -5114,12 +5253,14 @@ impl GameEngine {
             );
             self.transfer_entry_choice_resume(&stack);
             return Ok(finish_with_events(self, events));
-        } else if self.entry_needs_creature_type_choice(&entry.event, &application.effect_id) {
-            self.park_entry_creature_type_choice(
+        } else if let Some(choice) = self.entry_needed_quality(&entry.event, &application.effect_id)
+        {
+            self.park_entry_quality_choice(
                 stack.item.clone(),
                 entry.event,
                 entry.completion,
                 application.effect_id,
+                choice,
                 &mut events,
             );
             self.transfer_entry_choice_resume(&stack);
@@ -5213,36 +5354,28 @@ impl GameEngine {
         self.resume_battlefield_entry_after_choice(pending, stack, entry, events)
     }
 
-    pub(super) fn finish_entry_creature_type_choice(
+    pub(super) fn finish_entry_quality_choice(
         &mut self,
         pending: PendingResolution,
         answer: &rv1::SubmitResolutionChoice,
         decision: rv1::ResolutionChoiceDecision,
     ) -> Result<RuledEventBatch, EngineError> {
-        let (stack, effect_id, key, entering_zone, entering_generation) =
-            match &pending.continuation {
-                ResolutionContinuation::EntryChooseCreatureType {
-                    stack,
-                    effect_id,
-                    key,
-                    entering_zone,
-                    entering_generation,
-                } => (
-                    stack.clone(),
-                    effect_id.clone(),
-                    key.clone(),
-                    *entering_zone,
-                    *entering_generation,
-                ),
-                _ => return Err(EngineError::Illegal("creature-type continuation missing")),
-            };
+        let Some((quality, stack, effect_id, key, entering_zone, entering_generation)) =
+            entry_quality_continuation(&pending.continuation)
+        else {
+            return Err(EngineError::Illegal(
+                "as-enters choice continuation missing",
+            ));
+        };
+        let (stack, effect_id, key) = (stack.clone(), effect_id.clone(), key.clone());
         let entry = match &self.state.pending_replacement_event {
             Some(PendingReplacementEvent::BattlefieldEntry(entry)) => Some((**entry).clone()),
             _ => None,
         };
-        let selected = tricerules_card_model::CREATURE_TYPES
-            .get(answer.selected_branch_index as usize)
-            .copied();
+        let selected = quality
+            .labels()
+            .into_iter()
+            .nth(answer.selected_branch_index as usize);
         let valid = decision == rv1::ResolutionChoiceDecision::SelectBranch
             && answer.chosen_object_ids.is_empty()
             && answer.chosen_player_ids.is_empty()
@@ -5263,33 +5396,43 @@ impl GameEngine {
                         .copied()
                         .unwrap_or(0)
                         == entering_generation
-                    && self
-                        .entry_creature_type_key(&entry.event, &effect_id)
-                        .as_ref()
-                        == Some(&key)
-                    && self.entry_needs_creature_type_choice(&entry.event, &effect_id)
+                    && self.entry_needed_quality(&entry.event, &effect_id)
+                        == Some((quality, key.clone()))
             })
             && selected.is_some();
         if !valid {
             self.state.pending_resolution = Some(pending);
             return Err(EngineError::Illegal(
-                "creature-type choice is malformed or stale",
+                "as-enters choice is malformed or stale",
             ));
         }
         let mut entry = entry.unwrap();
         self.state.pending_replacement_event = None;
-        let creature_type = selected.unwrap();
-        entry
-            .event
-            .chosen_creature_types
-            .push(ChosenCreatureTypeRecord {
-                key,
-                creature_type: creature_type.to_owned(),
-            });
+        let mut label = selected.unwrap();
+        match quality {
+            EntryQuality::CreatureType => {
+                entry
+                    .event
+                    .chosen_creature_types
+                    .push(ChosenCreatureTypeRecord {
+                        key,
+                        creature_type: label.clone(),
+                    });
+            }
+            EntryQuality::Color => {
+                let color =
+                    tricerules_card_model::Color::ALL[answer.selected_branch_index as usize];
+                label = color.label().to_owned();
+                entry
+                    .event
+                    .chosen_colors
+                    .push(ChosenColorRecord { key, color });
+            }
+        }
         self.apply_entry_replacement(&mut entry.event, effect_id);
         let events = vec![ev_log(format!(
             "P{} chooses {} for this permanent.",
-            entry.event.destination_controller, creature_type
+            entry.event.destination_controller, label
         ))];
         self.resume_battlefield_entry_after_choice(pending, stack, entry, events)
     }
@@ -6070,6 +6213,7 @@ mod tests {
             chosen_basic_land_type: None,
             chosen_opponents: Vec::new(),
             chosen_creature_types: Vec::new(),
+            chosen_colors: Vec::new(),
             entry_counters: BTreeMap::new(),
             entry_counter_placements: Vec::new(),
             entry_counter_replacements_resolved: false,
@@ -6325,6 +6469,7 @@ mod tests {
             chosen_basic_land_type: None,
             chosen_opponents: Vec::new(),
             chosen_creature_types: Vec::new(),
+            chosen_colors: Vec::new(),
             entry_counters: BTreeMap::new(),
             entry_counter_placements: Vec::new(),
             entry_counter_replacements_resolved: false,
@@ -6409,6 +6554,7 @@ mod tests {
             chosen_basic_land_type: None,
             chosen_opponents: Vec::new(),
             chosen_creature_types: Vec::new(),
+            chosen_colors: Vec::new(),
             entry_counters: BTreeMap::new(),
             entry_counter_placements: Vec::new(),
             entry_counter_replacements_resolved: false,
@@ -6502,6 +6648,7 @@ mod tests {
             chosen_basic_land_type: None,
             chosen_opponents: Vec::new(),
             chosen_creature_types: Vec::new(),
+            chosen_colors: Vec::new(),
             entry_counters: BTreeMap::new(),
             entry_counter_placements: Vec::new(),
             entry_counter_replacements_resolved: false,
@@ -6578,6 +6725,7 @@ mod tests {
             chosen_basic_land_type: None,
             chosen_opponents: Vec::new(),
             chosen_creature_types: Vec::new(),
+            chosen_colors: Vec::new(),
             entry_counters: BTreeMap::new(),
             entry_counter_placements: Vec::new(),
             entry_counter_replacements_resolved: false,

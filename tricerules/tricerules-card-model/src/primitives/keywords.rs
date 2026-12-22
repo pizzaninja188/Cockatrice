@@ -14,6 +14,21 @@ pub enum Color {
     Green,
 }
 
+impl Color {
+    /// The five colors in printed (WUBRG) order (CR 105.1).
+    pub const ALL: [Self; 5] = [Self::White, Self::Blue, Self::Black, Self::Red, Self::Green];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::White => "white",
+            Self::Blue => "blue",
+            Self::Black => "black",
+            Self::Red => "red",
+            Self::Green => "green",
+        }
+    }
+}
+
 /// A parameterized evasion ability, kept separate from [`Keyword`] so one data-tier value can
 /// represent every matching land subtype rather than adding a keyword variant per subtype.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

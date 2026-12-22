@@ -81,6 +81,11 @@ impl GameEngine {
                     entering_zone,
                     entering_generation,
                     ..
+                }
+                | ResolutionContinuation::EntryChooseColor {
+                    entering_zone,
+                    entering_generation,
+                    ..
                 },
                 PendingReplacementEvent::BattlefieldEntry(entry),
             ) if *entering_zone == Zone::Exile

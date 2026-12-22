@@ -800,6 +800,7 @@ fn validate_scoped_granted_activation_metadata(
     if ability.intrinsic_land_mana {
         return Err("intrinsic land mana cannot be an independently granted ability".into());
     }
+    validate_granted_chosen_color(ability)?;
     ability.validate_shape()?;
     validate_effect_list_metadata(&ability.effect)?;
     if ability.cost_modifiers.iter().any(|modifier| {
@@ -1798,8 +1799,23 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                     })?;
             }
         }
+        if let StaticAbilityDef::ChosenColorAnthemPt { filter, .. } = ability {
+            filter
+                .validate()
+                .and_then(|()| {
+                    if filter.matching.any_of.is_some() || filter.matching.is_color.is_some() {
+                        return Err("a chosen-color anthem's own color is the chosen one".into());
+                    }
+                    Ok(())
+                })
+                .map_err(|reason| RegistryError::InvalidCard {
+                    id: card.id.clone(),
+                    reason,
+                })?;
+        }
         let creature_scope = match ability {
-            StaticAbilityDef::AnthemPt { filter, .. } => {
+            StaticAbilityDef::AnthemPt { filter, .. }
+            | StaticAbilityDef::ChosenColorAnthemPt { filter, .. } => {
                 Some((filter, CharacteristicLayer::PowerToughness))
             }
             StaticAbilityDef::AnthemKeyword { filter, .. } => {
@@ -3483,6 +3499,44 @@ fn validate_gift_links(face: &CardFace) -> Result<(), String> {
     Ok(())
 }
 
+/// CR 607.2d: one printed color choice, read only by printed abilities of the same face.
+fn validate_chosen_color_links(face: &CardFace) -> Result<(), String> {
+    let mut producers = Vec::new();
+    let mut consumers = Vec::new();
+    for ability in &face.static_abilities {
+        match &ability.definition {
+            StaticAbilityDef::AsEntersChooseColor { link_id } => producers.push(link_id),
+            StaticAbilityDef::ChosenColorAnthemPt { link_id, .. } => consumers.push(link_id),
+            _ => {}
+        }
+    }
+    for ability in &face.activated_abilities {
+        consumers.extend(
+            ability
+                .chosen_color_mana_output()
+                .map(|(link_id, _)| link_id),
+        );
+    }
+    match producers.as_slice() {
+        [] if consumers.is_empty() => Ok(()),
+        [producer]
+            if !consumers.is_empty() && consumers.iter().all(|link_id| link_id == producer) =>
+        {
+            producer.validate()
+        }
+        _ => Err(
+            "chosen-color link requires one printed choice and at least one matching reader".into(),
+        ),
+    }
+}
+
+fn validate_granted_chosen_color(ability: &crate::ActivatedAbilityDef) -> Result<(), String> {
+    if ability.chosen_color_mana_output().is_some() {
+        return Err("chosen-color mana must be a printed ability linked to its own face".into());
+    }
+    Ok(())
+}
+
 fn validate_granted_chosen_opponent(ability: &crate::TriggeredAbilityDef) -> Result<(), String> {
     if matches!(
         ability.trigger,
@@ -3897,6 +3951,7 @@ fn validate_face_identity(face: &CardFace) -> Result<(), String> {
                             "intrinsic land mana cannot be an independently granted ability".into(),
                         );
                     }
+                    validate_granted_chosen_color(nested_ability)?;
                     nested_ability.validate_shape()?;
                     validate_effect_list_metadata(&nested_ability.effect)?;
                 }
@@ -3919,6 +3974,7 @@ fn validate_face_identity(face: &CardFace) -> Result<(), String> {
                             "intrinsic land mana cannot be an independently granted ability".into(),
                         );
                     }
+                    validate_granted_chosen_color(nested_ability)?;
                     nested_ability.validate_shape()?;
                     validate_effect_list_metadata(&nested_ability.effect)?;
                 }
@@ -3983,6 +4039,7 @@ fn validate_face_identity(face: &CardFace) -> Result<(), String> {
     validate_linked_exile_copy_sources(face)?;
     validate_chosen_opponent_links(face)?;
     validate_chosen_creature_type_links(face)?;
+    validate_chosen_color_links(face)?;
     let mut cast_cost_group_ids = HashSet::new();
     for group in &face.cast_cost_groups {
         group.validate()?;
@@ -4120,6 +4177,7 @@ fn validate_class_level_bars(
         for ability in &bar.activated_abilities {
             insert_ability_id(siblings, &ability.ability_id)?;
             ability.validate_shape()?;
+            validate_granted_chosen_color(ability)?;
             if ability.source_zone != crate::AbilitySourceZone::Battlefield
                 || ability.intrinsic_land_mana
             {
@@ -4159,6 +4217,8 @@ fn validate_class_level_bars(
                     | StaticAbilityDef::EntersWithChosenBasicLandType { .. }
                     | StaticAbilityDef::AsEntersChooseOpponent { .. }
                     | StaticAbilityDef::AsEntersChooseCreatureType { .. }
+                    | StaticAbilityDef::AsEntersChooseColor { .. }
+                    | StaticAbilityDef::ChosenColorAnthemPt { .. }
                     | StaticAbilityDef::Compleated
                     | StaticAbilityDef::EntersTapped { .. }
                     | StaticAbilityDef::EntersWithCounters { .. }

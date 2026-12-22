@@ -625,7 +625,7 @@ fn rich_board(e: &mut GameEngine, case: &Case) {
         e.state.objects.get_mut(&manifested).unwrap().face_down = true;
     }
     // Both graveyards: one card of each relevant type plus a Goblin, Elf, multicolored,
-    // Villain/Hero and planeswalker card. Player 0 also gets two copies of the case card for
+    // Villain/Hero, planeswalker and Adventure card. Player 0 also gets two copies of the case card for
     // costs that exile other same-named cards.
     for player in 0..2 {
         for card in [
@@ -637,6 +637,7 @@ fn rich_board(e: &mut GameEngine, case: &Case) {
             "agents_of_hydra",
             "goblin_outlander",
             "ajani_steadfast",
+            "bonecrusher_giant_stomp",
         ] {
             graveyard(e, player, card);
         }

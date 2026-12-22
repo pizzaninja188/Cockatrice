@@ -1489,6 +1489,7 @@ struct PlayerBattlefieldSnapshot {
 struct BattlefieldObjectSnapshot {
     chosen_opponent_labels: Vec<String>,
     chosen_creature_type_labels: Vec<String>,
+    chosen_color_labels: Vec<String>,
     preparation: Option<PreparedPermanentDesignation>,
     phased_out: bool,
     object_id: ObjectId,
@@ -2037,6 +2038,7 @@ impl GameEngine {
             hideaway_look_permissions: Default::default(),
             chosen_opponents: Vec::new(),
             chosen_creature_types: Vec::new(),
+            chosen_colors: Vec::new(),
             active_temporary_copies: Vec::new(),
             battle_protectors: HashMap::new(),
             stack: Vec::new(),

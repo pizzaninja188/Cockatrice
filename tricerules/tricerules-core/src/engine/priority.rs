@@ -528,7 +528,8 @@ impl GameEngine {
             .is_some_and(|pending| {
                 let stack = match &pending.continuation {
                     ResolutionContinuation::EntryChooseOpponent { stack, .. }
-                    | ResolutionContinuation::EntryChooseCreatureType { stack, .. } => stack,
+                    | ResolutionContinuation::EntryChooseCreatureType { stack, .. }
+                    | ResolutionContinuation::EntryChooseColor { stack, .. } => stack,
                     _ => return false,
                 };
                 let Some(super::replacement::PendingReplacementEvent::BattlefieldEntry(entry)) =
@@ -783,6 +784,7 @@ impl GameEngine {
                 }
                 ResolutionContinuation::EntryChooseOpponent { .. }
                 | ResolutionContinuation::EntryChooseCreatureType { .. }
+                | ResolutionContinuation::EntryChooseColor { .. }
                     if resultless_battlefield_search_entry =>
                 {
                     // A typed resultless LibrarySearch ZoneEntryBatch has already begun. Preserve
@@ -799,6 +801,7 @@ impl GameEngine {
                     | ResolutionContinuation::EntryBasicLandType { .. }
                     | ResolutionContinuation::EntryChooseOpponent { .. }
                     | ResolutionContinuation::EntryChooseCreatureType { .. }
+                    | ResolutionContinuation::EntryChooseColor { .. }
                     | ResolutionContinuation::SagaReadAhead { .. }
                     | ResolutionContinuation::BattleProtector { .. }
                     | ResolutionContinuation::EntryCounterReplacement { .. }) =>
@@ -1044,6 +1047,9 @@ impl GameEngine {
             .retain(|record| !owned.contains(&record.key.source_object_id));
         self.state
             .chosen_creature_types
+            .retain(|record| !owned.contains(&record.key.source_object_id));
+        self.state
+            .chosen_colors
             .retain(|record| !owned.contains(&record.key.source_object_id));
         for (id, owner) in unowned_stack_cards {
             move_object_to_zone(&mut self.state, self.registry, id, Zone::Exile, None)?;
@@ -1405,7 +1411,7 @@ impl GameEngine {
         self.refresh_single_entry_counters(events)?;
         self.refresh_participating_entry_departure(&departed_objects, events)?;
         self.refresh_entry_opponent_departure(&departed_objects, events)?;
-        self.refresh_entry_creature_type_departure(&departed_objects, events)?;
+        self.refresh_entry_quality_departure(&departed_objects, events)?;
         self.refresh_authored_branch_departure(events)?;
         self.refresh_program_choose_departure(events)?;
         self.refresh_optional_triggered_ability_departure(events)?;

@@ -1,0 +1,73 @@
+{
+  "format_version": 1,
+  "oracle_id": "d23c3613-bc5e-4fc5-939c-62a090c53a79",
+  "spans": [
+    {
+      "face_id": "uncharted_haven",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0",
+        "/faces/0/static_abilities/1"
+      ]
+    },
+    {
+      "face_id": "uncharted_haven",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::EntersTapped",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "StaticAbilityDef::AsEntersChooseColor",
+      "typed_path": "/faces/0/static_abilities/1/definition"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ProduceManaOfChosenColor",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_292_chosen_color::chosen_color_lands_enter_tapped_and_make_only_the_chosen_color",
+      "covers": "actual uncharted_haven: enters tapped, offers all five colors, and taps for exactly the chosen one"
+    },
+    {
+      "test": "scenario issue_292_chosen_color::without_a_chosen_color_nothing_is_produced_or_pumped",
+      "covers": "actual uncharted_haven: ruling: no chosen color makes no mana (shared ability shape)"
+    },
+    {
+      "test": "scenario issue_292_chosen_color::a_returned_land_forgets_its_color_and_asks_again",
+      "covers": "actual uncharted_haven: a new object chooses again"
+    },
+    {
+      "test": "scenario issue_292_chosen_color::the_choosing_players_concession_abandons_the_land",
+      "covers": "actual uncharted_haven: departure during the choice"
+    },
+    {
+      "test": "scenario issue_292_chosen_color::a_land_found_by_a_search_chooses_its_color_as_it_enters",
+      "covers": "actual uncharted_haven: the choice on a nonplay entry"
+    },
+    {
+      "test": "mechanic_registry::issue_292_chosen_color::issue_292_lands_map_their_printed_identity",
+      "covers": "uncharted_haven: identity, entry and chosen-color mana shape"
+    },
+    {
+      "test": "mechanic_registry::issue_292_chosen_color::issue_292_fingerprints_match_the_pinned_oracle_text",
+      "covers": "uncharted_haven: pinned Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

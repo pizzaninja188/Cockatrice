@@ -1493,6 +1493,8 @@ pub(super) fn produce_mana(
     let (SpellEffectKind::ProduceMana { .. }
     | SpellEffectKind::ProduceManaFromOpponentLands { .. }
     | SpellEffectKind::ProduceManaPerSourceCounter { .. }
+    | SpellEffectKind::ProduceManaOfChosenColor { .. }
+    | SpellEffectKind::ProduceManaForEachColorAmong { .. }
     | SpellEffectKind::ProduceSplitManaFromRemovedStorageCounters { .. }) = effect
     else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));

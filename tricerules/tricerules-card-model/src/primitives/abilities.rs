@@ -10,6 +10,9 @@ use super::{
 use crate::{AbilityId, AbilityLinkId, AbilityPresentation, ManaAmount, ModalDef};
 use serde::{Deserialize, Serialize};
 
+/// Mana abilities whose output is derived from live state print no enumerated options.
+static NO_AUTHORED_OPTIONS: Vec<ManaAmount> = Vec::new();
+
 /// One instruction that follows a mana ability's production (CR 605.1a). A mana ability has no
 /// stack item (CR 605.3b), so the engine resolves these typed riders directly, in printed order,
 /// immediately after adding the mana. The vocabulary is closed: any other trailing instruction
@@ -359,6 +362,9 @@ impl ActivatedAbilityDef {
             }] => Some(options),
             [SpellEffectKind::ProduceManaFromOpponentLands { options }] => Some(options),
             [SpellEffectKind::ProduceManaPerSourceCounter { options, .. }] => Some(options),
+            // The engine derives these outputs from live state; the abilities print no options.
+            [SpellEffectKind::ProduceManaOfChosenColor { .. }
+            | SpellEffectKind::ProduceManaForEachColorAmong { .. }] => Some(&NO_AUTHORED_OPTIONS),
             [SpellEffectKind::ProduceMana {
                 options,
                 commander_color_identity: false,
@@ -468,6 +474,24 @@ impl ActivatedAbilityDef {
         self.mana_options().is_some() || self.storage_counter_split_mana().is_some()
     }
 
+    /// The link and amount of a mana ability that makes the permanent's chosen color.
+    pub fn chosen_color_mana_output(&self) -> Option<(&AbilityLinkId, u32)> {
+        match self.effect.as_slice() {
+            [SpellEffectKind::ProduceManaOfChosenColor {
+                link_id, amount, ..
+            }] => Some((link_id, *amount)),
+            _ => None,
+        }
+    }
+
+    /// The cohort whose colors a "for each color among" mana ability reads.
+    pub fn each_color_mana_output(&self) -> Option<&super::BattlefieldPermanentFilter> {
+        match self.effect.as_slice() {
+            [SpellEffectKind::ProduceManaForEachColorAmong { permanents }] => Some(permanents),
+            _ => None,
+        }
+    }
+
     pub fn mana_source_counter(&self) -> Option<CounterKind> {
         match self.effect.as_slice() {
             [SpellEffectKind::ProduceManaPerSourceCounter { counter, .. }] => Some(*counter),
@@ -477,7 +501,10 @@ impl ActivatedAbilityDef {
 
     pub fn mana_restriction(&self) -> Option<&super::ManaSpendingRestriction> {
         match self.effect.as_slice() {
-            [SpellEffectKind::ProduceMana { restriction, .. }] => restriction.as_ref(),
+            [SpellEffectKind::ProduceMana { restriction, .. }
+            | SpellEffectKind::ProduceManaOfChosenColor { restriction, .. }] => {
+                restriction.as_ref()
+            }
             _ => None,
         }
     }
@@ -779,6 +806,15 @@ impl ActivatedAbilityDef {
                 "ProduceManaFromOpponentLands must be the sole effect of a battlefield activated ability whose only cost is tap"
                     .into(),
             );
+        }
+        // The colors are read before costs are paid, so only costs that cannot change them fit.
+        if self.each_color_mana_output().is_some()
+            && !matches!(
+                self.costs.as_slice(),
+                [AbilityCost::Tap] | [AbilityCost::Mana(_), AbilityCost::Tap]
+            )
+        {
+            return Err("ProduceManaForEachColorAmong supports only tap and mana costs".into());
         }
         let has_storage_counter_split_mana = self
             .effect
@@ -4130,6 +4166,11 @@ pub enum StaticAbilityDef {
     AsEntersChooseCreatureType {
         link_id: AbilityLinkId,
     },
+    /// CR 614.12 / 607.2d: Uncharted Haven and Heraldic Banner record one of the five colors
+    /// (CR 105.4) for the linked abilities of this exact permanent ability occurrence.
+    AsEntersChooseColor {
+        link_id: AbilityLinkId,
+    },
     /// CR 702.150a: Vraska, Betrayal's Sting and Nissa, Ascended Animist share this entry ability.
     /// The number of Phyrexian symbols paid with life comes from committed cast history, not an
     /// authored parameter.
@@ -4223,6 +4264,16 @@ pub enum StaticAbilityDef {
         /// turn-sensitive anthems such as Glory of Warfare and Street Riot.
         #[serde(default)]
         condition: Option<GameCondition>,
+        delta_power: i32,
+        delta_toughness: i32,
+    },
+    /// CR 607.2d / 613.4c: creatures matching `filter` that have the color chosen by the linked
+    /// `AsEntersChooseColor` ability get the modifier (Heraldic Banner, Caged Sun). It does
+    /// nothing without a recorded color.
+    ChosenColorAnthemPt {
+        link_id: AbilityLinkId,
+        #[serde(default)]
+        filter: CreatureScopeFilter,
         delta_power: i32,
         delta_toughness: i32,
     },

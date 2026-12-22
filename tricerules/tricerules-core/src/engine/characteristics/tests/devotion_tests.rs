@@ -1020,6 +1020,7 @@ fn devotion_projected_entry_excludes_own_pip_and_uses_destination_controller() {
         chosen_basic_land_type: None,
         chosen_opponents: vec![],
         chosen_creature_types: vec![],
+        chosen_colors: vec![],
         entry_counters: BTreeMap::new(),
         entry_counter_placements: Vec::new(),
         entry_counter_replacements_resolved: false,

@@ -97,6 +97,12 @@ pub(crate) struct ChosenCreatureTypeRecord {
     pub creature_type: String,
 }
 
+#[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ChosenColorRecord {
+    pub key: LinkedChoiceKey,
+    pub color: Color,
+}
+
 /// CR 104: a game ends either with a winner or in a draw. Windfall's simultaneous
 /// library losses and Risky Shortcut's simultaneous life losses share the draw outcome.
 #[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
@@ -2665,6 +2671,13 @@ pub enum ResolutionContinuation {
         entering_zone: Zone,
         entering_generation: u64,
     },
+    EntryChooseColor {
+        stack: ParkedStackResolution,
+        effect_id: EntryReplacementEffectId,
+        key: LinkedChoiceKey,
+        entering_zone: Zone,
+        entering_generation: u64,
+    },
     SagaReadAhead {
         stack: ParkedStackResolution,
         effect_id: EntryReplacementEffectId,
@@ -2974,6 +2987,7 @@ impl ResolutionContinuation {
             | Self::EntryBasicLandType { stack, .. }
             | Self::EntryChooseOpponent { stack, .. }
             | Self::EntryChooseCreatureType { stack, .. }
+            | Self::EntryChooseColor { stack, .. }
             | Self::SagaReadAhead { stack, .. }
             | Self::DamageReplacement { stack, .. }
             | Self::BattleProtector { stack }
@@ -3053,6 +3067,7 @@ impl ResolutionContinuation {
             | Self::EntryBasicLandType { stack, .. }
             | Self::EntryChooseOpponent { stack, .. }
             | Self::EntryChooseCreatureType { stack, .. }
+            | Self::EntryChooseColor { stack, .. }
             | Self::SagaReadAhead { stack, .. }
             | Self::DamageReplacement { stack, .. }
             | Self::BattleProtector { stack }
@@ -3657,6 +3672,8 @@ pub struct BattlefieldEntryEvent {
     pub(crate) chosen_opponents: Vec<ChosenOpponentRecord>,
     /// CR 607 linked creature-type choices, installed only with the committed incarnation.
     pub(crate) chosen_creature_types: Vec<ChosenCreatureTypeRecord>,
+    /// Chosen colors, with the same lifetime and the same absence from copiable values.
+    pub(crate) chosen_colors: Vec<ChosenColorRecord>,
     /// Counter state accumulated by entry replacement effects before zone commitment.
     #[serde(serialize_with = "serialize_entry_counter_map_as_ordered_pairs")]
     pub entry_counters: BTreeMap<CounterKind, u32>,
@@ -3712,6 +3729,7 @@ impl BattlefieldEntryEvent {
             chosen_basic_land_type: None,
             chosen_opponents: Vec::new(),
             chosen_creature_types: Vec::new(),
+            chosen_colors: Vec::new(),
             entry_counters: Default::default(),
             entry_counter_placements: Vec::new(),
             entry_counter_replacements_resolved: false,
@@ -5020,6 +5038,8 @@ pub struct GameState {
     pub(crate) chosen_opponents: Vec<ChosenOpponentRecord>,
     /// Creature-type designations remain separate from copiable values and copy snapshots.
     pub(crate) chosen_creature_types: Vec<ChosenCreatureTypeRecord>,
+    /// Chosen colors, with the same lifetime and the same absence from copiable values.
+    pub(crate) chosen_colors: Vec<ChosenColorRecord>,
     /// Generation-bound temporary copy effects. Only their copiable-value baseline is restored;
     /// expiry metadata is never part of another object's copy snapshot.
     pub(crate) active_temporary_copies: Vec<ActiveTemporaryCopy>,

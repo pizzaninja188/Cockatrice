@@ -2879,6 +2879,23 @@ pub enum SpellEffectKind {
         counter: CounterKind,
         options: Vec<ManaAmount>,
     },
+    /// CR 605 / 607.2d mana ability: `amount` mana of the color this permanent's linked
+    /// `AsEntersChooseColor` ability recorded. Uncharted Haven makes one; Sunken Citadel makes two
+    /// restricted mana. Choosing a color on activation would be a different ability, and with no
+    /// recorded color it makes no mana, so there are no authored options.
+    ProduceManaOfChosenColor {
+        link_id: AbilityLinkId,
+        #[serde(default = "default_one")]
+        amount: u32,
+        #[serde(default)]
+        restriction: Option<ManaSpendingRestriction>,
+    },
+    /// CR 605 mana ability: "For each color among [permanents], add one mana of that color."
+    /// Tarnation Vista reads monocolored permanents you control; Bloom Tender reads them all. The
+    /// whole bag is produced, so there is no choice.
+    ProduceManaForEachColorAmong {
+        permanents: BattlefieldPermanentFilter,
+    },
     /// CR 605 mana ability on the storage lands: its X counter cost has already been paid when
     /// this output is formed. The activating player announces X and one bounded integer split;
     /// the other color receives the remainder. This avoids expanding every per-pip ordering into
@@ -5307,6 +5324,8 @@ impl SpellEffectKind {
             | SpellEffectKind::ProduceMana { .. }
             | SpellEffectKind::ProduceManaFromOpponentLands { .. }
             | SpellEffectKind::ProduceManaPerSourceCounter { .. }
+            | SpellEffectKind::ProduceManaOfChosenColor { .. }
+            | SpellEffectKind::ProduceManaForEachColorAmong { .. }
             | SpellEffectKind::ProduceSplitManaFromRemovedStorageCounters { .. }
             | SpellEffectKind::AddMana { .. }
             | SpellEffectKind::Firebending { .. }
@@ -5361,6 +5380,8 @@ impl SpellEffectKind {
             Self::ProduceMana { .. }
             | Self::ProduceManaFromOpponentLands { .. }
             | Self::ProduceManaPerSourceCounter { .. }
+            | Self::ProduceManaOfChosenColor { .. }
+            | Self::ProduceManaForEachColorAmong { .. }
             | Self::ProduceSplitManaFromRemovedStorageCounters { .. } => true,
             Self::Conditional { effect, .. } | Self::ConditionalCastCost { effect, .. } => {
                 effect.contains_mana_ability_output()
@@ -5520,6 +5541,8 @@ impl SpellEffectKind {
             | Self::ProduceMana { .. }
             | Self::ProduceManaFromOpponentLands { .. }
             | Self::ProduceManaPerSourceCounter { .. }
+            | Self::ProduceManaOfChosenColor { .. }
+            | Self::ProduceManaForEachColorAmong { .. }
             | Self::ProduceSplitManaFromRemovedStorageCounters { .. } => true,
             Self::Conditional { effect, .. } | Self::ConditionalCastCost { effect, .. } => {
                 effect.could_add_mana_to_pool()
@@ -8249,6 +8272,34 @@ impl SpellEffectKind {
                     );
                 }
                 Ok(())
+            }
+            SpellEffectKind::ProduceManaOfChosenColor {
+                link_id,
+                amount,
+                restriction,
+            } => {
+                if context == EffectContext::Spell {
+                    return Err(
+                        "ProduceManaOfChosenColor is only valid on a mana ability, not a spell"
+                            .into(),
+                    );
+                }
+                if *amount == 0 {
+                    return Err("ProduceManaOfChosenColor requires at least one mana".into());
+                }
+                link_id.validate()?;
+                restriction
+                    .as_ref()
+                    .map_or(Ok(()), ManaSpendingRestriction::validate)
+            }
+            SpellEffectKind::ProduceManaForEachColorAmong { permanents } => {
+                if context == EffectContext::Spell {
+                    return Err(
+                        "ProduceManaForEachColorAmong is only valid on a mana ability, not a spell"
+                            .into(),
+                    );
+                }
+                permanents.validate()
             }
             SpellEffectKind::ProduceSplitManaFromRemovedStorageCounters {
                 first_color,

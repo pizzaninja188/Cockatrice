@@ -322,7 +322,11 @@ impl ManaPool {
 
     /// Undo one production (CR 605 mana-ability undo). Unrestricted mana is removed from its
     /// provenance's bucket; a restricted production removes its own most recent contribution.
+    /// A production of no mana ([`ManaPool::add`] stores none) is always undoable.
     pub fn remove_exact(&mut self, provenance: ManaProvenance, amount: ManaCounts) -> bool {
+        if amount.is_empty() {
+            return true;
+        }
         if !provenance.is_restricted() {
             return self.debit(provenance, amount);
         }

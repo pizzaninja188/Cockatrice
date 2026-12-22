@@ -945,6 +945,7 @@ impl GameEngine {
                 | ResolutionContinuation::EntryBasicLandType { .. }
                 | ResolutionContinuation::EntryChooseOpponent { .. }
                 | ResolutionContinuation::EntryChooseCreatureType { .. }
+                | ResolutionContinuation::EntryChooseColor { .. }
                 | ResolutionContinuation::SagaReadAhead { .. }
                 | ResolutionContinuation::BattleProtector { .. }
         ) {

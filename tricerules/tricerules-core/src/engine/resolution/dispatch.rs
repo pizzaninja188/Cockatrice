@@ -535,6 +535,8 @@ pub(super) fn execute_effect(
         effect @ (SpellEffectKind::ProduceMana { .. }
         | SpellEffectKind::ProduceManaFromOpponentLands { .. }
         | SpellEffectKind::ProduceManaPerSourceCounter { .. }
+        | SpellEffectKind::ProduceManaOfChosenColor { .. }
+        | SpellEffectKind::ProduceManaForEachColorAmong { .. }
         | SpellEffectKind::ProduceSplitManaFromRemovedStorageCounters { .. }) => {
             misc::produce_mana(cx, effect)?
         }

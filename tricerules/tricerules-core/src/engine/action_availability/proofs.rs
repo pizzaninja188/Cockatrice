@@ -47,7 +47,7 @@ fn ordinary_tap_mana(ability: &ActivatedAbilityDef) -> bool {
             [SpellEffectKind::ProduceMana {
                 conditional: None,
                 ..
-            }]
+            } | SpellEffectKind::ProduceManaOfChosenColor { .. }]
         )
 }
 

@@ -1,0 +1,48 @@
+// Oracle 508189e1-9cef-4f9c-8ff1-078c99a0f603; source/rulings checked 2026-12-22 against the pinned Scryfall bulk SHA-256
+// 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 614.1c/614.12 (enters tapped and the as-enters choice), 607.2d (the linked color), 105.4 (the
+// five colors), 605.1a/605.3b (mana ability).
+// Rulings: with no chosen color the mana ability makes no mana.
+// CR 106.6. Rulings: the two mana may pay for one or two abilities, and a land source is any object
+// with the card type land, including a land card in hand or graveyard.
+(
+  id: "sunken_citadel",
+  name: "Sunken Citadel",
+  face_id: "sunken_citadel",
+  mana_cost: "",
+  types: ["Land", "Cave"],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Tap],
+      effect: [ProduceManaOfChosenColor(link_id: "chosen_color")],
+    ),
+    (
+      ability_id: "activated_02",
+      presentation: OracleLines([3]),
+      costs: [Tap],
+      effect: [ProduceManaOfChosenColor(
+        link_id: "chosen_color",
+        amount: 2,
+        restriction: Some((
+          restriction_id: "restriction_01",
+          presentation: OracleLines([3]),
+          activate_ability: [(card_type: Some(Land))],
+        )),
+      )],
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: EntersTapped(affected: Self_),
+    ),
+    (
+      ability_id: "static_02",
+      presentation: OracleLines([1]),
+      definition: AsEntersChooseColor(link_id: "chosen_color"),
+    ),
+  ],
+)

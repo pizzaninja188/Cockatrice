@@ -2075,3 +2075,6 @@ mod q205_batch_a;
 
 #[path = "../q206_batch_a.rs"]
 mod q206_batch_a;
+
+#[path = "../issue_292_chosen_color.rs"]
+mod issue_292_chosen_color;

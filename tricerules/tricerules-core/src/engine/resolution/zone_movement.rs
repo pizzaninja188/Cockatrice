@@ -530,6 +530,9 @@ pub(in crate::engine) fn commit_zone_move(
         state
             .chosen_creature_types
             .retain(|record| record.key.source_object_id != oid);
+        state
+            .chosen_colors
+            .retain(|record| record.key.source_object_id != oid);
         {
             let object = TriggerObjectRef {
                 object_id: oid,

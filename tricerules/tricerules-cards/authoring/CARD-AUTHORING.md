@@ -2103,6 +2103,28 @@ changes, and any other total-power cost (Teamwork, Mossbridge Troll) reads its a
 ability stops applying when the creature loses its abilities. "Can't crew Vehicles" (Bound in Gold)
 and a multiplied power (Sulu, Heroic Helmsman) are not supported yet.
 
+### As enters, choose a color
+
+Spell "As this permanent enters, choose a color" as the static ability
+`AsEntersChooseColor(link_id: "chosen_color")` (CR 614.12, 607.2d). The would-be controller picks one
+of the five colors before the permanent enters. Write "enters tapped" on the same line as a separate
+`EntersTapped(affected: Self_)`. The choice asks no replacement-order question, because it commutes
+with every other entry replacement. The same face must have exactly one producer for a link and at
+least one reader; granted abilities, class bars and conditional modifiers cannot hold either.
+
+- `ProduceManaOfChosenColor(link_id, amount, restriction)` makes `amount` (default 1) mana of the
+  color, optionally with the ordinary mana restriction (Sunken Citadel).
+- `ChosenColorAnthemPt(link_id, filter, delta_power, delta_toughness)` pumps the filtered creatures
+  that are the color (Heraldic Banner). Its filter has no color of its own.
+
+With no recorded color the mana ability still activates and makes no mana, and the anthem does
+nothing. The color stays through control changes and lost abilities. It is not copiable, and a new
+object chooses again.
+
+`ProduceManaForEachColorAmong(permanents)` is independent of the choice: it makes one mana of each
+color among the matching battlefield permanents (Tarnation Vista). Its costs are `[Tap]` or
+`[Mana(..), Tap]`.
+
 ### Start your engines! and max speed
 
 "Start your engines!" is the face keyword `StartYourEngines` (CR 702.179a). The keyword is all a

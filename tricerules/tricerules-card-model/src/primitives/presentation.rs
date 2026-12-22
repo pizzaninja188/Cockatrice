@@ -183,6 +183,17 @@ pub(super) fn simple_effects(effects: &[SpellEffectKind]) -> Option<String> {
                     commander_color_identity: true,
                     ..
                 } => "Add one mana of any color in your commander's color identity.".into(),
+                SpellEffectKind::ProduceManaOfChosenColor {
+                    amount,
+                    restriction,
+                    ..
+                } => {
+                    let mut text = format!("Add {amount} mana of the chosen color.");
+                    if let Some(restriction) = restriction {
+                        text.push_str(&format!(" {}.", restriction.fallback_label()));
+                    }
+                    text
+                }
                 SpellEffectKind::ProduceManaFromOpponentLands { .. } => {
                     "Add one mana of any color a land an opponent controls could produce.".into()
                 }

@@ -327,6 +327,10 @@ impl<'a, F: FnMut(PresentationNode<'_, 'a>)> FaceVisitor<'_, F> {
             SpellEffectKind::ProduceMana {
                 restriction: Some(restriction),
                 ..
+            }
+            | SpellEffectKind::ProduceManaOfChosenColor {
+                restriction: Some(restriction),
+                ..
             } => {
                 let path = owner.child(PresentationPathComponent::ManaRestriction(
                     restriction.restriction_id.clone(),

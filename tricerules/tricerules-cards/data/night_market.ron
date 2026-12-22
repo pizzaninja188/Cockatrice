@@ -1,0 +1,40 @@
+// Oracle 4cdb9f80-d08f-4986-99c8-573166d66082; source/rulings checked 2026-12-22 against the pinned Scryfall bulk SHA-256
+// 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 614.1c/614.12 (enters tapped and the as-enters choice), 607.2d (the linked color), 105.4 (the
+// five colors), 605.1a/605.3b (mana ability).
+// Rulings: with no chosen color the mana ability makes no mana.
+// CR 702.29a: Cycling {3} functions from hand.
+(
+  id: "night_market",
+  name: "Night Market",
+  face_id: "night_market",
+  mana_cost: "",
+  types: ["Land"],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Tap],
+      effect: [ProduceManaOfChosenColor(link_id: "chosen_color")],
+    ),
+    (
+      ability_id: "activated_02",
+      presentation: OracleLines([3]),
+      source_zone: Hand,
+      costs: [Mana("{3}"), DiscardSelf],
+      effect: [Draw(count: 1)],
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: EntersTapped(affected: Self_),
+    ),
+    (
+      ability_id: "static_02",
+      presentation: OracleLines([1]),
+      definition: AsEntersChooseColor(link_id: "chosen_color"),
+    ),
+  ],
+)

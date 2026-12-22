@@ -2416,6 +2416,15 @@ impl GameEngine {
                     .map(|color| mana_amount_for_color(color, 1))
                     .collect()
             }
+        } else if let Some((link_id, amount)) = ability.chosen_color_mana_output() {
+            // CR 607.2d. With no recorded color the ability still activates and makes no mana.
+            vec![self
+                .chosen_color_for(permanent_id, link_id)
+                .map_or_else(Default::default, |color| {
+                    mana_amount_for_color(color, amount)
+                })]
+        } else if let Some(filter) = ability.each_color_mana_output() {
+            vec![self.each_color_mana(filter, permanent_id, controller)]
         } else {
             ability
                 .conditional_mana_output()
@@ -2457,6 +2466,39 @@ impl GameEngine {
                 .map(|amount| multiply_mana_amount(amount, multiplier))
                 .collect(),
         )
+    }
+
+    /// One mana of each color among the matching permanents (Tarnation Vista).
+    fn each_color_mana(
+        &self,
+        filter: &tricerules_card_model::BattlefieldPermanentFilter,
+        source_object_id: ObjectId,
+        controller: PlayerId,
+    ) -> tricerules_card_model::ManaAmount {
+        let context = ConditionContext {
+            controller,
+            source_object_id,
+            source_zone_change: self
+                .state
+                .zone_change_generation
+                .get(&source_object_id)
+                .copied()
+                .unwrap_or(0),
+            resolving_spell_id: None,
+            stack_item: None,
+            previous_effect_result: None,
+        };
+        let colors = self.battlefield_colors(filter, context);
+        let has = |color| u32::from(colors.contains(&color));
+        use tricerules_card_model::Color;
+        tricerules_card_model::ManaAmount {
+            w: has(Color::White),
+            u: has(Color::Blue),
+            b: has(Color::Black),
+            r: has(Color::Red),
+            g: has(Color::Green),
+            c: 0,
+        }
     }
 
     /// CR 106.12 / 614.1: replacement effects for tapping a permanent for mana apply only when

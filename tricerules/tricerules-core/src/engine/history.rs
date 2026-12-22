@@ -1905,6 +1905,18 @@ impl GameEngine {
             .collect()
     }
 
+    /// Every color among the matching permanents (CR 105.2).
+    pub(super) fn battlefield_colors(
+        &self,
+        filter: &BattlefieldPermanentFilter,
+        context: ConditionContext,
+    ) -> std::collections::HashSet<tricerules_card_model::Color> {
+        self.battlefield_matching_characteristics(filter, context)
+            .into_iter()
+            .flat_map(|(_, characteristics)| characteristics.colors)
+            .collect()
+    }
+
     /// One player's [`PlayerPredicate`] fact against the live game state, relative to
     /// `controller`. Resolving recipients and counts share this with `ForPlayers` conditions.
     pub(in crate::engine) fn player_predicate_holds_now(
