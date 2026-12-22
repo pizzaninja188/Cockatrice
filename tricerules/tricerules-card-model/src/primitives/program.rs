@@ -5401,7 +5401,16 @@ fn compile_operation(
                         )
                     }
                 }
-                Ok(Vec::new())
+                // The chosen card, or a completed empty choice. "If you don't" reads this receipt
+                // (CR 118.12); binding it is optional, as for every result.
+                Ok(vec![ResultType::CardResultCohort {
+                    action: CardResultAction::ChooseCard,
+                    who: PlayerRecipient::Controller,
+                    cardinality: Cardinality {
+                        min: 0,
+                        max: Some(1),
+                    },
+                }])
             }
             SpellEffectKind::PutSelectedHandCardsOnLibraryTop => {
                 dependency.require(&|actual| {

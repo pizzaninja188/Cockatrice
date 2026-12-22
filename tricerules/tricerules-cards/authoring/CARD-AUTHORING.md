@@ -1463,6 +1463,23 @@ and the same movement path.
   ))),
 ```
 
+`ChooseCard` may bind one `CardResultCohort` with action `ChooseCard` and cardinality `0..1`: the
+card its chooser picked, or a completed empty result after a decline or with no candidate. The
+receipt is fixed when the choice is accepted, so "If you don't" checks the choice and not where the
+card ended up (CR 118.12), for example when its owner puts a chosen commander into the command
+zone. Read it with `IfResult`; the binding is optional. Ostrich-Horse and Ainok Wayfarer end with:
+
+```ron
+(id: "take_land", bind: ["taken"], input: Some("milled"), kind: Perform(ChooseCard(
+  source: CardResultCohort(players: Controller), filter: (card_type: Some(Land)),
+  destination: Hand, optional: true))),
+(id: "if_you_dont", kind: IfResult(
+  condition: CardResultCount(result: "taken", max: Some(0)),
+  yes: (steps: [(id: "put_counter",
+    kind: Perform(PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source)))]),
+  no: ())),
+```
+
 `WholeCurrentGraveyard` remains a separate, explicit source. Do not replace it with the Mill cohort
 when an effect allows any currently matching graveyard card, or reverse that substitution when the
 Oracle instruction limits the choice to cards moved by one specific instruction.

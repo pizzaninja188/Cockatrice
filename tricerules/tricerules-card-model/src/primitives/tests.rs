@@ -26132,3 +26132,80 @@ fn issue_422_keyword_cost_contributions_need_distinct_keywords_and_a_real_bonus(
         assert!(load(invalid).is_err(), "{invalid} must be rejected");
     }
 }
+
+/// Issue #293: a `ChooseCard` instruction publishes the card its chooser picked, so "If you
+/// don't" (CR 118.12) can read the choice. The binding stays optional for existing cards.
+#[test]
+fn issue_293_choose_card_binds_one_optional_choice_receipt() {
+    use super::{CardResultAction, Cardinality, PlayerRecipient, ResultType};
+    let compile = |bind: &str, tail: &str| {
+        let face = format!(
+            r#"(id: "test", name: "Test", face_id: "test", types: ["Sorcery"],
+                spell_program: Some((body: (steps: [
+                    (id: "mill", bind: ["milled"], kind: Perform(Mill(count: 3))),
+                    (id: "take", bind: [{bind}], input: Some("milled"), kind: Perform(ChooseCard(
+                        source: CardResultCohort(players: Controller),
+                        filter: (card_type: Some(Land)),
+                        destination: Hand,
+                        optional: true,
+                    ))),
+                    {tail}
+                ]))))"#
+        );
+        crate::CardRegistry::from_chunks_and_tokens(&[&face], &[])
+    };
+    let if_result = |condition: &str| {
+        format!(
+            r#"(id: "check", kind: IfResult(condition: {condition},
+                yes: (steps: [(id: "gain", kind: Perform(GainLife(amount: 1)))]), no: ()))"#
+        )
+    };
+    let registry = compile(
+        "\"taken\"",
+        &if_result("CardResultCount(result: \"taken\", max: Some(0))"),
+    )
+    .expect("the choice is a typed result");
+    let program = registry
+        .compiled_program_for_owner(&crate::ProgramOwnerId::face(
+            "test",
+            crate::CardFaceId::new("test").unwrap(),
+        ))
+        .expect("compiled program");
+    assert_eq!(
+        program
+            .slots
+            .iter()
+            .map(|slot| slot.result_type.clone())
+            .collect::<Vec<_>>()[1],
+        ResultType::CardResultCohort {
+            action: CardResultAction::ChooseCard,
+            who: PlayerRecipient::Controller,
+            cardinality: Cardinality {
+                min: 0,
+                max: Some(1),
+            },
+        }
+    );
+    assert!(compile("", "").is_ok(), "an unread choice needs no binding");
+    for condition in [
+        "CardResultCount(result: \"taken\", min: Some(2))",
+        "CardResultCount(result: \"later\", max: Some(0))",
+        "DiscardCount(result: \"taken\", players: Controller, max: Some(0))",
+    ] {
+        assert!(
+            compile("\"taken\"", &if_result(condition)).is_err(),
+            "{condition}"
+        );
+    }
+    // A chosen card is not a mill, and choosing is not an action performed "when you do".
+    for tail in [
+        r#"(id: "again", input: Some("taken"), kind: Perform(ChooseCard(
+            source: CardResultCohort(players: Controller), filter: (card_type: Some(Land)),
+            destination: Hand)))"#,
+        r#"(id: "reflexive", input: Some("taken"), kind: Perform(CreateReflexiveTrigger(
+            when: Some(Performed), ability: (ability_id: "reflexive_01",
+            presentation: OracleLines([1]), effect: [Draw(count: 1)]))))"#,
+    ] {
+        assert!(compile("\"taken\"", tail).is_err(), "{tail}");
+    }
+}

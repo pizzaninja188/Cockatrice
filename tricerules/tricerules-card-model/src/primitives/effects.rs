@@ -1193,6 +1193,10 @@ pub enum CardResultAction {
     /// before the selected card's destination move so later type branches can use that card's
     /// event-time characteristics even when the move is replaced or prevented.
     ChooseLinkedExiledCard,
+    /// The exact card picked by a `ChooseCard` instruction, captured before its move. Empty when
+    /// the chooser declined or had nothing to choose. "If you don't" checks the choice, not where
+    /// the card ended up (CR 118.12; Ostrich-Horse, Ainok Wayfarer).
+    ChooseCard,
     Mill,
     Tap,
 }

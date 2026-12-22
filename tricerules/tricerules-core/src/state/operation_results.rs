@@ -211,6 +211,7 @@ impl OperationResults {
             E::Discard { .. }
             | E::ChooseHandCards { .. }
             | E::ChooseLinkedExiledCard { .. }
+            | E::ChooseCard { .. }
             | E::Sacrifice { .. }
             | E::ChooseAndSacrifice { .. }
             | E::MoveGraveyardCards { .. }

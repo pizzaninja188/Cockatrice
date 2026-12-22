@@ -37,6 +37,9 @@ fn is_resultless_program_search(stack: &ParkedStackResolution) -> bool {
 }
 
 impl GameEngine {
+    /// The parked spell is still this exact cast. The cast face lives only on the stack item (an
+    /// Adventure or split face leaves the card object's `face_up_index` alone), so it is not
+    /// compared here.
     pub(super) fn parked_choose_card_stack_is_current(
         &self,
         parked: &ParkedStackResolution,
@@ -59,7 +62,6 @@ impl GameEngine {
                                     object.zone == Zone::Stack
                                         && !object.face_down
                                         && object.card_id == parked_item.card_id
-                                        && object.face_up_index == parked_item.face_index
                                         && object.prototyped == parked_item.prototyped
                                 })
                     }
@@ -350,7 +352,8 @@ impl GameEngine {
         pending: PendingResolution,
         chosen: &[ObjectId],
     ) -> Result<RuledEventBatch, EngineError> {
-        let (stack, chooser, destination, candidates, spell_label) = match &pending.continuation {
+        let (mut stack, chooser, destination, candidates, spell_label) = match &pending.continuation
+        {
             ResolutionContinuation::ChooseCard {
                 stack,
                 chooser,
@@ -382,7 +385,12 @@ impl GameEngine {
         let mut events = Vec::new();
         let Some(&oid) = chosen.first() else {
             events.push(ev_log(format!("P{chooser} declines to choose a card.")));
-            return self.resume_parked_stack(stack, events);
+            // An empty receipt: "If you don't" applies (CR 118.12).
+            return self.resume_parked_stack_with_completion(
+                stack,
+                crate::state::CardResultCohort::default().into(),
+                events,
+            );
         };
         let Some(candidate) = candidates
             .iter()
@@ -404,6 +412,21 @@ impl GameEngine {
             return Err(EngineError::Illegal("ChooseCard candidate became stale"));
         }
         let owner = current_object.expect("candidate object checked").owner;
+        // CR 118.12: "If you don't" checks whether the player chose a card, so the receipt is
+        // fixed here, before a commander owner's choice or an entry replacement changes the move.
+        stack.record_operation_completion(
+            crate::state::CardResultCohort {
+                cards: vec![super::super::payment::card_result_entry(
+                    &self.state,
+                    self.registry,
+                    tricerules_card_model::primitives::CardResultAction::ChooseCard,
+                    chooser,
+                    oid,
+                )],
+                ..Default::default()
+            }
+            .into(),
+        );
         let commander_owner = self.state.player_idx(owner).filter(|index| {
             !self.state.players[*index].has_lost
                 && self.state.players[*index]
@@ -2386,6 +2409,105 @@ mod tests {
             )
             .is_err());
         assert_eq!(format!("{:?}", engine.state), completed_state);
+    }
+
+    /// CR 118.12: the choice receipt survives an entry that parks on its own as-enters choice.
+    #[test]
+    fn issue_293_choice_receipt_survives_a_parked_battlefield_entry() {
+        const FIXTURE: &str = r#"(
+            id: "mill_enter_or_draw_fixture",
+            name: "Mill Enter Or Draw Fixture",
+            face_id: "mill_enter_or_draw_fixture",
+            mana_cost: "{0}",
+            types: ["Instant"],
+            spell_program: Some((body: (steps: [
+                (id: "mill", bind: ["milled"], kind: Perform(Mill(count: 1))),
+                (id: "enter", bind: ["entered"], input: Some("milled"), kind: Perform(ChooseCard(
+                    source: CardResultCohort(players: Controller),
+                    filter: (card_type: Some(Land)),
+                    destination: Battlefield(),
+                    optional: true,
+                ))),
+                (id: "if_you_dont", kind: IfResult(
+                    condition: CardResultCount(result: "entered", max: Some(0)),
+                    yes: (steps: [(id: "draw", kind: Perform(Draw(count: 1)))]),
+                    no: (steps: [(id: "gain", kind: Perform(GainLife(amount: 3)))]),
+                )),
+            ]))),
+        )"#;
+        let registry = Box::leak(Box::new(
+            tricerules_cards::registry::CardRegistry::from_chunks_and_tokens(
+                &[
+                    FIXTURE,
+                    include_str!("../../../../tricerules-cards/data/island.ron"),
+                    include_str!("../../../../tricerules-cards/data/uncharted_haven.ron"),
+                ],
+                &[],
+            )
+            .expect("fixture compiles"),
+        ));
+        for take in [true, false] {
+            let mut engine = GameEngine::new(
+                registry,
+                90_293,
+                &[0, 1],
+                20,
+                Some(vec![
+                    vec!["mill_enter_or_draw_fixture".to_string(); 12],
+                    vec!["island".to_string(); 12],
+                ]),
+                true,
+            )
+            .expect("fixture game");
+            engine.state.opening = None;
+            engine.state.turn_step = TurnStep::Main1;
+            engine.state.active_player_idx = 0;
+            engine.state.priority_idx = 0;
+            let land = *engine.state.players[0].library.front().unwrap();
+            engine.state.objects.get_mut(&land).unwrap().card_id = "uncharted_haven".into();
+            let spell = *engine.state.players[0].hand.first().unwrap();
+            let mut events = Vec::new();
+            engine
+                .commit_observed_zone_move(spell, Zone::Stack, None, &mut events)
+                .unwrap();
+            engine.state.stack.push(fixture_stack_spell(&engine, spell));
+            engine.resolve_top_of_stack(&mut events).unwrap();
+            engine.publish_resolution_prompt_ids(&mut events).unwrap();
+            let hand = engine.state.players[0].hand.len();
+            let answer = |choice| rv1::RuledCommand {
+                cmd: Some(rv1::ruled_command::Cmd::SubmitResolutionChoice(choice)),
+            };
+            engine
+                .apply_scenario_command(
+                    0,
+                    &answer(rv1::SubmitResolutionChoice {
+                        chosen_object_ids: if take { vec![land] } else { vec![] },
+                        ..Default::default()
+                    }),
+                )
+                .unwrap();
+            if take {
+                assert_eq!(engine.state.players[0].life, 20, "parked on the color");
+                engine
+                    .apply_scenario_command(
+                        0,
+                        &answer(rv1::SubmitResolutionChoice {
+                            decision: rv1::ResolutionChoiceDecision::SelectBranch as i32,
+                            ..Default::default()
+                        }),
+                    )
+                    .unwrap();
+            }
+            assert!(engine.state.pending_resolution.is_none());
+            let (zone, life, drawn) = if take {
+                (Zone::Battlefield, 23, 0)
+            } else {
+                (Zone::Graveyard, 20, 1)
+            };
+            assert_eq!(engine.state.objects[&land].zone, zone);
+            assert_eq!(engine.state.players[0].life, life);
+            assert_eq!(engine.state.players[0].hand.len(), hand + drawn);
+        }
     }
 
     #[test]
