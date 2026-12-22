@@ -348,6 +348,19 @@ pub enum TriggerAbilityOrigin {
     },
 }
 
+/// One keyword a resolved spell or ability gave an exact graveyard card until end of turn.
+#[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
+pub struct ActiveGraveyardKeywordGrant {
+    /// Names this grant in a cast command; drawn from the exile permission counter.
+    pub id: u64,
+    pub object_id: ObjectId,
+    pub zone_change_generation: u64,
+    pub keyword: tricerules_card_model::GraveyardKeyword,
+    pub cost: tricerules_card_model::GraveyardKeywordCost,
+    /// Occurrence identity of the granted ability, for a granted embalm activation.
+    pub origin: TriggerAbilityOrigin,
+}
+
 /// One authored presentation node's published location: an exact card face and the node's full
 /// path within it (the same key the authoring visitor and presentation audit use).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -5079,6 +5092,9 @@ pub struct GameState {
     /// The next unrelated move clears the link; ordinary targets keep their original generation.
     pub(crate) discard_reference_successors: BTreeMap<(ObjectId, u64), u64>,
     pub next_exile_play_permission_group_id: u64,
+    /// CR 611.2a: keywords given to exact graveyard cards until end of turn. An entry whose card
+    /// has changed zones is inert (CR 400.7); cleanup removes every entry (CR 514.2).
+    pub graveyard_keyword_grants: Vec<ActiveGraveyardKeywordGrant>,
     pub turn_history: TurnHistory,
     /// Active combat, if in declare/damage
     pub combat: Option<CombatState>,

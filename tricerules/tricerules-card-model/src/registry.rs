@@ -1323,6 +1323,15 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                     reason,
                 })?;
         }
+        if let StaticAbilityDef::GrantGraveyardKeyword { filter, cost, .. } = ability {
+            filter
+                .validate()
+                .and_then(|()| cost.validate())
+                .map_err(|reason| RegistryError::InvalidCard {
+                    id: card.id.clone(),
+                    reason,
+                })?;
+        }
         if let StaticAbilityDef::LibraryTopPermission {
             look_at_top,
             cast_filter,

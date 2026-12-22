@@ -54,6 +54,9 @@ fn apply_token_copy_exception_to_face(
         ));
     }
     let (power, toughness) = (exception.power, exception.toughness);
+    if exception.no_mana_cost {
+        face.mana_cost = ManaCost::default();
+    }
 
     face.characteristic_defining_abilities.retain(|ability| {
         let remove_color_cda = exception.colors.is_some()
@@ -196,6 +199,28 @@ pub(super) fn observed_token_copy_snapshot(
     )
 }
 
+/// CR 702.128a: "a copy of this card" for a card its own ability's cost exiled. The copy has the
+/// printed values, so nothing the card did before or after the activation matters.
+pub(super) fn printed_card_copy_snapshot(
+    registry: &'static CardRegistry,
+    card_id: &str,
+) -> Option<TokenCopySnapshot> {
+    let definition = registry.get(card_id)?;
+    Some(TokenCopySnapshot {
+        token_id: definition.id.clone(),
+        values: CopiableValues {
+            source_card_id: definition.id.clone(),
+            source_face_index: 0,
+            display_name: definition.face_display_name(0)?.to_string(),
+            face: definition.face(0)?.clone(),
+            prototyped: false,
+            room_faces: (definition.layout == Layout::Room).then(|| definition.faces.clone()),
+        },
+        faces: double_faced_values(definition),
+        face_up_index: 0,
+    })
+}
+
 impl GameEngine {
     pub(super) fn source_token_copy_snapshot(&self, item: &StackItem) -> Option<TokenCopySnapshot> {
         let source = item.source_permanent_id?;
@@ -292,6 +317,40 @@ mod tests {
         }
     }
 
+    /// CR 702.128a / 712.8: "it has no mana cost" holds for both faces of a transforming token.
+    #[test]
+    fn issue_366_no_mana_cost_applies_to_every_printed_face() {
+        let registry = tricerules_cards::registry::global();
+        let definition = registry
+            .definitions()
+            .find(|card| {
+                card.layout == Layout::Transform
+                    && card.primary_face().is_creature
+                    && card.primary_face().mana_cost != ManaCost::default()
+            })
+            .expect("a transforming creature card");
+        let ability = tricerules_card_model::primitives::ActivatedAbilityDef::embalm(
+            definition.primary_face().mana_cost.clone(),
+        );
+        let [SpellEffectKind::CreateTokenCopies {
+            copy_exception: Some(exception),
+            ..
+        }] = ability.effect.as_slice()
+        else {
+            panic!("embalm creates a token copy");
+        };
+        let mut copy = printed_card_copy_snapshot(registry, &definition.id).expect("printed copy");
+        assert_eq!(
+            copy.values.face.mana_cost,
+            definition.primary_face().mana_cost
+        );
+        apply_token_copy_exception(&mut copy, exception).expect("embalm exceptions");
+        assert_eq!(copy.values.face.mana_cost, ManaCost::default());
+        let faces = copy.faces.expect("both faces");
+        assert_eq!(faces.faces[0].face.mana_cost, ManaCost::default());
+        assert_eq!(faces.faces[1].face.mana_cost, ManaCost::default());
+    }
+
     #[test]
     fn observed_copy_lookup_never_substitutes_a_later_object_generation() {
         let mut engine = GameEngine::new(
@@ -384,6 +443,7 @@ mod tests {
             power: Some(1),
             toughness: None,
             remove_legendary: true,
+            no_mana_cost: false,
             added_card_types: Vec::new(),
             creature_subtypes: None,
             added_keywords: Vec::new(),

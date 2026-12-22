@@ -1895,6 +1895,27 @@ exile (Longhorn Sharpshooter, Aloe Alchemist). The registry rejects `plot_cost` 
 cost reductions (Doc Aurlock) and effects that plot other cards (Kellan Joins Up, Lilah,
 Undefeated Slickshot) are not modeled yet.
 
+### Granting flashback, harmonize or embalm to graveyard cards
+
+`GrantGraveyardKeyword` gives a card in a graveyard `Flashback`, `Harmonize` or `Embalm`
+(CR 702.34a, 702.180a, 702.128a). Its `cost` is `ManaCost` ("equal to its mana cost", read from
+the card each time per CR 702.1b) or `Fixed("{1}")`. It has two forms:
+
+- the effect `GrantGraveyardKeyword(filter: (card: Some(...)), keyword: Flashback, cost: ManaCost)`
+  targets one graveyard card and lasts until end of turn, or until the card changes zones (CR 400.7;
+  Flashback, Sphinx of Forgotten Lore, Songcrafter Mage, Cursecloth Wrappings);
+- the static ability of the same name covers every matching card in its controller's graveyard while
+  the source is on the battlefield. Put "during your turn" in the ability's
+  `condition: Some(ActivePlayer(players: Controller))` (Iroh, Grand Lotus).
+
+The engine derives the rest, so don't author it on the card: a flashback or harmonize grant is
+offered as a graveyard cast beside any printed one, named by `casting_permission_id`; embalm is
+never a cast but a sorcery-timed activated ability that exiles the card and creates the white
+Zombie token with no mana cost. Each half or face uses its own mana cost, a face with no mana cost
+gets no offer, and instances with the same keyword and cost are one offer (a printed embalm, authored as an
+ordinary graveyard ability, stays separate from a granted one). Other durations
+and other players' graveyards are not modeled by this primitive.
+
 ### Equipment that enters with its own creature (Job select, living weapon, For Mirrodin!)
 
 Job select (CR 702.182a), living weapon (CR 702.92a) and For Mirrodin! (CR 702.163a) are one

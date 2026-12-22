@@ -1,0 +1,24 @@
+// Oracle 13f0863f-ae54-4bea-8f01-7f3891797577; source/rulings checked 2026-12-22 against the pinned Scryfall
+// bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.180a-b (harmonize), 702.1b (cost read from the card) and 611.2a. Ruling: tapping a
+// creature reduces only the generic part of the harmonize cost.
+(
+  id: "songcrafter_mage",
+  name: "Songcrafter Mage",
+  face_id: "songcrafter_mage",
+  mana_cost: "{G}{U}{R}",
+  types: ["Creature", "Human", "Bard"],
+  power: 3,
+  toughness: 2,
+  keywords: [Flash],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [GrantGraveyardKeyword(
+      filter: (card: Some((card_type: Some(InstantOrSorcery)))),
+      keyword: Harmonize,
+      cost: ManaCost,
+    )],
+  )],
+)

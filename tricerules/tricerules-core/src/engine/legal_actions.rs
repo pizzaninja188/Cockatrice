@@ -240,13 +240,15 @@ pub(super) fn fill_legal(batch: &mut RuledEventBatch, eng: &GameEngine) {
                     rv1::AbilitySourceZone::Graveyard => AbilitySourceZone::Graveyard,
                     rv1::AbilitySourceZone::Battlefield => continue,
                 };
-                let Some((_, ability, face_index)) = eng
-                    .authored_zone_activated_abilities(action.object_id, source_zone)
+                let Some(effective) = eng
+                    .zone_activated_abilities(action.object_id, source_zone)
                     .into_iter()
-                    .find(|(index, _, _)| *index == action.ability_index as usize)
+                    .find(|effective| effective.slot == action.ability_index)
                 else {
                     continue;
                 };
+                let program = eng.program_for_activation_occurrence(&effective.occurrence);
+                let ability = effective.definition;
                 let key = (u64::from(action.object_id) << 32) | u64::from(action.ability_index);
                 mana_payment_by_ability.insert(
                     key,
@@ -267,14 +269,6 @@ pub(super) fn fill_legal(batch: &mut RuledEventBatch, eng: &GameEngine) {
                         action.object_id,
                         action.ability_index as usize,
                         &ability,
-                    ),
-                );
-                let program = ability_program(
-                    eng,
-                    &eng.ability_definition(
-                        action.object_id,
-                        face_index,
-                        vec![ability.ability_id.clone()],
                     ),
                 );
                 if target_schema_with_program(&ability.effect, ability.targeting.as_ref(), program)
@@ -965,9 +959,7 @@ fn legal_zone_ability_actions(
                 .get(&object_id)
                 .copied()
                 .unwrap_or(0);
-            for (ability_index, ability, face_index) in
-                eng.authored_zone_activated_abilities(object_id, source_zone)
-            {
+            for effective in eng.zone_activated_abilities(object_id, source_zone) {
                 actions.push(rv1::LegalZoneAbilityAction {
                     source_zone: match source_zone {
                         AbilitySourceZone::Hand => rv1::AbilitySourceZone::Hand as i32,
@@ -980,21 +972,9 @@ fn legal_zone_ability_actions(
                     zone_change_generation: generation,
                     hand_index: (source_zone == AbilitySourceZone::Hand)
                         .then_some(zone_index as u32),
-                    ability_index: ability_index as u32,
+                    ability_index: effective.slot,
                     card_name: definition.name.clone(),
-                    ability: Some(activated_ability_info(
-                        eng,
-                        object_id,
-                        &EffectiveActivatedAbility::authored(
-                            u32::try_from(ability_index).expect("authored slot fits wire"),
-                            ability.clone(),
-                            eng.ability_definition(
-                                object_id,
-                                face_index,
-                                vec![ability.ability_id.clone()],
-                            ),
-                        ),
-                    )),
+                    ability: Some(activated_ability_info(eng, object_id, &effective)),
                 });
             }
         }
@@ -2435,6 +2415,7 @@ pub(super) fn cast_face_count_for_source(
     pid: PlayerId,
     source: &rv1::cast_source::Location,
 ) -> usize {
+    let _memo = eng.read_memo_scope();
     match source {
         rv1::cast_source::Location::HandIndex(hand_index) => {
             legal_hand_actions_for_slots(eng, pid, Some(*hand_index as usize))
@@ -2451,7 +2432,7 @@ pub(super) fn cast_face_count_for_source(
         | rv1::cast_source::Location::ExileObjectId(object_id)
         | rv1::cast_source::Location::CommandZoneObjectId(object_id)
         | rv1::cast_source::Location::LibraryObjectId(object_id) => {
-            legal_zone_cast_actions(eng, pid)
+            legal_zone_cast_actions_for(eng, pid, Some(*object_id))
                 .iter()
                 .filter(|action| action.object_id == *object_id)
                 .map(|action| action.face_index)
@@ -2742,6 +2723,19 @@ pub(super) fn legal_zone_cast_actions(
     eng: &GameEngine,
     pid: PlayerId,
 ) -> Vec<rv1::LegalZoneCastAction> {
+    legal_zone_cast_actions_for(eng, pid, None)
+}
+
+/// Zone cast offers for every card, or at least every offer of `only_object`. Preparing one cast
+/// asks about its own card, so skipping the other graveyard and exile cards keeps a static that
+/// gives a whole graveyard flashback from costing the square of that graveyard. Every offer
+/// depends only on the shared game state, so the named card's offers are the same either way.
+fn legal_zone_cast_actions_for(
+    eng: &GameEngine,
+    pid: PlayerId,
+    only_object: Option<ObjectId>,
+) -> Vec<rv1::LegalZoneCastAction> {
+    let in_scope = |oid: ObjectId| only_object.is_none_or(|only| only == oid);
     if eng.legendary_resolution_cast_for(pid) {
         return legal_legendary_zone_cast_actions(eng, pid);
     }
@@ -2770,7 +2764,7 @@ pub(super) fn legal_zone_cast_actions(
     for &oid in eng.state.players[player_index]
         .graveyard
         .iter()
-        .filter(|_| !special)
+        .filter(|&&oid| !special && in_scope(oid))
     {
         let Some(card_id) = eng.state.objects.get(&oid).map(|object| &object.card_id) else {
             continue;
@@ -2789,13 +2783,11 @@ pub(super) fn legal_zone_cast_actions(
             if !face_cast_permitted && !prototype_cast_permitted {
                 continue;
             }
-            let methods = [
-                (rv1::CastMethod::Flashback, face.flashback_cost.as_ref()),
-                (rv1::CastMethod::Harmonize, face.harmonize_cost.as_ref()),
-            ];
-            for (cast_method, method_cost) in methods {
-                let Some(method_cost) = method_cost else {
-                    continue;
+            for offer in eng.graveyard_cast_offers(oid, definition, face_index) {
+                let cast_method = if offer.method == SpellCastMethod::Harmonize {
+                    rv1::CastMethod::Harmonize
+                } else {
+                    rv1::CastMethod::Flashback
                 };
                 let mut cost_choices = legal_spell_cost_choices(eng, pid, oid, card_id, face, None);
                 if cast_method == rv1::CastMethod::Harmonize {
@@ -2834,7 +2826,7 @@ pub(super) fn legal_zone_cast_actions(
                     min_modes: 0,
                     max_modes: 0,
                     modes: vec![],
-                    cost: method_cost.to_string(),
+                    cost: offer.cost.to_string(),
                     cost_choices: None,
                     eligible_restricted_mana_group_ids: eng
                         .eligible_restricted_mana_for_spell(player_index, face),
@@ -2846,7 +2838,7 @@ pub(super) fn legal_zone_cast_actions(
                     ),
                     cast_method: cast_method as i32,
                     has_convoke: face.keywords.contains(&Keyword::Convoke),
-                    casting_permission_id: None,
+                    casting_permission_id: offer.permission_id,
                     all_modes_cast_cost: None,
                     preparation_source: None,
                     prototyped: false,
@@ -2898,7 +2890,8 @@ pub(super) fn legal_zone_cast_actions(
         .filter(|_| !special)
         .chain(special_permission.iter())
         .filter(|permission| {
-            eng.exile_permission_controller(permission) == Some(pid)
+            in_scope(permission.object_id)
+                && eng.exile_permission_controller(permission) == Some(pid)
                 && permission.available_on_turn(eng.state.turn_instance)
         })
     {

@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "ddb7e868-8f1d-4d57-9ee2-ebadb17b398a",
+  "spans": [
+    {
+      "face_id": "sphinx_of_forgotten_lore",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "sphinx_of_forgotten_lore",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "sphinx_of_forgotten_lore",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flash",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverSelfAttacks",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantGraveyardKeyword",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_366_graveyard_keywords::issue_366_sphinx_of_forgotten_lore_grants_flashback_as_it_attacks",
+      "covers": "actual card: attack trigger, target choice, cast during combat"
+    },
+    {
+      "test": "mechanic_registry::issue_366_graveyard_keywords::issue_366_cards_map_their_printed_identity",
+      "covers": "reviewed identity, mana cost, power, toughness and keywords"
+    },
+    {
+      "test": "mechanic_registry::issue_366_graveyard_keywords::issue_366_cards_grant_the_printed_keyword_for_the_printed_cost",
+      "covers": "the granted keyword and its cost"
+    },
+    {
+      "test": "mechanic_registry::issue_366_graveyard_keywords::issue_366_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for sphinx_of_forgotten_lore"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

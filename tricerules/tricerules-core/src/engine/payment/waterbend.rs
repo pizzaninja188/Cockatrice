@@ -127,17 +127,9 @@ impl GameEngine {
                 .into_iter()
                 .find(|effective| effective.slot == command.ability_index),
             AbilitySourceZone::Hand | AbilitySourceZone::Graveyard => self
-                .authored_zone_activated_abilities(source, source_zone)
+                .zone_activated_abilities(source, source_zone)
                 .into_iter()
-                .find(|(index, _, _)| *index == command.ability_index as usize)
-                .map(|(_, ability, face_index)| {
-                    let definition = self.ability_definition(
-                        source,
-                        face_index,
-                        vec![ability.ability_id.clone()],
-                    );
-                    EffectiveActivatedAbility::authored(command.ability_index, ability, definition)
-                }),
+                .find(|effective| effective.slot == command.ability_index),
         }
         .ok_or(EngineError::Illegal("missing activated ability"))?;
         let ability = effective.definition;

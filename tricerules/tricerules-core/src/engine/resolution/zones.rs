@@ -1109,6 +1109,7 @@ pub(super) fn exile_target_and_copy_unless_aura(
         power: Some(1),
         toughness: Some(1),
         remove_legendary: false,
+        no_mana_cost: false,
         added_card_types: vec![PermanentTypeFilter::Creature],
         creature_subtypes: Some(tricerules_card_model::TokenCopyCreatureSubtypeChange {
             mode: tricerules_card_model::TokenCopySubtypeMode::Add,
@@ -4152,6 +4153,36 @@ fn exile_graveyard_cohort(
         ));
     }
     engine.fire_zone_triggers(snapshot, vec![], cx.events);
+    Ok(EffectOutcome::Continue)
+}
+
+/// Give flashback, harmonize or embalm to each target card that is still legal (CR 608.2b).
+pub(super) fn grant_graveyard_keyword(
+    cx: &mut EffectCx<'_>,
+    effect: SpellEffectKind,
+) -> Result<EffectOutcome, EngineError> {
+    let SpellEffectKind::GrantGraveyardKeyword {
+        filter,
+        keyword,
+        cost,
+    } = effect
+    else {
+        return Err(EngineError::Illegal("resolution dispatch mismatch"));
+    };
+    let source = super::super::targeting::TargetSourceIdentity::for_stack_item(cx.engine, cx.top);
+    for &oid in cx.targets {
+        if graveyard_target_legal(
+            cx.engine,
+            &filter,
+            oid,
+            cx.controller,
+            &source,
+            cx.top.trigger_context,
+        ) {
+            cx.engine
+                .grant_graveyard_keyword(oid, keyword, cost.clone(), cx.events);
+        }
+    }
     Ok(EffectOutcome::Continue)
 }
 

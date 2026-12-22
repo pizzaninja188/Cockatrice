@@ -1,0 +1,72 @@
+{
+  "format_version": 1,
+  "oracle_id": "ee8e6ef3-eb96-48bd-8619-8a9112b3d4f0",
+  "spans": [
+    {
+      "face_id": "iroh_grand_lotus",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "iroh_grand_lotus",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "iroh_grand_lotus",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::Firebending",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::GrantGraveyardKeyword",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "StaticAbilityDef::GrantGraveyardKeyword",
+      "typed_path": "/faces/0/static_abilities/1/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_366_graveyard_keywords::issue_366_iroh_gives_your_graveyard_flashback_during_your_turn_only",
+      "covers": "actual card: Lesson and non-Lesson costs, your turn, your graveyard, while on the battlefield"
+    },
+    {
+      "test": "scenario issue_366_graveyard_keywords::issue_366_iroh_leaving_during_payment_does_not_undo_the_cast",
+      "covers": "the source leaving after the cast"
+    },
+    {
+      "test": "scenario issue_366_graveyard_keywords::issue_366_iroh_firebends_two_when_it_attacks",
+      "covers": "firebending 2"
+    },
+    {
+      "test": "mechanic_registry::issue_366_graveyard_keywords::issue_366_cards_map_their_printed_identity",
+      "covers": "reviewed identity, mana cost, power, toughness and keywords"
+    },
+    {
+      "test": "mechanic_registry::issue_366_graveyard_keywords::issue_366_cards_grant_the_printed_keyword_for_the_printed_cost",
+      "covers": "the granted keyword and its cost"
+    },
+    {
+      "test": "mechanic_registry::issue_366_graveyard_keywords::issue_366_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for iroh,_grand_lotus"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

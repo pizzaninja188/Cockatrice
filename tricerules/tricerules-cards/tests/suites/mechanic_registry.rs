@@ -1742,6 +1742,8 @@ mod issue_308_speed;
 mod issue_330_graveyard_exile;
 #[path = "../issue_330_leylines.rs"]
 mod issue_330_leylines;
+#[path = "../issue_366_graveyard_keywords.rs"]
+mod issue_366_graveyard_keywords;
 #[path = "../issue_562_saddle_record.rs"]
 mod issue_562_saddle_record;
 #[path = "../q109_batch.rs"]

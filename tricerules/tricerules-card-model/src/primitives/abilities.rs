@@ -303,6 +303,9 @@ impl ActivatedAbilityDef {
         face_name: &str,
         ability_path: &[crate::AbilityId],
     ) -> String {
+        if let Some(cost) = self.embalm_cost() {
+            return format!("Embalm {cost}");
+        }
         if self.modal.is_none()
             && self.conditions.is_empty()
             && self.cost_modifiers.is_empty()
@@ -1047,6 +1050,21 @@ impl ActivatedAbilityDef {
             })
         {
             return Err("source token copies require a battlefield ability source".into());
+        }
+        if self.effect.iter().any(|effect| {
+            matches!(
+                effect,
+                SpellEffectKind::CreateTokenCopies {
+                    source: super::TokenCopySource::SourceCard,
+                    ..
+                }
+            )
+        }) && (self.source_zone != AbilitySourceZone::Graveyard
+            || !self.costs.contains(&AbilityCost::ExileSelf))
+        {
+            return Err(
+                "source-card token copies require a graveyard ability that exiles its card".into(),
+            );
         }
         if self.source_zone != AbilitySourceZone::Battlefield
             && self
@@ -4477,6 +4495,14 @@ pub enum StaticAbilityDef {
     /// CR 305.1 / 611.3: the controller may play lands from their own graveyard while this
     /// permanent is on the battlefield. Icetill Explorer, Crucible of Worlds.
     PlayLandsFromOwnGraveyard,
+    /// CR 611.3a / 702.1b: every card in the controller's graveyard matching `filter` has the
+    /// keyword while this ability applies. Iroh, Grand Lotus grants flashback during your turn
+    /// through the wrapper condition; Naktamun grants embalm to creature cards.
+    GrantGraveyardKeyword {
+        filter: ZoneCardFilter,
+        keyword: super::GraveyardKeyword,
+        cost: super::GraveyardKeywordCost,
+    },
     /// As Foretold's live Time-counter threshold and once-per-turn alternative base cost.
     /// Specialized: grants no origin/timing permission and shares usage across controllers.
     AsForetoldAlternativeCost,
@@ -4606,6 +4632,7 @@ impl StaticAbilityDef {
                 | Self::SpellGenericReduction { .. }
                 | Self::ProhibitPermanentChange { .. }
                 | Self::LibraryTopPermission { .. }
+                | Self::GrantGraveyardKeyword { .. }
                 | Self::ProhibitSpellCasts(_)
                 | Self::DoubleControllerDraws { .. }
         )

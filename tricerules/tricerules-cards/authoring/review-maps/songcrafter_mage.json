@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "13f0863f-ae54-4bea-8f01-7f3891797577",
+  "spans": [
+    {
+      "face_id": "songcrafter_mage",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "songcrafter_mage",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flash",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantGraveyardKeyword",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_366_graveyard_keywords::issue_366_songcrafter_mage_grants_harmonize_with_its_tap_reduction",
+      "covers": "actual card: enters trigger, harmonize for the mana cost, tapping reduces only generic mana, exiled afterward"
+    },
+    {
+      "test": "mechanic_registry::issue_366_graveyard_keywords::issue_366_cards_map_their_printed_identity",
+      "covers": "reviewed identity, mana cost, power, toughness and keywords"
+    },
+    {
+      "test": "mechanic_registry::issue_366_graveyard_keywords::issue_366_cards_grant_the_printed_keyword_for_the_printed_cost",
+      "covers": "the granted keyword and its cost"
+    },
+    {
+      "test": "mechanic_registry::issue_366_graveyard_keywords::issue_366_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for songcrafter_mage"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

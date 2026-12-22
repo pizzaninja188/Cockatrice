@@ -224,11 +224,13 @@ pub(super) enum Probe {
     PaymentSearchClone,
     /// A full trigger-source snapshot of one battlefield permanent.
     TriggerSourceSnapshot,
+    /// A collection of the flashback, harmonize and embalm granted to one graveyard card.
+    GraveyardGrantQuery,
 }
 
 #[cfg(test)]
 thread_local! {
-    static PROBES: std::cell::Cell<[u64; 3]> = const { std::cell::Cell::new([0; 3]) };
+    static PROBES: std::cell::Cell<[u64; 4]> = const { std::cell::Cell::new([0; 4]) };
 }
 
 #[inline]

@@ -271,3 +271,36 @@ fn one_command_snapshots_only_permanents_that_can_trigger() {
         "{snapshots} trigger-source snapshots for one mana tap on a 128-permanent board"
     );
 }
+
+fn grant_queries_with_flashback_graveyard(n: usize) -> u64 {
+    let (mut engine, _, _) = board_with(1, None, &[]);
+    put(
+        &mut engine,
+        0,
+        "Iroh, Grand Lotus",
+        rv1::DevZone::Battlefield,
+    );
+    for _ in 0..n {
+        let bolt = put(&mut engine, 0, "Lightning Bolt", rv1::DevZone::Hand);
+        engine.state.players[0].hand.retain(|&oid| oid != bolt);
+        engine.state.players[0].graveyard.push(bolt);
+        engine.state.objects.get_mut(&bolt).unwrap().zone = Zone::Graveyard;
+    }
+    let (actions, queries) = probes_during(super::read_memo::Probe::GraveyardGrantQuery, || {
+        legal(&engine)
+    });
+    assert_eq!(actions.zone_cast_actions.len(), n, "every card is offered");
+    queries
+}
+
+/// Issue #366: Iroh gives the whole graveyard flashback. Checking one card's cast must not list
+/// every other card's offers again, or legal actions cost the square of the graveyard.
+#[test]
+fn issue_366_a_graveyard_full_of_granted_flashback_scales_linearly() {
+    let small = grant_queries_with_flashback_graveyard(4);
+    let large = grant_queries_with_flashback_graveyard(16);
+    assert!(
+        large <= 5 * small,
+        "grant queries grew from {small} to {large} for a 4x graveyard; expected roughly linear"
+    );
+}

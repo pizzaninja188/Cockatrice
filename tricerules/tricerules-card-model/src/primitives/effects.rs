@@ -4,12 +4,12 @@ use super::{
     AbilitySourceZone, ActivatedAbilityDef, Amount, BasePowerToughnessValue, BasicLandType,
     BattlefieldPermanentFilter, CardTypeFilter, CastCostReceiptCondition, CastTriggerPlayer, Color,
     CombatDamageTriggerCardinality, ConditionObjectRef, CountExpression, CreatureScopeFilter,
-    DamageDivision, EventZone, GameCondition, GraveyardDestination, GraveyardFilter, Keyword,
-    LifeAmount, ObjectCharacteristic, ObjectFilter, PermanentTypeFilter, PowerComparison,
-    PowerToughnessCharacteristic, ProhibitedPermanentChange, ProtectionQuality,
-    ReflexiveTriggeredAbilityDef, ResultType, SpellKeyword, StackSpellFilter, TargetController,
-    TargetKind, TargetRole, TriggerCondition, TriggeredAbilityDef, TypeLineAddition,
-    TypeLineReplacement,
+    DamageDivision, EventZone, GameCondition, GraveyardDestination, GraveyardFilter,
+    GraveyardKeyword, GraveyardKeywordCost, Keyword, LifeAmount, ObjectCharacteristic,
+    ObjectFilter, PermanentTypeFilter, PowerComparison, PowerToughnessCharacteristic,
+    ProhibitedPermanentChange, ProtectionQuality, ReflexiveTriggeredAbilityDef, ResultType,
+    SpellKeyword, StackSpellFilter, TargetController, TargetKind, TargetRole, TriggerCondition,
+    TriggeredAbilityDef, TypeLineAddition, TypeLineReplacement,
 };
 #[cfg(test)]
 use super::{BattlefieldCreatureCountFilter, CreatureEventFilter, PermanentEventFilter};
@@ -388,6 +388,10 @@ impl ExileInsteadSubject {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum TokenCopySource {
     Source,
+    /// CR 702.128a / 702.129a: "a copy of this card" for a graveyard ability whose cost exiled the
+    /// card. The copy has the card's printed values, never those of an object it was before.
+    /// Embalm and eternalize share this source.
+    SourceCard,
     /// The exact single permanent supplied by a compatible trigger event. Mirrorworks needs the
     /// entering artifact, including its event-time generation if it later leaves or blinks.
     TriggerObject,
@@ -439,6 +443,9 @@ pub struct TokenCopyException {
     /// Remove only the Legendary supertype while retaining all other copied values.
     #[serde(default)]
     pub remove_legendary: bool,
+    /// CR 702.128a / 707.9b: the copy has no mana cost, so its mana value is 0.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub no_mana_cost: bool,
     /// Card types added to the copied type line.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub added_card_types: Vec<PermanentTypeFilter>,
@@ -2401,6 +2408,15 @@ pub enum SpellEffectKind {
         /// Phyrexia adds Phyrexian to the returned permanent; omitted for other destinations.
         #[serde(default)]
         entry_modifiers: Vec<ResolvingPermanentModifier>,
+    },
+    /// CR 611.2a: each targeted graveyard card gains a keyword until end of turn. The grant belongs
+    /// to that exact card object, so any zone change ends it (CR 400.7). The Flashback instant and
+    /// Sphinx of Forgotten Lore grant flashback, Songcrafter Mage harmonize, and Cursecloth
+    /// Wrappings embalm.
+    GrantGraveyardKeyword {
+        filter: GraveyardFilter,
+        keyword: GraveyardKeyword,
+        cost: GraveyardKeywordCost,
     },
     /// CR 406.6 / 607.2a: return the exact cards still in exile from a paired source-incarnation
     /// link. The identity foundation is shared with cards such as Sisters of Stone Death; this
@@ -5163,7 +5179,8 @@ impl SpellEffectKind {
                 vec![TargetRole::StackSpell(spell_filter)]
             }
             SpellEffectKind::CounterTargetAbility => vec![TargetRole::StackAbility],
-            SpellEffectKind::MoveGraveyardCards { filter, .. } => {
+            SpellEffectKind::MoveGraveyardCards { filter, .. }
+            | SpellEffectKind::GrantGraveyardKeyword { filter, .. } => {
                 vec![TargetRole::GraveyardCard(filter)]
             }
             SpellEffectKind::ChooseCohortPartition { chooser, .. } => match chooser {
@@ -5176,6 +5193,7 @@ impl SpellEffectKind {
             | SpellEffectKind::CreateTokenCopies {
                 source:
                     TokenCopySource::Source
+                    | TokenCopySource::SourceCard
                     | TokenCopySource::TriggerObject
                     | TokenCopySource::LinkedExile { .. },
                 ..
@@ -6498,6 +6516,16 @@ impl SpellEffectKind {
         {
             spell_filter.validate()?;
         }
+        if let SpellEffectKind::GrantGraveyardKeyword { filter, cost, .. } = self {
+            filter.validate()?;
+            cost.validate()?;
+            // Only move effects bind the trigger object's mana value to a graveyard target.
+            if filter.mana_value_less_than_trigger_object {
+                return Err(
+                    "GrantGraveyardKeyword does not support a trigger-object mana value".into(),
+                );
+            }
+        }
         if let SpellEffectKind::MoveGraveyardCards {
             filter,
             destination,
@@ -6807,7 +6835,9 @@ impl SpellEffectKind {
                 TokenCopySource::Chosen(target) if !target.is_permanent_only() => {
                     return Err("CreateTokenCopies requires a permanent source".into());
                 }
-                TokenCopySource::Source if context == EffectContext::Spell => {
+                TokenCopySource::Source | TokenCopySource::SourceCard
+                    if context == EffectContext::Spell =>
+                {
                     return Err("source token copies require an ability source".into());
                 }
                 TokenCopySource::LinkedExile {

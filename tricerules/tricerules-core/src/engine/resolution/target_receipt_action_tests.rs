@@ -183,6 +183,7 @@ fn kaya_copy_exception(
         power: Some(1),
         toughness: Some(1),
         remove_legendary: false,
+        no_mana_cost: false,
         added_card_types: vec![tricerules_card_model::primitives::PermanentTypeFilter::Creature],
         creature_subtypes: Some(tricerules_card_model::TokenCopyCreatureSubtypeChange {
             mode,
@@ -203,6 +204,7 @@ fn optional_copy_exception(
         power,
         toughness,
         remove_legendary,
+        no_mana_cost: false,
         added_card_types: vec![],
         creature_subtypes: None,
         added_keywords: vec![],

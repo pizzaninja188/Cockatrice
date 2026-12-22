@@ -1,0 +1,42 @@
+// Oracle ee8e6ef3-eb96-48bd-8619-8a9112b3d4f0; source/rulings checked 2026-12-22 against the pinned Scryfall
+// bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.34a (flashback), 611.3a (static effects are never locked in), 702.1b and the firebending
+// rulings (an attack trigger that is not a mana ability).
+(
+  id: "iroh,_grand_lotus",
+  name: "Iroh, Grand Lotus",
+  face_id: "iroh_grand_lotus",
+  supertypes: ["Legendary"],
+  mana_cost: "{3}{G}{U}{R}",
+  types: ["Creature", "Human", "Noble", "Ally"],
+  power: 5,
+  toughness: 5,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+    effect: [Firebending(amount: 2)],
+  )],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      condition: Some(ActivePlayer(players: Controller)),
+      definition: GrantGraveyardKeyword(
+        filter: (card_type: Some(InstantOrSorcery), excluded_subtypes: ["Lesson"]),
+        keyword: Flashback,
+        cost: ManaCost,
+      ),
+    ),
+    (
+      ability_id: "static_02",
+      presentation: OracleLines([3]),
+      condition: Some(ActivePlayer(players: Controller)),
+      definition: GrantGraveyardKeyword(
+        filter: (required_subtypes: ["Lesson"]),
+        keyword: Flashback,
+        cost: Fixed("{1}"),
+      ),
+    ),
+  ],
+)

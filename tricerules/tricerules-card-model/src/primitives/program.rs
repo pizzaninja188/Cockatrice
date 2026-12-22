@@ -5720,7 +5720,7 @@ fn compile_operation(
                             "TriggerObject token copies require an ability program owner".into(),
                         );
                     }
-                    super::TokenCopySource::Source => {
+                    super::TokenCopySource::Source | super::TokenCopySource::SourceCard => {
                         return Err(
                             "CreateTokenCopies source is not supported in a resolution program".into(),
                         );

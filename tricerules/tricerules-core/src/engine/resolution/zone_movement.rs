@@ -365,7 +365,9 @@ pub(in crate::engine) fn prepare_zone_move(
                         .any(|ability| ability.source_zone == source_zone)
                 })
             })
-    });
+    })
+    // An effect can grant embalm to any card, and that ability's cost exiles its source.
+        || old_zone == Some(Zone::Graveyard) && z == Zone::Exile;
     let was_phased_out = state
         .objects
         .get(&oid)

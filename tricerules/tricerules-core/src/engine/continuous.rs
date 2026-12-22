@@ -1036,6 +1036,7 @@ impl GameEngine {
                 | StaticAbilityDef::MaximumHandSize { .. }
                 | StaticAbilityDef::SpellCannotBeCountered
                 | StaticAbilityDef::GrantSpellKeyword { .. }
+                | StaticAbilityDef::GrantGraveyardKeyword { .. }
                 | StaticAbilityDef::ControllerSpellsCannotBeCountered { .. }
                 | StaticAbilityDef::SpellsAndAbilitiesCannotBeCountered
                 | StaticAbilityDef::Storied
@@ -1919,6 +1920,7 @@ impl GameEngine {
                 } => player != active_player || created_turn_instance >= turn_instance,
                 _ => true,
             });
+        self.state.graveyard_keyword_grants.clear();
         // CR 702.171b: a saddled permanent stays saddled only until the end of the turn.
         self.state.end_turn_scoped_designations();
         // A phased-out object's default controller can leave when a temporary control effect

@@ -230,6 +230,7 @@ pub(crate) mod draw;
 mod entry_order;
 mod events;
 mod face_down;
+mod graveyard_keywords;
 mod history;
 #[cfg(test)]
 mod issue_169_taps;
@@ -2081,6 +2082,7 @@ impl GameEngine {
             active_exile_play_permissions: Vec::new(),
             discard_reference_successors: BTreeMap::new(),
             next_exile_play_permission_group_id: 1,
+            graveyard_keyword_grants: Vec::new(),
             turn_history: TurnHistory::default(),
             combat: None,
             outcome: None,

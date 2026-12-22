@@ -33,6 +33,9 @@ pub(super) fn create_token_copies(
     let parked_stack = cx.parked_stack();
     let snapshot = match &source {
         TokenCopySource::Source => cx.engine.source_token_copy_snapshot(cx.top),
+        TokenCopySource::SourceCard => {
+            copying::printed_card_copy_snapshot(cx.engine.registry, &cx.top.card_id)
+        }
         TokenCopySource::TriggerObject => cx.engine.trigger_object_token_copy_snapshot(cx.top),
         TokenCopySource::LinkedExile {
             producer_ability_id,

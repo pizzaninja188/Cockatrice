@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "d9c4996a-35eb-4d38-9680-57d9d039ed82",
+  "spans": [
+    {
+      "face_id": "cursecloth_wrappings",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "cursecloth_wrappings",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::AnthemPt",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantGraveyardKeyword",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_366_graveyard_keywords::issue_366_cursecloth_wrappings_grants_embalm_as_an_activated_ability",
+      "covers": "actual card: Zombie bonus, embalm cost and exile, white Zombie token with no mana cost"
+    },
+    {
+      "test": "scenario issue_366_graveyard_keywords::issue_366_granted_embalm_is_sorcery_timed_and_ends_at_cleanup",
+      "covers": "sorcery timing and duration"
+    },
+    {
+      "test": "scenario issue_366_graveyard_keywords::issue_366_granted_embalm_sits_beside_a_printed_graveyard_ability",
+      "covers": "a card with printed embalm keeps it beside the granted one"
+    },
+    {
+      "test": "mechanic_registry::issue_366_graveyard_keywords::issue_366_cards_map_their_printed_identity",
+      "covers": "reviewed identity, mana cost, power, toughness and keywords"
+    },
+    {
+      "test": "mechanic_registry::issue_366_graveyard_keywords::issue_366_cards_grant_the_printed_keyword_for_the_printed_cost",
+      "covers": "the granted keyword and its cost"
+    },
+    {
+      "test": "mechanic_registry::issue_366_graveyard_keywords::issue_366_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for cursecloth_wrappings"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

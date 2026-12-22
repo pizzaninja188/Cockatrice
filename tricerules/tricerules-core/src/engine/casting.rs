@@ -1248,7 +1248,13 @@ impl GameEngine {
                 )
             }
             rv1::cast_source::Location::GraveyardObjectId(source_oid) => {
-                if command.casting_permission_id.is_some() {
+                // A granted flashback or harmonize names its grant; `graveyard_cast_offers` checks it.
+                if command.casting_permission_id.is_some()
+                    && !matches!(
+                        cast_method,
+                        SpellCastMethod::Flashback | SpellCastMethod::Harmonize
+                    )
+                {
                     return Err(EngineError::Illegal(
                         "graveyard casts cannot name an exile permission",
                     ));
@@ -1533,14 +1539,17 @@ impl GameEngine {
                     .sneak_cost
                     .clone()
                     .ok_or(EngineError::Illegal("card has no Sneak cost"))?,
-                SpellCastMethod::Flashback => face
-                    .flashback_cost
-                    .clone()
-                    .ok_or(EngineError::Illegal("card has no flashback cost"))?,
-                SpellCastMethod::Harmonize => face
-                    .harmonize_cost
-                    .clone()
-                    .ok_or(EngineError::Illegal("card has no harmonize cost"))?,
+                SpellCastMethod::Flashback | SpellCastMethod::Harmonize => self
+                    .graveyard_cast_offers(oid, def, face_index)
+                    .into_iter()
+                    .find(|offer| {
+                        offer.method == cast_method
+                            && offer.permission_id == command.casting_permission_id
+                    })
+                    .map(|offer| offer.cost)
+                    .ok_or(EngineError::Illegal(
+                        "card has no such flashback or harmonize cost",
+                    ))?,
                 SpellCastMethod::Permission => match exile_permission_scope.as_ref() {
                     Some((_, crate::state::ExilePermissionCastCost::AlternativeManaCost(cost))) => {
                         cost.clone()
@@ -2781,23 +2790,18 @@ impl GameEngine {
                 return Err(EngineError::Illegal("no such activated ability"));
             }
             AbilitySourceZone::Hand | AbilitySourceZone::Graveyard => {
-                let card_id = object.card_id.clone();
-                let (ability, face_index) = self
+                let effective = self
+                    .zone_activated_abilities(permanent_id, source_zone)
+                    .into_iter()
+                    .find(|effective| effective.slot == command.ability_index)
+                    .ok_or(EngineError::Illegal("no such activated ability"))?;
+                // A granted ability belongs to no authored face; its card shows its front face.
+                let face_index = self
                     .authored_zone_activated_abilities(permanent_id, source_zone)
                     .into_iter()
                     .find(|(index, _, _)| *index == ability_index)
-                    .map(|(_, ability, face_index)| (ability, face_index))
-                    .ok_or(EngineError::Illegal("no such activated ability"))?;
-                let definition = self.ability_definition(
-                    permanent_id,
-                    face_index,
-                    vec![ability.ability_id.clone()],
-                );
-                (
-                    card_id,
-                    face_index,
-                    EffectiveActivatedAbility::authored(command.ability_index, ability, definition),
-                )
+                    .map_or(0, |(_, _, face_index)| face_index);
+                (object.card_id.clone(), face_index, effective)
             }
         };
         let ability = effective.definition.clone();
@@ -4018,21 +4022,14 @@ impl GameEngine {
                 })
                 .map(|effective| effective.occurrence),
             AbilitySourceZone::Exile => None,
-            AbilitySourceZone::Hand | AbilitySourceZone::Graveyard => {
-                let (_, _, face_index) = self
-                    .authored_zone_activated_abilities(permanent_id, ability.source_zone)
-                    .into_iter()
-                    .find(|(slot, candidate, _)| {
-                        *slot == ability_index && candidate.ability_id == ability.ability_id
-                    })?;
-                Some(ActivatedAbilityOccurrence::Printed(
-                    self.ability_definition(
-                        permanent_id,
-                        face_index,
-                        vec![ability.ability_id.clone()],
-                    ),
-                ))
-            }
+            AbilitySourceZone::Hand | AbilitySourceZone::Graveyard => self
+                .zone_activated_abilities(permanent_id, ability.source_zone)
+                .into_iter()
+                .find(|effective| {
+                    effective.slot as usize == ability_index
+                        && effective.definition.ability_id == ability.ability_id
+                })
+                .map(|effective| effective.occurrence),
         }
     }
 

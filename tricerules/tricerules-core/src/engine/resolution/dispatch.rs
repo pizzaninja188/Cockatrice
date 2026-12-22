@@ -484,6 +484,9 @@ pub(super) fn execute_effect(
         effect @ SpellEffectKind::MoveGraveyardCards { .. } => {
             zones::move_graveyard_cards(cx, effect)?
         }
+        effect @ SpellEffectKind::GrantGraveyardKeyword { .. } => {
+            zones::grant_graveyard_keyword(cx, effect)?
+        }
         effect @ SpellEffectKind::ReturnLinkedExiledCards { .. } => {
             zones::return_linked_exiled_cards(cx, effect)?
         }

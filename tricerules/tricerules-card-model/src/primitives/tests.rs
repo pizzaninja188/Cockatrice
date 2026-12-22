@@ -24343,6 +24343,7 @@ fn token_copy_exception_rejects_negative_base_power_or_toughness() {
         power,
         toughness,
         remove_legendary: false,
+        no_mana_cost: false,
         added_card_types: vec![],
         creature_subtypes: None,
         added_keywords: vec![],

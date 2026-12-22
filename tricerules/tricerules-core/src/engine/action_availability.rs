@@ -281,19 +281,10 @@ pub(super) fn affordable_objects(
             } else {
                 AbilitySourceZone::Graveyard
             };
-            for (index, ability, face) in
-                engine.authored_zone_activated_abilities(action.object_id, zone)
-            {
-                if index as u32 != action.ability_index {
+            for effective in engine.zone_activated_abilities(action.object_id, zone) {
+                if effective.slot != action.ability_index {
                     continue;
                 }
-                let definition = engine.ability_definition(
-                    action.object_id,
-                    face,
-                    vec![ability.ability_id.clone()],
-                );
-                let effective =
-                    EffectiveActivatedAbility::authored(action.ability_index, ability, definition);
                 let result = ability_payable(
                     engine,
                     player,
