@@ -15945,6 +15945,38 @@ TEST_F(RuledClientTest, ExilePermissionOffersKeepOpaqueIdentityCostAndSourceLabe
     EXPECT_EQ(menu[1].label, QStringLiteral("Cast Grizzly Bears — Release to the Wind"));
 }
 
+// Issue #366: a card with printed and granted flashback offers both, told apart by the grant's id.
+TEST_F(RuledClientTest, GraveyardGrantedFlashbackStaysDistinctFromPrintedFlashback)
+{
+    ruled::v1::RuledEventBatch batch;
+    auto &actions = (*batch.mutable_legal_by_player())[kLocalPlayer];
+    for (const auto [id, cost] : {std::pair<quint64, const char *>{0, "{X}{R}{R}{R}"},
+                                  std::pair<quint64, const char *>{41, "{X}{R}"}}) {
+        auto *action = actions.add_zone_cast_actions();
+        action->set_source_zone(ruled::v1::CAST_SOURCE_ZONE_GRAVEYARD);
+        action->set_object_id(77);
+        action->set_card_name("Devil's Play");
+        action->set_cost(cost);
+        action->set_cast_method(ruled::v1::CAST_METHOD_FLASHBACK);
+        action->set_zone_change_generation(9);
+        if (id != 0) {
+            action->set_casting_permission_id(id);
+        }
+    }
+    apply(batch);
+
+    const auto faces = state->zoneActionFaceOptions(77, RuledCastSource::Graveyard);
+    ASSERT_EQ(faces.size(), 2);
+    EXPECT_EQ(faces[1].castingPermissionId, 41u);
+    EXPECT_EQ(state->zoneActionCost(77, 0, RuledCastSource::Graveyard, ruled::v1::CAST_METHOD_FLASHBACK, 41),
+              QStringLiteral("{X}{R}"));
+    const auto menu = RuledPendingCast::cardActionMenuOptions(faces, *state, 0);
+    ASSERT_EQ(menu.size(), 2);
+    EXPECT_NE(menu[0].label, menu[1].label);
+    EXPECT_TRUE(menu[0].label.contains(QStringLiteral("{X}{R}{R}{R}")));
+    EXPECT_TRUE(menu[1].label.contains(QStringLiteral("{X}{R}")));
+}
+
 TEST_F(RuledClientTest, PreparationViewReplacementRetiresOldLinkAndAcceptsFreshCopy)
 {
     const auto makeView = [](quint32 copyOid, quint64 copyGeneration, bool hasActiveCopy) {
