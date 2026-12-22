@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "3f0c9466-5ab9-4205-a84f-b4b27b5a678e",
+  "spans": [
+    {
+      "face_id": "bloodbraid_elf",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "bloodbraid_elf",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_keywords/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "SpellKeyword::Cascade",
+      "typed_path": "/faces/0/spell_keywords/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q112_batch_a::q112_cascade_canary_simplest_bloodbraid_elf",
+      "covers": "the printed Haste line and the cast-triggered Cascade line; the cascade offer is declined after exiling the cheaper card"
+    },
+    {
+      "test": "scenario q112_batch_a::q112_cascade_each_member_enters_with_printed_body_and_keywords",
+      "covers": "bloodbraid_elf is cast for {2}{R}{G}, triggers cascade at mana value four, and enters as a 3/2 with Haste"
+    },
+    {
+      "test": "mechanic_registry::q112_batch_a::q112_cascade_maps_definitions",
+      "covers": "Cascade is in spell_keywords, the printed battlefield keyword set is exact, and the card has no spell payload or other ability"
+    },
+    {
+      "test": "mechanic_registry::q112_batch_a::q112_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for bloodbraid_elf"
+    },
+    {
+      "test": "mechanic_registry::q112_batch_a::q112_batch_identities_and_mana_values_match_the_pinned_bulk",
+      "covers": "pinned identity, cost, mana value, types and body for bloodbraid_elf"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

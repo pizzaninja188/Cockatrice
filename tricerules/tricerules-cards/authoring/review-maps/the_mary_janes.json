@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "f2f4e14d-1ce8-41b3-b907-03ff561b42f7",
+  "spans": [
+    {
+      "face_id": "the_mary_janes",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cost_modifiers/0"
+      ]
+    },
+    {
+      "face_id": "the_mary_janes",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellCostModifier::GenericReduction",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "CountExpression::DeclaredAttackers",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "Keyword::Menace",
+      "typed_path": "/faces/0/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q128_batch_a::q128_menace_riders_the_mary_janes_reduces_by_declared_attackers",
+      "covers": "actual The Mary Janes reduces one generic per declared attacker, keeps the red pip and casts for {R} after three attackers"
+    },
+    {
+      "test": "scenario q128_batch_a::q128_menace_riders_each_card_requires_two_blockers",
+      "covers": "actual The Mary Janes requires two blockers"
+    },
+    {
+      "test": "scenario q128_batch_a::q128_menace_riders_cards_cast_with_exact_printed_characteristics",
+      "covers": "actual The Mary Janes casts for {3}{R} with its printed 3/3 legendary body"
+    },
+    {
+      "test": "mechanic_registry::q128_batch_a::q128_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line and body of The Mary Janes"
+    },
+    {
+      "test": "mechanic_registry::q128_batch_a::q128_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint of The Mary Janes"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,12 @@
+// Oracle 3656338d-ca08-465b-b09a-d8d8d1196eec; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 120.2/120.3 (damage to creatures), 608.2c (untargeted resolution) and 514.2 (damage clears at
+// cleanup). No pinned ruling. Copy of Iroh's Demonstration's opponent-scoped DamageAll at 1.
+(
+  id: "blazing_volley",
+  name: "Blazing Volley",
+  face_id: "blazing_volley",
+  mana_cost: "{R}",
+  types: ["Sorcery"],
+  spell_effect: [DamageAll(amount: 1, players: Opponents, kind: (kind: Creature))],
+)

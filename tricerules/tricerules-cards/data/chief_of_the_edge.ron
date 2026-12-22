@@ -1,0 +1,25 @@
+// Oracle 636a9364-54a6-4f67-ad96-731646e8bde7; source/rulings checked 2026-12-19 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 604.2/611.3b (continuous static effect while the source remains), 613.4c (layer 7c),
+// 109.5 ("you" resolves to the source's controller) and the printed "other" excludes the source.
+// No pinned ruling.
+// Copy of Benalish Marshal's AnthemPt with the printed Warrior subtype scope and +1/+0 modifier.
+(
+  id: "chief_of_the_edge",
+  name: "Chief of the Edge",
+  face_id: "chief_of_the_edge",
+  mana_cost: "{W}{B}",
+  types: ["Creature", "Human", "Warrior"],
+  power: 3,
+  toughness: 2,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: AnthemPt(
+      filter: (controller: YouControl, exclude_self: true, matching: (kind: Creature, required_subtypes: ["Warrior"])),
+      delta_power: 1,
+      delta_toughness: 0,
+    ),
+  )],
+)

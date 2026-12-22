@@ -1,0 +1,59 @@
+// Oracle 610e5fda-ff6c-408d-9d58-ba2b02c5101f; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and
+// pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 301.5/702.6 (Equipment and equip), 603.6a (entry trigger), 701.3 (attach), 613.4c (attached
+// P/T modifier), 613.1f (first strike), 611.3b/109.5 ("during your turn" re-evaluates continuously
+// for the Equipment's controller) and 602.1a/602.2. No pinned ruling. Copy of the reviewed Kyoshi
+// Battle Fan token-plus-attach entry program and Javelin of Lightning conditional attached modifier.
+(
+  id: "hook_swords",
+  name: "Hook Swords",
+  face_id: "hook_swords",
+  mana_cost: "{2}{R/W}",
+  types: ["Artifact", "Equipment"],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([3]),
+      costs: [Mana("{3}")],
+      effect: [Equip()],
+    ),
+  ],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      program: Some(
+        (
+          body: (
+            steps: [
+              (
+                id: "create_tokens",
+                bind: ["created_tokens"],
+                kind: Perform(CreateTokens(token: "ally_w_1_1", count: 1)),
+              ),
+              (
+                id: "attach_created_tokens",
+                input: Some("created_tokens"),
+                kind: Perform(AttachEquipment(equipment: Source, creature: PreviousEffectObjects)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: AttachedModifier(
+        condition: Some(ActivePlayer(players: Controller)),
+        delta_power: 1,
+        delta_toughness: 1,
+        keywords: [FirstStrike],
+      ),
+    ),
+  ],
+)

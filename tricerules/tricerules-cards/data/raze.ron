@@ -1,0 +1,24 @@
+// Oracle 02fde433-955d-49df-bd72-270b6feac9e7; source/rulings checked 2026-12-15 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 118.8 and 601.2f-h (sacrifice is an additional cost paid while casting), 701.21 (sacrifice),
+// 115.1a/601.2c (one land target), 701.8 (destroy) and 608.2b (a departed sole target fizzles while
+// the paid cost stays paid). No pinned ruling.
+// Two independent typed entries: Infernal Plunge's mandatory `additional_costs: [SacrificePermanent]`
+// filtered to a controlled land, and Sinkhole's Destroy(Chosen land) with its target group.
+(
+  id: "raze",
+  name: "Raze",
+  face_id: "raze",
+  mana_cost: "{R}",
+  types: ["Sorcery"],
+  additional_costs: [
+    SacrificePermanent(filter: (kind: AnyPermanent, controller: You, permanent_types: [Land])),
+  ],
+  spell_effect: [Destroy(subject: Chosen((kind: AnyPermanent, permanent_types: [Land])))],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose target land",
+    effect_indices: [0],
+  )])),
+)

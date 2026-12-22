@@ -1,0 +1,72 @@
+{
+  "format_version": 1,
+  "oracle_id": "f1a3153c-0200-4ff2-b7d5-48d23920bb3c",
+  "spans": [
+    {
+      "face_id": "diplomatic_immunity",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "diplomatic_immunity",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "diplomatic_immunity",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "Keyword::Shroud",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "Keyword::Shroud",
+      "typed_path": "/faces/0/static_abilities/0/definition/AttachedModifier/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q114_batch_a::q114_aura_grants_end_when_the_aura_leaves",
+      "covers": "the shroud grant ends when the Aura leaves the battlefield"
+    },
+    {
+      "test": "mechanic_registry::q114_batch_a::q114_aura_maps_definitions",
+      "covers": "the Aura's own shroud and the attached shroud grant"
+    },
+    {
+      "test": "mechanic_registry::q114_batch_a::q114_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "scenario q114_batch_a::q114_aura_own_shroud_does_not_apply_on_the_stack",
+      "covers": "the Aura spell can be countered while on the stack because its own shroud starts only on the battlefield"
+    },
+    {
+      "test": "scenario q114_batch_a::q114_aura_own_shroud_blocks_targeting_on_battlefield",
+      "covers": "once on the battlefield the Aura's own shroud rejects an opposing Naturalize"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

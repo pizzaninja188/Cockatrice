@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "ae6ef097-bd52-4bf8-81a8-2e6c643fc805",
+  "spans": [
+    {
+      "face_id": "banish_to_another_universe",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cost_modifiers/0"
+      ]
+    },
+    {
+      "face_id": "banish_to_another_universe",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellCostModifier::BattlefieldCountGenericReduction",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::ExileUntilSourceLeaves",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "mechanic_registry::q174_batch_a::q174_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line, color/color identity, mana value, power/toughness and canonical registry id"
+    },
+    {
+      "test": "mechanic_registry::q174_batch_a::q174_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "scenario q174_batch_a::q174_canary_affinity_hardest_banish_to_another_universe_counts_historic_and_exiles_until_leaves",
+      "covers": "actual Banish canary counts four historic permanents, costs {W}, validates opponent nonland target and links exile until it leaves"
+    },
+    {
+      "test": "scenario q174_batch_a::q174_affinity_historic_counts_each_permanent_once_and_keeps_colored_pips",
+      "covers": "actual Banish counts a legendary artifact once and keeps the colored white pip"
+    },
+    {
+      "test": "scenario q174_batch_a::q174_affinity_banish_target_remains_if_source_leaves_before_trigger_resolves",
+      "covers": "actual Banish leaves before its trigger resolves, so the target stays unexiled"
+    },
+    {
+      "test": "scenario q174_batch_a::q174_affinity_banish_stale_target_stays_in_its_new_zone",
+      "covers": "actual Banish ETB trigger with a stale chosen target leaves that card in its new zone"
+    },
+    {
+      "test": "scenario q174_batch_a::q174_affinity_cards_cast_at_full_printed_cost_without_matching_permanents",
+      "covers": "actual Banish casts for its full printed cost without matching permanents"
+    },
+    {
+      "test": "scenario q174_batch_a::q174_affinity_opposing_matching_permanents_never_reduce_or_partially_spend",
+      "covers": "actual Banish ignores an opponent's matching permanents and rejects a partial payment"
+    },
+    {
+      "test": "mechanic_registry::q174_batch_a::q174_affinity_cards_match_printed_cost_modifiers",
+      "covers": "reviewed historic union affinity modifier and linked exile trigger"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

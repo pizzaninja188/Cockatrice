@@ -1,0 +1,67 @@
+{
+  "format_version": 1,
+  "oracle_id": "695ce90b-a5a2-4d8c-ac05-07f04010603e",
+  "spans": [
+    {
+      "face_id": "blood_celebrant",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/costs/0",
+        "/faces/0/activated_abilities/0/costs/1",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::PayLife",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q194_batch_a::q194_mana_cards_cast_or_play_with_exact_characteristics_and_identity",
+      "covers": "actual blood_celebrant casts for {B} with exact Cleric body, colors and color identity"
+    },
+    {
+      "test": "scenario q194_batch_a::q194_mana_cards_produce_exact_mana_options_and_reject_extra_options",
+      "covers": "actual blood_celebrant pays {B} and 1 life to offer each of five colors and rejects a sixth option"
+    },
+    {
+      "test": "scenario q194_batch_a::q194_mana_cards_require_exact_costs_and_respect_summoning_sickness",
+      "covers": "actual blood_celebrant requires the exact black mana and life payment, including rejecting non-black mana while preserving life"
+    },
+    {
+      "test": "scenario q194_batch_a::q194_mana_cards_reject_foreign_activation_and_unsupported_costs",
+      "covers": "actual blood_celebrant rejects foreign activation and an unsupported mana option with pool/life/state preserved"
+    },
+    {
+      "test": "scenario q194_batch_a::q194_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual blood_celebrant rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q194_batch_a::q194_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, body and keywords for blood_celebrant"
+    },
+    {
+      "test": "mechanic_registry::q194_batch_a::q194_mana_ability_shapes",
+      "covers": "{B}+PayLife(1) ProduceMana five-color shape for blood_celebrant"
+    },
+    {
+      "test": "mechanic_registry::q194_batch_a::q194_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for blood_celebrant"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

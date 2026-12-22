@@ -1,0 +1,80 @@
+{
+  "format_version": 1,
+  "oracle_id": "aa108554-f1a0-45b6-aa15-597d42be7a8a",
+  "spans": [
+    {
+      "face_id": "repel_the_vile",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "repel_the_vile",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "repel_the_vile",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "SpellEffectKind::Exile",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/0/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::Exile",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/1/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q186_batch_a::q186_canary_modal_removal_simplest_repel_the_vile",
+      "covers": "canary simplest: actual Repel the Vile casts for {3}{W}, exiles a target creature with power 4 or greater (rejecting power 3) or a target enchantment, sends the card to its owner's exile, and rejects zero modes, missing targets and illegal targets"
+    },
+    {
+      "test": "scenario q186_batch_a::q186_modal_removal_stale_targets_fizzle",
+      "covers": "actual Repel the Vile fizzles either mode when its sole target leaves before resolution"
+    },
+    {
+      "test": "scenario q186_batch_a::q186_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual repel_the_vile rejects an underfunded modal cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q186_batch_a::q186_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value and types for repel_the_vile"
+    },
+    {
+      "test": "mechanic_registry::q186_batch_a::q186_modal_removal_match_printed_shapes",
+      "covers": "exact printed two-mode choose-one shape and power/enchantment exile payloads for repel_the_vile"
+    },
+    {
+      "test": "mechanic_registry::q186_batch_a::q186_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for repel_the_vile"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

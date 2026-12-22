@@ -1,0 +1,61 @@
+{
+  "format_version": 1,
+  "oracle_id": "f718e507-296b-4f22-842b-5fb91322069b",
+  "spans": [
+    {
+      "face_id": "feign_death",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::GrantTriggeredAbility",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q162_batch_a::q162_dies_return_cards_apply_printed_bonuses_and_gain_life_once",
+      "covers": "actual Feign Death applies its printed bonus, grants deathtouch only where printed, and gains life only when printed"
+    },
+    {
+      "test": "scenario q162_batch_a::q162_dies_return_cards_return_dead_creature_tapped_with_printed_counters_once",
+      "covers": "actual Feign Death returns the exact dead creature tapped with its printed entry counter and only once"
+    },
+    {
+      "test": "scenario q162_batch_a::q162_dies_return_cards_return_opponents_creature_under_its_owners_control",
+      "covers": "actual Feign Death returns an opponent's creature under that owner's control"
+    },
+    {
+      "test": "scenario q162_batch_a::q162_dies_return_cards_reject_noncreature_and_fizzle_on_stale_target",
+      "covers": "actual Feign Death rejects a noncreature target and fizzles without grant or life gain on a stale target"
+    },
+    {
+      "test": "scenario q162_batch_a::q162_dies_return_cards_expire_at_cleanup",
+      "covers": "actual Feign Death expires its granted return at cleanup"
+    },
+    {
+      "test": "scenario q162_batch_a::q162_dies_return_cards_affect_only_the_targeted_creature",
+      "covers": "actual card affects only the targeted creature; an untargeted bystander's P/T and deathtouch are unchanged and its death produces no return trigger"
+    },
+    {
+      "test": "mechanic_registry::q162_batch_a::q162_dies_return_cards_match_printed_shape",
+      "covers": "reviewed printed effects and dies-return grant of Feign Death"
+    },
+    {
+      "test": "mechanic_registry::q162_batch_a::q162_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

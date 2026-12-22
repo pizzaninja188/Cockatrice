@@ -1,0 +1,16 @@
+// Oracle d7f25f7f-3fa2-47ba-be33-ba0b08f26c94; source/rulings checked 2026-12-05 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 118.8 and 601.2f-h (discarding a card is an additional cost), 115.1 (one creature target) and
+// 613.4c (negative P/T applies in layer 7c until end of turn). The card has no pinned ruling.
+// Two shipped typed entries: Thrill of Possibility's mandatory `additional_costs: [DiscardCard]`
+// and the printed -5/-5 shrink (Demon's Grasp), beside the printed creature target.
+(
+  id: "waste_away",
+  name: "Waste Away",
+  face_id: "waste_away",
+  mana_cost: "{4}{B}",
+  types: ["Instant"],
+  additional_costs: [DiscardCard],
+  spell_effect: [PumpTarget(power: -5, toughness: -5)],
+  targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+)

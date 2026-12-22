@@ -1,0 +1,38 @@
+// Oracle 090a5f76-206e-4b3b-bc1d-9c9706d9955d; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 301.5 (Equipment), 702.6 (equip), 702.8a (flash), 603.6a (entry trigger), 701.3 (attach),
+// 613.4c (attached P/T) and 702.20 (vigilance). Pinned 2019-10-04 rulings: gaining vigilance after
+// attackers are chosen does not untap the creature, and with no Knights the Equipment remains
+// unattached. The attach target filter is the printed Knight creature type.
+(
+  id: "shining_armor",
+  name: "Shining Armor",
+  face_id: "shining_armor",
+  mana_cost: "{1}{W}",
+  types: ["Artifact", "Equipment"],
+  keywords: [Flash],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [AttachSource(target: (kind: Creature, controller: You, required_subtypes: ["Knight"]))],
+      targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([3]),
+      definition: AttachedModifier(delta_toughness: 2, keywords: [Vigilance]),
+    ),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([4]),
+      costs: [Mana("{3}")],
+      effect: [Equip()],
+    ),
+  ],
+)

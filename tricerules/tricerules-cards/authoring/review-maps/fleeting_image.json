@@ -1,0 +1,70 @@
+{
+  "format_version": 1,
+  "oracle_id": "623f3efb-5431-42d4-98aa-9caac40e4e83",
+  "spans": [
+    {
+      "face_id": "fleeting_image",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "fleeting_image",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/costs/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnToOwnersHand",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/ReturnToOwnersHand/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q197_batch_a::q197_canary_return_simplest_fleeting_image",
+      "covers": "simplest return-family canary: actual Fleeting Image casts for {2}{U} with Flying and pays {1}{U} to return itself to its owner's hand"
+    },
+    {
+      "test": "scenario q197_batch_a::q197_self_bounce_cards_cast_return_and_rejections",
+      "covers": "Fleeting Image and Sliptide Serpent reject underfunded/foreign activations atomically, fizzle when the source leaves before resolution, and return/recast as a new object"
+    },
+    {
+      "test": "scenario q197_batch_a::q197_all_cards_reject_underfunded_casts_atomically",
+      "covers": "Fleeting Image rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q197_batch_a::q197_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, 2/1 Illusion body and Flying for fleeting_image"
+    },
+    {
+      "test": "mechanic_registry::q197_batch_a::q197_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for fleeting_image"
+    },
+    {
+      "test": "mechanic_registry::q197_batch_a::q197_return_to_hand_shapes",
+      "covers": "Flying plus {1}{U} ReturnToOwnersHand(Source) activation shape"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

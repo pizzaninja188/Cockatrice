@@ -1,0 +1,27 @@
+// Oracle 496999a7-a82a-45ea-9c4e-1b6aabc781cd; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.29a-b (Cycling is a hand-zone activated ability paid with {2} and discarding this card,
+// then drawing one card), 111.1 (artifact creatures are artifacts) and 400.3/400.7 (each returned
+// card moves to its owner's hand). The pinned 2019-06-14 ruling confirms that artifact cards not
+// on the battlefield are not returned. Copy of Sunderflock/Wash Out's untargeted
+// ReturnAllToOwnersHand and Inferno Jet/Ridge Rannet's hand-zone Cycling {2}.
+(
+  id: "rebuild",
+  name: "Rebuild",
+  face_id: "rebuild",
+  mana_cost: "{2}{U}",
+  types: ["Instant"],
+  spell_effect: [
+    ReturnAllToOwnersHand(kind: (kind: AnyPermanent, permanent_types: [Artifact])),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      source_zone: Hand,
+      costs: [Mana("{2}"), DiscardSelf],
+      effect: [Draw(count: 1)],
+    ),
+  ],
+)

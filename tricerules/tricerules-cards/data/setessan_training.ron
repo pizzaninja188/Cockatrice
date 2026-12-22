@@ -1,0 +1,29 @@
+// Oracle 3ff3b9c4-80ec-44d9-99ec-6fea3a86468b; source/rulings checked 2026-12-09 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 303.4a (Aura attach), 603.6a (entry trigger), 613.1f (layer 6 keyword grant), 613.4c (layer 7c
+// P/T modifier), 121.1 (draw) and 704.5m (unattached Aura cleanup). Pinned 2020-06-23 ruling: an Aura
+// whose only target is illegal on resolution does not enter, so its entry ability does not trigger.
+// Three independent entries: the restricted Aura attach, the entry draw, and the attached modifier.
+(
+  id: "setessan_training",
+  name: "Setessan Training",
+  face_id: "setessan_training",
+  mana_cost: "{1}{G}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach(target: (kind: Creature, controller: You))],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [Draw(count: 1)],
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([3]),
+      definition: AttachedModifier(delta_power: 1, delta_toughness: 0, keywords: [Trample]),
+    ),
+  ],
+)

@@ -1,0 +1,81 @@
+{
+  "format_version": 1,
+  "oracle_id": "50fcb431-626c-4db5-aa2c-445f3b81e7fa",
+  "spans": [
+    {
+      "face_id": "viashino_branchrider",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cast_cost_groups/0",
+        "/faces/0/cast_cost_groups/0/options/0"
+      ]
+    },
+    {
+      "face_id": "viashino_branchrider",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "viashino_branchrider",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "viashino_branchrider",
+      "start_line": 4,
+      "end_line": 4,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CastCostOptionDef::Mana",
+      "typed_path": "/faces/0/cast_cost_groups/0/options/0"
+    },
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::EntersWithCounters",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q132_batch_a::q132_keyword_pump_viashino_branchrider_kicked_counters_haste_and_pump",
+      "covers": "kicked and payable-declined casts, kicked entry counters, printed haste, the exact {2}{R} +2/+0, CR 514.2 expiry and the non-cast ruling"
+    },
+    {
+      "test": "mechanic_registry::q132_batch_a::q132_keyword_pump_matches_the_printed_keywords_and_activations",
+      "covers": "the printed kicker group, kicker-linked entry replacement, haste and pump activation"
+    },
+    {
+      "test": "mechanic_registry::q132_batch_a::q132_batch_identity_matches_the_pinned_bulk",
+      "covers": "exact identity, cost, type line and printed body from the pinned bulk"
+    },
+    {
+      "test": "mechanic_registry::q132_batch_a::q132_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "scenario q132_batch_a::q132_keyword_pump_viashino_branchrider_not_kicked_when_put_onto_the_battlefield",
+      "covers": "pinned 2024-11-08 ruling: a non-cast entry cannot be kicked, so the linked replacement adds no counters"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,18 @@
+// Oracle 13613f6e-a6e4-4493-b029-8ec11610c29f; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 120.3 (damage), 601.2c/115.1 (one creature target), 608.2b (stale target) and 608.2h (the
+// land count is read as the spell resolves). No pinned ruling; Stonefury's 2015-08-25 ruling states
+// the same count-at-resolution rule for the identical clause.
+// Copy of Rumbling Rockslide's damage-equal-to-your-lands shape at the printed {R}{G}.
+(
+  id: "ground_assault",
+  name: "Ground Assault",
+  face_id: "ground_assault",
+  mana_cost: "{R}{G}",
+  types: ["Sorcery"],
+  spell_effect: [DamageTarget(
+    amount: Count(BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Land])))),
+    target: (kind: Creature),
+  )],
+  targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+)

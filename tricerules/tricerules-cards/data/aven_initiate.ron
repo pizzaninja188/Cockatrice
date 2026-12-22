@@ -1,0 +1,26 @@
+// Oracle c872012d-b598-4076-8385-2e3771c0306f; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.128a-c (embalm), 601.2h (cost payment), 602.5d (only as a sorcery), 707.2 (copy
+// values) and 111.4 (tokens). The pinned 2017-04-18 and 2017-07-14 rulings confirm the
+// immediate exile cost, the exact white Zombie copy with no mana cost and MV 0, and that the
+// token copies only what was printed. Copy of Adorned Pouncer's graveyard exile-and-copy
+// ability with the embalm white token shape. No pinned ruling.
+(
+  id: "aven_initiate",
+  name: "Aven Initiate",
+  face_id: "aven_initiate",
+  mana_cost: "{3}{U}",
+  types: ["Creature", "Bird", "Warrior"],
+  power: 3,
+  toughness: 2,
+  keywords: [Flying],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    source_zone: Graveyard,
+    costs: [Mana("{6}{U}"), ExileSelf],
+    effect: [CreateTokens(token: "aven_initiate_w_3_2_zombie_bird_warrior", count: 1)],
+    timing: SorcerySpeed,
+  )],
+)

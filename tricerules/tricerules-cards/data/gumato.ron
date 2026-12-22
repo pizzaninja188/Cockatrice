@@ -1,0 +1,21 @@
+// Oracle 67114cbb-cbf4-4250-a5e9-e1c4bc5841f6; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.20a-b (vigilance), 302.6/602.5a (a summoning-sick creature cannot tap for an ability),
+// 605.1a/605.3a-b (targetless activated mana ability) and 106.1a-b (produced mana). No pinned ruling.
+// Copy of Llanowar Tribe's reviewed tap-for-{G}{G}{G} mana ability plus the printed Vigilance keyword.
+(
+  id: "gumato",
+  name: "Gumato",
+  face_id: "gumato",
+  mana_cost: "{4}{G}",
+  types: ["Creature", "Ape", "Beast"],
+  power: 4,
+  toughness: 5,
+  keywords: [Vigilance],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [Tap],
+    effect: [ProduceMana(options: [(g: 3)])],
+  )],
+)

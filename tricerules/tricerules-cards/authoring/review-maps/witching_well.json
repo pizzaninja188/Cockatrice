@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "baadfc17-42fd-4771-aabe-027ef7b3bf69",
+  "spans": [
+    {
+      "face_id": "witching_well",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "witching_well",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Scry",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::SacrificeSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q133_batch_a::q133_sacrifice_self_value_witching_well_scrys_then_draws_two",
+      "covers": "the entry Scry 2 choice with top/bottom destinations, the exact {3}{U} sacrifice-self draw and the two-card count"
+    },
+    {
+      "test": "mechanic_registry::q133_batch_a::q133_sacrifice_self_value_matches_the_printed_activations",
+      "covers": "the printed entry Scry 2 trigger and sacrifice-self draw-two activation"
+    },
+    {
+      "test": "mechanic_registry::q133_batch_a::q133_batch_identity_matches_the_pinned_bulk",
+      "covers": "exact identity, cost and type line from the pinned bulk"
+    },
+    {
+      "test": "mechanic_registry::q133_batch_a::q133_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

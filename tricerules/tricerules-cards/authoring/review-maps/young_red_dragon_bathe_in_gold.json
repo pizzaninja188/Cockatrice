@@ -1,0 +1,78 @@
+{
+  "format_version": 1,
+  "oracle_id": "2f865ae9-9328-4f6f-924f-d5e0a65aaa96",
+  "spans": [
+    {
+      "face_id": "young_red_dragon",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "young_red_dragon",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "bathe_in_gold",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/1/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::SelfCombatRestriction",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/1/spell_effect/0"
+    }
+  ],
+  "tokens": [
+    "treasure"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q196_batch_a::q196_canary_adventure_simplest_young_red_dragon",
+      "covers": "simplest Adventure canary: actual Young Red Dragon casts Bathe in Gold for {1}{R}, creates exactly one Treasure, exiles with cast permission, and returns as the printed 3/2 Flying Dragon"
+    },
+    {
+      "test": "scenario q196_batch_a::q196_adventure_cards_cast_with_exact_characteristics",
+      "covers": "actual Young Red Dragon casts with exact printed 3/2 Flying body and colors"
+    },
+    {
+      "test": "scenario q196_batch_a::q196_young_red_dragon_bathe_in_gold_and_cannot_block",
+      "covers": "actual Young Red Dragon cannot be declared as a blocker; Bathe in Gold creates one Treasure only for its controller and preserves opponent zones"
+    },
+    {
+      "test": "scenario q196_batch_a::q196_all_cards_reject_underfunded_casts_atomically",
+      "covers": "Young Red Dragon // Bathe in Gold rejects underfunded casts of both faces atomically"
+    },
+    {
+      "test": "mechanic_registry::q196_batch_a::q196_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, two faces, costs, types, body and keywords for young_red_dragon_bathe_in_gold"
+    },
+    {
+      "test": "mechanic_registry::q196_batch_a::q196_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprints for both faces"
+    },
+    {
+      "test": "mechanic_registry::q196_batch_a::q196_adventure_shapes",
+      "covers": "Flying, cant_block static restriction, CreateTokens(treasure,1) and Adventure face types"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

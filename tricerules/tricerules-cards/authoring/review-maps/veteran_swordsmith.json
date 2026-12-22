@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "cc71b6c4-09d4-423b-a134-2f2f2fd7b533",
+  "spans": [
+    {
+      "face_id": "veteran_swordsmith",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::AnthemPt",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q201_batch_a::q201_lords_each_card_pumps_only_matching_other_controlled_creatures",
+      "covers": "actual veteran_swordsmith applies its printed subtype-only anthem to matching other controlled creatures and excludes self, nonmatching creatures and opponents"
+    },
+    {
+      "test": "scenario q201_batch_a::q201_lords_apply_dynamically_stack_and_stop_when_source_leaves",
+      "covers": "actual veteran_swordsmith applies to later entries, stacks with a second copy and ends when the source leaves"
+    },
+    {
+      "test": "scenario q201_batch_a::q201_lords_cast_costs_and_underfunded_rejections",
+      "covers": "actual veteran_swordsmith rejects underfunded casts and resolves at its exact printed mana cost"
+    },
+    {
+      "test": "mechanic_registry::q201_batch_a::q201_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, body and keywords for veteran_swordsmith"
+    },
+    {
+      "test": "mechanic_registry::q201_batch_a::q201_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for veteran_swordsmith"
+    },
+    {
+      "test": "mechanic_registry::q201_batch_a::q201_subtype_lords_match_printed_shapes",
+      "covers": "printed subtype anthem filter, modifier and optional granted keyword shape"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

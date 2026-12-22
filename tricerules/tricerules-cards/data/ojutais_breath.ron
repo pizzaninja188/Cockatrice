@@ -1,0 +1,23 @@
+// Oracle 2c09d296-5d15-449a-9b98-cf5056a17b91; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.88 (Rebound), 701.26 (tap), 502.3/611.2a (skip the controller's next untap step),
+// 115.1/608.2b (creature target and stale target) and 514.2 (cleanup). The nine pinned rulings:
+// any-hand-cast spell exiles on resolution; the next-upkeep cast is optional and free; a spell
+// cast from another zone or a copy gains no Rebound; a countered or all-targets-illegal spell is
+// put into the graveyard without Rebound; the tapped creature still skips the next untap step if
+// it was already tapped (2017-11-17). Copy of Snow Day's Tap + SkipNextUntap single-target shape
+// with printed Rebound.
+(
+  id: "ojutais_breath",
+  name: "Ojutai's Breath",
+  face_id: "ojutais_breath",
+  mana_cost: "{2}{U}",
+  types: ["Instant"],
+  spell_keywords: [Rebound],
+  spell_effect: [
+    Tap(subject: Chosen((kind: Creature))),
+    SkipNextUntap(target: (kind: Creature)),
+  ],
+  targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0, 1])])),
+)

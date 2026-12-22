@@ -1,0 +1,25 @@
+// Oracle 9e8ffb63-1a7b-4ebe-839d-d5192522db65; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.2 (the becomes-tapped trigger), 119.3 (life gain) and 701.22 (scry). No pinned ruling.
+// One shipped typed entry: Samite Herbalist's becomes-tapped life-plus-scry trigger with the
+// printed 1 life and 1 scry.
+(
+  id: "wakandan_tusker",
+  name: "Wakandan Tusker",
+  face_id: "wakandan_tusker",
+  mana_cost: "{1}{G/W}",
+  types: ["Creature", "Elephant"],
+  power: 2,
+  toughness: 3,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WheneverSelfBecomesTapped,
+      effect: [
+        GainLife(who: Controller, amount: 1),
+        Scry(count: 1),
+      ],
+    ),
+  ],
+)

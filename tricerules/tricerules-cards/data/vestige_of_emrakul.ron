@@ -1,0 +1,32 @@
+// Oracle 55187899-c445-48e9-80b9-235eaf42f803; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.114a (devoid is a characteristic-defining ability: colorless in every zone, while the red
+// pip still defines color identity under CR 903.4), 613.1e and 702.19a-b (trample).
+// Five pinned 2015-08-25 rulings:
+//   "A card with devoid is just colorless. It's not colorless and the colors of mana in its mana
+//   cost." -> EXERCISED: `face.colors()` is empty and the printed red pip still defines red
+//   color identity.
+//   "Devoid works in all zones, not just on the battlefield." -> EXERCISED by the same face-level
+//   assertion; the CDA is not a battlefield-only static.
+//   "If a card loses devoid, it will still be colorless ..." -> N/A: no family effect removes
+//   abilities.
+//   "Other cards and abilities can give a card with devoid color ..." -> N/A: no family effect
+//   changes color.
+//   "Cards with devoid use frames ..." -> N/A presentation note, no rules content.
+// Two independent shipped typed entries: Complete Disregard's Devoid CDA and the normal Trample
+// keyword.
+(
+  id: "vestige_of_emrakul",
+  name: "Vestige of Emrakul",
+  face_id: "vestige_of_emrakul",
+  mana_cost: "{3}{R}",
+  types: ["Creature", "Eldrazi", "Drone"],
+  power: 3,
+  toughness: 4,
+  keywords: [Trample],
+  characteristic_defining_abilities: [(
+    ability_id: "devoid",
+    presentation: OracleLines([1]),
+    definition: Devoid,
+  )],
+)

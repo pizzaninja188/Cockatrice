@@ -1,0 +1,13 @@
+// Oracle 938cc97f-3908-401e-94cd-32004aff1ef1; source/rulings checked 2026-12-13 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 120.2/120.3 (damage to players) and 608.2c (the single instruction resolves once). The shipped
+// Black Waltz No. 3 and Boggart Cursecrafter use the same DamagePlayer/EachOpponent primitive.
+// No pinned ruling.
+(
+  id: "sizzle",
+  name: "Sizzle",
+  face_id: "sizzle",
+  mana_cost: "{2}{R}",
+  types: ["Sorcery"],
+  spell_effect: [DamagePlayer(amount: 3, who: EachOpponent)],
+)

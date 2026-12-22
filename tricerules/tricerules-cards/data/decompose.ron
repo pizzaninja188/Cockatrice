@@ -1,0 +1,24 @@
+// Oracle 12c2b6bb-05f8-4291-b9a5-c4ddb7a69b9e; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 115.1a/601.2c (up to three card targets from one graveyard, chosen at announcement),
+// 701.14 (exile) and 608.2b (a target no longer legal at resolution is ignored while the spell
+// still affects its remaining legal targets). No pinned ruling for Decompose; the identical
+// wording on Rapid Decay has the 2004-10-04 partial-target ruling. Copy of Qutrub Forayer's
+// MoveGraveyardCards-to-Exile SameGraveyard target group widened to the printed up-to-three bound.
+(
+  id: "decompose",
+  name: "Decompose",
+  face_id: "decompose",
+  mana_cost: "{1}{B}",
+  types: ["Sorcery"],
+  spell_effect: [
+    MoveGraveyardCards(
+      filter: (owner: AnyPlayer),
+      destination: Exile,
+      linked_exile_id: None,
+    ),
+  ],
+  targeting: Some((groups: [
+    (min: 0, max: 3, effect_indices: [0], relation: Some(SameGraveyard)),
+  ])),
+)

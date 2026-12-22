@@ -1,0 +1,41 @@
+# Family q191-01-spell-effect-compositions (5 cards)
+
+Cards: Common Bond; Gone Missing; Hearts on Fire; Rain of Thorns; Reverberate.
+
+## Sources and preflight
+
+- Pinned source records: `build/campaign/queue-v191/families/q191-01-spell-effect-compositions/source/<oracle_id>.json`; pinned rulings snapshots in the sibling `rulings/` directory (Common Bond 1, Gone Missing 4, Hearts on Fire 0, Rain of Thorns 1, Reverberate 7, read from the pinned rulings source); exact print lines in `build/campaign/queue-v191/cards.tsv` and `families/.../source-index.tsv`.
+- Revalidation: all five `PASS` in `build/campaign/queue-v191/revalidation.tsv` against the selection-time clean state and the pinned bulk/rulings. All are Commander-legal normal single-face Instants or Sorceries.
+- Copy from / differences:
+  - Common Bond copies Seeds of Strength's one target group per printed instance with two `PutCounters(PlusOnePlusOne, count: 1, subject: Chosen(Creature))` effects; its pinned 2012-10-01 ruling explicitly allows the same creature for both printed target instances.
+  - Gone Missing copies Temporal Spring's `PutInOwnersLibrary(subject: Chosen(AnyPermanent), placement: Top)` typed spell Program with Drag the Canal's `Investigate(count: 1)` leaf appended in printed order, with the Program target bound to the sole permanent target group.
+  - Hearts on Fire copies Appeal to Eirdu's one-or-two-target `PumpTarget(power: 2, toughness: 1, subject: Chosen(Creature))` without Convoke at the printed `{1}{R}` cost.
+  - Rain of Thorns copies Farewell's choose-one-or-more `modal_spell(min_modes: 1, max_modes: 3)` shape with the three printed `Destroy` modes over Artifact, Enchantment and Land, each owning a one-target group.
+  - Reverberate copies Twincast's exact `CopyTargetSpell(spell_filter: (card_type: Some(InstantOrSorcery)))` shape at the printed `{R}{R}` cost.
+- Reused evidence: shipped Seeds of Strength multiple target groups, Temporal Spring top-of-library Program plus Drag the Canal Investigate, Appeal to Eirdu one-or-two-target pump, Farewell/Vandalize/Crushing Canopy modal shape, and Twincast copy engine tests cover shared primitives; new actual-card scenarios distinguish every printed identity, cost, destination, target count, stale/illegal/player-scope path, mode selection and non-cast copy behavior.
+- Remaining gaps: none. Manual/GUI acceptance is N/A (no new interactive, networking, privacy or physical-identity surface beyond existing shared spell casting/targeting/library-order display).
+
+## Implementation
+
+Handwritten direct-RON definitions under `tricerules/tricerules-cards/data/`: `common_bond.ron`, `gone_missing.ron`, `hearts_on_fire.ron`, `rain_of_thorns.ron`, `reverberate.ron`. Direct-RON review maps cover every printed line and primitive path.
+
+## Rules and rulings
+
+CR 115.1/601.2c (targets, repeated instances and per-mode target groups), 122.1/122.6 (+1/+1 counters), 400.3 (owner's zone), 608.2b (stale/partial targets and spell fizzle), 608.2c (printed order), 700.2 (modes chosen as cast), 701.8 (destroy), 701.16a/111.10f (investigate and Clue token), 707.10/707.12 (copy creation, targets, non-cast), 611.2a/613.4c/514.2 (until-end-of-turn pump).
+
+Pinned rulings disposition:
+- Common Bond 2012-10-01 same creature for both targets: exercised by the two-instance same-creature scenario.
+- Gone Missing 2016-04-08: can't cast without legal targets / stale sole target doesn't resolve and won't investigate exercised; Clue sacrifice-multiple-costs and Clue art type/other-Clue references N/A for this card (shared token/Clue evidence covers the token definition).
+- Rain of Thorns 2012-05-01 choose one, any two, or all three: exercised by all-three canary, single-mode and two-mode tests.
+- Reverberate 2010-08-15: new targets and any instant/sorcery from any controller and non-cast copy exercised; copied X values, copy controller's "you", modal copy keeps chosen mode and copied additional-cost effects rely on the shared copy engine and Twincast/modal tests cited in the map/review brief (not newly specific to this printing). Copy can target a spell with no legal new targets: shared copy-target engine behavior.
+
+## Evidence
+
+- Intended red: `build/campaign/queue-v191/evidence/q191-red-canary-1.log` (Hearts on Fire simplest) and `q191-red-canary-2.log` (Rain of Thorns hardest), both exit 101 with `MissingCard` while definitions were staged outside `data/`.
+- Green canaries: `evidence/q191-green-canary-1.log` and `q191-green-canary-2.log`, each exit 0, 1/1 passed on final content.
+- Focused scenario green: `evidence/scenario-tests.log` (exit 0), 17/17 batch actual-card scenarios including `q191_canary_spell_simplest_hearts_on_fire`, `q191_canary_spell_hardest_rain_of_thorns`, `q191_spell_effects_common_bond_two_independent_targets`, `q191_spell_effects_gone_missing_top_and_investigate`, `q191_spell_effects_reverberate_copies_and_chooses_new_targets` and `q191_spell_effects_reject_illegal_targets_and_stale_targets`. Scenarios assert exact costs/identities, both target groups and same-creature ruling, partial/both stale behavior, owner-library top destination and Clue creation/controller, stale-target no-investigate, one/two-target pump and cleanup, one/three-mode modal destruction and invalid/duplicate/wrong-type/stale-mode behavior, copy target change/non-cast/original resolution and non-instant rejection, plus atomic underfunded casts.
+- Focused registry green: `evidence/registry-tests.log` (exit 0), 6/6 batch tests including `q191_batch_identity_matches_the_pinned_bulk`, `q191_spell_effect_shapes` and `q191_cards_fingerprint_match_pinned_oracle_text`.
+- Preparation (`evidence/evidence-preparation.log`, exit 0): formatting checks, canonical card IDs, card conformance, all 23 exact focused tests, authoring lint `-D warnings`, 13 direct-RON maps with executable test references, and idempotent metadata Refresh. Metadata Refresh (`evidence/metadata-refresh.log`, exit 0): 13 fingerprint rows, 13 checklist flips and generated implemented-count update (7167 -> 7180 full; 8 partial unchanged); no unrelated drift.
+- Independent review round 1 (frozen bundle SHA-256 `e0d2ca6520a78db29ff3dbe6875b0e0c13d0b34cce28fa4bcfafd13a8c580a03`): **APPROVED for reviewed semantics**, no blocking defects, no missing required evidence. Optional non-blocking nits accepted/deferred (Hearts on Fire P0-only targets/no bystander, three-target rejection repeated one game object, Gone Missing empty-target case, test-module header still listing ejected Red Herring; header wording fixed as attribution-only clerical cleanup, other optional test strengthening deferred). No delta review opened (no blocking defect or semantic/evidence change).
+- Final combined batch gate on unchanged committed tree `7e1e14cc22b36daae19451095b3e8a39ee613ba3` via `build/campaign/run-final-gate.sh`: `verify-bc86f026-048f-4f61-8275-4a8ed2d32de3` PASS exit 0 covering all three queue-v191 families (`q191-01-spell-effect-compositions`, `q191-02-keyword-compositions`, `q191-03-permanent-ability-compositions`). Git diff check, CardData Check and dependency boundary, every package format check, all-target Clippy and the full Rust suite passed: **14,516 passed / 0 failed / 1 ignored across 21 suites** (the 14,493 q190 baseline plus 23 new q191 tests: 17 scenario, 6 registry). Logs: `build/campaign/queue-v191/evidence/gate-batch-v191.log` / `.exit` and `build/verification-logs/verify-bc86f026-048f-4f61-8275-4a8ed2d32de3/summary.json`. The first gate attempt on 4a61d42d7 failed at the CardData presentation audit because the new Timeless Dragon token Fallback nodes lacked `presentation-exceptions.tsv` rows; commit `7e1e14cc2` added the two Eternalize-token exception rows (CardData Check then exit 0) and the full gate was rerun once on the new committed tree. Product commits `4a61d42d7` and `7e1e14cc2` were pushed to `origin/card-campaign`; `git ls-remote` verified remote SHA `7e1e14cc22b36daae19451095b3e8a39ee613ba3`. Manual/GUI acceptance is **N/A** (no new interactive, networking, privacy or physical-identity surface beyond existing shared display surfaces).
+- Manual/GUI acceptance is N/A (no new interactive, networking, privacy or physical-identity surface).

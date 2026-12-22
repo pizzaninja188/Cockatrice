@@ -1,0 +1,72 @@
+{
+  "format_version": 1,
+  "oracle_id": "0b67dff0-5bb7-44fe-a72b-d3b1a6c0ee72",
+  "spans": [
+    {
+      "face_id": "infernal_plunge",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/additional_costs/0"
+      ]
+    },
+    {
+      "face_id": "infernal_plunge",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AdditionalCost::SacrificePermanent",
+      "typed_path": "/faces/0/additional_costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::AddMana",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "ManaAmount",
+      "typed_path": "/faces/0/spell_effect/0/AddMana/amount"
+    },
+    {
+      "symbol": "ManaRetention",
+      "typed_path": "/faces/0/spell_effect/0/AddMana/retention"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q122_batch_a::q122_sac_cost_canary_simplest_infernal_plunge_adds_three_red",
+      "covers": "canary simplest: actual infernal_plunge sacrifices one creature before resolution and adds exactly three red"
+    },
+    {
+      "test": "scenario q122_batch_a::q122_sac_cost_members_reject_the_wrong_permanent_kind",
+      "covers": "actual infernal_plunge rejects an artifact as its creature sacrifice"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_sac_cost_cards_map_their_printed_sacrifice_cost_and_payload",
+      "covers": "reviewed sacrifice cost and AddMana payload"
+    },
+    {
+      "test": "scenario q122_batch_a::q122_sac_cost_exactly_one_selection_rejects_a_second_fodder",
+      "covers": "actual infernal_plunge rejects a second sacrifice selection"
+    },
+    {
+      "test": "scenario q122_batch_a::q122_sac_cost_infernal_plunge_mana_empties_when_the_step_ends",
+      "covers": "actual infernal_plunge retains three red only through the current step (CR 500.5)"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

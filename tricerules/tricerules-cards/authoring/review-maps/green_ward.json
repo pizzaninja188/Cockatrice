@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "727ab7f2-741e-4442-b5cb-e3032549fa87",
+  "spans": [
+    {
+      "face_id": "green_ward",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "green_ward",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0"
+    },
+    {
+      "symbol": "ProtectionQuality::Color",
+      "typed_path": "/faces/0/static_abilities/0/definition/AttachedModifier/protections/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q149_batch_c::q149_protection_auras_all_attach_with_exact_printed_qualities_and_pump",
+      "covers": "actual Green Ward attaches with its exact printed pump and protections"
+    },
+    {
+      "test": "scenario q149_batch_c::q149_protection_auras_stay_attached_when_the_quality_does_not_match_the_aura",
+      "covers": "the Aura stays attached because its own characteristics do not match the granted protection"
+    },
+    {
+      "test": "mechanic_registry::q149_batch_c::q149_protection_aura_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity and printed body of Green Ward"
+    },
+    {
+      "test": "mechanic_registry::q149_batch_c::q149_protection_auras_match_the_printed_attached_modifier_shape",
+      "covers": "printed Aura attach and attached modifier"
+    },
+    {
+      "test": "mechanic_registry::q149_batch_c::q149_protection_aura_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "scenario q149_batch_c::q149_protection_aura_canary_simplest_green_ward_attaches_and_grants_green_protection",
+      "covers": "simplest canary attaches and rejects a green target spell"
+    },
+    {
+      "test": "scenario q149_batch_c::q149_protection_auras_reject_each_protected_color_target",
+      "covers": "each printed color protection rejects a matching targeted spell"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

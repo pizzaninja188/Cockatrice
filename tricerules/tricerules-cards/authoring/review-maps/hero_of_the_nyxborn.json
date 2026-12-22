@@ -1,0 +1,70 @@
+{
+  "format_version": 1,
+  "oracle_id": "19e483e7-a0a5-4164-a5ea-dab51c07a3d7",
+  "spans": [
+    {
+      "face_id": "hero_of_the_nyxborn",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "hero_of_the_nyxborn",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverSelfBecomesTarget",
+      "typed_path": "/faces/0/triggered_abilities/1/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpAll",
+      "typed_path": "/faces/0/triggered_abilities/1/effect/0"
+    }
+  ],
+  "tokens": [
+    "human_soldier_w_1_1"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q169_batch_a::q169_canary_hardest_hero_of_the_nyxborn_creates_token_and_pumps_team",
+      "covers": "actual Hero of the Nyxborn casts for {1}{R}{W}, creates one 1/1 white Human Soldier token, and its heroic trigger pumps all controlled creatures +1/+0 including the token while excluding opponents and later-controlled creatures"
+    },
+    {
+      "test": "scenario q169_batch_a::q169_heroic_cards_keep_printed_bodies_keywords_and_team_pump",
+      "covers": "actual Hero of the Nyxborn keeps its printed 2/2 Enchantment Creature body, creates its entry token, and applies the exact +1/+0 team pump that expires at cleanup"
+    },
+    {
+      "test": "scenario q169_batch_a::q169_heroic_trigger_ignores_opponent_nontarget_spells_and_copies",
+      "covers": "shared heroic trigger does not fire for an opponent's cast, an untargeted spell, or a copied spell"
+    },
+    {
+      "test": "mechanic_registry::q169_batch_a::q169_heroic_target_team_pump_matches_printed_shape",
+      "covers": "reviewed Oracle line spans, CreateTokens token id and count, heroic trigger shape and PumpAll scope"
+    },
+    {
+      "test": "mechanic_registry::q169_batch_a::q169_batch_identities_match_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, supertypes, types and printed body"
+    },
+    {
+      "test": "mechanic_registry::q169_batch_a::q169_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

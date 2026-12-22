@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "9506aba2-5e1d-48c5-ace8-4beb824ad8af",
+  "spans": [
+    {
+      "face_id": "true_loves_kiss",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "true_loves_kiss",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::Exile",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q105_batch_c::q105_payload_then_draw_canary_true_loves_kiss_skips_the_draw_when_the_target_leaves",
+      "covers": "canary hardest: the pinned ruling, a stale sole target suppresses the draw"
+    },
+    {
+      "test": "scenario q105_batch_c::q105_payload_then_draw_each_member_performs_its_printed_payload",
+      "covers": "actual true_loves_kiss exiles an artifact and then draws"
+    },
+    {
+      "test": "mechanic_registry::q105_batch::q105_payload_then_draw_composition_is_payload_then_draw",
+      "covers": "reviewed identity and the payload-then-draw composition of true_loves_kiss"
+    },
+    {
+      "test": "mechanic_registry::q105_batch::q105_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for true_loves_kiss"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

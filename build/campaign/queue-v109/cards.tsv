@@ -1,0 +1,14 @@
+family	name	oracle_id	mana_cost	type_line	power_toughness	oracle_lines
+01-protection-riders	Needlebug	2d5fba80-c84f-4f84-84e4-9c797ac244fc	{4}	Artifact Creature — Insect	2/2	2
+01-protection-riders	Tel-Jilad Archers	939203ec-3de4-44d8-932e-63a32e5f2d47	{4}{G}	Creature — Elf Archer	2/4	2
+01-protection-riders	Woodlot Crawler	e5b11e43-fc7c-4cea-a44a-8af3f124e29e	{U}{B}	Creature — Insect	2/1	2
+01-protection-riders	Mountain Yeti	375ea10b-da68-4c66-b3eb-f5113c09ea4b	{2}{R}{R}	Creature — Yeti	3/3	2
+02-etb-token-riders	Wakandan Shield Guard	a9268e61-2697-46ff-b219-4f2be646cbe4	{1}{W}	Creature — Human Soldier	1/1	1
+02-etb-token-riders	Attended Knight	b3eb8f65-5eba-42a9-a1b4-4f37b14d03d9	{2}{W}	Creature — Human Knight	2/2	2
+02-etb-token-riders	Voice of the Provinces	81b15ed1-7069-4f8b-96b9-f6d67298afef	{4}{W}{W}	Creature — Angel	3/3	2
+02-etb-token-riders	Aspiring Aeronaut	b2e31c0f-8914-4a18-bc05-44efb7e0f18c	{3}{U}	Creature — Human Artificer	1/2	2
+02-etb-token-riders	Broodmate Dragon	86529f12-6f0f-4b0d-96f1-785474f6763a	{3}{B}{R}{G}	Creature — Dragon	4/4	2
+03-during-your-turn	Hookblade Veteran	bad2385b-6981-46fa-a012-d3992c3bc118	{U}	Creature — Human Assassin	1/2	1
+03-during-your-turn	Shuttle Ace	4b5b0864-7ddd-497d-a7d6-a31c49bb9c7b	{4}{W}	Creature — Kelpien Pilot	4/4	2
+03-during-your-turn	Skilled Battlecarver	4fc7c7a0-bfff-4833-a0d0-a38dc29e9dfb	{1}{R}	Creature — Human Warrior	2/1	2
+03-during-your-turn	Skophos Reaver	4bc0bdd5-32da-46df-b624-29a709efc676	{2}{R}	Creature — Minotaur Warrior	2/3	2

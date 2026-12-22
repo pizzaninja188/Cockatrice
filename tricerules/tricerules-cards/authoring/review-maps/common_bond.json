@@ -1,0 +1,66 @@
+{
+  "format_version": 1,
+  "oracle_id": "d52e9255-62e7-479f-8def-e92b96efdb89",
+  "spans": [
+    {
+      "face_id": "common_bond",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting/groups/0"
+      ]
+    },
+    {
+      "face_id": "common_bond",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1",
+        "/faces/0/targeting/groups/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q191_batch_a::q191_spell_effects_common_bond_two_independent_targets",
+      "covers": "actual Common Bond casts for {1}{G}{W} and applies one +1/+1 counter per printed target instance, including both instances on the same creature per the 2012-10-01 ruling"
+    },
+    {
+      "test": "scenario q191_batch_a::q191_spell_effects_reject_illegal_targets_and_stale_targets",
+      "covers": "actual Common Bond rejects missing, incomplete and noncreature targets, and applies the surviving legal instance when one of its two targets is stale while both stale targets do nothing"
+    },
+    {
+      "test": "scenario q191_batch_a::q191_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual common_bond rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q191_batch_a::q191_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness, keywords, protections and printed spell keyword for common_bond"
+    },
+    {
+      "test": "mechanic_registry::q191_batch_a::q191_spell_effect_shapes",
+      "covers": "two PutCounters instructions on a chosen creature with two independent one-target groups for common_bond"
+    },
+    {
+      "test": "mechanic_registry::q191_batch_a::q191_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for common_bond"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

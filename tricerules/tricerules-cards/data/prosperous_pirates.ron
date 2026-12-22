@@ -1,0 +1,20 @@
+// Pinned Oracle 9dc6281b-08e0-4c66-9aef-abc7184ca36a; source/rulings checked 2026-12-11 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (enters-the-battlefield trigger), 111.1 and 111.10 (Treasure tokens) and 608.2c
+// (create the printed number). Copy of Rapacious Dragon's reviewed two-Treasure entry trigger.
+// The card has no pinned ruling.
+(
+  id: "prosperous_pirates",
+  name: "Prosperous Pirates",
+  face_id: "prosperous_pirates",
+  mana_cost: "{4}{U}",
+  types: ["Creature", "Human", "Pirate"],
+  power: 3,
+  toughness: 4,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [CreateTokens(token: "treasure", count: 2)],
+  )],
+)

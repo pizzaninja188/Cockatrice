@@ -1,0 +1,39 @@
+// Oracle 7cd0bd74-2463-4e9d-9802-69ac4ef6d543; source/rulings checked 2026-12-10 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 119.3 (life gain), 122.1a (+1/+1 counter), 603.2 (trigger) and 702.21a-c (ward).
+// Two independent typed entries: Seal from Existence's Ward {1} program and Ajani's Pridemate's
+// WheneverPlayerGainsLife trigger with the same PutCounters payload.
+// Pinned 2026-08-21 rulings: simultaneous lifelink from several creatures triggers once per
+// creature, and a lethal-damage death at the same time as the life gain is not saved by the
+// counter. The family scenario observes one gain event and one counter; the simultaneous-multi-
+// source and lethal-damage race are engine trigger-timing paths recorded as covered by the shared
+// life-gain event machinery.
+(
+  id: "unflinching_hortimancer",
+  name: "Unflinching Hortimancer",
+  face_id: "unflinching_hortimancer",
+  mana_cost: "{1}{W}",
+  types: ["Creature", "Human", "Cleric"],
+  power: 2,
+  toughness: 1,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WheneverSelfBecomesTarget(source: SpellOrAbility, source_controller: Opponent),
+      program: Some(
+        (
+          body: (
+            steps: [(id: "ward", kind: Perform(CounterTriggeringStackObjectUnlessPays(cost: Mana("{1}"))))],
+          ),
+        ),
+      ),
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([2]),
+      trigger: WheneverPlayerGainsLife(),
+      effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source)],
+    ),
+  ],
+)

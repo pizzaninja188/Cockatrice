@@ -1,0 +1,22 @@
+// Oracle f5580a77-a69b-4ee8-9809-4523097cd7ac; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f6256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.14a-c (landwalk), 700.4/603.6c (dies trigger), 119.3 (life loss) and 608.2c.
+// No pinned ruling. Copy of Whispering Shade's Swampwalk evasion and Tattered Mummy's
+// LoseLife(EachOpponent) dies instruction.
+(
+  id: "blistergrub",
+  name: "Blistergrub",
+  face_id: "blistergrub",
+  mana_cost: "{2}{B}",
+  types: ["Creature", "Phyrexian", "Horror"],
+  power: 2,
+  toughness: 2,
+  evasions: [Landwalk(land_subtype: "Swamp")],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfDies,
+    effect: [LoseLife(amount: Fixed(2), who: EachOpponent)],
+  )],
+)

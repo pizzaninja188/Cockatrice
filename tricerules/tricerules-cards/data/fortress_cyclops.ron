@@ -1,0 +1,31 @@
+// Oracle 7790bd6c-75e2-4abd-87ab-e1c15f1d53ab; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 508.3a and 508.1m (an ability that reads "whenever this creature attacks" triggers when it is
+// declared as an attacker), 509.3a (whenever this creature blocks), 611.2a and 514.2
+// (until-end-of-turn duration) and 613.4c (layer 7c self pump).
+// Two independent typed entries: the shipped `WheneverSelfAttacks` self-pump (Brazen Wolves,
+// Borderland Marauder) and the shipped `WheneverSelfBlocksCreature` self-pump (Royal Trooper,
+// Sustainer of the Realm). No card-specific ruling is pinned.
+(
+  id: "fortress_cyclops",
+  name: "Fortress Cyclops",
+  face_id: "fortress_cyclops",
+  mana_cost: "{3}{R}{W}",
+  types: ["Creature", "Cyclops", "Soldier"],
+  power: 3,
+  toughness: 3,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+      effect: [PumpTarget(power: 3, toughness: 0, subject: Source)],
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([2]),
+      trigger: WheneverSelfBlocksCreature(attacker: ()),
+      effect: [PumpTarget(power: 0, toughness: 3, subject: Source)],
+    ),
+  ],
+)

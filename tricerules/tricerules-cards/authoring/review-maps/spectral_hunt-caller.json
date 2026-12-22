@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "d03ef35b-0609-46b5-ab8a-64d8007eab26",
+  "spans": [
+    {
+      "face_id": "spectral_hunt_caller",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpAll",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywordsAll",
+      "typed_path": "/faces/0/activated_abilities/0/effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q168_batch_a::q168_spectral_hunt_caller_activates_repeatedly_for_printed_cost_and_pump",
+      "covers": "actual Spectral Hunt-Caller casts as a 4/4, rejects unpaid activation, pays {5}{G} repeatedly without tapping, pumps its controller's team with trample, and expires at cleanup"
+    },
+    {
+      "test": "scenario q168_batch_a::q168_team_pump_trample_cards_apply_exact_printed_bonus_to_controlled_creatures",
+      "covers": "actual Spectral Hunt-Caller applies its exact printed team pump and trample through its activated ability"
+    },
+    {
+      "test": "mechanic_registry::q168_batch_a::q168_team_pump_trample_matches_printed_shape",
+      "covers": "reviewed Spectral Hunt-Caller {5}{G} activated ability, PumpAll and GrantKeywordsAll"
+    },
+    {
+      "test": "mechanic_registry::q168_batch_a::q168_batch_identities_match_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, types and body"
+    },
+    {
+      "test": "mechanic_registry::q168_batch_a::q168_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

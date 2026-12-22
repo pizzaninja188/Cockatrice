@@ -1,0 +1,29 @@
+// Oracle c8909015-ea49-47cb-8d37-653904f965bb; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.8a (flash), 603.6a (entry trigger), 115.1 (target), 611.2c (linked duration) and
+// 406.2 (the exiled card returns as a new object). Pinned 2018-04-27 rulings: the target is not
+// exiled if this leaves before the trigger resolves; an exiled token ceases to exist; attached
+// Auras are put into graveyards and counters cease to exist while the card is exiled.
+// Copy of Super Villain Lockup's reviewed exile-until-source-leaves entry trigger.
+(
+  id: "seal_away",
+  name: "Seal Away",
+  face_id: "seal_away",
+  mana_cost: "{1}{W}",
+  types: ["Enchantment"],
+  keywords: [Flash],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [ExileUntilSourceLeaves(target: (kind: Creature, tapped: Some(true), controller: Opponent))],
+    targeting: Some((
+      groups: [(
+        min: 1,
+        max: 1,
+        prompt: "Choose target tapped creature an opponent controls",
+        effect_indices: [0],
+      )],
+    )),
+  )],
+)

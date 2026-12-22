@@ -1,0 +1,25 @@
+// Oracle da1dd850-9118-42b9-8846-e6bd5042775c; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 303.4a (Aura attach), 400.7 (the returned card is a new object), 603.6c/603.10a (dies trigger
+// from the battlefield), 608.2b (nothing happens if the card left the graveyard before resolution)
+// and 704.5m (unattached Aura cleanup). Copy of False Demise's WheneverAttachedObjectDies
+// ReturnTriggeredCard shape. The two pinned 2012-05-01 rulings: the card returns under this Aura's
+// controller only if still in the graveyard, and a token creature cannot return.
+(
+  id: "unhallowed_pact",
+  name: "Unhallowed Pact",
+  face_id: "unhallowed_pact",
+  mana_cost: "{2}{B}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverAttachedObjectDies,
+    effect: [ReturnTriggeredCard(
+      from: [Graveyard],
+      reference: TriggerObject,
+      controller: AbilityController,
+    )],
+  )],
+)

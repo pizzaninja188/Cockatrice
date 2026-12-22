@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "0103b2f2-05dd-40af-954d-303c144edb04",
+  "spans": [
+    {
+      "face_id": "darkling_stalker",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    },
+    {
+      "face_id": "darkling_stalker",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Regenerate",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/Regenerate/subject"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/1/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0/PumpTarget/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q127_batch_a::q127_regen_darkling_stalker_pumps_and_expires",
+      "covers": "the actual card pays {B} for a shield and {B} for the self-pump, which expires at cleanup"
+    },
+    {
+      "test": "mechanic_registry::q127_batch_a::q127_regenerate_riders_match_the_printed_shape",
+      "covers": "the printed {B} regeneration and {B} self-pump"
+    },
+    {
+      "test": "mechanic_registry::q127_batch_a::q127_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

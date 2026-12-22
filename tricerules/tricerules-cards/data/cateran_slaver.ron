@@ -1,0 +1,26 @@
+// Pinned Oracle e7989ef3-d2a5-41c6-944c-f969d850f557; source/rulings checked 2026-12-14 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.14a-c (swampwalk evasion), 602.1/602.2 (activation), 107.5/118.3 ({T} cost),
+// 701.23a-b (a filtered library search may fail to find) and 701.24 (shuffle).
+// Pinned 2004-10-04 ruling: because the search requires a certain quality, the player may decline
+// to find the card. Copy of Moor Fiend's Landwalk(Swamp) and Cateran Kidnappers' Mercenary tutor
+// at the printed {5}, {T} cost and mana-value cap 5.
+(
+  id: "cateran_slaver",
+  name: "Cateran Slaver",
+  face_id: "cateran_slaver",
+  mana_cost: "{4}{B}{B}",
+  types: ["Creature", "Horror", "Mercenary"],
+  power: 5,
+  toughness: 5,
+  evasions: [Landwalk(land_subtype: "Swamp")],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [Mana("{5}"), Tap],
+    effect: [SearchLibrary(
+      filter: Some((card_type: Some(NonlandPermanent), required_subtypes: ["Mercenary"], max_mana_value: Some(5))),
+      destination: Battlefield(tapped: false),
+    )],
+  )],
+)

@@ -1,0 +1,84 @@
+{
+  "format_version": 1,
+  "oracle_id": "edc193bf-2987-4c7b-9cf3-69089ff13764",
+  "spans": [
+    {
+      "face_id": "artful_takedown",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "artful_takedown",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "artful_takedown",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Tap",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/1"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q103_batch_a::q103_modal_one_or_both_artful_takedown_taps_and_shrinks_the_same_creature",
+      "covers": "canary: both printed modes name one 5/5, producing a tapped 3/1 (pinned 2018-10-05)"
+    },
+    {
+      "test": "scenario q103_batch_a::q103_modal_one_or_both_each_member_offers_exactly_its_two_printed_modes",
+      "covers": "the printed choose-one-or-both modal shape with two single-target groups"
+    },
+    {
+      "test": "scenario q103_batch_a::q103_modal_one_or_both_single_mode_is_legal_and_only_that_mode_resolves",
+      "covers": "choosing one mode resolves and does not apply the other"
+    },
+    {
+      "test": "scenario q103_batch_a::q103_modal_one_or_both_stale_target_in_one_mode_leaves_the_other_mode_resolving",
+      "covers": "the cohort-wide CR 608.2b stale-mode shape, exercised by Crush Contraband"
+    },
+    {
+      "test": "mechanic_registry::q103_batch_a::q103_modal_one_or_both_maps_definitions",
+      "covers": "reviewed identity, printed characteristics and modal shape of artful_takedown"
+    },
+    {
+      "test": "mechanic_registry::q103_batch_a::q103_modal_one_or_both_payloads_are_the_printed_ones",
+      "covers": "the printed tap and asymmetric -2/-4 payloads"
+    },
+    {
+      "test": "mechanic_registry::q103_batch_a::q103_modal_one_or_both_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for artful_takedown"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

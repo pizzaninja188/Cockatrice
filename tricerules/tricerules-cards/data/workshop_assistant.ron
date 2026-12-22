@@ -1,0 +1,35 @@
+// Oracle 319ee221-bace-41e9-b386-6b528bd780c1; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.10a (a dies trigger looks back in time), 115.1d/603.3d (target chosen as the trigger goes
+// on the stack), 400.7e (a card that changed zones is a new object) and 608.2b (target rechecked on
+// resolution). One shipped typed entry: Myr Retriever's dies-return trigger.
+// Pinned 2020-11-10 ruling: an artifact card put into the graveyard at the same time as Workshop
+// Assistant can be targeted. -> EXERCISED by
+// `q116_dies_workshop_assistant_can_target_an_artifact_that_dies_at_the_same_time`.
+(
+  id: "workshop_assistant",
+  name: "Workshop Assistant",
+  face_id: "workshop_assistant",
+  mana_cost: "{3}",
+  types: ["Artifact", "Creature", "Construct"],
+  power: 1,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfDies,
+    effect: [MoveGraveyardCards(
+      filter: (
+        excluded_objects: [Source],
+        card: Some((card_type: Some(Artifact))),
+      ),
+      destination: Hand,
+    )],
+    targeting: Some((groups: [(
+      min: 1,
+      max: 1,
+      prompt: "Choose target artifact card from your graveyard",
+      effect_indices: [0],
+    )])),
+  )],
+)

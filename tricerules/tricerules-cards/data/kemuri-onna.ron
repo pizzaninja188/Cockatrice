@@ -1,0 +1,38 @@
+// Oracle 54db986e-cf8a-4d2c-8ce9-13da11b11464; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.6a (enters trigger), 115.1/115.4 (target player), 701.9a-b (target player chooses and
+// discards one card), 601.2i/603.2 (Spirit-or-Arcane cast trigger), 603.3 and optional self
+// return. No pinned ruling. Copy of Mind Ravel's ChooseHandCards target-player discard plus
+// Guardian of Solitude's Spirit-or-Arcane cast filter with optional self return to hand.
+(
+  id: "kemuri-onna",
+  name: "Kemuri-Onna",
+  face_id: "kemuri_onna",
+  mana_cost: "{4}{B}",
+  types: ["Creature", "Spirit"],
+  power: 3,
+  toughness: 3,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [ChooseHandCards(action: Discard, count: 1, target: (kind: AnyPlayer))],
+      targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([2]),
+      trigger: WheneverPlayerCastsSpell(
+        caster: Controller,
+        filter: (any_of: Some([
+          (required_subtypes: ["Spirit"]),
+          (required_subtypes: ["Arcane"]),
+        ])),
+      ),
+      effect: [ReturnToOwnersHand(subject: Source)],
+      may: true,
+    ),
+  ],
+)

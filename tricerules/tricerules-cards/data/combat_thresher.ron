@@ -1,0 +1,24 @@
+// Oracle 0c460bdd-460b-4312-9ed2-32f3809a7d36; source/rulings checked 2026-12-13 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.160a-b / 718.2a (prototype), 702.4 (double strike), 603.6a (entry trigger) and 121.1
+// (draw). The ETB trigger fires regardless of which cost cast the permanent. Copy of Elvish
+// Visionary's entry draw plus Skitterbeam Battalion's face treatment.
+(
+  id: "combat_thresher",
+  name: "Combat Thresher",
+  face_id: "combat_thresher",
+  mana_cost: "{7}",
+  types: ["Artifact", "Creature", "Construct"],
+  power: 3,
+  toughness: 3,
+  keywords: [DoubleStrike],
+  prototype: Some((mana_cost: "{2}{W}", power: 1, toughness: 1)),
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([3]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [Draw(count: 1)],
+    ),
+  ],
+)

@@ -1,0 +1,65 @@
+{
+  "format_version": 1,
+  "oracle_id": "d5277fe0-b707-41bb-9ff9-62f8be249dd2",
+  "spans": [
+    {
+      "face_id": "wild_leotau",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/program/body/steps/0",
+        "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose",
+        "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0",
+        "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/cost",
+        "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/otherwise/steps/0/kind/Perform/Sacrifice"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::AtBeginningOfUpkeep",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "InstructionKind::Choose",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose"
+    },
+    {
+      "symbol": "ResolutionCost::Mana",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/cost"
+    },
+    {
+      "symbol": "SpellEffectKind::Sacrifice",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/otherwise/steps/0/kind/Perform/Sacrifice"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/otherwise/steps/0/kind/Perform/Sacrifice/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q189_batch_a::q189_upkeep_cards_pay_printed_cost_or_are_sacrificed",
+      "covers": "actual 5/4 Cat wild_leotau casts for its printed cost, pays the printed {G} upkeep cost exactly or is sacrificed on decline, does not trigger on the opponent's upkeep, and rejects a wrong-color payment atomically"
+    },
+    {
+      "test": "scenario q189_batch_a::q189_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual wild_leotau rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q189_batch_a::q189_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value, types, body and keywords for wild_leotau"
+    },
+    {
+      "test": "mechanic_registry::q189_batch_a::q189_upkeep_shapes",
+      "covers": "exact printed upkeep pay-or-sacrifice Choose program, {G} branch cost and source sacrifice for wild_leotau"
+    },
+    {
+      "test": "mechanic_registry::q189_batch_a::q189_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for wild_leotau"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

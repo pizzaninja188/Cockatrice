@@ -1,0 +1,81 @@
+{
+  "format_version": 1,
+  "oracle_id": "07b6ee55-a77e-4ba7-9ab7-8a8375c7acc9",
+  "spans": [
+    {
+      "face_id": "corridor_monitor",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Untap",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Chosen",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/Untap/subject"
+    },
+    {
+      "symbol": "TargetController::You",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/Untap/subject/Chosen/controller"
+    },
+    {
+      "symbol": "PermanentTypeFilter::Artifact",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/Untap/subject/Chosen/permanent_types"
+    },
+    {
+      "symbol": "TargetKind::AnyPermanent",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/Untap/subject/Chosen/kind"
+    },
+    {
+      "symbol": "PermanentTypeFilter::Creature",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/Untap/subject/Chosen/permanent_types"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q180_batch_a::q180_canary_untap_hardest_corridor_monitor_untaps_own_artifact_or_creature",
+      "covers": "actual Corridor Monitor casts for {1}{U} as a 1/4 artifact Construct, rejects opponent creature and own land targets, untaps only the chosen own artifact while preserving battlefield zones, hand/library counts and life totals"
+    },
+    {
+      "test": "scenario q180_batch_a::q180_untap_cards_cast_at_exact_costs_and_untap_only_the_target",
+      "covers": "actual Corridor Monitor casts for {1}{U} as a 1/4 artifact Construct, rejects own land, opponent creature and opponent artifact targets, untaps only the chosen own creature while all other tapped permanents remain tapped, and preserves all battlefield zones, hand/library counts and life totals"
+    },
+    {
+      "test": "scenario q180_batch_a::q180_untap_cards_reject_underfunded_casts",
+      "covers": "actual Corridor Monitor rejects an underfunded {1}{U} cast atomically with no mana spent, card in hand, tapped target unchanged, and empty stack/triggers"
+    },
+    {
+      "test": "scenario q180_batch_a::q180_untap_cards_accept_untapped_and_printed_self_or_opponent_targets",
+      "covers": "actual Corridor Monitor accepts itself (an artifact creature you control, not \"another\") as a target while untapped as a no-op and preserves zones, hand/library counts and life totals"
+    },
+    {
+      "test": "scenario q180_batch_a::q180_untap_cards_fizzle_on_stale_target",
+      "covers": "actual Corridor Monitor targets an own tapped creature that Murder destroys in response; the stale trigger finishes without untapping the tapped bystander or changing zones, hand/library counts or life totals"
+    },
+    {
+      "test": "mechanic_registry::q180_batch_a::q180_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness, keywords and trigger count for corridor_monitor"
+    },
+    {
+      "test": "mechanic_registry::q180_batch_a::q180_untap_creatures_match_printed_shapes",
+      "covers": "exact printed typed shape, trigger contract and effect parameters for corridor_monitor"
+    },
+    {
+      "test": "mechanic_registry::q180_batch_a::q180_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for corridor_monitor"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

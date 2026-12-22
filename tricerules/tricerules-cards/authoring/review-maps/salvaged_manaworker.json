@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "a96814fe-dc74-4d02-a44e-f7daa794b647",
+  "spans": [
+    {
+      "face_id": "salvaged_manaworker",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "ActivationLimit::PerTurn",
+      "typed_path": "/faces/0/activated_abilities/0/activation_limit"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q128_batch_a::q128_mana_cohort_salvaged_manaworker_any_color_once_each_turn",
+      "covers": "actual Salvaged Manaworker produces black and green in the scenario without tapping, rejects a second same-turn activation and resets on the next turn"
+    },
+    {
+      "test": "scenario q128_batch_a::q128_mana_cohort_cards_cast_with_exact_printed_characteristics",
+      "covers": "actual Salvaged Manaworker casts for {2} with its printed 1/3 body"
+    },
+    {
+      "test": "mechanic_registry::q128_batch_a::q128_mana_cohort_matches_the_printed_mana_shapes",
+      "covers": "the typed definition lists all five single-color options and the PerTurn(1) limit"
+    },
+    {
+      "test": "mechanic_registry::q128_batch_a::q128_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line and body of Salvaged Manaworker"
+    },
+    {
+      "test": "mechanic_registry::q128_batch_a::q128_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint of Salvaged Manaworker"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,51 @@
+// Oracle aebe0ba5-70b2-406b-b53b-03b12a95c2c2; source/rulings checked 2026-12-06 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 700.2 (a modal spell's modes are chosen as it is cast and recorded), 601.2b/601.2c (mode and
+// target announcement), 115.1a/601.2c (each mode owns its own target group, checked as targets are
+// chosen), 608.2b (a target that no longer matches the filter is illegal at resolution) and 701.8
+// (destroy).
+// One shipped typed shape: the one-mode `modal_spell` form Reckless Air Strike, Tangletrap and
+// Crushing Canopy use, mode 1 a `Flying`-restricted creature `Destroy` and mode 2 a
+// single-permanent-type `Destroy`. The keyword filter is the shipped `required_keywords: [Flying]`
+// leaf Plummet uses; the artifact filter is Shatter's and Reckless Air Strike's mode 2.
+// The card has no pinned ruling; that absence was read from the pinned rulings file rather than
+// assumed. Its mode choice is exercised by this family's shared scenario.
+(
+  id: "crushing_vines",
+  name: "Crushing Vines",
+  face_id: "crushing_vines",
+  mana_cost: "{2}{G}",
+  types: ["Instant"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 1,
+    modes: [
+      (
+        mode_id: "mode_01",
+        presentation: OracleLines([2]),
+        effects: [Destroy(
+          subject: Chosen((kind: Creature, required_keywords: [Flying])),
+        )],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target creature with flying",
+          effect_indices: [0],
+        )])),
+      ),
+      (
+        mode_id: "mode_02",
+        presentation: OracleLines([3]),
+        effects: [Destroy(
+          subject: Chosen((kind: AnyPermanent, permanent_types: [Artifact])),
+        )],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target artifact",
+          effect_indices: [0],
+        )])),
+      ),
+    ],
+  ),
+)

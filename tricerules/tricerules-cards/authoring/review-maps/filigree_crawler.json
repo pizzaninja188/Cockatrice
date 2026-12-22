@@ -1,0 +1,46 @@
+{
+  "format_version": 1,
+  "oracle_id": "f74095aa-232f-432e-a899-86e9463ab5be",
+  "spans": [
+    {
+      "face_id": "filigree_crawler",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfDies",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [
+    "thopter_c_1_1_flying"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q116_batch_a::q116_dies_filigree_crawler_creates_one_flying_thopter",
+      "covers": "the dies trigger creates exactly one flying Thopter under its controller"
+    },
+    {
+      "test": "mechanic_registry::q116_batch_a::q116_dies_maps_the_shared_trigger_and_each_printed_rider",
+      "covers": "shared dies trigger and printed rider mapping"
+    },
+    {
+      "test": "mechanic_registry::q116_batch_a::q116_batch_identities_and_mana_values_match_the_pinned_bulk",
+      "covers": "printed identity and characteristics of filigree_crawler"
+    },
+    {
+      "test": "mechanic_registry::q116_batch_a::q116_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for filigree_crawler"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

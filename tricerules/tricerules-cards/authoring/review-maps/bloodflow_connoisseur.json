@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "ddb2fb87-235a-4365-aa25-40c197425e43",
+  "spans": [
+    {
+      "face_id": "bloodflow_connoisseur",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::SacrificePermanent",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "CounterKind::PlusOnePlusOne",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/PutCounters/counter"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/PutCounters/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q138_batch_a::q138_sacrifice_counter_canary_bloodflow_sacrifices_and_adds_one",
+      "covers": "actual Bloodflow Connoisseur sacrifices a creature and adds one +1/+1 counter"
+    },
+    {
+      "test": "scenario q138_batch_a::q138_sacrifice_counter_cards_can_sacrifice_themselves_without_a_counter",
+      "covers": "actual card can sacrifice itself and receives no counter"
+    },
+    {
+      "test": "scenario q138_batch_a::q138_sacrifice_counter_cards_accumulate_counters",
+      "covers": "actual card accumulates two printed counters"
+    },
+    {
+      "test": "mechanic_registry::q138_batch_a::q138_sacrifice_counter_matches_the_printed_cost_and_counter",
+      "covers": "reviewed sacrifice cost and source counter"
+    },
+    {
+      "test": "mechanic_registry::q138_batch_a::q138_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity and printed characteristics"
+    },
+    {
+      "test": "mechanic_registry::q138_batch_a::q138_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

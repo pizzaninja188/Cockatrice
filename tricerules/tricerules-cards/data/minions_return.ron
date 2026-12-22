@@ -1,0 +1,26 @@
+// Oracle 6cbe76c6-2b64-4389-b5f9-0b221cd92312; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 303.4a (Aura attach), 400.7 (the returned card is a new object), 603.6c/603.10a (dies trigger
+// from the battlefield), 608.2b (nothing happens if the card left the graveyard), 702.8a (flash)
+// and 704.5m (unattached Aura cleanup). Copy of False Demise with the printed Flash keyword. The
+// two pinned 2020-01-24 rulings: a token creature cannot return, and a creature returned under an
+// opponent's control is exiled if that opponent leaves the game (shared engine ownership rule).
+(
+  id: "minions_return",
+  name: "Minion's Return",
+  face_id: "minions_return",
+  mana_cost: "{2}{B}",
+  types: ["Enchantment", "Aura"],
+  keywords: [Flash],
+  spell_effect: [AuraAttach()],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: WheneverAttachedObjectDies,
+    effect: [ReturnTriggeredCard(
+      from: [Graveyard],
+      reference: TriggerObject,
+      controller: AbilityController,
+    )],
+  )],
+)

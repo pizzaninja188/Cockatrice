@@ -1,0 +1,19 @@
+// Oracle 1c64ab87-1da1-4b07-a3f2-73631ae3d501; source/rulings checked 2026-12-13 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and pinned
+// rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 303.4 (Aura), 613.4c (attached P/T modifier) and 702.16a-c (protection). No pinned ruling. The
+// Aura is white, so protection from green or blue cannot remove it. Copy of Glaring Aegis's Aura body
+// and Sword of War and Peace's reviewed AttachedModifier protections field.
+(
+  id: "shield_of_duty_and_reason",
+  name: "Shield of Duty and Reason",
+  face_id: "shield_of_duty_and_reason",
+  mana_cost: "{W}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: AttachedModifier(protections: [Color(Green), Color(Blue)]),
+  )],
+)

@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "7d6641e7-4d14-4a06-b588-0c752af529bd",
+  "spans": [
+    {
+      "face_id": "shatterwing_pegasus",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "shatterwing_pegasus",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpAll",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q134_batch_a::q134_flying_riders_shatterwing_pegasus_pumps_team_for_four_and_white",
+      "covers": "the printed {4}{W} activation gives the controller team +1/+1, expires at cleanup, and five generic mana is rejected"
+    },
+    {
+      "test": "mechanic_registry::q134_batch_a::q134_flying_riders_match_the_printed_keywords_and_riders",
+      "covers": "reviewed identity, Flying and exact {4}{W} team pump"
+    },
+    {
+      "test": "mechanic_registry::q134_batch_a::q134_batch_identity_matches_the_pinned_bulk",
+      "covers": "exact identity, cost, type line and printed characteristics from the pinned bulk"
+    },
+    {
+      "test": "mechanic_registry::q134_batch_a::q134_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

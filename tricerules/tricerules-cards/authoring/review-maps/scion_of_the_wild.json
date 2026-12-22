@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "8aaa2217-012e-4e34-ba44-4986d7ee9ece",
+  "spans": [
+    {
+      "face_id": "scion_of_the_wild",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/characteristic_defining_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CharacteristicDefiningAbility::CountScaledPowerToughness",
+      "typed_path": "/faces/0/characteristic_defining_abilities/0/definition"
+    },
+    {
+      "symbol": "CountExpression::BattlefieldCreatures",
+      "typed_path": "/faces/0/characteristic_defining_abilities/0/definition/CountScaledPowerToughness/count/BattlefieldCreatures"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q145_batch_a::q145_count_creature_cards_share_the_printed_cda",
+      "covers": "actual scion_of_the_wild applies its creature-count CDA"
+    },
+    {
+      "test": "mechanic_registry::q145_batch_a::q145_count_creature_cards_match_the_printed_cda",
+      "covers": "actual scion_of_the_wild applies its creature-count CDA"
+    },
+    {
+      "test": "mechanic_registry::q145_batch_a::q145_batch_identity_matches_the_pinned_bulk",
+      "covers": "actual scion_of_the_wild applies its creature-count CDA"
+    },
+    {
+      "test": "mechanic_registry::q145_batch_a::q145_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "actual scion_of_the_wild applies its creature-count CDA"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

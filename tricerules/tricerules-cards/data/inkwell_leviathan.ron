@@ -1,0 +1,16 @@
+// Oracle dbdd0963-b395-4cb8-ad9a-ed85a3e9f2e5; source/rulings checked 2026-12-15 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.19a-b (trample), 702.14a-c (islandwalk evasion) and 702.18a-b (shroud). No pinned ruling.
+// Three shipped typed entries: the printed Trample and Shroud keywords plus Benthic Behemoth's
+// Evasion::Landwalk(Island).
+(
+  id: "inkwell_leviathan",
+  name: "Inkwell Leviathan",
+  face_id: "inkwell_leviathan",
+  mana_cost: "{7}{U}{U}",
+  types: ["Artifact", "Creature", "Leviathan"],
+  power: 7,
+  toughness: 11,
+  keywords: [Trample, Shroud],
+  evasions: [Landwalk(land_subtype: "Island")],
+)

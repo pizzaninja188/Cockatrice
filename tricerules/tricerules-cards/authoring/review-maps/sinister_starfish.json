@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "58321467-41d6-4419-bcb2-cd3e60f677b3",
+  "spans": [
+    {
+      "face_id": "sinister_starfish",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::LibraryPartition",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "LibraryPartitionKind::Surveil",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/LibraryPartition/kind"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q127_batch_a::q127_surveil_canary_sinister_starfish_surveils_one",
+      "covers": "canary simplest: the actual {T} ability looks at exactly the top card privately, allows any number to the graveyard, and rejects a second activation while tapped"
+    },
+    {
+      "test": "mechanic_registry::q127_batch_a::q127_surveil_cohort_matches_the_printed_shape",
+      "covers": "the printed {T} surveil 1 ability"
+    },
+    {
+      "test": "mechanic_registry::q127_batch_a::q127_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,24 @@
+// Oracle e01b3d52-297d-42e3-9de9-4f45c2359bcc; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and
+// pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 509.1b (a declared blocker must satisfy the attacker's restrictions) and 205.2b/300.2
+// (an artifact creature has both card types and satisfies either type predicate). No pinned ruling. Copy of the
+// reviewed Argothian Sprite artifact-creature blocking restriction with this card's body.
+(
+  id: "audacious_infiltrator",
+  name: "Audacious Infiltrator",
+  face_id: "audacious_infiltrator",
+  mana_cost: "{1}{W}",
+  types: ["Creature", "Dwarf", "Rogue"],
+  power: 3,
+  toughness: 1,
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: SelfCombatRestriction(restriction: (
+        cant_be_blocked_by: [(kind: Creature, permanent_types: [Artifact])],
+      )),
+    ),
+  ],
+)

@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "39f7e59e-28dd-477e-be38-3fa515838ca4",
+  "spans": [
+    {
+      "face_id": "celebrity_fencer",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverPermanentEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "CounterKind::PlusOnePlusOne",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q130_batch_a::q130_counter_triggers_celebrity_fencer_alliance_and_self_entry",
+      "covers": "actual Celebrity Fencer gains one counter when another creature enters and none when it enters itself"
+    },
+    {
+      "test": "scenario q130_batch_a::q130_batch_creatures_cast_with_exact_printed_characteristics",
+      "covers": "actual Celebrity Fencer casts for {3}{W} with its printed 3/2 body"
+    },
+    {
+      "test": "mechanic_registry::q130_batch_a::q130_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line and body of Celebrity Fencer"
+    },
+    {
+      "test": "mechanic_registry::q130_batch_a::q130_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint of Celebrity Fencer"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

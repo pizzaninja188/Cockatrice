@@ -1,0 +1,41 @@
+// Oracle 64e39ec9-358a-4aa0-a7e9-164e8aa0b236; source/rulings checked 2026-12-10 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 601.2 (casting), 603.2 (trigger), 702.21a-c (ward) and 122.1a (+1/+1 counter).
+// Two independent typed entries: Seal from Existence's Ward {1} program and Pyroceratops's
+// noncreature-spell cast trigger with the same PutCounters payload. The trigger's default caster
+// scope is Controller, matching "whenever you cast".
+// One pinned 2026-10-07 ruling: the last ability resolves before the spell that caused it and
+// resolves even if that spell is countered or leaves the stack. The family scenario casts a
+// noncreature spell and asserts the counter arrives before that spell resolves; the countered-spell
+// branch shares that trigger path and is recorded as covered by the engine's trigger ordering.
+(
+  id: "cetacean_ops",
+  name: "Cetacean Ops",
+  face_id: "cetacean_ops",
+  mana_cost: "{3}{U}",
+  types: ["Creature", "Whale", "Officer"],
+  power: 3,
+  toughness: 3,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WheneverSelfBecomesTarget(source: SpellOrAbility, source_controller: Opponent),
+      program: Some(
+        (
+          body: (
+            steps: [(id: "ward", kind: Perform(CounterTriggeringStackObjectUnlessPays(cost: Mana("{1}"))))],
+          ),
+        ),
+      ),
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([2]),
+      trigger: WheneverPlayerCastsSpell(
+        filter: (card_type: Some(Noncreature)),
+      ),
+      effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source)],
+    ),
+  ],
+)

@@ -1,0 +1,80 @@
+{
+  "format_version": 1,
+  "oracle_id": "e6b77545-de5c-4f4a-b7ea-83498fb33ba8",
+  "spans": [
+    {
+      "face_id": "holdout_settlement",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    },
+    {
+      "face_id": "holdout_settlement",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "ManaAmount.c",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/ProduceMana/options/0/c"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/1/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::TapPermanents",
+      "typed_path": "/faces/0/activated_abilities/1/costs/1"
+    },
+    {
+      "symbol": "ObjectPaymentConstraint::ExactCount",
+      "typed_path": "/faces/0/activated_abilities/1/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q105_batch_b::q105_colorless_lands_canary_holdout_settlement_taps_a_creature_with_summoning_sickness",
+      "covers": "canary hardest: a summoning-sick creature is a legal tap payment (pinned ruling) and the chosen color is produced"
+    },
+    {
+      "test": "scenario q105_batch_b::q105_colorless_lands_each_member_produces_its_printed_colorless_mana",
+      "covers": "actual holdout_settlement produces exactly one colorless mana"
+    },
+    {
+      "test": "scenario q105_batch_b::q105_colorless_lands_each_rider_produces_or_draws_its_printed_result",
+      "covers": "actual holdout_settlement taps a creature for one chosen color and stays on the battlefield"
+    },
+    {
+      "test": "scenario q105_batch_b::q105_colorless_lands_second_ability_rejects_an_illegal_creature_payment",
+      "covers": "actual holdout_settlement rejects a tapped own creature, an opposing creature and the source itself as the additional tap cost, with a legal own creature as the positive control"
+    },
+    {
+      "test": "mechanic_registry::q105_batch::q105_colorless_lands_each_rider_is_the_printed_one",
+      "covers": "the printed tap-a-creature any-color rider"
+    },
+    {
+      "test": "mechanic_registry::q105_batch::q105_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for holdout_settlement"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

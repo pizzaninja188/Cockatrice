@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "0f81064d-01cd-4a61-8aea-2544e4d14b70",
+  "spans": [
+    {
+      "face_id": "spontaneous_combustion",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/additional_costs/0"
+      ]
+    },
+    {
+      "face_id": "spontaneous_combustion",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AdditionalCost::SacrificePermanent",
+      "typed_path": "/faces/0/additional_costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageAll",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q102_batch_c::q102_sac_cost_removal_each_member_applies_its_printed_payload",
+      "covers": "actual spontaneous_combustion marks its printed three on each surviving creature on both sides, with the sacrificed cost creature already gone"
+    },
+    {
+      "test": "scenario q102_batch_c::q102_sac_cost_removal_cards_require_exactly_one_sacrifice",
+      "covers": "actual spontaneous_combustion rejects a cast with no sacrifice and rejects a second selection"
+    },
+    {
+      "test": "mechanic_registry::q102_batch_c::q102_sac_cost_removal_maps_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of spontaneous_combustion"
+    },
+    {
+      "test": "mechanic_registry::q102_batch_c::q102_sac_cost_removal_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for spontaneous_combustion"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

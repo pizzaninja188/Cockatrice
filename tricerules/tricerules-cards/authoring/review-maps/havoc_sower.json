@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "098e6926-4a6a-4bbb-96bc-1f35cc7982ae",
+  "spans": [
+    {
+      "face_id": "havoc_sower",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/characteristic_defining_abilities/0"
+      ]
+    },
+    {
+      "face_id": "havoc_sower",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CharacteristicDefiningAbility::Devoid",
+      "typed_path": "/faces/0/characteristic_defining_abilities/0/definition"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/PumpTarget/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q189_batch_a::q189_devoid_sower_and_maw_pump_until_cleanup",
+      "covers": "actual havoc_sower casts for {3}{B} as a colorless 3/3 Eldrazi Drone and activates {1}{C} twice for the printed +2/+1 until cleanup, rejecting colored-only and underfunded activations atomically"
+    },
+    {
+      "test": "scenario q189_batch_a::q189_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual havoc_sower rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q189_batch_a::q189_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, colored pip identity, colorless Devoid face and 3/3 Eldrazi Drone body for havoc_sower"
+    },
+    {
+      "test": "mechanic_registry::q189_batch_a::q189_devoid_shapes",
+      "covers": "exact Devoid CDA, {1}{C} cost and +2/+1 self-pump payload for havoc_sower"
+    },
+    {
+      "test": "mechanic_registry::q189_batch_a::q189_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for havoc_sower"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

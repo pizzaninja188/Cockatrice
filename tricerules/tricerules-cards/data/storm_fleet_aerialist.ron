@@ -1,0 +1,31 @@
+// Oracle b128d0cf-77d9-4751-99c6-0f3bc3660318; source/rulings checked 2026-12-05 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9a (flying), 614.1c/614.12 (enters with counters), 603.4/508.1 (raid evaluates the whole
+// turn) and 122.1a (+1/+1 counter).
+// Two independent typed entries: the printed `Keyword::Flying` and the reviewed raid counter static
+// `EntersWithCounters(counter: PlusOnePlusOne, amount: Conditional(ForPlayers(Controller, Any,
+// AttackedThisTurn), 1, 0))` that Swaggering Corsair ships.
+// Two pinned 2024-11-08 rulings:
+//   "Raid abilities evaluate the entire turn to see if you attacked with a creature. That creature
+//    doesn't have to still be on the battlefield. ..." -> EXERCISED by the shared family scenario
+//    that removes the attacker before the raid permanent enters.
+//   "Raid abilities care only that you attacked with a creature. It doesn't matter how many creatures
+//    you attacked with or which player ..." -> EXERCISED: one attacker yields exactly one counter.
+(
+  id: "storm_fleet_aerialist",
+  name: "Storm Fleet Aerialist",
+  face_id: "storm_fleet_aerialist",
+  mana_cost: "{1}{U}",
+  types: ["Creature", "Human", "Pirate"],
+  power: 1,
+  toughness: 2,
+  keywords: [Flying],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: EntersWithCounters(
+      counter: PlusOnePlusOne,
+      amount: Conditional(condition: ForPlayers(players: Relative(Controller), quantifier: Any, predicate: AttackedThisTurn), when_true: 1, otherwise: 0),
+    ),
+  )],
+)

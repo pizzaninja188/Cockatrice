@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "dbdf3c82-b0fc-479c-acce-f7e60be3a2b1",
+  "spans": [
+    {
+      "face_id": "inkfathom_divers",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/evasions/0"
+      ]
+    },
+    {
+      "face_id": "inkfathom_divers",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Evasion::Landwalk",
+      "typed_path": "/faces/0/evasions/0"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::LibraryPartition",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q162_batch_a::q162_library_reorder_etb_cards_look_privately_and_reorder_top",
+      "covers": "actual card casts at its printed cost, parks a private LibraryPartition look, and applies the submitted any-order top choice"
+    },
+    {
+      "test": "scenario q162_batch_a::q162_inkfathom_divers_islandwalk_rejects_blocks_while_defender_controls_island",
+      "covers": "actual Inkfathom Divers cannot be blocked while the defender controls an Island"
+    },
+    {
+      "test": "mechanic_registry::q162_batch_a::q162_library_reorder_cards_match_printed_shape",
+      "covers": "reviewed Islandwalk evasion and four-card look trigger of Inkfathom Divers"
+    },
+    {
+      "test": "mechanic_registry::q162_batch_a::q162_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

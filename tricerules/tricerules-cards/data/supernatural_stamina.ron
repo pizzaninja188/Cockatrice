@@ -1,0 +1,28 @@
+// Oracle 65756e6d-9825-4ed6-91c4-79f1e3bd4ae5; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 115.1a/601.2c (target creature), 611.2a/514.2 (until-end-of-turn pump and granted ability),
+// 603.6c/603.10a (dies trigger from the battlefield), 400.7 (the returned card is a new object) and
+// 608.2b (stale target). The pinned 2020-11-10 ruling confirms the effect works only once because
+// the returned creature is a new object. Copy of Abnormal Endurance at the printed {B} cost.
+(
+  id: "supernatural_stamina",
+  name: "Supernatural Stamina",
+  face_id: "supernatural_stamina",
+  mana_cost: "{B}",
+  types: ["Instant"],
+  spell_effect: [
+    PumpTarget(power: 2, toughness: 0, subject: Chosen((kind: Creature))),
+    GrantTriggeredAbility(
+      subject: Chosen((kind: Creature)),
+      ability: (
+        ability_id: "triggered_01",
+        presentation: OracleFragment(line: 1, part: Quote(1)),
+        trigger: WhenSelfDies,
+        effect: [
+          ReturnTriggeredCard(from: [Graveyard], reference: AbilitySource, tapped: true),
+        ],
+      ),
+    ),
+  ],
+  targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0, 1])])),
+)

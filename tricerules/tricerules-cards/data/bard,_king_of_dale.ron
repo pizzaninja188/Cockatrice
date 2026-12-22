@@ -1,0 +1,32 @@
+// Oracle d05db2c1-a19a-4803-8e8a-fa2f9b798181; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.17a-b (Reach), 702.20a-b (Vigilance), 121.2/614.5 (draw replacement), 614.5/616
+// (token-creation replacement) and 111.1/111.4 (created tokens enter under their creator's
+// control). The nine pinned 2026-06-29 rulings confirm tokens keep the original creation
+// properties, two or more the same replacement apply additively, multiple kinds double per kind,
+// copies of permanent spells that resolve are not created and are not doubled, and amass creates
+// one 0/0 Army on the SBA. Copy of Teferi's Ageless Insight's draw replacement plus Doubling
+// Season's token replacement.
+(
+  id: "bard,_king_of_dale",
+  name: "Bard, King of Dale",
+  face_id: "bard_king_of_dale",
+  mana_cost: "{4}{W}{U}",
+  supertypes: ["Legendary"],
+  types: ["Creature", "Human", "Noble", "Archer"],
+  power: 3,
+  toughness: 5,
+  keywords: [Reach, Vigilance],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: DoubleControllerDraws(condition: ExceptFirstSuccessfulDrawInOwnDrawStep),
+    ),
+    (
+      ability_id: "static_02",
+      presentation: OracleLines([3]),
+      definition: DoubleTokensCreatedUnderYourControl,
+    ),
+  ],
+)

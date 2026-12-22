@@ -1,0 +1,24 @@
+// Oracle c1261a72-ccbd-4be9-bc3b-c1bcb807eb85; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.6a (entry trigger), 115.1/603.3d (one creature target announced on the stack), 701.26
+// (untap; an untapped target is legal and the effect is a no-op) and 608.2b (stale target).
+// Pinned 2020-01-24 ruling: the ability can target an untapped creature, including Hyrax Tower
+// Scout itself, if there are no tapped creatures you wish to untap -> EXERCISED by the family
+// untapped/self-target scenario. Copy of Sparring Mummy's WhenSelfEntersBattlefield targeted
+// Untap effect with the printed 2G 3/3 Human Scout body.
+(
+  id: "hyrax_tower_scout",
+  name: "Hyrax Tower Scout",
+  face_id: "hyrax_tower_scout",
+  mana_cost: "{2}{G}",
+  types: ["Creature", "Human", "Scout"],
+  power: 3,
+  toughness: 3,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [Untap(subject: Chosen((kind: Creature)))],
+  )],
+)

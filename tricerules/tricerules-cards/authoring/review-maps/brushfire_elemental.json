@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "b33a7ec6-b22b-41cf-9312-65add1529b51",
+  "spans": [
+    {
+      "face_id": "brushfire_elemental",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "brushfire_elemental",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "brushfire_elemental",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::SelfCombatRestriction",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverPermanentEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q115_batch_a::q115_landfall_brushfire_rejects_power_two_blockers_but_not_power_three",
+      "covers": "actual brushfire_elemental clause coverage"
+    },
+    {
+      "test": "scenario q115_batch_a::q115_landfall_scopes_to_controller_and_expires_pumps",
+      "covers": "actual brushfire_elemental clause coverage"
+    },
+    {
+      "test": "mechanic_registry::q115_batch_a::q115_landfall_maps_the_shared_trigger_and_each_printed_rider",
+      "covers": "actual brushfire_elemental clause coverage"
+    },
+    {
+      "test": "mechanic_registry::q115_batch_a::q115_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "actual brushfire_elemental clause coverage"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

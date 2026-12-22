@@ -1,0 +1,80 @@
+{
+  "format_version": 1,
+  "oracle_id": "43febbcd-ecbe-4edb-ad90-7fc6dc381d05",
+  "spans": [
+    {
+      "face_id": "exalted_sunborn",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "exalted_sunborn",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "exalted_sunborn",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/warp_cost"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Lifelink",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::DoubleTokensCreatedUnderYourControl",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "warp_cost",
+      "typed_path": "/faces/0/warp_cost"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q162_batch_a::q162_canary_hardest_exalted_sunborn_warps_exiles_and_doubles_tokens",
+      "covers": "hardest canary: actual Exalted Sunborn casts for Warp {1}{W}, has flying and lifelink, doubles two created Soldiers to four, is exiled at the next end step, receives the later cast permission and is recast normally on a later turn"
+    },
+    {
+      "test": "scenario q162_batch_a::q162_token_doubling_cards_cast_and_match_printed_characteristics",
+      "covers": "actual Exalted Sunborn casts at its printed normal cost with its 4/5 flying lifelink body"
+    },
+    {
+      "test": "scenario q162_batch_a::q162_token_doubling_cards_double_only_their_controllers_created_tokens",
+      "covers": "actual Exalted Sunborn doubles only its controller's created tokens"
+    },
+    {
+      "test": "scenario q162_batch_a::q162_token_doubling_cards_preserve_tapped_and_multi_kind_created_tokens",
+      "covers": "actual Exalted Sunborn preserves tapped token creation and doubles each kind of a multi-kind batch"
+    },
+    {
+      "test": "scenario q162_batch_a::q162_token_doubling_cards_double_attacking_tokens_and_keep_the_end_step_sacrifice",
+      "covers": "actual card preserves tapped-and-attacking token creation and the delayed next-end-step sacrifice on doubled attacking Warrior tokens"
+    },
+    {
+      "test": "mechanic_registry::q162_batch_a::q162_token_doubling_cards_match_printed_shape",
+      "covers": "reviewed Flying, Lifelink, Warp cost and token-doubling static of Exalted Sunborn"
+    },
+    {
+      "test": "mechanic_registry::q162_batch_a::q162_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

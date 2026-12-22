@@ -1,0 +1,21 @@
+// Oracle 8003ca2d-0c1d-47c1-bcd1-4609615c7a82; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.8a (flash permits casting any time an instant could be cast), 614.1c/614.12
+// (the enters-with replacement applies as the creature enters) and 122.1 (counters).
+// No pinned ruling. Copy of Threefold Thunderhulk's reviewed three-counter entry replacement
+// plus the printed Flash keyword.
+(
+  id: "adaptive_shimmerer",
+  name: "Adaptive Shimmerer",
+  face_id: "adaptive_shimmerer",
+  mana_cost: "{5}",
+  types: ["Creature", "Insect"],
+  power: 0,
+  toughness: 0,
+  keywords: [Flash],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: EntersWithCounters(counter: PlusOnePlusOne, amount: 3),
+  )],
+)

@@ -1,0 +1,17 @@
+// Oracle dcddeac9-8de7-4347-a956-522f4f2fc63b; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 120.3 (damage), 301.5/702.6 (Equipment), 701.8 (destroy) and 608.2b (a sole stale target
+// fizzles the whole spell). Pinned 2014-07-18 rulings: any creature is a legal target even with no
+// Equipment, and an illegal target at resolution destroys no Equipment.
+// Copy of Turn to Slag's damage-plus-destroy-attached-Equipment shape with the printed 5 damage.
+(
+  id: "blastfire_bolt",
+  name: "Blastfire Bolt",
+  face_id: "blastfire_bolt",
+  mana_cost: "{5}{R}",
+  types: ["Instant"],
+  spell_effect: [
+    DamageTarget(amount: 5, target: (kind: Creature)),
+    DestroyAttached(attachments: (kinds: [Equipment])),
+  ],
+)

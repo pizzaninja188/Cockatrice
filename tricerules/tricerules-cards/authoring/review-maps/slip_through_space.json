@@ -1,0 +1,65 @@
+{
+  "format_version": 1,
+  "oracle_id": "2516949d-75bb-4aea-a41d-0298bb129471",
+  "spans": [
+    {
+      "face_id": "slip_through_space",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/characteristic_defining_abilities/0"
+      ]
+    },
+    {
+      "face_id": "slip_through_space",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "slip_through_space",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CharacteristicDefiningAbility::Devoid",
+      "typed_path": "/faces/0/characteristic_defining_abilities/0/definition"
+    },
+    {
+      "symbol": "SpellEffectKind::ApplyCombatRestriction",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q114_batch_a::q114_payload_slip_through_space_is_colorless_and_unblockable",
+      "covers": "the actual card is colorless, applies the can not-be-blocked restriction only to the chosen attacker, and draws one"
+    },
+    {
+      "test": "mechanic_registry::q114_batch_a::q114_payload_maps_definitions",
+      "covers": "the Devoid CDA, the combat restriction and the draw"
+    },
+    {
+      "test": "mechanic_registry::q114_batch_a::q114_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

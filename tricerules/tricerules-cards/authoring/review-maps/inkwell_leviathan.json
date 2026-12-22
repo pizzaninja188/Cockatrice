@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "dbdd0963-b395-4cb8-ad9a-ed85a3e9f2e5",
+  "spans": [
+    {
+      "face_id": "inkwell_leviathan",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "inkwell_leviathan",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/evasions/0"
+      ]
+    },
+    {
+      "face_id": "inkwell_leviathan",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/keywords/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Trample",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "Evasion::Landwalk",
+      "typed_path": "/faces/0/evasions/0"
+    },
+    {
+      "symbol": "Keyword::Shroud",
+      "typed_path": "/faces/0/keywords/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q165_batch_a::q165_inkwell_leviathan_has_shroud_and_its_evasion_and_trample_work_in_combat",
+      "covers": "actual Inkwell Leviathan rejects a targeted spell, cannot be blocked while the defender controls an Island, can be blocked without one, and tramples five excess damage"
+    },
+    {
+      "test": "mechanic_registry::q165_batch_a::q165_batch_identities_match_the_pinned_bulk",
+      "covers": "printed identity and characteristics"
+    },
+    {
+      "test": "mechanic_registry::q165_batch_a::q165_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

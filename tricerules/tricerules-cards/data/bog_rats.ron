@@ -1,0 +1,26 @@
+// Oracle 035d61a9-5ca2-4275-b8df-fcfa9f5c1b31; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and
+// pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 509.1b (a declared blocker must satisfy the attacker's restrictions) and 205.3m/302.3
+// (Wall is a creature subtype; this restriction reads the blocker's current subtype). No pinned
+// ruling. The positive Wall-subtype filter uses the same ObjectFilter leaf as Invisibility's
+// inverse "except by Walls" restriction; the self-restriction shape is Argothian Sprite's.
+// Juggernaut prints this exact clause but does not encode it, so it is not used as the analogue.
+(
+  id: "bog_rats",
+  name: "Bog Rats",
+  face_id: "bog_rats",
+  mana_cost: "{B}",
+  types: ["Creature", "Rat"],
+  power: 1,
+  toughness: 1,
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: SelfCombatRestriction(restriction: (
+        cant_be_blocked_by: [(kind: Creature, required_subtypes: ["Wall"])],
+      )),
+    ),
+  ],
+)

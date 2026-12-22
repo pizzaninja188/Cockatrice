@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "58dde1b0-bb01-4f72-9408-21c0404c1cfd",
+  "spans": [
+    {
+      "face_id": "eerie_procession",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::SearchLibrary",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "mechanic_registry::q173_batch_a::q173_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line and colors of Eerie Procession"
+    },
+    {
+      "test": "mechanic_registry::q173_batch_a::q173_single_card_tutor_spells_match_printed_search",
+      "covers": "reviewed direct SearchLibrary filter, reveal, hand destination and shuffle for Eerie Procession"
+    },
+    {
+      "test": "mechanic_registry::q173_batch_a::q173_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for eerie_procession"
+    },
+    {
+      "test": "scenario q173_batch_a::q173_single_card_tutor_spells_cast_and_filter_each_printed_clause",
+      "covers": "actual Eerie Procession casts for its exact cost, offers only matching own-library cards, reveals the choice to hand and shuffles"
+    },
+    {
+      "test": "scenario q173_batch_a::q173_single_card_tutor_spells_require_printed_colored_costs",
+      "covers": "actual Eerie Procession rejects a colorless-only payment without spending mana or moving the card"
+    },
+    {
+      "test": "scenario q173_batch_a::q173_single_card_tutor_spells_may_fail_to_find_and_still_shuffle",
+      "covers": "actual Eerie Procession may fail to find and still shuffles"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

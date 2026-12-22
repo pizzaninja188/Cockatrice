@@ -1,0 +1,29 @@
+// Oracle 6f18f41e-df8d-4b59-87cc-ea167823fbda; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 509.3d (one trigger per blocking creature), 611.2a and 514.2 (until-end-of-turn duration),
+// 613.4c (layer 7c self pump) and 701.19a-b (regeneration shield).
+// Two independent typed entries: the shipped `WheneverSelfBecomesBlockedByCreature` self-pump
+// (Gloom Sower) and the shipped `Regenerate(subject: Source)` activated ability (Drudge Skeletons,
+// Cudgel Troll). No card-specific ruling is pinned; the per-blocker trigger is exactly the printed
+// "becomes blocked by a creature" shape, not the once-per-combat "becomes blocked" shape.
+(
+  id: "pygmy_troll",
+  name: "Pygmy Troll",
+  face_id: "pygmy_troll",
+  mana_cost: "{1}{G}",
+  types: ["Creature", "Troll"],
+  power: 1,
+  toughness: 1,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverSelfBecomesBlockedByCreature(blocker: ()),
+    effect: [PumpTarget(power: 1, toughness: 1, subject: Source)],
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [Mana("{G}")],
+    effect: [Regenerate(subject: Source)],
+  )],
+)

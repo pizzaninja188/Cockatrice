@@ -1,0 +1,18 @@
+// Oracle 2d5fba80-c84f-4f84-84e4-9c797ac244fc; source/rulings checked 2026-12-07 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.8a (flash: castable whenever an instant could be) and 702.16b-f (protection is a static
+// ability with five separate effects; protection from artifacts stops artifact sources from
+// targeting, attaching, damaging or blocking this creature). No pinned ruling.
+// Two independent typed entries: the printed `Flash` keyword and the shipped
+// `protections: [CardType(Artifact)]` Tel-Jilad Chosen / Nacatl Savage carry.
+(
+  id: "needlebug",
+  name: "Needlebug",
+  face_id: "needlebug",
+  mana_cost: "{4}",
+  types: ["Artifact", "Creature", "Insect"],
+  power: 2,
+  toughness: 2,
+  keywords: [Flash],
+  protections: [CardType(Artifact)],
+)

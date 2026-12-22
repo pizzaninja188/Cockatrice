@@ -1,0 +1,23 @@
+// Oracle 83f426db-3b25-4407-afd0-0465e3900c24; the pinned ruling source has no card-specific
+// entry, checked 2026-12-13 against SHA-256
+// 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 715.2b/715.2c (chapter abilities and repeated chapter symbols), 715.3a (enters with a lore
+// counter), 715.3c (precombat-main lore action), 715.4 (sacrifice after the final chapter),
+// 120.3 (damage) and 121.1 (draw). Copy from Dakmor Plague / Dry Spell's each-player damage and
+// the shipped multi-player Draw shape; one trigger covers all three chapters.
+(
+  id: "year_of_hell",
+  name: "Year of Hell",
+  face_id: "year_of_hell",
+  mana_cost: "{1}{U}{R}",
+  types: ["Enchantment", "Saga"],
+  triggered_abilities: [(
+    ability_id: "chapter_i_ii_iii",
+    presentation: OracleLines([2]),
+    trigger: SagaChapter(chapters: [1, 2, 3]),
+    effect: [
+      Draw(who: EachPlayer, count: 1),
+      DamagePlayer(amount: 2, who: EachPlayer),
+    ],
+  )],
+)

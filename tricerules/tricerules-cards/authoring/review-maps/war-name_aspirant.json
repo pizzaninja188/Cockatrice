@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "448c84f9-712b-4970-8719-2ab9c2a59d20",
+  "spans": [
+    {
+      "face_id": "war_name_aspirant",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "war_name_aspirant",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::EntersWithCounters",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "CounterKind::PlusOnePlusOne",
+      "typed_path": "/faces/0/static_abilities/0/definition/EntersWithCounters/counter"
+    },
+    {
+      "symbol": "GameCondition::ForPlayers(AttackedThisTurn)",
+      "typed_path": "/faces/0/static_abilities/0/definition/EntersWithCounters/amount/Conditional/condition"
+    },
+    {
+      "symbol": "StaticAbilityDef::SelfCombatRestriction",
+      "typed_path": "/faces/0/static_abilities/1/definition"
+    },
+    {
+      "symbol": "PowerComparison::AtMost",
+      "typed_path": "/faces/0/static_abilities/1/definition/SelfCombatRestriction/restriction/cant_be_blocked_by/0/power"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q102_batch_b::q102_raid_counters_canary_hardest_war_name_aspirant_legal_block_persists_when_the_blocker_shrinks",
+      "covers": "canary hardest: actual war_name_aspirant has no counter without an attack, accepts a power-2 blocker, and keeps that legal block after the blocker shrinks to power 1"
+    },
+    {
+      "test": "scenario q102_batch_b::q102_raid_counters_members_apply_the_printed_counter",
+      "covers": "actual war_name_aspirant enters with exactly one +1/+1 counter after an attack, even though the attacker has left"
+    },
+    {
+      "test": "scenario q102_batch_b::q102_raid_counters_war_name_aspirant_rejects_a_power_one_blocker",
+      "covers": "actual war_name_aspirant rejects a power-1 blocker (CR 509.1b)"
+    },
+    {
+      "test": "mechanic_registry::q102_batch_b::q102_raid_counters_maps_definitions",
+      "covers": "reviewed identity, printed characteristics, raid counter static and power-declared blocker restriction of war_name_aspirant"
+    },
+    {
+      "test": "mechanic_registry::q102_batch_b::q102_raid_counters_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for war_name_aspirant"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

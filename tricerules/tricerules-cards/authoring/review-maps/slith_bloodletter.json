@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "fbad6038-93ed-4a28-b1f0-ada54608758b",
+  "spans": [
+    {
+      "face_id": "slith_bloodletter",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "slith_bloodletter",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverSelfDealsCombatDamageToPlayer",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "CounterKind::PlusOnePlusOne",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/PutCounters/counter"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/PutCounters/subject"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Regenerate",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/Regenerate/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q127_batch_a::q127_regen_slith_bloodletter_connects_and_regenerates",
+      "covers": "the actual card adds exactly one +1/+1 counter on unblocked combat damage and pays {1}{B} for a shield"
+    },
+    {
+      "test": "mechanic_registry::q127_batch_a::q127_regenerate_riders_match_the_printed_shape",
+      "covers": "the printed combat-damage counter trigger and regeneration ability"
+    },
+    {
+      "test": "mechanic_registry::q127_batch_a::q127_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

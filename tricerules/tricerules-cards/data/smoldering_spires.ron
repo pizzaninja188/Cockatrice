@@ -1,0 +1,44 @@
+// Oracle cfa3288d-e521-4a13-bcb3-7950a94e1746; source/rulings checked 2026-12-18 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 614.1c/614.12 (enters tapped), 603.6a (entry trigger), 509.1b (can't block), 611.2a/514.2
+// (until end of turn), 605.1a/605.3b (mana ability) and 106.1 (red mana). No pinned ruling.
+(
+  id: "smoldering_spires",
+  name: "Smoldering Spires",
+  face_id: "smoldering_spires",
+  mana_cost: "",
+  types: ["Land"],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: EntersTapped(affected: Self_),
+    ),
+  ],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [ApplyCombatRestriction(
+        scope: Chosen((kind: Creature)),
+        restriction: (cant_block: true),
+      )],
+      targeting: Some((groups: [(
+        min: 1,
+        max: 1,
+        prompt: "Choose target creature",
+        effect_indices: [0],
+      )])),
+    ),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([3]),
+      costs: [Tap],
+      effect: [ProduceMana(options: [(r: 1)])],
+    ),
+  ],
+)

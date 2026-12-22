@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "6d6ba936-4a15-4c40-aaa6-71605fb732d1",
+  "spans": [
+    {
+      "face_id": "serras_embrace",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "serras_embrace",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q201_batch_a::q201_aura_modifiers_each_card_applies_printed_stats_keywords_and_restrictions",
+      "covers": "actual serras_embrace applies its printed P/T modifier, keyword grants and restrictions to only the enchanted creature"
+    },
+    {
+      "test": "scenario q201_batch_a::q201_aura_modifiers_reject_noncreature_targets_and_fizzle_stale_targets",
+      "covers": "actual serras_embrace rejects a noncreature target and fizzles a stale creature target into its owner's graveyard"
+    },
+    {
+      "test": "scenario q201_batch_a::q201_aura_modifiers_cast_costs_and_underfunded_rejections",
+      "covers": "actual serras_embrace rejects underfunded casts and resolves at its exact printed mana cost"
+    },
+    {
+      "test": "scenario q201_batch_a::q201_aura_modifiers_apply_combat_restrictions_and_remove_when_aura_leaves",
+      "covers": "actual serras_embrace participates in printed combat restriction checks and loses its modifiers when the Aura leaves"
+    },
+    {
+      "test": "mechanic_registry::q201_batch_a::q201_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity and enchantment types for serras_embrace"
+    },
+    {
+      "test": "mechanic_registry::q201_batch_a::q201_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for serras_embrace"
+    },
+    {
+      "test": "mechanic_registry::q201_batch_a::q201_aura_modifiers_match_printed_shapes",
+      "covers": "printed AuraAttach, attached P/T delta, keyword grants and combat restriction flags"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

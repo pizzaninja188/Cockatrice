@@ -1,0 +1,25 @@
+// Exact Oracle 0d7d8f4f-abf3-408b-a289-1dd6a3ebdbf6; no card-specific rulings in the pinned set.
+// CR 603.6c/700.4 (dies), 115.1 (targets), 120.1/120.3 (damage), 608.2b (a departed target is not
+// damaged), 602.1/602.2 (activation) and 611.2a/613.4c/514.2 (until-end-of-turn pump). Two shipped
+// typed entries: footlight_fiend's death damage and bellows_lizard's self pump at {1}{R}.
+(
+  id: "tibalts_rager",
+  name: "Tibalt's Rager",
+  face_id: "tibalts_rager",
+  mana_cost: "{1}{R}",
+  types: ["Creature", "Devil"],
+  power: 1,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfDies,
+    effect: [DamageTarget(amount: 1, target: (kind: AnyTarget))],
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [Mana("{1}{R}")],
+    effect: [PumpTarget(power: 2, toughness: 0, subject: Source)],
+  )],
+)

@@ -1,0 +1,78 @@
+{
+  "format_version": 1,
+  "oracle_id": "3a635b73-692f-4345-9628-cb4f9f0cddad",
+  "spans": [
+    {
+      "face_id": "springjaw_trap",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "springjaw_trap",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/effect/0",
+        "/faces/0/activated_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flash",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "AbilityCost::SacrificeSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/2"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/activated_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q190_batch_a::q190_artifact_sacrifice_potion_and_springjaw_effects",
+      "covers": "actual springjaw_trap is cast during the opponent's main phase with its printed Flash keyword for {1}, then pays {4}, {T}, sacrifice to deal exactly 3 damage to the opponent or a target creature"
+    },
+    {
+      "test": "scenario q190_batch_a::q190_artifact_sacrifice_cards_reject_wrong_costs_and_illegal_targets",
+      "covers": "actual springjaw_trap rejects underfunded, missing, noncreature-artifact target and foreign-player activations atomically while preserving mana, source, target zone, hands, libraries, graveyards, life totals and stack"
+    },
+    {
+      "test": "scenario q190_batch_a::q190_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual springjaw_trap rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q190_batch_a::q190_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness and printed keywords for springjaw_trap"
+    },
+    {
+      "test": "mechanic_registry::q190_batch_a::q190_artifact_sacrifice_shapes",
+      "covers": "Flash keyword and {4}, {T}, sacrifice-self DamageTarget(3, AnyTarget) shape for springjaw_trap"
+    },
+    {
+      "test": "mechanic_registry::q190_batch_a::q190_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for springjaw_trap"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

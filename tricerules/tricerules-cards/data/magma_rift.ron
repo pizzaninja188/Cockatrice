@@ -1,0 +1,19 @@
+// Oracle 0996d48a-f92a-4aaf-b8a3-f7ec8ff986ca; source/rulings checked 2026-12-15 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 118.8 and 601.2f-h (sacrifice is an additional cost paid while casting), 701.21 (sacrifice),
+// 115.1a/601.2c (one creature target), 120.2b/120.3e (the spell is the damage source and damage is
+// marked) and 608.2b (a departed sole target fizzles while the paid cost stays paid). No pinned
+// ruling.
+// Two independent typed entries: Infernal Plunge's mandatory `additional_costs: [SacrificePermanent]`
+// filtered to a controlled land, and Witchstalker Frenzy's DamageTarget(amount: 5, Creature) payload.
+(
+  id: "magma_rift",
+  name: "Magma Rift",
+  face_id: "magma_rift",
+  mana_cost: "{2}{R}",
+  types: ["Sorcery"],
+  additional_costs: [
+    SacrificePermanent(filter: (kind: AnyPermanent, controller: You, permanent_types: [Land])),
+  ],
+  spell_effect: [DamageTarget(amount: 5, target: (kind: Creature))],
+)

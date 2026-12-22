@@ -1,0 +1,41 @@
+// Oracle 3f599e15-cbc5-4170-b6b4-efd16aa222ac; source/rulings checked 2026-12-12 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.33a-e (kicker), 614.1c/614.12 (the entry replacement), 701.6/113.6g (the spell cannot be
+// countered while on the stack) and 702.11 (hexproof). The printed keywords are existing typed
+// fields (Swiftfoot Boots' hexproof/haste pair). The 2020-09-25 ruling confirms a countering spell
+// or ability can still target Cragplate Baloth and its other effects still happen. Six pinned
+// 2024-11-08 kicker rulings share the non-cast and copy-is-not-kicked dispositions.
+(
+  id: "cragplate_baloth",
+  name: "Cragplate Baloth",
+  face_id: "cragplate_baloth",
+  mana_cost: "{5}{G}{G}",
+  types: ["Creature", "Beast"],
+  power: 6,
+  toughness: 6,
+  keywords: [Hexproof, Haste],
+  cast_cost_groups: [(
+    group_id: "kicker",
+    presentation: OracleLines([1]),
+    options: [Mana(option_id: "kicker", presentation: OracleLines([1]), kind: Kicker, cost: "{2}{G}")],
+  )],
+  static_abilities: [
+    (
+      ability_id: "cant_be_countered",
+      presentation: OracleLines([2]),
+      definition: SpellCannotBeCountered,
+    ),
+    (
+      ability_id: "kicked_counters",
+      presentation: OracleLines([4]),
+      definition: EntersWithCounters(
+        counter: PlusOnePlusOne,
+        amount: 4,
+        cast_cost_condition: Some((
+          group_id: "kicker",
+          option_id: "kicker",
+        )),
+      ),
+    ),
+  ],
+)

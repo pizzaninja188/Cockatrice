@@ -1,0 +1,70 @@
+{
+  "format_version": 1,
+  "oracle_id": "d7e127e4-56fd-4116-9c1a-421beab58e5c",
+  "spans": [
+    {
+      "face_id": "noggle_bridgebreaker",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/program/body/steps/0",
+        "/faces/0/triggered_abilities/0/program/body/steps/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::ChoosePermanents",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/ChoosePermanents"
+    },
+    {
+      "symbol": "ObjectFilter.kind",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/ChoosePermanents/filter/kind"
+    },
+    {
+      "symbol": "ObjectFilter.controller",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/ChoosePermanents/filter/controller"
+    },
+    {
+      "symbol": "PermanentTypeFilter::Land",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/ChoosePermanents/filter/permanent_types"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnToOwnersHand",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/1/kind/Perform/ReturnToOwnersHand"
+    },
+    {
+      "symbol": "EffectSubject::PreviousEffectObject",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/1/kind/Perform/ReturnToOwnersHand/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q197_batch_a::q197_noggle_bridgebreaker_hybrid_cost_and_land_return_paths",
+      "covers": "actual Noggle Bridgebreaker casts with all three {2}{U/R}{U/R} hybrid payment mixes as a 4/3, chooses only a land its controller controls to return (not opponents'), resolves with no controlled land, and returns a foreign-owned controlled land to its owner's hand"
+    },
+    {
+      "test": "scenario q197_batch_a::q197_all_cards_reject_underfunded_casts_atomically",
+      "covers": "Noggle Bridgebreaker rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q197_batch_a::q197_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, hybrid cost, 4/3 Noggle Rogue body and blue-red colors/identity for noggle_bridgebreaker"
+    },
+    {
+      "test": "mechanic_registry::q197_batch_a::q197_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for noggle_bridgebreaker"
+    },
+    {
+      "test": "mechanic_registry::q197_batch_a::q197_return_to_hand_shapes",
+      "covers": "non-targeted ChoosePermanents(land you control) then ReturnToOwnersHand(PreviousEffectObject) program"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "add02a36-8811-438b-a8e1-f5c8a8146b4e",
+  "spans": [
+    {
+      "face_id": "samut_hazorets_champion",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::AnthemKeyword",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/static_abilities/0/definition/AnthemKeyword/keyword"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q112_batch_a::q112_team_haste_canary_simplest_samut",
+      "covers": "Samut's own static ability gives itself haste, so the summoning-sick 2/2 can attack the turn it enters"
+    },
+    {
+      "test": "scenario q112_batch_a::q112_team_haste_each_member_grants_haste",
+      "covers": "samut_hazorets_champion grants haste to every creature its controller controls and not to an opponent's creature"
+    },
+    {
+      "test": "mechanic_registry::q112_batch_a::q112_team_haste_maps_definitions",
+      "covers": "controller-wide haste anthem and the printed permanent rider shape of samut,_hazorets_champion"
+    },
+    {
+      "test": "mechanic_registry::q112_batch_a::q112_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for samut_hazorets_champion"
+    },
+    {
+      "test": "mechanic_registry::q112_batch_a::q112_batch_identities_and_mana_values_match_the_pinned_bulk",
+      "covers": "pinned identity, cost, mana value, types, supertypes and body for samut,_hazorets_champion"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

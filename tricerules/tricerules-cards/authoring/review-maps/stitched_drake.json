@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "10fd868f-45b3-4e2f-89d9-5c0b8a92f9fe",
+  "spans": [
+    {
+      "face_id": "stitched_drake",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/additional_costs/0"
+      ]
+    },
+    {
+      "face_id": "stitched_drake",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AdditionalCost::ExileGraveyardCards",
+      "typed_path": "/faces/0/additional_costs/0"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q160_batch_a::q160_additional_exile_creature_cards_resolve_with_printed_characteristics",
+      "covers": "actual stitched_drake exiles one creature card as cost and resolves as a flying 3/4"
+    },
+    {
+      "test": "scenario q160_batch_a::q160_additional_exile_creature_cards_reject_missing_wrong_stale_or_extra_payments",
+      "covers": "actual stitched_drake rejects missing, noncreature, stale or extra cost selections atomically"
+    },
+    {
+      "test": "mechanic_registry::q160_batch_a::q160_additional_exile_cards_match_cost_and_keywords",
+      "covers": "reviewed exact-count ExileGraveyardCards cost and printed Flying keyword"
+    },
+    {
+      "test": "mechanic_registry::q160_batch_a::q160_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle fingerprint for stitched_drake"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,30 @@
+// Oracle 39eb4062-68a0-4f64-a9cc-79be87fd8173; source/rulings checked against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and
+// pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 303.4 (Aura enchant and attachment), 509.1b (blocking restriction), 603.6c/603.10a (dies
+// trigger from the battlefield), 400.7/608.2b (exact return while still in the graveyard) and
+// 704.5m (unattached Aura cleanup). No pinned card-specific ruling.
+// Copy of Demotion's attached can't-block restriction plus Rancor's self-return trigger.
+(
+  id: "sluggishness",
+  name: "Sluggishness",
+  face_id: "sluggishness",
+  mana_cost: "{1}{R}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: AttachedModifier(restriction: (cant_block: true)),
+    ),
+  ],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([3]),
+      trigger: WhenSelfDies,
+      effect: [ReturnTriggeredCard(from: [Graveyard], reference: AbilitySource, destination: Hand)],
+    ),
+  ],
+)

@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "4e5e81e1-ab47-4f08-9c42-dba0adc5cf9a",
+  "spans": [
+    {
+      "face_id": "runed_servitor",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfDies",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q116_batch_a::q116_dies_canary_simplest_runed_servitor_draws_for_each_player",
+      "covers": "both players draw exactly one card"
+    },
+    {
+      "test": "mechanic_registry::q116_batch_a::q116_dies_maps_the_shared_trigger_and_each_printed_rider",
+      "covers": "shared dies trigger and printed rider mapping"
+    },
+    {
+      "test": "mechanic_registry::q116_batch_a::q116_batch_identities_and_mana_values_match_the_pinned_bulk",
+      "covers": "printed identity and characteristics of runed_servitor"
+    },
+    {
+      "test": "mechanic_registry::q116_batch_a::q116_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for runed_servitor"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

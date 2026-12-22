@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "bafc2e11-5f1c-46f1-a852-2330e099b8e2",
+  "spans": [
+    {
+      "face_id": "markov_baron",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "markov_baron",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "markov_baron",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "markov_baron",
+      "start_line": 4,
+      "end_line": 4,
+      "typed_paths": [
+        "/faces/0/static_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Convoke",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Lifelink",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::AnthemPt",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "StaticAbilityDef::Madness",
+      "typed_path": "/faces/0/static_abilities/1/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q125_batch_a::q125_madness_markov_baron_anthem_and_lifelink_after_madness",
+      "covers": "actual markov_baron enters for {2}{B}, pumps another Vampire and gains life from lifelink damage"
+    },
+    {
+      "test": "mechanic_registry::q125_batch_a::q125_madness_remainder_maps_madness_and_their_payloads",
+      "covers": "reviewed Convoke, Lifelink, Vampire anthem and Madness {2}{B}"
+    },
+    {
+      "test": "mechanic_registry::q125_batch_a::q125_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q125_batch_a::q125_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

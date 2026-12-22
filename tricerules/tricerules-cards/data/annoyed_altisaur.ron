@@ -1,0 +1,16 @@
+// Oracle a8135179-51ef-454e-98ff-69137440339f; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.17a-c (reach), 702.19a-b (trample) and 702.85a-c (cascade). The nine pinned 2021-06-18
+// cascade rulings are dispositioned in the family record; none changes the printed behavior.
+// Three printed keyword entries: Reach, Trample and the Cascade spell keyword.
+(
+  id: "annoyed_altisaur",
+  name: "Annoyed Altisaur",
+  face_id: "annoyed_altisaur",
+  mana_cost: "{5}{G}{G}",
+  types: ["Creature", "Dinosaur"],
+  power: 6,
+  toughness: 5,
+  keywords: [Reach, Trample],
+  spell_keywords: [Cascade],
+)

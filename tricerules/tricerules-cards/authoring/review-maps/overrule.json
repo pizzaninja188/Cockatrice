@@ -1,0 +1,49 @@
+{
+  "format_version": 1,
+  "oracle_id": "fa43d688-99de-4774-ac2d-2d01866eef58",
+  "spans": [
+    {
+      "face_id": "overrule",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::CounterTargetSpell",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "Amount::X",
+      "typed_path": "/faces/0/spell_effect/0/CounterTargetSpell/unless_controller_pays"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/spell_effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q148_batch_c::q148_soft_counter_overrule_gains_x_whether_or_not_the_payment_is_made",
+      "covers": "actual Overrule gains the printed X life whether the payment is declined or made"
+    },
+    {
+      "test": "mechanic_registry::q148_batch_c::q148_soft_counter_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity and printed Instant type of Overrule"
+    },
+    {
+      "test": "mechanic_registry::q148_batch_c::q148_soft_counter_cards_match_the_printed_payment_shape",
+      "covers": "reviewed X payment followed by the printed X life gain of Overrule"
+    },
+    {
+      "test": "mechanic_registry::q148_batch_c::q148_soft_counter_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for Overrule"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

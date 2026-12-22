@@ -1,0 +1,58 @@
+{
+  "format_version": 1,
+  "oracle_id": "b3eb8f65-5eba-42a9-a1b4-4f37b14d03d9",
+  "spans": [
+    {
+      "face_id": "attended_knight",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "attended_knight",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::FirstStrike",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [
+    "soldier_w_1_1"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "mechanic_registry::q109_batch::q109_etb_token_riders_map_one_entry_trigger_that_creates_the_printed_token",
+      "covers": "actual attended_knight: exactly one self-entry trigger whose whole effect is one printed token"
+    },
+    {
+      "test": "scenario q109_batch_b::q109_etb_token_riders_cast_with_exact_printed_characteristics",
+      "covers": "actual attended_knight: exact printed cost debit, body and keyword set"
+    },
+    {
+      "test": "scenario q109_batch_b::q109_etb_token_riders_create_exactly_one_printed_token",
+      "covers": "actual attended_knight: the registered token's own name, types, color and power/toughness"
+    },
+    {
+      "test": "mechanic_registry::q109_batch::q109_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,27 @@
+// Oracle 20faefbd-059c-4aae-81e3-31683bf9f7bf; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.3a-b (defender), 603.6a (land entry trigger), 119.3 (life gain) and 603.2c/603.3
+// (the printed effect resolves exactly once per trigger).
+// Pinned 2024-11-08 landfall rulings: any land entering under this controller's control triggers;
+// an existing permanent becoming a land does not; simultaneous landfall abilities are ordered by
+// their controller. The scenario exercises the first; the latter two are N/A to this card alone.
+// Two independent shipped typed entries: Defender and Eumidian Terrabotanist's landfall life gain.
+(
+  id: "jaddi_offshoot",
+  name: "Jaddi Offshoot",
+  face_id: "jaddi_offshoot",
+  mana_cost: "{G}",
+  types: ["Creature", "Plant"],
+  power: 0,
+  toughness: 3,
+  keywords: [Defender],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverPermanentEntersBattlefield(
+      controller: Controller,
+      filter: (permanent_type: Some(Land)),
+    ),
+    effect: [GainLife(who: Controller, amount: 1)],
+  )],
+)

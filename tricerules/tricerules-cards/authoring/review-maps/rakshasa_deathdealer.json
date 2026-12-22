@@ -1,0 +1,84 @@
+{
+  "format_version": 1,
+  "oracle_id": "acdc17cf-8f8c-42ee-bede-481ce00cf4bf",
+  "spans": [
+    {
+      "face_id": "rakshasa_deathdealer",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/costs/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    },
+    {
+      "face_id": "rakshasa_deathdealer",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/1",
+        "/faces/0/activated_abilities/1/costs/0",
+        "/faces/0/activated_abilities/1/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/1/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Regenerate",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q194_batch_a::q194_canary_self_modify_hardest_rakhasa_deathdealer",
+      "covers": "canary hardest: actual rakshasa_deathdealer casts for {B}{G}, pays {B}{G} for +2/+2 and {B}{G} for regeneration, survives lethal damage once and dies without a shield"
+    },
+    {
+      "test": "scenario q194_batch_a::q194_self_modify_cards_cast_with_exact_characteristics_and_keywords",
+      "covers": "actual rakshasa_deathdealer casts with exact Demon body, colors and no keywords"
+    },
+    {
+      "test": "scenario q194_batch_a::q194_self_modify_cards_pump_and_hybrid_activation_costs_and_expiry",
+      "covers": "actual rakshasa_deathdealer pays {B}{G} for +2/+2 with cleanup expiry on ability 0 and keeps ability 1 as regeneration"
+    },
+    {
+      "test": "scenario q194_batch_a::q194_self_modify_cards_regenerate_wither_vigilance_and_combat_roles",
+      "covers": "actual rakshasa_deathdealer regenerates with ability 1, consuming the shield and clearing lethal damage"
+    },
+    {
+      "test": "scenario q194_batch_a::q194_self_modify_cards_reject_underfunded_foreign_and_stale_source",
+      "covers": "actual rakshasa_deathdealer rejects underfunded and foreign activations for both abilities with state preservation, and its pump/regeneration have no stale effect when the source leaves before resolution"
+    },
+    {
+      "test": "scenario q194_batch_a::q194_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual rakshasa_deathdealer rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q194_batch_a::q194_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, body and keywords for rakshasa_deathdealer"
+    },
+    {
+      "test": "mechanic_registry::q194_batch_a::q194_self_modify_shapes",
+      "covers": "{B}{G} PumpTarget(+2/+2) and {B}{G} Regenerate(Source) shape for rakshasa_deathdealer"
+    },
+    {
+      "test": "mechanic_registry::q194_batch_a::q194_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for rakshasa_deathdealer"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

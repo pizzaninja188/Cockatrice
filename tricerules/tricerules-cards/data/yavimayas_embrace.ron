@@ -1,0 +1,23 @@
+// Oracle d5cb0370-a6f0-40c0-8b8f-553fca23778d; source/rulings checked 2026-12-09 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 303.4a (Aura attach), 613.1b (control-changing layer), 613.1f (layer 6 keyword grant), 613.4c
+// (layer 7c P/T modifier) and 704.5m (unattached Aura cleanup). No card-specific ruling.
+// Three independent entries: the Aura attach, control of the enchanted creature, and the printed
+// +2/+2 and trample modifier. Copy of Control Magic's control shape plus Savage Hunger's trample
+// shape, with the printed cost and pump.
+(
+  id: "yavimayas_embrace",
+  name: "Yavimaya's Embrace",
+  face_id: "yavimayas_embrace",
+  mana_cost: "{5}{G}{U}{U}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([2]), definition: ControlsAttached),
+    (
+      ability_id: "static_02",
+      presentation: OracleLines([3]),
+      definition: AttachedModifier(delta_power: 2, delta_toughness: 2, keywords: [Trample]),
+    ),
+  ],
+)

@@ -1,0 +1,108 @@
+{
+  "format_version": 1,
+  "oracle_id": "ea908d2d-d443-4385-a71a-ebb00938cd57",
+  "spans": [
+    {
+      "face_id": "shredded_sails",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "shredded_sails",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "shredded_sails",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    },
+    {
+      "face_id": "shredded_sails",
+      "start_line": 4,
+      "end_line": 4,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/1"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0/DamageTarget/target"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::DiscardSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q123_batch_a::q123_modal_canary_simplest_shredded_sails_chooses_exactly_one_mode",
+      "covers": "canary simplest: actual shredded_sails destroys an artifact and its damage mode deals exactly four to a flier"
+    },
+    {
+      "test": "scenario q123_batch_a::q123_modal_shredded_sails_rejects_wrong_target_types",
+      "covers": "each mode rejects the other mode's target type"
+    },
+    {
+      "test": "scenario q123_batch_a::q123_modal_shredded_sails_cycles_for_two_and_draws_one",
+      "covers": "actual shredded_sails cycles for {2}, discards itself and draws one"
+    },
+    {
+      "test": "scenario q123_batch_a::q123_modal_members_offer_their_printed_mode_bounds",
+      "covers": "the printed choose-one bound and two modes"
+    },
+    {
+      "test": "mechanic_registry::q123_batch_a::q123_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q123_batch_a::q123_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q123_batch_a::q123_modal_cards_map_their_printed_modes_and_payloads",
+      "covers": "reviewed destroy, flying-damage and cycling entries"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

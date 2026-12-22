@@ -1,0 +1,24 @@
+// Oracle 6e4bf4ee-317e-4c31-b121-6efbc6ae4fcf; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (enters-the-battlefield trigger), 701.47a-b (amass Zombies creates a 0/0 black Zombie
+// Army token if needed, chooses an Army you control, puts two +1/+1 counters on it, and adds
+// Zombie if it is not already one) and 122.1 (counters). Pinned 2023-06-16 rulings: the Army
+// token enters as a 0/0 before receiving counters, the controller chooses among multiple Armies,
+// and a non-Zombie Army becomes a Zombie in addition to its other types.
+// Copy of Goblin-town Flunkies' WhenSelfEntersBattlefield Amass trigger with the Zombie subtype
+// and printed count 2 (Misty Mountains Raider's reviewed count 2).
+(
+  id: "invading_manticore",
+  name: "Invading Manticore",
+  face_id: "invading_manticore",
+  mana_cost: "{5}{R}",
+  types: ["Creature", "Zombie", "Manticore"],
+  power: 4,
+  toughness: 5,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [Amass(subtype: Zombie, count: 2)],
+  )],
+)

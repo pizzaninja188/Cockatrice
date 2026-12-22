@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "20faefbd-059c-4aae-81e3-31683bf9f7bf",
+  "spans": [
+    {
+      "face_id": "jaddi_offshoot",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "jaddi_offshoot",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Defender",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverPermanentEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q115_batch_a::q115_landfall_canary_jaddi_offshoot_gains_one_life",
+      "covers": "actual jaddi_offshoot clause coverage"
+    },
+    {
+      "test": "scenario q115_batch_a::q115_landfall_each_member_applies_its_printed_effect",
+      "covers": "actual jaddi_offshoot clause coverage"
+    },
+    {
+      "test": "mechanic_registry::q115_batch_a::q115_landfall_maps_the_shared_trigger_and_each_printed_rider",
+      "covers": "actual jaddi_offshoot clause coverage"
+    },
+    {
+      "test": "mechanic_registry::q115_batch_a::q115_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "actual jaddi_offshoot clause coverage"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

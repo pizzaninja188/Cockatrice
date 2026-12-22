@@ -1,0 +1,80 @@
+{
+  "format_version": 1,
+  "oracle_id": "7cf93170-29ca-4f44-a8ce-325d034d4ce8",
+  "spans": [
+    {
+      "face_id": "soul_read",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "soul_read",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "soul_read",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "SpellEffectKind::CounterTargetSpell",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/0/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q187_batch_a::q187_canary_counter_modal_simplest_soul_read",
+      "covers": "canary simplest: actual Soul Read casts for {3}{U}, draws exactly two cards in its draw mode, leaves opponent zones and life untouched, and sends the spell to the graveyard"
+    },
+    {
+      "test": "scenario q187_batch_a::q187_counter_modal_soft_counters_pay_or_decline_and_stale_targets",
+      "covers": "actual Soul Read soft-counter mode prompts the targeted spell controller for exactly {4}; declining counters the spell, paying lets it resolve, stale target fizzles without the unchosen draw mode"
+    },
+    {
+      "test": "scenario q187_batch_a::q187_counter_modal_rejects_illegal_and_missing_targets",
+      "covers": "actual Soul Read rejects a non-spell counter target and a missing target atomically"
+    },
+    {
+      "test": "scenario q187_batch_a::q187_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual soul_read rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q187_batch_a::q187_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value and types for soul_read"
+    },
+    {
+      "test": "mechanic_registry::q187_batch_a::q187_counter_modal_shapes",
+      "covers": "exact printed two-mode choose-one shape, soft-counter payment and draw payload for soul_read"
+    },
+    {
+      "test": "mechanic_registry::q187_batch_a::q187_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for soul_read"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

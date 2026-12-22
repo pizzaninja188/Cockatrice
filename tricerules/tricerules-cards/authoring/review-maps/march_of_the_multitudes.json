@@ -1,0 +1,70 @@
+{
+  "format_version": 1,
+  "oracle_id": "0c26ab0d-80f6-4e5b-9d0e-af17c1519583",
+  "spans": [
+    {
+      "face_id": "march_of_the_multitudes",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "march_of_the_multitudes",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Convoke",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [
+    "soldier_w_1_1_lifelink"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q183_batch_a::q183_canary_token_creation_hardest_march_of_the_multitudes",
+      "covers": "actual March of the Multitudes announces X=2, convokes two summoning-sick creatures, pays {G}{W}{W}, and creates two 1/1 white Soldier tokens with lifelink"
+    },
+    {
+      "test": "scenario q183_batch_a::q183_token_creation_cards_cast_at_exact_costs_and_create_exact_tokens",
+      "covers": "actual March of the Multitudes casts at its exact printed cost as an Instant with Convoke, announces X, convokes the generic symbols, and creates exactly X 1/1 white Soldier tokens with lifelink"
+    },
+    {
+      "test": "scenario q183_batch_a::q183_march_and_triplicate_convoke_colored_pips_and_multicolor_choice",
+      "covers": "actual March of the Multitudes convokes colored pips at X=0 with a W/U multicolor creature choosing white, convokes generic and colored pips at X=1 with the multicolor creature choosing generic, and creates one lifelink Soldier for X=1"
+    },
+    {
+      "test": "scenario q183_batch_a::q183_token_creation_cards_create_no_tokens_for_x_zero",
+      "covers": "actual March of the Multitudes with X=0 still pays its printed colored mana and creates no tokens"
+    },
+    {
+      "test": "scenario q183_batch_a::q183_token_creation_cards_reject_underfunded_casts_atomically",
+      "covers": "actual March of the Multitudes rejects an underfunded cast atomically with no mana spent and no token created"
+    },
+    {
+      "test": "mechanic_registry::q183_batch_a::q183_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value, types, keywords and effect count for march_of_the_multitudes"
+    },
+    {
+      "test": "mechanic_registry::q183_batch_a::q183_token_creation_spells_match_printed_shapes",
+      "covers": "exact printed CreateTokens token id/count, Convoke and empty ability lists for march_of_the_multitudes"
+    },
+    {
+      "test": "mechanic_registry::q183_batch_a::q183_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for march_of_the_multitudes"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

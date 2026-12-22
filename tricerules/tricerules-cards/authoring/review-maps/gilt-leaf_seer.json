@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "eab27405-f590-40b7-ad7c-0e6c52410c0a",
+  "spans": [
+    {
+      "face_id": "gilt_leaf_seer",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::LibraryPartition",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q162_batch_a::q162_index_and_gilt_leaf_seer_use_printed_counts_and_costs",
+      "covers": "actual Gilt-Leaf Seer pays {G}, {T} and parks a private look at two cards"
+    },
+    {
+      "test": "mechanic_registry::q162_batch_a::q162_library_reorder_cards_match_printed_shape",
+      "covers": "reviewed {G}, {T} costs and two-card look of Gilt-Leaf Seer"
+    },
+    {
+      "test": "mechanic_registry::q162_batch_a::q162_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

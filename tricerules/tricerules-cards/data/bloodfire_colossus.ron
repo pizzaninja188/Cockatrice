@@ -1,0 +1,26 @@
+// Oracle cc59e28a-eda3-468c-a31b-73e4b615f953; source/rulings checked 2026-12-15 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 602.1/602.2 (activation), 118.3 and 701.21a (sacrifice as a cost), 120.2/120.3 (damage to
+// creatures and players), 119.3 (damage causes loss of life), 608.2h (last known source
+// information after the sacrificed creature leaves), 704.5g (lethal damage) and 514.2 (damage
+// clears at cleanup). No pinned ruling.
+// Copy of Fire Tempest's DamageAll/DamagePlayer(EachPlayer) pair at printed 6 damage as an
+// activated ability with the printed {R} and SacrificeSelf costs.
+(
+  id: "bloodfire_colossus",
+  name: "Bloodfire Colossus",
+  face_id: "bloodfire_colossus",
+  mana_cost: "{6}{R}{R}",
+  types: ["Creature", "Giant"],
+  power: 6,
+  toughness: 6,
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([1]),
+    costs: [Mana("{R}"), SacrificeSelf],
+    effect: [
+      DamageAll(amount: 6, kind: (kind: Creature)),
+      DamagePlayer(amount: 6, who: EachPlayer),
+    ],
+  )],
+)

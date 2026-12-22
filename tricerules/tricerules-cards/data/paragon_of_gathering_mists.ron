@@ -1,0 +1,51 @@
+// Oracle 38212d24-40fd-404f-a8bb-24ed0d023fe8; source/rulings checked 2026-12-21 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and
+// pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 604.2/611.3b (static anthem), 613.1f (layer 6 flying grant), 613.4c (layer 7c), 109.5
+// (controller and "another"), 115.1/601.2c (one target), 509.1h (a blocked creature remains
+// blocked) and 702.9a-b (flying). Pinned 2014-07-18 ruling: granting flying after blockers are
+// declared does not change or undo an existing block; exercised by the canary. Copy of Bad
+// Moon/Crusade's color-filtered AnthemPt and Aerial Guide's source-excluding targeted grant with
+// the printed {U}, {T} activation cost.
+(
+  id: "paragon_of_gathering_mists",
+  name: "Paragon of Gathering Mists",
+  face_id: "paragon_of_gathering_mists",
+  mana_cost: "{3}{U}",
+  types: ["Creature", "Human", "Wizard"],
+  power: 2,
+  toughness: 2,
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([1]), definition: AnthemPt(
+      filter: (
+        controller: YouControl,
+        exclude_self: true,
+        matching: (kind: Creature, is_color: Some(Blue)),
+      ),
+      delta_power: 1,
+      delta_toughness: 1,
+    )),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{U}"), Tap],
+      effect: [GrantKeywords(
+        subject: Chosen((
+          kind: Creature,
+          controller: You,
+          is_color: Some(Blue),
+          excluded_objects: [Source],
+        )),
+        keywords: [Flying],
+      )],
+      targeting: Some((groups: [(
+        min: 1,
+        max: 1,
+        prompt: "Choose another target blue creature you control",
+        effect_indices: [0],
+      )])),
+    ),
+  ],
+)

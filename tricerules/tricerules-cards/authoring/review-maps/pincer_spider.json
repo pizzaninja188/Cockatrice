@@ -1,0 +1,77 @@
+{
+  "format_version": 1,
+  "oracle_id": "fbe25c32-db20-464c-a0ed-d90e75b111a9",
+  "spans": [
+    {
+      "face_id": "pincer_spider",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cast_cost_groups/0",
+        "/faces/0/cast_cost_groups/0/options/0"
+      ]
+    },
+    {
+      "face_id": "pincer_spider",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "pincer_spider",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CastCostOptionDef::Mana",
+      "typed_path": "/faces/0/cast_cost_groups/0/options/0"
+    },
+    {
+      "symbol": "Keyword::Reach",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::EntersWithCounters",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q170_batch_a::q170_kicked_creatures_preserve_printed_extras",
+      "covers": "actual Pincer Spider with printed Reach is offered as a legal blocker against a flying attacker"
+    },
+    {
+      "test": "scenario q170_batch_a::q170_kicked_cards_match_printed_bodies_fees_and_keywords",
+      "covers": "actual card casts unkicked and kicked for exact printed totals, receives exactly one +1/+1 counter only when kicked, and keeps its printed body and keywords"
+    },
+    {
+      "test": "scenario q170_batch_a::q170_kicked_cards_reject_unpayable_kicker_and_preserve_state",
+      "covers": "actual card rejects a kicker announcement the mana pool cannot pay and preserves hand, pool and battlefield"
+    },
+    {
+      "test": "scenario q170_batch_a::q170_kicked_creature_not_cast_has_no_counter",
+      "covers": "pinned 2024-11-08 non-cast ruling: entering without being cast adds no kicker counter"
+    },
+    {
+      "test": "mechanic_registry::q170_batch_a::q170_kicked_entry_counters_match_printed_shape",
+      "covers": "reviewed typed shape and presentation lines"
+    },
+    {
+      "test": "mechanic_registry::q170_batch_a::q170_batch_identities_match_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, types and printed body"
+    },
+    {
+      "test": "mechanic_registry::q170_batch_a::q170_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

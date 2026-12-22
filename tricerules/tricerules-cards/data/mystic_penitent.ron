@@ -1,0 +1,26 @@
+// Oracle d3d59704-569d-42a7-8b31-8a31b9c0395f; source/rulings checked 2026-12-15 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.20 (Vigilance), 611.3a/613.4c (live layer-7c threshold bonus), 613.1f (layer-6 flying
+// grant) and 207.2c (Threshold is an ability word). No pinned ruling. Copy of Krosan Beast's
+// GraveyardCards threshold ConditionalSelfModifier at the printed +1/+1 and flying on the 1/1
+// Human Nomad Mystic body with printed Vigilance.
+(
+  id: "mystic_penitent",
+  name: "Mystic Penitent",
+  face_id: "mystic_penitent",
+  mana_cost: "{W}",
+  types: ["Creature", "Human", "Nomad", "Mystic"],
+  power: 1,
+  toughness: 1,
+  keywords: [Vigilance],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: ConditionalSelfModifier(
+      condition: Quantity(count: GraveyardCards(owners: Controller), min: Some(7)),
+      delta_power: 1,
+      delta_toughness: 1,
+      keywords: [Flying],
+    ),
+  )],
+)

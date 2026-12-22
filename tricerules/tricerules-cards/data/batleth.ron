@@ -1,0 +1,41 @@
+// Oracle 1000d26e-7a29-48df-806f-9eb7d4e1082d; source/rulings checked 2026-12-19 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 301.5/702.6 (Equipment and equip), 603.6a (entry trigger), 613.4c (attached P/T modifier),
+// 611.2a/514.2 (until-end-of-turn -2/-2), 115.1 (one opponent-creature target), 608.2b
+// (stale target) and 701.3 (attach). No pinned ruling. Copy of Eyeblight Assassin's entry
+// shrink-pump targeting plus Trusty Machete's attached modifier and equip cost.
+(
+  id: "batleth",
+  name: "Bat'leth",
+  face_id: "batleth",
+  mana_cost: "{2}{B}",
+  types: ["Artifact", "Equipment"],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [PumpTarget(
+      power: -2,
+      toughness: -2,
+      subject: Chosen((kind: Creature, controller: Opponent)),
+    )],
+    targeting: Some((groups: [(
+      min: 1,
+      max: 1,
+      prompt: "Choose target creature an opponent controls",
+      effect_indices: [0],
+    )])),
+  )],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: AttachedModifier(delta_power: 2, delta_toughness: 0),
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([3]),
+    costs: [Mana("{2}")],
+    effect: [Equip(target: (kind: Creature, controller: You))],
+  )],
+)

@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "7ed3918d-509a-4fe6-a32d-5899df8f9046",
+  "spans": [
+    {
+      "face_id": "remember_the_fallen",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "remember_the_fallen",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "remember_the_fallen",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "SpellEffectKind::MoveGraveyardCards",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/0/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::MoveGraveyardCards",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/1/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q185_batch_a::q185_fortuitous_find_and_remember_the_fallen_return_printed_graveyard_filters",
+      "covers": "actual Remember the Fallen casts at exact {2}{W}, returns creature then artifact graveyard cards with each mode alone and both together, commits the chosen mode on the stack, rejects wrong types and opponent graveyards, and exercises the pinned 2011-06-01 ruling when only one target stays legal"
+    },
+    {
+      "test": "scenario q185_batch_a::q185_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual remember_the_fallen rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q185_batch_a::q185_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value and types for remember_the_fallen"
+    },
+    {
+      "test": "mechanic_registry::q185_batch_a::q185_modal_one_or_both_spells_match_printed_shapes",
+      "covers": "exact printed choose-one-or-both modal shape and payloads for remember_the_fallen"
+    },
+    {
+      "test": "mechanic_registry::q185_batch_a::q185_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for remember_the_fallen"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

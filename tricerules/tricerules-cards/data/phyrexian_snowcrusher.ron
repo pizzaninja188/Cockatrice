@@ -1,0 +1,30 @@
+// Oracle f20aa69a-e2eb-4103-9684-12390ef07c6c; source/rulings checked 2026-12-21 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 205.4g (Snow is a supertype), 107.4h ({S} is paid only with mana from a snow source),
+// 508.1d ("attacks each combat if able"), 602.1/602.2 (activated ability and printed {1}{S} cost),
+// 611.2a/613.4c/514.2 (until-end-of-turn +1/+0) and 118.3 (paying costs). No pinned ruling. Copy
+// of Grim Draugr's {1}{S} self-pump with the printed must_attack restriction characteristic.
+(
+  id: "phyrexian_snowcrusher",
+  name: "Phyrexian Snowcrusher",
+  face_id: "phyrexian_snowcrusher",
+  mana_cost: "{6}",
+  supertypes: ["Snow"],
+  types: ["Artifact", "Creature", "Phyrexian", "Juggernaut"],
+  power: 6,
+  toughness: 5,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SelfCombatRestriction(restriction: (must_attack: true)),
+  )],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{1}{S}")],
+      effect: [PumpTarget(power: 1, toughness: 0, subject: Source)],
+    ),
+  ],
+)

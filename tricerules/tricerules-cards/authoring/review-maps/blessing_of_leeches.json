@@ -1,0 +1,100 @@
+{
+  "format_version": 1,
+  "oracle_id": "923b725a-e189-4b61-b01a-c5056f1328ba",
+  "spans": [
+    {
+      "face_id": "blessing_of_leeches",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "blessing_of_leeches",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "blessing_of_leeches",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "blessing_of_leeches",
+      "start_line": 4,
+      "end_line": 4,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flash",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TriggerCondition::AtBeginningOfUpkeep",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::LoseLife",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "PlayerRecipient::Controller",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Regenerate",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::AttachedObject",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/Regenerate/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q199_batch_a::q199_aura_regenerate_brute_and_blessing_costs_flash_upkeep",
+      "covers": "actual Blessing of Leeches flashes in for {2}{B} on the opponent turn, activates its {0} regeneration with no mana, creates a shield, and triggers 1 life loss only on its controller's upkeep"
+    },
+    {
+      "test": "scenario q199_batch_a::q199_aura_regenerate_land_stale_target_and_flash_timing",
+      "covers": "actual Blessing of Leeches accepts Flash timing and rejects a land target or stale creature target"
+    },
+    {
+      "test": "scenario q199_batch_a::q199_all_cards_reject_underfunded_casts_atomically",
+      "covers": "Blessing of Leeches rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q199_batch_a::q199_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, supertypes, body and keywords"
+    },
+    {
+      "test": "mechanic_registry::q199_batch_a::q199_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q199_batch_a::q199_regenerate_aura_shapes",
+      "covers": "Flash, AuraAttach, controller upkeep LoseLife(1) and {0} Regenerate(AttachedObject) shape"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

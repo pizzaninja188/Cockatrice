@@ -1,0 +1,63 @@
+{
+  "format_version": 1,
+  "oracle_id": "8079007c-a07a-4d71-bb08-e1dd215297de",
+  "spans": [
+    {
+      "face_id": "blessed_wine",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "blessed_wine",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1",
+        "/faces/0/spell_effect/1/CreateDelayedTrigger/ability",
+        "/faces/0/spell_effect/1/CreateDelayedTrigger/ability/trigger",
+        "/faces/0/spell_effect/1/CreateDelayedTrigger/ability/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateDelayedTrigger",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "TriggerCondition::AtBeginningOfNextTurnUpkeep",
+      "typed_path": "/faces/0/spell_effect/1/CreateDelayedTrigger/ability/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/1/CreateDelayedTrigger/ability/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q136_batch_a::q136_next_upkeep_draw_blessed_wine_gains_life_then_draws",
+      "covers": "the actual spell applies its printed rider and draws exactly one card for its controller at the next turn's upkeep"
+    },
+    {
+      "test": "mechanic_registry::q136_batch_a::q136_next_upkeep_draw_matches_the_printed_rider_and_delayed_draw",
+      "covers": "reviewed rider and delayed next-upkeep draw"
+    },
+    {
+      "test": "mechanic_registry::q136_batch_a::q136_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity and normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q136_batch_a::q136_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned identity and normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

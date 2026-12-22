@@ -1,0 +1,64 @@
+// Oracle 139af10d-a3e5-4ade-b876-87324e6c8017; source/rulings checked 2026-12-08 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 602.1/602.2 (activation and printed cost), 701.19a-b (regenerate) and 702.29a-f (typecycling
+// is one hand-zone activated ability: mana plus discarding this exact card, then searching for the
+// named basic land subtype and revealing it).
+// Two independent typed entries: the shipped `{B}: Regenerate this creature` activation of Dutiful
+// Thrull, Drudge Skeletons and Metathran Zombie, and the shipped hand-zone `{2}, Discard this card`
+// typecycling action Canyon Crawler and Rampaging Spiketail ship here with the Swamp subtype.
+// Four pinned 2016-06-08 rulings:
+//   "Swampcycling is an activated ability. Effects that interact with activated abilities (such as
+//    Stifle or Rings of Brighthearth) will interact with Swampcycling. Effects that interact with
+//    spells (such as Remove Soul or Faerie Tauntings) will not."
+//   -> EXERCISED by scenario q110_batch_a::q110_typecycling_riders_cycle_for_the_exact_subtype_and_never_draw,
+//      which activates from hand through the activated-ability path, never a cast, so no spell-cast
+//      trigger or stack-spell interaction observes it.
+//   "Swampcycling is a form of cycling. Any ability that triggers on a card being cycled also
+//    triggers on Swampcycling this card. Any ability that stops a cycling ability from being
+//    activated also stops Swampcycling from being activated."
+//   -> PARTLY EXERCISED by
+//      q110_batch_a::q110_typecycling_riders_cycle_for_the_exact_subtype_and_never_draw, which
+//      asserts the cost discard by zone. The "triggers on being cycled" and "stops cycling" halves
+//      are N/A: the engine has no cycle-event vocabulary, and its activation-prohibition effect only
+//      reaches battlefield abilities, never a hand-zone typecycling ability.
+//   "Unlike the normal cycling ability, Swampcycling doesn't allow you to draw a card. Instead, it
+//    lets you search your library for a Swamp card. After you find a Swamp card in your library, you
+//    reveal it, put it into your hand, then shuffle your library."
+//   -> EXERCISED by
+//      q110_batch_a::q110_typecycling_riders_cycle_for_the_exact_subtype_and_never_draw, which
+//      requires the found Swamp in hand, no drawn card, and the registry assertion pins
+//      `reveal: true` / `shuffle: true` on the search.
+//   "You can choose to find any card with the Swamp land type, including nonbasic lands. You can
+//    also choose not to find a card, even if there is a Swamp card in your library."
+//   -> EXERCISED by scenario q110_batch_a::q110_typecycling_riders_cycle_for_the_exact_subtype_and_never_draw
+//      (the nonbasic Swamp appears in the offer list) and by
+//      q110_batch_a::q110_typecycling_riders_decline_an_available_land (the available Swamp is declined).
+// The ordering matters on the two independent activations: index 0 is the regenerate and index 1 is
+// the hand-zone typecycling, matching the printed line order.
+(
+  id: "twisted_abomination",
+  name: "Twisted Abomination",
+  face_id: "twisted_abomination",
+  mana_cost: "{5}{B}",
+  types: ["Creature", "Zombie", "Mutant"],
+  power: 5,
+  toughness: 3,
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([1]),
+      costs: [Mana("{B}")],
+      effect: [Regenerate(subject: Source)],
+    ),
+    (
+      ability_id: "activated_02",
+      presentation: OracleLines([2]),
+      source_zone: Hand,
+      costs: [Mana("{2}"), DiscardSelf],
+      effect: [SearchLibrary(
+        filter: Some((required_subtypes: ["Swamp"])),
+        reveal: true,
+      )],
+    ),
+  ],
+)

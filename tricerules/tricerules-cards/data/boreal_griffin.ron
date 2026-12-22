@@ -1,0 +1,26 @@
+// Oracle 862ecb4e-7030-48d5-bbdf-655662059430; source/rulings checked 2026-12-18 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 205.4g (Snow is a supertype), 702.9a (flying), 107.4h ({S} is paid only with mana from a
+// snow source), 602.1/602.2 (activated ability), 702.7a-b (first strike), 611.2a/514.2
+// (until-end-of-turn expiry) and 118.3 (paying the printed {S} cost). No pinned card ruling.
+// Copy of Disciple of the Old Ways' source first-strike grant with the printed snow {S} cost.
+(
+  id: "boreal_griffin",
+  name: "Boreal Griffin",
+  face_id: "boreal_griffin",
+  mana_cost: "{3}{W}{W}",
+  types: ["Creature", "Griffin"],
+  supertypes: ["Snow"],
+  power: 3,
+  toughness: 2,
+  keywords: [Flying],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{S}")],
+      effect: [GrantKeywords(subject: Source, keywords: [FirstStrike])],
+    ),
+  ],
+)

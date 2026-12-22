@@ -1,0 +1,32 @@
+// Oracle 8dbe7a06-3935-44a3-ac47-4ef00ed990f1; source/rulings checked 2026-12-18 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 205.4g (Snow is a supertype), 702.9a (flying), 107.4h ({S} is paid only with mana from a
+// snow source), 602.1/602.2 (activated ability and printed {S}, {T} cost), 701.26 (tap cost),
+// 121.1 (draw), 701.9a-c (discard) and 608.2c (printed order). The five pinned 2021-02-05
+// rulings confirm snow supertype, {S} snow-source payment, cost-reduction nonapplication to
+// {S}, and the {S} symbol's generic mana semantics.
+// Copy of Captain of Umbar's Draw then Discard Program at the printed {S}, {T} cost.
+(
+  id: "pilfering_hawk",
+  name: "Pilfering Hawk",
+  face_id: "pilfering_hawk",
+  mana_cost: "{1}{U}",
+  types: ["Creature", "Bird"],
+  supertypes: ["Snow"],
+  power: 1,
+  toughness: 2,
+  keywords: [Flying],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{S}"), Tap],
+      effect: [],
+      program: Some((body: (steps: [
+        (id: "draw_one", kind: Perform(Draw(count: 1))),
+        (id: "discard_one", kind: Perform(Discard(quantity: Exact(1)))),
+      ]))),
+    ),
+  ],
+)

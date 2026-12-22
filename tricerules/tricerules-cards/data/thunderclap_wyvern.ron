@@ -1,0 +1,24 @@
+// Oracle 15276d3b-a117-44bf-87c3-c17e032e4a26; source/rulings checked against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.8a (flash), 604.2/611.3b and 613.1f/613.4c: other creatures you control with flying get
+// +1/+1 in layer 7c. The printed "other" excludes the source. Windstorm Drake is the shipped
+// typed flying-scope analogue.
+(
+  id: "thunderclap_wyvern",
+  name: "Thunderclap Wyvern",
+  face_id: "thunderclap_wyvern",
+  mana_cost: "{2}{W}{U}",
+  types: ["Creature", "Drake"],
+  power: 2,
+  toughness: 3,
+  keywords: [Flash, Flying],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([3]),
+    definition: AnthemPt(
+      filter: (controller: YouControl, exclude_self: true, matching: (kind: Creature, required_keywords: [Flying])),
+      delta_power: 1,
+      delta_toughness: 1,
+    ),
+  )],
+)

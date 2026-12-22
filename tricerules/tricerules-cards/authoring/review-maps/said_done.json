@@ -1,0 +1,63 @@
+{
+  "format_version": 1,
+  "oracle_id": "5d1d76e0-049c-4a33-96ec-8e60deed16d5",
+  "spans": [
+    {
+      "face_id": "said",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "done",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/1/spell_effect/0",
+        "/faces/1/spell_effect/1",
+        "/faces/1/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::MoveGraveyardCards",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "CardTypeFilter::InstantOrSorcery",
+      "typed_path": "/faces/0/spell_effect/0/MoveGraveyardCards/filter/card/card_type"
+    },
+    {
+      "symbol": "GraveyardDestination::Hand",
+      "typed_path": "/faces/0/spell_effect/0/MoveGraveyardCards/destination"
+    },
+    {
+      "symbol": "SpellEffectKind::Tap",
+      "typed_path": "/faces/1/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::SkipNextUntap",
+      "typed_path": "/faces/1/spell_effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q153_batch_b::q153_split_canary_simplest_said_done_returns_and_skips_untap",
+      "covers": "Said returns one instant or sorcery card; Done taps up to two and their controller’s next untap step skips them"
+    },
+    {
+      "test": "mechanic_registry::q153_batch_b::q153_split_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, costs, types and fingerprints for said_done"
+    },
+    {
+      "test": "mechanic_registry::q153_batch_b::q153_split_cards_match_the_printed_half_effects",
+      "covers": "typed graveyard return, tap and skip-untap halves"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

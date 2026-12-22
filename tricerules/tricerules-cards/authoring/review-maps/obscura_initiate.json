@@ -1,0 +1,73 @@
+{
+  "format_version": 1,
+  "oracle_id": "bdc3a563-86e0-4457-b00b-85c03e62a930",
+  "spans": [
+    {
+      "face_id": "obscura_initiate",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "obscura_initiate",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywords",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/GrantKeywords/subject"
+    },
+    {
+      "symbol": "Keyword::Lifelink",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/GrantKeywords/keywords/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q190_batch_a::q190_canary_grant_hardest_obscura_initiate",
+      "covers": "canary hardest: actual obscura_initiate casts for {2}{U} as a blue 2/2 Bird Citizen with Flying and color identity W/U/B, pays {1}{W/B} with either white or black plus generic for a self-only lifelink grant that expires at cleanup, and rejects colorless or off-color hybrid payments atomically"
+    },
+    {
+      "test": "scenario q190_batch_a::q190_self_keyword_grant_cards_reject_wrong_costs_and_foreign_control",
+      "covers": "actual obscura_initiate rejects colorless, blue+generic and underfunded {1}{W/B} activations atomically without granting lifelink"
+    },
+    {
+      "test": "scenario q190_batch_a::q190_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual obscura_initiate rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q190_batch_a::q190_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness and printed keywords for obscura_initiate"
+    },
+    {
+      "test": "mechanic_registry::q190_batch_a::q190_self_keyword_grant_shapes",
+      "covers": "Flying keyword, {1}{W/B} self lifelink grant and W/U/B color identity for obscura_initiate"
+    },
+    {
+      "test": "mechanic_registry::q190_batch_a::q190_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for obscura_initiate"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

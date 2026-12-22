@@ -1,0 +1,29 @@
+// Pinned Oracle d2aecca6-fe03-4686-9daa-68f1f6c73ab4; source/rulings checked 2026-12-11 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 604.1/611.3a (the as-long-as condition is reevaluated continuously), 613.4c (layer-7c P/T)
+// and 702.19 (trample). The card has no pinned ruling; the delirium card-type counting ruling is
+// dispositioned on Inquisitor's Ox, which shares this condition shape. Copy of Spineseeker
+// Centipede's distinct-card-types graveyard condition and keyword grant at the printed +1/+1 and
+// trample.
+(
+  id: "backwoods_survivalists",
+  name: "Backwoods Survivalists",
+  face_id: "backwoods_survivalists",
+  mana_cost: "{3}{G}",
+  types: ["Creature", "Human", "Warrior"],
+  power: 4,
+  toughness: 3,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: ConditionalSelfModifier(
+      condition: Quantity(
+        count: GraveyardCards(owners: Controller, aggregate: DistinctCardTypes),
+        min: Some(4),
+      ),
+      delta_power: 1,
+      delta_toughness: 1,
+      keywords: [Trample],
+    ),
+  )],
+)

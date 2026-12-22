@@ -1,0 +1,20 @@
+// Oracle ad9d969e-def5-45a3-b65b-0c776f62ef0e; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.85a-c (Cascade triggers on cast against the printed mana value 5, exiles through the
+// first cheaper nonland and optionally casts it free) and 702.88a-d (Rebound exiles a hand-cast
+// resolving spell and offers a free next-upkeep cast; a cast from exile gains no Rebound). The
+// nine pinned 2023-10-13 cascade rulings are dispositioned in the family record: mana value uses
+// the printed cost, exile is face up, the optional cast is separate from the mandatory exile
+// walk, a countered spell still cascades, and the resulting cast has lesser mana value.
+// Two printed keyword entries: the untargeted Cascade and Rebound spell keywords; this spell has
+// no other resolution payload. Both keywords use their reviewed shipped spell-keyword entries
+// (Bituminous Blast's Cascade and Sight Beyond Sight's Rebound).
+(
+  id: "into_the_time_vortex",
+  name: "Into the Time Vortex",
+  face_id: "into_the_time_vortex",
+  mana_cost: "{4}{R}",
+  types: ["Sorcery"],
+  spell_keywords: [Cascade, Rebound],
+)

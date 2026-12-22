@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "babcc551-39bb-4b1c-92a0-e60b236a59b2",
+  "spans": [
+    {
+      "face_id": "heart_warden",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    },
+    {
+      "face_id": "heart_warden",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/1/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::SacrificeSelf",
+      "typed_path": "/faces/0/activated_abilities/1/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q128_batch_a::q128_mana_cohort_heart_warden_adds_green_and_sacrifices_for_a_card",
+      "covers": "actual Heart Warden taps for exactly {G} and pays {2} plus itself to draw one"
+    },
+    {
+      "test": "scenario q128_batch_a::q128_mana_cohort_cards_cast_with_exact_printed_characteristics",
+      "covers": "actual Heart Warden casts for {1}{G} with its printed 1/1 body"
+    },
+    {
+      "test": "mechanic_registry::q128_batch_a::q128_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line and body of Heart Warden"
+    },
+    {
+      "test": "mechanic_registry::q128_batch_a::q128_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint of Heart Warden"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,23 @@
+// Oracle bbfdb5eb-2140-4d50-a667-1b4ac75d03a5; source/rulings checked against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 604.2/611.3b and 613.1/613.4c: the opponents' creatures get -1/-0 in layer 7c while the
+// source remains on the battlefield. Cumber Stone is the shipped typed opponent-only analogue.
+(
+  id: "azorius_skyguard",
+  name: "Azorius Skyguard",
+  face_id: "azorius_skyguard",
+  mana_cost: "{4}{W}{U}",
+  types: ["Creature", "Human", "Knight"],
+  power: 3,
+  toughness: 3,
+  keywords: [Flying, FirstStrike],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: AnthemPt(
+      filter: (controller: Opponents),
+      delta_power: -1,
+      delta_toughness: 0,
+    ),
+  )],
+)

@@ -1,0 +1,84 @@
+{
+  "format_version": 1,
+  "oracle_id": "8c71cbb3-e900-4ea3-aced-8439b5803654",
+  "spans": [
+    {
+      "face_id": "vandalize",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "vandalize",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "vandalize",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/0/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/1/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q185_batch_a::q185_canary_modal_one_or_both_simplest_vandalize",
+      "covers": "canary simplest: actual Vandalize casts for {4}{R} and destroys one artifact and one land when choosing both modes"
+    },
+    {
+      "test": "scenario q185_batch_a::q185_vandalize_destroys_printed_targets_and_rejects_illegal_types",
+      "covers": "actual Vandalize single modes destroy only their own printed target, both modes may target the same artifact land, and wrong-type/empty-target/zero-mode casts reject atomically"
+    },
+    {
+      "test": "scenario q185_batch_a::q185_modal_one_or_both_stale_targets_keep_the_other_mode",
+      "covers": "actual Vandalize keeps the artifact mode when the land target leaves"
+    },
+    {
+      "test": "scenario q185_batch_a::q185_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual vandalize rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q185_batch_a::q185_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value and types for vandalize"
+    },
+    {
+      "test": "mechanic_registry::q185_batch_a::q185_modal_one_or_both_spells_match_printed_shapes",
+      "covers": "exact printed choose-one-or-both modal shape and payloads for vandalize"
+    },
+    {
+      "test": "mechanic_registry::q185_batch_a::q185_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for vandalize"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

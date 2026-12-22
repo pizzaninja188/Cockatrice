@@ -1,0 +1,18 @@
+// Oracle 939203ec-3de4-44d8-932e-63a32e5f2d47; source/rulings checked 2026-12-07 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.17 (reach: this creature can block creatures with flying) and 702.16b-f (protection from
+// artifacts stops artifact sources from targeting, attaching, damaging or blocking this creature).
+// No pinned ruling.
+// Two independent typed entries: the printed `Reach` keyword and the shipped
+// `protections: [CardType(Artifact)]` of Tel-Jilad Chosen. Both are printed on their own lines.
+(
+  id: "tel-jilad_archers",
+  name: "Tel-Jilad Archers",
+  face_id: "tel_jilad_archers",
+  mana_cost: "{4}{G}",
+  types: ["Creature", "Elf", "Archer"],
+  power: 2,
+  toughness: 4,
+  keywords: [Reach],
+  protections: [CardType(Artifact)],
+)

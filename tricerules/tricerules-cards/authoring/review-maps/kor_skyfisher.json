@@ -1,0 +1,69 @@
+{
+  "format_version": 1,
+  "oracle_id": "054a0193-861e-4644-ab0a-8aa33407abc8",
+  "spans": [
+    {
+      "face_id": "kor_skyfisher",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "kor_skyfisher",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/program"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "ProgramInstructionKind::ChoosePermanents",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnToOwnersHand",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/1"
+    },
+    {
+      "symbol": "EffectSubject::PreviousEffectObject",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/1"
+    },
+    {
+      "symbol": "TargetKind::AnyPermanent",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0"
+    },
+    {
+      "symbol": "TargetController::You",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q136_batch_a::q136_etb_return_permanent_kor_skyfisher_returns_a_noncreature_permanent",
+      "covers": "the printed entry trigger chooses a permanent you control during resolution and returns exactly that permanent"
+    },
+    {
+      "test": "mechanic_registry::q136_batch_a::q136_etb_return_permanent_matches_the_printed_choose_and_return_program",
+      "covers": "reviewed identity and the exact choose-and-return program"
+    },
+    {
+      "test": "mechanic_registry::q136_batch_a::q136_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity and normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q136_batch_a::q136_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned identity and normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

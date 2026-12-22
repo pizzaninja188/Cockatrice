@@ -1,0 +1,66 @@
+{
+  "format_version": 1,
+  "oracle_id": "8388faa0-f64e-4b01-836e-617f99b808a4",
+  "spans": [
+    {
+      "face_id": "venoms_hunger",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cost_modifiers/0"
+      ]
+    },
+    {
+      "face_id": "venoms_hunger",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1",
+        "/faces/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellCostModifier::ConditionalGenericReduction",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q196_batch_a::q196_venoms_hunger_villain_reduction_destroy_and_life",
+      "covers": "actual Venom's Hunger costs full {4}{B} without a controlled Villain, reduced {2}{B} with one, ignores an opponent's Villain and extra copies, destroys any chosen creature, gains exactly 2 life only for its controller, and fizzles stale targets without life"
+    },
+    {
+      "test": "scenario q196_batch_a::q196_all_cards_reject_underfunded_casts_atomically",
+      "covers": "Venom's Hunger rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q196_batch_a::q196_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, Sorcery type, colors and mana value for venoms_hunger"
+    },
+    {
+      "test": "mechanic_registry::q196_batch_a::q196_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for venoms_hunger"
+    },
+    {
+      "test": "mechanic_registry::q196_batch_a::q196_cost_reduction_shapes",
+      "covers": "Villain-conditional {2} reduction, Destroy creature and controller GainLife(2) shape with one creature target"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

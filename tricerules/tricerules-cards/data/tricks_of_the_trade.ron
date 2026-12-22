@@ -1,0 +1,21 @@
+// Oracle 9fd288d6-445e-4605-b206-aab43e300dde; source/rulings checked 2026-12-09 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 303.4a (Aura attach), 509.1b (blocking restrictions), 613.4c (layer-7c P/T modifier) and
+// 704.5m. No card-specific ruling.
+// Two independent typed entries: Aether Tunnel's can't-be-blocked attached modifier and the printed
+// +2/+0 pump in the same modifier.
+(
+  id: "tricks_of_the_trade",
+  name: "Tricks of the Trade",
+  face_id: "tricks_of_the_trade",
+  mana_cost: "{3}{U}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: AttachedModifier(delta_power: 2, restriction: (cant_be_blocked: true)),
+    ),
+  ],
+)

@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "3cc48835-3ac0-4774-b380-f9b21d2dc974",
+  "spans": [
+    {
+      "face_id": "healing_hands",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "healing_hands",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::TargetPlayerGainsLife",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q105_batch_c::q105_payload_then_draw_canary_healing_hands_gains_four_then_draws",
+      "covers": "canary simplest: the target opponent gains exactly 4 life, then the caster draws one"
+    },
+    {
+      "test": "scenario q105_batch_c::q105_payload_then_draw_each_member_performs_its_printed_payload",
+      "covers": "actual healing_hands gains its printed 4 life and then draws"
+    },
+    {
+      "test": "mechanic_registry::q105_batch::q105_payload_then_draw_composition_is_payload_then_draw",
+      "covers": "reviewed identity and the payload-then-draw composition of healing_hands"
+    },
+    {
+      "test": "mechanic_registry::q105_batch::q105_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for healing_hands"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

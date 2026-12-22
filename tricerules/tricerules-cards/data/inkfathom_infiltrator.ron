@@ -1,0 +1,24 @@
+// Oracle 2b43c7de-8c21-4137-b6b8-45965e4bb558; source/rulings checked 2026-12-12 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 107.4d (a hybrid symbol can be paid with either color) and CR 509.1b (blocking restriction
+// or evasion). The card has no pinned ruling. Copy of the reviewed Tormented
+// Soul restriction with the printed hybrid cost and body.
+(
+  id: "inkfathom_infiltrator",
+  name: "Inkfathom Infiltrator",
+  face_id: "inkfathom_infiltrator",
+  mana_cost: "{U/B}{U/B}",
+  types: ["Creature", "Merfolk", "Rogue"],
+  power: 2,
+  toughness: 1,
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: SelfCombatRestriction(restriction: (
+        cant_block: true,
+        cant_be_blocked: true,
+      )),
+    ),
+  ],
+)

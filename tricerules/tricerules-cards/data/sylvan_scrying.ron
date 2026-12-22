@@ -1,0 +1,17 @@
+// Oracle ee24bf27-484d-4e1c-998e-6a74e3d3f6c4; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 701.23 (search and failing to find in a hidden zone), 701.20 (reveal) and 701.24 (shuffle).
+// No pinned ruling. Copy of Lay of the Land's direct hand search with the wider printed land-card
+// filter and the printed {1}{G} cost.
+(
+  id: "sylvan_scrying",
+  name: "Sylvan Scrying",
+  face_id: "sylvan_scrying",
+  mana_cost: "{1}{G}",
+  types: ["Sorcery"],
+  spell_effect: [SearchLibrary(
+    filter: Some((card_type: Some(Land))),
+    reveal: true,
+  )],
+)

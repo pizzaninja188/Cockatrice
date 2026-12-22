@@ -1,0 +1,18 @@
+// Oracle ae24b863-974c-4efa-ab41-23cfa1906c54; source/rulings checked 2026-12-15 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 701.8 (destroy), 611.2c (the affected creature set is fixed as the spell resolves), 613.4c
+// (layer-7c P/T modification) and 608.2b (an illegal only target removes the spell from the stack).
+// Pinned 2022-10-07 ruling: if the target is illegal at resolution, the spell is removed and no
+// creature gets -3/-3. Copy of Doom Blade's `Destroy` and Infest's mass `PumpAll`.
+(
+  id: "blight_grenade",
+  name: "Blight Grenade",
+  face_id: "blight_grenade",
+  mana_cost: "{4}{B}",
+  types: ["Sorcery"],
+  spell_effect: [
+    Destroy(subject: Chosen((kind: Creature))),
+    PumpAll(filter: (), power: -3, toughness: -3),
+  ],
+  targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+)

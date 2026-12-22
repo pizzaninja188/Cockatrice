@@ -1,0 +1,20 @@
+// Oracle 75d4f61a-8276-43ad-99e6-0d756a597e4b; source/rulings checked 2026-12-15 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.44a-b (sunburst counts the colors of mana spent to cast the spell) and 122.1 (+1/+1
+// counters). The reminder text is not an ability and is not mapped. The counter amount is the
+// shipped `ManaColorsSpentToCast` expression used by Skyreach Manta and Pentad Prism. No pinned
+// ruling.
+(
+  id: "suntouched_myr",
+  name: "Suntouched Myr",
+  face_id: "suntouched_myr",
+  mana_cost: "{3}",
+  types: ["Artifact", "Creature", "Myr"],
+  power: 0,
+  toughness: 0,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: EntersWithCounters(counter: PlusOnePlusOne, amount: Count(ManaColorsSpentToCast)),
+  )],
+)

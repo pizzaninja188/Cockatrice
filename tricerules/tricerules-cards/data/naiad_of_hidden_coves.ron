@@ -1,0 +1,23 @@
+// Oracle 38b4798d-47cc-4ffd-8b0b-e90b5da2ee2d; source/rulings checked against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 601.2f and 118.7a: the controller's spells cost {1} less during turns other than theirs.
+// The 2024-11-08 ruling confirms the reduction is applied after increases and before the total
+// cost is paid; mana value is unchanged. Geyser Drake is the shipped typed analogue.
+(
+  id: "naiad_of_hidden_coves",
+  name: "Naiad of Hidden Coves",
+  face_id: "naiad_of_hidden_coves",
+  mana_cost: "{2}{U}",
+  types: ["Enchantment", "Creature", "Nymph"],
+  power: 2,
+  toughness: 3,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    condition: Some(ActivePlayer(players: Opponents)),
+    definition: SpellGenericReduction(
+      casters: Controller,
+      amount: 1,
+    ),
+  )],
+)

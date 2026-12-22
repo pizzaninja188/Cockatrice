@@ -1,0 +1,45 @@
+{
+  "format_version": 1,
+  "oracle_id": "7e0d60d7-cb27-4e45-80d4-c29aef5d56b6",
+  "spans": [
+    {
+      "face_id": "dangerous_wager",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::Discard",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q134_batch_a::q134_draw_discard_dangerous_wager_discards_the_hand_then_draws_two",
+      "covers": "the whole hand is discarded before exactly two cards are drawn, including the pinned empty-hand path"
+    },
+    {
+      "test": "mechanic_registry::q134_batch_a::q134_draw_discard_matches_the_printed_instructions",
+      "covers": "reviewed identity, whole-hand discard and two-card draw"
+    },
+    {
+      "test": "mechanic_registry::q134_batch_a::q134_batch_identity_matches_the_pinned_bulk",
+      "covers": "exact identity, cost, type line and printed characteristics from the pinned bulk"
+    },
+    {
+      "test": "mechanic_registry::q134_batch_a::q134_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

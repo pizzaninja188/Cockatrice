@@ -1,0 +1,31 @@
+// Oracle 58838588-13d5-4948-babf-d09cc59d76a1; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (entry trigger), 701.20e (private look), 401.4 (library order), 609.3 (short
+// library), 602.1/602.2 (activated ability and its {4}{U} cost) and 400.7 (the returned source
+// becomes a new object in hand). No pinned ruling. Two independent typed entries: Sage Aven's
+// four-card Look trigger and Glitterfang/Clay Revenant's ReturnToOwnersHand(Source) shape.
+(
+  id: "crystal_seer",
+  name: "Crystal Seer",
+  face_id: "crystal_seer",
+  mana_cost: "{4}{U}",
+  types: ["Creature", "Vedalken", "Wizard"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [LibraryPartition(count: 4, top_min: 4, top_max: Some(4), kind: Look)],
+    ),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{4}{U}")],
+      effect: [ReturnToOwnersHand(subject: Source)],
+    ),
+  ],
+)

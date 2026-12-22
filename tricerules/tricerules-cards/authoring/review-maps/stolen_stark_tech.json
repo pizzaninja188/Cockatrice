@@ -1,0 +1,97 @@
+{
+  "format_version": 1,
+  "oracle_id": "51023277-5434-4913-b9dc-df2a3fde1652",
+  "spans": [
+    {
+      "face_id": "stolen_stark_tech",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "stolen_stark_tech",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/targeting"
+      ]
+    },
+    {
+      "face_id": "stolen_stark_tech",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "stolen_stark_tech",
+      "start_line": 4,
+      "end_line": 4,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flash",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::AttachSource",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Equip",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywords",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/1"
+    },
+    {
+      "symbol": "Keyword::Indestructible",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/1/GrantKeywords/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q151_batch_a::q151_flash_equipment_cards_attach_with_the_exact_printed_modifier_and_grants",
+      "covers": "attaches on entry, applies the printed modifier and grant, and moves only the static modifier on re-equip"
+    },
+    {
+      "test": "mechanic_registry::q151_batch_a::q151_flash_equipment_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, cost, type line and printed body"
+    },
+    {
+      "test": "mechanic_registry::q151_batch_a::q151_flash_equipment_cards_match_the_printed_flash_attach_grant_and_equip_shape",
+      "covers": "reviewed Flash, entry attach, grant, attached modifier and Equip shape"
+    },
+    {
+      "test": "mechanic_registry::q151_batch_a::q151_flash_equipment_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

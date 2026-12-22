@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "5268518e-7631-4149-8eea-c2475b9b14df",
+  "spans": [
+    {
+      "face_id": "savage_twister",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DamageAll",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q183_batch_a::q183_canary_x_damage_simplest_savage_twister",
+      "covers": "actual Savage Twister sweeps each creature for its chosen X with exact printed scope and preservation of players and zones"
+    },
+    {
+      "test": "scenario q183_batch_a::q183_x_damage_all_cards_damage_only_their_printed_scope",
+      "covers": "actual Savage Twister announces X=1, pays {1}{R}{G}, and deals exactly 1 damage to every creature under both players; a 1/1 dies and a 2/2 survives with 1 damage"
+    },
+    {
+      "test": "scenario q183_batch_a::q183_x_damage_all_cards_treat_x_zero_as_zero_damage",
+      "covers": "actual Savage Twister with X=0 resolves without dealing damage or killing creatures"
+    },
+    {
+      "test": "scenario q183_batch_a::q183_x_damage_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual Savage Twister rejects an underfunded cast atomically with no mana spent and no damage dealt"
+    },
+    {
+      "test": "mechanic_registry::q183_batch_a::q183_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value, types and effect count for savage_twister"
+    },
+    {
+      "test": "mechanic_registry::q183_batch_a::q183_x_damage_all_spells_match_printed_shapes",
+      "covers": "exact printed DamageAll X amount, scope filter and empty activated ability list shape for savage_twister"
+    },
+    {
+      "test": "mechanic_registry::q183_batch_a::q183_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for savage_twister"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

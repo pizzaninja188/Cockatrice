@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "34edbf1b-0826-49f1-a04d-15cc8c543b22",
+  "spans": [
+    {
+      "face_id": "witty_roastmaster",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverPermanentEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::DamagePlayer",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "mechanic_registry::q175_batch_a::q175_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line, color/color identity, mana value and canonical registry id"
+    },
+    {
+      "test": "mechanic_registry::q175_batch_a::q175_alliance_cards_match_printed_triggers_and_effects",
+      "covers": "reviewed Alliance trigger and typed effect shape"
+    },
+    {
+      "test": "mechanic_registry::q175_batch_a::q175_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "scenario q175_batch_a::q175_witty_roastmaster_damages_each_opponent_and_ignores_its_controller",
+      "covers": "actual Witty Roastmaster deals exactly 1 damage to each of two opponents and not its controller, and ignores opponent entries"
+    },
+    {
+      "test": "scenario q175_batch_a::q175_alliance_cards_cast_at_exact_costs_and_ignore_self_and_opponent_entries",
+      "covers": "exact printed cost, body and self/opponent exclusion"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

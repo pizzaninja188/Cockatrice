@@ -1,0 +1,28 @@
+// Oracle fae1d5d9-a50e-423e-8692-3e41f39df081; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.2/603.3 (a cast trigger is put on the stack before responses and resolves before the spell
+// that caused it), 701.21a (sacrifice), 601.2 (announcing a creature spell) and 702.9a-b (flying).
+// Two pinned rulings (2004-10-04 and 2008-04-01): the ability triggers when the creature spell is
+// cast and resolves before that creature enters; a "creature spell" is any spell with the
+// Creature card type, including artifact/enchantment creatures. Copy of Arc Runner/Phantasmal
+// Bear's Sacrifice(Source) payload with the shipped WheneverPlayerCastsSpell trigger shape and
+// printed Flying keyword.
+(
+  id: "skittering_skirge",
+  name: "Skittering Skirge",
+  face_id: "skittering_skirge",
+  mana_cost: "{B}{B}",
+  types: ["Creature", "Phyrexian", "Imp"],
+  power: 3,
+  toughness: 2,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverPlayerCastsSpell(
+      caster: Controller,
+      filter: (card_type: Some(Creature)),
+    ),
+    effect: [Sacrifice(subject: Source)],
+  )],
+)

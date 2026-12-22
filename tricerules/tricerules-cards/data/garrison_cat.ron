@@ -1,0 +1,21 @@
+// Oracle e7bc7c44-946c-4131-b764-add0c5f21020; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.6c/603.10a (a dies trigger looks back in time when the creature leaves the battlefield),
+// 111.1/111.10 (token creation). No pinned ruling. Copy of Tukatongue Thallid's WhenSelfDies ->
+// CreateTokens trigger with the existing 1/1 white Human Soldier token.
+(
+  id: "garrison_cat",
+  name: "Garrison Cat",
+  face_id: "garrison_cat",
+  mana_cost: "{W}",
+  types: ["Creature", "Cat"],
+  power: 1,
+  toughness: 1,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfDies,
+    effect: [CreateTokens(token: "human_soldier_w_1_1", count: 1)],
+  )],
+)

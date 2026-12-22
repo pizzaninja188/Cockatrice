@@ -1,0 +1,30 @@
+// CR 702.128a and the 2017-04-18 Oketra's Attendant rulings: the token copies the printed card
+// except it is a white Zombie Bird Soldier with no mana cost. The printed flying, cycling and
+// graveyard abilities are retained for copy fidelity; the graveyard ability is inert on a token.
+(
+  id: "oketras_attendant_w_3_3_zombie_bird_soldier",
+  name: "Oketra's Attendant",
+  face_id: "oketras_attendant_w_3_3_zombie_bird_soldier",
+  types: ["Creature", "Bird", "Soldier", "Zombie"],
+  colors: [White],
+  power: 3,
+  toughness: 3,
+  keywords: [Flying],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: Fallback,
+      source_zone: Hand,
+      costs: [Mana("{2}"), DiscardSelf],
+      effect: [Draw(count: 1)],
+    ),
+    (
+      ability_id: "activated_02",
+      presentation: Fallback,
+      source_zone: Graveyard,
+      costs: [Mana("{3}{W}{W}"), ExileSelf],
+      effect: [CreateTokens(token: "oketras_attendant_w_3_3_zombie_bird_soldier", count: 1)],
+      timing: SorcerySpeed,
+    ),
+  ],
+)

@@ -1,0 +1,49 @@
+{
+  "format_version": 1,
+  "oracle_id": "13613f6e-a6e4-4493-b029-8ec11610c29f",
+  "spans": [
+    {
+      "face_id": "ground_assault",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "Amount::Count",
+      "typed_path": "/faces/0/spell_effect/0/DamageTarget/amount"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q157_batch_a::q157_damage_ground_assault_and_stonefury_scale_with_your_lands",
+      "covers": "the count is read at resolution and only the caster's four lands count, not a nonland permanent or the opponent's land"
+    },
+    {
+      "test": "mechanic_registry::q157_batch_a::q157_reuse_cohort_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity and printed body for ground_assault"
+    },
+    {
+      "test": "mechanic_registry::q157_batch_a::q157_damage_cards_match_the_printed_effect_and_targeting",
+      "covers": "land-count damage and one creature target group"
+    },
+    {
+      "test": "mechanic_registry::q157_batch_a::q157_reuse_cohort_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle fingerprint for ground_assault"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "a3f76c99-b608-425e-83ca-675acb7c2693",
+  "spans": [
+    {
+      "face_id": "hooded_assassin",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "hooded_assassin",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0/modal/modes/0"
+      ]
+    },
+    {
+      "face_id": "hooded_assassin",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0/modal/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/triggered_abilities/0/modal"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/triggered_abilities/0/modal/modes/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/modal/modes/0/effects/0"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/triggered_abilities/0/modal/modes/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/triggered_abilities/0/modal/modes/1/effects/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q104_batch_c::q104_etb_modal_canary_hooded_assassin_destroys_a_creature_damaged_this_turn",
+      "covers": "canary hardest: the turn-scoped damaged-this-turn destroy mode resolves"
+    },
+    {
+      "test": "scenario q104_batch_c::q104_etb_modal_hooded_assassin_rejects_an_undamaged_creature",
+      "covers": "an undamaged creature is an illegal target even when another creature is damaged"
+    },
+    {
+      "test": "scenario q104_batch_c::q104_etb_modal_target_only_modes_are_not_selectable_without_a_legal_target",
+      "covers": "pinned 2014-11-24: with no damaged creature the destroy mode is not selectable"
+    },
+    {
+      "test": "mechanic_registry::q104_batch_bc::q104_batch_bc_etb_modal_cohort_payloads_are_the_printed_ones",
+      "covers": "the printed self counter and the damaged-this-turn destroy filter"
+    },
+    {
+      "test": "mechanic_registry::q104_batch_bc::q104_batch_bc_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for hooded_assassin"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,27 @@
+// Oracle 6c9d3ad0-1ede-41de-a1b4-15de9c728216; source/rulings checked 2026-12-19 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 701.8 (destroy), 115.1/601.2c (one creature target at cast), 613.1g/608.2b (toughness
+// filter evaluated for target legality and rechecked on resolution) and 702.34a-d (flashback
+// alternative cost and self-exile). Six pinned 2021-03-19 flashback rulings: alternative cost
+// paid instead of the printed mana cost, printed mana value preserved, normal instant timing,
+// castable even if put into the graveyard without being cast, castable at priority during the
+// turn it entered the graveyard, and exiled afterward whether it resolves, is countered or leaves
+// the stack another way. Exercised by the strangling-soot scenario and shared flashback tests.
+// Copy of Collar the Culprit / Complete Disregard's `toughness: Some(AtMost(3))` Destroy target
+// and Dream Twist / Ancient Grudge's face-level flashback field.
+(
+  id: "strangling_soot",
+  name: "Strangling Soot",
+  face_id: "strangling_soot",
+  mana_cost: "{2}{B}",
+  flashback_cost: Some("{5}{R}"),
+  types: ["Instant"],
+  spell_effect: [Destroy(subject: Chosen((kind: Creature, toughness: Some(AtMost(3)))))],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose target creature with toughness 3 or less",
+    effect_indices: [0],
+  )])),
+)

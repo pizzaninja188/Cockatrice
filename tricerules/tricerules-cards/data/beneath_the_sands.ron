@@ -1,0 +1,28 @@
+// Oracle 27547519-9474-49fa-80e7-e604d61cb3ca; source/rulings checked 2026-12-07 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 701.23 (search; a stated quality may find one), 701.24a (shuffle) and 614.1c/614.12 (the
+// found land enters tapped). CR 702.29a-b: cycling is a hand-zone activated ability paid with {2}
+// and discarding this card, then drawing one card. No pinned ruling.
+// Two independent typed entries: the shipped `SearchLibrary` basic-land-to-battlefield-tapped
+// payload (Explosive Vegetation / Rampant Growth) and the shipped Cycling {2} hand ability
+// (Barkhide Mauler / Sandbar Serpent).
+(
+  id: "beneath_the_sands",
+  name: "Beneath the Sands",
+  face_id: "beneath_the_sands",
+  mana_cost: "{2}{G}",
+  types: ["Sorcery"],
+  spell_effect: [SearchLibrary(
+    filter: Some((card_type: Some(BasicLand))),
+    destination: Battlefield(tapped: true),
+  )],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      source_zone: Hand,
+      costs: [Mana("{2}"), DiscardSelf],
+      effect: [Draw(count: 1)],
+    ),
+  ],
+)

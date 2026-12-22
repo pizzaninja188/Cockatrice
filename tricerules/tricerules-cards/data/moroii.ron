@@ -1,0 +1,22 @@
+// Oracle 418be12f-b40a-4018-86c1-98c9000a999a; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 503.1 (upkeep step), 603.2 (triggered ability), 119.3 (life loss) and 702.9 (flying).
+// No pinned card-specific ruling. The printed instruction is life loss, not damage.
+(
+  id: "moroii",
+  name: "Moroii",
+  face_id: "moroii",
+  mana_cost: "{2}{U}{B}",
+  types: ["Creature", "Vampire"],
+  power: 4,
+  toughness: 4,
+  keywords: [Flying],
+  triggered_abilities: [
+    (
+      ability_id: "upkeep_loss",
+      presentation: OracleLines([2]),
+      trigger: AtBeginningOfUpkeep(),
+      effect: [LoseLife(amount: Fixed(1))],
+    ),
+  ],
+)

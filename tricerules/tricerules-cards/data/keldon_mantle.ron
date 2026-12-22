@@ -1,0 +1,38 @@
+// Oracle 170cc0c4-0fba-4751-8613-e934b0438364; source/rulings checked 2026-12-19 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 303.4a (Aura target and attach), 602.1/602.2 (activated abilities), 701.19a-b (regeneration
+// shield), 611.2a/613.4c/514.2 (until-end-of-turn pump), 613.1f/702.19 (Trample) and 903.4
+// (the {B} and {G} activation symbols join the red card's black-green-red color identity).
+// No pinned ruling.
+// Three independent shipped typed entries: Gaea's Embrace/Regeneration's top-level
+// Regenerate(AttachedObject) at {B}, Firebreathing's AttachedObject +1/+0 until end of turn at
+// {R}, and the shipped AttachedObject GrantKeywords(Trample) until end of turn at {G}.
+(
+  id: "keldon_mantle",
+  name: "Keldon Mantle",
+  face_id: "keldon_mantle",
+  mana_cost: "{1}{R}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{B}")],
+      effect: [Regenerate(subject: AttachedObject)],
+    ),
+    (
+      ability_id: "activated_02",
+      presentation: OracleLines([3]),
+      costs: [Mana("{R}")],
+      effect: [PumpTarget(power: 1, toughness: 0, subject: AttachedObject)],
+    ),
+    (
+      ability_id: "activated_03",
+      presentation: OracleLines([4]),
+      costs: [Mana("{G}")],
+      effect: [GrantKeywords(subject: AttachedObject, keywords: [Trample])],
+    ),
+  ],
+)

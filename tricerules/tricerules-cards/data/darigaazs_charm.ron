@@ -1,0 +1,55 @@
+// Oracle 7ee01801-5e42-4916-a359-64e9975090a7; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 700.2 (modes chosen as the spell is cast and recorded), 601.2b/601.2c (mode and target
+// announcement), 115.1a (each mode owns its own target group), 608.2b (stale sole target),
+// 406.1/400.7 (graveyard card identity), 120.3 (damage to any target), 115.4 (any target includes
+// players, creatures, planeswalkers and battles), 611.2a/514.2 (until-end-of-turn +3/+3). The
+// pinned rulings file has no rulings for this card; that absence was read from the pinned
+// rulings snapshot rather than assumed. Copy of Raise Dead/Disentomb's creature-card return,
+// Lightning Bolt/Shock's any-target 3 damage, and Giant Growth/Artful Maneuver's +3/+3 pump in
+// the Grixis Charm/Dromar's Charm modal form.
+(
+  id: "darigaazs_charm",
+  name: "Darigaaz's Charm",
+  face_id: "darigaazs_charm",
+  mana_cost: "{B}{R}{G}",
+  types: ["Instant"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 1,
+    modes: [
+      (
+        mode_id: "return_creature_card",
+        presentation: OracleLines([2]),
+        effects: [MoveGraveyardCards(
+          filter: (card: Some((card_type: Some(Creature)))),
+          destination: Hand,
+        )],
+        targeting: Some((groups: [
+          (min: 1, max: 1, prompt: "Choose target creature card in your graveyard", effect_indices: [0]),
+        ])),
+      ),
+      (
+        mode_id: "damage_any_target",
+        presentation: OracleLines([3]),
+        effects: [DamageTarget(amount: 3, target: (kind: AnyTarget))],
+        targeting: Some((groups: [
+          (min: 1, max: 1, prompt: "Choose any target", effect_indices: [0]),
+        ])),
+      ),
+      (
+        mode_id: "pump_creature",
+        presentation: OracleLines([4]),
+        effects: [PumpTarget(
+          power: 3,
+          toughness: 3,
+          subject: Chosen((kind: Creature)),
+        )],
+        targeting: Some((groups: [
+          (min: 1, max: 1, prompt: "Choose target creature", effect_indices: [0]),
+        ])),
+      ),
+    ],
+  ),
+)

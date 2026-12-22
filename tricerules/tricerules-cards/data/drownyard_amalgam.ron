@@ -1,0 +1,34 @@
+// Oracle 2378d6fc-b6ba-4a44-b951-5698ed507e4c; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.6a (enters-the-battlefield trigger), 115.1 (target player at announcement),
+// 701.17a-b (mill that player's library; a short library mills as many as possible), 608.2b
+// (stale target), 602.1/602.2 (activated ability and printed cost) and 509.1b/611.2a/514.2
+// (source-only blocking restriction until end of turn). No pinned ruling.
+// The entry trigger copies Homarid Explorer's MillTargetPlayer at three cards; the activated
+// ability copies Blockade Runner's source-only ApplyCombatRestriction(cant_be_blocked) at the
+// printed {2}{U} cost without a tap.
+(
+  id: "drownyard_amalgam",
+  name: "Drownyard Amalgam",
+  face_id: "drownyard_amalgam",
+  mana_cost: "{4}{U}",
+  types: ["Creature", "Zombie", "Horror"],
+  power: 3,
+  toughness: 6,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [MillTargetPlayer(count: 3, target: (kind: AnyPlayer))],
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [Mana("{2}{U}")],
+    effect: [ApplyCombatRestriction(
+      scope: Source,
+      restriction: (cant_be_blocked: true),
+    )],
+  )],
+)

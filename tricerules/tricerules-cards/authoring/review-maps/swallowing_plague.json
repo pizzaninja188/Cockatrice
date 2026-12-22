@@ -1,0 +1,61 @@
+{
+  "format_version": 1,
+  "oracle_id": "91cac048-90ca-41bc-9177-56c78453c4a2",
+  "spans": [
+    {
+      "face_id": "swallowing_plague",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetKind::Creature",
+      "typed_path": "/faces/0/spell_effect/0/DamageTarget/target/kind"
+    },
+    {
+      "symbol": "Amount::X",
+      "typed_path": "/faces/0/spell_effect/0/DamageTarget/amount"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "Amount::X",
+      "typed_path": "/faces/0/spell_effect/1/GainLife/amount"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q148_batch_b::q148_x_damage_swallowing_plague_gains_x_when_the_creature_dies",
+      "covers": "actual Swallowing Plague deals lethal X damage to a creature and its controller still gains X life"
+    },
+    {
+      "test": "scenario q148_batch_b::q148_x_damage_swallowing_plague_fizzles_without_gaining_life",
+      "covers": "actual Swallowing Plague fizzles on an illegal sole target without dealing damage or gaining the separate X life"
+    },
+    {
+      "test": "mechanic_registry::q148_batch_b::q148_x_damage_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, Sorcery Arcane types and printed cost of Swallowing Plague"
+    },
+    {
+      "test": "mechanic_registry::q148_batch_b::q148_x_damage_cards_match_the_printed_x_damage_shape",
+      "covers": "reviewed X creature-only damage plus matching X life gain of Swallowing Plague"
+    },
+    {
+      "test": "mechanic_registry::q148_batch_b::q148_x_damage_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for Swallowing Plague"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

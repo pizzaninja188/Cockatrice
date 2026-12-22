@@ -1,0 +1,45 @@
+{
+  "format_version": 1,
+  "oracle_id": "e4ad4b81-3685-4f95-84c0-755263b9d3b1",
+  "spans": [
+    {
+      "face_id": "maggot_carrier",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::LoseLife",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q134_batch_a::q134_etb_triggers_maggot_carrier_drains_each_player_once",
+      "covers": "the printed entry trigger makes each player lose exactly 1 life once, with no target"
+    },
+    {
+      "test": "mechanic_registry::q134_batch_a::q134_etb_triggers_match_the_printed_entries",
+      "covers": "reviewed identity, entry trigger and printed 1-life each-player drain"
+    },
+    {
+      "test": "mechanic_registry::q134_batch_a::q134_batch_identity_matches_the_pinned_bulk",
+      "covers": "exact identity, cost, type line and printed characteristics from the pinned bulk"
+    },
+    {
+      "test": "mechanic_registry::q134_batch_a::q134_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

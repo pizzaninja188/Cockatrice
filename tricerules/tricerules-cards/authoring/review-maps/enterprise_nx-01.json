@@ -1,0 +1,106 @@
+{
+  "format_version": 1,
+  "oracle_id": "947729a8-f8b0-4e08-9a87-6602af0e3c0a",
+  "spans": [
+    {
+      "face_id": "enterprise_nx_01",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0",
+        "/faces/0/triggered_abilities/0/effect/1",
+        "/faces/0/triggered_abilities/0/targeting"
+      ]
+    },
+    {
+      "face_id": "enterprise_nx_01",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/costs/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    },
+    {
+      "face_id": "enterprise_nx_01",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/0",
+        "/faces/0/static_abilities/0/definition"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Tap",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/1"
+    },
+    {
+      "symbol": "CounterKind::Stun",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/1"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    },
+    {
+      "symbol": "AbilityCost::TapPermanents",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::ConditionalSelfModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "Keyword::Vigilance",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q198_batch_a::q198_enterprise_nx01_entry_tap_stun_and_threshold",
+      "covers": "actual Enterprise NX-01 casts for {3}{U}, targets only an opponent creature (rejecting own), taps it and adds a stun counter, the stun counter replaces its next untap, Station animates it at 6+ as a 4/3 Flying Vigilance artifact creature, and a stale entry target fizzles"
+    },
+    {
+      "test": "scenario q198_batch_a::q198_station_shared_activation_validation",
+      "covers": "shared Station activation and cost rejection matrix for all four Station cards"
+    },
+    {
+      "test": "scenario q198_batch_a::q198_all_cards_reject_underfunded_casts_atomically",
+      "covers": "Enterprise NX-01 rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q198_batch_a::q198_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors and mana value"
+    },
+    {
+      "test": "mechanic_registry::q198_batch_a::q198_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q198_batch_a::q198_station_spacecraft_shapes",
+      "covers": "entry Tap plus Stun counter targeting an opponent creature, Station and 6+ animation shape"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "a2335149-d2db-48c1-9699-0df8ce12d4dd",
+  "spans": [
+    {
+      "face_id": "death_grasp",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetKind::AnyTarget",
+      "typed_path": "/faces/0/spell_effect/0/DamageTarget/target/kind"
+    },
+    {
+      "symbol": "Amount::X",
+      "typed_path": "/faces/0/spell_effect/0/DamageTarget/amount"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "Amount::X",
+      "typed_path": "/faces/0/spell_effect/1/GainLife/amount"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q148_batch_b::q148_x_damage_canary_hardest_death_grasp_hits_any_target_and_gains_x",
+      "covers": "actual Death Grasp deals X to a player or creature and its controller gains the same X life"
+    },
+    {
+      "test": "mechanic_registry::q148_batch_b::q148_x_damage_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity and printed Sorcery type of Death Grasp"
+    },
+    {
+      "test": "mechanic_registry::q148_batch_b::q148_x_damage_cards_match_the_printed_x_damage_shape",
+      "covers": "reviewed X any-target damage plus matching X life gain of Death Grasp"
+    },
+    {
+      "test": "mechanic_registry::q148_batch_b::q148_x_damage_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for Death Grasp"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "c0162a6c-12d9-4b84-811a-ee6e39401863",
+  "spans": [
+    {
+      "face_id": "mists_of_littjara",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "mists_of_littjara",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "mists_of_littjara",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flash",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q113_batch_a::q113_negative_aura_canary_simplest_mists_of_littjara",
+      "covers": "the actual Aura is cast at instant speed on the opponent's turn and applies -3/-0"
+    },
+    {
+      "test": "scenario q113_batch_a::q113_negative_aura_each_member_applies_printed_penalty",
+      "covers": "every actual Aura applies exactly its printed penalty"
+    },
+    {
+      "test": "scenario q113_batch_a::q113_negative_aura_mists_enchants_a_vehicle",
+      "covers": "the actual Aura attaches to a noncreature Vehicle through the printed creature-or-Vehicle branch"
+    },
+    {
+      "test": "mechanic_registry::q113_batch_a::q113_negative_aura_maps_definitions",
+      "covers": "Flash, creature-or-Vehicle attach and -3/-0 modifier"
+    },
+    {
+      "test": "mechanic_registry::q113_batch_a::q113_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

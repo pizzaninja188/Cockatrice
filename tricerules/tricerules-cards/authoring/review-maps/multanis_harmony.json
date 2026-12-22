@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "81c223a5-5ff2-43e5-bd0b-25c4f72b2150",
+  "spans": [
+    {
+      "face_id": "multanis_harmony",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "multanis_harmony",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "ActivatedAbilityDef",
+      "typed_path": "/faces/0/static_abilities/0/definition/AttachedModifier/activated_abilities/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/static_abilities/0/definition/AttachedModifier/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/static_abilities/0/definition/AttachedModifier/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q147_batch_a::q147_granted_mana_canary_simplest_multanis_grants_any_color",
+      "covers": "the enchanted creature activates the granted blue option and the mana ability resolves without the stack"
+    },
+    {
+      "test": "scenario q147_batch_a::q147_granted_mana_all_cards_share_the_any_color_ability",
+      "covers": "every actual Aura grants one mana of the chosen printed color, taps the creature and resolves without the stack"
+    },
+    {
+      "test": "scenario q147_batch_a::q147_granted_mana_respects_summoning_sickness",
+      "covers": "the granted {T} ability still obeys summoning sickness (CR 302.6)"
+    },
+    {
+      "test": "mechanic_registry::q147_batch_a::q147_granted_mana_cards_match_the_printed_aura_shape",
+      "covers": "reviewed enchant-creature attach, quoted grant line and any-color mana options"
+    },
+    {
+      "test": "mechanic_registry::q147_batch_a::q147_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

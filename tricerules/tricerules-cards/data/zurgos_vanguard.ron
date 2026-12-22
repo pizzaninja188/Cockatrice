@@ -1,0 +1,29 @@
+// Oracle d6fdfd94-cef5-482c-83ed-11c5ba40abe9; source/rulings checked 2026-12-12 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.181 (mobilize), 508.1m/603.2c (attack trigger) and 604.3/208.2a/613.4a (power-only
+// creature-count characteristic-defining ability). No pinned ruling. Two independent shipped
+// entries: the mobilize attack trigger (Dragonback Lancer / Nightblade Brigade) and Esgaroth
+// Garrison's reviewed power-only CDA.
+(
+  id: "zurgos_vanguard",
+  name: "Zurgo's Vanguard",
+  face_id: "zurgos_vanguard",
+  mana_cost: "{2}{R}",
+  types: ["Creature", "Dog", "Soldier"],
+  toughness: 3,
+  characteristic_defining_abilities: [(
+    ability_id: "characteristic_01",
+    presentation: OracleLines([2]),
+    definition: CountScaledPowerToughness(
+      count: BattlefieldCreatures(filter: (controllers: Controller)),
+      power_per_match: 1,
+      toughness_per_match: 0,
+    ),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+    effect: [CreateAttackingTokens(token: "warrior_r_1_1", count: 1, sacrifice_timing: Some(NextEndStep))],
+  )],
+)

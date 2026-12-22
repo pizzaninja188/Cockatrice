@@ -1,0 +1,81 @@
+{
+  "format_version": 1,
+  "oracle_id": "62d293a6-4fad-4aaa-af87-62d705e243ca",
+  "spans": [
+    {
+      "face_id": "pith_driller",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/mana_cost"
+      ]
+    },
+    {
+      "face_id": "pith_driller",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    },
+    {
+      "symbol": "CounterKind::MinusOneMinusOne",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/PutCounters/counter"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q178_batch_a::q178_canary_etb_minus_hardest_pith_driller_pays_mana_or_life_then_places_counter",
+      "covers": "actual pith_driller casts at its exact printed cost, triggers one mandatory target-creature event that places its printed -1/-1 counters, rejects noncreatures, handles stale targets, and can target itself when alone"
+    },
+    {
+      "test": "scenario q178_batch_a::q178_pith_driller_rejects_life_payment_at_one_life_and_keeps_black_branch",
+      "covers": "actual pith_driller casts at its exact printed cost, triggers one mandatory target-creature event that places its printed -1/-1 counters, rejects noncreatures, handles stale targets, and can target itself when alone"
+    },
+    {
+      "test": "scenario q178_batch_a::q178_etb_minus_counter_cards_place_printed_counters_on_any_creature",
+      "covers": "actual pith_driller casts at its exact printed cost, triggers one mandatory target-creature event that places its printed -1/-1 counters, rejects noncreatures, handles stale targets, and can target itself when alone"
+    },
+    {
+      "test": "scenario q178_batch_a::q178_etb_minus_counter_cards_require_a_creature_target_and_reject_noncreatures",
+      "covers": "actual pith_driller casts at its exact printed cost, triggers one mandatory target-creature event that places its printed -1/-1 counters, rejects noncreatures, handles stale targets, and can target itself when alone"
+    },
+    {
+      "test": "scenario q178_batch_a::q178_etb_minus_counter_cards_handle_stale_targets",
+      "covers": "actual pith_driller casts at its exact printed cost, triggers one mandatory target-creature event that places its printed -1/-1 counters, rejects noncreatures, handles stale targets, and can target itself when alone"
+    },
+    {
+      "test": "scenario q178_batch_a::q178_etb_minus_counter_cards_must_target_themselves_when_alone",
+      "covers": "actual pith_driller casts at its exact printed cost, triggers one mandatory target-creature event that places its printed -1/-1 counters, rejects noncreatures, handles stale targets, and can target itself when alone"
+    },
+    {
+      "test": "mechanic_registry::q178_batch_a::q178_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness and trigger count for pith_driller"
+    },
+    {
+      "test": "mechanic_registry::q178_batch_a::q178_etb_minus_counter_creatures_match_printed_shapes",
+      "covers": "exact printed typed shape, target filter and trigger contract for pith_driller"
+    },
+    {
+      "test": "mechanic_registry::q178_batch_a::q178_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for pith_driller"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

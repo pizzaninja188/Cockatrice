@@ -1,0 +1,27 @@
+// Oracle 03ce87f1-cdda-4121-8c0a-988642053055; source/rulings checked 2026-12-06 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.8a (flash), 303.4a (Aura target and attach), 502.3 (the untap step) and 704.5m
+// (unattached Aura cleanup).
+// One shipped typed shape: the `enchant creature` + printed Flash Aura that Feebleness, Greel's
+// Caress and Dehydration ship, with a single `AttachedModifier` rider. The rider here is the
+// reviewed `doesnt_untap_during_untap_step: true` lock Dehydration and Paralyzing Grasp use.
+// Pinned 2011-01-01 ruling: "Bonds of Quicksilver may target and may enchant an untapped
+// creature." -> EXERCISED: `q106_flash_aura_lock_canary_bonds_of_quicksilver_locks_an_untapped_creature`
+// casts the Aura onto an untapped creature and requires the attach plus the untap lock, proving the
+// target filter never requires the creature to be tapped.
+(
+  id: "bonds_of_quicksilver",
+  name: "Bonds of Quicksilver",
+  face_id: "bonds_of_quicksilver",
+  mana_cost: "{3}{U}",
+  types: ["Enchantment", "Aura"],
+  keywords: [Flash],
+  spell_effect: [AuraAttach()],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([3]),
+      definition: AttachedModifier(doesnt_untap_during_untap_step: true),
+    ),
+  ],
+)

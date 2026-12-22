@@ -1,0 +1,43 @@
+// Oracle 51023277-5434-4913-b9dc-df2a3fde1652; source/rulings checked 2026-12-13 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 301.5/702.6 (Equipment and equip), 603.6a (entry trigger), 701.3 (attach),
+// 611.2a/514.2 (the entry grant lasts until end of turn), 613.1f (indestructible grant)
+// and 613.4c (attached P/T modifier). No pinned ruling. Copy of the reviewed
+// bladed_battle-fan shape at this card's printed costs and body bonus.
+(
+  id: "stolen_stark_tech",
+  name: "Stolen Stark Tech",
+  face_id: "stolen_stark_tech",
+  mana_cost: "{1}{B}",
+  types: ["Artifact", "Equipment"],
+  keywords: [Flash],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([4]),
+      costs: [Mana("{1}")],
+      effect: [Equip()],
+    ),
+  ],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [
+        AttachSource(target: (kind: Creature, controller: You)),
+        GrantKeywords(subject: Chosen((kind: Creature, controller: You)), keywords: [Indestructible]),
+      ],
+      targeting: Some((
+        groups: [(min: 1, max: 1, effect_indices: [0, 1])],
+      )),
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([3]),
+      definition: AttachedModifier(delta_power: 1, delta_toughness: 0),
+    ),
+  ],
+)

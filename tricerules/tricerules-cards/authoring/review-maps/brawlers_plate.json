@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "9249adf2-8607-424f-a73b-fcddaf124af9",
+  "spans": [
+    {
+      "face_id": "brawlers_plate",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "brawlers_plate",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0"
+    },
+    {
+      "symbol": "Keyword::Trample",
+      "typed_path": "/faces/0/static_abilities/0/definition/AttachedModifier/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::Equip",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q138_batch_a::q138_equipment_trample_canary_brawlers_plate_grants_printed_bonus",
+      "covers": "actual Brawler's Plate grants the printed +2/+2 and trample"
+    },
+    {
+      "test": "scenario q138_batch_a::q138_equipment_trample_cards_grant_exact_printed_bonus_and_follow_reattachment",
+      "covers": "actual card follows reattachment with its printed bonus"
+    },
+    {
+      "test": "scenario q138_batch_a::q138_equipment_trample_rejects_opponent_creature_targets",
+      "covers": "actual card rejects an opponent creature equip target"
+    },
+    {
+      "test": "mechanic_registry::q138_batch_a::q138_equipment_trample_matches_the_printed_modifier_equip_and_keywords",
+      "covers": "reviewed attached modifier, trample and equip cost"
+    },
+    {
+      "test": "mechanic_registry::q138_batch_a::q138_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity and printed characteristics"
+    },
+    {
+      "test": "mechanic_registry::q138_batch_a::q138_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

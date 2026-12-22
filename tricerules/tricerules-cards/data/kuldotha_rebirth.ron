@@ -1,0 +1,19 @@
+// Oracle f3e28778-0149-4dbd-badb-ba5aeacacd76; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 118.8 and 601.2f-h (sacrifice is an additional cost paid before casting), 701.21 (sacrifice)
+// and 111.1/111.4 (the spell creates named 1/1 red Goblin creature tokens). No card-specific
+// ruling is pinned.
+// Two independent typed entries: the shipped mandatory `additional_costs: [SacrificePermanent]` with
+// the printed artifact filter (Artillerize, Improvised Club) and the shipped three-token
+// `CreateTokens(token: "goblin_r_1_1", count: 3)` shape (Hordeling Outburst).
+(
+  id: "kuldotha_rebirth",
+  name: "Kuldotha Rebirth",
+  face_id: "kuldotha_rebirth",
+  mana_cost: "{R}",
+  types: ["Sorcery"],
+  additional_costs: [
+    SacrificePermanent(filter: (kind: AnyPermanent, controller: You, permanent_types: [Artifact])),
+  ],
+  spell_effect: [CreateTokens(token: "goblin_r_1_1", count: 3)],
+)

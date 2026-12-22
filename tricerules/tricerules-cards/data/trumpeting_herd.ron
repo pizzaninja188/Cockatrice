@@ -1,0 +1,16 @@
+// Oracle 69501650-ed48-4ebf-9287-b0338c5bc5d5; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.88 (Rebound), 111.1/111.4 (create one token), 702.88a (type-based timing ignored for
+// the optional upkeep cast of this Sorcery). The two pinned 2019-06-14 rulings: the delayed
+// upkeep cast is optional and a countered hand spell goes to the graveyard without Rebound.
+// Copy of Elephant Ambush's token creation with printed Rebound.
+(
+  id: "trumpeting_herd",
+  name: "Trumpeting Herd",
+  face_id: "trumpeting_herd",
+  mana_cost: "{2}{G}{G}",
+  types: ["Sorcery"],
+  spell_keywords: [Rebound],
+  spell_effect: [CreateTokens(token: "elephant_g_3_3", count: 1)],
+)

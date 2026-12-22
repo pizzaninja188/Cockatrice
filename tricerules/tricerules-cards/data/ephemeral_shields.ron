@@ -1,0 +1,25 @@
+// Oracle e1a89535-7126-48e0-b335-b732a677b157; source/rulings checked 2026-12-07 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.51a-c (convoke), 601.2h (payment order), 115.1 (one target creature), 611.2a/514.2
+// (until-end-of-turn effect) and 702.12a-b (indestructible: lethal damage and "destroy" effects
+// don't destroy it, but a toughness of 0 or less still moves it to the graveyard).
+// Two independent typed entries: the printed Convoke keyword and the shipped
+// `GrantKeywords([Indestructible])` payload Adamant Will ships alongside its pump. This card grants
+// only the keyword, which is still one typed entry.
+// The six pinned 2024-01-12 convoke rulings are dispositioned once in the family record. No
+// card-specific ruling changes the printed behavior.
+(
+  id: "ephemeral_shields",
+  name: "Ephemeral Shields",
+  face_id: "ephemeral_shields",
+  mana_cost: "{1}{W}",
+  types: ["Instant"],
+  keywords: [Convoke],
+  spell_effect: [GrantKeywords(subject: Chosen((kind: Creature)), keywords: [Indestructible])],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose target creature",
+    effect_indices: [0],
+  )])),
+)

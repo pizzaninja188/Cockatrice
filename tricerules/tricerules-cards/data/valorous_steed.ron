@@ -1,0 +1,22 @@
+// Oracle 4b5f30a6-b0fb-4dcb-85d5-1db1bba73737; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.20 (vigilance), 603.6a (enters-the-battlefield trigger) and 111.10 (token creation).
+// No pinned ruling. Copy of Hopeful Vigil's CreateTokens(knight_w_2_2_vigilance) with its
+// WhenSelfEntersBattlefield trigger.
+(
+  id: "valorous_steed",
+  name: "Valorous Steed",
+  face_id: "valorous_steed",
+  mana_cost: "{4}{W}",
+  types: ["Creature", "Unicorn"],
+  power: 3,
+  toughness: 3,
+  keywords: [Vigilance],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [CreateTokens(token: "knight_w_2_2_vigilance", count: 1)],
+  )],
+)

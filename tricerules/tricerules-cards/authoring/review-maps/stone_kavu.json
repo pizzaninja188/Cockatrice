@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "01565f61-a3c8-42ca-99f3-07cfc64034a2",
+  "spans": [
+    {
+      "face_id": "stone_kavu",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    },
+    {
+      "face_id": "stone_kavu",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/PumpTarget/subject"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/1/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0/PumpTarget/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q104_batch_a::q104_pump_riders_each_printed_pump_applies_and_expires_at_cleanup",
+      "covers": "both printed pumps accumulate on the effective body and expire at cleanup"
+    },
+    {
+      "test": "scenario q104_batch_a::q104_pump_riders_pumps_are_source_only_and_never_target",
+      "covers": "the printed pumps affect only the source and take no target"
+    },
+    {
+      "test": "scenario q104_batch_a::q104_pump_riders_each_card_has_exactly_its_printed_pump_activations",
+      "covers": "Stone Kavu keeps its two distinct {R} and {W} pumps"
+    },
+    {
+      "test": "mechanic_registry::q104_batch_a::q104_pump_riders_maps_definitions",
+      "covers": "reviewed identity and printed characteristics of stone_kavu"
+    },
+    {
+      "test": "mechanic_registry::q104_batch_a::q104_pump_riders_payloads_are_the_printed_ones",
+      "covers": "the printed costs and source-only pump deltas"
+    },
+    {
+      "test": "mechanic_registry::q104_batch_a::q104_pump_riders_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for stone_kavu"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

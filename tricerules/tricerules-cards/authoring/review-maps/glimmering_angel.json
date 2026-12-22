@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "9629ab26-f231-481d-8392-e2450ca02b67",
+  "spans": [
+    {
+      "face_id": "glimmering_angel",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "glimmering_angel",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywords",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "Keyword::Shroud",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q130_batch_a::q130_keyword_grants_glimmering_angel_shroud_fizzles_the_only_target",
+      "covers": "actual Glimmering Angel gains shroud in response to Murder, causing the only target to become illegal, and rejects a second Murder"
+    },
+    {
+      "test": "scenario q130_batch_a::q130_batch_creatures_cast_with_exact_printed_characteristics",
+      "covers": "actual Glimmering Angel casts for {3}{W} with its printed 2/2 flying body"
+    },
+    {
+      "test": "mechanic_registry::q130_batch_a::q130_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line and body of Glimmering Angel"
+    },
+    {
+      "test": "mechanic_registry::q130_batch_a::q130_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint of Glimmering Angel"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,10 @@
+family	card	oracle_id	name	cost	type_line	pt	layout	commander	registry	map	blocked	excluded	cardsxml	partial	checklist	pin_match	ruling_count	keywords	card_file
+01-devoid-exile	complete_disregard	b0bd842c-d518-42b3-850c-22a70f7f1436	Complete Disregard	{2}{B}	Instant	None/None	normal	legal	False	False	False	False	True	False	 	True	5	Devoid	data/complete_disregard.ron
+01-devoid-exile	oblivion_strike	ad3564f5-11f7-456b-8881-4db00a18a2ed	Oblivion Strike	{3}{B}	Sorcery	None/None	normal	legal	False	False	False	False	True	False	 	True	0	Devoid	data/oblivion_strike.ron
+01-devoid-exile	fanged_flames	46515251-2172-4b0a-81ac-4c0120b73360	Fanged Flames	{1}{R}	Sorcery	None/None	normal	legal	False	False	False	False	True	False	 	True	6	Devoid	data/fanged_flames.ron
+02-raid-counters	rigging_runner	72b600e3-d671-4279-8ca6-9a3d6e774b53	Rigging Runner	{R}	Creature — Goblin Pirate	1/1	normal	legal	False	False	False	False	True	False	 	True	2	First strike;Raid	data/rigging_runner.ron
+02-raid-counters	storm_fleet_aerialist	b128d0cf-77d9-4751-99c6-0f3bc3660318	Storm Fleet Aerialist	{1}{U}	Creature — Human Pirate	1/2	normal	legal	False	False	False	False	True	False	 	True	2	Flying;Raid	data/storm_fleet_aerialist.ron
+02-raid-counters	war-name_aspirant	448c84f9-712b-4970-8719-2ab9c2a59d20	War-Name Aspirant	{1}{R}	Creature — Human Warrior	2/1	normal	legal	False	False	False	False	True	False	 	True	3	Raid	data/war-name_aspirant.ron
+03-sac-cost-removal	fiery_conclusion	91af3c81-615a-4b89-acf2-34c72001ebbd	Fiery Conclusion	{1}{R}	Instant	None/None	normal	legal	False	False	False	False	True	False	 	True	2		data/fiery_conclusion.ron
+03-sac-cost-removal	spontaneous_combustion	0f81064d-01cd-4a61-8aea-2544e4d14b70	Spontaneous Combustion	{1}{B}{R}	Instant	None/None	normal	legal	False	False	False	False	True	False	 	True	2		data/spontaneous_combustion.ron
+03-sac-cost-removal	launch_party	f713a6b4-bd9c-4bc3-9e00-26ecf16e4a92	Launch Party	{3}{B}	Instant	None/None	normal	legal	False	False	False	False	True	False	 	True	4		data/launch_party.ron

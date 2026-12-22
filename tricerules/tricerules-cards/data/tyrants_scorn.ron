@@ -1,0 +1,49 @@
+// Oracle afb278f1-0e21-4f6d-96bb-c34aa3ef96b0; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 700.2 (modes chosen as the spell is cast and recorded), 601.2b/601.2c (mode and target
+// announcement), 115.1a/601.2c (each mode owns its own target group), 202.3e (X in a battlefield
+// permanent's mana cost is 0), 707.2 (copiable values; a token copy keeps the copied mana cost),
+// 608.2b (stale sole target), 701.8 (destroy) and 400.3 (return to owner's hand). Pinned
+// 2019-05-03 ruling: a battlefield creature with {X} has X considered 0; pinned 2024-04-12
+// ruling: a non-copy token has mana value 0 while a token copy has the copied mana cost.
+// Copy of the Glorious Decay/Dromar's Charm modal form with Smother/Requiting Hex's max-mana-value
+// creature destruction and Unsummon's return.
+(
+  id: "tyrants_scorn",
+  name: "Tyrant's Scorn",
+  face_id: "tyrants_scorn",
+  mana_cost: "{U}{B}",
+  types: ["Instant"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 1,
+    modes: [
+      (
+        mode_id: "destroy_creature_mv3",
+        presentation: OracleLines([2]),
+        effects: [Destroy(subject: Chosen((
+          kind: Creature,
+          max_mana_value: Some(3),
+        )))],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target creature with mana value 3 or less",
+          effect_indices: [0],
+        )])),
+      ),
+      (
+        mode_id: "return_creature",
+        presentation: OracleLines([3]),
+        effects: [ReturnToOwnersHand(subject: Chosen((kind: Creature)))],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target creature",
+          effect_indices: [0],
+        )])),
+      ),
+    ],
+  ),
+)

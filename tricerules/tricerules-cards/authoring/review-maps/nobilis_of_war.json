@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "4789ac35-ca91-4046-8262-24c34e751cea",
+  "spans": [
+    {
+      "face_id": "nobilis_of_war",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "nobilis_of_war",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::AnthemPt",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q129_batch_a::q129_anthem_nobilis_of_war_casts_with_hybrid_and_pumps_attackers",
+      "covers": "actual Nobilis of War casts with five white hybrid payments, leaves a nonattacker at 2/2, pumps a declared attacker to 4/2, and reverts in main 2"
+    },
+    {
+      "test": "mechanic_registry::q129_batch_a::q129_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, hybrid mana cost, type line and body of Nobilis of War"
+    },
+    {
+      "test": "mechanic_registry::q129_batch_a::q129_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint of Nobilis of War"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

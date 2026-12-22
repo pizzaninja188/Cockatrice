@@ -1,0 +1,26 @@
+// Oracle 3f8f0ce9-d2ce-45cc-9fbf-0e2819b07a3e; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (the entry trigger), 603.2 (one trigger per entering creature) and 119.3 (life gain).
+// One shipped typed entry: Bogwater Lumaret's controlled-creature entry life gain, whose trigger
+// includes the source itself (the printed "this creature or another creature you control").
+// No pinned ruling.
+(
+  id: "kor_celebrant",
+  name: "Kor Celebrant",
+  face_id: "kor_celebrant",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Kor", "Cleric"],
+  power: 1,
+  toughness: 4,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WheneverPermanentEntersBattlefield(
+        controller: Controller,
+        filter: (permanent_type: Some(Creature)),
+      ),
+      effect: [GainLife(amount: 1)],
+    ),
+  ],
+)

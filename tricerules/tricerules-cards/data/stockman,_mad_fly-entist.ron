@@ -1,0 +1,43 @@
+// Oracle baa4cb1b-6fb5-46df-9cdd-54421ee0fc88; source/rulings checked 2026-12-19 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.9a-b (Flying), 603.6a (entry trigger), 121.1 (draw), 701.9 (discard), 702.29a-f
+// (typecycling is a hand-zone activated ability that discards this card and searches for the
+// named land subtype), 118.3 and 701.23/701.24 (search, reveal and shuffle). No pinned ruling.
+// Two independent typed entries: the shipped Flying plus ordered entry draw-then-discard program
+// (Cloistered Telepath/Owl Familiar), and Chartooth Cougar's hand-zone typecycling shape at the
+// printed {2} and Island parameter.
+(
+  id: "stockman,_mad_fly-entist",
+  name: "Stockman, Mad Fly-entist",
+  face_id: "stockman_mad_fly_entist",
+  mana_cost: "{4}{U}",
+  supertypes: ["Legendary"],
+  types: ["Creature", "Insect", "Mutant", "Scientist"],
+  power: 3,
+  toughness: 4,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    program: Some((
+      body: (
+        steps: [
+          (id: "draw_cards", kind: Perform(Draw(count: 1))),
+          (id: "discard_cards", kind: Perform(Discard(quantity: Exact(1)))),
+        ],
+      ),
+    )),
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([3]),
+    source_zone: Hand,
+    costs: [Mana("{2}"), DiscardSelf],
+    effect: [SearchLibrary(
+      filter: Some((required_subtypes: ["Island"])),
+      reveal: true,
+    )],
+  )],
+)

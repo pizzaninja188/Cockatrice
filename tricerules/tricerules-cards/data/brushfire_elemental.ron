@@ -1,0 +1,43 @@
+// Oracle b33a7ec6-b22b-41cf-9312-65add1529b51; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.10a-b (haste), 509.1b (a declared block must satisfy the restriction),
+// 613.1g/613.4 (the blocker-power comparison uses current characteristics), 603.6a (land entry
+// trigger), 611.2c/613.4c (self pump) and 514.2 (cleanup).
+// The four pinned rulings are exercised or dispositioned:
+//   2020-09-25 "Once a creature with power 3 or greater has blocked this creature, changing the
+//   power of the blocking creature won't cause this creature to become unblocked." -> N/A here:
+//   the scenario chooses legal blocks against the live power filter but does not change a blocker's
+//   power after the block declaration.
+//   2024-11-08 landfall triggers for any land entering under the controller's control -> EXERCISED.
+//   2024-11-08 a permanent already on the battlefield becoming a land does not trigger -> N/A: no
+//   family card turns an existing permanent into a land.
+//   2024-11-08 multiple landfall abilities go on the stack in controller-chosen order -> N/A:
+//   no scenario controls two simultaneous landfall triggers.
+// Three independent shipped typed entries: Haste, Arlinn's Wolf's power-limited block
+// restriction, and Akoum Hellhound's landfall self pump.
+(
+  id: "brushfire_elemental",
+  name: "Brushfire Elemental",
+  face_id: "brushfire_elemental",
+  mana_cost: "{R}{G}",
+  types: ["Creature", "Elemental"],
+  power: 1,
+  toughness: 1,
+  keywords: [Haste],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: SelfCombatRestriction(restriction: (
+      cant_be_blocked_by: [(kind: Creature, power: Some(AtMost(2)))],
+    )),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: WheneverPermanentEntersBattlefield(
+      controller: Controller,
+      filter: (permanent_type: Some(Land)),
+    ),
+    effect: [PumpTarget(power: 2, toughness: 2, subject: Source)],
+  )],
+)

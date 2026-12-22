@@ -1,0 +1,46 @@
+{
+  "format_version": 1,
+  "oracle_id": "a9268e61-2697-46ff-b219-4f2be646cbe4",
+  "spans": [
+    {
+      "face_id": "wakandan_shield_guard",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [
+    "soldier_w_1_1"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "mechanic_registry::q109_batch::q109_etb_token_riders_map_one_entry_trigger_that_creates_the_printed_token",
+      "covers": "actual wakandan_shield_guard: exactly one self-entry trigger whose whole effect is one printed token"
+    },
+    {
+      "test": "scenario q109_batch_b::q109_etb_token_riders_cast_with_exact_printed_characteristics",
+      "covers": "actual wakandan_shield_guard: exact printed cost debit, body and keyword set"
+    },
+    {
+      "test": "scenario q109_batch_b::q109_etb_token_riders_create_exactly_one_printed_token",
+      "covers": "actual wakandan_shield_guard: the registered token's own name, types, color and power/toughness"
+    },
+    {
+      "test": "mechanic_registry::q109_batch::q109_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,65 @@
+{
+  "format_version": 1,
+  "oracle_id": "7aac51ef-ae03-4a9e-9a48-46223787f291",
+  "spans": [
+    {
+      "face_id": "uncaged_fury",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywords",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "Keyword::DoubleStrike",
+      "typed_path": "/faces/0/spell_effect/1/GrantKeywords/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q123_batch_a::q123_pump_keyword_canary_simplest_uncaged_fury_grants_exact_pump_and_double_strike",
+      "covers": "canary simplest: actual uncaged_fury applies exactly +1/+1 and double strike"
+    },
+    {
+      "test": "scenario q123_batch_a::q123_pump_keyword_each_member_applies_its_printed_values",
+      "covers": "actual uncaged_fury applies the printed +1/+1 and double strike"
+    },
+    {
+      "test": "scenario q123_batch_a::q123_pump_keyword_cards_fizzle_when_the_target_left",
+      "covers": "actual uncaged_fury fizzles when its target left"
+    },
+    {
+      "test": "scenario q123_batch_a::q123_pump_keyword_cards_reject_a_noncreature_target",
+      "covers": "actual uncaged_fury rejects a noncreature target"
+    },
+    {
+      "test": "scenario q123_batch_a::q123_pump_keyword_cards_expire_during_cleanup",
+      "covers": "actual uncaged_fury's pump and keyword expire during cleanup"
+    },
+    {
+      "test": "mechanic_registry::q123_batch_a::q123_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q123_batch_a::q123_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q123_batch_a::q123_pump_keyword_cards_map_their_printed_pump_keywords_and_target",
+      "covers": "reviewed pump, double strike and one shared target group"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

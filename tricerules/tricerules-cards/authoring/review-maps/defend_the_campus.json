@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "274c2781-f40a-49b4-a039-669739beaab6",
+  "spans": [
+    {
+      "face_id": "defend_the_campus",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "defend_the_campus",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "defend_the_campus",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpAll",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    },
+    {
+      "symbol": "ObjectFilter.power",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0/Destroy/subject/Chosen/power"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q118_batch_a::q118_modal_defend_the_campus_pump_mode_pumps_only_your_team",
+      "covers": "the team mode pumps the controller's creatures only and leaves the opponent's creature unchanged"
+    },
+    {
+      "test": "scenario q118_batch_a::q118_modal_defend_the_campus_destroy_mode_rejects_power_three",
+      "covers": "the destroy mode destroys a power-4 creature and rejects a power-3 creature"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

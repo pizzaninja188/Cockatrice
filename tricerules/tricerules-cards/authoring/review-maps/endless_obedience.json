@@ -1,0 +1,53 @@
+{
+  "format_version": 1,
+  "oracle_id": "312a831a-5da9-4a22-9974-f2d90ae3eb75",
+  "spans": [
+    {
+      "face_id": "endless_obedience",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "endless_obedience",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Convoke",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::MoveGraveyardCards",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q118_batch_a::q118_convoke_endless_obedience_returns_an_opponents_creature_under_your_control",
+      "covers": "actual Endless Obedience convokes four generic, pays two black, and returns an opponent's creature under the caster's control"
+    },
+    {
+      "test": "scenario q118_batch_a::q118_convoke_endless_obedience_rejects_a_noncreature_graveyard_card",
+      "covers": "the printed creature-card filter rejects a sorcery in a graveyard without spending the cast"
+    },
+    {
+      "test": "scenario q118_batch_a::q118_convoke_endless_obedience_stale_target_fizzles",
+      "covers": "CR 608.2b: exiling the targeted card in response means the spell does not reanimate"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

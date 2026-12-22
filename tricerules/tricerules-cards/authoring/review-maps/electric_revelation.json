@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "c92af0f4-e5f1-4731-a781-b2ca360867a7",
+  "spans": [
+    {
+      "face_id": "electric_revelation",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/additional_costs"
+      ]
+    },
+    {
+      "face_id": "electric_revelation",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "electric_revelation",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/flashback_cost"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AdditionalCost::DiscardCard",
+      "typed_path": "/faces/0/additional_costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "ManaCost",
+      "typed_path": "/faces/0/flashback_cost"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q104_batch_b::q104_discard_additional_canary_electric_revelation_flashback_pays_the_discard_again",
+      "covers": "pinned 2021-09-24: the flashback cast still pays the discard and then exiles itself"
+    },
+    {
+      "test": "scenario q104_batch_b::q104_discard_additional_each_card_requires_the_printed_discard",
+      "covers": "the printed discard is mandatory and takes exactly one card"
+    },
+    {
+      "test": "mechanic_registry::q104_batch_bc::q104_batch_bc_discard_cohort_payloads_are_the_printed_ones",
+      "covers": "the printed draw-two resolution and the printed {3}{R} flashback cost"
+    },
+    {
+      "test": "mechanic_registry::q104_batch_bc::q104_batch_bc_discard_cohort_takes_no_other_printed_cost",
+      "covers": "flashback is the only printed alternative cost"
+    },
+    {
+      "test": "mechanic_registry::q104_batch_bc::q104_batch_bc_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for electric_revelation"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

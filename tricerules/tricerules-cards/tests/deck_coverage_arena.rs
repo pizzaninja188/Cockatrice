@@ -42,8 +42,4 @@ fn arena_registers_its_complete_opponent_chosen_fight_ability() {
         .iter()
         .all(|group| group.min == 1 && group.max == 1));
     assert!(ability.mana_options().is_none());
-    assert!(
-        registry.get("magus_of_the_arena").is_none(),
-        "reuse witness is private, not admitted by this batch"
-    );
 }

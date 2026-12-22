@@ -1,0 +1,25 @@
+// Oracle e2886098-0309-4da5-b2e5-a06af5cfe5b8; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.2/115.9b (heroic triggers on a cast spell with this creature as a target), 603.2c (one
+// trigger per spell) and 119.3/119.5 (life gain). Pinned 2013-09-15 rulings: the heroic ability
+// resolves before the targeting spell, triggers once per spell, and does not trigger for a copied
+// spell or a changed target. Copy of Setessan Oathsworn's WheneverSelfBecomesTarget(SpellCast,
+// Controller) with a single controller GainLife(amount: 2).
+(
+  id: "setessan_battle_priest",
+  name: "Setessan Battle Priest",
+  face_id: "setessan_battle_priest",
+  mana_cost: "{1}{W}",
+  types: ["Creature", "Human", "Cleric"],
+  power: 1,
+  toughness: 3,
+  triggered_abilities: [
+    (
+      ability_id: "heroic",
+      presentation: OracleLines([1]),
+      trigger: WheneverSelfBecomesTarget(source: SpellCast, source_controller: Controller),
+      effect: [GainLife(amount: 2)],
+    ),
+  ],
+)

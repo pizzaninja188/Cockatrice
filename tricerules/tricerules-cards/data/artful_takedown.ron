@@ -1,0 +1,37 @@
+// Oracle edc193bf-2987-4c7b-9cf3-69089ff13764; source/rulings checked 2026-12-05 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 700.2 (choose one or both), 115.1 (each mode owns its own target group), 701.26 (tap) and
+// 613.4c (the -2/-4 applies in layer 7c).
+// One shipped typed shape: the `modal_spell` two-legacy-mode form from Perfect Intimidation, with
+// `Tap` and the asymmetric `PumpTarget(power: -2, toughness: -4)` (the shipped negative-pump
+// shape from Afflict and Wring Flesh, at this card's printed values).
+// Pinned 2018-10-05 ruling: "Artful Takedown's two modes may each target the same creature, or they
+// may target two different creatures."
+//   -> EXERCISED by
+//      q103_modal_one_or_both_artful_takedown_taps_and_shrinks_the_same_creature, which names one
+//      5/5 in both groups and requires a tapped 3/1.
+(
+  id: "artful_takedown",
+  name: "Artful Takedown",
+  face_id: "artful_takedown",
+  mana_cost: "{2}{U}{B}",
+  types: ["Instant"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 2,
+    modes: [
+      (
+        mode_id: "tap",
+        presentation: OracleLines([2]),
+        effects: [Tap(subject: Chosen((kind: Creature)))],
+        targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+      ),
+      (
+        mode_id: "shrink",
+        presentation: OracleLines([3]),
+        effects: [PumpTarget(power: -2, toughness: -4, subject: Chosen((kind: Creature)))],
+        targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+      ),
+    ],
+  ),
+)

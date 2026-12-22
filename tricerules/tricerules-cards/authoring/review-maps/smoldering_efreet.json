@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "789b6a61-656e-40c0-be78-9c89c4ecfb0b",
+  "spans": [
+    {
+      "face_id": "smoldering_efreet",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfDies",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::DamagePlayer",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q184_batch_a::q184_dies_simple_untargeted_cards_apply_printed_effects",
+      "covers": "actual Smoldering Efreet dies and deals exactly 2 damage to its controller"
+    },
+    {
+      "test": "scenario q184_batch_a::q184_dies_simple_controller_scoped_effects_follow_the_source_controller",
+      "covers": "actual Smoldering Efreet controlled by player 1 deals 2 damage to player 1, not the destroying opponent"
+    },
+    {
+      "test": "scenario q184_batch_a::q184_dies_simple_exile_is_not_dying",
+      "covers": "exiling Smoldering Efreet is not dying and causes no damage"
+    },
+    {
+      "test": "scenario q184_batch_a::q184_dies_simple_cards_cast_at_exact_costs_and_printed_bodies",
+      "covers": "actual Smoldering Efreet casts at its exact printed cost with printed body"
+    },
+    {
+      "test": "scenario q184_batch_a::q184_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual Smoldering Efreet rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q184_batch_a::q184_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value, types and keywords for smoldering_efreet"
+    },
+    {
+      "test": "mechanic_registry::q184_batch_a::q184_dies_simple_cards_match_printed_shapes",
+      "covers": "exact printed shape for smoldering_efreet: WhenSelfDies trigger with DamagePlayer(Fixed(2), Controller) and no targeting"
+    },
+    {
+      "test": "mechanic_registry::q184_batch_a::q184_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for smoldering_efreet"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

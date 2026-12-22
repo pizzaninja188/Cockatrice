@@ -1,0 +1,72 @@
+{
+  "format_version": 1,
+  "oracle_id": "e4fb97b5-0d4a-4c9a-bd51-42ff723b5854",
+  "spans": [
+    {
+      "face_id": "grafted_identity",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/additional_costs/0"
+      ]
+    },
+    {
+      "face_id": "grafted_identity",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "grafted_identity",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "grafted_identity",
+      "start_line": 4,
+      "end_line": 4,
+      "typed_paths": [
+        "/faces/0/static_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AdditionalCost::SacrificePermanent",
+      "typed_path": "/faces/0/additional_costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::ControlsAttached",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/1/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q113_batch_a::q113_aura_pump_hardest_grafted_identity_sacrifices_and_controls",
+      "covers": "the printed additional sacrifice is paid before resolution, control changes and the pump is +1/+1"
+    },
+    {
+      "test": "mechanic_registry::q113_batch_a::q113_aura_pump_maps_definitions",
+      "covers": "sacrifice cost, control rider and +1/+1 modifier"
+    },
+    {
+      "test": "mechanic_registry::q113_batch_a::q113_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

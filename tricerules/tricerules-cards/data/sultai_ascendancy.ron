@@ -1,0 +1,21 @@
+// Oracle 06e92ab3-c781-4f32-9ada-09a388047067; source/rulings checked 2026-12-10 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 503.1 (upkeep), 603.2 (trigger) and 701.25 (surveil). Pinned 2024-01-12 ruling: any number of
+// the looked-at cards may go to the graveyard, and the rest go back on top in any order.
+// One shipped typed entry: Curate/Broodspinner's LibraryPartition(kind: Surveil) at the printed
+// count 2, here as an AtBeginningOfUpkeep trigger.
+(
+  id: "sultai_ascendancy",
+  name: "Sultai Ascendancy",
+  face_id: "sultai_ascendancy",
+  mana_cost: "{B}{G}{U}",
+  types: ["Enchantment"],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: AtBeginningOfUpkeep(),
+      effect: [LibraryPartition(count: 2, top_min: 0, top_max: None, kind: Surveil)],
+    ),
+  ],
+)

@@ -1,0 +1,28 @@
+// Oracle e48b8d78-3f8b-4bf8-853a-76c435bc31f0; source/rulings checked 2026-12-12 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 601.2d (division at cast, at least one per target), 115.1/115.3, 120.3, 608.2b and 113.6g
+// (a spell that says it can't be countered functions on the stack). Pinned 2021-07-23 rulings
+// confirm the cast-time division and that surviving targets keep their share.
+// Two shipped typed entries: Arc Lightning's one-to-three `DamageTargets` and Dovin's Veto's
+// `SpellCannotBeCountered` static.
+(
+  id: "magic_missile",
+  name: "Magic Missile",
+  face_id: "magic_missile",
+  mana_cost: "{1}{R}{R}",
+  types: ["Sorcery"],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SpellCannotBeCountered,
+  )],
+  spell_effect: [DamageTargets(
+    amount: 3,
+    target: (),
+  )],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 3,
+    effect_indices: [0],
+  )])),
+)

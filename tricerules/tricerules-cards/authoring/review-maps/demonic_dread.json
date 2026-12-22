@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "b090f1e5-1f7e-4492-9928-c5911a8ef95b",
+  "spans": [
+    {
+      "face_id": "demonic_dread",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_keywords/0"
+      ]
+    },
+    {
+      "face_id": "demonic_dread",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting/groups/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellKeyword::Cascade",
+      "typed_path": "/faces/0/spell_keywords/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ApplyCombatRestriction",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q141_batch_a::q141_cant_block_cards_apply_the_restriction_and_print_their_riders",
+      "covers": "actual-card execution or reviewed typed-shape assertion for demonic_dread"
+    },
+    {
+      "test": "scenario q141_batch_a::q141_cant_block_hardest_demonic_dread_cascades_and_still_restricts",
+      "covers": "actual-card execution or reviewed typed-shape assertion for demonic_dread"
+    },
+    {
+      "test": "mechanic_registry::q141_batch_a::q141_cant_block_spells_match_the_restriction_and_riders",
+      "covers": "actual-card execution or reviewed typed-shape assertion for demonic_dread"
+    },
+    {
+      "test": "mechanic_registry::q141_batch_a::q141_batch_identity_matches_the_pinned_bulk",
+      "covers": "actual-card execution or reviewed typed-shape assertion for demonic_dread"
+    },
+    {
+      "test": "mechanic_registry::q141_batch_a::q141_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "actual-card execution or reviewed typed-shape assertion for demonic_dread"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

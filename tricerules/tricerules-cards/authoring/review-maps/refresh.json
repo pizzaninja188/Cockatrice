@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "1a4c6643-c48b-4e83-b0c4-96873c13408c",
+  "spans": [
+    {
+      "face_id": "refresh",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "refresh",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::Regenerate",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q114_batch_a::q114_payload_refresh_regenerates_and_draws",
+      "covers": "the actual card draws one and installs a regeneration shield on the target"
+    },
+    {
+      "test": "scenario q114_batch_a::q114_payload_stale_target_skips_the_draw",
+      "covers": "the actual card skips the draw when its sole creature target is stale"
+    },
+    {
+      "test": "mechanic_registry::q114_batch_a::q114_payload_maps_definitions",
+      "covers": "the regenerate payload, targeting and the draw"
+    },
+    {
+      "test": "mechanic_registry::q114_batch_a::q114_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

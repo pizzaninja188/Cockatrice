@@ -1,0 +1,28 @@
+// Oracle 6560517d-41c0-4c9c-b9d5-3ecfcb2b99fd; source/rulings checked against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.19a-b (trample), 702.10a-b (haste), 603.2b/513.1 (the return trigger),
+// 400.7/608.2 (returning the exact source) and 702.29a-b (cycling as a hand-zone activated
+// ability paid with {R} and discarding this card). The return trigger is any player's end step.
+(
+  id: "viashino_sandsprinter",
+  name: "Viashino Sandsprinter",
+  face_id: "viashino_sandsprinter",
+  mana_cost: "{1}{R}{R}",
+  types: ["Creature", "Lizard", "Warrior"],
+  power: 4,
+  toughness: 1,
+  keywords: [Trample, Haste],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([3]),
+    source_zone: Hand,
+    costs: [Mana("{R}"), DiscardSelf],
+    effect: [Draw(count: 1)],
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: AtBeginningOfEndStep(player: AnyPlayer),
+    effect: [ReturnToOwnersHand(subject: Source)],
+  )],
+)

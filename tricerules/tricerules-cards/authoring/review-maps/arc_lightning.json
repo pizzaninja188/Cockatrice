@@ -1,0 +1,53 @@
+{
+  "format_version": 1,
+  "oracle_id": "5acc8b39-3c3e-4012-8cfd-ac3c2c4ca982",
+  "spans": [
+    {
+      "face_id": "arc_lightning",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting/groups/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DamageTargets",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q141_batch_a::q141_divided_canary_arc_lightning_assigns_declared_damage",
+      "covers": "actual-card execution or reviewed typed-shape assertion for arc_lightning"
+    },
+    {
+      "test": "scenario q141_batch_a::q141_divided_members_deal_their_printed_amounts",
+      "covers": "actual-card execution or reviewed typed-shape assertion for arc_lightning"
+    },
+    {
+      "test": "scenario q141_batch_a::q141_divided_one_or_three_cards_reject_four_targets_and_zero_allocation",
+      "covers": "actual-card execution or reviewed typed-shape assertion for arc_lightning"
+    },
+    {
+      "test": "scenario q141_batch_a::q141_divided_stale_target_keeps_the_original_division",
+      "covers": "actual-card execution or reviewed typed-shape assertion for arc_lightning"
+    },
+    {
+      "test": "mechanic_registry::q141_batch_a::q141_divided_spells_match_the_printed_amount_and_target_cap",
+      "covers": "actual-card execution or reviewed typed-shape assertion for arc_lightning"
+    },
+    {
+      "test": "mechanic_registry::q141_batch_a::q141_batch_identity_matches_the_pinned_bulk",
+      "covers": "actual-card execution or reviewed typed-shape assertion for arc_lightning"
+    },
+    {
+      "test": "mechanic_registry::q141_batch_a::q141_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "actual-card execution or reviewed typed-shape assertion for arc_lightning"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

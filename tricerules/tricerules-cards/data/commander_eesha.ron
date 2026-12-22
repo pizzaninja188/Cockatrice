@@ -1,0 +1,16 @@
+// Oracle b9b9edb2-62f5-499c-b2fc-359dc673c4b4; source/rulings checked 2026-12-13 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9 (flying) and 702.16b-f (protection from creatures). One printed keyword line carries
+// both face fields. No pinned ruling.
+(
+  id: "commander_eesha",
+  name: "Commander Eesha",
+  face_id: "commander_eesha",
+  mana_cost: "{2}{W}{W}",
+  supertypes: ["Legendary"],
+  types: ["Creature", "Bird", "Soldier"],
+  power: 2,
+  toughness: 4,
+  keywords: [Flying],
+  protections: [CardType(Creature)],
+)

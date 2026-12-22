@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "67114cbb-cbf4-4250-a5e9-e1c4bc5841f6",
+  "spans": [
+    {
+      "face_id": "gumato",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "gumato",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Vigilance",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q119_batch_a::q119_vigilance_gumato_taps_for_three_green_and_respects_summoning_sickness",
+      "covers": "actual Gumato cannot tap while summoning-sick and otherwise taps for exactly {G}{G}{G} with no other mana type"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,29 @@
+// Oracle and rulings checked 2026-12-15 against the pinned Scryfall bulk SHA-256
+// 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and pinned rulings SHA-256
+// 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 300.1 (card types), 604.1/611.3a (the as-long-as static ability is reevaluated continuously)
+// and 613.4c (layer-7c P/T modifier). Pinned 2016-04-08 rulings: only card types count, not
+// supertypes/subtypes or the number of cards; tokens and copies of spells are not cards, so their
+// types never count. Copy of Spineseeker Centipede's distinct-card-types graveyard condition at
+// the printed +3/+0.
+(
+  id: "moldgraf_scavenger",
+  name: "Moldgraf Scavenger",
+  face_id: "moldgraf_scavenger",
+  mana_cost: "{1}{G}",
+  types: ["Creature", "Fungus"],
+  power: 0,
+  toughness: 4,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: ConditionalSelfModifier(
+      condition: Quantity(
+        count: GraveyardCards(owners: Controller, aggregate: DistinctCardTypes),
+        min: Some(4),
+      ),
+      delta_power: 3,
+      delta_toughness: 0,
+    ),
+  )],
+)

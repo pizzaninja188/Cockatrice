@@ -1,0 +1,13 @@
+// Oracle 613b824e-39d1-4c6e-a19c-c915abdc860b; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 701.20e (private look at the top cards), 401.4 (library order) and 609.3 (short library).
+// No pinned ruling. One typed spell effect using Sage Aven's LibraryPartition Look
+// continuation at the printed count of five.
+(
+  id: "index",
+  name: "Index",
+  face_id: "index",
+  mana_cost: "{U}",
+  types: ["Sorcery"],
+  spell_effect: [LibraryPartition(count: 5, top_min: 5, top_max: Some(5), kind: Look)],
+)

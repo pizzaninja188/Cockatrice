@@ -1,0 +1,49 @@
+{
+  "format_version": 1,
+  "oracle_id": "b70b739b-b147-4abe-8e48-26e7ea02a9f6",
+  "spans": [
+    {
+      "face_id": "phase_dolphin",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverSelfAttacks",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::ApplyCombatRestriction",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q131_batch_a::q131_attack_triggers_phase_dolphin_makes_another_attacker_unblockable",
+      "covers": "another attacking creature is the only legal target; only it becomes unblockable and the source stays blockable"
+    },
+    {
+      "test": "mechanic_registry::q131_batch_a::q131_attack_triggers_match_the_printed_events_and_effects",
+      "covers": "shared attack-trigger shape and its printed effect"
+    },
+    {
+      "test": "mechanic_registry::q131_batch_a::q131_batch_identity_matches_the_pinned_bulk",
+      "covers": "exact identity, cost, type line and printed body from the pinned bulk"
+    },
+    {
+      "test": "mechanic_registry::q131_batch_a::q131_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

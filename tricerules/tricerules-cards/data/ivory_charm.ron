@@ -1,0 +1,52 @@
+// Oracle dded2874-e80f-401a-b700-52c54dd6da60; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 700.2 (modes are chosen as the spell is cast and recorded), 601.2b/601.2c (mode and target
+// announcement), 115.1 (targeting), 611.2a/514.2 (until-end-of-turn effects), 701.26 (tap),
+// 615.1 (prevention shield) and 120.3 (any-target damage class). No pinned rulings for this card.
+// Copy of Infest/Blinding Spray's mass negative pump, Expose Evil's chosen-creature tap and
+// Bandage/Hold at Bay's one-point any-target prevention shield in the Grixis Charm modal form.
+(
+  id: "ivory_charm",
+  name: "Ivory Charm",
+  face_id: "ivory_charm",
+  mana_cost: "{W}",
+  types: ["Instant"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 1,
+    modes: [
+      (
+        mode_id: "shrink_all_creatures",
+        presentation: OracleLines([2]),
+        effects: [PumpAll(filter: (), power: -2, toughness: 0)],
+      ),
+      (
+        mode_id: "tap_creature",
+        presentation: OracleLines([3]),
+        effects: [Tap(subject: Chosen((kind: Creature)))],
+        targeting: Some((groups: [
+          (
+            min: 1,
+            max: 1,
+            prompt: "Choose target creature",
+            effect_indices: [0],
+          ),
+        ])),
+      ),
+      (
+        mode_id: "prevent_damage",
+        presentation: OracleLines([4]),
+        effects: [PreventNextDamage(amount: 1, target: (kind: AnyTarget))],
+        targeting: Some((groups: [
+          (
+            min: 1,
+            max: 1,
+            prompt: "Choose any target",
+            effect_indices: [0],
+          ),
+        ])),
+      ),
+    ],
+  ),
+)

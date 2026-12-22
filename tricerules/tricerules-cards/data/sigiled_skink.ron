@@ -1,0 +1,18 @@
+// Exact Oracle 4c17f6c3-48d3-4bd0-b0dd-76229d9c5b09; no card-specific rulings in the pinned set.
+// CR 508.1a/508.2 (attack declaration), 603.2/603.4 (attack trigger) and 701.22 (scry). Copy of the
+// reviewed spined_megalodon attack-scry trigger at the printed body.
+(
+  id: "sigiled_skink",
+  name: "Sigiled Skink",
+  face_id: "sigiled_skink",
+  mana_cost: "{1}{R}",
+  types: ["Creature", "Lizard"],
+  power: 2,
+  toughness: 1,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+    effect: [Scry(count: 1)],
+  )],
+)

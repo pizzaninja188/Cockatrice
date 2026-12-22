@@ -1,0 +1,20 @@
+// Pinned Oracle e4ad4b81-3685-4f95-84c0-755263b9d3b1; source/rulings checked 2026-12-11 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (enters-the-battlefield trigger), 119.3 (life loss) and 608.2c (each player follows
+// the printed instruction). Copy of Blood-Toll Harpy's reviewed entry drain at the printed 1 life.
+// The card has no pinned ruling.
+(
+  id: "maggot_carrier",
+  name: "Maggot Carrier",
+  face_id: "maggot_carrier",
+  mana_cost: "{B}",
+  types: ["Creature", "Zombie"],
+  power: 1,
+  toughness: 1,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [LoseLife(amount: Fixed(1), who: EachPlayer)],
+  )],
+)

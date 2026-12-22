@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "2abe9303-d498-4aad-b6b2-8b5064bd2ffd",
+  "spans": [
+    {
+      "face_id": "rhox_faithmender",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "rhox_faithmender",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Lifelink",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::DoubleControllerLifeGain",
+      "typed_path": "/faces/0/static_abilities/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q111_batch_a::q111_lifelink_riders_print_lifelink_and_their_bodies",
+      "covers": "actual rhox_faithmender: the printed Lifelink keyword alone and the printed 1/5 body"
+    },
+    {
+      "test": "scenario q111_batch_a::q111_lifelink_rhox_faithmender_doubles_its_lifelink_gain",
+      "covers": "actual rhox_faithmender: its 1 lifelink life gain is committed as 2"
+    },
+    {
+      "test": "scenario q111_batch_a::q111_lifelink_rhox_faithmender_two_copies_multiply_gain_by_four",
+      "covers": "actual rhox_faithmender and its pinned 2012-07-01 ruling: two copies multiply 2 life gain by 4 to 8"
+    },
+    {
+      "test": "mechanic_registry::q111_batch_a::q111_lifelink_riders_carry_their_printed_rider_shapes",
+      "covers": "rhox_faithmender: the DoubleControllerLifeGain replacement"
+    },
+    {
+      "test": "mechanic_registry::q111_batch_a::q111_keyword_riders_map_definitions_and_one_independent_rider",
+      "covers": "rhox_faithmender: exact identity, the printed keyword and exactly one static rider"
+    },
+    {
+      "test": "mechanic_registry::q111_batch_a::q111_batch_a_fingerprints_match_the_pinned_oracle_text",
+      "covers": "rhox_faithmender: pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

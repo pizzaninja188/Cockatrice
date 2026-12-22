@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "33a64de1-dc78-43d3-b89e-b4b13049e174",
+  "spans": [
+    {
+      "face_id": "builders_blessing",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::AnthemPt",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q201_batch_a::q201_canary_anthems_simplest_builders_blessing_pumps_untapped_controlled",
+      "covers": "simplest toughness-anthem canary: actual Builder's Blessing exact cost, untapped-only dynamic +0/+2 and tapping/untapping/leaving boundaries"
+    },
+    {
+      "test": "scenario q201_batch_a::q201_toughness_anthems_each_card_applies_printed_static_bonus",
+      "covers": "actual builders_blessing pumps only untapped controlled creatures and leaves tapped creatures and opponents unchanged"
+    },
+    {
+      "test": "scenario q201_batch_a::q201_toughness_anthems_cast_costs_and_underfunded_rejections",
+      "covers": "actual builders_blessing rejects underfunded casts and resolves at its exact printed mana cost"
+    },
+    {
+      "test": "scenario q201_batch_a::q201_toughness_anthems_apply_dynamically_and_end_when_source_leaves",
+      "covers": "actual builders_blessing affects later untapped entries and ends when the source leaves"
+    },
+    {
+      "test": "mechanic_registry::q201_batch_a::q201_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors and color identity for builders_blessing"
+    },
+    {
+      "test": "mechanic_registry::q201_batch_a::q201_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for builders_blessing"
+    },
+    {
+      "test": "mechanic_registry::q201_batch_a::q201_toughness_anthems_match_printed_shapes",
+      "covers": "printed controller-scoped untapped-only AnthemPt +0/+2 shape"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

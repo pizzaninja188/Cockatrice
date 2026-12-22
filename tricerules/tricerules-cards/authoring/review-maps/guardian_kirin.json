@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "e9dbfda3-e162-49f0-b9bf-f8213e27c17d",
+  "spans": [
+    {
+      "face_id": "guardian_kirin",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "guardian_kirin",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverCreatureDies",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "CounterKind::PlusOnePlusOne",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q130_batch_a::q130_counter_triggers_canary_hardest_guardian_kirin_simultaneous_death",
+      "covers": "actual Guardian Kirin gains a counter when another creature dies and cannot save itself when both die simultaneously"
+    },
+    {
+      "test": "scenario q130_batch_a::q130_batch_creatures_cast_with_exact_printed_characteristics",
+      "covers": "actual Guardian Kirin casts for {3}{W} with its printed 2/3 flying body"
+    },
+    {
+      "test": "mechanic_registry::q130_batch_a::q130_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line and body of Guardian Kirin"
+    },
+    {
+      "test": "mechanic_registry::q130_batch_a::q130_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint of Guardian Kirin"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,47 @@
+{
+  "format_version": 1,
+  "oracle_id": "9dc6281b-08e0-4c66-9aef-abc7184ca36a",
+  "spans": [
+    {
+      "face_id": "prosperous_pirates",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [
+    "treasure"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q134_batch_a::q134_etb_triggers_prosperous_pirates_creates_two_treasures",
+      "covers": "the printed entry trigger creates exactly two Treasure tokens for the controller"
+    },
+    {
+      "test": "mechanic_registry::q134_batch_a::q134_etb_triggers_match_the_printed_entries",
+      "covers": "reviewed identity, entry trigger and printed two-Treasure count"
+    },
+    {
+      "test": "mechanic_registry::q134_batch_a::q134_batch_identity_matches_the_pinned_bulk",
+      "covers": "exact identity, cost, type line and printed characteristics from the pinned bulk"
+    },
+    {
+      "test": "mechanic_registry::q134_batch_a::q134_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

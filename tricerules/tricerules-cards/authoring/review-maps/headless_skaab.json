@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "203365d4-4793-47af-840e-418bd5569d50",
+  "spans": [
+    {
+      "face_id": "headless_skaab",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/additional_costs/0"
+      ]
+    },
+    {
+      "face_id": "headless_skaab",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AdditionalCost::ExileGraveyardCards",
+      "typed_path": "/faces/0/additional_costs/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::EntersTapped",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q160_batch_a::q160_additional_exile_creature_cards_resolve_with_printed_characteristics",
+      "covers": "actual headless_skaab exiles one creature card as cost and enters tapped as a 3/6"
+    },
+    {
+      "test": "scenario q160_batch_a::q160_additional_exile_creature_cards_reject_missing_wrong_stale_or_extra_payments",
+      "covers": "actual headless_skaab rejects missing, noncreature, stale or extra cost selections atomically"
+    },
+    {
+      "test": "mechanic_registry::q160_batch_a::q160_additional_exile_cards_match_cost_and_keywords",
+      "covers": "reviewed exact-count ExileGraveyardCards cost and EntersTapped replacement"
+    },
+    {
+      "test": "mechanic_registry::q160_batch_a::q160_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle fingerprint for headless_skaab"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

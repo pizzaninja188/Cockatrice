@@ -1,0 +1,66 @@
+{
+  "format_version": 1,
+  "oracle_id": "fff28b30-9903-4a0a-a723-31216abd457d",
+  "spans": [
+    {
+      "face_id": "young_blue_dragon",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "sand_augury",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/1/spell_program",
+        "/faces/1/spell_program/body/steps/0",
+        "/faces/1/spell_program/body/steps/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::Scry",
+      "typed_path": "/faces/1/spell_program/body/steps/0/kind/Perform/Scry"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/1/spell_program/body/steps/1/kind/Perform/Draw"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q196_batch_a::q196_young_blue_dragon_sand_augury_scries_then_draws",
+      "covers": "actual Young Blue Dragon front is 3/3 Flying for {4}{U}; Sand Augury privately scries one then draws for {1}{U}, exiles with cast permission, rejects wrong chooser/candidate, and returns as the printed creature"
+    },
+    {
+      "test": "scenario q196_batch_a::q196_adventure_cards_cast_with_exact_characteristics",
+      "covers": "actual Young Blue Dragon casts with exact printed 3/3 Flying body and colors"
+    },
+    {
+      "test": "scenario q196_batch_a::q196_all_cards_reject_underfunded_casts_atomically",
+      "covers": "Young Blue Dragon // Sand Augury rejects underfunded casts of both faces atomically"
+    },
+    {
+      "test": "mechanic_registry::q196_batch_a::q196_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, two faces, costs, types, colors, body and keywords for young_blue_dragon_sand_augury"
+    },
+    {
+      "test": "mechanic_registry::q196_batch_a::q196_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprints for both faces"
+    },
+    {
+      "test": "mechanic_registry::q196_batch_a::q196_adventure_shapes",
+      "covers": "ordered Scry 1 then Draw 1 spell program, Flying front and exact Adventure face types"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

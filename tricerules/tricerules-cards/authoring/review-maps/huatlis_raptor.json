@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "999ece12-0f1f-4b20-a600-b7f1a584bbb4",
+  "spans": [
+    {
+      "face_id": "huatlis_raptor",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "huatlis_raptor",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Vigilance",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Proliferate",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q135_batch_a::q135_etb_proliferate_huatli_s_raptor_keeps_vigilance_and_allows_zero",
+      "covers": "the printed entry trigger proliferates with zero choices and Vigilance is effective"
+    },
+    {
+      "test": "mechanic_registry::q135_batch_a::q135_etb_proliferate_matches_the_printed_trigger",
+      "covers": "reviewed identity and the exact ETB Proliferate definition"
+    },
+    {
+      "test": "mechanic_registry::q135_batch_a::q135_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity and normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q135_batch_a::q135_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned identity and normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

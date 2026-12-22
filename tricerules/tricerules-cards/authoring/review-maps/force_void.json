@@ -1,0 +1,67 @@
+{
+  "format_version": 1,
+  "oracle_id": "469bdca3-d373-4420-9266-921b6605f327",
+  "spans": [
+    {
+      "face_id": "force_void",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "force_void",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1",
+        "/faces/0/spell_effect/1/CreateDelayedTrigger/ability",
+        "/faces/0/spell_effect/1/CreateDelayedTrigger/ability/trigger",
+        "/faces/0/spell_effect/1/CreateDelayedTrigger/ability/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::CounterTargetSpell",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateDelayedTrigger",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "TriggerCondition::AtBeginningOfNextTurnUpkeep",
+      "typed_path": "/faces/0/spell_effect/1/CreateDelayedTrigger/ability/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/1/CreateDelayedTrigger/ability/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q138_batch_a::q138_delayed_draw_force_void_counters_and_draws_when_payment_is_declined",
+      "covers": "actual Force Void counters the spell when the payment is declined and draws at the next upkeep"
+    },
+    {
+      "test": "scenario q138_batch_a::q138_delayed_draw_force_void_pays_and_still_draws",
+      "covers": "actual Force Void draws even when the targeted spell is paid for and resolves"
+    },
+    {
+      "test": "mechanic_registry::q138_batch_a::q138_delayed_draw_complements_match_the_printed_rider_and_delayed_draw",
+      "covers": "reviewed soft-counter rider and delayed draw"
+    },
+    {
+      "test": "mechanic_registry::q138_batch_a::q138_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity and printed characteristics"
+    },
+    {
+      "test": "mechanic_registry::q138_batch_a::q138_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

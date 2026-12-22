@@ -1,0 +1,24 @@
+// Oracle 584cee10-f18c-4633-95cc-f2e7a11841ac; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.7 (first strike), 702.111 (menace: can't be blocked except by two or more creatures),
+// 702.19 (trample assigns excess combat damage), 702.124a (Partner is a pregame Commander
+// deck-construction ability) and 202.2 (color indicator is the printed red color for a {0}
+// cost). Seven pinned 2020-11-10 rulings all govern pregame Commander construction, two-commander
+// color identity, per-commander tax/damage and command-zone setup; the current game setup
+// accepts commander declarations without validating deck construction (Kodama of the East Tree
+// precedent), so those pregame rules are N/A in-game and Partner is represented as the printed
+// keyword. Copy of Kobolds of Kher Keep's {0} red color indicator with the shipped FirstStrike,
+// Menace, Trample and Partner keyword fields.
+(
+  id: "rograkh,_son_of_rohgahh",
+  name: "Rograkh, Son of Rohgahh",
+  face_id: "rograkh_son_of_rohgahh",
+  mana_cost: "{0}",
+  color_indicator: Some([Red]),
+  supertypes: ["Legendary"],
+  types: ["Creature", "Kobold", "Warrior"],
+  power: 0,
+  toughness: 1,
+  keywords: [FirstStrike, Menace, Trample, Partner],
+)

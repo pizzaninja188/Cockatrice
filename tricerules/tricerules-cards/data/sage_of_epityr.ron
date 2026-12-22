@@ -1,0 +1,22 @@
+// Oracle ef893585-246c-4028-bd2b-14ac51ce29be; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (entry trigger), 701.20e (private look at the top cards), 401.4 (library order) and
+// 609.3 (short library). No pinned ruling. Copy of Sage Owl / Sage Aven's four-card private look
+// and any-order top choice without Flying.
+(
+  id: "sage_of_epityr",
+  name: "Sage of Epityr",
+  face_id: "sage_of_epityr",
+  mana_cost: "{U}",
+  types: ["Creature", "Human", "Wizard"],
+  power: 1,
+  toughness: 1,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [LibraryPartition(count: 4, top_min: 4, top_max: Some(4), kind: Look)],
+    ),
+  ],
+)

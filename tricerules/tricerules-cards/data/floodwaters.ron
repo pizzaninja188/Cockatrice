@@ -1,0 +1,26 @@
+// Oracle e89cce0e-4fd7-40fa-8a55-b07d72826956; source/rulings checked 2026-12-07 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 115.1a/115.3 (up to two creature targets) and 400.3 (the cards go to their owners' hands).
+// CR 702.29a-b: cycling is a hand-zone activated ability paid with {2} and discarding this card,
+// then drawing one card. No pinned ruling.
+// Two independent typed entries: the shipped two-target `ReturnToOwnersHand(Chosen(Creature))`
+// payload (Waterwhirl / Into the Void ship the identical `min: 0, max: 2` group) and the shipped
+// Cycling {2} hand ability.
+(
+  id: "floodwaters",
+  name: "Floodwaters",
+  face_id: "floodwaters",
+  mana_cost: "{4}{U}{U}",
+  types: ["Sorcery"],
+  spell_effect: [ReturnToOwnersHand(subject: Chosen((kind: Creature)))],
+  targeting: Some((groups: [(min: 0, max: 2, effect_indices: [0])])),
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      source_zone: Hand,
+      costs: [Mana("{2}"), DiscardSelf],
+      effect: [Draw(count: 1)],
+    ),
+  ],
+)

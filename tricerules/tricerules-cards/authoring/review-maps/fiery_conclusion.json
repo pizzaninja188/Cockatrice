@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "91af3c81-615a-4b89-acf2-34c72001ebbd",
+  "spans": [
+    {
+      "face_id": "fiery_conclusion",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/additional_costs/0"
+      ]
+    },
+    {
+      "face_id": "fiery_conclusion",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AdditionalCost::SacrificePermanent",
+      "typed_path": "/faces/0/additional_costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q102_batch_c::q102_sac_cost_removal_canary_fiery_conclusion_sacrifices_then_damages",
+      "covers": "canary: actual fiery_conclusion sacrifices the creature as a cast cost, then marks its printed five on the target"
+    },
+    {
+      "test": "scenario q102_batch_c::q102_sac_cost_removal_each_member_applies_its_printed_payload",
+      "covers": "actual fiery_conclusion marks exactly its printed five and leaves an untargeted friendly creature untouched"
+    },
+    {
+      "test": "scenario q102_batch_c::q102_sac_cost_removal_cards_require_exactly_one_sacrifice",
+      "covers": "actual fiery_conclusion rejects a cast with no sacrifice and rejects a second selection"
+    },
+    {
+      "test": "scenario q102_batch_c::q102_sac_cost_removal_rejects_a_land_as_the_sacrifice",
+      "covers": "actual fiery_conclusion cannot pay its creature cost with a land"
+    },
+    {
+      "test": "scenario q102_batch_c::q102_sac_cost_removal_cannot_sacrifice_an_opponent_creature",
+      "covers": "actual fiery_conclusion cannot pay its cost with an opponent's creature (CR 701.21a)"
+    },
+    {
+      "test": "mechanic_registry::q102_batch_c::q102_sac_cost_removal_maps_definitions",
+      "covers": "reviewed identity, characteristics and typed definition of fiery_conclusion"
+    },
+    {
+      "test": "mechanic_registry::q102_batch_c::q102_sac_cost_removal_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for fiery_conclusion"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,72 @@
+{
+  "format_version": 1,
+  "oracle_id": "8c53a177-c8c8-4b9f-a221-f205da67daa5",
+  "spans": [
+    {
+      "face_id": "ramosian_greatsword",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "ramosian_greatsword",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "ramosian_greatsword",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Convoke",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0"
+    },
+    {
+      "symbol": "Keyword::Trample",
+      "typed_path": "/faces/0/static_abilities/0/definition/AttachedModifier/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::Equip",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q138_batch_a::q138_equipment_trample_ramosian_greatsword_convokes_four_generic",
+      "covers": "actual Ramosian Greatsword convokes four generic symbols and grants its printed bonus"
+    },
+    {
+      "test": "scenario q138_batch_a::q138_equipment_trample_cards_grant_exact_printed_bonus_and_follow_reattachment",
+      "covers": "actual card follows reattachment with its printed +3/+1 and trample"
+    },
+    {
+      "test": "mechanic_registry::q138_batch_a::q138_equipment_trample_matches_the_printed_modifier_equip_and_keywords",
+      "covers": "reviewed attached modifier, convoke and equip cost"
+    },
+    {
+      "test": "mechanic_registry::q138_batch_a::q138_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity and printed characteristics"
+    },
+    {
+      "test": "mechanic_registry::q138_batch_a::q138_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

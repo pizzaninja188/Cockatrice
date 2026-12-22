@@ -1,0 +1,25 @@
+// Oracle d2c7d10e-86d9-4e2d-a0da-2e39c172aae2; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (another artifact entering under your control triggers), 611.2a/514.2 (until-end-of-turn
+// pump) and 613.4c (layer 7c power/toughness). "Another" excludes the source itself through
+// PermanentEventFilter::exclude_source. No pinned ruling. Copy of Beast-Kin Ranger's
+// WheneverPermanentEntersBattlefield + PumpTarget(subject: Source) trigger, with Machinesmith
+// Automaton as the shipped another-artifact-entry watcher analogue.
+(
+  id: "towashi_songshaper",
+  name: "Towashi Songshaper",
+  face_id: "towashi_songshaper",
+  mana_cost: "{1}{R}",
+  types: ["Artifact", "Creature", "Human", "Artificer"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverPermanentEntersBattlefield(
+      controller: Controller,
+      filter: (permanent_type: Some(Artifact), exclude_source: true),
+    ),
+    effect: [PumpTarget(power: 1, toughness: 0, subject: Source)],
+  )],
+)

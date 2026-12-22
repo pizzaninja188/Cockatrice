@@ -1,0 +1,26 @@
+// Oracle 7a23915f-8bce-4aad-8395-0c736450a62d; source/rulings checked 2026-12-07 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.51a-c (convoke), 601.2h (payment order), 115.1 (one target creature), 611.2a/613.4c
+// (until-end-of-turn pump) and 702.7a-b (the granted first strike).
+// Two independent typed entries: the printed Convoke keyword and the shipped
+// `PumpTarget(+1/+0)` + `GrantKeywords([FirstStrike])` pair Skillful Lunge / Guided Strike ship.
+// Convoke is a real `Keyword` read from the face at casting.rs.
+// The six pinned 2024-01-12 convoke rulings are dispositioned once in the family record. No
+// card-specific ruling changes the printed behavior.
+(
+  id: "crowds_favor",
+  name: "Crowd's Favor",
+  face_id: "crowds_favor",
+  mana_cost: "{R}",
+  types: ["Instant"],
+  keywords: [Convoke],
+  spell_effect: [
+    PumpTarget(power: 1, toughness: 0, subject: Chosen((kind: Creature))),
+    GrantKeywords(subject: Chosen((kind: Creature)), keywords: [FirstStrike]),
+  ],
+  targeting: Some((groups: [(
+    min: 1, max: 1,
+    prompt: "Choose target creature",
+    effect_indices: [0, 1],
+  )])),
+)

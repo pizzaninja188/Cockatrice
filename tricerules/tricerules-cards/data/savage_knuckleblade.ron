@@ -1,0 +1,38 @@
+// Oracle 5a4fabfe-a641-49b7-8134-9d9edeb8bf1b; source/rulings checked against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and
+// pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 602.1a/602.2 (activated ability and printed costs), 602.5b (once each turn resets with the
+// turn), 611.2a/613.4c (pump and haste until end of turn), 400.7/608.2b (source-bound self
+// return to its owner's hand) and 514.2 (cleanup expiry). No pinned card-specific ruling.
+// Copy of Azimaet Drake's PerTurn(max_activations: 1) pump, Agoraphobia's source-bound return
+// and Disciple of the Old Ways's self-keyword grant.
+(
+  id: "savage_knuckleblade",
+  name: "Savage Knuckleblade",
+  face_id: "savage_knuckleblade",
+  mana_cost: "{G}{U}{R}",
+  types: ["Creature", "Ogre", "Warrior"],
+  power: 4,
+  toughness: 4,
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([1]),
+      costs: [Mana("{2}{G}")],
+      effect: [PumpTarget(power: 2, toughness: 2, subject: Source)],
+      activation_limit: Some(PerTurn(max_activations: 1)),
+    ),
+    (
+      ability_id: "activated_02",
+      presentation: OracleLines([2]),
+      costs: [Mana("{2}{U}")],
+      effect: [ReturnToOwnersHand(subject: Source)],
+    ),
+    (
+      ability_id: "activated_03",
+      presentation: OracleLines([3]),
+      costs: [Mana("{R}")],
+      effect: [GrantKeywords(subject: Source, keywords: [Haste])],
+    ),
+  ],
+)

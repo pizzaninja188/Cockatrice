@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "8656291d-8de7-4341-b1ee-0fcd65d629a4",
+  "spans": [
+    {
+      "face_id": "cloistered_telepath",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "cloistered_telepath",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flash",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/Draw"
+    },
+    {
+      "symbol": "SpellEffectKind::Discard",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/1/kind/Perform/Discard"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q119_batch_a::q119_flash_cloistered_telepath_draws_then_discards_privately_at_instant_timing",
+      "covers": "actual Cloistered Telepath is cast with Flash at instant timing, draws one, then only its controller may answer the mandatory private discard"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

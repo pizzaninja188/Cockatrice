@@ -1,0 +1,26 @@
+// Oracle 76f52fad-8db2-42f0-8e12-f4341e4c8680; source/rulings checked 2026-12-09 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (enters trigger), 115.1/115.3 (target creature an opponent controls) and 608.2b.
+// No card-specific ruling.
+// Two independent typed entries: Exclusion Mage's opponent-scoped entry bounce and the printed
+// 4/3 artifact-construct body.
+(
+  id: "interstellar_effigy",
+  name: "Interstellar Effigy",
+  face_id: "interstellar_effigy",
+  mana_cost: "{4}{U}",
+  types: ["Artifact", "Creature", "Construct"],
+  power: 4,
+  toughness: 3,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [ReturnToOwnersHand(subject: Chosen((kind: Creature, controller: Opponent)))],
+      targeting: Some((groups: [
+        (min: 1, max: 1, effect_indices: [0]),
+      ])),
+    ),
+  ],
+)

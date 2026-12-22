@@ -1,0 +1,72 @@
+{
+  "format_version": 1,
+  "oracle_id": "c6a607f2-4228-4bcc-84ed-37bd362d7542",
+  "spans": [
+    {
+      "face_id": "meteoric_mace",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "meteoric_mace",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    },
+    {
+      "face_id": "meteoric_mace",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/spell_keywords/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellKeyword::Cascade",
+      "typed_path": "/faces/0/spell_keywords/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0"
+    },
+    {
+      "symbol": "Keyword::Trample",
+      "typed_path": "/faces/0/static_abilities/0/definition/AttachedModifier/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::Equip",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q138_batch_a::q138_equipment_trample_meteoric_mace_triggers_cascade_at_printed_mana_value",
+      "covers": "actual Meteoric Mace triggers cascade at its printed mana value six"
+    },
+    {
+      "test": "scenario q138_batch_a::q138_equipment_trample_cards_grant_exact_printed_bonus_and_follow_reattachment",
+      "covers": "actual card follows reattachment with its printed +4/+0 and trample"
+    },
+    {
+      "test": "mechanic_registry::q138_batch_a::q138_equipment_trample_matches_the_printed_modifier_equip_and_keywords",
+      "covers": "reviewed attached modifier, cascade and equip cost"
+    },
+    {
+      "test": "mechanic_registry::q138_batch_a::q138_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity and printed characteristics"
+    },
+    {
+      "test": "mechanic_registry::q138_batch_a::q138_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

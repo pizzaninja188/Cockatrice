@@ -1,0 +1,44 @@
+// Oracle c4614b6c-5e77-465f-996f-504121ea8eff; source/rulings checked 2026-12-13 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 301.5/702.6 (Equipment and equip), 603.6a (entry trigger), 701.3 (attach),
+// 611.2a/514.2 (the entry grant lasts until end of turn), 613.1f (indestructible grant)
+// and 613.4c (attached P/T modifier). The pinned 2023-04-14 ruling confirms the grant
+// survives even if this Equipment later becomes unattached. Copy of the reviewed
+// quick-draw_dagger trigger with the printed +1/+0 modifier.
+(
+  id: "bladed_battle-fan",
+  name: "Bladed Battle-Fan",
+  face_id: "bladed_battle_fan",
+  mana_cost: "{1}{B}",
+  types: ["Artifact", "Equipment"],
+  keywords: [Flash],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([4]),
+      costs: [Mana("{1}")],
+      effect: [Equip()],
+    ),
+  ],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [
+        AttachSource(target: (kind: Creature, controller: You)),
+        GrantKeywords(subject: Chosen((kind: Creature, controller: You)), keywords: [Indestructible]),
+      ],
+      targeting: Some((
+        groups: [(min: 1, max: 1, effect_indices: [0, 1])],
+      )),
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([3]),
+      definition: AttachedModifier(delta_power: 1, delta_toughness: 0),
+    ),
+  ],
+)

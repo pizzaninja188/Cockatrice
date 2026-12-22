@@ -1,0 +1,12 @@
+family	card	oracle_id	name	cost	type_line	pt	layout	commander	registry	map	blocked	excluded	cardsxml	partial	checklist	pin_match	ruling_count	keywords	card_file
+01-pump-riders	stone_kavu	01565f61-a3c8-42ca-99f3-07cfc64034a2	Stone Kavu	{4}{G}	Creature — Kavu	3/3	normal	legal	False	False	False	False	True	False	 	True	0		data/stone_kavu.ron
+01-pump-riders	pygmy_pyrosaur	667c39bc-92d6-4fee-bced-95f0e1f21455	Pygmy Pyrosaur	{1}{R}	Creature — Lizard	1/1	normal	legal	False	False	False	False	True	False	 	True	0		data/pygmy_pyrosaur.ron
+01-pump-riders	chartooth_cougar	717152c3-2082-49aa-9274-a1a6abe54b65	Chartooth Cougar	{5}{R}	Creature — Cat Beast	4/4	normal	legal	False	False	False	False	True	False	 	True	4	Mountaincycling;Landcycling;Typecycling;Cycling	data/chartooth_cougar.ron
+01-pump-riders	tyrant_of_kher_ridges	e7c06af6-8d96-4bfa-8baf-9e80f741e8cb	Tyrant of Kher Ridges	{4}{R}{R}	Creature — Dragon	4/5	normal	legal	False	False	False	False	True	False	 	True	0	Flying	data/tyrant_of_kher_ridges.ron
+01-pump-riders	viashivan_dragon	86fb1fc1-7784-4c94-a80c-21ad87e50fc4	Viashivan Dragon	{2}{R}{R}{G}{G}	Creature — Dragon	4/4	normal	legal	False	False	False	False	True	False	 	True	0	Flying	data/viashivan_dragon.ron
+02-discard-additional	wild_guess	a05ab59e-680a-4050-aecb-56ee69dcd13f	Wild Guess	{R}{R}	Sorcery	None/None	normal	legal	False	False	False	False	True	False	 	True	1		data/wild_guess.ron
+02-discard-additional	waste_away	d7f25f7f-3fa2-47ba-be33-ba0b08f26c94	Waste Away	{4}{B}	Instant	None/None	normal	legal	False	False	False	False	True	False	 	True	0		data/waste_away.ron
+02-discard-additional	electric_revelation	c92af0f4-e5f1-4731-a781-b2ca360867a7	Electric Revelation	{2}{R}	Instant	None/None	normal	legal	False	False	False	False	True	False	 	True	1	Flashback	data/electric_revelation.ron
+03-etb-modal-choose-one	tormentor_exarch	ebc52f9a-ba0c-48ed-bb04-ed086efeb060	Tormentor Exarch	{3}{R}	Creature — Phyrexian Cleric	2/2	normal	legal	False	False	False	False	True	False	 	True	0		data/tormentor_exarch.ron
+03-etb-modal-choose-one	defiant_ogre	db849660-1ad4-4af4-8822-40ba6c0b6d73	Defiant Ogre	{5}{R}	Creature — Ogre Warrior	3/5	normal	legal	False	False	False	False	True	False	 	True	2		data/defiant_ogre.ron
+03-etb-modal-choose-one	hooded_assassin	a3f76c99-b608-425e-83ca-675acb7c2693	Hooded Assassin	{2}{B}	Creature — Human Assassin	1/2	normal	legal	False	False	False	False	True	False	 	True	3		data/hooded_assassin.ron

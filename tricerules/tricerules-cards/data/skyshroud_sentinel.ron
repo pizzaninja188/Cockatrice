@@ -1,0 +1,27 @@
+// Oracle 4f437f42-1ac5-4681-9b16-4eae9f49bb22; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.6a (enters trigger), 115.1d/608.2c-d (the named cards are chosen during resolution, not
+// targeted), 701.23 (search and failing to find), 701.20 (reveal) and 701.24 (shuffle). No pinned
+// ruling. Copy of Giant Harbinger's optional flat SearchLibrary trigger with the printed exact
+// name and up-to-three selection count.
+(
+  id: "skyshroud_sentinel",
+  name: "Skyshroud Sentinel",
+  face_id: "skyshroud_sentinel",
+  mana_cost: "{2}{G}",
+  types: ["Creature", "Elf"],
+  power: 1,
+  toughness: 1,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [SearchLibrary(
+      filter: Some((exact_name: Some("Skyshroud Sentinel"))),
+      optional: true,
+      count: 3,
+      reveal: true,
+    )],
+  )],
+)

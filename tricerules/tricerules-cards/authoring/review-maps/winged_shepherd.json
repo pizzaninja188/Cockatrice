@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "e18c93bc-2073-4bb6-83b4-c5c70f2d8a82",
+  "spans": [
+    {
+      "face_id": "winged_shepherd",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "winged_shepherd",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Vigilance",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::DiscardSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q115_batch_a::q115_keyword_cycle_macetail_and_winged_pay_exact_cost_and_draw",
+      "covers": "actual winged_shepherd clause coverage"
+    },
+    {
+      "test": "mechanic_registry::q115_batch_a::q115_keyword_maps_printed_static_keywords_cycling_devoid_and_ward",
+      "covers": "actual winged_shepherd clause coverage"
+    },
+    {
+      "test": "mechanic_registry::q115_batch_a::q115_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "actual winged_shepherd clause coverage"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

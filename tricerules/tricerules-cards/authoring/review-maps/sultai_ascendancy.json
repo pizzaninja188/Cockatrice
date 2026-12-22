@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "06e92ab3-c781-4f32-9ada-09a388047067",
+  "spans": [
+    {
+      "face_id": "sultai_ascendancy",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::AtBeginningOfUpkeep",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::LibraryPartition",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "LibraryPartitionKind::Surveil",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/LibraryPartition/kind"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q127_batch_a::q127_surveil_upkeep_cards_surveil_their_printed_count",
+      "covers": "the actual upkeep trigger looks at exactly 2 top cards privately, offers the 0..2 graveyard range and exercises the all-to-graveyard branch"
+    },
+    {
+      "test": "mechanic_registry::q127_batch_a::q127_surveil_cohort_matches_the_printed_shape",
+      "covers": "the printed upkeep surveil 2 trigger"
+    },
+    {
+      "test": "mechanic_registry::q127_batch_a::q127_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

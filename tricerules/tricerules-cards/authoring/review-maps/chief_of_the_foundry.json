@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "4fdfa41a-75a5-4b36-8c9e-083e26d137e2",
+  "spans": [
+    {
+      "face_id": "chief_of_the_foundry",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::AnthemPt",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q202_batch_a::q202_lords_each_card_pumps_only_matching_other_controlled_creatures",
+      "covers": "actual chief_of_the_foundry execution evidence"
+    },
+    {
+      "test": "scenario q202_batch_a::q202_lords_apply_dynamically_stack_and_stop_when_source_leaves",
+      "covers": "actual chief_of_the_foundry execution evidence"
+    },
+    {
+      "test": "scenario q202_batch_a::q202_lords_cast_costs_and_underfunded_rejections",
+      "covers": "actual chief_of_the_foundry execution evidence"
+    },
+    {
+      "test": "scenario q202_batch_a::q202_knight_exemplar_rulings_and_chief_of_the_foundry_marked_damage",
+      "covers": "actual chief_of_the_foundry execution evidence"
+    },
+    {
+      "test": "mechanic_registry::q202_batch_a::q202_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, supertypes, body and keywords for chief_of_the_foundry"
+    },
+    {
+      "test": "mechanic_registry::q202_batch_a::q202_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for chief_of_the_foundry"
+    },
+    {
+      "test": "mechanic_registry::q202_batch_a::q202_subtype_lords_ii_match_printed_shapes",
+      "covers": "printed subtype/artifact anthem filter, modifier and optional granted keyword shape for chief_of_the_foundry"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

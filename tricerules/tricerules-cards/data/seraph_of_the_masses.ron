@@ -1,0 +1,22 @@
+// Oracle 5d6f75f1-dd9c-4d94-aea8-3bdec41eaa29; source/rulings checked 2026-12-12 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 604.3/208.2a/613.4a (creature-count characteristic-defining ability), 702.51 (convoke) and
+// 702.9a-b (flying). Two pinned 2014-07-18 rulings: the CDA works in all zones and counts itself.
+// Copy of Crusader of Odric's reviewed CDA plus the printed convoke and flying keywords.
+(
+  id: "seraph_of_the_masses",
+  name: "Seraph of the Masses",
+  face_id: "seraph_of_the_masses",
+  mana_cost: "{5}{W}{W}",
+  types: ["Creature", "Angel"],
+  keywords: [Convoke, Flying],
+  characteristic_defining_abilities: [(
+    ability_id: "characteristic_01",
+    presentation: OracleLines([3]),
+    definition: CountScaledPowerToughness(
+      count: BattlefieldCreatures(filter: (controllers: Controller)),
+      power_per_match: 1,
+      toughness_per_match: 1,
+    ),
+  )],
+)

@@ -1,0 +1,34 @@
+// Oracle 4fc7c7a0-bfff-4833-a0d0-a38dc29e9dfb; source/rulings checked 2026-12-07 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 611.3/613.1f (the active-player condition is reevaluated continuously), 702.7 (first strike) and
+// 602.1/602.2 with 611.2a/613.4c (the printed activation and the until-end-of-turn pump).
+// No pinned ruling.
+// Two printed lines, two independent typed entries: the exact `ConditionalSelfModifier` Daggersail
+// Aeronaut ships (here granting FirstStrike) and the Bellows Lizard `Mana("{1}{R}")` self-pump.
+(
+  id: "skilled_battlecarver",
+  name: "Skilled Battlecarver",
+  face_id: "skilled_battlecarver",
+  mana_cost: "{1}{R}",
+  types: ["Creature", "Human", "Warrior"],
+  power: 2,
+  toughness: 1,
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: ConditionalSelfModifier(
+        condition: ActivePlayer(players: Controller),
+        keywords: [FirstStrike],
+      ),
+    ),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{1}{R}")],
+      effect: [PumpTarget(power: 1, toughness: 0, subject: Source)],
+    ),
+  ],
+)

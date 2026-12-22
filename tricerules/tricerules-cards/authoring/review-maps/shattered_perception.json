@@ -1,0 +1,73 @@
+{
+  "format_version": 1,
+  "oracle_id": "9853d789-b048-4cba-a64d-db2694ca9173",
+  "spans": [
+    {
+      "face_id": "shattered_perception",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_program/body/steps/0",
+        "/faces/0/spell_program/body/steps/1"
+      ]
+    },
+    {
+      "face_id": "shattered_perception",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/flashback_cost"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::Discard",
+      "typed_path": "/faces/0/spell_program/body/steps/0/kind/Perform/Discard"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_program/body/steps/1/kind/Perform/Draw"
+    },
+    {
+      "symbol": "CardResultFilter",
+      "typed_path": "/faces/0/spell_program/body/steps/1/kind/Perform/Draw/count/Count/CardsMatchingResult/filter"
+    },
+    {
+      "symbol": "CardFace::flashback_cost",
+      "typed_path": "/faces/0/flashback_cost"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q110_batch_b::q110_flashback_sorceries_cast_from_hand_at_the_exact_printed_cost",
+      "covers": "actual shattered_perception: exact printed {2}{R} debit and the printed mana value"
+    },
+    {
+      "test": "scenario q110_batch_b::q110_flashback_sorceries_flash_back_pay_the_alternative_cost_and_exile",
+      "covers": "actual shattered_perception: the printed {5}{R} flashback cast and the CR 702.34a exile"
+    },
+    {
+      "test": "scenario q110_batch_b::q110_flashback_sorceries_sorcery_timing_still_applies_to_flashback",
+      "covers": "pinned 2021-03-19: the sorcery cannot be flashback-cast on the opponent's turn"
+    },
+    {
+      "test": "scenario q110_batch_b::q110_flashback_sorceries_hand_exchange_discards_every_card_then_draws_that_many",
+      "covers": "actual shattered_perception: the whole hand is discarded and exactly that many cards are drawn, with the exact graveyard and library deltas"
+    },
+    {
+      "test": "mechanic_registry::q110_batch_b::q110_flashback_sorceries_own_their_printed_payloads",
+      "covers": "the payload is a Program with no flat effect list and no target"
+    },
+    {
+      "test": "mechanic_registry::q110_batch_b::q110_flashback_sorceries_map_definitions_and_print_both_costs",
+      "covers": "exact identity, printed mana value and the printed {5}{R} flashback cost"
+    },
+    {
+      "test": "mechanic_registry::q110_batch_b::q110_batch_b_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

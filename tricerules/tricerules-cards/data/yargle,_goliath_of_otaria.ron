@@ -1,0 +1,15 @@
+// Oracle 014d0bcd-b80f-4c43-8f00-f4c31e8f3370; source/rulings checked 2026-12-15 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 109.3, 202.1 and 205.1-2: no rules text; the printed mana cost, supertype, type line, power
+// and toughness are the complete card. Copy of the shipped vanilla-creature shape. No pinned
+// ruling.
+(
+  id: "yargle,_goliath_of_otaria",
+  name: "Yargle, Goliath of Otaria",
+  face_id: "yargle_goliath_of_otaria",
+  mana_cost: "{4}{U}",
+  supertypes: ["Legendary"],
+  types: ["Creature", "Frog", "Spirit"],
+  power: 3,
+  toughness: 9,
+)

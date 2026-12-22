@@ -1,0 +1,30 @@
+// Oracle 71d09e00-e526-4899-beb3-0ee6d9b87f44; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 601.2c (targets are announced before the total cost is determined), 601.2f (the total cost is
+// locked after reductions) and 118.7a (a generic reduction never touches the colored `{U}`),
+// 115.1a (one nonland-permanent target), 400.3 (owner's zone), 121.1 (draw) and 608.2b (a spell
+// whose only target is illegal does not resolve).
+// Two independent typed entries: the shipped `TargetMatchGenericReduction` with the tapped-creature
+// filter (Fate of the Sun-Cryst) and the shipped nonland-permanent bounce plus draw pair (Whoosh!).
+// No card-specific ruling is pinned.
+(
+  id: "fantastic_bounce",
+  name: "Fantastic Bounce",
+  face_id: "fantastic_bounce",
+  mana_cost: "{3}{U}",
+  types: ["Sorcery"],
+  cost_modifiers: [TargetMatchGenericReduction(
+    amount: 2,
+    filter: Battlefield((kind: Creature, tapped: Some(true))),
+  )],
+  spell_effect: [
+    ReturnToOwnersHand(subject: Chosen((kind: AnyPermanent, excluded_permanent_types: [Land]))),
+    Draw(count: 1),
+  ],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose target nonland permanent",
+    effect_indices: [0],
+  )])),
+)

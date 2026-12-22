@@ -1,0 +1,40 @@
+{
+  "format_version": 1,
+  "oracle_id": "8003ca2d-0c1d-47c1-bcd1-4609615c7a82",
+  "spans": [
+    {
+      "face_id": "adaptive_shimmerer",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "adaptive_shimmerer",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flash",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::EntersWithCounters",
+      "typed_path": "/faces/0/static_abilities/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q119_batch_a::q119_flash_adaptive_shimmerer_enters_with_three_counters_at_instant_timing",
+      "covers": "actual Adaptive Shimmerer is cast with Flash at instant timing and enters with exactly three +1/+1 counters (3/3)"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

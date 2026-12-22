@@ -1,0 +1,54 @@
+// Oracle 9853d789-b048-4cba-a64d-db2694ca9173; source/rulings checked 2026-12-08 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 121.1 (draw), 608.2c (the printed order: discard the whole hand, then draw that many) and
+// 702.34a-d (the flashback alternative cost replaces only the mana cost, and the spell is exiled
+// instead of going anywhere else as it leaves the stack).
+// Two independent typed entries: Tolarian Winds' exact discard-all-then-draw-the-same-count program,
+// and the shipped face-level `flashback_cost` Bump in the Night carries.
+// Six pinned 2021-03-19 flashback rulings, disposed as follows (the scenario names are
+// q110_batch_b::q110_flashback_sorceries_* unless stated):
+//   "A spell cast using flashback will always be exiled afterward, whether it resolves, is countered,
+//    or leaves the stack in some other way."
+//   -> EXERCISED by ..._flash_back_pay_the_alternative_cost_and_exile: the flashback leg asserts the
+//      exile, and replaying the same source is rejected because the card is exiled and its source
+//      generation is stale. The countered and other-exit branches share that one engine path and are
+//      not separately staged.
+//   "If a card with flashback is put into your graveyard during your turn, you can cast it if it's
+//    legal to do so before any other player can take any actions."
+//   -> EXERCISED by the direct-graveyard leg of that same scenario, which places the card in the
+//      graveyard and flashbacks immediately.
+//   "'Flashback [cost]' means ... pay [cost] rather than ... its mana cost ... If the flashback cost
+//    was paid, exile this card instead of putting it anywhere else ..."
+//   -> EXERCISED by the same flashback cast, which pays {5}{R}.
+//   "To determine the total cost ... the mana value of the spell is determined only by its mana
+//    cost."
+//   -> EXERCISED by that scenario, which reads the stack spell's mana value as the printed 3 while
+//      the alternative cost was paid.
+//   "You can cast a spell using flashback even if it was somehow put into your graveyard without
+//    having been cast."
+//   -> EXERCISED by the direct-graveyard leg, which puts the card into the graveyard without a cast.
+//   "You must still follow any timing restrictions and permissions ... you can cast a sorcery using
+//    flashback only when you could normally cast a sorcery."
+//   -> EXERCISED by ..._sorcery_timing_still_applies_to_flashback.
+// The resolving instruction order is exact: the spell can never redraw its own discarded cards
+// because the draw count is fixed from the resolution-time discard receipt.
+(
+  id: "shattered_perception",
+  name: "Shattered Perception",
+  face_id: "shattered_perception",
+  mana_cost: "{2}{R}",
+  flashback_cost: Some("{5}{R}"),
+  types: ["Sorcery"],
+  spell_program: Some((body: (
+    steps: [
+      (id: "discard", bind: ["discarded"],
+        kind: Perform(Discard( quantity: All))),
+      (id: "draw", input: Some("discarded"),
+        kind: Perform(Draw( count: Count(CardsMatchingResult(filter: (
+          source: PreviousEffect,
+          action: Discard,
+          players: Controller,
+        )))))),
+    ],
+  ))),
+)

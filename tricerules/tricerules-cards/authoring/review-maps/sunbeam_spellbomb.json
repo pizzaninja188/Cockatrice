@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "014c94d8-2c39-4d33-902b-fa2398406fd5",
+  "spans": [
+    {
+      "face_id": "sunbeam_spellbomb",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    },
+    {
+      "face_id": "sunbeam_spellbomb",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::SacrificeSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q133_batch_a::q133_sacrifice_self_value_sunbeam_spellbomb_two_modes",
+      "covers": "the exact {W}/5-life and {1}/one-card modes, sacrifice-self costs, unpaid-cost rejection and draw count"
+    },
+    {
+      "test": "mechanic_registry::q133_batch_a::q133_sacrifice_self_value_matches_the_printed_activations",
+      "covers": "both printed mana-plus-sacrifice activations and their exact effects"
+    },
+    {
+      "test": "mechanic_registry::q133_batch_a::q133_batch_identity_matches_the_pinned_bulk",
+      "covers": "exact identity, cost and type line from the pinned bulk"
+    },
+    {
+      "test": "mechanic_registry::q133_batch_a::q133_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

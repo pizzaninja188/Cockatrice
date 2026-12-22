@@ -1,0 +1,27 @@
+// Oracle 9506aba2-5e1d-48c5-ace8-4beb824ad8af; source/rulings checked 2026-12-06 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 115.1a/601.2c (one artifact-or-enchantment target), 701.13 (exile), 121.1 (draw), 608.2b (a
+// stale sole target removes the spell, so the draw does not happen) and 608.2c (printed order).
+// One shipped typed composition: Revoke Existence's artifact-or-enchantment `Exile` at effect index
+// 0 plus Divination's `Draw(count: 1)` at index 1, with one targeting group naming only effect 0,
+// exactly Eject's shipped `payload + Draw` shape.
+// Pinned 2019-10-04 ruling: "If the target artifact or enchantment is an illegal target by the time
+// True Love's Kiss tries to resolve, the spell won't resolve. You won't draw a card." -> EXERCISED
+// by `q105_payload_then_draw_canary_true_loves_kiss_skips_the_draw_when_the_target_leaves`.
+(
+  id: "true_loves_kiss",
+  name: "True Love's Kiss",
+  face_id: "true_loves_kiss",
+  mana_cost: "{2}{W}{W}",
+  types: ["Instant"],
+  spell_effect: [
+    Exile(subject: Chosen((kind: AnyPermanent, permanent_types: [Artifact, Enchantment]))),
+    Draw(count: 1),
+  ],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose target artifact or enchantment",
+    effect_indices: [0],
+  )])),
+)

@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "7cd0bd74-2463-4e9d-9802-69ac4ef6d543",
+  "spans": [
+    {
+      "face_id": "unflinching_hortimancer",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "unflinching_hortimancer",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverSelfBecomesTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::CounterTriggeringStackObjectUnlessPays",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/CounterTriggeringStackObjectUnlessPays"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverPlayerGainsLife",
+      "typed_path": "/faces/0/triggered_abilities/1/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/1/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q124_batch_a::q124_ward_canary_simplest_hortimancer_ward_one_and_lifegain_counter",
+      "covers": "canary simplest: actual unflinching_hortimancer declines Ward {1} and puts exactly one counter on a life-gain event"
+    },
+    {
+      "test": "mechanic_registry::q124_batch_a::q124_ward_riders_map_their_printed_ward_and_rider",
+      "covers": "reviewed Ward {1}, life-gain trigger and counter payload"
+    },
+    {
+      "test": "mechanic_registry::q124_batch_a::q124_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q124_batch_a::q124_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

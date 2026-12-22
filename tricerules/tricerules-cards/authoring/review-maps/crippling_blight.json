@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "e365699a-bd77-473f-86b0-4e1ba0371cdc",
+  "spans": [
+    {
+      "face_id": "crippling_blight",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "crippling_blight",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q201_batch_a::q201_canary_auras_simplest_crippling_blight_shrinks_and_blocks_blocking",
+      "covers": "simplest aura-modifier canary: actual Crippling Blight -1/-1 and can't-block restriction with combat rejection"
+    },
+    {
+      "test": "scenario q201_batch_a::q201_aura_modifiers_each_card_applies_printed_stats_keywords_and_restrictions",
+      "covers": "actual crippling_blight applies its printed P/T modifier, keyword grants and restrictions to only the enchanted creature"
+    },
+    {
+      "test": "scenario q201_batch_a::q201_aura_modifiers_reject_noncreature_targets_and_fizzle_stale_targets",
+      "covers": "actual crippling_blight rejects a noncreature target and fizzles a stale creature target into its owner's graveyard"
+    },
+    {
+      "test": "scenario q201_batch_a::q201_aura_modifiers_cast_costs_and_underfunded_rejections",
+      "covers": "actual crippling_blight rejects underfunded casts and resolves at its exact printed mana cost"
+    },
+    {
+      "test": "scenario q201_batch_a::q201_aura_modifiers_apply_combat_restrictions_and_remove_when_aura_leaves",
+      "covers": "actual crippling_blight participates in printed combat restriction checks and loses its modifiers when the Aura leaves"
+    },
+    {
+      "test": "mechanic_registry::q201_batch_a::q201_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity and enchantment types for crippling_blight"
+    },
+    {
+      "test": "mechanic_registry::q201_batch_a::q201_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for crippling_blight"
+    },
+    {
+      "test": "mechanic_registry::q201_batch_a::q201_aura_modifiers_match_printed_shapes",
+      "covers": "printed AuraAttach, attached P/T delta, keyword grants and combat restriction flags"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

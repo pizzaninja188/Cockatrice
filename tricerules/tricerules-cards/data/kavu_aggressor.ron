@@ -1,0 +1,42 @@
+// Oracle 84c00644-d0e2-418b-b931-4e972ecb3366; source/rulings checked 2026-12-15 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.33a-e (kicker is an optional additional cost; the spell is kicked iff that cost was paid),
+// 614.1c/614.12 (the entry replacement), 122.1 (+1/+1 counters) and 509.1b (combat restrictions).
+// Six pinned 2024-11-08 kicker rulings: kicked activation, single payment, total-cost arithmetic,
+// copied kicked spells, non-cast permanents, and copy-permanents not being kicked. The printed
+// "can't block" restriction reuses shipped SelfCombatRestriction(cant_block: true) (Jungle Lion,
+// Plasma Elemental); the kicker group and linked EntersWithCounters replacement use Viashino
+// Branchrider's reviewed shape.
+(
+  id: "kavu_aggressor",
+  name: "Kavu Aggressor",
+  face_id: "kavu_aggressor",
+  mana_cost: "{2}{R}",
+  types: ["Creature", "Kavu"],
+  power: 3,
+  toughness: 2,
+  cast_cost_groups: [(
+    group_id: "kicker",
+    presentation: OracleLines([1]),
+    options: [Mana(option_id: "kicker", presentation: OracleLines([1]), kind: Kicker, cost: "{4}")],
+  )],
+  static_abilities: [
+    (
+      ability_id: "cant_block",
+      presentation: OracleLines([2]),
+      definition: SelfCombatRestriction(restriction: (cant_block: true)),
+    ),
+    (
+      ability_id: "kicked_counters",
+      presentation: OracleLines([3]),
+      definition: EntersWithCounters(
+        counter: PlusOnePlusOne,
+        amount: 1,
+        cast_cost_condition: Some((
+          group_id: "kicker",
+          option_id: "kicker",
+        )),
+      ),
+    ),
+  ],
+)

@@ -1,0 +1,92 @@
+{
+  "format_version": 1,
+  "oracle_id": "e3c8e552-d315-486d-a176-813b3a300174",
+  "spans": [
+    {
+      "face_id": "professors_warning",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "professors_warning",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "professors_warning",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/0/targeting"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/1"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywords",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/1/targeting"
+    },
+    {
+      "symbol": "CounterKind::PlusOnePlusOne",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0/PutCounters/counter"
+    },
+    {
+      "symbol": "Keyword::Indestructible",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0/GrantKeywords/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q117_batch_a::q117_modal_canary_simplest_healing_leaves_life_mode_targets_a_player",
+      "covers": "family canary: each chosen mode resolves alone"
+    },
+    {
+      "test": "scenario q117_batch_a::q117_modal_professors_warning_counter_mode_places_one_counter",
+      "covers": "mode 1 places exactly one +1/+1 counter"
+    },
+    {
+      "test": "scenario q117_batch_a::q117_modal_professors_warning_indestructible_mode_survives_destruction",
+      "covers": "mode 2 grants indestructible through a real destroy effect"
+    },
+    {
+      "test": "mechanic_registry::q117_batch_a::q117_modal_commands_map_two_one_line_modes",
+      "covers": "both printed modes map with separate targeting"
+    },
+    {
+      "test": "mechanic_registry::q117_batch_a::q117_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,23 @@
+// Oracle fcfbe3b8-a955-45d8-9329-3af565a3b53c; source/rulings checked 2026-12-10 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 303.4a (Aura target and attach), 120.4b (damage), 603.2 (attached-object trigger) and 608.2b
+// (the object that was enchanted at trigger time is the one destroyed). Pinned 2009-10-01 rulings:
+// the trigger destroys the creature it was enchanting at that time even if this Aura has left the
+// battlefield or becomes attached elsewhere; it triggers on any damage, not only combat damage.
+// One shipped typed entry: Frozen Solid's exact WheneverAttachedObjectIsDealtDamage destroy trigger.
+(
+  id: "mire_blight",
+  name: "Mire Blight",
+  face_id: "mire_blight",
+  mana_cost: "{B}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WheneverAttachedObjectIsDealtDamage,
+      effect: [Destroy(subject: TriggerObject)],
+    ),
+  ],
+)

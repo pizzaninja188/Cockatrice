@@ -1,0 +1,78 @@
+{
+  "format_version": 1,
+  "oracle_id": "e1a22f41-0543-4e85-8fb8-93c018b461aa",
+  "spans": [
+    {
+      "face_id": "labyrinth_champion",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0",
+        "/faces/0/triggered_abilities/0/targeting/groups/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverSelfBecomesTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "TargetingSourceFilter::SpellCast",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetKind::AnyTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting/groups/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q181_batch_a::q181_labyrinth_champion_heroic_damage_targets_creatures_and_fizzles_on_stale_target",
+      "covers": "actual Labyrinth Champion's heroic damage trigger deals 2 damage to a chosen surviving 2/3 creature (2 marked damage, survives) as an any-target, and a stale creature target that leaves in response takes no damage while Giant Growth still resolves and both life totals remain 20"
+    },
+    {
+      "test": "scenario q181_batch_a::q181_heroic_cards_cast_at_exact_costs_and_resolve_before_targeting_spell",
+      "covers": "actual Labyrinth Champion casts for its exact printed cost as a 2/2 Human Warrior, and when targeted by Giant Growth its heroic effect resolves before Giant Growth (deal 2 damage to the chosen opponent player (20 to 18), 2/2 before and 5/5 after Giant Growth), after which Giant Growth resolves to the printed final state while the opponent hand/library and printed life totals are asserted"
+    },
+    {
+      "test": "scenario q181_batch_a::q181_heroic_cards_ignore_non_targeting_and_opponent_spells",
+      "covers": "actual Labyrinth Champion does not trigger its heroic ability for Lightning Bolt aimed at the opponent (opponent 20 to 17) or for an opponent's Giant Growth targeting it (body becomes base +3/+3), preserving the controller hand/library and asserted life totals"
+    },
+    {
+      "test": "scenario q181_batch_a::q181_heroic_trigger_fires_once_for_multiple_target_references",
+      "covers": "actual Labyrinth Champion triggers its heroic ability only once when Seeds of Strength names it three times: exactly one heroic effect (deal 2 damage to the chosen any-target) plus the three +1/+1 instances, ending with 2 damage once, opponent life 18 and final 5/5, with opponent hand/library and life totals asserted"
+    },
+    {
+      "test": "scenario q181_batch_a::q181_heroic_trigger_does_not_repeat_for_a_copied_targeting_spell",
+      "covers": "actual Labyrinth Champion does not trigger again when Twincast copies Giant Growth targeting it: exactly one heroic effect (deal 2 damage to the chosen any-target) plus both Giant Growth resolutions, ending with one 2-damage trigger, opponent life 18 and final 8/8, with opponent hand/library and printed life totals asserted"
+    },
+    {
+      "test": "scenario q181_batch_a::q181_heroic_cards_reject_underfunded_casts_atomically",
+      "covers": "actual Labyrinth Champion rejects an underfunded cast atomically with no mana spent, card left in hand, no trigger or stack entry, and unchanged life totals"
+    },
+    {
+      "test": "scenario q181_batch_a::q181_heroic_trigger_resolves_before_giant_growth_when_giant_growth_is_countered",
+      "covers": "actual Labyrinth Champion resolves its heroic effect before Giant Growth and still applies it when an opponent counters Giant Growth (2 damage to the opponent (20 to 18) and final 2/2), leaving Giant Growth in the graveyard with an empty stack while preserving controller/opponent hand counts and printed life totals"
+    },
+    {
+      "test": "mechanic_registry::q181_batch_a::q181_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness, keywords and ability counts for labyrinth_champion"
+    },
+    {
+      "test": "mechanic_registry::q181_batch_a::q181_heroic_cards_match_printed_shapes",
+      "covers": "exact printed heroic trigger, effect parameters/print shape and keywords for labyrinth_champion"
+    },
+    {
+      "test": "mechanic_registry::q181_batch_a::q181_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for labyrinth_champion"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,32 @@
+// Oracle e7b92789-47a9-430a-ad57-be7b6c3d63cb; source/rulings checked 2026-12-19 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 601.2f (start with printed or alternative cost, add increases, then apply reductions),
+// 202.3 (mana value comes only from the printed mana cost) and 205.3 (Angel is a creature
+// subtype). Three pinned 2021-02-05 rulings: (1) total-cost arithmetic and unchanged mana value
+// -> exercised by the canary's exact {1}{W}{W} payment for {3}{W}{W} Serra Angel and by the
+// registry identity; (2) the reduction applies only to generic mana, never colored requirements
+// -> exercised by the generic-only cost assertions and the rejected generic-for-{W}{W} payment;
+// (3) "Angel spell" means a creature spell with the Angel subtype; instants, sorceries and
+// enchantments that create Angel tokens are not Angel spells -> exercised by the noncreature
+// Angelic Edict returning zero reduction.
+// Copy of Dragonlord's Servant's `SpellGenericReduction` with required subtype Angel and the
+// printed 2/2 Human Cleric body.
+(
+  id: "starnheim_aspirant",
+  name: "Starnheim Aspirant",
+  face_id: "starnheim_aspirant",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Human", "Cleric"],
+  power: 2,
+  toughness: 2,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SpellGenericReduction(
+      casters: Controller,
+      spell_filter: Some((required_subtypes: ["Angel"])),
+      amount: 2,
+    ),
+  )],
+)

@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "fa4ed027-6e18-4a87-9845-e13f274d9994",
+  "spans": [
+    {
+      "face_id": "virtuous_variant",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "virtuous_variant",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q118_batch_a::q118_flying_virtuous_variant_places_one_counter_on_your_creature",
+      "covers": "actual Virtuous Variant places one +1/+1 counter on a target creature you control and rejects an opponent's creature"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

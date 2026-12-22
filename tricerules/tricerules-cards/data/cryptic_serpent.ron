@@ -1,0 +1,29 @@
+// Oracle 0f26c04a-9bf7-4cbd-a95f-73ee4a3b1af1; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 601.2f (one generic reduction per matching graveyard card, locked before payment) and
+// 108.2/404.1 (graveyard cards owned by the caster).
+// One shipped typed entry: the `GenericReduction(amount: Count(GraveyardCards(...InstantOrSorcery...)))`
+// shape from Eddymurk Crab, which is the same printed cohort.
+// Three pinned 2017-04-18 rulings:
+//   "A split card only counts once for Cryptic Serpent's ability, even if it's both an instant and a
+//    sorcery." -> N/A: the corpus prints no split cards in this queue and the engine counts one
+//    graveyard card once; the family scenario does not create a split-card object.
+//   "Cryptic Serpent's ability doesn't change its mana cost or mana value. It just reduces the cost
+//    to cast the spell." -> EXERCISED: the registry test asserts mana value 7 and the scenario pays
+//    the reduced total.
+//   "Cryptic Serpent's ability can't reduce its cost to less than {U}{U}." -> EXERCISED: a full
+//    graveyard of six instant/sorcery cards reduces the generic five to zero and never the colored
+//    {U}{U}.
+(
+  id: "cryptic_serpent",
+  name: "Cryptic Serpent",
+  face_id: "cryptic_serpent",
+  mana_cost: "{5}{U}{U}",
+  types: ["Creature", "Serpent"],
+  power: 6,
+  toughness: 5,
+  cost_modifiers: [GenericReduction(amount: Count(GraveyardCards(
+    owners: Controller,
+    filter: Some((card_type: Some(InstantOrSorcery))),
+  )))],
+)

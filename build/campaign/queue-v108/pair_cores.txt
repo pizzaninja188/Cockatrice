@@ -1,0 +1,14 @@
+ready 370 | cores 1 -> /home/ubuntu/Cockatrice/build/campaign/queue-v108/pair_cores.txt
+=================================================
+4 members | core (2):
+    * enchant creature
+    * enchanted creature gets +#/+#.
+  - Divine Favor                       | bffa18c3-642c-4239-b425-238599007976 | {1}{W}           | Enchantment — Aura               | None/None
+        + when this aura enters, you gain # life.
+  - Grafted Identity                   | e4fb97b5-0d4a-4c9a-bd51-42ff723b5854 | {2}{U}{U}        | Enchantment — Aura               | None/None
+        + as an additional cost to cast this spell, sacrifice a creature.
+        + you control enchanted creature.
+  - Senseless Rage                     | 5036fe35-43c6-45af-99d5-7b79ebcfc406 | {1}{R}           | Enchantment — Aura               | None/None
+        + madness {1}{r}
+  - Vineweft                           | f4a2d9eb-7f2b-4ee6-b38e-cf6e3a837b49 | {G}              | Enchantment — Aura               | None/None
+        + {4}{g}: return this card from your graveyard to your hand.

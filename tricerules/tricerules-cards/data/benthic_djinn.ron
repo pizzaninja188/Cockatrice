@@ -1,0 +1,22 @@
+// Oracle 7e8d40fd-c324-4ec2-897d-b46368b050e6; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 503.1 (upkeep step), 603.2 (triggered ability), 119.3 (life loss) and 702.14 (islandwalk).
+// No pinned card-specific ruling. The printed instruction is life loss, not damage.
+(
+  id: "benthic_djinn",
+  name: "Benthic Djinn",
+  face_id: "benthic_djinn",
+  mana_cost: "{2}{U}{B}",
+  types: ["Creature", "Djinn"],
+  power: 5,
+  toughness: 3,
+  evasions: [Landwalk(land_subtype: "Island")],
+  triggered_abilities: [
+    (
+      ability_id: "upkeep_loss",
+      presentation: OracleLines([2]),
+      trigger: AtBeginningOfUpkeep(),
+      effect: [LoseLife(amount: Fixed(2))],
+    ),
+  ],
+)

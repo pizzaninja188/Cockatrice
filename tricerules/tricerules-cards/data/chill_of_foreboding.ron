@@ -1,0 +1,23 @@
+// Oracle cd1677e4-c356-43cd-9766-5fb8a1e64249; source/rulings checked 2026-12-19 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 701.17a-b (each player mills; a short library mills as many as possible), 121.1 (mill is
+// not a draw), 601.2b/f-h (alternative cost paid instead of the mana cost), 702.34a-d (flashback
+// casts from the graveyard and exiles the spell on any stack departure) and 202.3 (mana value
+// comes from the printed mana cost). Six pinned 2021-03-19 flashback rulings: the alternative
+// cost is paid instead of the printed {2}{U}, a flashback spell always follows normal timing and
+// permissions, can be cast even if put into the graveyard without being cast, and is exiled
+// afterward whether it resolves, is countered or leaves the stack another way; the card can be
+// cast during the turn's priority after entering the graveyard. Exercised by the flashback-riders
+// canary and shared flashback lifecycle/underfunded/timing scenarios.
+// Copy of Koma's Faithful's `Mill(count, who: EachPlayer)` plus Dream Twist / Ancient Grudge's
+// face-level `flashback_cost`.
+(
+  id: "chill_of_foreboding",
+  name: "Chill of Foreboding",
+  face_id: "chill_of_foreboding",
+  mana_cost: "{2}{U}",
+  flashback_cost: Some("{7}{U}"),
+  types: ["Sorcery"],
+  spell_effect: [Mill(count: 5, who: EachPlayer)],
+)

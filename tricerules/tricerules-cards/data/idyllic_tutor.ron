@@ -1,0 +1,16 @@
+// Oracle 57c9ff89-dd30-467b-bb3e-499eeea8cb94; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 701.23 (search and failing to find in a hidden zone), 701.20 (reveal) and 701.24
+// (shuffle). Copy of Lay of the Land's direct hand search with the printed filter. No pinned ruling.
+(
+  id: "idyllic_tutor",
+  name: "Idyllic Tutor",
+  face_id: "idyllic_tutor",
+  mana_cost: "{2}{W}",
+  types: ["Sorcery"],
+  spell_effect: [SearchLibrary(
+    filter: Some((card_type: Some(Enchantment))),
+    reveal: true,
+  )],
+)

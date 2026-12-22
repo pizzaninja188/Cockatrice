@@ -1,0 +1,26 @@
+// Predefined colorless Powerstone artifact token (CR 111.1; Koilos Roc, Stone Retrieval Unit and
+// Argothian Opportunist's pinned 2022-10-14 rulings). A Powerstone token has the artifact subtype
+// Powerstone and "{T}: Add {C}. This mana can't be spent to cast a nonartifact spell." Entering
+// tapped is not part of the token definition: each creating effect chooses tapped: true. The
+// spending restriction matches Hydraulic Helper's artifact-spell-or-nonspell-cost mana rule; the
+// colorless output cannot pay colored pips.
+(
+  id: "powerstone",
+  name: "Powerstone",
+  face_id: "powerstone",
+  types: ["Artifact", "Powerstone"],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: Fallback,
+    costs: [Tap],
+    effect: [ProduceMana(
+      options: [(c: 1)],
+      restriction: Some((
+        restriction_id: "restriction_01",
+        presentation: Generated,
+        cast_spell: [(card_type: Some(Artifact))],
+        all_nonspell_costs: true,
+      )),
+    )],
+  )],
+)

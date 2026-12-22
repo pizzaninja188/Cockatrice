@@ -1,0 +1,22 @@
+// Oracle 76347258-71d5-4874-adde-ff7aa932b808; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 701.6 (counter), 118.12/118.12a (optional payment on resolution), 121.1 (draw) and 608.2b.
+// Pinned 2008-04-01 ruling: the controller draws the card regardless of whether the targeted spell
+// was countered or its controller paid {1}. -> EXERCISED by both payment branches in
+// `q125_cantrip_disrupt_draws_whether_the_payment_is_made_or_declined`.
+// One shipped typed composition: Flusterstorm's `CounterTargetSpell` with the instant-or-sorcery
+// filter and `unless_controller_pays: 1`, without Storm, plus Bone to Ash's `Draw(count: 1)`.
+(
+  id: "disrupt",
+  name: "Disrupt",
+  face_id: "disrupt",
+  mana_cost: "{U}",
+  types: ["Instant"],
+  spell_effect: [
+    CounterTargetSpell(
+      spell_filter: (card_type: Some(InstantOrSorcery)),
+      unless_controller_pays: Some(1),
+    ),
+    Draw(count: 1),
+  ],
+)

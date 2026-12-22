@@ -1,0 +1,34 @@
+// Oracle 25977c02-e2d4-4afd-b12d-37ce4d58f453; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 205.3 (the Food subtype has no intrinsic rules), 603.6a (the entry trigger), 121.1 (draw),
+// 605.1a/605.3b (the untargeted sacrifice mana ability), 701.21 (sacrifice), 118.3 (tap cost) and
+// 119.3 (life gain). Three shipped typed entries: Energy Refractor's entry draw, Chromatic Star's
+// sacrifice-for-any-color mana ability and Nutrient Block's sacrifice-for-three-life ability.
+// No pinned ruling.
+(
+  id: "golden_egg",
+  name: "Golden Egg",
+  face_id: "golden_egg",
+  mana_cost: "{2}",
+  types: ["Artifact", "Food"],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [Draw(count: 1)],
+  )],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{1}"), Tap, SacrificeSelf],
+      effect: [ProduceMana(options: [(w: 1), (u: 1), (b: 1), (r: 1), (g: 1)])],
+    ),
+    (
+      ability_id: "activated_02",
+      presentation: OracleLines([3]),
+      costs: [Mana("{2}"), Tap, SacrificeSelf],
+      effect: [GainLife(amount: 3)],
+    ),
+  ],
+)

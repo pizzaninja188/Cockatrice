@@ -1,0 +1,29 @@
+// Oracle c6106021-08ae-49c8-b32c-fdc7397522e7; source/rulings checked 2026-12-18 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.3 (defender), 602.1/602.2 (activation), 118.3 (costs), 701.21a (sacrifice as a cost),
+// 119.3 (life gain) and 121.1 (draw). Pinned 2022-09-09 ruling: Barricade may sacrifice itself
+// to its own ability because the printed cost is "Sacrifice a creature", not "another".
+// Copy of Vampiric Rites' {cost}, sacrifice-creature gain-life-and-draw shape with the printed
+// {2}{B} mana cost and Defender keyword.
+(
+  id: "gibbering_barricade",
+  name: "Gibbering Barricade",
+  face_id: "gibbering_barricade",
+  mana_cost: "{2}{B}",
+  types: ["Creature", "Nightmare", "Wall"],
+  power: 2,
+  toughness: 4,
+  keywords: [Defender],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [
+        Mana("{2}{B}"),
+        SacrificePermanent(filter: (kind: Creature, controller: You)),
+      ],
+      effect: [GainLife(amount: 1), Draw(count: 1)],
+    ),
+  ],
+)

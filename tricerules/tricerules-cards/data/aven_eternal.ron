@@ -1,0 +1,23 @@
+// Oracle ba7aad10-6897-4e85-a976-1bf9282de5de; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9a-b (Flying), 603.6a (enters-the-battlefield trigger), 701.47a-b (amass Zombies creates
+// or chooses a 0/0 black Zombie Army and adds the Zombie subtype plus counters) and 122.1
+// (counters). Pinned 2023-06-16 rulings: the Army token enters as a 0/0 before receiving counters,
+// the controller chooses among multiple Armies, and amass Zombies is the current errata wording.
+// Copy of Goblin-town Flunkies' WhenSelfEntersBattlefield Amass trigger plus Flying.
+(
+  id: "aven_eternal",
+  name: "Aven Eternal",
+  face_id: "aven_eternal",
+  mana_cost: "{2}{U}",
+  types: ["Creature", "Zombie", "Bird", "Warrior"],
+  power: 2,
+  toughness: 2,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [Amass(subtype: Zombie, count: 1)],
+  )],
+)

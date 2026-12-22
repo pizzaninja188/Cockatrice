@@ -1,0 +1,88 @@
+{
+  "format_version": 1,
+  "oracle_id": "387ae7be-1cb5-4ae8-bb63-edf4941945a9",
+  "spans": [
+    {
+      "face_id": "grixis_charm",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "grixis_charm",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "grixis_charm",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    },
+    {
+      "face_id": "grixis_charm",
+      "start_line": 4,
+      "end_line": 4,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/2"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnToOwnersHand",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/0/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/1/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpAll",
+      "typed_path": "/faces/0/modal_spell/modes/2/effects/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q106_batch_a::q106_three_mode_charms_canary_grixis_charm_only_the_chosen_mode_resolves",
+      "covers": "canary hardest: one chosen mode resolves and the other two never happen"
+    },
+    {
+      "test": "scenario q106_batch_a::q106_three_mode_charms_each_pump_mode_uses_its_printed_numbers",
+      "covers": "actual Grixis Charm mode 2 is -4/-4 and mode 3 is the printed +2/+0 team pump"
+    },
+    {
+      "test": "scenario q106_batch_a::q106_three_mode_charms_a_stale_sole_target_fizzles_the_whole_spell",
+      "covers": "actual Grixis Charm mode 1 fizzles when its sole target is gone"
+    },
+    {
+      "test": "mechanic_registry::q106_batch::q106_charms_have_exactly_three_printed_modes",
+      "covers": "all three typed modes with the printed targeting shape"
+    },
+    {
+      "test": "mechanic_registry::q106_batch::q106_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

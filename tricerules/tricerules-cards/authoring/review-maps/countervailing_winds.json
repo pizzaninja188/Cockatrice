@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "2c51e20b-07b2-4c96-8d73-87379aafbc7c",
+  "spans": [
+    {
+      "face_id": "countervailing_winds",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting/groups/0"
+      ]
+    },
+    {
+      "face_id": "countervailing_winds",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::CounterTargetSpell",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "AbilitySourceZone::Hand",
+      "typed_path": "/faces/0/activated_abilities/0/source_zone"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q141_batch_a::q141_counter_paying_the_graveyard_count_keeps_the_targeted_spell",
+      "covers": "actual-card execution or reviewed typed-shape assertion for countervailing_winds"
+    },
+    {
+      "test": "scenario q141_batch_a::q141_counter_countervailing_winds_cycles_for_two",
+      "covers": "actual-card execution or reviewed typed-shape assertion for countervailing_winds"
+    },
+    {
+      "test": "mechanic_registry::q141_batch_a::q141_soft_counters_match_the_graveyard_payment_and_riders",
+      "covers": "actual-card execution or reviewed typed-shape assertion for countervailing_winds"
+    },
+    {
+      "test": "mechanic_registry::q141_batch_a::q141_batch_identity_matches_the_pinned_bulk",
+      "covers": "actual-card execution or reviewed typed-shape assertion for countervailing_winds"
+    },
+    {
+      "test": "mechanic_registry::q141_batch_a::q141_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "actual-card execution or reviewed typed-shape assertion for countervailing_winds"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,25 @@
+// Oracle deb499bd-71d4-4430-8a58-a31f5ab1b239; source/rulings checked 2026-12-21 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 303.4 (Aura enchant and attachment), 105.1 (a color-setting effect), 613.1e (layer 5),
+// 613.4c (layer 7c attached P/T modifier) and 704.5m (unattached Aura). No pinned ruling. "is
+// black" sets the enchanted creature's color to black (it does not say "in addition to its other
+// colors"), so set_colors replaces its colors in layer 5. Copy of Weakness's AttachedModifier with
+// the printed +3/+1 modifier and color-setting field.
+(
+  id: "sinister_strength",
+  name: "Sinister Strength",
+  face_id: "sinister_strength",
+  mana_cost: "{1}{B}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: AttachedModifier(
+      set_colors: Some([Black]),
+      delta_power: 3,
+      delta_toughness: 1,
+    ),
+  )],
+)

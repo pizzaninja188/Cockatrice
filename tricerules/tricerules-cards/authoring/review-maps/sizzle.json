@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "938cc97f-3908-401e-94cd-32004aff1ef1",
+  "spans": [
+    {
+      "face_id": "sizzle",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DamagePlayer",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q150_batch_b::q150_player_damage_cards_deal_exact_printed_amounts_to_their_scope",
+      "covers": "actual Sizzle deals its printed amount to its printed player scope"
+    },
+    {
+      "test": "scenario q150_batch_b::q150_player_damage_is_prevented_by_an_existing_shield",
+      "covers": "an existing prevention shield absorbs damage from Sizzle"
+    },
+    {
+      "test": "mechanic_registry::q150_batch_b::q150_player_damage_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity and printed body of Sizzle"
+    },
+    {
+      "test": "mechanic_registry::q150_batch_b::q150_player_damage_spells_have_only_the_printed_damage_instruction",
+      "covers": "the exact DamagePlayer amount and player scope of Sizzle"
+    },
+    {
+      "test": "mechanic_registry::q150_batch_b::q150_player_damage_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for Sizzle"
+    },
+    {
+      "test": "scenario q150_batch_b::q150_player_damage_canary_simplest_sizzle_hits_each_opponent_only",
+      "covers": "actual Sizzle deals exactly its printed damage to each opponent"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

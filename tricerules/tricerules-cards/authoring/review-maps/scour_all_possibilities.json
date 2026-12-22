@@ -1,0 +1,77 @@
+{
+  "format_version": 1,
+  "oracle_id": "3fb9f0d9-6514-4005-b65a-7929f7c4df06",
+  "spans": [
+    {
+      "face_id": "scour_all_possibilities",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_program/body/steps/0",
+        "/faces/0/spell_program/body/steps/1"
+      ]
+    },
+    {
+      "face_id": "scour_all_possibilities",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/flashback_cost"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "InstructionKind::Perform",
+      "typed_path": "/faces/0/spell_program/body/steps/0/kind"
+    },
+    {
+      "symbol": "SpellEffectKind::Scry",
+      "typed_path": "/faces/0/spell_program/body/steps/0/kind/Perform/Scry"
+    },
+    {
+      "symbol": "InstructionKind::Perform",
+      "typed_path": "/faces/0/spell_program/body/steps/1/kind"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_program/body/steps/1/kind/Perform/Draw"
+    },
+    {
+      "symbol": "CardFace::flashback_cost",
+      "typed_path": "/faces/0/flashback_cost"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q110_batch_b::q110_flashback_sorceries_cast_from_hand_at_the_exact_printed_cost",
+      "covers": "actual scour_all_possibilities: exact printed {1}{U} debit and the printed mana value"
+    },
+    {
+      "test": "scenario q110_batch_b::q110_flashback_sorceries_flash_back_pay_the_alternative_cost_and_exile",
+      "covers": "actual scour_all_possibilities: the printed {4}{U} flashback cast and the CR 702.34a exile"
+    },
+    {
+      "test": "scenario q110_batch_b::q110_flashback_sorceries_sorcery_timing_still_applies_to_flashback",
+      "covers": "pinned 2021-03-19: the sorcery cannot be flashback-cast on the opponent's turn"
+    },
+    {
+      "test": "scenario q110_batch_b::q110_flashback_sorceries_scry_payload_looks_at_two_and_draws_the_next",
+      "covers": "actual scour_all_possibilities: scry 2 offers exactly the top two cards and the draw takes the card beneath them"
+    },
+    {
+      "test": "mechanic_registry::q110_batch_b::q110_flashback_sorceries_own_their_printed_payloads",
+      "covers": "the payload is a Program with no flat effect list and no target"
+    },
+    {
+      "test": "mechanic_registry::q110_batch_b::q110_flashback_sorceries_map_definitions_and_print_both_costs",
+      "covers": "exact identity, printed mana value and the printed {4}{U} flashback cost"
+    },
+    {
+      "test": "mechanic_registry::q110_batch_b::q110_batch_b_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

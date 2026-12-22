@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "ff3a69a7-a244-4958-9e8b-d153942c1ba6",
+  "spans": [
+    {
+      "face_id": "humble_naturalist",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/ProduceMana"
+    },
+    {
+      "symbol": "ManaSpendingRestriction.cast_spell",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/ProduceMana/restriction"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q161_batch_a::q161_creature_spell_mana_cards_cast_and_match_printed_characteristics",
+      "covers": "actual humble_naturalist matches its printed cost, 1/3 body, no haste and summoning-sickness rule"
+    },
+    {
+      "test": "scenario q161_batch_a::q161_creature_spell_mana_cards_offer_all_five_printed_colors",
+      "covers": "actual humble_naturalist offers all five single-color mana options without using the stack"
+    },
+    {
+      "test": "scenario q161_batch_a::q161_creature_spell_mana_cards_pay_additional_creature_spell_costs",
+      "covers": "actual humble_naturalist restricted mana pays a kicked creature spell's total cost including the additional mana cost"
+    },
+    {
+      "test": "scenario q161_batch_a::q161_creature_spell_mana_cards_pay_alternative_creature_spell_costs",
+      "covers": "actual humble_naturalist restricted mana pays the {2}{G} madness alternative cost of Arrogant Wurm"
+    },
+    {
+      "test": "scenario q161_batch_a::q161_creature_spell_mana_cards_reject_noncreature_spells_and_abilities_atomically",
+      "covers": "actual humble_naturalist restricted mana cannot cast noncreature spells or pay activated abilities and preserves state"
+    },
+    {
+      "test": "mechanic_registry::q161_batch_a::q161_creature_spell_mana_cards_match_restricted_any_color_mana",
+      "covers": "reviewed tap cost, five-color options and cast-creature-spell spending restriction"
+    },
+    {
+      "test": "mechanic_registry::q161_batch_a::q161_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle fingerprint for humble_naturalist"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

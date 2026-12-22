@@ -1,0 +1,23 @@
+// Oracle 999ece12-0f1f-4b20-a600-b7f1a584bbb4; source/rulings checked 2026-12-11 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.20 (vigilance), 603.6a (enters-the-battlefield trigger) and 701.34 (proliferate: choose
+// any number of permanents and/or players, each gets one counter of each kind it already has; zero
+// is legal). Copy of Atraxa, Praetors' Voice's Proliferate effect plus the printed Vigilance
+// keyword. Pinned 2023-02-04 rulings confirm the zero-choice case, the response window before
+// choices, and the one-counter-of-each-kind rule.
+(
+  id: "huatlis_raptor",
+  name: "Huatli's Raptor",
+  face_id: "huatlis_raptor",
+  mana_cost: "{G}{W}",
+  types: ["Creature", "Dinosaur"],
+  power: 2,
+  toughness: 3,
+  keywords: [Vigilance],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [Proliferate],
+  )],
+)

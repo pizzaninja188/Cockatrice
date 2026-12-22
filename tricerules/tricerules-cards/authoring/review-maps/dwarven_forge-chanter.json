@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "e69a8970-3ead-479d-860a-26ed65f9c846",
+  "spans": [
+    {
+      "face_id": "dwarven_forge_chanter",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "dwarven_forge_chanter",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverSelfBecomesTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "ResolutionCost::PayLife",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/CounterTriggeringStackObjectUnlessPays/cost"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverPlayerCastsSpell",
+      "typed_path": "/faces/0/triggered_abilities/1/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/triggered_abilities/1/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q114_batch_a::q114_prowess_ward_declining_counters_the_spell",
+      "covers": "an opponent's targeted spell is countered unless that player pays exactly 2 life"
+    },
+    {
+      "test": "scenario q114_batch_a::q114_prowess_ward_paying_two_life_lets_the_spell_resolve",
+      "covers": "paying exactly 2 life preserves the targeting spell, which then kills the printed 1/3 body"
+    },
+    {
+      "test": "scenario q114_batch_a::q114_prowess_each_member_has_the_shared_trigger",
+      "covers": "the actual card carries the shared prowess trigger, which sits above the noncreature spell and pumps once"
+    },
+    {
+      "test": "mechanic_registry::q114_batch_a::q114_prowess_maps_definitions",
+      "covers": "the PayLife Ward trigger and the prowess trigger"
+    },
+    {
+      "test": "mechanic_registry::q114_batch_a::q114_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,24 @@
+{
+  "format_version": 1,
+  "oracle_id": "a5a3cd2c-20ae-49a8-88fa-e8e3e7cc50db",
+  "spans": [
+    {
+      "face_id": "festival_of_trokin",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": ["/faces/0/spell_effect/0"]
+    }
+  ],
+  "primitive_references": [
+    { "symbol": "SpellEffectKind::GainLife", "typed_path": "/faces/0/spell_effect/0" },
+    { "symbol": "CountExpression::Affine", "typed_path": "/faces/0/spell_effect/0/GainLife/amount" },
+    { "symbol": "CountExpression::BattlefieldCreatures", "typed_path": "/faces/0/spell_effect/0/GainLife/amount" }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    { "test": "scenario q158_batch_a::q158_life_canary_festival_of_trokin_counts_creatures_at_resolution", "covers": "exactly two life per creature you control using the live resolution-time count, including a creature that enters before resolution and excluding an opponent's creature" },
+    { "test": "mechanic_registry::q158_batch_a::q158_life_cards_match_counted_gain_and_flashback", "covers": "the coefficient-two counted life payload" },
+    { "test": "mechanic_registry::q158_batch_a::q158_reuse_cohort_fingerprints_match_the_pinned_oracle_text", "covers": "pinned normalized Oracle fingerprint for festival_of_trokin" }
+  ],
+  "complete_definition_review_confirmed": true
+}

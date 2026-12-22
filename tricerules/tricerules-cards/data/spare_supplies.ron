@@ -1,0 +1,30 @@
+// Oracle 088fb5dc-65eb-42bf-8a32-76fa6b79b79f; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 614.1d/614.12 (the enters-tapped replacement), 603.6a (the entry trigger), 121.1 (draw),
+// 701.21 (sacrifice) and 118.3 (tap cost). Three shipped typed entries: Charcoal Diamond's
+// enters-tapped replacement, Energy Refractor's entry draw and Letter of Acceptance's
+// sacrifice-to-draw ability. No pinned ruling.
+(
+  id: "spare_supplies",
+  name: "Spare Supplies",
+  face_id: "spare_supplies",
+  mana_cost: "{2}",
+  types: ["Artifact"],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [Draw(count: 1)],
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([3]),
+    costs: [Mana("{2}"), Tap, SacrificeSelf],
+    effect: [Draw(count: 1)],
+  )],
+  static_abilities: [(
+    ability_id: "enters_tapped",
+    presentation: OracleLines([1]),
+    definition: EntersTapped(affected: Self_),
+  )],
+)

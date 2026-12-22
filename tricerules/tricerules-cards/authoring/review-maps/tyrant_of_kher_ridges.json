@@ -1,0 +1,72 @@
+{
+  "format_version": 1,
+  "oracle_id": "e7c06af6-8d96-4bfa-8baf-9e80f741e8cb",
+  "spans": [
+    {
+      "face_id": "tyrant_of_kher_ridges",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "tyrant_of_kher_ridges",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "tyrant_of_kher_ridges",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/PumpTarget/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q104_batch_a::q104_pump_riders_canary_tyrant_of_kher_ridges_damages_any_target_on_entry",
+      "covers": "canary hardest: the entry trigger deals exactly the printed 4 damage to any target"
+    },
+    {
+      "test": "scenario q104_batch_a::q104_pump_riders_flying_bodies_are_evasive_and_still_pump",
+      "covers": "the printed flying is enforced and the printed pump still applies"
+    },
+    {
+      "test": "mechanic_registry::q104_batch_a::q104_pump_riders_riders_are_the_printed_ones",
+      "covers": "the printed entry damage amount, target kind and mandatory group"
+    },
+    {
+      "test": "mechanic_registry::q104_batch_a::q104_pump_riders_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for tyrant_of_kher_ridges"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

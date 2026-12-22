@@ -1,0 +1,23 @@
+// Oracle 81f06f84-1580-43c0-89d5-08d34541a519; source/rulings checked against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 601.2f and 118.7a: one independent {1} generic reduction applies to each instant or sorcery
+// spell its controller casts. The pinned 2017-03-14 and 2018-10-05 rulings confirm that copies
+// stack, only generic mana is reduced, and the spell's mana value is unchanged.
+(
+  id: "goblin_electromancer",
+  name: "Goblin Electromancer",
+  face_id: "goblin_electromancer",
+  mana_cost: "{U}{R}",
+  types: ["Creature", "Goblin", "Wizard"],
+  power: 2,
+  toughness: 2,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SpellGenericReduction(
+      casters: Controller,
+      spell_filter: Some((card_type: Some(InstantOrSorcery))),
+      amount: 1,
+    ),
+  )],
+)

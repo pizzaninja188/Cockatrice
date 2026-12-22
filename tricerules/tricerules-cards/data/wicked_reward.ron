@@ -1,0 +1,33 @@
+// Oracle 7aad0a80-cf7b-4224-8e72-d611e0be3383; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 118.8 and 601.2f-h (the sacrifice is an additional cost paid before casting), 701.21
+// (sacrifice) and 611.2a/613.4c/514.2 (until-end-of-turn layer-7c pump). Copy of Deadly Dispute's
+// additional-cost shape and the shipped single-instance pump.
+// Pinned 2013-04-15 rulings: exactly one creature must be sacrificed (no more, no fewer), and no
+// player can respond before all costs are paid. -> EXERCISED by
+// `q116_pump_wicked_reward_requires_and_sacrifices_exactly_one_creature` and
+// `q116_pump_wicked_reward_cannot_cast_without_a_creature`.
+(
+  id: "wicked_reward",
+  name: "Wicked Reward",
+  face_id: "wicked_reward",
+  mana_cost: "{1}{B}",
+  types: ["Instant"],
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    min: 1,
+    options: [
+      SacrificePermanent(
+        option_id: "sacrifice_creature",
+        presentation: OracleLines([1]),
+        kind: AdditionalPayment,
+        filter: (kind: Creature, controller: You),
+      ),
+    ],
+  )],
+  spell_effect: [
+    PumpTarget(power: 4, toughness: 2, subject: Chosen((kind: Creature))),
+  ],
+  targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+)

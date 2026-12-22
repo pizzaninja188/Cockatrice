@@ -1,0 +1,80 @@
+{
+  "format_version": 1,
+  "oracle_id": "9c675e7a-1d68-44b2-9c1a-543b73782437",
+  "spans": [
+    {
+      "face_id": "healing_leaves",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "healing_leaves",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "healing_leaves",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/0"
+    },
+    {
+      "symbol": "SpellEffectKind::TargetPlayerGainsLife",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/1"
+    },
+    {
+      "symbol": "SpellEffectKind::PreventNextDamage",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    },
+    {
+      "symbol": "ObjectFilter",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0/TargetPlayerGainsLife/target"
+    },
+    {
+      "symbol": "ObjectFilter",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0/PreventNextDamage/target"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q117_batch_a::q117_modal_canary_simplest_healing_leaves_life_mode_targets_a_player",
+      "covers": "canary: the printed life mode gains exactly 3 life"
+    },
+    {
+      "test": "scenario q117_batch_a::q117_modal_healing_leaves_prevention_mode_absorbs_three_damage",
+      "covers": "mode 2 prevents exactly the printed 3 of 5 damage"
+    },
+    {
+      "test": "mechanic_registry::q117_batch_a::q117_modal_commands_map_two_one_line_modes",
+      "covers": "both printed modes map with separate targeting"
+    },
+    {
+      "test": "mechanic_registry::q117_batch_a::q117_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

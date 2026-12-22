@@ -1,0 +1,33 @@
+// Oracle c0ef21d5-f4bf-4417-b701-d98c2dbbaa43; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 700.2 (modes chosen at cast), 701.23/701.24 (private basic-land search and shuffle) and
+// 701.34 (proliferate). The six pinned 2023-02-04 rulings on Proliferate are dispositioned in the
+// family record. Copy of Bushwhack's basic-land-search mode and Pollenbright Druid/Tezzeret's
+// Gambit's Proliferate in the modal form.
+(
+  id: "thirsting_roots",
+  name: "Thirsting Roots",
+  face_id: "thirsting_roots",
+  mana_cost: "{G}",
+  types: ["Sorcery"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 1,
+    modes: [
+      (
+        mode_id: "search_basic_land",
+        presentation: OracleLines([2]),
+        effects: [SearchLibrary(
+          filter: Some((card_type: Some(BasicLand))),
+          reveal: true,
+        )],
+      ),
+      (
+        mode_id: "proliferate",
+        presentation: OracleLines([3]),
+        effects: [Proliferate],
+      ),
+    ],
+  ),
+)

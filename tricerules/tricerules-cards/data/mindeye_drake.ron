@@ -1,0 +1,23 @@
+// Oracle 6e33ec9a-e148-4aa6-bff8-b356c45fb369; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.9a-b (flying), 603.6c/603.10a (a dies trigger looks back in time), 115.1 (target player
+// at announcement), 701.17a-b (mill; a short library mills as many cards as possible) and 608.2b
+// (stale target). No pinned ruling. Copy of Returned Centaur's MillTargetPlayer trigger with the
+// printed five cards plus Mindeye Drake's 4U 2/5 body and Flying keyword.
+(
+  id: "mindeye_drake",
+  name: "Mindeye Drake",
+  face_id: "mindeye_drake",
+  mana_cost: "{4}{U}",
+  types: ["Creature", "Drake"],
+  power: 2,
+  toughness: 5,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfDies,
+    effect: [MillTargetPlayer(count: 5, target: (kind: AnyPlayer))],
+  )],
+)

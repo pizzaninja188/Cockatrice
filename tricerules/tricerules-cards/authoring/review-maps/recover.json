@@ -1,0 +1,61 @@
+{
+  "format_version": 1,
+  "oracle_id": "f4361602-63da-430b-adbb-36d74e987aa6",
+  "spans": [
+    {
+      "face_id": "recover",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "recover",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::MoveGraveyardCards",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q105_batch_c::q105_payload_then_draw_each_member_performs_its_printed_payload",
+      "covers": "actual recover returns its chosen creature card to hand and then draws"
+    },
+    {
+      "test": "scenario q105_batch_c::q105_payload_then_draw_recover_rejects_a_noncreature_graveyard_card",
+      "covers": "actual recover rejects a noncreature graveyard card"
+    },
+    {
+      "test": "scenario q105_batch_c::q105_payload_then_draw_both_effects_complete_with_distinct_objects",
+      "covers": "both printed effects complete and move distinct objects; printed order is pinned structurally by q105_payload_then_draw_composition_is_payload_then_draw"
+    },
+    {
+      "test": "mechanic_registry::q105_batch::q105_payload_then_draw_composition_is_payload_then_draw",
+      "covers": "reviewed identity and the payload-then-draw composition of recover"
+    },
+    {
+      "test": "mechanic_registry::q105_batch::q105_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for recover"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

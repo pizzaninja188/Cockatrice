@@ -1,0 +1,10 @@
+family	name	oracle_id	mana_cost	type_line	power_toughness	oracle_lines
+01-cycling-two-spells	Beneath the Sands	27547519-9474-49fa-80e7-e604d61cb3ca	{2}{G}	Sorcery	None/None	2
+01-cycling-two-spells	Floodwaters	e89cce0e-4fd7-40fa-8a55-b07d72826956	{4}{U}{U}	Sorcery	None/None	2
+01-cycling-two-spells	Greater Sandwurm	d1dfed64-6e88-44c2-b479-9a2d072e4be7	{5}{G}{G}	Creature — Wurm	7/7	2
+02-must-attack-creatures	Deathbellow Raider	3b14e7ea-e01c-421d-acd2-0b70436ca6aa	{1}{R}	Creature — Minotaur Berserker	2/3	2
+02-must-attack-creatures	Impetuous Sunchaser	7f240b1f-fb7b-49a3-bcaf-6348956d2a38	{1}{R}	Creature — Human Soldier	1/1	2
+02-must-attack-creatures	Kuldotha Ringleader	dff72513-b67a-4732-a8fc-269cbf21ae99	{4}{R}	Creature — Giant Berserker	4/4	2
+03-indestructible-artifacts	Darksteel Relic	2bda1fb1-528c-4e66-89f1-bb1a85e9181e	{0}	Artifact	None/None	1
+03-indestructible-artifacts	Darksteel Gargoyle	73010421-374f-458e-aa88-248ef8ae4f8b	{7}	Artifact Creature — Gargoyle	3/3	2
+03-indestructible-artifacts	Darksteel Sentinel	b91c8946-591b-4c0d-a37e-36803df40db7	{6}	Artifact Creature — Golem	3/3	3

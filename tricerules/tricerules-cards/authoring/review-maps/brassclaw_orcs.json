@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "c8ce324f-aa58-48f9-9f56-435e49dfff0a",
+  "spans": [
+    {
+      "face_id": "brassclaw_orcs",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::SelfCombatRestriction",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "CombatRestriction.cant_block_creatures_matching",
+      "typed_path": "/faces/0/static_abilities/0/definition/SelfCombatRestriction/restriction/cant_block_creatures_matching"
+    },
+    {
+      "symbol": "ObjectFilter.power",
+      "typed_path": "/faces/0/static_abilities/0/definition/SelfCombatRestriction/restriction/cant_block_creatures_matching/0/power"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q144_batch_a::q144_power_cards_share_the_printed_restriction_and_bodies",
+      "covers": "actual brassclaw_orcs shares the printed restriction and body"
+    },
+    {
+      "test": "mechanic_registry::q144_batch_a::q144_power_cards_match_the_printed_restriction",
+      "covers": "reviewed typed power-filtered combat restriction"
+    },
+    {
+      "test": "mechanic_registry::q144_batch_a::q144_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity and printed characteristics"
+    },
+    {
+      "test": "mechanic_registry::q144_batch_a::q144_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

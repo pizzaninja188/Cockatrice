@@ -1,0 +1,22 @@
+// Oracle a89b0fd5-84b2-487c-8b03-e78d97276fd3; source/rulings checked 2026-12-10 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (enters trigger), 119.3 (life gain) and 121.1 (draw). The card has no pinned ruling.
+// One shipped composition: Elite Guardmage's entry gain-and-draw trigger at the printed one life,
+// without the printed Flying.
+(
+  id: "priest_of_ancient_lore",
+  name: "Priest of Ancient Lore",
+  face_id: "priest_of_ancient_lore",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Dwarf", "Cleric"],
+  power: 2,
+  toughness: 1,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [GainLife(amount: 1), Draw(count: 1)],
+    ),
+  ],
+)

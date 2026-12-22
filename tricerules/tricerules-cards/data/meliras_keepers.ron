@@ -1,0 +1,24 @@
+// Oracle 6f2f4c31-74dc-4a52-96ad-94c3d51398d1; source/rulings checked 2026-12-15 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 122.1 (counters) and 614.1a/614.6 (a prohibition replacement effect). Pinned 2011-06-01
+// rulings:
+// -> EXERCISED: any kind of counter is prohibited, not only -1/-1.
+// -> EXERCISED: damage is still dealt normally; only counter placement is replaced.
+// -> EXERCISED: Feign Death returns it without the +1/+1 entry counter.
+// -> N/A: no shipped effect turns an existing counter-bearing creature into a copy of another
+//    permanent; Clone-style entry copies do not copy counters.
+// Copy of Tatterkite's reviewed `ProhibitCounters(affected: Self_)` static.
+(
+  id: "meliras_keepers",
+  name: "Melira's Keepers",
+  face_id: "meliras_keepers",
+  mana_cost: "{4}{G}",
+  types: ["Creature", "Human", "Warrior"],
+  power: 4,
+  toughness: 4,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: ProhibitCounters(affected: Self_),
+  )],
+)

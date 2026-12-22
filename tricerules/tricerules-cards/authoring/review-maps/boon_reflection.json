@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "b86d3142-568a-4eea-b1ae-5fcfc1453533",
+  "spans": [
+    {
+      "face_id": "boon_reflection",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::DoubleControllerLifeGain",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q123_batch_a::q123_doubling_canary_simplest_boon_reflection_doubles_life_gain",
+      "covers": "canary simplest: actual boon_reflection doubles four life to eight"
+    },
+    {
+      "test": "scenario q123_batch_a::q123_doubling_each_member_doubles_its_resource",
+      "covers": "actual boon_reflection doubles one life-gain event"
+    },
+    {
+      "test": "scenario q123_batch_a::q123_doubling_multiple_identical_replacements_compound",
+      "covers": "pinned 2020-08-07 Boon Reflection ruling: two copies quadruple the gain"
+    },
+    {
+      "test": "scenario q123_batch_a::q123_doubling_does_not_double_an_opponents_resources",
+      "covers": "actual boon_reflection only doubles its controller's life gain"
+    },
+    {
+      "test": "mechanic_registry::q123_batch_a::q123_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q123_batch_a::q123_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q123_batch_a::q123_doubling_cards_map_their_printed_replacement",
+      "covers": "reviewed life-gain replacement"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

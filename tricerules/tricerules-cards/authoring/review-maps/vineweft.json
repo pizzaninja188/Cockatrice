@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "f4a2d9eb-7f2b-4ee6-b38e-cf6e3a837b49",
+  "spans": [
+    {
+      "face_id": "vineweft",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "vineweft",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "vineweft",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnToOwnersHand",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q113_batch_a::q113_aura_pump_vineweft_returns_itself_from_the_graveyard",
+      "covers": "the actual card activates {4}{G} from the graveyard and returns only itself to hand"
+    },
+    {
+      "test": "scenario q113_batch_a::q113_aura_pump_each_member_applies_printed_pump",
+      "covers": "the looped actual Auras apply their printed pumps; Grafted Identity is covered by its own hardest test"
+    },
+    {
+      "test": "mechanic_registry::q113_batch_a::q113_aura_pump_maps_definitions",
+      "covers": "+1/+1 modifier and graveyard self-return activation"
+    },
+    {
+      "test": "mechanic_registry::q113_batch_a::q113_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

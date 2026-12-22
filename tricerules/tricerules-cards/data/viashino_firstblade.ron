@@ -1,0 +1,21 @@
+// Oracle 766e277c-983e-488c-a885-c03c3c0d3357; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f6256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.6a (entry trigger), 611.2a/514.2 (until-end-of-turn expiry), 613.4c (layer 7c pump)
+// and 702.10a-b (haste). No pinned ruling. Copy of Minotaur Skullcleaver's ETB self pump.
+(
+  id: "viashino_firstblade",
+  name: "Viashino Firstblade",
+  face_id: "viashino_firstblade",
+  mana_cost: "{1}{R}{W}",
+  types: ["Creature", "Lizard", "Soldier"],
+  power: 2,
+  toughness: 2,
+  keywords: [Haste],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [PumpTarget(power: 2, toughness: 2, subject: Source)],
+  )],
+)

@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "a9595011-8ddb-403a-ba35-5a79d346557e",
+  "spans": [
+    {
+      "face_id": "tranquil_path",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "tranquil_path",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DestroyAll",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q114_batch_a::q114_payload_tranquil_path_sweeps_enchantments_then_draws",
+      "covers": "the actual card destroys Auras and a non-Aura enchantment, spares creatures, and then draws one"
+    },
+    {
+      "test": "mechanic_registry::q114_batch_a::q114_payload_maps_definitions",
+      "covers": "the untargeted enchantment sweep and the draw"
+    },
+    {
+      "test": "mechanic_registry::q114_batch_a::q114_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

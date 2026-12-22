@@ -1,0 +1,42 @@
+// Oracle e049eb22-a01a-463e-8de9-705d6eaf84e2; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.2/603.6a (Alliance is an ability word on another-creature-enters), 115.1/115.1d and
+// 601.2c (one creature target other than the source), 608.2b (target rechecked on resolution),
+// 611.2a/611.2c (until-end-of-turn pump and grant), 613.4c (layer-7c pump) and 613.1f (layer 6
+// trample). No pinned ruling. Copy of Due Diligence's Chosen pump+keyword pair onto the shared
+// another-creature-enters trigger, excluding only the source itself.
+(
+  id: "elegant_entourage",
+  name: "Elegant Entourage",
+  face_id: "elegant_entourage",
+  mana_cost: "{3}{G}",
+  types: ["Creature", "Elf", "Druid"],
+  power: 4,
+  toughness: 4,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverPermanentEntersBattlefield(
+      controller: Controller,
+      filter: (permanent_type: Some(Creature), exclude_source: true),
+    ),
+    effect: [
+      PumpTarget(
+        power: 1,
+        toughness: 1,
+        subject: Chosen((kind: Creature, excluded_objects: [Source])),
+      ),
+      GrantKeywords(
+        subject: Chosen((kind: Creature, excluded_objects: [Source])),
+        keywords: [Trample],
+      ),
+    ],
+    targeting: Some((groups: [(
+      min: 1,
+      max: 1,
+      prompt: "Choose target creature other than this creature",
+      effect_indices: [0, 1],
+    )])),
+  )],
+)

@@ -65,6 +65,22 @@ try {
     $buildOutput = Join-Path $build 'windows-ninja-all\keep.txt'
     New-EvidenceFile $buildOutput
 
+    # Tracked history must survive even when it is old: a git worktree's committed campaign files are
+    # repository content, not disposable evidence. The pruner resolves its repository from its own
+    # script location, so run a copy inside a scratch repo to exercise that path.
+    $trackedRoot = Join-Path $root 'tracked-repo'
+    $trackedScripts = Join-Path $trackedRoot 'scripts'
+    New-Item -ItemType Directory -Path $trackedScripts -Force | Out-Null
+    Copy-Item -LiteralPath $pruner -Destination (Join-Path $trackedScripts 'prune-evidence.ps1') -Force
+    $trackedPruner = Join-Path $trackedScripts 'prune-evidence.ps1'
+    $trackedBuild = Join-Path $trackedRoot 'build'
+    $trackedCampaign = Join-Path $trackedBuild 'campaign'
+    $trackedHistory = Join-Path $trackedCampaign 'queue-old\cards.tsv'
+    New-EvidenceFile $trackedHistory
+    & git -C $trackedRoot init --quiet 2>$null | Out-Null
+    & git -C $trackedRoot add -- 'build/campaign/queue-old/cards.tsv' 2>$null | Out-Null
+    Set-OldTimestamp (Join-Path $trackedCampaign 'queue-old')
+
     Get-ChildItem -LiteralPath $logs -Directory -Force | ForEach-Object { Set-OldTimestamp $_.FullName }
     Set-OldTimestamp $oldReport
     Set-OldTimestamp $oldLog
@@ -90,6 +106,10 @@ try {
     Assert-True (Test-Path -LiteralPath (Join-Path $baselineRun 'routine-inputs.json')) 'Protected routine inputs were removed.'
     Assert-True (Test-Path -LiteralPath $archive) 'An archived evidence bundle was pruned.'
     Assert-True (Test-Path -LiteralPath $buildOutput) 'A build directory outside the evidence roots was touched.'
+
+    & $trackedPruner -Days 14 -BuildRoot $trackedBuild -Apply -Quiet
+    Assert-True ($LASTEXITCODE -eq 0) 'Tracked-history prune run failed.'
+    Assert-True (Test-Path -LiteralPath $trackedHistory) 'Tracked campaign history was pruned by age.'
 
     $disabled = Join-Path $campaign 'disabled.report.json'
     New-EvidenceFile $disabled

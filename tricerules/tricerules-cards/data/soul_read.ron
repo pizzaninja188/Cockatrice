@@ -1,0 +1,38 @@
+// Oracle 7cf93170-29ca-4f44-a8ce-325d034d4ce8; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 700.2 (modes chosen as the spell is cast and recorded), 601.2b/601.2c (mode and target
+// announcement), 115.1a (each mode owns its own target group), 701.6 (counter), 118.12/118.12a
+// (optional payment as the spell resolves), 608.2b (stale sole target fizzles) and 121.1/121.2
+// (draw two cards). The pinned rulings file has no rulings for this card; that absence was read
+// from the pinned rulings snapshot rather than assumed. Copy of Convolute/Censor's soft-counter
+// payment of four and Divination's Draw(count: 2) in the Glorious Decay modal form.
+(
+  id: "soul_read",
+  name: "Soul Read",
+  face_id: "soul_read",
+  mana_cost: "{3}{U}",
+  types: ["Instant"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 1,
+    modes: [
+      (
+        mode_id: "counter_spell",
+        presentation: OracleLines([2]),
+        effects: [CounterTargetSpell(
+          spell_filter: (),
+          unless_controller_pays: Some(4),
+        )],
+        targeting: Some((groups: [
+          (min: 1, max: 1, prompt: "Choose target spell", effect_indices: [0]),
+        ])),
+      ),
+      (
+        mode_id: "draw_two",
+        presentation: OracleLines([3]),
+        effects: [Draw(count: 2)],
+      ),
+    ],
+  ),
+)

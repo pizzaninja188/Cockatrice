@@ -1,0 +1,31 @@
+// Oracle 254f133a-eee5-48b9-b19f-110555e49300; source/rulings checked 2026-12-15 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.51a-c (Convoke taps creatures for generic or colored mana after total cost is set),
+// 601.2a/603.2 (cast trigger), 611.2c/613.4c/514.2 (team +1/+0 on controlled creatures at
+// resolution, ending at cleanup) and 514.2. Seven pinned 2026-08-21 rulings cover total-cost order,
+// trigger resolving before the spell even if countered, tapping summoning-sick creatures, stacking
+// convoke with alternative costs, attacking/blocking creatures staying in combat, multicolored
+// convoke mana and mana-ability-tapped creatures; the family exercises the trigger-before-counter,
+// exact convoke payment and team +1/+0.
+// Two independent typed entries: Appeal to Eirdu's Convoke keyword and Nimble-Blade Khenra's
+// WheneverPlayerCastsSpell(Controller, Noncreature) with Overcome's PumpAll(YouControl, +1/+0) on
+// the printed Legendary 3/3 Human Warrior at {4}{R}.
+(
+  id: "winter,_team_player",
+  name: "Winter, Team Player",
+  face_id: "winter_team_player",
+  mana_cost: "{4}{R}",
+  supertypes: ["Legendary"],
+  types: ["Creature", "Human", "Warrior"],
+  power: 3,
+  toughness: 3,
+  keywords: [Convoke],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WheneverPlayerCastsSpell(caster: Controller, filter: (card_type: Some(Noncreature))),
+      effect: [PumpAll(filter: (controller: YouControl), power: 1, toughness: 0)],
+    ),
+  ],
+)

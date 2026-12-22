@@ -1,0 +1,32 @@
+// Oracle 96ef0bd9-4abb-49af-8744-0b2ad595a393; source/rulings checked 2026-12-18 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.16a-f (protection from black), 602.1/602.2 (activated abilities), 118.3 (costs),
+// 702.9a-b (flying), 611.2a/613 layer 6/514.2 (until-end-of-turn flying grant) and 611.2c/613.4c/
+// 514.2 (until-end-of-turn pump). No pinned card ruling. Copy of White Knight's protection
+// from black plus Whiptongue Frog's flying grant and Angelfire Crusader's +1/+0 pump at the
+// printed costs.
+(
+  id: "white_shield_crusader",
+  name: "White Shield Crusader",
+  face_id: "white_shield_crusader",
+  mana_cost: "{W}{W}",
+  types: ["Creature", "Human", "Knight"],
+  power: 2,
+  toughness: 1,
+  protections: [Color(Black)],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{W}")],
+      effect: [GrantKeywords(subject: Source, keywords: [Flying])],
+    ),
+    (
+      ability_id: "activated_02",
+      presentation: OracleLines([3]),
+      costs: [Mana("{W}{W}")],
+      effect: [PumpTarget(power: 1, toughness: 0, subject: Source)],
+    ),
+  ],
+)

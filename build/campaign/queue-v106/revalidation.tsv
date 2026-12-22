@@ -1,0 +1,12 @@
+family	card	oracle_id	name	cost	type_line	pt	layout	commander	registry	map	blocked	excluded	cardsxml	partial	checklist	pin_match	ruling_count	keywords	card_file
+01-flash-aura-lock	bonds_of_quicksilver	03ce87f1-cdda-4121-8c0a-988642053055	Bonds of Quicksilver	{3}{U}	Enchantment — Aura	None/None	normal	legal	False	False	False	False	True	False	 	True	1	Enchant;Flash	data/bonds_of_quicksilver.ron
+01-flash-aura-lock	lawmages_binding	10f0e797-3887-4c2b-9cff-80f110b952e1	Lawmage's Binding	{1}{W}{U}	Enchantment — Aura	None/None	normal	legal	False	False	False	False	True	False	 	True	2	Enchant;Flash	data/lawmages_binding.ron
+01-flash-aura-lock	maggot_therapy	ab4887e6-f71b-462d-9243-9ebe54da98f4	Maggot Therapy	{2}{B}	Enchantment — Aura	None/None	normal	legal	False	False	False	False	True	False	 	True	0	Enchant;Flash	data/maggot_therapy.ron
+02-three-mode-charms	dromars_charm	e9950393-8458-4132-9dc7-01246282a41a	Dromar's Charm	{W}{U}{B}	Instant	None/None	normal	legal	False	False	False	False	True	False	 	True	0		data/dromars_charm.ron
+02-three-mode-charms	grixis_charm	387ae7be-1cb5-4ae8-bb63-edf4941945a9	Grixis Charm	{U}{B}{R}	Instant	None/None	normal	legal	False	False	False	False	True	False	 	True	3		data/grixis_charm.ron
+02-three-mode-charms	umezawas_charm	7cfd7606-1dab-4627-ba42-37d6e375f9f1	Umezawa's Charm	{1}{B}	Instant	None/None	normal	legal	False	False	False	False	True	False	 	True	0		data/umezawas_charm.ron
+02-three-mode-charms	light_of_hope	5b6f655b-1518-4ab1-8765-3f549819ef3b	Light of Hope	{W}	Instant	None/None	normal	legal	False	False	False	False	True	False	 	True	0		data/light_of_hope.ron
+03-etb-counter-grow	duskshell_crawler	e54ad5a1-e79d-42db-a3e9-5caecae62c9f	Duskshell Crawler	{1}{G}	Creature — Insect	0/3	normal	legal	False	False	False	False	True	False	 	True	0		data/duskshell_crawler.ron
+03-etb-counter-grow	guardian_gladewalker	03a3f54e-9289-4d99-beab-bfa0988a050e	Guardian Gladewalker	{1}{G}	Creature — Shapeshifter	1/1	normal	legal	False	False	False	False	True	False	 	True	4	Changeling	data/guardian_gladewalker.ron
+03-etb-counter-grow	iron_bully	7d78155c-c63f-48a3-86e5-12b80400d8de	Iron Bully	{3}	Artifact Creature — Golem	1/1	normal	legal	False	False	False	False	True	False	 	True	1	Menace	data/iron_bully.ron
+03-etb-counter-grow	duskwatch_hunter	6283e5ca-9924-478b-89a5-36924accb9aa	Duskwatch Hunter	{2}{B/G}	Creature — Wolf	3/1	normal	legal	False	False	False	False	True	False	 	True	0		data/duskwatch_hunter.ron

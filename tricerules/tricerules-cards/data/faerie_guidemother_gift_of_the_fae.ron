@@ -1,0 +1,33 @@
+// Oracle 04fbb7aa-0dd4-4ac6-837d-822227fb6356; source/rulings checked 2026-12-13 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 716.1-716.3 (Adventure), 702.9a-b (flying), 115.1 (one creature target) and
+// 611.2a/514.2/613.1f/613.4c (until-end-of-turn pump and keyword grant). The shared 2019-10-04
+// Adventure rulings are dispositioned once in the family record. Copy of Aerial Boost's targeted
+// pump-plus-flying and Bonecrusher Giant // Stomp's layout.
+(
+  id: "faerie_guidemother_gift_of_the_fae",
+  name: "Faerie Guidemother // Gift of the Fae",
+  layout: Adventure,
+  faces: [
+    (
+      name: "Faerie Guidemother",
+      face_id: "faerie_guidemother",
+      mana_cost: "{W}",
+      types: ["Creature", "Faerie"],
+      power: 1,
+      toughness: 1,
+      keywords: [Flying],
+    ),
+    (
+      name: "Gift of the Fae",
+      face_id: "gift_of_the_fae",
+      mana_cost: "{1}{W}",
+      types: ["Sorcery", "Adventure"],
+      spell_effect: [
+        PumpTarget(power: 2, toughness: 1, subject: Chosen((kind: Creature))),
+        GrantKeywords(subject: Chosen((kind: Creature)), keywords: [Flying]),
+      ],
+      targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0, 1])])),
+    ),
+  ],
+)

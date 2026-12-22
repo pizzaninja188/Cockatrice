@@ -1,0 +1,30 @@
+// Oracle 98266582-12fd-4a7b-a9bb-e9cc4370ed28; source/rulings checked 2026-12-07 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.85a-c (cascade) and 701.8a (destroy moves a permanent to its owner's graveyard).
+// Two independent typed entries: the printed cascade spell keyword and the shipped disjunctive
+// `Destroy` payload Naturalize already ships branch for branch. Cascade belongs in `spell_keywords`,
+// not `keywords`.
+// The nine pinned 2021-06-18 cascade rulings are dispositioned once in Forceful Denial's RON for
+// this family, where the shared scenario exercises them; this card's own payload scenario asserts
+// the artifact branch and the registry test pins the two-branch disjunction. No card-specific ruling
+// changes the printed behavior.
+(
+  id: "natural_reclamation",
+  name: "Natural Reclamation",
+  face_id: "natural_reclamation",
+  mana_cost: "{4}{G}",
+  types: ["Instant"],
+  spell_keywords: [Cascade],
+  spell_effect: [Destroy(subject: Chosen((
+    any_of: Some([
+      (kind: AnyPermanent, permanent_types: [Artifact]),
+      (kind: AnyPermanent, permanent_types: [Enchantment]),
+    ]),
+  )))],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose target artifact or enchantment",
+    effect_indices: [0],
+  )])),
+)

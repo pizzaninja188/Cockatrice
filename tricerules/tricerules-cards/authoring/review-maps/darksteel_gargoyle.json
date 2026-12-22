@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "73010421-374f-458e-aa88-248ef8ae4f8b",
+  "spans": [
+    {
+      "face_id": "darksteel_gargoyle",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "darksteel_gargoyle",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "Keyword::Indestructible",
+      "typed_path": "/faces/0/keywords/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q108_batch_a::q108_darksteel_gargoyle_flies_and_survives_lethal_damage",
+      "covers": "actual darksteel_gargoyle keeps flying and survives lethal damage"
+    },
+    {
+      "test": "scenario q108_batch_a::q108_indestructible_artifacts_survive_destroy_effects",
+      "covers": "actual darksteel_gargoyle survives a destroy effect"
+    },
+    {
+      "test": "mechanic_registry::q108_batch::q108_indestructible_artifacts_map_definitions_and_print_only_keyword_lines",
+      "covers": "reviewed identity, keyword set and printed body"
+    },
+    {
+      "test": "mechanic_registry::q108_batch::q108_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

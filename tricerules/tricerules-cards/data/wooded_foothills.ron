@@ -1,0 +1,26 @@
+// Oracle 6587a463-a108-4854-b6d1-944e89b8c8a4; source/rulings checked 2026-12-12 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 118.3/119.4 (life is paid as an activation cost), 701.21a (sacrifice as a cost), 701.23b/e
+// (hidden-zone search; a filtered search may fail to find) and 701.24a (shuffle). The found card
+// enters untapped unless its own replacement says otherwise (CR 614.1d/614.12).
+// Copy of Flood Plain's exact SearchLibrary subtype-pair shape plus Elven Passage's
+// [Tap, PayLife(1), SacrificeSelf] cost vector. No pinned ruling.
+(
+  id: "wooded_foothills",
+  name: "Wooded Foothills",
+  face_id: "wooded_foothills",
+  mana_cost: "",
+  types: ["Land"],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([1]),
+    costs: [Tap, PayLife(amount: 1), SacrificeSelf],
+    effect: [SearchLibrary(
+      filter: Some((any_of: Some([
+        (required_subtypes: ["Mountain"]),
+        (required_subtypes: ["Forest"]),
+      ]))),
+      destination: Battlefield(tapped: false),
+    )],
+  )],
+)

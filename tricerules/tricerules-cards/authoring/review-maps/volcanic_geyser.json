@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "846a4f9c-d955-403f-8a08-5c7c3d32e180",
+  "spans": [
+    {
+      "face_id": "volcanic_geyser",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "Amount::X",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q130_batch_a::q130_x_spells_canary_hardest_volcanic_geyser_hits_any_target",
+      "covers": "actual Volcanic Geyser deals exactly X=3 damage to a player and X=2 damage to a creature, leaving the other recipient untouched"
+    },
+    {
+      "test": "mechanic_registry::q130_batch_a::q130_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost and type line of Volcanic Geyser"
+    },
+    {
+      "test": "mechanic_registry::q130_batch_a::q130_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint of Volcanic Geyser"
+    },
+    {
+      "test": "mechanic_registry::q130_batch_a::q130_x_spells_match_the_printed_x_amounts",
+      "covers": "the exact Volcanic Geyser DamageTarget amount is Amount::X for any target"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

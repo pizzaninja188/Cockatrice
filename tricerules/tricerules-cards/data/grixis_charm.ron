@@ -1,0 +1,73 @@
+// Oracle 387ae7be-1cb5-4ae8-bb63-edf4941945a9; source/rulings checked 2026-12-06 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 700.2 (modes are chosen as the spell is cast and recorded), 601.2b/601.2c (mode and target
+// announcement), 115.1a/601.2c (each mode owns its own target group), 608.2b (an illegal sole target
+// means the spell does not resolve) and 611.2a/613.4 (the until-end-of-turn P/T modifiers).
+// One shipped typed shape: the one-mode `modal_spell` form Cryptic Command and Quandrix Charm use,
+// with exactly three modes and one shipped effect per mode. The modes are the shipped
+// `ReturnToOwnersHand(kind: AnyPermanent)` bounce, a signed negative pump target and the shipped
+// `PumpAll(controller: YouControl)` team pump.
+// Pinned 2008-10-01 rulings.
+//   (a) While on the stack only the chosen mode's text applies and the other modes are treated as
+//       though they don't exist, so their targets are not chosen.
+//       -> EXERCISED by `q106_three_mode_charms_canary_grixis_charm_only_the_chosen_mode_resolves`,
+//          which chooses the bounce mode and requires that the targeted shrink and the untargeted
+//          team pump both produce no effect.
+//   (b) A mode is choosable only if legal targets can be chosen for it; if no mode is choosable the
+//       spell can't be cast.
+//       -> EXERCISED by
+//          `q106_three_mode_charms_light_of_hope_destroys_only_an_enchantment`, which rejects a
+//          wrong-type target for a targeted mode at cast time, and by
+//          `q106_three_mode_charms_a_stale_sole_target_fizzles_the_whole_spell`, which asserts the
+//          engine's own fizzle log for an illegal sole target at resolution. The "no mode choosable
+//          at all" half cannot arise on this card because mode 3 is untargeted and therefore always
+//          selectable.
+//   (c) A copy of the spell has the same mode as the original.
+//       -> N/A: no admitted card in this batch creates a copy of a modal spell. The engine's copy
+//          path preserves selected modes as existing tested behaviour.
+(
+  id: "grixis_charm",
+  name: "Grixis Charm",
+  face_id: "grixis_charm",
+  mana_cost: "{U}{B}{R}",
+  types: ["Instant"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 1,
+    modes: [
+      (
+        mode_id: "mode_01",
+        presentation: OracleLines([2]),
+        effects: [ReturnToOwnersHand(subject: Chosen((kind: AnyPermanent)))],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target permanent",
+          effect_indices: [0],
+        )])),
+      ),
+      (
+        mode_id: "mode_02",
+        presentation: OracleLines([3]),
+        effects: [
+          PumpTarget(
+            power: -4,
+            toughness: -4,
+            subject: Chosen((kind: Creature)),
+          ),
+        ],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target creature",
+          effect_indices: [0],
+        )])),
+      ),
+      (
+        mode_id: "mode_03",
+        presentation: OracleLines([4]),
+        effects: [PumpAll(filter: (controller: YouControl), power: 2, toughness: 0)],
+      ),
+    ],
+  ),
+)

@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "43192553-0db9-48ec-ae88-a2605a6608d8",
+  "spans": [
+    {
+      "face_id": "cutthroat_contender",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::PayLife",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "ActivationLimit::PerTurn",
+      "typed_path": "/faces/0/activated_abilities/0/activation_limit"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q121_batch_a::q121_pump_canary_simplest_cutthroat_contender_pays_one_life_once",
+      "covers": "canary simplest: pays 1 life, pumps +1/+0 once, resets next turn"
+    },
+    {
+      "test": "mechanic_registry::q121_batch_a::q121_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q121_batch_a::q121_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q121_batch_a::q121_pump_cards_map_their_printed_cost_delta_and_once_each_turn_limit",
+      "covers": "reviewed activated cost, pump delta and once-each-turn limit"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

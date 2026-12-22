@@ -1,0 +1,6 @@
+ready single-payload 242 | parameter cohorts>=3 0
+
+
+============================================================================================================
+UNTYPED RIDERS BLOCKING MEMBERS
+   1 ward {2}

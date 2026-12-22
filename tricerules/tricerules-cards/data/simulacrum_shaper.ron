@@ -1,0 +1,49 @@
+// Exact Oracle 9e45e2da-7064-4ec0-8d09-55fc7d1aeaa8; no card-specific rulings in the pinned set.
+// CR 603.6a (entry trigger), 701.23 (optional basic-land search; a filtered search may fail),
+// 701.24 (shuffle), 614.1c (the found land enters tapped), 603.6c/700.4 (dies) and 121.1 (draw).
+// Two shipped typed entries: quirion_trailblazer's optional entry search and feral_prowler's
+// death draw.
+(
+  id: "simulacrum_shaper",
+  name: "Simulacrum Shaper",
+  face_id: "simulacrum_shaper",
+  mana_cost: "{1}{G}{G}",
+  types: ["Creature", "Elf", "Druid"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      program: Some((
+        body: (steps: [
+          (id: "search_choice", kind: Choose(
+            choice: "search",
+            chooser: Controller,
+            optional: true,
+            branches: [(
+              branch_id: "search_for_a_basic_land",
+              presentation: OracleLines([1]),
+              cost: None,
+              body: (steps: [
+                (id: "search", kind: Perform(SearchLibrary(
+                  filter: Some((card_type: Some(BasicLand))),
+                  destination: Battlefield(tapped: true),
+                  selection_bounds: Some((min: 0, max: 1)),
+                )))
+              ]),
+            )],
+            otherwise: (),
+          )),
+        ]),
+      )),
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfDies,
+      effect: [Draw(count: 1)],
+    ),
+  ],
+)

@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "c604fda4-164c-4966-94f8-1e3a96d5ef9d",
+  "spans": [
+    {
+      "face_id": "angel_of_renewal",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "angel_of_renewal",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q118_batch_a::q118_flying_angel_of_renewal_counts_each_controlled_creature",
+      "covers": "actual Angel of Renewal gains one life for each creature its controller controls, including itself"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

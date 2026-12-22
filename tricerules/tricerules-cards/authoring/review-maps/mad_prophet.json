@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "91081181-aec6-47de-b8ef-241a2f4fe880",
+  "spans": [
+    {
+      "face_id": "mad_prophet",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "mad_prophet",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Discard",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q119_batch_a::q119_haste_mad_prophet_taps_and_discards_to_draw",
+      "covers": "actual Mad Prophet publishes no payable discard candidate with an empty hand, rejects the activation, and does not tap the source"
+    },
+    {
+      "test": "scenario q119_batch_a::q119_haste_mad_prophet_cannot_activate_with_an_empty_hand",
+      "covers": "actual Mad Prophet rejects the tap-discard activation with an empty hand and rolls back the tap (pinned 2012-05-01 ruling)"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

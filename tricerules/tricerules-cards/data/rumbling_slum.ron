@@ -1,0 +1,22 @@
+// Oracle 77275fc5-5f70-4d7f-938e-f32b5c19c532; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 503.1 (upkeep step), 603.2 (triggered ability) and 120.3 (damage to every player).
+// No pinned card-specific ruling. The instruction is damage, not life loss; each player is the
+// damaged recipient, including the controller.
+(
+  id: "rumbling_slum",
+  name: "Rumbling Slum",
+  face_id: "rumbling_slum",
+  mana_cost: "{1}{R}{G}{G}",
+  types: ["Creature", "Elemental"],
+  power: 5,
+  toughness: 5,
+  triggered_abilities: [
+    (
+      ability_id: "upkeep_damage",
+      presentation: OracleLines([1]),
+      trigger: AtBeginningOfUpkeep(),
+      effect: [DamagePlayer(amount: 1, who: EachPlayer)],
+    ),
+  ],
+)

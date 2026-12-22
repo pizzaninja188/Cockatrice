@@ -1,0 +1,14 @@
+// Oracle 29e9cf1c-a6bd-4bee-9000-ac1b4e19d6b0; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 202.3 (mana value), 701.8 (destroy), 608.2c (untargeted resolution) and 704.5f. The two
+// pinned 2018-10-05 rulings confirm X is 0 and tokens/objects without a mana cost have mana value 0.
+// Copy of Austere Command's creature mana-value filter at <= 3 on the Wrath-of-God DestroyAll form.
+(
+  id: "ritual_of_soot",
+  name: "Ritual of Soot",
+  face_id: "ritual_of_soot",
+  mana_cost: "{2}{B}{B}",
+  types: ["Sorcery"],
+  spell_effect: [DestroyAll(kind: (kind: Creature, max_mana_value: Some(3)))],
+)

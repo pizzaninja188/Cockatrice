@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "5783e71e-2497-4241-9d1a-8bced4745b1d",
+  "spans": [
+    {
+      "face_id": "battle_squadron",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "battle_squadron",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/characteristic_defining_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CharacteristicDefiningAbility::CountScaledPowerToughness",
+      "typed_path": "/faces/0/characteristic_defining_abilities/0/definition"
+    },
+    {
+      "symbol": "CountExpression::BattlefieldCreatures",
+      "typed_path": "/faces/0/characteristic_defining_abilities/0/definition/CountScaledPowerToughness/count/BattlefieldCreatures"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q145_batch_a::q145_count_creature_cards_share_the_printed_cda",
+      "covers": "actual battle_squadron applies its creature-count CDA and flying"
+    },
+    {
+      "test": "mechanic_registry::q145_batch_a::q145_count_creature_cards_match_the_printed_cda",
+      "covers": "actual battle_squadron applies its creature-count CDA and flying"
+    },
+    {
+      "test": "mechanic_registry::q145_batch_a::q145_batch_identity_matches_the_pinned_bulk",
+      "covers": "actual battle_squadron applies its creature-count CDA and flying"
+    },
+    {
+      "test": "mechanic_registry::q145_batch_a::q145_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "actual battle_squadron applies its creature-count CDA and flying"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

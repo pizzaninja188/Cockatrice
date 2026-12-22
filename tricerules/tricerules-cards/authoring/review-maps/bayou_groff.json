@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "e83b2790-3cec-429c-a65d-6f4c7d025d37",
+  "spans": [
+    {
+      "face_id": "bayou_groff",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cast_cost_groups/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CastCostOptionDef::SacrificePermanent",
+      "typed_path": "/faces/0/cast_cost_groups/0/options/0"
+    },
+    {
+      "symbol": "CastCostOptionDef::Mana",
+      "typed_path": "/faces/0/cast_cost_groups/0/options/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q199_batch_a::q199_canary_additional_simplest_bayou_groff",
+      "covers": "simplest additional-cost-family canary: actual Bayou Groff casts for {1}{G} by sacrificing a creature (paid before the stack) and by paying {3}; rejects no announced cost, both costs, opponent creature, own artifact and underfunded mana, and resolves as a 5/4 Plant Dog"
+    },
+    {
+      "test": "scenario q199_batch_a::q199_all_cards_reject_underfunded_casts_atomically",
+      "covers": "Bayou Groff rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q199_batch_a::q199_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, supertypes, body and keywords"
+    },
+    {
+      "test": "mechanic_registry::q199_batch_a::q199_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q199_batch_a::q199_additional_cost_or_pay_shapes",
+      "covers": "declared sacrifice plus fixed-mana cast-cost group and 5/4 body shape"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

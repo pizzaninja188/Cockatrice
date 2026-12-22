@@ -1,0 +1,23 @@
+// Oracle 2fa1bbfd-92b5-482c-b32d-4cdc286474c4; source/rulings checked 2026-12-09 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (enters-the-battlefield trigger), 115.1d (a single opponent target) and 701.9a-b
+// (the targeted opponent chooses and discards). No pinned ruling.
+// Copy of the reviewed Corrupt Court Official target-opponent discard.
+(
+  id: "ravenous_rats",
+  name: "Ravenous Rats",
+  face_id: "ravenous_rats",
+  mana_cost: "{1}{B}",
+  types: ["Creature", "Rat"],
+  power: 1,
+  toughness: 1,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [ChooseHandCards(action: Discard, count: 1, target: (kind: OpponentPlayer))],
+      targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+    ),
+  ],
+)

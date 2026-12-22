@@ -1,0 +1,25 @@
+// Oracle 6a29f36b-7911-4d84-a3ae-546b131d5159; source/rulings checked 2026-12-19 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 601.2f (only generic mana is reduced; the total-cost calculation starts with the printed
+// cost), 202.3 (mana value stays the printed cost) and 205.3 (Dragon subtype). No pinned ruling.
+// Copy of Dragonlord's Servant's `SpellGenericReduction` with required subtype Dragon and amount
+// two; printed 2/2 Human Barbarian Shaman body.
+(
+  id: "dragonspeaker_shaman",
+  name: "Dragonspeaker Shaman",
+  face_id: "dragonspeaker_shaman",
+  mana_cost: "{1}{R}{R}",
+  types: ["Creature", "Human", "Barbarian", "Shaman"],
+  power: 2,
+  toughness: 2,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SpellGenericReduction(
+      casters: Controller,
+      spell_filter: Some((required_subtypes: ["Dragon"])),
+      amount: 2,
+    ),
+  )],
+)

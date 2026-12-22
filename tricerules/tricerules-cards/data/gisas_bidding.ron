@@ -1,0 +1,20 @@
+// Oracle 0abc993b-18c7-4bb8-aa58-0d06a41cb48f; source/rulings checked 2026-12-13 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 111.1 (tokens), 601.2h (cost payment) and 702.35a-d (madness). The nine shared 2022-12-08
+// rulings require madness to work independently of the discard reason, to ignore the card type's
+// timing, and to use a madness cost that does not change the spell's mana value. Copy of the
+// reviewed zombie_b_2_2 token creation (Maalfeld Twins) and Just the Wind's Madness static.
+(
+  id: "gisas_bidding",
+  name: "Gisa's Bidding",
+  face_id: "gisas_bidding",
+  mana_cost: "{2}{B}{B}",
+  types: ["Sorcery"],
+  spell_effect: [CreateTokens(token: "zombie_b_2_2", count: 2)],
+  static_abilities: [(
+    ability_id: "madness",
+    presentation: OracleLines([2]),
+    definition: Madness(cost: "{2}{B}"),
+  )],
+)

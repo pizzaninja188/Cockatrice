@@ -1,0 +1,36 @@
+// Oracle 52e439d0-a263-4d53-9ae3-fa1f8aa8293e; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 716.1-716.3 (Adventure), 115.1 (one artifact target), 601.2c (target at cast), 608.2b
+// (stale target) and 701.8 (destroy). The shared 2019-10-04 Adventurer rulings are dispositioned
+// once in the family record. Copy of Shatter's artifact-destruction shape and Ardenvale
+// Tactician // Dizzying Swoop's layout.
+(
+  id: "embereth_shieldbreaker_battle_display",
+  name: "Embereth Shieldbreaker // Battle Display",
+  layout: Adventure,
+  faces: [
+    (
+      name: "Embereth Shieldbreaker",
+      face_id: "embereth_shieldbreaker",
+      mana_cost: "{1}{R}",
+      types: ["Creature", "Human", "Knight"],
+      power: 2,
+      toughness: 1,
+    ),
+    (
+      name: "Battle Display",
+      face_id: "battle_display",
+      mana_cost: "{R}",
+      types: ["Sorcery", "Adventure"],
+      spell_effect: [
+        Destroy(subject: Chosen((kind: AnyPermanent, permanent_types: [Artifact]))),
+      ],
+      targeting: Some((groups: [(
+        min: 1,
+        max: 1,
+        prompt: "Choose target artifact",
+        effect_indices: [0],
+      )])),
+    ),
+  ],
+)

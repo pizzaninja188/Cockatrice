@@ -1,0 +1,16 @@
+// Oracle d2546d25-07cd-4830-ba66-34bdbf8a245c; source/rulings checked 2026-12-07 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.80a (wither replaces damage marked on a creature with that many -1/-1 counters) and
+// 702.17a-b (reach: this creature can block creatures with flying).
+// The whole printed rules text is two keyword lines, exactly the Sickle Ripper / Wildslayer Elves
+// shape with a second printed keyword. No card-specific ruling exists in the pinned rulings file.
+(
+  id: "juvenile_gloomwidow",
+  name: "Juvenile Gloomwidow",
+  face_id: "juvenile_gloomwidow",
+  mana_cost: "{G}{G}",
+  types: ["Creature", "Spider"],
+  power: 1,
+  toughness: 3,
+  keywords: [Reach, Wither],
+)

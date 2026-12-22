@@ -1,0 +1,51 @@
+// Oracle fdea1945-0bb6-4a83-8cb1-5ba6a4dc39bd; source/rulings checked 2026-12-10 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 503.1 (upkeep), 118.12 (pay or sacrifice on resolution), 701.21a (sacrifice), 702.9a-b
+// (flying) and 702.29a-b (cycling).
+// Three independent typed entries: the printed flying keyword, School of Piranha's exact
+// AtBeginningOfUpkeep pay-or-sacrifice Choose program (here {1}{U}), and the shipped Cycling {2}
+// hand ability.
+// One pinned 2004-10-04 ruling: the controller chooses whether to pay on resolution, and may
+// decline even if they no longer control the Djinn. The family scenario exercises both the pay and
+// decline branches; the no-longer-controlled branch shares the same resolution Choice and is N/A
+// because the fixture does not donate the Djinn mid-trigger.
+(
+  id: "drifting_djinn",
+  name: "Drifting Djinn",
+  face_id: "drifting_djinn",
+  mana_cost: "{4}{U}{U}",
+  types: ["Creature", "Djinn"],
+  power: 5,
+  toughness: 5,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: AtBeginningOfUpkeep(),
+    program: Some((body: (steps: [
+      (id: "pay_or_sacrifice", kind: Choose(
+        choice: "pay_or_sacrifice",
+        chooser: Controller,
+        optional: true,
+        branches: [(
+          branch_id: "pay_one_blue",
+          presentation: OracleLines([2]),
+          cost: Mana("{1}{U}"),
+          body: (),
+        )],
+        otherwise: (steps: [
+          (id: "sacrifice_source", kind: Perform(Sacrifice(subject: Source))),
+        ]),
+      )),
+    ]))),
+  )],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([3]),
+      source_zone: Hand,
+      costs: [Mana("{2}"), DiscardSelf],
+      effect: [Draw(count: 1)],
+    ),
+  ],
+)

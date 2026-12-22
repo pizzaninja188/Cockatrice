@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "3656338d-ca08-465b-b09a-d8d8d1196eec",
+  "spans": [
+    {
+      "face_id": "blazing_volley",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DamageAll",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q185_batch_a::q185_canary_mass_sweeps_simplest_blazing_volley",
+      "covers": "canary simplest: actual Blazing Volley casts for {R}, deals exactly 1 damage to each opponent-controlled creature, and spares the caster's creature and life totals"
+    },
+    {
+      "test": "scenario q185_batch_a::q185_mass_sweeps_apply_printed_battlefield_sweeps",
+      "covers": "actual Blazing Volley casts at exact printed cost and marks exactly 1 damage on each opposing creature while preserving own creature, opposing land, zones and life totals"
+    },
+    {
+      "test": "scenario q185_batch_a::q185_mass_sweeps_use_controller_relative_opponent_scope",
+      "covers": "actual Blazing Volley in a three-player game damages each opponent's creature and not the controller's creature"
+    },
+    {
+      "test": "scenario q185_batch_a::q185_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual blazing_volley rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q185_batch_a::q185_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value and types for blazing_volley"
+    },
+    {
+      "test": "mechanic_registry::q185_batch_a::q185_mass_sweeps_match_printed_shapes",
+      "covers": "exact printed mass-sweep typed shape for blazing_volley"
+    },
+    {
+      "test": "mechanic_registry::q185_batch_a::q185_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for blazing_volley"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,23 @@
+// Oracle e1087ce2-e3c2-4ab1-bd08-1dc9ab70f12f; source/rulings checked 2026-12-09 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.19 (trample), 603.6a (enters-the-battlefield trigger) and 119.3 (each opponent loses
+// life and the controller gains life). No pinned ruling.
+// Copy of the reviewed Skirmish Rhino printed drain with the exact three-life amounts.
+(
+  id: "siege_rhino",
+  name: "Siege Rhino",
+  face_id: "siege_rhino",
+  mana_cost: "{1}{W}{B}{G}",
+  types: ["Creature", "Rhino"],
+  power: 4,
+  toughness: 5,
+  keywords: [Trample],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [LoseLife(amount: Fixed(3), who: EachOpponent), GainLife(amount: 3)],
+    ),
+  ],
+)

@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "58257464-278e-45fa-8e0b-bcd9a7500bc1",
+  "spans": [
+    {
+      "face_id": "ash_barrens",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    },
+    {
+      "face_id": "ash_barrens",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilitySourceZone::Hand",
+      "typed_path": "/faces/0/activated_abilities/1"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/1/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::DiscardSelf",
+      "typed_path": "/faces/0/activated_abilities/1/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::SearchLibrary",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q125_batch_a::q125_landcycling_ash_barrens_taps_for_colorless_and_cycles_for_a_basic",
+      "covers": "actual ash_barrens taps for {C} and basic-landcycles {1} for a basic land"
+    },
+    {
+      "test": "mechanic_registry::q125_batch_a::q125_landcycling_permanents_map_landcycling_and_their_riders",
+      "covers": "reviewed colorless mana ability and basic landcycling"
+    },
+    {
+      "test": "mechanic_registry::q125_batch_a::q125_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q125_batch_a::q125_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

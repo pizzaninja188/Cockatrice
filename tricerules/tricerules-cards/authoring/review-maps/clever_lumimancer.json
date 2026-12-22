@@ -1,0 +1,40 @@
+{
+  "format_version": 1,
+  "oracle_id": "901eb916-f318-4a30-a43e-8e7f9eef358b",
+  "spans": [
+    {
+      "face_id": "clever_lumimancer",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverPlayerCastsOrCopiesSpell",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q160_batch_a::q160_magecraft_cards_apply_printed_values_and_expire",
+      "covers": "actual clever_lumimancer is a 0/1 that gets +2/+2 on its controller's instant or sorcery cast and returns to 0/1 at cleanup"
+    },
+    {
+      "test": "mechanic_registry::q160_batch_a::q160_magecraft_cards_match_trigger_and_effects",
+      "covers": "reviewed cast-or-copy trigger and +2/+2 source pump"
+    },
+    {
+      "test": "mechanic_registry::q160_batch_a::q160_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle fingerprint for clever_lumimancer"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

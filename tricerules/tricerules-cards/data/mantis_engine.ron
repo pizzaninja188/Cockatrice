@@ -1,0 +1,30 @@
+// Oracle 57bea272-5b38-444e-acc2-6104af2ece22; source/rulings checked 2026-12-18 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 602.1/602.2 (two activated abilities and their printed {2} costs), 118.3 (mana payment),
+// 702.9 (flying), 702.7 (first strike), 611.2a (until-end-of-turn grants) and 514.2 (cleanup
+// expiry). No pinned ruling. Two independent typed entries: Dukhara Peafowl's {2} flying grant
+// and Disciple of the Old Ways's first-strike grant at the printed {2} cost.
+(
+  id: "mantis_engine",
+  name: "Mantis Engine",
+  face_id: "mantis_engine",
+  mana_cost: "{5}",
+  types: ["Artifact", "Creature", "Insect"],
+  power: 3,
+  toughness: 3,
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([1]),
+      costs: [Mana("{2}")],
+      effect: [GrantKeywords(subject: Source, keywords: [Flying])],
+    ),
+    (
+      ability_id: "activated_02",
+      presentation: OracleLines([2]),
+      costs: [Mana("{2}")],
+      effect: [GrantKeywords(subject: Source, keywords: [FirstStrike])],
+    ),
+  ],
+)

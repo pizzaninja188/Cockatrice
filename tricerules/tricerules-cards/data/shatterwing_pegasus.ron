@@ -1,0 +1,21 @@
+// Pinned Oracle 7d6641e7-4d14-4a06-b588-0c752af529bd; source/rulings checked 2026-12-11 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 602.1a/602.2 (activated ability and printed cost), 611.2a (until-end-of-turn pump) and
+// 702.9a-b (flying). Copy of Dawnwing Marshal's reviewed {4}{W} team pump at the printed body.
+// The card has no pinned ruling.
+(
+  id: "shatterwing_pegasus",
+  name: "Shatterwing Pegasus",
+  face_id: "shatterwing_pegasus",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Pegasus"],
+  power: 2,
+  toughness: 3,
+  keywords: [Flying],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [Mana("{4}{W}")],
+    effect: [PumpAll(filter: (controller: Some(YouControl)), power: 1, toughness: 1)],
+  )],
+)

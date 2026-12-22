@@ -1,0 +1,39 @@
+{
+  "format_version": 1,
+  "oracle_id": "d5e67016-1740-42f8-8be2-9eb9d4adb142",
+  "spans": [
+    {
+      "face_id": "bury_in_books",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": ["/faces/0/cost_modifiers/0"]
+    },
+    {
+      "face_id": "bury_in_books",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_program",
+        "/faces/0/spell_program/body/steps/0/kind/Perform/PutInOwnersLibrary",
+        "/faces/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    { "symbol": "SpellCostModifier::TargetMatchGenericReduction", "typed_path": "/faces/0/cost_modifiers/0" },
+    { "symbol": "SpellEffectKind::PutInOwnersLibrary", "typed_path": "/faces/0/spell_program/body/steps/0/kind/Perform/PutInOwnersLibrary" },
+    { "symbol": "LibraryPlacement::SecondFromTop", "typed_path": "/faces/0/spell_program/body/steps/0/kind/Perform/PutInOwnersLibrary/placement" },
+    { "symbol": "TargetingDef", "typed_path": "/faces/0/targeting" }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    { "test": "scenario q159_batch_a::q159_canary_hardest_bury_in_books_reduces_for_an_attacker_and_places_second_from_top", "covers": "the spell costs {2}{U} only when targeting an attacking creature, costs the full {4}{U} otherwise, and places either target second from the top of its owner's library" },
+    { "test": "scenario q159_batch_a::q159_second_from_top_canaries_place_target_second_from_top_for_all_three", "covers": "Bury in Books places an opposing nonattacking creature second from the top at its full printed cost" },
+    { "test": "scenario q159_batch_a::q159_second_from_top_cards_empty_library_rule", "covers": "the pinned zero-card-library ruling: the target becomes the top card" },
+    { "test": "scenario q159_batch_a::q159_second_from_top_cards_reject_noncreature_targets", "covers": "a land is rejected as a target and no mana or card is spent" },
+    { "test": "scenario q159_batch_a::q159_second_from_top_cards_fizzle_when_target_leaves", "covers": "a departed target stays in its new zone and nothing moves to the library" },
+    { "test": "mechanic_registry::q159_batch_a::q159_second_from_top_cards_match_placement_and_reduction", "covers": "the chosen-creature SecondFromTop Program, single target group, and attacking-target generic reduction" },
+    { "test": "mechanic_registry::q159_batch_a::q159_cards_fingerprint_match_pinned_oracle_text", "covers": "pinned normalized Oracle fingerprint for bury_in_books" }
+  ],
+  "complete_definition_review_confirmed": true
+}

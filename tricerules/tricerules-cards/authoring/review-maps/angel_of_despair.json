@@ -1,0 +1,65 @@
+{
+  "format_version": 1,
+  "oracle_id": "02520741-d7f0-46e6-acbe-010b65fc24c0",
+  "spans": [
+    {
+      "face_id": "angel_of_despair",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "angel_of_despair",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q200_batch_a::q200_canary_etb_destroy_hardest_angel_of_despair_destroys_any_permanent_and_flies",
+      "covers": "hardest ETB-destroy canary: actual Angel of Despair exact {3}{W}{W}{B}{B} 5/5 Flying body, opponent-land and own-artifact targets destroyed on legal casts, illegal player target rejected and bystander preserved"
+    },
+    {
+      "test": "scenario q200_batch_a::q200_etb_destroy_cohort_fizzles_stale_targets_and_leaves_bystanders",
+      "covers": "actual angel_of_despair stale-target fizzle, bystander preservation and all four cohort cards"
+    },
+    {
+      "test": "mechanic_registry::q200_batch_a::q200_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, body and keywords"
+    },
+    {
+      "test": "mechanic_registry::q200_batch_a::q200_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q200_batch_a::q200_etb_destroy_cohort_matches_printed_shapes",
+      "covers": "entry Destroy trigger, printed filter/controller/keyword shape and single target group"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

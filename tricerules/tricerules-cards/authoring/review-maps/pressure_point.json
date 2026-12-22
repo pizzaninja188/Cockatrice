@@ -1,0 +1,69 @@
+{
+  "format_version": 1,
+  "oracle_id": "d4bbdd0c-e578-49ed-b2f7-b1decb04ee87",
+  "spans": [
+    {
+      "face_id": "pressure_point",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "pressure_point",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::Tap",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Chosen",
+      "typed_path": "/faces/0/spell_effect/0/Tap/subject"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q139_batch_a::q139_tap_untap_canary_pressure_point_taps_and_draws",
+      "covers": "canary: taps the chosen creature and draws one"
+    },
+    {
+      "test": "scenario q139_batch_a::q139_tap_untap_spells_draw_when_the_state_change_is_a_no_op",
+      "covers": "a legal already-tapped target still draws"
+    },
+    {
+      "test": "scenario q139_batch_a::q139_tap_untap_spells_reject_illegal_targets_and_fizzle_stale_ones",
+      "covers": "a stale target means the spell does not resolve and does not draw"
+    },
+    {
+      "test": "mechanic_registry::q139_batch_a::q139_tap_untap_cantrips_match_the_printed_effects",
+      "covers": "reviewed tap-then-draw shape"
+    },
+    {
+      "test": "mechanic_registry::q139_batch_a::q139_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity"
+    },
+    {
+      "test": "mechanic_registry::q139_batch_a::q139_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

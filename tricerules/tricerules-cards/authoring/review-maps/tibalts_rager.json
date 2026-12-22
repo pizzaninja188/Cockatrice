@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "0d7d8f4f-abf3-408b-a289-1dd6a3ebdbf6",
+  "spans": [
+    {
+      "face_id": "tibalts_rager",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "tibalts_rager",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfDies",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetKind::AnyTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/DamageTarget/target/kind"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q131_batch_a::q131_dies_triggers_tibalts_rager_pumps_then_deals_one_on_death",
+      "covers": "two printed activations, cleanup expiry and exactly one death damage to a chosen player"
+    },
+    {
+      "test": "mechanic_registry::q131_batch_a::q131_dies_triggers_match_the_printed_events_and_effects",
+      "covers": "shared dies-trigger shapes and their printed effects and riders"
+    },
+    {
+      "test": "mechanic_registry::q131_batch_a::q131_batch_identity_matches_the_pinned_bulk",
+      "covers": "exact identity, cost, type line and printed body from the pinned bulk"
+    },
+    {
+      "test": "mechanic_registry::q131_batch_a::q131_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

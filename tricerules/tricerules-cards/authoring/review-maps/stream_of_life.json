@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "9eb2912d-2130-49f2-9529-b58fa5a97a15",
+  "spans": [
+    {
+      "face_id": "stream_of_life",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::TargetPlayerGainsLife",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "Amount::X",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q130_batch_a::q130_x_spells_stream_of_life_gains_the_chosen_x_for_either_player",
+      "covers": "actual Stream of Life gives the targeted opponent exactly X=4 life, gives no life at X=0, and never changes the caster life total"
+    },
+    {
+      "test": "mechanic_registry::q130_batch_a::q130_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost and type line of Stream of Life"
+    },
+    {
+      "test": "mechanic_registry::q130_batch_a::q130_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint of Stream of Life"
+    },
+    {
+      "test": "mechanic_registry::q130_batch_a::q130_x_spells_match_the_printed_x_amounts",
+      "covers": "the exact Stream of Life TargetPlayerGainsLife amount is Amount::X for any player"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

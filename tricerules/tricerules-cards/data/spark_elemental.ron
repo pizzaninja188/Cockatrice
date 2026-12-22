@@ -1,0 +1,21 @@
+// Oracle 50608b7e-b6b2-40ca-91ec-db3e03dbb1af; source/rulings checked against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.19a-b (trample), 702.10a-b (haste), 603.2b/513.1 (the beginning-of-end-step trigger) and
+// 701.21a (its controller sacrifices the source). The sacrifice is mandatory and names its own
+// source; Groundbreaker's reviewed end-step trigger is the analogue.
+(
+  id: "spark_elemental",
+  name: "Spark Elemental",
+  face_id: "spark_elemental",
+  mana_cost: "{R}",
+  types: ["Creature", "Elemental"],
+  power: 3,
+  toughness: 1,
+  keywords: [Trample, Haste],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: AtBeginningOfEndStep(player: AnyPlayer),
+    effect: [Sacrifice(subject: Source)],
+  )],
+)

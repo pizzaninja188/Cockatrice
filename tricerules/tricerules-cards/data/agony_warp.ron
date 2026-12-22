@@ -1,0 +1,21 @@
+// Oracle 377c217b-ddad-4e1a-9122-f347113d3dfa; source/rulings checked 2026-12-15 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 115.1/115.3 (two separate target instances), 611.2a/514.2 (until end of turn) and 613.4c
+// (negative power/toughness). Pinned 2017-03-14 ruling: the two targets may be the same creature or
+// different creatures. Copy of Steal Strength/Schismotivate's two independent target groups with
+// the printed power-only and toughness-only shrink values.
+(
+  id: "agony_warp",
+  name: "Agony Warp",
+  face_id: "agony_warp",
+  mana_cost: "{U}{B}",
+  types: ["Instant"],
+  spell_effect: [
+    PumpTarget(power: -3, toughness: 0, subject: Chosen((kind: Creature))),
+    PumpTarget(power: 0, toughness: -3, subject: Chosen((kind: Creature))),
+  ],
+  targeting: Some((groups: [
+    (min: 1, max: 1, effect_indices: [0]),
+    (min: 1, max: 1, effect_indices: [1]),
+  ])),
+)

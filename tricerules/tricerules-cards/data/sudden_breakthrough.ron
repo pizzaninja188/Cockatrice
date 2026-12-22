@@ -1,0 +1,20 @@
+// Oracle f5576cd4-6b21-4b29-902c-9c1fbdd7b2be; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 115.1a/601.2c (one creature target), 611.2a/514.2 (until-end-of-turn duration), 613.4c
+// (layer-7c pump), 613.1f/702.7 (layer-6 first-strike grant) and 111.1/111.4/701.6a (Treasure token).
+// Three independent typed entries: the shipped `PumpTarget` and `GrantKeywords([FirstStrike])` on the
+// single creature target (Skillful Lunge), plus the shipped `CreateTokens(token: "treasure", count: 1)`
+// rider (Big Score, Deadly Dispute). No card-specific ruling is pinned.
+(
+  id: "sudden_breakthrough",
+  name: "Sudden Breakthrough",
+  face_id: "sudden_breakthrough",
+  mana_cost: "{1}{R}",
+  types: ["Instant"],
+  spell_effect: [
+    PumpTarget(power: 2, toughness: 0, subject: Chosen((kind: Creature))),
+    GrantKeywords(subject: Chosen((kind: Creature)), keywords: [FirstStrike]),
+    CreateTokens(token: "treasure", count: 1),
+  ],
+  targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0, 1])])),
+)

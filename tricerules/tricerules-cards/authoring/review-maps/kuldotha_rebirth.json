@@ -1,0 +1,62 @@
+{
+  "format_version": 1,
+  "oracle_id": "f3e28778-0149-4dbd-badb-ba5aeacacd76",
+  "spans": [
+    {
+      "face_id": "kuldotha_rebirth",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/additional_costs/0"
+      ]
+    },
+    {
+      "face_id": "kuldotha_rebirth",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AdditionalCost::SacrificePermanent",
+      "typed_path": "/faces/0/additional_costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "Token::goblin_r_1_1",
+      "typed_path": "/faces/0/spell_effect/0/CreateTokens/token"
+    }
+  ],
+  "tokens": [
+    "goblin_r_1_1"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q122_batch_a::q122_sac_cost_each_member_applies_its_printed_payload",
+      "covers": "actual kuldotha_rebirth sacrifices an artifact and creates exactly three 1/1 red Goblin tokens"
+    },
+    {
+      "test": "scenario q122_batch_a::q122_sac_cost_members_reject_the_wrong_permanent_kind",
+      "covers": "actual kuldotha_rebirth rejects a creature as its artifact sacrifice"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_sac_cost_cards_map_their_printed_sacrifice_cost_and_payload",
+      "covers": "reviewed artifact cost and three-token payload"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

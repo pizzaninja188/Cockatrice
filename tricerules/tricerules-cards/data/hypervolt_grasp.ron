@@ -1,0 +1,35 @@
+// Oracle 269a2b53-52d7-4032-ba62-7b7742e7a159; source/rulings checked 2026-12-10 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 303.4a (Aura target and attach), 113.7a/113.10a (granted activated ability), 302.6
+// (summoning sickness applies to the granted {T} ability), 602.1/602.2 (activation), 611.3
+// (continuous grant), 115.1 (any target), 608.2b (stale target), 400.7 (source-bound return uses
+// the current object generation) and 704.5m (unattached Aura cleanup).
+// The card has no pinned ruling.
+// Two shipped typed entries: Psionic Gift's exact granted "{T}: 1 damage to any target" static and
+// Agoraphobia/Cage of Hands' controller-only return-this-Aura activated ability.
+(
+  id: "hypervolt_grasp",
+  name: "Hypervolt Grasp",
+  face_id: "hypervolt_grasp",
+  mana_cost: "{2}{R}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: AttachedModifier(activated_abilities: [(
+      ability_id: "activated_01",
+      presentation: OracleFragment(line: 2, part: Quote(1)),
+      costs: [Tap],
+      effect: [DamageTarget(amount: 1, target: (kind: AnyTarget))],
+    )]),
+  )],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([3]),
+      costs: [Mana("{1}{U}")],
+      effect: [ReturnToOwnersHand(subject: Source)],
+    ),
+  ],
+)

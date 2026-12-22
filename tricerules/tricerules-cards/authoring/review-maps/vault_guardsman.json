@@ -1,0 +1,81 @@
+{
+  "format_version": 1,
+  "oracle_id": "0068f8c1-d1a2-4f7b-b39f-963acb2c023b",
+  "spans": [
+    {
+      "face_id": "vault_guardsman",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "vault_guardsman",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Convoke",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::ExileUntilSourceLeaves",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q192_batch_a::q192_canary_exile_hardest_vault_guardsman_convoke",
+      "covers": "canary hardest: actual vault_guardsman pays {5}{W} with two green creature convoke taps plus {3}{W}, enters as a 3/4 artifact Human Advisor, exiles a chosen opponent creature and returns it when the source leaves"
+    },
+    {
+      "test": "scenario q192_batch_a::q192_exile_cards_cast_flash_convoke_and_exact_costs",
+      "covers": "actual vault_guardsman casts at sorcery timing as a white Artifact Creature Human Advisor 3/4 with Convoke and rejects an unassisted underfunded convoke cast"
+    },
+    {
+      "test": "scenario q192_batch_a::q192_exile_cards_target_filters_reject_illegal_targets",
+      "covers": "actual vault_guardsman rejects own creature/artifact, land and player targets, then exiles a printed opponent artifact"
+    },
+    {
+      "test": "scenario q192_batch_a::q192_exile_cards_source_left_first_stale_target_and_return",
+      "covers": "actual vault_guardsman does not exile when the source left first, fizzles on a stale target, and returns the exiled permanent as a new object without counters when the source leaves"
+    },
+    {
+      "test": "scenario q192_batch_a::q192_exile_cards_reject_foreign_trigger_target_choice_and_convoke_contributors",
+      "covers": "actual vault_guardsman rejects a noncontroller entry-trigger target choice while keeping the trigger pending, and rejects an opponent-controlled Convoke contribution atomically"
+    },
+    {
+      "test": "scenario q192_batch_a::q192_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual vault_guardsman rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q192_batch_a::q192_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness, supertypes and printed keywords for vault_guardsman"
+    },
+    {
+      "test": "mechanic_registry::q192_batch_a::q192_exile_until_source_leaves_shapes",
+      "covers": "Convoke keyword plus ETB ExileUntilSourceLeaves target (AnyPermanent, Opponent, Artifact or Creature) for vault_guardsman"
+    },
+    {
+      "test": "mechanic_registry::q192_batch_a::q192_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for vault_guardsman"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "a96d0496-babc-4774-9b72-bea9d2b22743",
+  "spans": [
+    {
+      "face_id": "voldaren_duelist",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "voldaren_duelist",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::ApplyCombatRestriction",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q119_batch_a::q119_haste_voldaren_duelist_entry_prevents_the_target_from_blocking",
+      "covers": "actual Voldaren Duelist's entry trigger removes the chosen creature from the legal blocker pairs for the turn"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

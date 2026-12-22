@@ -1,0 +1,37 @@
+// Oracle 83f0b573-58a0-457d-80e5-6e0b690e5f4e; source/rulings checked 2026-12-18 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 601.2c/f/h (target chosen before the total cost is determined and locked), 202.3 (mana
+// value unchanged), 115.1d (one graveyard-card target), 400.7 (returned card is a new object),
+// 119.3 (life gain) and 608.2b (stale target). Pinned 2024-11-08 rulings: total cost calculation
+// keeps the printed mana value; an illegal target at resolution means no effects and no life.
+// Copy of No One Left Behind's graveyard target-match reduction and Zombify's reanimation.
+(
+  id: "revoke_demise",
+  name: "Revoke Demise",
+  face_id: "revoke_demise",
+  mana_cost: "{4}{B}",
+  types: ["Sorcery"],
+  cost_modifiers: [
+    TargetMatchGenericReduction(
+      amount: 2,
+      filter: Graveyard((card: Some((
+        card_type: Some(Creature),
+        max_mana_value: Some(3),
+      )))),
+    ),
+  ],
+  spell_effect: [
+    MoveGraveyardCards(
+      filter: (card: Some((card_type: Some(Creature)))),
+      destination: Battlefield(tapped: false),
+    ),
+    GainLife(amount: 2),
+  ],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose target creature card in your graveyard",
+    effect_indices: [0],
+  )])),
+)

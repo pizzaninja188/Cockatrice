@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "d93d98ef-a5b6-4d6f-9828-fd5943471d0f",
+  "spans": [
+    {
+      "face_id": "geyserfield_stalker",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "geyserfield_stalker",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Menace",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverPermanentEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q115_batch_a::q115_landfall_each_member_applies_its_printed_effect",
+      "covers": "actual geyserfield_stalker clause coverage"
+    },
+    {
+      "test": "scenario q115_batch_a::q115_landfall_scopes_to_controller_and_expires_pumps",
+      "covers": "actual geyserfield_stalker clause coverage"
+    },
+    {
+      "test": "mechanic_registry::q115_batch_a::q115_landfall_maps_the_shared_trigger_and_each_printed_rider",
+      "covers": "actual geyserfield_stalker clause coverage"
+    },
+    {
+      "test": "mechanic_registry::q115_batch_a::q115_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "actual geyserfield_stalker clause coverage"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

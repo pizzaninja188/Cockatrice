@@ -1,0 +1,24 @@
+// Oracle 8079007c-a07a-4d71-bb08-e1dd215297de; source/rulings checked 2026-12-11 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 121.1 (draw), 603.7a-b (delayed triggered ability), 603.7d (the spell's controller controls
+// the delayed ability) and 503.1 (the next turn's upkeep). The card has no pinned ruling.
+// Copy of Arcane Denial's subjectless next-upkeep Draw delayed trigger plus a one-life GainLife.
+(
+  id: "blessed_wine",
+  name: "Blessed Wine",
+  face_id: "blessed_wine",
+  mana_cost: "{1}{W}",
+  types: ["Instant"],
+  spell_effect: [
+    GainLife(amount: 1),
+    CreateDelayedTrigger(
+      subject: None,
+      ability: (
+        ability_id: "delayed_01",
+        presentation: OracleLines([2]),
+        trigger: AtBeginningOfNextTurnUpkeep,
+        effect: [Draw(count: 1)],
+      ),
+    ),
+  ],
+)

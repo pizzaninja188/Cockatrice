@@ -1,0 +1,88 @@
+{
+  "format_version": 1,
+  "oracle_id": "d12b875c-0056-4a57-a7ff-09c73d00f8cc",
+  "spans": [
+    {
+      "face_id": "nightbirds_clutches",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "nightbirds_clutches",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/flashback_cost"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::ApplyCombatRestriction",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "CombatRestrictionScope::Chosen",
+      "typed_path": "/faces/0/spell_effect/0/ApplyCombatRestriction/scope"
+    },
+    {
+      "symbol": "CombatRestriction.cant_block",
+      "typed_path": "/faces/0/spell_effect/0/ApplyCombatRestriction/restriction/cant_block"
+    },
+    {
+      "symbol": "TargetGroupDef",
+      "typed_path": "/faces/0/targeting/groups/0"
+    },
+    {
+      "symbol": "CardFace::flashback_cost",
+      "typed_path": "/faces/0/flashback_cost"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q110_batch_b::q110_flashback_sorceries_cast_from_hand_at_the_exact_printed_cost",
+      "covers": "actual nightbirds_clutches: exact printed {1}{R} debit and the printed mana value"
+    },
+    {
+      "test": "scenario q110_batch_b::q110_flashback_sorceries_flash_back_pay_the_alternative_cost_and_exile",
+      "covers": "actual nightbirds_clutches: the printed {3}{R} flashback cast and the CR 702.34a exile"
+    },
+    {
+      "test": "scenario q110_batch_b::q110_flashback_sorceries_sorcery_timing_still_applies_to_flashback",
+      "covers": "pinned 2021-03-19: the sorcery cannot be flashback-cast on the opponent's turn"
+    },
+    {
+      "test": "scenario q110_batch_b::q110_flashback_sorceries_restriction_payloads_apply_to_each_chosen_creature",
+      "covers": "actual nightbirds_clutches: a zero-target cast installs no restriction; a two-target cast removes both chosen creatures from the block offer list and the engine rejects them, while an unmodified creature is still offered"
+    },
+    {
+      "test": "mechanic_registry::q110_batch_b::q110_flashback_sorceries_own_their_printed_payloads",
+      "covers": "the whole effect is the two-target block restriction with no program"
+    },
+    {
+      "test": "mechanic_registry::q110_batch_b::q110_flashback_sorceries_map_definitions_and_print_both_costs",
+      "covers": "exact identity, printed mana value and the printed {3}{R} flashback cost"
+    },
+    {
+      "test": "mechanic_registry::q110_batch_b::q110_batch_b_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "scenario q110_batch_b::q110_flashback_sorceries_restriction_rejects_a_noncreature_target",
+      "covers": "a noncreature permanent is an illegal target for the printed creature-only restriction"
+    },
+    {
+      "test": "scenario q110_batch_b::q110_flashback_sorceries_restriction_keeps_the_remaining_target_when_one_leaves",
+      "covers": "CR 608.2b: when one of two chosen creatures leaves, the surviving one is still restricted and the spell still resolves"
+    },
+    {
+      "test": "scenario q110_batch_b::q110_flashback_sorceries_restriction_expires_at_cleanup",
+      "covers": "CR 611.2a/514.2: the restriction is live on the cast turn and gone after cleanup"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

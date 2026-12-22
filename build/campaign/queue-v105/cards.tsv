@@ -1,0 +1,13 @@
+family	name	oracle_id	mana_cost	type_line	power_toughness	oracle_lines
+01-modal-restricted-destroy	Crushing Canopy	618cd1bc-4422-441b-906f-1a209277be93	{2}{G}	Instant	None/None	3
+01-modal-restricted-destroy	Crushing Vines	aebe0ba5-70b2-406b-b53b-03b12a95c2c2	{2}{G}	Instant	None/None	3
+01-modal-restricted-destroy	Destroy Evil	b75e667a-1ceb-445a-acf4-ae1fd2dae9e7	{1}{W}	Instant	None/None	3
+02-colorless-land-riders	Archaeological Dig	cf438848-da86-4db6-b3b8-4dd8570be3b8		Land	None/None	2
+02-colorless-land-riders	Blasted Landscape	9c8007ac-4b3d-4444-93e9-f583185e5d81		Land	None/None	2
+02-colorless-land-riders	Holdout Settlement	e6b77545-de5c-4f4a-b7ea-83498fb33ba8		Land	None/None	2
+02-colorless-land-riders	Survivors' Encampment	152e7e91-4eda-4e72-a9fb-bd5cb2e68239		Land — Desert	None/None	2
+03-payload-then-draw	Healing Hands	3cc48835-3ac0-4774-b380-f9b21d2dc974	{2}{W}	Sorcery	None/None	2
+03-payload-then-draw	Recover	f4361602-63da-430b-adbb-36d74e987aa6	{2}{B}	Sorcery	None/None	2
+03-payload-then-draw	Leave in the Dust	7bb843b6-c55b-4796-b1a7-2fff7b05c276	{3}{U}	Instant	None/None	2
+03-payload-then-draw	True Love's Kiss	9506aba2-5e1d-48c5-ace8-4beb824ad8af	{2}{W}{W}	Instant	None/None	2
+03-payload-then-draw	Urborg Uprising	882d3be7-1c0f-4d2b-8f2e-32369488ef82	{4}{B}	Sorcery	None/None	2

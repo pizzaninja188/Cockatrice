@@ -1,0 +1,40 @@
+{
+  "format_version": 1,
+  "oracle_id": "b989279c-665d-4f15-afc1-adf3872a4851",
+  "spans": [
+    {
+      "face_id": "dictate_of_heliod",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "dictate_of_heliod",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flash",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::AnthemPt",
+      "typed_path": "/faces/0/static_abilities/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q119_batch_a::q119_flash_canary_dictate_of_heliod_casts_at_instant_timing_and_pumps_only_its_controller",
+      "covers": "actual Dictate of Heliod is cast with Flash at instant timing and gives only its controller's creatures +2/+2"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

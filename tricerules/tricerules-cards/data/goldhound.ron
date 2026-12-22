@@ -1,0 +1,28 @@
+// Oracle b5eb72bb-897f-4911-a797-3153c31df3e0; source/rulings checked 2026-12-18 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// Three pinned 2022-04-29 rulings: (1) because Goldhound is a creature, its {T} mana ability
+// cannot be activated while summoning sick (CR 302.6/602.5a); (2) an effect referring to a
+// Treasure means any Treasure artifact, including Goldhound's printed subtype; (3) Treasure is
+// an artifact type and Dog is always a creature type. CR 702.7 (first strike), 702.111a-c
+// (menace), 205.3 (subtypes), 605.1a/605.3b (mana ability), 118.3 (cost), 701.26 (tap) and
+// 701.21a (sacrifice as a cost). Copy of Lifespring Druid's five-color ProduceMana options with
+// the printed tap-sacrifice cost and keywords.
+(
+  id: "goldhound",
+  name: "Goldhound",
+  face_id: "goldhound",
+  mana_cost: "{R}",
+  types: ["Artifact", "Creature", "Treasure", "Dog"],
+  power: 1,
+  toughness: 1,
+  keywords: [FirstStrike, Menace],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([3]),
+      costs: [Tap, SacrificeSelf],
+      effect: [ProduceMana(options: [(w: 1), (u: 1), (b: 1), (r: 1), (g: 1)])],
+    ),
+  ],
+)

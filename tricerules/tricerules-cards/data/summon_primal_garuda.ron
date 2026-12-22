@@ -1,0 +1,45 @@
+// Oracle aaf9e711-94e1-4869-81b0-baa6380ee873; the nine 2025-06-06 rulings were checked against
+// the pinned source. The lower text box holds the printed Flying keyword; it applies independently
+// of lore counters (CR 715.1a).
+// CR 715.1a (Saga creature), 715.2b/715.2c/715.3a/715.3c/715.4, 120.3 (damage), 613.4c
+// (layer-7c pump), 702.9 (flying). "Another" excludes the Saga creature itself; the pump-plus-
+// keyword pair is Aerial Boost's shipped shape.
+(
+  id: "summon:_primal_garuda",
+  name: "Summon: Primal Garuda",
+  face_id: "summon_primal_garuda",
+  mana_cost: "{3}{W}",
+  types: ["Enchantment", "Creature", "Saga", "Harpy"],
+  power: 3,
+  toughness: 3,
+  keywords: [Flying],
+  triggered_abilities: [
+    (
+      ability_id: "chapter_i",
+      presentation: OracleLines([2]),
+      trigger: SagaChapter(chapters: [1]),
+      effect: [DamageTarget(
+        amount: 4,
+        target: (kind: Creature, controller: Opponent, tapped: true),
+      )],
+      targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+    ),
+    (
+      ability_id: "chapter_ii_iii",
+      presentation: OracleLines([3]),
+      trigger: SagaChapter(chapters: [2, 3]),
+      effect: [
+        PumpTarget(
+          power: 1,
+          toughness: 0,
+          subject: Chosen((kind: Creature, controller: You, excluded_objects: [Source])),
+        ),
+        GrantKeywords(
+          subject: Chosen((kind: Creature, controller: You, excluded_objects: [Source])),
+          keywords: [Flying],
+        ),
+      ],
+      targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0, 1])])),
+    ),
+  ],
+)

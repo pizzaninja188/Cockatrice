@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "9fd288d6-445e-4605-b206-aab43e300dde",
+  "spans": [
+    {
+      "face_id": "tricks_of_the_trade",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "tricks_of_the_trade",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q113_batch_a::q113_aura_pump_tricks_of_the_trade_is_unblockable",
+      "covers": "the actual Aura applies +2/+0 and publishes the can't-be-blocked restriction"
+    },
+    {
+      "test": "scenario q113_batch_a::q113_aura_pump_each_member_applies_printed_pump",
+      "covers": "the looped actual Auras apply their printed pumps; Grafted Identity is covered by its own hardest test"
+    },
+    {
+      "test": "mechanic_registry::q113_batch_a::q113_aura_pump_maps_definitions",
+      "covers": "+2/+0 modifier with the blocking restriction"
+    },
+    {
+      "test": "mechanic_registry::q113_batch_a::q113_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

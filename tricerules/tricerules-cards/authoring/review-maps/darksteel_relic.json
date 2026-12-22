@@ -1,0 +1,40 @@
+{
+  "format_version": 1,
+  "oracle_id": "2bda1fb1-528c-4e66-89f1-bb1a85e9181e",
+  "spans": [
+    {
+      "face_id": "darksteel_relic",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Indestructible",
+      "typed_path": "/faces/0/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q108_batch_a::q108_darksteel_relic_is_a_free_keyword_only_artifact",
+      "covers": "actual darksteel_relic costs nothing and offers no ability"
+    },
+    {
+      "test": "scenario q108_batch_a::q108_indestructible_artifacts_survive_destroy_effects",
+      "covers": "actual darksteel_relic survives a destroy effect"
+    },
+    {
+      "test": "mechanic_registry::q108_batch::q108_indestructible_artifacts_map_definitions_and_print_only_keyword_lines",
+      "covers": "reviewed identity, keyword set and empty ability lists"
+    },
+    {
+      "test": "mechanic_registry::q108_batch::q108_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

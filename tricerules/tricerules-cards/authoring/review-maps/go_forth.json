@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "a4f3df30-383b-47ad-8576-0ee69349faf5",
+  "spans": [
+    {
+      "face_id": "go_forth",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "go_forth",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "go_forth",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/0"
+    },
+    {
+      "symbol": "SpellEffectKind::SearchLibrary",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/1"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q118_batch_a::q118_modal_go_forth_search_mode_finds_a_basic_land",
+      "covers": "actual Go Forth offers only basic lands from the caster's library and puts the chosen one into hand"
+    },
+    {
+      "test": "scenario q118_batch_a::q118_modal_go_forth_pump_mode_grants_two_two",
+      "covers": "the pump mode gives the printed +2/+2"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

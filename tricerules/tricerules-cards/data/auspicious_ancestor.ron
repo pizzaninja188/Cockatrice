@@ -1,0 +1,42 @@
+// Exact Oracle 82fb9834-de65-41a5-b908-f49668dee3ec; no card-specific rulings in the pinned set.
+// CR 603.6c/700.4 (dies), 119.3 (life gain), 601.2a/603.1/603.2 (cast trigger), 105.2 (white spell)
+// and 118.12 (optional payment). Copies the reviewed anodet_lurker death gain and the reviewed
+// apothecary_initiate white-spell optional-payment program.
+(
+  id: "auspicious_ancestor",
+  name: "Auspicious Ancestor",
+  face_id: "auspicious_ancestor",
+  mana_cost: "{3}{W}",
+  types: ["Creature", "Human", "Cleric"],
+  power: 2,
+  toughness: 3,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfDies,
+      effect: [GainLife(amount: 3)],
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([2]),
+      trigger: WheneverPlayerCastsSpell(caster: AnyPlayer, filter: (is_color: Some(White))),
+      program: Some((body: (steps: [
+        (id: "pay_or_pass", kind: Choose(
+          choice: "pay_or_pass",
+          chooser: Controller,
+          optional: true,
+          branches: [(
+            branch_id: "pay_one",
+            presentation: OracleLines([2]),
+            cost: Mana("{1}"),
+            body: (steps: [
+              (id: "gain_one", kind: Perform(GainLife(amount: 1))),
+            ]),
+          )],
+          otherwise: (),
+        )),
+      ]))),
+    ),
+  ],
+)

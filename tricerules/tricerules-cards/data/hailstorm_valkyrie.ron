@@ -1,0 +1,30 @@
+// Oracle d42ecab7-f6ce-4e50-97de-7aa1ced64ebe; source/rulings checked 2026-12-18 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256
+// 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 205.4g (Snow is a supertype), 702.9a (flying), 702.19a-b (trample), 107.4h ({S} is paid
+// only with mana from a snow source), 602.1/602.2 (activated ability and printed {S}{S} cost),
+// 611.2a/613.4c/514.2 (until-end-of-turn +2/+2) and 118.3 (paying costs). The five pinned
+// 2021-02-05 rulings confirm snow supertype, {S} snow-source payment, cost-reduction
+// nonapplication to {S}, and the {S} symbol's generic mana semantics.
+// Copy of Chilling Shade's {S} PumpTarget(+2/+2) at two snow symbols plus the printed Flying
+// and trample keywords.
+(
+  id: "hailstorm_valkyrie",
+  name: "Hailstorm Valkyrie",
+  face_id: "hailstorm_valkyrie",
+  mana_cost: "{3}{B}",
+  types: ["Creature", "Angel", "Wizard"],
+  supertypes: ["Snow"],
+  power: 2,
+  toughness: 2,
+  keywords: [Flying, Trample],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{S}{S}")],
+      effect: [PumpTarget(power: 2, toughness: 2, subject: Source)],
+    ),
+  ],
+)

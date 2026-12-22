@@ -1,0 +1,21 @@
+// Oracle 08d02fdb-4b3f-4f55-b5fc-6bb4d2a14b1f; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.9a-b (flying) and 702.16b-f (protection from enchantments: can't be enchanted, targeted
+// by Aura spells or abilities of enchantments, damaged by enchantments, or blocked by
+// enchantment creatures). Three pinned 2006-05-01 rulings: it does not have protection from
+// creatures that are merely enchanted; an effect trying to move an Aura onto it fails and the
+// Aura stays where it was (N/A here: no shipped effect moves an Aura); and the five protection
+// consequences. Copy of Duskrider Falcon's Flying plus Tel-Jilad Archers'
+// protections: [CardType(Artifact)] retyped to CardType(Enchantment).
+(
+  id: "azorius_first-wing",
+  name: "Azorius First-Wing",
+  face_id: "azorius_first_wing",
+  mana_cost: "{W}{U}",
+  types: ["Creature", "Griffin"],
+  power: 2,
+  toughness: 2,
+  keywords: [Flying],
+  protections: [CardType(Enchantment)],
+)

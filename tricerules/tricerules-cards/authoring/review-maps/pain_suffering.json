@@ -1,0 +1,36 @@
+{
+  "format_version": 1,
+  "oracle_id": "433fcba3-06b8-4f1a-a709-300838251439",
+  "spans": [
+    {
+      "face_id": "pain",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": ["/faces/0/spell_effect/0", "/faces/0/targeting"]
+    },
+    {
+      "face_id": "suffering",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": ["/faces/1/spell_effect/0", "/faces/1/targeting"]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::ChooseHandCards",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/1/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q152_batch_b::q152_split_pain_suffering_apply_their_printed_effects",
+      "covers": "Pain makes the targeted player choose and discard one card; Suffering destroys only the chosen land"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

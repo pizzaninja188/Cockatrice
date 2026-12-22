@@ -1,0 +1,36 @@
+{
+  "format_version": 1,
+  "oracle_id": "ccc7de36-aafc-4d87-80f7-fc2effc976eb",
+  "spans": [
+    {
+      "face_id": "frogmyr_enforcer",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": ["/faces/0/prototype"]
+    },
+    {
+      "face_id": "frogmyr_enforcer",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": ["/faces/0/cost_modifiers/0"]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "PrototypeCharacteristics",
+      "typed_path": "/faces/0/prototype"
+    },
+    {
+      "symbol": "SpellCostModifier::BattlefieldCountGenericReduction",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q152_batch_a::q152_prototype_canary_hardest_frogmyr_enforcer_keeps_affinity_in_both_modes",
+      "covers": "two controlled artifacts reduce the generic part of both the normal {7} and prototyped {3}{R} costs while the printed mana values and the selected characteristics stay exact"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

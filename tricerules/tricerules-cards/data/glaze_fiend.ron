@@ -1,0 +1,28 @@
+// Oracle 6860cde7-ee8e-4a4d-baed-9dc4a1220e36; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (another artifact entering under your control triggers), 611.2a/514.2 (until-end-of-turn
+// pump), 613.4c (layer 7c power/toughness) and 702.9a-b (flying). "Another" excludes the source
+// itself through PermanentEventFilter::exclude_source. The pinned 2008-10-01 ruling: a colored
+// artifact behaves like any other artifact in all zones, so another colored artifact entering
+// triggers this ability. Copy of Beast-Kin Ranger's WheneverPermanentEntersBattlefield +
+// PumpTarget(subject: Source) trigger shape, with Machinesmith Automaton as the shipped
+// another-artifact-entry watcher analogue.
+(
+  id: "glaze_fiend",
+  name: "Glaze Fiend",
+  face_id: "glaze_fiend",
+  mana_cost: "{1}{B}",
+  types: ["Artifact", "Creature", "Illusion"],
+  power: 0,
+  toughness: 1,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverPermanentEntersBattlefield(
+      controller: Controller,
+      filter: (permanent_type: Some(Artifact), exclude_source: true),
+    ),
+    effect: [PumpTarget(power: 2, toughness: 2, subject: Source)],
+  )],
+)

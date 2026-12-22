@@ -1,0 +1,28 @@
+// Oracle b5661289-a03c-40fc-a1e4-f602adb56f81; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.114a-e (Devoid: the card is colorless in every zone), 702.9a-b (flying) and 603.6a (the
+// entry trigger). The nine pinned 2015-08-25 rulings are dispositioned once for the family: the
+// Scion is a 1/1 colorless Eldrazi Scion creature (not a 0/1 Spawn) whose sacrifice-for-{C}
+// ability is a mana ability. Copy of From Beyond's registered Scion token creation plus Complete
+// Disregard's Devoid characteristic-defining ability.
+(
+  id: "eldrazi_skyspawner",
+  name: "Eldrazi Skyspawner",
+  face_id: "eldrazi_skyspawner",
+  mana_cost: "{2}{U}",
+  types: ["Creature", "Eldrazi", "Drone"],
+  power: 2,
+  toughness: 1,
+  keywords: [Flying],
+  characteristic_defining_abilities: [(
+    ability_id: "devoid",
+    presentation: OracleLines([1]),
+    definition: Devoid,
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [CreateTokens(token: "eldrazi_scion_c_1_1", count: 1)],
+  )],
+)

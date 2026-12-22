@@ -1,0 +1,36 @@
+// Oracle 6bdff38d-0a52-42e5-86ea-edd7029b44f6; source/rulings checked 2026-12-21 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 601.2a/603.1/603.2 (cast trigger), 603.6a (land entry trigger), 105.2 (green spell), 305.6
+// (Forest is the basic land type, not only lands named Forest) and 119.3 (gain 1 life).
+// Pinned 2014-07-18 rulings: any land with the Forest subtype counts, including nonbasic lands;
+// casting a copy triggers, copying a spell on the stack without casting does not; lands without
+// the subtype do not trigger. Copy of Wurm's Tooth's color cast trigger and Geyser Glider's
+// controller landfall trigger.
+(
+  id: "staff_of_the_wild_magus",
+  name: "Staff of the Wild Magus",
+  face_id: "staff_of_the_wild_magus",
+  mana_cost: "{3}",
+  types: ["Artifact"],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WheneverPlayerCastsSpell(
+        caster: Controller,
+        filter: (is_color: Some(Green)),
+      ),
+      effect: [GainLife(amount: 1)],
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([1]),
+      trigger: WheneverPermanentEntersBattlefield(
+        controller: Controller,
+        filter: (permanent_type: Some(Land), required_subtypes: ["Forest"]),
+      ),
+      effect: [GainLife(amount: 1)],
+    ),
+  ],
+)

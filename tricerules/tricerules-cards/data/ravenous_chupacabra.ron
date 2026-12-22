@@ -1,0 +1,29 @@
+// Oracle 7b459306-149b-4f43-abc1-2dd70c748c0e; source/rulings checked 2026-12-19 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.6a (enters-the-battlefield trigger), 603.3d/115.1 (choose one target as the trigger goes
+// on the stack), 701.8 (destroy), 109.5/115.1 (an opponent controls names another player's
+// creature) and 608.2b (a stale sole target fizzles). No pinned ruling.
+// Copy of Manic Vandal's entry destroy trigger and Feed the Swarm / Elektra's opponent-creature
+// filter.
+(
+  id: "ravenous_chupacabra",
+  name: "Ravenous Chupacabra",
+  face_id: "ravenous_chupacabra",
+  mana_cost: "{2}{B}{B}",
+  types: ["Creature", "Beast", "Horror"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [Destroy(subject: Chosen((kind: Creature, controller: Opponent)))],
+    targeting: Some((groups: [(
+      min: 1,
+      max: 1,
+      prompt: "Choose target creature an opponent controls",
+      effect_indices: [0],
+    )])),
+  )],
+)

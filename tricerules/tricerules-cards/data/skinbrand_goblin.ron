@@ -1,0 +1,36 @@
+// Oracle 2e1d5873-50e6-432a-b7a9-9f8d2632a0b9; source/rulings checked 2026-12-13 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 207.2c (ability word), 508.1a (attacking creature), 602.1/602.2 (activated ability),
+// 701.8 (discard as a cost), 611.2a/514.2 (until-end-of-turn duration) and 613.4c
+// (layer-7c pump). No pinned ruling. Copy of Rubblebelt Maaka at this card's printed body
+// and +2/+1 values.
+(
+  id: "skinbrand_goblin",
+  name: "Skinbrand Goblin",
+  face_id: "skinbrand_goblin",
+  mana_cost: "{1}{R}",
+  types: ["Creature", "Goblin", "Warrior"],
+  power: 2,
+  toughness: 1,
+  activated_abilities: [
+    (
+      ability_id: "bloodrush",
+      presentation: OracleLines([1]),
+      source_zone: Hand,
+      costs: [Mana("{R}"), DiscardSelf],
+      effect: [PumpTarget(
+        power: 2,
+        toughness: 1,
+        subject: Chosen((kind: Creature, combat_role: Attacking)),
+      )],
+      targeting: Some((
+        groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target attacking creature",
+          effect_indices: [0],
+        )],
+      )),
+    ),
+  ],
+)

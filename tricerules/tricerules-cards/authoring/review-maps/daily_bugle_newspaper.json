@@ -1,0 +1,61 @@
+{
+  "format_version": 1,
+  "oracle_id": "d2a3f735-9523-4ddd-96a9-b0a5ecd39284",
+  "spans": [
+    {
+      "face_id": "daily_bugle_newspaper",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/effect/0",
+        "/faces/0/activated_abilities/0/effect/1",
+        "/faces/0/activated_abilities/0/effect/2"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Discard",
+      "typed_path": "/faces/0/activated_abilities/0/effect/1"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/activated_abilities/0/effect/2"
+    }
+  ],
+  "tokens": [
+    "treasure"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q134_batch_a::q134_draw_discard_daily_bugle_loots_and_creates_a_treasure",
+      "covers": "the printed {2}, {T} activation draws one, discards exactly the chosen card, creates one Treasure and rejects an unpaid activation"
+    },
+    {
+      "test": "mechanic_registry::q134_batch_a::q134_draw_discard_matches_the_printed_instructions",
+      "covers": "reviewed identity, {2}+tap cost, draw/discard order and Treasure rider"
+    },
+    {
+      "test": "mechanic_registry::q134_batch_a::q134_batch_identity_matches_the_pinned_bulk",
+      "covers": "exact identity, cost, type line and printed characteristics from the pinned bulk"
+    },
+    {
+      "test": "mechanic_registry::q134_batch_a::q134_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

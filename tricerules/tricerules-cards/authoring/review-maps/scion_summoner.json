@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "oracle_id": "fa60f3a6-5834-4059-adea-dd17366b7885",
+  "spans": [
+    {
+      "face_id": "scion_summoner",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": ["/faces/0/characteristic_defining_abilities/0"]
+    },
+    {
+      "face_id": "scion_summoner",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": ["/faces/0/triggered_abilities/0"]
+    }
+  ],
+  "primitive_references": [
+    { "symbol": "CharacteristicDefiningAbility::Devoid", "typed_path": "/faces/0/characteristic_defining_abilities/0" },
+    { "symbol": "TriggerCondition::WhenSelfEntersBattlefield", "typed_path": "/faces/0/triggered_abilities/0/trigger" },
+    { "symbol": "SpellEffectKind::CreateTokens", "typed_path": "/faces/0/triggered_abilities/0/effect/0" }
+  ],
+  "tokens": ["eldrazi_scion_c_1_1"],
+  "semantic_fixtures": [
+    { "test": "scenario q158_batch_a::q158_scion_canary_scion_summoner_creates_one_colorless_1_1", "covers": "the entry trigger creates exactly one 1/1 colorless Eldrazi Scion token with the printed sacrifice mana ability, and the Summoner itself is colorless" },
+    { "test": "mechanic_registry::q158_batch_a::q158_scion_cards_match_devoid_and_token_trigger", "covers": "Devoid, the ETB trigger and the registered Scion token ID" },
+    { "test": "mechanic_registry::q158_batch_a::q158_reuse_cohort_fingerprints_match_the_pinned_oracle_text", "covers": "pinned normalized Oracle fingerprint for scion_summoner" }
+  ],
+  "complete_definition_review_confirmed": true
+}

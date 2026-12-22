@@ -1,0 +1,80 @@
+{
+  "format_version": 1,
+  "oracle_id": "717152c3-2082-49aa-9274-a1a6abe54b65",
+  "spans": [
+    {
+      "face_id": "chartooth_cougar",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    },
+    {
+      "face_id": "chartooth_cougar",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/PumpTarget/subject"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/1/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::DiscardSelf",
+      "typed_path": "/faces/0/activated_abilities/1/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::SearchLibrary",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q104_batch_a::q104_pump_riders_canary_chartooth_cougar_cycles_for_a_mountain_without_drawing",
+      "covers": "pinned 2009-02-01: Mountaincycling is an activated ability that discards, searches a Mountain, and never draws"
+    },
+    {
+      "test": "scenario q104_batch_a::q104_pump_riders_chartooth_cougar_may_decline_an_available_mountain",
+      "covers": "pinned 2009-02-01: the searcher may decline even with a Mountain available"
+    },
+    {
+      "test": "scenario q104_batch_a::q104_pump_riders_chartooth_cougar_finds_a_nonbasic_mountain",
+      "covers": "pinned 2009-02-01: any card with the Mountain land type, including nonbasic lands"
+    },
+    {
+      "test": "scenario q104_batch_a::q104_pump_riders_mountaincycling_is_not_a_spell_cast",
+      "covers": "pinned 2009-02-01: effects that interact with spells do not interact with Mountaincycling"
+    },
+    {
+      "test": "mechanic_registry::q104_batch_a::q104_pump_riders_chartooth_cougar_prints_no_evergreen_cycling_keyword",
+      "covers": "Mountaincycling is authored structurally as a hand-zone activated ability, not as a keyword"
+    },
+    {
+      "test": "mechanic_registry::q104_batch_a::q104_pump_riders_riders_are_the_printed_ones",
+      "covers": "the printed Mountain subtype filter, hand destination, reveal and shuffle of the search"
+    },
+    {
+      "test": "mechanic_registry::q104_batch_a::q104_pump_riders_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for chartooth_cougar"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,54 @@
+{
+  "format_version": 1,
+  "oracle_id": "376271a6-80f0-47a6-990a-5ec5517aae42",
+  "spans": [
+    {
+      "face_id": "spectral_procession",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [
+    "spirit_w_1_1_flying"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q183_batch_a::q183_canary_token_creation_simplest_spectral_procession",
+      "covers": "actual Spectral Procession pays three white mana for {2/W}x3, keeps its white color and mana value 6 on the stack, and creates three 1/1 white Spirit tokens with flying"
+    },
+    {
+      "test": "scenario q183_batch_a::q183_token_creation_cards_cast_at_exact_costs_and_create_exact_tokens",
+      "covers": "actual Spectral Procession casts for its exact printed {2/W}{2/W}{2/W} cost as a white Sorcery with mana value 6 and creates exactly three 1/1 white Spirit tokens with flying"
+    },
+    {
+      "test": "scenario q183_batch_a::q183_spectral_procession_accepts_every_printed_hybrid_payment_choice",
+      "covers": "actual Spectral Procession accepts all four printed {2/W} splits (WWW, W22, 2WW, 222), asserting white color and mana value 6 on the stack for each and creating three flying Spirits"
+    },
+    {
+      "test": "scenario q183_batch_a::q183_token_creation_cards_reject_underfunded_casts_atomically",
+      "covers": "actual Spectral Procession rejects an underfunded cast atomically with no mana spent and no token created"
+    },
+    {
+      "test": "mechanic_registry::q183_batch_a::q183_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value, types, keywords and effect count for spectral_procession"
+    },
+    {
+      "test": "mechanic_registry::q183_batch_a::q183_token_creation_spells_match_printed_shapes",
+      "covers": "exact printed CreateTokens token id/count, Convoke and empty ability lists for spectral_procession"
+    },
+    {
+      "test": "mechanic_registry::q183_batch_a::q183_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for spectral_procession"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

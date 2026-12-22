@@ -1,0 +1,52 @@
+// Oracle 46ed38d1-e642-4cea-99ed-a9c17fd982b1; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 700.2 (modes chosen as the spell is cast and recorded), 601.2b/601.2c (mode and target
+// announcement), 115.1a (each mode owns its own target group), 608.2b (stale sole target),
+// 701.8 (destroy), 105.2/105.2b (monocolored is exactly one color; colorless is not), 121.1/
+// 121.2 (draw), 701.9 (discard) and 608.2c (printed draw-then-discard order while resolving).
+// Pinned 2014-09-20 ruling: a monocolored creature is exactly one color; colorless creatures
+// aren't monocolored. Copy of Ultimate Price's min/max_colors destroy filter, Appetite for the
+// Unnatural/Return to Nature's artifact-or-enchantment destroy, and Catalog's draw-two-then-
+// discard-one sequence in the Grixis Charm/Dromar's Charm modal form.
+(
+  id: "sultai_charm",
+  name: "Sultai Charm",
+  face_id: "sultai_charm",
+  mana_cost: "{B}{G}{U}",
+  types: ["Instant"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 1,
+    modes: [
+      (
+        mode_id: "destroy_monocolored_creature",
+        presentation: OracleLines([2]),
+        effects: [Destroy(subject: Chosen((
+          kind: Creature,
+          min_colors: Some(1),
+          max_colors: Some(1),
+        )))],
+        targeting: Some((groups: [
+          (min: 1, max: 1, prompt: "Choose target monocolored creature", effect_indices: [0]),
+        ])),
+      ),
+      (
+        mode_id: "destroy_artifact_or_enchantment",
+        presentation: OracleLines([3]),
+        effects: [Destroy(subject: Chosen((
+          kind: AnyPermanent,
+          permanent_types: [Artifact, Enchantment],
+        )))],
+        targeting: Some((groups: [
+          (min: 1, max: 1, prompt: "Choose target artifact or enchantment", effect_indices: [0]),
+        ])),
+      ),
+      (
+        mode_id: "draw_two_discard_one",
+        presentation: OracleLines([4]),
+        effects: [Draw(count: 2), Discard(quantity: Exact(1))],
+      ),
+    ],
+  ),
+)

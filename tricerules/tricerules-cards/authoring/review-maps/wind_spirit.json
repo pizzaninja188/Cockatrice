@@ -1,0 +1,40 @@
+{
+  "format_version": 1,
+  "oracle_id": "d4c22b68-c4cb-447a-97df-431e2f1e31f2",
+  "spans": [
+    {
+      "face_id": "wind_spirit",
+      "start_line": 1,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Menace",
+      "typed_path": "/faces/0/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q115_batch_a::q115_keyword_canary_wind_spirit_has_printed_body_and_keywords",
+      "covers": "actual wind_spirit clause coverage"
+    },
+    {
+      "test": "mechanic_registry::q115_batch_a::q115_keyword_maps_printed_static_keywords_cycling_devoid_and_ward",
+      "covers": "actual wind_spirit clause coverage"
+    },
+    {
+      "test": "mechanic_registry::q115_batch_a::q115_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "actual wind_spirit clause coverage"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

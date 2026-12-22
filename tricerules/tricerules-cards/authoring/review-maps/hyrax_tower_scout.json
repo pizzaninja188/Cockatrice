@@ -1,0 +1,65 @@
+{
+  "format_version": 1,
+  "oracle_id": "c1261a72-ccbd-4be9-bc3b-c1bcb807eb85",
+  "spans": [
+    {
+      "face_id": "hyrax_tower_scout",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Untap",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Chosen",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/Untap/subject"
+    },
+    {
+      "symbol": "TargetKind::Creature",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/Untap/subject/Chosen/kind"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q180_batch_a::q180_untap_cards_cast_at_exact_costs_and_untap_only_the_target",
+      "covers": "actual Hyrax Tower Scout casts for {2}{G} as a 3/3, rejects a noncreature target, untaps only the chosen own tapped creature while all other tapped permanents remain tapped, and preserves all battlefield zones, hand/library counts and life totals"
+    },
+    {
+      "test": "scenario q180_batch_a::q180_untap_cards_reject_underfunded_casts",
+      "covers": "actual Hyrax Tower Scout rejects an underfunded {2}{G} cast atomically with no mana spent, card in hand, tapped target unchanged, and empty stack/triggers"
+    },
+    {
+      "test": "scenario q180_batch_a::q180_untap_cards_accept_untapped_and_printed_self_or_opponent_targets",
+      "covers": "Hyrax Tower Scout legally targets itself while untapped and separately targets another untapped own creature as no-ops while preserving zones, hand/library counts and life totals"
+    },
+    {
+      "test": "scenario q180_batch_a::q180_untap_cards_fizzle_on_stale_target",
+      "covers": "actual Hyrax Tower Scout targets a tapped creature that Murder destroys in response; the stale trigger finishes without untapping the tapped bystander or changing zones, hand/library counts or life totals"
+    },
+    {
+      "test": "mechanic_registry::q180_batch_a::q180_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness, keywords and trigger count for hyrax_tower_scout"
+    },
+    {
+      "test": "mechanic_registry::q180_batch_a::q180_untap_creatures_match_printed_shapes",
+      "covers": "exact printed typed shape, trigger contract and effect parameters for hyrax_tower_scout"
+    },
+    {
+      "test": "mechanic_registry::q180_batch_a::q180_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for hyrax_tower_scout"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

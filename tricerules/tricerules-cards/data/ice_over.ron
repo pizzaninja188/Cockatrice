@@ -1,0 +1,28 @@
+// Oracle 80f8a64e-b22e-413e-a143-f1943be3a574; source/rulings checked 2026-12-12 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 303.4a (Aura target and attach), 502.3 (untap step) and 611.3 (the continuous effect applies
+// while attached). Pinned 2017-02-09 ruling: it may target and enchant an untapped creature. Copy
+// of Encrust's artifact-or-creature AuraAttach and untap lock without the activated-ability
+// prohibition.
+(
+  id: "ice_over",
+  name: "Ice Over",
+  face_id: "ice_over",
+  mana_cost: "{1}{U}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [
+    AuraAttach(target: (
+      any_of: Some([
+        (kind: AnyPermanent, permanent_types: [Artifact]),
+        (kind: Creature),
+      ]),
+    )),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: AttachedModifier(doesnt_untap_during_untap_step: true),
+    ),
+  ],
+)

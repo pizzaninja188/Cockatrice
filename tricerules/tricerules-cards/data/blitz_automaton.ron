@@ -1,0 +1,15 @@
+// Oracle 19f344ee-031d-4346-9553-c5d32b02df43; source/rulings checked 2026-12-13 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.160a-b / 718.2a (prototype) and 702.10a-b (haste). The shared prototype rulings are
+// dispositioned once in the family record. Copy of Skitterbeam Battalion's face treatment.
+(
+  id: "blitz_automaton",
+  name: "Blitz Automaton",
+  face_id: "blitz_automaton",
+  mana_cost: "{7}",
+  types: ["Artifact", "Creature", "Construct"],
+  power: 6,
+  toughness: 4,
+  keywords: [Haste],
+  prototype: Some((mana_cost: "{2}{R}", power: 3, toughness: 2)),
+)

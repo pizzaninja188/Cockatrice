@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "b3045ee5-232b-4e63-8ea8-b5e46b49e71a",
+  "spans": [
+    {
+      "face_id": "sturmgeist",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "sturmgeist",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/characteristic_defining_abilities/0"
+      ]
+    },
+    {
+      "face_id": "sturmgeist",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "CharacteristicDefiningAbility::CountScaledPowerToughness",
+      "typed_path": "/faces/0/characteristic_defining_abilities/0/definition"
+    },
+    {
+      "symbol": "CountExpression::CardsInHand",
+      "typed_path": "/faces/0/characteristic_defining_abilities/0/definition/CountScaledPowerToughness/count/CardsInHand"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverSelfDealsCombatDamageToPlayer",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q131_batch_a::q131_draw_triggers_sturmgeist_uses_live_hand_size_and_combat_damage",
+      "covers": "live hand-sized CDA, unblocked combat damage, draw and the CDA growing after the draw"
+    },
+    {
+      "test": "scenario q131_batch_a::q131_draw_triggers_sturmgeist_does_not_draw_from_noncombat_or_blocked_damage",
+      "covers": "noncombat damage and a blocked attack create no draw trigger"
+    },
+    {
+      "test": "mechanic_registry::q131_batch_a::q131_draw_triggers_match_the_printed_events_and_effect",
+      "covers": "shared one-trigger draw shape; the trigger event and threshold are the parameter"
+    },
+    {
+      "test": "mechanic_registry::q131_batch_a::q131_batch_identity_matches_the_pinned_bulk",
+      "covers": "exact identity, cost, type line and printed body from the pinned bulk"
+    },
+    {
+      "test": "mechanic_registry::q131_batch_a::q131_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

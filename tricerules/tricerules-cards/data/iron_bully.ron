@@ -1,0 +1,32 @@
+// Oracle 7d78155c-c63f-48a3-86e5-12b80400d8de; source/rulings checked 2026-12-06 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (the entry trigger), 115.1/115.3 (target; one object per target group), 122.1 (counters)
+// and 702.111b (menace: it can't be blocked except by two or more creatures).
+// One shipped typed shape: the entry trigger `PutCounters(PlusOnePlusOne, 1, Chosen(Creature))` that
+// Bond Beetle ships, plus the printed `Menace` keyword on the face's keyword list.
+// Pinned 2020-08-07 ruling: "Iron Bully can be the target of its own ability."
+//   -> EXERCISED: `q106_etb_counter_grow_canary_iron_bully_targets_itself` chooses the source as the
+//      target and requires the counter to land on it, proving the filter carries no exclusion.
+(
+  id: "iron_bully",
+  name: "Iron Bully",
+  face_id: "iron_bully",
+  mana_cost: "{3}",
+  types: ["Artifact", "Creature", "Golem"],
+  power: 1,
+  toughness: 1,
+  keywords: [Menace],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [PutCounters(
+        counter: PlusOnePlusOne,
+        count: 1,
+        subject: Chosen((kind: Creature)),
+      )],
+      targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+    ),
+  ],
+)

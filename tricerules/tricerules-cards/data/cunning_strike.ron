@@ -1,0 +1,32 @@
+// Oracle a01491b7-89c8-4d6e-a516-431440ff3e88; source/rulings checked 2026-12-10 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 115.1a/115.3 (two independent target groups), 120.3 (damage), 121.1 (draw), 608.2b (each
+// target is checked independently) and 608.2c (effects resolve in printed order).
+// Pinned 2014-11-24 ruling: both a creature and a player must be targeted to cast the spell; if one
+// target (but not both) is illegal at resolution the remaining legal target still takes damage and
+// the controller still draws; if both are illegal the spell does not resolve and nothing happens.
+// -> EXERCISED: `q125_cantrip_cunning_strike_stale_creature_still_damages_player_and_draws`.
+//    The both-illegal branch is N/A for this fixture: its only always-legal second target is a
+//    player, who cannot become illegal without ending the game; the one-illegal scenario proves the
+//    independent target check the ruling describes.
+// One shipped typed composition: Lunge's two independent `DamageTarget` groups plus Opt's
+// `Draw(count: 1)`; the second target group is the printed player-or-planeswalker pair.
+(
+  id: "cunning_strike",
+  name: "Cunning Strike",
+  face_id: "cunning_strike",
+  mana_cost: "{3}{U}{R}",
+  types: ["Instant"],
+  spell_effect: [
+    DamageTarget(amount: 2, target: (kind: Creature)),
+    DamageTarget(amount: 2, target: (any_of: Some([
+      (kind: AnyPlayer),
+      (kind: AnyPermanent, permanent_types: [Planeswalker]),
+    ]))),
+    Draw(count: 1),
+  ],
+  targeting: Some((groups: [
+    (min: 1, max: 1, prompt: "Choose target creature", effect_indices: [0]),
+    (min: 1, max: 1, prompt: "Choose target player or planeswalker", effect_indices: [1]),
+  ])),
+)

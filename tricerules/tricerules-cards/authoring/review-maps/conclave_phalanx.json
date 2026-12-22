@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "5a1bebe9-c940-4fac-8572-0833808eaa55",
+  "spans": [
+    {
+      "face_id": "conclave_phalanx",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "conclave_phalanx",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Convoke",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q118_batch_a::q118_convoke_canary_simplest_conclave_phalanx_convokes_and_gains_life_per_creature",
+      "covers": "actual Conclave Phalanx convokes four summoning-sick creatures, keeps mana value 5 on the stack, and gains five life including itself"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

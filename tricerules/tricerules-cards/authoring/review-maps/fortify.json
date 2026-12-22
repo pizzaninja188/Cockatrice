@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "52ea24d4-d33d-40fc-8ffc-09ae625b908f",
+  "spans": [
+    {
+      "face_id": "fortify",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "fortify",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "fortify",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpAll",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/1"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpAll",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q118_batch_a::q118_modal_canary_simplest_fortify_power_mode_pumps_your_team",
+      "covers": "actual Fortify's +2/+0 mode pumps each creature the controller controls"
+    },
+    {
+      "test": "scenario q118_batch_a::q118_modal_fortify_toughness_mode_and_later_arrivals",
+      "covers": "the +0/+2 mode affects the creatures present on resolution only, per the pinned 2013-07-01 ruling"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

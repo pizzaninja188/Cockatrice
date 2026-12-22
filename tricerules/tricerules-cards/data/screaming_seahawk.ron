@@ -1,0 +1,43 @@
+// Oracle 02b5ea0b-c0a3-4213-9064-e688190fca5e; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.6a (enters trigger), 115.1d/608.2c-d (the named card is chosen during resolution, not
+// targeted), 701.23 (search and failing to find), 701.20 (reveal), 701.24 (shuffle) and
+// 702.9a-b (flying). The pinned 2004-10-04 ruling states: "The 'If you do' means 'If you search'."
+// Copy of Tempest Hawk's optional exact-name search program with the printed 4U cost, 2/2 Bird
+// body and Flying keyword.
+(
+  id: "screaming_seahawk",
+  name: "Screaming Seahawk",
+  face_id: "screaming_seahawk",
+  mana_cost: "{4}{U}",
+  types: ["Creature", "Bird"],
+  power: 2,
+  toughness: 2,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    program: Some((body: (steps: [
+      (id: "search_choice", kind: Choose(
+        choice: "search",
+        chooser: Controller,
+        optional: true,
+        branches: [(
+          branch_id: "search_for_screaming_seahawk",
+          cost: None,
+          body: (steps: [
+            (id: "search_hand", kind: Perform(SearchLibrary(
+              filter: Some((exact_name: Some("Screaming Seahawk"))),
+              zones: Fixed([Library]),
+              reveal: true,
+              selection_bounds: Some((min: 0, max: 1)),
+            )))
+          ]),
+        )],
+        otherwise: (),
+      )),
+    ]))),
+  )],
+)

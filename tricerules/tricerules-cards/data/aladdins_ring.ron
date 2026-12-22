@@ -1,0 +1,27 @@
+// Oracle 7810915f-df4d-445a-8ba8-fe6ed3abf1ae; source/rulings checked 2026-12-18 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 602.1/602.2 (activated ability), 118.3 (paying mana), 701.26 (tap cost), 115.1a (any
+// target at activation), 120.3 (damage) and 608.2b (stale target). No pinned card ruling.
+// Copy of Anaba Shaman's any-target damage activation at the printed {8} cost and 4 damage.
+(
+  id: "aladdins_ring",
+  name: "Aladdin's Ring",
+  face_id: "aladdins_ring",
+  mana_cost: "{8}",
+  types: ["Artifact"],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([1]),
+      costs: [Mana("{8}"), Tap],
+      effect: [DamageTarget(amount: 4, target: (kind: AnyTarget))],
+      targeting: Some((groups: [(
+        min: 1,
+        max: 1,
+        prompt: "Choose any target",
+        effect_indices: [0],
+      )])),
+    ),
+  ],
+)

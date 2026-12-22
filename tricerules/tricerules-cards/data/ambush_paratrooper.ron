@@ -1,0 +1,21 @@
+// Pinned Oracle cd583365-27cc-4170-b138-4b3dd0d842b6; source/rulings checked 2026-12-11 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 602.1a/602.2 (activated ability and printed cost), 611.2a (until-end-of-turn pump),
+// 702.8 (flash) and 702.9a-b (flying). Copy of Water Tribe Captain's reviewed {5} team pump plus
+// the two printed keywords. The card has no pinned ruling.
+(
+  id: "ambush_paratrooper",
+  name: "Ambush Paratrooper",
+  face_id: "ambush_paratrooper",
+  mana_cost: "{1}{W}",
+  types: ["Creature", "Human", "Soldier"],
+  power: 1,
+  toughness: 2,
+  keywords: [Flash, Flying],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([3]),
+    costs: [Mana("{5}")],
+    effect: [PumpAll(filter: (controller: Some(YouControl)), power: 1, toughness: 1)],
+  )],
+)

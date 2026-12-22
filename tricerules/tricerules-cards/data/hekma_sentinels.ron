@@ -1,0 +1,23 @@
+// Oracle 90ea758d-3783-47a5-bb18-9ff9377113fb; source/rulings checked 2026-12-15 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.2 (triggered abilities), 701.9 (discard), 702.29a-b (cycling), 611.2a/613.4c/514.2 (the
+// until-end-of-turn layer-7c pump). Four pinned 2017-04-18 rulings: cycling is discarding so the
+// trigger fires once per cycled card, but "cycle or discard" triggers only once; the ability
+// grants no discard permission; cleanup-step discards still trigger; cycling triggers resolve
+// before the cycling ability's draw. Copy of Monument to Endurance's WheneverPlayerDiscardsCard
+// controller trigger plus shipped self PumpTarget.
+(
+  id: "hekma_sentinels",
+  name: "Hekma Sentinels",
+  face_id: "hekma_sentinels",
+  mana_cost: "{2}{U}",
+  types: ["Creature", "Human", "Cleric"],
+  power: 2,
+  toughness: 3,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverPlayerDiscardsCard(),
+    effect: [PumpTarget(power: 1, toughness: 1, subject: Source)],
+  )],
+)

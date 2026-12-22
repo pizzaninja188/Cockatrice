@@ -1,0 +1,27 @@
+// Oracle e9dbfda3-e162-49f0-b9bf-f8213e27c17d; source/rulings checked 2026-12-11 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 122.1 (+1/+1 counter), 603.6c/603.10a (battlefield-departure trigger with last-known
+// information), 700.4 (dies) and 702.9a-b (flying). Pinned ruling: if Guardian Kirin and another
+// creature you control die simultaneously, the trigger still resolves but Kirin is no longer on
+// the battlefield and cannot receive the counter.
+// One shipped typed shape: Gavony Unhallowed's another-creature-dies trigger with the counter
+// effect, plus the printed Flying keyword.
+(
+  id: "guardian_kirin",
+  name: "Guardian Kirin",
+  face_id: "guardian_kirin",
+  mana_cost: "{3}{W}",
+  types: ["Creature", "Kirin"],
+  power: 2,
+  toughness: 3,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverCreatureDies(
+      controller: Controller,
+      filter: (permanent_type: Some(Creature), exclude_source: true),
+    ),
+    effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source)],
+  )],
+)

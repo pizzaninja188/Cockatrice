@@ -1,0 +1,17 @@
+// Oracle 4acb6612-54e8-428d-acb6-c7259a5ad6a8; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 701.23 (search; failing to find in a hidden zone), 701.20 (reveal) and 701.24
+// (shuffle). The pinned 2004-10-04 ruling confirms that a characteristic search need not find a
+// card. Copy of Lay of the Land's direct hand search with the printed filter. No pinned ruling.
+(
+  id: "eladamris_call",
+  name: "Eladamri's Call",
+  face_id: "eladamris_call",
+  mana_cost: "{G}{W}",
+  types: ["Instant"],
+  spell_effect: [SearchLibrary(
+    filter: Some((card_type: Some(Creature))),
+    reveal: true,
+  )],
+)

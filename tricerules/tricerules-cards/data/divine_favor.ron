@@ -1,0 +1,30 @@
+// Oracle bffa18c3-642c-4239-b425-238599007976; source/rulings checked 2026-12-09 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 303.4a (Aura attach), 603.6a (enters trigger), 119.3 (life gain), 613.4c (layer-7c P/T
+// modifier) and 704.5m (unattached Aura cleanup). The pinned 2014-07-18 ruling confirms an illegal
+// target prevents entry and the entry trigger.
+// Two independent typed entries: Gift of Paradise's entry life gain and Chosen by Heliod's attached
+// pump, at the printed +1/+3.
+(
+  id: "divine_favor",
+  name: "Divine Favor",
+  face_id: "divine_favor",
+  mana_cost: "{1}{W}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [GainLife(amount: 3)],
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([3]),
+      definition: AttachedModifier(delta_power: 1, delta_toughness: 3),
+    ),
+  ],
+)

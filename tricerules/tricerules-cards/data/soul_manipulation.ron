@@ -1,0 +1,48 @@
+// Oracle 419c2ae1-fec7-4c27-a7a0-99f777abb4de; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27526ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 700.2 (choose one or both; chosen modes resolve in printed order), 115.1/601.2c (each mode
+// owns its own target group and targets are chosen simultaneously), 701.6 (counter), 400.7
+// (new object after a zone change) and 608.2b. The two pinned 2009-05-01 rulings: one or both
+// modes may be chosen and a mode with no legal target cannot be chosen; both targets are chosen
+// at the same time, so you cannot counter your own creature spell and then return that card.
+// Copy of Subtle Strike's one-or-both modal form with Essence Scatter's creature-spell filter and
+// Raise Dead's creature-card graveyard return.
+(
+  id: "soul_manipulation",
+  name: "Soul Manipulation",
+  face_id: "soul_manipulation",
+  mana_cost: "{1}{U}{B}",
+  types: ["Instant"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 2,
+    modes: [
+      (
+        mode_id: "counter_creature_spell",
+        presentation: OracleLines([2]),
+        effects: [CounterTargetSpell(spell_filter: (card_type: Some(Creature)))],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target creature spell",
+          effect_indices: [0],
+        )])),
+      ),
+      (
+        mode_id: "return_creature_card",
+        presentation: OracleLines([3]),
+        effects: [MoveGraveyardCards(
+          filter: (card: Some((card_type: Some(Creature)))),
+          destination: Hand,
+        )],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target creature card in your graveyard",
+          effect_indices: [0],
+        )])),
+      ),
+    ],
+  ),
+)

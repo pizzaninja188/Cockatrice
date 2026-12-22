@@ -1,0 +1,21 @@
+// Oracle 11cb509d-21af-48f1-b355-135ebd3e4bd1; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.6c/603.10a (a dies trigger looks back in time when the creature leaves the battlefield),
+// 111.1/111.10 (token creation). No pinned ruling. Copy of Tukatongue Thallid's WhenSelfDies ->
+// CreateTokens trigger with the existing 2/2 black Zombie token.
+(
+  id: "doomed_dissenter",
+  name: "Doomed Dissenter",
+  face_id: "doomed_dissenter",
+  mana_cost: "{1}{B}",
+  types: ["Creature", "Human"],
+  power: 1,
+  toughness: 1,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfDies,
+    effect: [CreateTokens(token: "zombie_b_2_2", count: 1)],
+  )],
+)

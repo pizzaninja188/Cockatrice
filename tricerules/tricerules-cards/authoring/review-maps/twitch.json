@@ -1,0 +1,85 @@
+{
+  "format_version": 1,
+  "oracle_id": "321fd970-a259-448d-bd98-e85e386174f9",
+  "spans": [
+    {
+      "face_id": "twitch",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "twitch",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::TapOrUntap",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetKind::AnyPermanent",
+      "typed_path": "/faces/0/spell_effect/0/TapOrUntap/target/kind"
+    },
+    {
+      "symbol": "PermanentTypeFilter::Artifact",
+      "typed_path": "/faces/0/spell_effect/0/TapOrUntap/target/permanent_types"
+    },
+    {
+      "symbol": "PermanentTypeFilter::Creature",
+      "typed_path": "/faces/0/spell_effect/0/TapOrUntap/target/permanent_types"
+    },
+    {
+      "symbol": "PermanentTypeFilter::Land",
+      "typed_path": "/faces/0/spell_effect/0/TapOrUntap/target/permanent_types"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q139_batch_a::q139_tap_untap_twitch_taps_or_untaps_each_printed_class",
+      "covers": "actual Twitch taps or untaps an artifact, creature and land on both branches, asserts the draw in every leg, and the legal no-op still-draws path"
+    },
+    {
+      "test": "scenario q139_batch_a::q139_tap_untap_spells_reject_illegal_targets_and_fizzle_stale_ones",
+      "covers": "an enchantment is not a legal Twitch target"
+    },
+    {
+      "test": "mechanic_registry::q139_batch_a::q139_tap_untap_cantrips_match_the_printed_effects",
+      "covers": "reviewed tap-or-untap and draw shape"
+    },
+    {
+      "test": "mechanic_registry::q139_batch_a::q139_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity"
+    },
+    {
+      "test": "mechanic_registry::q139_batch_a::q139_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "scenario q139_batch_a::q139_tap_untap_twitch_may_decline_the_state_change_and_still_draws",
+      "covers": "actual Twitch may decline the state change and still draws one card"
+    },
+    {
+      "test": "scenario q139_batch_a::q139_tap_untap_twitch_fizzles_when_the_legal_target_leaves_before_resolution",
+      "covers": "actual Twitch fizzles and draws no card when its legal target leaves before resolution"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

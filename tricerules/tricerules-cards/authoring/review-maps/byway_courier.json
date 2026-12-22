@@ -1,0 +1,46 @@
+{
+  "format_version": 1,
+  "oracle_id": "e186cc6f-8c11-4475-a704-0b4c3a9eade9",
+  "spans": [
+    {
+      "face_id": "byway_courier",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfDies",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Investigate",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [
+    "clue"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q116_batch_a::q116_dies_byway_courier_investigates_under_its_controller",
+      "covers": "the dies trigger creates one Clue under its controller"
+    },
+    {
+      "test": "mechanic_registry::q116_batch_a::q116_dies_maps_the_shared_trigger_and_each_printed_rider",
+      "covers": "shared dies trigger and printed rider mapping"
+    },
+    {
+      "test": "mechanic_registry::q116_batch_a::q116_batch_identities_and_mana_values_match_the_pinned_bulk",
+      "covers": "printed identity and characteristics of byway_courier"
+    },
+    {
+      "test": "mechanic_registry::q116_batch_a::q116_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for byway_courier"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

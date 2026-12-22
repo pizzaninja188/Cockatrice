@@ -1,0 +1,25 @@
+// Oracle 01cdaf69-f53a-4735-92f2-ef149de4d5c9; source/rulings checked 2026-12-12 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 604.3/208.2a/613.4a (power-only creature-count characteristic-defining ability) and 702.20
+// (vigilance). Pinned 2025-06-06 ruling: the CDA works in all zones and counts itself on the
+// battlefield. Copy of Esgaroth Garrison's reviewed power-only CDA plus vigilance, with the
+// Legendary supertype.
+(
+  id: "snow_villiers",
+  name: "Snow Villiers",
+  face_id: "snow_villiers",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Human", "Rebel", "Monk"],
+  supertypes: ["Legendary"],
+  toughness: 3,
+  keywords: [Vigilance],
+  characteristic_defining_abilities: [(
+    ability_id: "characteristic_01",
+    presentation: OracleLines([2]),
+    definition: CountScaledPowerToughness(
+      count: BattlefieldCreatures(filter: (controllers: Controller)),
+      power_per_match: 1,
+      toughness_per_match: 0,
+    ),
+  )],
+)

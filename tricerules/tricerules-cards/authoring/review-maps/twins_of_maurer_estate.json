@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "378110e9-62d6-4dcf-a2e3-813081c82ec4",
+  "spans": [
+    {
+      "face_id": "twins_of_maurer_estate",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::Madness",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q124_batch_a::q124_madness_canary_simplest_twins_casts_for_madness_and_enters",
+      "covers": "canary simplest: actual twins_of_maurer_estate is discarded, exiled, cast for {2}{B} and enters as a 3/5"
+    },
+    {
+      "test": "scenario q124_batch_a::q124_madness_cards_cast_for_their_printed_costs_and_keep_their_bodies",
+      "covers": "the family pays each printed madness cost and keeps each printed body"
+    },
+    {
+      "test": "scenario q124_batch_a::q124_madness_offer_belongs_to_the_discarding_player",
+      "covers": "actual twins_of_maurer_estate is discarded by Mind Rot and the madness offer belongs to the discarding player, who may cast it off-turn"
+    },
+    {
+      "test": "mechanic_registry::q124_batch_a::q124_madness_cards_map_their_printed_madness_and_body",
+      "covers": "reviewed Madness {2}{B} and the printed 3/5 body"
+    },
+    {
+      "test": "mechanic_registry::q124_batch_a::q124_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q124_batch_a::q124_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

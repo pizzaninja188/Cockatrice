@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "29e9cf1c-a6bd-4bee-9000-ac1b4e19d6b0",
+  "spans": [
+    {
+      "face_id": "ritual_of_soot",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DestroyAll",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q185_batch_a::q185_canary_mass_sweeps_hardest_ritual_of_soot",
+      "covers": "canary hardest: actual Ritual of Soot casts for {2}{B}{B} and destroys mana-value 0 and 2 creatures while a mana-value 4 creature survives"
+    },
+    {
+      "test": "scenario q185_batch_a::q185_mass_sweeps_apply_printed_battlefield_sweeps",
+      "covers": "actual Ritual of Soot destroys printed mana-value 0, 2 and 3 creatures on either side and spares a mana-value 4 creature (pinned 2018-10-05 X=0/no-mana-cost ruling shape)"
+    },
+    {
+      "test": "scenario q185_batch_a::q185_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual ritual_of_soot rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q185_batch_a::q185_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value and types for ritual_of_soot"
+    },
+    {
+      "test": "mechanic_registry::q185_batch_a::q185_mass_sweeps_match_printed_shapes",
+      "covers": "exact printed mass-sweep typed shape for ritual_of_soot"
+    },
+    {
+      "test": "mechanic_registry::q185_batch_a::q185_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for ritual_of_soot"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

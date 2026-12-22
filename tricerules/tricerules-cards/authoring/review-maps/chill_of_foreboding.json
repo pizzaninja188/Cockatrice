@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "cd1677e4-c356-43cd-9766-5fb8a1e64249",
+  "spans": [
+    {
+      "face_id": "chill_of_foreboding",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "chill_of_foreboding",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/flashback_cost"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::Mill",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "PlayerRecipient::EachPlayer",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "CardFace::flashback_cost",
+      "typed_path": "/faces/0/flashback_cost"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q200_batch_a::q200_canary_flashback_simplest_chill_of_foreboding_mills_each_player_and_flashbacks",
+      "covers": "simplest flashback canary: actual Chill of Foreboding exact {2}{U} and {7}{U} flashback casts, each player mills exactly five, zone/count destinations and exile"
+    },
+    {
+      "test": "scenario q200_batch_a::q200_flashback_shared_underfunded_wrong_zone_and_timing_paths",
+      "covers": "Chill of Foreboding underfunded normal/flashback rejections, wrong cast method/zone paths and sorcery timing during the opponent turn"
+    },
+    {
+      "test": "scenario q200_batch_a::q200_flashback_countered_spell_is_still_exiled",
+      "covers": "actual countered flashback spell still exiles and skips its effect"
+    },
+    {
+      "test": "mechanic_registry::q200_batch_a::q200_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity and printed characteristics"
+    },
+    {
+      "test": "mechanic_registry::q200_batch_a::q200_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q200_batch_a::q200_flashback_riders_match_printed_shapes",
+      "covers": "Mill(Fixed 5, EachPlayer) shape and printed flashback cost"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

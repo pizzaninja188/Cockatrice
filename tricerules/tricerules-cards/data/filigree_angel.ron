@@ -1,0 +1,30 @@
+// Oracle 4a261c42-825d-4965-8ea7-80d50c43474e; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.9a-b (flying), 603.6a (entry trigger), 608.2h (count artifacts as the trigger resolves;
+// includes this artifact creature while it remains on the battlefield) and 119.3 (life gain).
+// Pinned 2009-05-01 ruling: counts Filigree Angel itself if still on the battlefield and still an
+// artifact on resolution -> EXERCISED by the canary and family count tests. Copy of Festival of
+// Trokin's counted GainLife payload with a coefficient of three and an artifact permanent count.
+(
+  id: "filigree_angel",
+  name: "Filigree Angel",
+  face_id: "filigree_angel",
+  mana_cost: "{5}{W}{W}{U}",
+  types: ["Artifact", "Creature", "Angel"],
+  power: 4,
+  toughness: 4,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [GainLife(amount: Count(Affine(terms: [(
+      coefficient: 3,
+      quantity: BattlefieldPermanents(filter: (
+        controllers: Controller,
+        matching: (kind: AnyPermanent, permanent_types: [Artifact]),
+      )),
+    )])))],
+  )],
+)

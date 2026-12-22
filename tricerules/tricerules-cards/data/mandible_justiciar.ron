@@ -1,0 +1,26 @@
+// Oracle ee8f3dbd-6e86-46c2-9393-7da6c3c4b46d; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (another artifact entering under your control triggers), 611.2a/514.2 (until-end-of-turn
+// pump), 613.4c (layer 7c power/toughness) and 702.15a-b (lifelink). "Another" excludes the source
+// itself through PermanentEventFilter::exclude_source. No pinned ruling. Copy of Beast-Kin
+// Ranger's WheneverPermanentEntersBattlefield + PumpTarget(subject: Source) trigger shape, with
+// Machinesmith Automaton as the shipped another-artifact-entry watcher analogue.
+(
+  id: "mandible_justiciar",
+  name: "Mandible Justiciar",
+  face_id: "mandible_justiciar",
+  mana_cost: "{1}{W}",
+  types: ["Artifact", "Creature", "Phyrexian", "Cleric"],
+  power: 2,
+  toughness: 1,
+  keywords: [Lifelink],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverPermanentEntersBattlefield(
+      controller: Controller,
+      filter: (permanent_type: Some(Artifact), exclude_source: true),
+    ),
+    effect: [PumpTarget(power: 1, toughness: 1, subject: Source)],
+  )],
+)

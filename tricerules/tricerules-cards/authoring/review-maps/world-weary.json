@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "de6e0f80-3a9e-4499-aec1-2513a0264538",
+  "spans": [
+    {
+      "face_id": "world_weary",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "world_weary",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "world_weary",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "SpellEffectKind::SearchLibrary",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q113_batch_a::q113_negative_aura_world_weary_landcycles",
+      "covers": "the actual card discards itself to the graveyard, searches a basic land and shuffles"
+    },
+    {
+      "test": "scenario q113_batch_a::q113_negative_aura_each_member_applies_printed_penalty",
+      "covers": "every actual Aura applies exactly its printed penalty"
+    },
+    {
+      "test": "mechanic_registry::q113_batch_a::q113_negative_aura_maps_definitions",
+      "covers": "-4/-4 modifier and {1}{B} basic landcycling"
+    },
+    {
+      "test": "mechanic_registry::q113_batch_a::q113_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

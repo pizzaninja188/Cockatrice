@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "2edf106d-f504-430e-ad9c-50fc95b0ad9c",
+  "spans": [
+    {
+      "face_id": "bone_picker",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cost_modifiers/0"
+      ]
+    },
+    {
+      "face_id": "bone_picker",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellCostModifier::ConditionalGenericReduction",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "CountExpression::CreatureDeathsThisTurn",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Deathtouch",
+      "typed_path": "/faces/0/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q122_batch_a::q122_cost_reduction_canary_simplest_bone_picker_needs_a_death_this_turn",
+      "covers": "canary simplest: actual bone_picker needs a creature death for its three-generic reduction and then lands its 3/2 flying deathtouch body"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_cost_reduction_cards_map_their_printed_reduction_and_body",
+      "covers": "reviewed CreatureDeathsThisTurn condition and keyword pair"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

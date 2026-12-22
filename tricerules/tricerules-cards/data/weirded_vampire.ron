@@ -1,0 +1,23 @@
+// Oracle 3af07cd3-36c3-4792-bc93-3ec82e1606bb; source/rulings checked 2026-12-10 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.35a-d (madness discards into exile and casts from there) and 400.7 (the resolved permanent
+// is a new object). A vanilla 3/3 body plus one StaticAbilityDef::Madness static, the same typed
+// entry Arrogant Wurm, Kitchen Imp and Bloodmad Vampire ship.
+// The nine pinned 2022-12-08 madness rulings share the disposition recorded on Twins of Maurer
+// Estate in this family; the scenario exercises the hand discard, immediate exile, printed madness cast
+// and the printed 3/3 body; the family's Mind Rot ownership scenario exercises the off-turn
+// timing override with Twins of Maurer Estate.
+(
+  id: "weirded_vampire",
+  name: "Weirded Vampire",
+  face_id: "weirded_vampire",
+  mana_cost: "{3}{B}",
+  types: ["Creature", "Vampire", "Horror"],
+  power: 3,
+  toughness: 3,
+  static_abilities: [(
+    ability_id: "madness",
+    presentation: OracleLines([1]),
+    definition: Madness(cost: "{2}{B}"),
+  )],
+)

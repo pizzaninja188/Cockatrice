@@ -1,0 +1,92 @@
+{
+  "format_version": 1,
+  "oracle_id": "08122109-6287-4d78-9242-2da8a25022b0",
+  "spans": [
+    {
+      "face_id": "subtle_strike",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "subtle_strike",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "subtle_strike",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "EffectSubject::Chosen",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0/PumpTarget/subject"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/1"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    },
+    {
+      "symbol": "CounterKind::PlusOnePlusOne",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0/PutCounters/counter"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q103_batch_a::q103_modal_one_or_both_canary_subtle_strike_can_shrink_and_grow_the_same_creature",
+      "covers": "canary simplest: the printed -1/-1 then +1/+1 counter on one creature"
+    },
+    {
+      "test": "scenario q103_batch_a::q103_modal_one_or_both_each_member_offers_exactly_its_two_printed_modes",
+      "covers": "the printed choose-one-or-both modal shape with two single-target modes"
+    },
+    {
+      "test": "scenario q103_batch_a::q103_modal_one_or_both_single_mode_is_legal_and_only_that_mode_resolves",
+      "covers": "choosing one mode resolves and does not apply the other"
+    },
+    {
+      "test": "scenario q103_batch_a::q103_modal_one_or_both_subtle_strike_keeps_the_counter_when_the_pump_target_leaves",
+      "covers": "pinned 2020-09-25 Subtle Strike ruling: an illegal pump target does not stop the counter mode"
+    },
+    {
+      "test": "mechanic_registry::q103_batch_a::q103_modal_one_or_both_maps_definitions",
+      "covers": "reviewed identity, printed characteristics and modal shape of subtle_strike"
+    },
+    {
+      "test": "mechanic_registry::q103_batch_a::q103_modal_one_or_both_payloads_are_the_printed_ones",
+      "covers": "the printed -1/-1 pump and +1/+1 counter payloads"
+    },
+    {
+      "test": "mechanic_registry::q103_batch_a::q103_modal_one_or_both_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for subtle_strike"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

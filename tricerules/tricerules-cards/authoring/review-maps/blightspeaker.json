@@ -1,0 +1,88 @@
+{
+  "format_version": 1,
+  "oracle_id": "0d16e52a-a7d0-4850-b49d-99f7978133e4",
+  "spans": [
+    {
+      "face_id": "blightspeaker",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    },
+    {
+      "face_id": "blightspeaker",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::TargetPlayerLosesLife",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/1/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::SearchLibrary",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0"
+    },
+    {
+      "symbol": "ZoneCardFilter.required_subtypes: [\"Rebel\"]",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0/SearchLibrary/filter/required_subtypes"
+    },
+    {
+      "symbol": "ZoneCardFilter.max_mana_value",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0/SearchLibrary/filter/max_mana_value"
+    },
+    {
+      "symbol": "SearchDestination::Battlefield",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0/SearchLibrary/destination"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q143_batch_a::q143_life_canary_hardest_blightspeaker_tutors_a_capped_rebel",
+      "covers": "actual blightspeaker: both printed abilities, the {4} tutor, subtype and cap"
+    },
+    {
+      "test": "scenario q143_batch_a::q143_life_cards_tap_for_the_printed_life_loss_and_keywords",
+      "covers": "actual blightspeaker first ability"
+    },
+    {
+      "test": "scenario q143_batch_a::q143_life_cards_reject_activation_while_tapped",
+      "covers": "actual blightspeaker tap-cost rejection"
+    },
+    {
+      "test": "scenario q143_batch_a::q143_life_blightspeaker_fails_to_find_and_still_shuffles",
+      "covers": "actual blightspeaker: a filtered search may find nothing and still shuffles (CR 701.23b/701.24)"
+    },
+    {
+      "test": "scenario q143_batch_a::q143_life_blightspeaker_rejects_activation_without_the_printed_mana",
+      "covers": "actual blightspeaker unfunded activation"
+    },
+    {
+      "test": "mechanic_registry::q143_batch_a::q143_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity and printed characteristics"
+    },
+    {
+      "test": "mechanic_registry::q143_batch_a::q143_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q143_batch_a::q143_life_cards_match_the_printed_tap_ability_and_tutor",
+      "covers": "reviewed tap life loss and Rebel tutor"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

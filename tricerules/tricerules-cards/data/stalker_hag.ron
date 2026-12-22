@@ -1,0 +1,20 @@
+// Oracle c6aa6091-5503-4c22-91af-f999112b0081; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.14a-c (swampwalk and forestwalk: can't be blocked while the defending player controls a
+// land with the named subtype), 107.4e (hybrid mana symbols {B/G}) and 202.1/205.1a (printed
+// characteristics). No pinned ruling. Two independent typed Evasion::Landwalk entries; hybrid
+// mana cost copies Eclipsed Elf's hybrid cost parser, with no abilities or static entries.
+(
+  id: "stalker_hag",
+  name: "Stalker Hag",
+  face_id: "stalker_hag",
+  mana_cost: "{B/G}{B/G}{B/G}",
+  types: ["Creature", "Hag"],
+  power: 3,
+  toughness: 2,
+  evasions: [
+    Landwalk(land_subtype: "Swamp"),
+    Landwalk(land_subtype: "Forest"),
+  ],
+)

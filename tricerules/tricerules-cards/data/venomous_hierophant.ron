@@ -1,0 +1,25 @@
+// Oracle e235d1ca-3099-46c1-8f33-798286292d71; source/rulings checked 2026-12-08 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27526ce6.
+// CR 702.2a-f (deathtouch), 603.6a (entry trigger) and 701.17a-b (mill that many from the library
+// top; an instruction always mills as many as possible).
+// No pinned ruling.
+// Two independent typed entries: the printed `Deathtouch` keyword of Ambush Viper and Necromancer's
+// Assistant's reviewed `Mill(count: 3)` entry trigger.
+(
+  id: "venomous_hierophant",
+  name: "Venomous Hierophant",
+  face_id: "venomous_hierophant",
+  mana_cost: "{3}{B}",
+  types: ["Creature", "Gorgon", "Cleric"],
+  power: 3,
+  toughness: 3,
+  keywords: [Deathtouch],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [Mill(count: 3)],
+    ),
+  ],
+)

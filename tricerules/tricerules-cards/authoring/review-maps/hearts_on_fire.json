@@ -1,0 +1,53 @@
+{
+  "format_version": 1,
+  "oracle_id": "c7502366-1a13-473a-b952-a26ce2e21cf2",
+  "spans": [
+    {
+      "face_id": "hearts_on_fire",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q191_batch_a::q191_canary_spell_simplest_hearts_on_fire",
+      "covers": "canary simplest: actual Hearts on Fire casts for {1}{R}, pumps one or two target creatures +2/+1 until cleanup"
+    },
+    {
+      "test": "scenario q191_batch_a::q191_spell_effects_reject_illegal_targets_and_stale_targets",
+      "covers": "actual Hearts on Fire rejects zero, three and noncreature targets and still pumps the surviving legal target when one of two targets is stale"
+    },
+    {
+      "test": "scenario q191_batch_a::q191_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual hearts_on_fire rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q191_batch_a::q191_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness, keywords, protections and printed spell keyword for hearts_on_fire"
+    },
+    {
+      "test": "mechanic_registry::q191_batch_a::q191_spell_effect_shapes",
+      "covers": "PumpTarget(+2/+1) over one-or-two target creatures for hearts_on_fire"
+    },
+    {
+      "test": "mechanic_registry::q191_batch_a::q191_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for hearts_on_fire"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

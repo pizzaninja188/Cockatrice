@@ -1,0 +1,11 @@
+ready 412 | core-shape cohorts with typed riders >=3: 0
+
+
+============================================================================================================
+UNTYPED RIDERS BLOCKING MEMBERS
+   2 ward {2}
+   2 ward {1}
+   1 protection from vampires, from werewolves, a
+   1 eternalize {2}{w}{w}
+   1 sneak {1}{r}{r}
+   1 choose a background

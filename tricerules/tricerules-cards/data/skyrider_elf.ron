@@ -1,0 +1,26 @@
+// Oracle c71f19be-aabc-44ef-a62b-57522b3a2c98; source/rulings checked 2026-12-15 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 207.2c (ability word), 106.1b (colorless is not a color), 601.2f-h (total cost and mana
+// payment), 614.1c/614.12 (the entry replacement), 122.1 (+1/+1 counters) and 702.9a-b (flying).
+// Six pinned 2015-08-25 rulings: colors of mana actually spent count, X does not itself affect
+// the counters (it only allows more colored mana to be spent), maximum five, copies spend no mana,
+// cast without paying spends no mana, and cost increases/reductions cannot be ignored. Copy of
+// Suntouched Myr's Count(ManaColorsSpentToCast) replacement and Skyreach Manta's Flying.
+(
+  id: "skyrider_elf",
+  name: "Skyrider Elf",
+  face_id: "skyrider_elf",
+  mana_cost: "{X}{G}{U}",
+  types: ["Creature", "Elf", "Warrior", "Ally"],
+  power: 0,
+  toughness: 0,
+  keywords: [Flying],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: EntersWithCounters(
+      counter: PlusOnePlusOne,
+      amount: Count(ManaColorsSpentToCast),
+    ),
+  )],
+)

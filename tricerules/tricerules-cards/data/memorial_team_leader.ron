@@ -1,0 +1,27 @@
+// Oracle c71d3775-0c71-4e37-979d-35e319f357f0; source/rulings checked 2026-12-19 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 611.3/613.1f/613.4c (continuous layer-7c anthem), 109.5 ("your" is the controller),
+// 60/703.4 (the active-player condition), 702.185a (Warp alternative cost and delayed exile)
+// and 611.2a (until the source leaves). No pinned ruling. Copy of Lumen-Class Frigate's
+// excluded-self AnthemPt with the ActivePlayer condition and Starfield Shepherd's Warp field.
+(
+  id: "memorial_team_leader",
+  name: "Memorial Team Leader",
+  face_id: "memorial_team_leader",
+  mana_cost: "{3}{R}",
+  warp_cost: Some("{1}{R}"),
+  types: ["Creature", "Kavu", "Soldier"],
+  power: 4,
+  toughness: 3,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: AnthemPt(
+      filter: (controller: Some(YouControl), exclude_self: true),
+      condition: Some(ActivePlayer(players: Controller)),
+      delta_power: 1,
+      delta_toughness: 0,
+    ),
+  )],
+)

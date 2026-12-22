@@ -1,0 +1,35 @@
+// Oracle 2836c144-7268-411a-b651-351cc4ef8fe9; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and
+// pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 509.1b (the flying-only block restriction; reach does not satisfy it), 602.2 (activation),
+// 611.2a/613.4c (pump) and 702.9a-b (flying).
+// Three independent typed entries: printed Flying, Belbe's Percher's exact
+// `SelfCombatRestriction(cant_block_creatures_matching: excluded_keywords: [Flying])`, and Nightwing
+// Shade's exact +1/+1 source pump. No pinned ruling.
+(
+  id: "battlefield_percher",
+  name: "Battlefield Percher",
+  face_id: "battlefield_percher",
+  mana_cost: "{3}{B}{B}",
+  types: ["Creature", "Bird"],
+  power: 2,
+  toughness: 2,
+  keywords: [Flying],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: SelfCombatRestriction(restriction: (
+        cant_block_creatures_matching: [(kind: Creature, excluded_keywords: [Flying])],
+      )),
+    ),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([3]),
+      costs: [Mana("{1}{B}")],
+      effect: [PumpTarget(power: 1, toughness: 1, subject: Source)],
+    ),
+  ],
+)

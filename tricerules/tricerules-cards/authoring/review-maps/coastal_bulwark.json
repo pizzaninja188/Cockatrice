@@ -1,0 +1,89 @@
+{
+  "format_version": 1,
+  "oracle_id": "449ed4b4-9e1e-4181-9090-af91802eba49",
+  "spans": [
+    {
+      "face_id": "coastal_bulwark",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "coastal_bulwark",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "coastal_bulwark",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Defender",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::ConditionalSelfModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "GameCondition::Quantity",
+      "typed_path": "/faces/0/static_abilities/0/definition/ConditionalSelfModifier/condition"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::LibraryPartition",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "LibraryPartitionKind::Surveil",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/LibraryPartition/kind"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q204_batch_a::q204_surveil_cards_cast_costs_bodies_and_underfunded_rejections",
+      "covers": "actual-card execution evidence for q204_surveil_cards_cast_costs_bodies_and_underfunded_rejections"
+    },
+    {
+      "test": "scenario q204_batch_a::q204_coastal_bulwark_defender_island_condition_and_surveil",
+      "covers": "actual-card execution evidence for q204_coastal_bulwark_defender_island_condition_and_surveil"
+    },
+    {
+      "test": "scenario q204_batch_a::q204_activated_abilities_reject_underfunded_and_tapped_sources_atomically",
+      "covers": "actual-card execution evidence for q204_activated_abilities_reject_underfunded_and_tapped_sources_atomically"
+    },
+    {
+      "test": "mechanic_registry::q204_batch_a::q204_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, supertypes, body and keywords"
+    },
+    {
+      "test": "mechanic_registry::q204_batch_a::q204_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q204_batch_a::q204_activated_surveil_permanents_match_printed_shapes",
+      "covers": "printed typed shape"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

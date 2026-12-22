@@ -1,0 +1,31 @@
+// Oracle 34f9a03e-ca95-4d3e-9e63-7297b5513481; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 118.8 and 601.2f-h (sacrifice is an additional cost paid before casting), 701.21 (sacrifice),
+// 115.1a (one creature target), 120.2b/120.3e (the spell is the damage source and damage is marked
+// on the target) and 608.2b (an illegal sole target means the spell does not resolve and the paid
+// cost stays paid).
+// Two independent typed entries: the shipped mandatory `additional_costs: [SacrificePermanent]` with
+// the creature-or-enchantment `any_of` filter (Artillerize's disjunctive filter shape) and the
+// shipped targeted `DamageTarget` at the printed 5 (Flame Slash).
+// Two pinned 2020-01-24 rulings:
+//   "Final Flare has no extra effect if you sacrifice an enchantment creature."
+//   -> EXERCISED: the enchantment-creature scenario sacrifices an enchantment creature and still
+//      deals exactly 5.
+//   "You must sacrifice exactly one creature or enchantment to cast Final Flare; you can't cast it
+//    without sacrificing a permanent, and you can't sacrifice additional permanents."
+//   -> EXERCISED: a cast with no sacrifice and a cast with an artifact are rejected, the
+//      noncreature-enchantment branch is accepted, and a second selection is rejected.
+(
+  id: "final_flare",
+  name: "Final Flare",
+  face_id: "final_flare",
+  mana_cost: "{2}{R}",
+  types: ["Instant"],
+  additional_costs: [
+    SacrificePermanent(filter: (any_of: Some([
+      (kind: Creature, controller: You),
+      (kind: AnyPermanent, controller: You, permanent_types: [Enchantment]),
+    ]))),
+  ],
+  spell_effect: [DamageTarget(amount: 5, target: (kind: Creature))],
+)

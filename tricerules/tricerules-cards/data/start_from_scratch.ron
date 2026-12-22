@@ -1,0 +1,52 @@
+// Oracle d8e255ec-7d66-43f6-b5f0-712f5957687f; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 700.2 (modes chosen as the spell is cast and recorded), 601.2b/601.2c (mode and target
+// announcement), 115.1a/601.2c (each mode owns its own target group), 115.4 (any target includes
+// players, creatures, planeswalkers and battles), 120.3 (damage), 611.2a/514.2 (turn-scoped
+// damage), 608.2b (stale sole target), 701.8 (destroy) and 205.3 (Lesson is a spell subtype
+// with no special rules). The two pinned 2021-04-16 rulings restate that Lessons may be included
+// in a main deck like other instants/sorceries and that the Lesson subtype has no special rules.
+// Copy of Prismari Charm's any-target PerTarget damage leaf at 1 and Glorious Decay/Smelt artifact
+// destruction.
+(
+  id: "start_from_scratch",
+  name: "Start from Scratch",
+  face_id: "start_from_scratch",
+  mana_cost: "{2}{R}",
+  types: ["Sorcery", "Lesson"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 1,
+    modes: [
+      (
+        mode_id: "damage_any_target",
+        presentation: OracleLines([2]),
+        effects: [DamageTarget(
+          amount: 1,
+          target: (kind: AnyTarget),
+        )],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose any target",
+          effect_indices: [0],
+        )])),
+      ),
+      (
+        mode_id: "destroy_artifact",
+        presentation: OracleLines([3]),
+        effects: [Destroy(subject: Chosen((
+          kind: AnyPermanent,
+          permanent_types: [Artifact],
+        )))],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target artifact",
+          effect_indices: [0],
+        )])),
+      ),
+    ],
+  ),
+)

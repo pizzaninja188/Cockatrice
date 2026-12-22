@@ -1,0 +1,52 @@
+// Oracle 84c912e8-6a92-47f7-88b6-e777bd0bb424; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.6a (enters triggers), 603.3b (the controller orders simultaneous triggers), 603.3d
+// (each trigger's target is chosen as it is put on the stack), 608.2c-d (the returned creature is
+// chosen on resolution, not targeted), 115.1 (one player-or-planeswalker target), 120.3 (damage)
+// and 105.2 (red or green creature filter). Pinned 2004-10-04 rulings: you choose the trigger
+// order, and you choose the creature to return on resolution without targeting it.
+// Copy of Horned Kavu's return program plus Goretusk Firebeast's player-or-planeswalker damage.
+(
+  id: "sparkcaster",
+  name: "Sparkcaster",
+  face_id: "sparkcaster",
+  mana_cost: "{2}{R}{G}",
+  types: ["Creature", "Kavu"],
+  power: 5,
+  toughness: 3,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      program: Some((body: (steps: [
+        (id: "choose_creature", bind: ["creature"], kind: Perform(ChoosePermanents(
+          filter: (any_of: Some([
+            (kind: Creature, controller: You, is_color: Some(Red)),
+            (kind: Creature, controller: You, is_color: Some(Green)),
+          ])),
+          min: 1,
+          max: 1,
+        ))),
+        (id: "return_creature", input: Some("creature"), kind: Perform(
+          ReturnToOwnersHand(subject: PreviousEffectObject))),
+      ]))),
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [DamageTarget(amount: 1, target: (any_of: Some([
+        (kind: AnyPlayer),
+        (kind: AnyPermanent, permanent_types: [Planeswalker]),
+      ])))],
+      targeting: Some((groups: [(
+        min: 1,
+        max: 1,
+        prompt: "Choose target player or planeswalker",
+        effect_indices: [0],
+      )])),
+    ),
+  ],
+)

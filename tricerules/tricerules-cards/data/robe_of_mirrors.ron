@@ -1,0 +1,23 @@
+// Oracle 093a20e5-ff14-41c7-b16c-1f745ddf6942; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 303.4a (Aura attach), 613.1f (layer-6 keyword grant), 702.18 (shroud) and 704.5m (unattached
+// Aura cleanup). Pinned 2010-08-15 ruling: shroud does not remove Auras already attached and does
+// not stop other effects from moving an Aura onto the creature -> N/A because this campaign's
+// scenarios do not move an Aura after resolution.
+// One shipped typed composition: Alexi's Cloak's AttachedModifier shroud grant without its flash,
+// at the printed {U}.
+(
+  id: "robe_of_mirrors",
+  name: "Robe of Mirrors",
+  face_id: "robe_of_mirrors",
+  mana_cost: "{U}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: AttachedModifier(keywords: [Shroud]),
+    ),
+  ],
+)

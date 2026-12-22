@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "a7cc69fd-0c67-44fc-be9d-d8f5b1bd54f5",
+  "spans": [
+    {
+      "face_id": "plague_dogs",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "plague_dogs",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfDies",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpAll",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "CreatureScopeFilter",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/PumpAll/filter"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::SacrificeSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q137_batch_a::q137_dies_mass_pump_plague_dogs_shrinks_every_creature_and_can_be_sacrificed_to_draw",
+      "covers": "actual Plague Dogs dies trigger applies the printed shrink to every creature"
+    },
+    {
+      "test": "mechanic_registry::q137_batch_a::q137_dies_mass_pump_matches_the_printed_dies_trigger",
+      "covers": "reviewed mass shrink dies trigger"
+    },
+    {
+      "test": "mechanic_registry::q137_batch_a::q137_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity and printed characteristics"
+    },
+    {
+      "test": "mechanic_registry::q137_batch_a::q137_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

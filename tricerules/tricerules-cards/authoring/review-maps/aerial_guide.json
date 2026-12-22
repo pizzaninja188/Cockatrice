@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "b56c0846-e465-4251-93ea-2e3e7be8dffc",
+  "spans": [
+    {
+      "face_id": "aerial_guide",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "aerial_guide",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverSelfAttacks",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywords",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q115_batch_a::q115_attack_aerial_guide_grants_flying_only_to_another_attacker",
+      "covers": "actual aerial_guide clause coverage"
+    },
+    {
+      "test": "mechanic_registry::q115_batch_a::q115_attack_maps_the_shared_trigger_and_each_printed_rider",
+      "covers": "actual aerial_guide clause coverage"
+    },
+    {
+      "test": "mechanic_registry::q115_batch_a::q115_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "actual aerial_guide clause coverage"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

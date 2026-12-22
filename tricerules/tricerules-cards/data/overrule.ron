@@ -1,0 +1,16 @@
+// Oracle fa43d688-99de-4774-ac2d-2d01866eef58; source/rulings checked 2026-12-13 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 107.3 (announced X), 701.6 (counter), 118.12a (optional payment), 119.3 (life gain) and 608.2c.
+// Pinned 2006-05-01 ruling: you gain the life whether or not the spell's controller pays {X} and
+// whether or not the spell is countered. Copy of Offering to Asha's counter-then-gain, with X.
+(
+  id: "overrule",
+  name: "Overrule",
+  face_id: "overrule",
+  mana_cost: "{X}{W}{U}",
+  types: ["Instant"],
+  spell_effect: [
+    CounterTargetSpell(spell_filter: (), unless_controller_pays: Some("X")),
+    GainLife(amount: "X"),
+  ],
+)

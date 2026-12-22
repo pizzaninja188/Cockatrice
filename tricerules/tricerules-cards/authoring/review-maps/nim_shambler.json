@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "83d2ff7f-4d6e-4cc0-b8a9-3c5b3236eea0",
+  "spans": [
+    {
+      "face_id": "nim_shambler",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "nim_shambler",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::CountScaledSelfPt",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "AbilityCost::SacrificePermanent",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Regenerate",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q188_batch_a::q188_creature_nim_shambler_static_and_regenerate",
+      "covers": "actual Nim Shambler casts for {2}{B}{B} as a 2/1; its static gets +1/+0 for each artifact its controller controls, re-evaluating as artifacts enter and leave and ignoring opponents' artifacts; its sacrifice-a-creature activation regenerates the source with one shield, allows self-sacrifice, passes ordinary destruction once, and rejects opponent-creature payment"
+    },
+    {
+      "test": "scenario q188_batch_a::q188_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual nim_shambler rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q188_batch_a::q188_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value, types and 2/1 body for nim_shambler"
+    },
+    {
+      "test": "mechanic_registry::q188_batch_a::q188_creature_composition_shapes",
+      "covers": "exact counted-artifact +1/+0 static and sacrifice-a-creature regenerate-source shape for nim_shambler"
+    },
+    {
+      "test": "mechanic_registry::q188_batch_a::q188_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for nim_shambler"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

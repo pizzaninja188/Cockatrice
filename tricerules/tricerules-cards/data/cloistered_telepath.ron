@@ -1,0 +1,28 @@
+// Oracle 8656291d-8de7-4341-b1ee-0fcd65d629a4; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.8a (flash), 603.6a (entry trigger), 121.1 (draw) and 701.9 (discard). The draw and
+// discard are one ordered resolution program, so an empty library loses before the discard.
+// No pinned ruling. Copy of Bellowing Crier's reviewed entry loot program plus Flash.
+(
+  id: "cloistered_telepath",
+  name: "Cloistered Telepath",
+  face_id: "cloistered_telepath",
+  mana_cost: "{1}{U}",
+  types: ["Creature", "Talosian", "Advisor"],
+  power: 2,
+  toughness: 1,
+  keywords: [Flash],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    program: Some((
+      body: (
+        steps: [
+          (id: "draw_cards", kind: Perform(Draw(count: 1))),
+          (id: "discard_cards", kind: Perform(Discard(quantity: Exact(1)))),
+        ],
+      ),
+    )),
+  )],
+)

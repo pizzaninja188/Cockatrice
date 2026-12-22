@@ -1,0 +1,81 @@
+{
+  "format_version": 1,
+  "oracle_id": "0dc30c06-3900-44e8-9e63-c232e42c1b5c",
+  "spans": [
+    {
+      "face_id": "marshaling_cry",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1"
+      ]
+    },
+    {
+      "face_id": "marshaling_cry",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    },
+    {
+      "face_id": "marshaling_cry",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/flashback_cost"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::PumpAll",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywordsAll",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::DiscardSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "CardFace::flashback_cost",
+      "typed_path": "/faces/0/flashback_cost"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q124_batch_a::q124_cycling_marshaling_cry_pumps_team_and_flashbacks",
+      "covers": "actual marshaling_cry pumps and grants vigilance only to its controller team, then flashbacks for {3}{W} and exiles"
+    },
+    {
+      "test": "scenario q124_batch_a::q124_cycling_cards_cycle_for_two_discard_and_draw_one",
+      "covers": "actual marshaling_cry cycles for {2}, discards itself and draws one"
+    },
+    {
+      "test": "mechanic_registry::q124_batch_a::q124_cycling_riders_map_the_shared_cycling_two_and_their_payloads",
+      "covers": "reviewed the pump/vigilance payload, flashback cost and Cycling {2}"
+    },
+    {
+      "test": "mechanic_registry::q124_batch_a::q124_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q124_batch_a::q124_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

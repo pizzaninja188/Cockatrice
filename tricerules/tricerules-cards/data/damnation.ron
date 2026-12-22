@@ -1,0 +1,12 @@
+// Oracle d57a8f0b-7989-4db5-8756-6f2690097252; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 701.8 (destroy), 701.19c (destruction that can't be regenerated) and 608.2c. No pinned
+// ruling. Copy of Wrath of God's bare creature sweep with printed prevent_regeneration true.
+(
+  id: "damnation",
+  name: "Damnation",
+  face_id: "damnation",
+  mana_cost: "{2}{B}{B}",
+  types: ["Sorcery"],
+  spell_effect: [DestroyAll(kind: (kind: Creature), prevent_regeneration: true)],
+)

@@ -1,0 +1,27 @@
+// Oracle 4ef6ec4a-bbd2-487f-98c2-c0e78aebb550; source/rulings checked 2026-12-21 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f6256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 120.2/120.3 (damage to each creature with flying and each player), 119.3 (damage causes
+// loss of life), 702.9a (flying), 704.5g (lethal damage), 514.2 (damage clears at cleanup) and
+// 702.29a-b (cycling as a hand-zone activated ability). Pinned 2008-10-01 ruling: cycling is an
+// activated ability; it interacts with abilities that care about activations, not spells.
+// Copy of Fire Tempest's flying damage pair at the printed fixed 3 plus the reviewed Cycling {2}
+// hand ability.
+(
+  id: "claws_of_wirewood",
+  name: "Claws of Wirewood",
+  face_id: "claws_of_wirewood",
+  mana_cost: "{3}{G}",
+  types: ["Sorcery"],
+  spell_effect: [
+    DamageAll(amount: 3, kind: (kind: Creature, required_keywords: [Flying])),
+    DamagePlayer(amount: 3, who: EachPlayer),
+  ],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    source_zone: Hand,
+    costs: [Mana("{2}"), DiscardSelf],
+    effect: [Draw(count: 1)],
+  )],
+)

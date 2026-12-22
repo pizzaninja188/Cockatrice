@@ -1,0 +1,54 @@
+{
+  "format_version": 1,
+  "oracle_id": "c17d5153-cc74-4fbb-9d75-f7ee7b557b0a",
+  "spans": [
+    {
+      "face_id": "scatter_the_seeds",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "scatter_the_seeds",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Convoke",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [
+    "saproling_g_1_1"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q107_batch_a::q107_convoke_canary_convokes_summoning_sick_creatures",
+      "covers": "the family canary exercises this member's printed payload and the shared convoke payment path"
+    },
+    {
+      "test": "scenario q107_batch_a::q107_convoke_each_member_applies_its_printed_payload",
+      "covers": "the member asserts exactly three Saproling tokens on the battlefield"
+    },
+    {
+      "test": "mechanic_registry::q107_batch::q107_convoke_cards_map_definitions_and_share_convoke",
+      "covers": "the registry test asserts the token id and the printed count of three"
+    },
+    {
+      "test": "mechanic_registry::q107_batch::q107_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "the fingerprint guard pins the normalized Oracle text"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

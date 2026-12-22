@@ -1,0 +1,22 @@
+// Oracle 7549656b-359f-467e-90ab-6b21d93c26b9; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27526ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 700.4/603.6c and 608.2h (a dies trigger looks back in time; the departed source deals the
+// damage as printed), 120.3 (damage to its controller) and 119.3 (life total change).
+// No pinned ruling. Copy of Serendib Efreet's controller-directed damage primitive on a dies
+// trigger.
+(
+  id: "sell-sword_brute",
+  name: "Sell-Sword Brute",
+  face_id: "sell_sword_brute",
+  mana_cost: "{1}{R}",
+  types: ["Creature", "Human", "Mercenary"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfDies,
+    effect: [DamagePlayer(amount: 2)],
+  )],
+)

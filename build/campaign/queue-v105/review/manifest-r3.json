@@ -1,0 +1,456 @@
+{
+  "queue": "queue-v105",
+  "product_paths": [
+    "tricerules/CARDS.md",
+    "tricerules/tricerules-cards/authoring/review-maps/archaeological_dig.json",
+    "tricerules/tricerules-cards/authoring/review-maps/blasted_landscape.json",
+    "tricerules/tricerules-cards/authoring/review-maps/crushing_canopy.json",
+    "tricerules/tricerules-cards/authoring/review-maps/crushing_vines.json",
+    "tricerules/tricerules-cards/authoring/review-maps/destroy_evil.json",
+    "tricerules/tricerules-cards/authoring/review-maps/healing_hands.json",
+    "tricerules/tricerules-cards/authoring/review-maps/holdout_settlement.json",
+    "tricerules/tricerules-cards/authoring/review-maps/leave_in_the_dust.json",
+    "tricerules/tricerules-cards/authoring/review-maps/recover.json",
+    "tricerules/tricerules-cards/authoring/review-maps/survivors_encampment.json",
+    "tricerules/tricerules-cards/authoring/review-maps/true_loves_kiss.json",
+    "tricerules/tricerules-cards/authoring/review-maps/urborg_uprising.json",
+    "tricerules/tricerules-cards/data/archaeological_dig.ron",
+    "tricerules/tricerules-cards/data/blasted_landscape.ron",
+    "tricerules/tricerules-cards/data/crushing_canopy.ron",
+    "tricerules/tricerules-cards/data/crushing_vines.ron",
+    "tricerules/tricerules-cards/data/destroy_evil.ron",
+    "tricerules/tricerules-cards/data/healing_hands.ron",
+    "tricerules/tricerules-cards/data/holdout_settlement.ron",
+    "tricerules/tricerules-cards/data/leave_in_the_dust.ron",
+    "tricerules/tricerules-cards/data/recover.ron",
+    "tricerules/tricerules-cards/data/survivors_encampment.ron",
+    "tricerules/tricerules-cards/data/true_loves_kiss.ron",
+    "tricerules/tricerules-cards/data/urborg_uprising.ron",
+    "tricerules/tricerules-cards/presentation/oracle_fingerprints.tsv",
+    "tricerules/tricerules-cards/tests/q105_batch.rs",
+    "tricerules/tricerules-cards/tests/suites/mechanic_registry.rs",
+    "tricerules/tricerules-core/tests/scenario.rs",
+    "tricerules/tricerules-core/tests/scenario/q105_batch_a.rs",
+    "tricerules/tricerules-core/tests/scenario/q105_batch_b.rs",
+    "tricerules/tricerules-core/tests/scenario/q105_batch_c.rs"
+  ],
+  "product_digest": "32c1fac2973b376ec6b6be6d7f424c3b025a82c9dedf5c8fe79fe310dffe9758",
+  "record_paths": [
+    "build/campaign/blocked.tsv",
+    "build/campaign/families/q105-01-modal-restricted-destroy/family.md",
+    "build/campaign/families/q105-02-colorless-land-riders/family.md",
+    "build/campaign/families/q105-03-payload-then-draw/family.md",
+    "build/campaign/queue-v105/cards.tsv",
+    "build/campaign/queue-v105/families/01-modal-restricted-destroy/rulings/618cd1bc-4422-441b-906f-1a209277be93.jsonl",
+    "build/campaign/queue-v105/families/01-modal-restricted-destroy/rulings/aebe0ba5-70b2-406b-b53b-03b12a95c2c2.jsonl",
+    "build/campaign/queue-v105/families/01-modal-restricted-destroy/rulings/b75e667a-1ceb-445a-acf4-ae1fd2dae9e7.jsonl",
+    "build/campaign/queue-v105/families/01-modal-restricted-destroy/source-index.tsv",
+    "build/campaign/queue-v105/families/01-modal-restricted-destroy/source/618cd1bc-4422-441b-906f-1a209277be93.json",
+    "build/campaign/queue-v105/families/01-modal-restricted-destroy/source/aebe0ba5-70b2-406b-b53b-03b12a95c2c2.json",
+    "build/campaign/queue-v105/families/01-modal-restricted-destroy/source/b75e667a-1ceb-445a-acf4-ae1fd2dae9e7.json",
+    "build/campaign/queue-v105/families/02-colorless-land-riders/rulings/152e7e91-4eda-4e72-a9fb-bd5cb2e68239.jsonl",
+    "build/campaign/queue-v105/families/02-colorless-land-riders/rulings/9c8007ac-4b3d-4444-93e9-f583185e5d81.jsonl",
+    "build/campaign/queue-v105/families/02-colorless-land-riders/rulings/cf438848-da86-4db6-b3b8-4dd8570be3b8.jsonl",
+    "build/campaign/queue-v105/families/02-colorless-land-riders/rulings/e6b77545-de5c-4f4a-b7ea-83498fb33ba8.jsonl",
+    "build/campaign/queue-v105/families/02-colorless-land-riders/source-index.tsv",
+    "build/campaign/queue-v105/families/02-colorless-land-riders/source/152e7e91-4eda-4e72-a9fb-bd5cb2e68239.json",
+    "build/campaign/queue-v105/families/02-colorless-land-riders/source/9c8007ac-4b3d-4444-93e9-f583185e5d81.json",
+    "build/campaign/queue-v105/families/02-colorless-land-riders/source/cf438848-da86-4db6-b3b8-4dd8570be3b8.json",
+    "build/campaign/queue-v105/families/02-colorless-land-riders/source/e6b77545-de5c-4f4a-b7ea-83498fb33ba8.json",
+    "build/campaign/queue-v105/families/03-payload-then-draw/rulings/3cc48835-3ac0-4774-b380-f9b21d2dc974.jsonl",
+    "build/campaign/queue-v105/families/03-payload-then-draw/rulings/7bb843b6-c55b-4796-b1a7-2fff7b05c276.jsonl",
+    "build/campaign/queue-v105/families/03-payload-then-draw/rulings/882d3be7-1c0f-4d2b-8f2e-32369488ef82.jsonl",
+    "build/campaign/queue-v105/families/03-payload-then-draw/rulings/9506aba2-5e1d-48c5-ace8-4beb824ad8af.jsonl",
+    "build/campaign/queue-v105/families/03-payload-then-draw/rulings/f4361602-63da-430b-adbb-36d74e987aa6.jsonl",
+    "build/campaign/queue-v105/families/03-payload-then-draw/source-index.tsv",
+    "build/campaign/queue-v105/families/03-payload-then-draw/source/3cc48835-3ac0-4774-b380-f9b21d2dc974.json",
+    "build/campaign/queue-v105/families/03-payload-then-draw/source/7bb843b6-c55b-4796-b1a7-2fff7b05c276.json",
+    "build/campaign/queue-v105/families/03-payload-then-draw/source/882d3be7-1c0f-4d2b-8f2e-32369488ef82.json",
+    "build/campaign/queue-v105/families/03-payload-then-draw/source/9506aba2-5e1d-48c5-ace8-4beb824ad8af.json",
+    "build/campaign/queue-v105/families/03-payload-then-draw/source/f4361602-63da-430b-adbb-36d74e987aa6.json",
+    "build/campaign/queue-v105/revalidation.tsv",
+    "build/campaign/queue-v105/review-brief.md",
+    "build/campaign/queue-v105/selection.md",
+    "build/campaign/status.tsv"
+  ],
+  "round": "r3",
+  "families": {
+    "01-modal-restricted-destroy": [
+      "crushing_canopy",
+      "crushing_vines",
+      "destroy_evil"
+    ],
+    "02-colorless-land-riders": [
+      "archaeological_dig",
+      "blasted_landscape",
+      "holdout_settlement",
+      "survivors_encampment"
+    ],
+    "03-payload-then-draw": [
+      "healing_hands",
+      "recover",
+      "leave_in_the_dust",
+      "true_loves_kiss",
+      "urborg_uprising"
+    ]
+  },
+  "snapshot": {
+    "path": "build/campaign/queue-v105/review/snapshot-r3.tar",
+    "sha256": "3c447a8e572f99b1e314d251ee3d58ef9a3df2a765ede01ca49f18f234057b7a",
+    "bytes": 2375680
+  },
+  "pinned_bulk": {
+    "path": "oracle-cards.jsonl.gz",
+    "sha256": "1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6"
+  },
+  "pinned_bulk_campaign": {
+    "path": "/tmp/scryfall-analysis/oracle-cards.jsonl.gz",
+    "sha256": "a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853"
+  },
+  "pinned_rulings": {
+    "path": "build/campaign/source/rulings.jsonl.gz",
+    "sha256": "84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d"
+  },
+  "entries": [
+    {
+      "path": "build/campaign/blocked.tsv",
+      "sha256": "888adaff8e777744bd005bb2f2d4a7f84a6f3ed0e223fe25b3766c9e8efb5385",
+      "bytes": 30020
+    },
+    {
+      "path": "build/campaign/families/q105-01-modal-restricted-destroy/family.md",
+      "sha256": "dfcc8e939162fd4cb104ca2eeba52030e771de3175594d6d2798117fb8e03e8f",
+      "bytes": 7138
+    },
+    {
+      "path": "build/campaign/families/q105-02-colorless-land-riders/family.md",
+      "sha256": "e67e6e67f15c9077f14d198c351f0388c48af6e5743b8f47a18b5e0d483fdabb",
+      "bytes": 9755
+    },
+    {
+      "path": "build/campaign/families/q105-03-payload-then-draw/family.md",
+      "sha256": "a5fa88ffa6ea043b8a9a0ca5dda3101decc7d46700e86eaee536b171608d6a40",
+      "bytes": 9027
+    },
+    {
+      "path": "build/campaign/queue-v105/cards.tsv",
+      "sha256": "f0118c2eb8da9a34ed1f99fea7e2219818d9ebd3d6427ba879144014c6b3dbbe",
+      "bytes": 1301
+    },
+    {
+      "path": "build/campaign/queue-v105/families/01-modal-restricted-destroy/rulings/618cd1bc-4422-441b-906f-1a209277be93.jsonl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "build/campaign/queue-v105/families/01-modal-restricted-destroy/rulings/aebe0ba5-70b2-406b-b53b-03b12a95c2c2.jsonl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "build/campaign/queue-v105/families/01-modal-restricted-destroy/rulings/b75e667a-1ceb-445a-acf4-ae1fd2dae9e7.jsonl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "build/campaign/queue-v105/families/01-modal-restricted-destroy/source-index.tsv",
+      "sha256": "53b8a7be904dc4101d46dee019b2b04c471a2d6f1396752502383d47eb1d6653",
+      "bytes": 294
+    },
+    {
+      "path": "build/campaign/queue-v105/families/01-modal-restricted-destroy/source/618cd1bc-4422-441b-906f-1a209277be93.json",
+      "sha256": "214e5d84dcf79d24e337ab714f80edf88cd58e17af9d998dbd13627a1ff23afb",
+      "bytes": 5837
+    },
+    {
+      "path": "build/campaign/queue-v105/families/01-modal-restricted-destroy/source/aebe0ba5-70b2-406b-b53b-03b12a95c2c2.json",
+      "sha256": "8cb642f53eaf409764a587f3fe414df6c1c5d97be3820f1a6a9e685352aa3854",
+      "bytes": 5724
+    },
+    {
+      "path": "build/campaign/queue-v105/families/01-modal-restricted-destroy/source/b75e667a-1ceb-445a-acf4-ae1fd2dae9e7.json",
+      "sha256": "3062a19894d82fdbed0f9297412560a7e87d12d03b68ab73c5b561578a158529",
+      "bytes": 5664
+    },
+    {
+      "path": "build/campaign/queue-v105/families/02-colorless-land-riders/rulings/152e7e91-4eda-4e72-a9fb-bd5cb2e68239.jsonl",
+      "sha256": "fdbe91d972de44b64928ed71a03195d5a2b0fcd0457790786b038c6075d00783",
+      "bytes": 673
+    },
+    {
+      "path": "build/campaign/queue-v105/families/02-colorless-land-riders/rulings/9c8007ac-4b3d-4444-93e9-f583185e5d81.jsonl",
+      "sha256": "15793ec6a09edd23627eae926a0e9fcb3220f8ff43cae5c3ae641a84a5326908",
+      "bytes": 372
+    },
+    {
+      "path": "build/campaign/queue-v105/families/02-colorless-land-riders/rulings/cf438848-da86-4db6-b3b8-4dd8570be3b8.jsonl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "build/campaign/queue-v105/families/02-colorless-land-riders/rulings/e6b77545-de5c-4f4a-b7ea-83498fb33ba8.jsonl",
+      "sha256": "2c5123a1976d0bf7bba77692084170240bffe0c307e9fec9b4e3a14b047e4294",
+      "bytes": 380
+    },
+    {
+      "path": "build/campaign/queue-v105/families/02-colorless-land-riders/source-index.tsv",
+      "sha256": "6c7fbe41272c626a72e682b55bc184cc89550a3a89c8792bfc90346057cd29f6",
+      "bytes": 375
+    },
+    {
+      "path": "build/campaign/queue-v105/families/02-colorless-land-riders/source/152e7e91-4eda-4e72-a9fb-bd5cb2e68239.json",
+      "sha256": "7bea562a441b5b2576ecc1fcd3eeca5f33666c97c855f2976799a929d5befafc",
+      "bytes": 5771
+    },
+    {
+      "path": "build/campaign/queue-v105/families/02-colorless-land-riders/source/9c8007ac-4b3d-4444-93e9-f583185e5d81.json",
+      "sha256": "642d553c916923f67341a66be6fb53f64c4bd877a27d4a295598b0f537f7864f",
+      "bytes": 5505
+    },
+    {
+      "path": "build/campaign/queue-v105/families/02-colorless-land-riders/source/cf438848-da86-4db6-b3b8-4dd8570be3b8.json",
+      "sha256": "51906704e7849948fd2179311c1efbc8157f903a17685a7d7980d004b2cb88c6",
+      "bytes": 5585
+    },
+    {
+      "path": "build/campaign/queue-v105/families/02-colorless-land-riders/source/e6b77545-de5c-4f4a-b7ea-83498fb33ba8.json",
+      "sha256": "141c8da1ace5cf8eb5be73b5c6a01dfe734b7db0c3c1ab994110af8f2c3cd199",
+      "bytes": 5733
+    },
+    {
+      "path": "build/campaign/queue-v105/families/03-payload-then-draw/rulings/3cc48835-3ac0-4774-b380-f9b21d2dc974.jsonl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "build/campaign/queue-v105/families/03-payload-then-draw/rulings/7bb843b6-c55b-4796-b1a7-2fff7b05c276.jsonl",
+      "sha256": "ac7f369823ffcdd016ed080acc93d94056254a356cebf2983c8db6b2452a4270",
+      "bytes": 280
+    },
+    {
+      "path": "build/campaign/queue-v105/families/03-payload-then-draw/rulings/882d3be7-1c0f-4d2b-8f2e-32369488ef82.jsonl",
+      "sha256": "ce4d268d96fa2363ceb9709447e9ce6af003def12c2392b6501e64cfb69b5ad9",
+      "bytes": 503
+    },
+    {
+      "path": "build/campaign/queue-v105/families/03-payload-then-draw/rulings/9506aba2-5e1d-48c5-ace8-4beb824ad8af.jsonl",
+      "sha256": "aa2d9ff09a5949a367075eeaa008c75ae9bbf2669940ef3dec397d347c8a98cf",
+      "bytes": 317
+    },
+    {
+      "path": "build/campaign/queue-v105/families/03-payload-then-draw/rulings/f4361602-63da-430b-adbb-36d74e987aa6.jsonl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "build/campaign/queue-v105/families/03-payload-then-draw/source-index.tsv",
+      "sha256": "034cf421ab7857ecbce39e97abc925d8d2ffdf3bc382853e3653d778af226027",
+      "bytes": 456
+    },
+    {
+      "path": "build/campaign/queue-v105/families/03-payload-then-draw/source/3cc48835-3ac0-4774-b380-f9b21d2dc974.json",
+      "sha256": "fe778710a1d7399c8016ec77a73daf5f359668d7da4ec532871d32369b5047ed",
+      "bytes": 5566
+    },
+    {
+      "path": "build/campaign/queue-v105/families/03-payload-then-draw/source/7bb843b6-c55b-4796-b1a7-2fff7b05c276.json",
+      "sha256": "78a71296e2eaefab403ee2b96274f234231e2bf7aaccf259bc2a80a3db33003f",
+      "bytes": 5770
+    },
+    {
+      "path": "build/campaign/queue-v105/families/03-payload-then-draw/source/882d3be7-1c0f-4d2b-8f2e-32369488ef82.json",
+      "sha256": "b0d521ba1437c7182f36fbe572b0280acc7b345d14c50057ed4c804edddc319f",
+      "bytes": 5594
+    },
+    {
+      "path": "build/campaign/queue-v105/families/03-payload-then-draw/source/9506aba2-5e1d-48c5-ace8-4beb824ad8af.json",
+      "sha256": "212c1030099b12be27f229002bfc3d523efc6923f78020311dc4a05fcb7776bc",
+      "bytes": 5836
+    },
+    {
+      "path": "build/campaign/queue-v105/families/03-payload-then-draw/source/f4361602-63da-430b-adbb-36d74e987aa6.json",
+      "sha256": "3ba1e01364ad330c8825db941a68013707d1a800eb9027304a4514ce4cf1cc75",
+      "bytes": 5600
+    },
+    {
+      "path": "build/campaign/queue-v105/revalidation.tsv",
+      "sha256": "ed99d61fabedc986cf42b7a3def52d2a04ede0b65f043f77fae9c6103af9e468",
+      "bytes": 2564
+    },
+    {
+      "path": "build/campaign/queue-v105/review-brief.md",
+      "sha256": "6aa5011d915fdc3a9b6942a10f5fda84791cf3a02d4b9c96e6f58e66c4a2c522",
+      "bytes": 6881
+    },
+    {
+      "path": "build/campaign/queue-v105/selection.md",
+      "sha256": "ea09c03dffcc87a41715f4081c6eae45c3eedb859981acb33a920c79e33767da",
+      "bytes": 8521
+    },
+    {
+      "path": "build/campaign/status.tsv",
+      "sha256": "14f40eb153c4e0c04be6914492c63ddfb409082afe2b6f06a2575abfb5b41699",
+      "bytes": 202257
+    },
+    {
+      "path": "tricerules/CARDS.md",
+      "sha256": "7e019397df2f3b1cad0147bda5bdda5ce4e326b93c8fbf490bee2ce9c8557588",
+      "bytes": 864218
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/archaeological_dig.json",
+      "sha256": "c016fd0143094cd58b736bf08029a117658c1a8a929772ed312b2efc3dc538bb",
+      "bytes": 2542
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/blasted_landscape.json",
+      "sha256": "32934272442bc82aede85c591622f490846fcd34b2a61cc857e9b9b64c5448cb",
+      "bytes": 2384
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/crushing_canopy.json",
+      "sha256": "4ea6896f6fde11e83b98fc02361fc644c666810c8c3e6473936555cdcf80bf30",
+      "bytes": 3222
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/crushing_vines.json",
+      "sha256": "410e6e4bd5e657cf25cb5ea7e91fdacd78d2b7b8a285ddae745cfd662e9c35f2",
+      "bytes": 2737
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/destroy_evil.json",
+      "sha256": "ac67b0a4411ccf5b6d8a42f55ad369e20279a0b3cec01d47d66e177667050c90",
+      "bytes": 3069
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/healing_hands.json",
+      "sha256": "1941f779eb6704c434d4bf8479934de16a00308fd71a1e4363601041b01f7ff5",
+      "bytes": 1686
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/holdout_settlement.json",
+      "sha256": "887d847cb19d5f9e87758ba5a2b2c1c324d10b12f183182aac9ff7fde9eb39a7",
+      "bytes": 2802
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/leave_in_the_dust.json",
+      "sha256": "5d9221c390e657a6d3d9f94134c59259e64ede6b2ed533a88f7879075d9ffd39",
+      "bytes": 1875
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/recover.json",
+      "sha256": "fa3f032b06ef645d92e8b650966a6352410663b14a5e2f249bd45de947ab4acf",
+      "bytes": 1929
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/survivors_encampment.json",
+      "sha256": "2d36e994fc5dae1ca312ae3d49b39434a63767199e05555b67a214d62c78f26a",
+      "bytes": 2814
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/true_loves_kiss.json",
+      "sha256": "b2ad1f21dd4fa0edf22c427dd19fe21079e95aebe5c0b6ab990506a1f8c538c7",
+      "bytes": 1682
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/urborg_uprising.json",
+      "sha256": "aee72c904ab6a409ea0dd35b5d9afbc8b4f0f857cdcddce4f1538e1355ede06b",
+      "bytes": 2184
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/archaeological_dig.ron",
+      "sha256": "288561305aff98bff2384667ef6799f0ea274c5a498d7db83e5bb5ed977f68d5",
+      "bytes": 1298
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/blasted_landscape.ron",
+      "sha256": "fab161fc1b3a72bbf7080204873b094e7cfd3046ba80e59a04b829468a1f330a",
+      "bytes": 1632
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/crushing_canopy.ron",
+      "sha256": "2d9fb2e87aa075d1de0b17c255a5ce3c72223fcac4db6a09bc6e90bb4e5fe0cf",
+      "bytes": 2000
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/crushing_vines.ron",
+      "sha256": "eaf869561373ab4ba52482015faa183e35e245f833cba008ff3baade7aca163a",
+      "bytes": 1986
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/destroy_evil.ron",
+      "sha256": "64f4a7ebee857da7dce14b28b458c129ef3ff0c2bd3612152a2dc55d4076d649",
+      "bytes": 2027
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/healing_hands.ron",
+      "sha256": "347ced0be5d0b1b820b304b87e88451b6143541c8c15c293cebe99d2cb809b0c",
+      "bytes": 1140
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/holdout_settlement.ron",
+      "sha256": "e6ce86560c1f5dda95ad13ca1b56982890b158b8959d0c0f9a0a701ac8bcc370",
+      "bytes": 1902
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/leave_in_the_dust.ron",
+      "sha256": "582ceee67463dc92459e32bfecf3e6d9d19dc489cf89573881b65bfc51698bd9",
+      "bytes": 1463
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/recover.ron",
+      "sha256": "58e661e1759a5bf2576e7f4e3848b71801b13df3c11891be4e751cc30109e142",
+      "bytes": 1303
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/survivors_encampment.ron",
+      "sha256": "ca9003d54f22d0939d193deb861aa59f1a128b00c54494ec073d193650e49018",
+      "bytes": 2539
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/true_loves_kiss.ron",
+      "sha256": "245d5e7f9429fd23eacead4528e93d8fcad2d870c4d89467c2ba226cf9bfb1f8",
+      "bytes": 1342
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/urborg_uprising.ron",
+      "sha256": "04abfe63e6eff08dd48f3ce457a984cc6266e5cc49bff26fdc0d441a848e0dbc",
+      "bytes": 2106
+    },
+    {
+      "path": "tricerules/tricerules-cards/presentation/oracle_fingerprints.tsv",
+      "sha256": "41182ceda37f9b8d03a74b43ece8d5541fa894cd7d0c2c8640e7f57989622d63",
+      "bytes": 756808
+    },
+    {
+      "path": "tricerules/tricerules-cards/tests/q105_batch.rs",
+      "sha256": "a405fa09119ba6114f19af56720c2abb2d4aebe8bc4902a8a19764cd987f1e09",
+      "bytes": 34378
+    },
+    {
+      "path": "tricerules/tricerules-cards/tests/suites/mechanic_registry.rs",
+      "sha256": "c05de244c93d537bd49c0e96c3fd5f44fac8efda6b46a630d13c8f678ef86b84",
+      "bytes": 41455
+    },
+    {
+      "path": "tricerules/tricerules-core/tests/scenario.rs",
+      "sha256": "4adb74ebd064b6d2c04474ec56e32ec720da1522968757fa71b25e6ee2ccf00e",
+      "bytes": 88262
+    },
+    {
+      "path": "tricerules/tricerules-core/tests/scenario/q105_batch_a.rs",
+      "sha256": "747251b5063d26ad9c88bfd964517569b8cebf910277520dd0c401a9dcb78e30",
+      "bytes": 16626
+    },
+    {
+      "path": "tricerules/tricerules-core/tests/scenario/q105_batch_b.rs",
+      "sha256": "35c3d5fab53876f1d4f3a1dc24c3aa57a020543e5c2aa20a2f21fb680894fa43",
+      "bytes": 23197
+    },
+    {
+      "path": "tricerules/tricerules-core/tests/scenario/q105_batch_c.rs",
+      "sha256": "22dafc04c9395de690e093ad2f1cc75abfdd6401752d847b2a283a23c4e39f7a",
+      "bytes": 22578
+    }
+  ]
+}

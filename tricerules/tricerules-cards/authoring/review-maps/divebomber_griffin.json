@@ -1,0 +1,94 @@
+{
+  "format_version": 1,
+  "oracle_id": "11e84e48-0f18-41b6-9f2a-30c64aecf9a7",
+  "spans": [
+    {
+      "face_id": "divebomber_griffin",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "divebomber_griffin",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/effect/0",
+        "/faces/0/activated_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::SacrificeSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "Amount::Fixed",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/DamageTarget/amount"
+    },
+    {
+      "symbol": "TargetKind::Creature",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/DamageTarget/target/kind"
+    },
+    {
+      "symbol": "CombatRole::AttackingOrBlocking",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/DamageTarget/target/combat_role"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/activated_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q172_batch_a::q172_canary_hardest_divebomber_griffin_casts_and_deals_three",
+      "covers": "actual Divebomber Griffin casts for {3}{W}{W}, has Flying and a 3/2 body, and pays tap and sacrifice to deal exactly three damage to an attacking creature"
+    },
+    {
+      "test": "scenario q172_batch_a::q172_activated_sacrifice_damage_cards_match_printed_costs_bodies_and_keywords",
+      "covers": "actual card casts for its exact printed cost, has its printed body and Flying shape, and spends nothing extra"
+    },
+    {
+      "test": "scenario q172_batch_a::q172_activated_sacrifice_damage_cards_deal_printed_amounts_to_attackers",
+      "covers": "actual card pays tap and sacrifice as costs and deals its printed damage to an attacking creature"
+    },
+    {
+      "test": "scenario q172_batch_a::q172_activated_sacrifice_damage_cards_target_an_opposing_blocker",
+      "covers": "actual card targets an opponent-controlled blocking creature and deals its printed damage"
+    },
+    {
+      "test": "scenario q172_batch_a::q172_activated_sacrifice_damage_cards_reject_illegal_and_stale_targets",
+      "covers": "actual card rejects missing, idle-creature and player targets, rejects a tapped source, and fizzles on a stale target after costs were paid"
+    },
+    {
+      "test": "mechanic_registry::q172_batch_a::q172_activated_sacrifice_damage_matches_printed_shape",
+      "covers": "reviewed keyword, tap-sacrifice cost, combat-role DamageTarget, target prompt and presentation line"
+    },
+    {
+      "test": "mechanic_registry::q172_batch_a::q172_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line and printed body from the pinned bulk"
+    },
+    {
+      "test": "mechanic_registry::q172_batch_a::q172_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

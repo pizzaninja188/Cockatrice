@@ -1,0 +1,22 @@
+// Oracle bf71cca7-be71-4429-9cb6-1eb34ff847eb; source/rulings checked 2026-12-19 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.8a (Flash), 303.4a (Aura target and attach), 602.1/602.2 (activated ability), 118.3
+// (mana cost) and 701.19a-b (regeneration shield). No pinned ruling.
+// Copy of Serpent Skin's printed Flash + Enchant creature + top-level Regenerate(AttachedObject)
+// activated ability, without the +1/+1 modifier and at the printed {1}{G} activation cost.
+(
+  id: "jolraels_favor",
+  name: "Jolrael's Favor",
+  face_id: "jolraels_favor",
+  mana_cost: "{1}{G}",
+  types: ["Enchantment", "Aura"],
+  keywords: [Flash],
+  spell_effect: [AuraAttach()],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([3]),
+    costs: [Mana("{1}{G}")],
+    effect: [Regenerate(subject: AttachedObject)],
+  )],
+)

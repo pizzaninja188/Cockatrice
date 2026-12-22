@@ -1,0 +1,46 @@
+// Oracle 228fe7f0-54ad-411b-bedb-65a1bc2a099b; Scryfall rulings checked 2026-12-13 against the
+// pinned bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 715.2b (chapter abilities), 715.3a (a Saga enters with a lore counter), 715.3c (precombat-main
+// lore action), 715.4 (sacrifice after the final chapter ability leaves the stack), 111.1 (tokens),
+// 111.2 (the creating player owns the token) and 119.3 (life loss). Chapter I reuses Ashling's
+// Command / Brigid's Command's TargetedPlayer token recipient; Food, Treasure and
+// spirit_w_1_1_flying are shipped token definitions. The three 2024-11-08 Food rulings are generic
+// Food rules (artifact type; one Food cannot pay two costs) and do not change token creation.
+(
+  id: "oath_of_the_grey_host",
+  name: "Oath of the Grey Host",
+  face_id: "oath_of_the_grey_host",
+  mana_cost: "{3}{B}",
+  types: ["Enchantment", "Saga"],
+  triggered_abilities: [
+    (
+      ability_id: "chapter_i",
+      presentation: OracleLines([2]),
+      trigger: SagaChapter(chapters: [1]),
+      effect: [
+        CreateTokens(token: "food", count: 1),
+        CreateTokens(
+          token: "food",
+          count: 1,
+          who: TargetedPlayer(group_index: 0, kind: OpponentPlayer),
+        ),
+      ],
+      targeting: Some((groups: [(min: 1, max: 1, effect_indices: [1])])),
+    ),
+    (
+      ability_id: "chapter_ii",
+      presentation: OracleLines([3]),
+      trigger: SagaChapter(chapters: [2]),
+      effect: [
+        LoseLife(amount: Fixed(3), who: EachOpponent),
+        CreateTokens(token: "treasure", count: 1),
+      ],
+    ),
+    (
+      ability_id: "chapter_iii",
+      presentation: OracleLines([4]),
+      trigger: SagaChapter(chapters: [3]),
+      effect: [CreateTokens(token: "spirit_w_1_1_flying", count: 3, tapped: true)],
+    ),
+  ],
+)

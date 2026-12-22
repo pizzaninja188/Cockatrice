@@ -1,0 +1,45 @@
+{
+  "format_version": 1,
+  "oracle_id": "ac30745c-addf-433a-be73-d3d9f4cc4328",
+  "spans": [
+    {
+      "face_id": "homarid_explorer",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::MillTargetPlayer",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q135_batch_a::q135_etb_mill_homarid_explorer_mills_the_chosen_player_four",
+      "covers": "the printed entry trigger mills exactly four cards from the chosen player with no other choice, and a two-card library is fully milled"
+    },
+    {
+      "test": "mechanic_registry::q135_batch_a::q135_etb_mill_matches_the_printed_trigger",
+      "covers": "reviewed identity and the exact MillTargetPlayer count and target"
+    },
+    {
+      "test": "mechanic_registry::q135_batch_a::q135_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity and normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q135_batch_a::q135_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned identity and normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

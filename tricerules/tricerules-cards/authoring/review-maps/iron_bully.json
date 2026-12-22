@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "7d78155c-c63f-48a3-86e5-12b80400d8de",
+  "spans": [
+    {
+      "face_id": "iron_bully",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "iron_bully",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q106_batch_a::q106_etb_counter_grow_canary_iron_bully_targets_itself",
+      "covers": "canary: the pinned 2020-08-07 self-target is legal with no other creature in play"
+    },
+    {
+      "test": "scenario q106_batch_a::q106_etb_counter_grow_iron_bully_has_menace_and_its_counter_still_lands",
+      "covers": "actual iron_bully keeps the printed Menace while its trigger resolves"
+    },
+    {
+      "test": "mechanic_registry::q106_batch::q106_growers_carry_only_their_printed_riders",
+      "covers": "the printed Menace keyword is the only keyword"
+    },
+    {
+      "test": "mechanic_registry::q106_batch::q106_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

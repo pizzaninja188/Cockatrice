@@ -1,0 +1,40 @@
+// Oracle f713a6b4-bd9c-4bc3-9e00-26ecf16e4a92; source/rulings checked 2026-12-05 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 118.8 and 601.2f-h (sacrifice is an additional cost paid before casting), 701.21 (sacrifice),
+// 115.1a/601.2c (one creature target), 701.8 (destroy), 119.3 (its controller loses 2 life) and
+// 608.2b: an illegal sole target fizzles, so none of the spell's effects happen.
+// Two independent typed entries: the shipped mandatory `additional_costs: [SacrificePermanent]`
+// (Village Rites, Altar's Reap, Collateral Damage) and `Destroy` plus the controller drain
+// `LoseLife(who: ControllerOfTargetGroup)` at the printed 2 (Certain Death, Hideous End, Glissa's
+// Scorn).
+// Four pinned rulings:
+//   2013-04-15 "You must sacrifice exactly one creature to cast this spell ..."
+//   -> EXERCISED: `q102_sac_cost_removal_cards_require_exactly_one_sacrifice`.
+//   2013-04-15 "Players can only respond once this spell has been cast and all its costs have been
+//   paid ..." -> EXERCISED: the canary asserts the sacrifice is already in the graveyard on the stack.
+//   2012-10-01 "If the target creature is an illegal target when Launch Party tries to resolve, it
+//   won't resolve and none of its effects will happen. No player will lose 2 life."
+//   -> EXERCISED: `q102_sac_cost_removal_launch_party_stale_target_costs_stay_paid_and_no_life_is_lost`.
+//   2012-10-01 "If you sacrifice an attacking or blocking creature during the declare blockers step,
+//   it won't deal combat damage ..." -> NOT EXERCISED: that is the engine's ordinary combat-sacrifice
+//   timing, not a Launch Party-specific contract; the family covers the cast-cost timing instead.
+(
+  id: "launch_party",
+  name: "Launch Party",
+  face_id: "launch_party",
+  mana_cost: "{3}{B}",
+  types: ["Instant"],
+  additional_costs: [
+    SacrificePermanent(filter: (kind: Creature, controller: You)),
+  ],
+  spell_effect: [
+    Destroy(subject: Chosen((kind: Creature))),
+    LoseLife(amount: Fixed(2), who: ControllerOfTargetGroup(group_index: 0)),
+  ],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose target creature",
+    effect_indices: [0],
+  )])),
+)

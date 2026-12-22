@@ -1,0 +1,80 @@
+{
+  "format_version": 1,
+  "oracle_id": "ca611c90-7753-43dd-af91-81694d004eeb",
+  "spans": [
+    {
+      "face_id": "suspicious_bookcase",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "suspicious_bookcase",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Defender",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::ApplyCombatRestriction",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "CombatRestriction.cant_be_blocked",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/ApplyCombatRestriction/restriction/cant_be_blocked"
+    },
+    {
+      "symbol": "TargetGroupDef",
+      "typed_path": "/faces/0/activated_abilities/0/targeting/groups/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q110_batch_c::q110_defender_activations_print_defender_and_one_activation",
+      "covers": "actual suspicious_bookcase: the printed Defender keyword plus exactly one battlefield activation"
+    },
+    {
+      "test": "scenario q110_batch_c::q110_defender_activations_cannot_attack",
+      "covers": "actual suspicious_bookcase: CR 702.3b rejects it as an attacker while a nondefender is accepted"
+    },
+    {
+      "test": "scenario q110_batch_c::q110_defender_activations_suspicious_bookcase_makes_a_target_unblockable",
+      "covers": "actual suspicious_bookcase: the {{3}}, {{T}} activation debits exactly three generic mana, taps the source and removes the target from the block offer list"
+    },
+    {
+      "test": "scenario q110_batch_c::q110_defender_activations_suspicious_bookcase_does_not_unblock_a_declared_blocker",
+      "covers": "pinned 2018-07-13: activating after a legal block is recorded leaves the attacker blocked"
+    },
+    {
+      "test": "mechanic_registry::q110_batch_c::q110_defender_activations_map_definitions_and_print_defender_plus_one_activation",
+      "covers": "exact identity, both printed costs, the one-creature target group and the unblockable restriction"
+    },
+    {
+      "test": "mechanic_registry::q110_batch_c::q110_batch_c_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "scenario q110_batch_c::q110_defender_activations_targeted_abilities_reject_a_noncreature",
+      "covers": "actual suspicious_bookcase: a noncreature permanent is an illegal target and the rejected activation pays nothing"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

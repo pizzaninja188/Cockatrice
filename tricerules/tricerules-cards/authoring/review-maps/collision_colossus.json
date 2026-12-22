@@ -1,0 +1,63 @@
+{
+  "format_version": 1,
+  "oracle_id": "197ce21b-3387-4e76-a49c-04b9c371c031",
+  "spans": [
+    {
+      "face_id": "collision",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "colossus",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/1/spell_effect/0",
+        "/faces/1/spell_effect/1",
+        "/faces/1/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "ObjectFilter.required_keywords",
+      "typed_path": "/faces/0/spell_effect/0/DamageTarget/target"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/1/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywords",
+      "typed_path": "/faces/1/spell_effect/1"
+    },
+    {
+      "symbol": "Keyword::Trample",
+      "typed_path": "/faces/1/spell_effect/1/GrantKeywords/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q153_batch_b::q153_split_collision_colossus_apply_their_halves",
+      "covers": "Collision deals six damage only to a flying creature; Colossus gives +4/+2 and trample"
+    },
+    {
+      "test": "mechanic_registry::q153_batch_b::q153_split_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, costs, types and fingerprints for collision_colossus"
+    },
+    {
+      "test": "mechanic_registry::q153_batch_b::q153_split_cards_match_the_printed_half_effects",
+      "covers": "typed flying-damage, pump and trample-grant halves"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

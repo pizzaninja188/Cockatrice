@@ -1,0 +1,26 @@
+// Oracle bdc3a563-86e0-4457-b00b-85c03e62a930; source/rulings checked 2026-12-18 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.9 (flying), 702.15 (lifelink), 602.1/602.2 (activation and printed {1}{W/B} hybrid
+// cost), 107.4e (a hybrid symbol is paid with either half), 903.4 (color identity includes both
+// halves), 118.3 (mana payment), 611.2a (until-end-of-turn grant) and 514.2 (cleanup expiry).
+// No pinned ruling. Copy of Stonefare Crocodile's self Lifelink grant with the printed
+// {1}{W/B} cost and the printed Flying 2/2 Bird Citizen body.
+(
+  id: "obscura_initiate",
+  name: "Obscura Initiate",
+  face_id: "obscura_initiate",
+  mana_cost: "{2}{U}",
+  types: ["Creature", "Bird", "Citizen"],
+  power: 2,
+  toughness: 2,
+  keywords: [Flying],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{1}{W/B}")],
+      effect: [GrantKeywords(subject: Source, keywords: [Lifelink])],
+    ),
+  ],
+)

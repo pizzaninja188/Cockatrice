@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "6f18f41e-df8d-4b59-87cc-ea167823fbda",
+  "spans": [
+    {
+      "face_id": "pygmy_troll",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "pygmy_troll",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverSelfBecomesBlockedByCreature",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Regenerate",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q122_batch_a::q122_combat_pump_pygmy_troll_pumps_per_blocker_and_regenerates",
+      "covers": "actual pygmy_troll pumps once per blocking creature and its printed {G} regeneration replaces lethal damage"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q122_batch_a::q122_combat_pump_cards_map_their_printed_trigger_and_pump",
+      "covers": "reviewed per-blocker trigger, pump and regenerate activation"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

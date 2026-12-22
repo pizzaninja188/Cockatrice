@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "81a51328-b995-4f3b-90bc-a20ae21dd254",
+  "spans": [
+    {
+      "face_id": "spirit_mantle",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "spirit_mantle",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0"
+    },
+    {
+      "symbol": "ProtectionQuality::CardType",
+      "typed_path": "/faces/0/static_abilities/0/definition/AttachedModifier/protections/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q149_batch_c::q149_protection_auras_all_attach_with_exact_printed_qualities_and_pump",
+      "covers": "actual Spirit Mantle attaches with its exact printed pump and protections"
+    },
+    {
+      "test": "scenario q149_batch_c::q149_protection_auras_stay_attached_when_the_quality_does_not_match_the_aura",
+      "covers": "the Aura stays attached because its own characteristics do not match the granted protection"
+    },
+    {
+      "test": "mechanic_registry::q149_batch_c::q149_protection_aura_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity and printed body of Spirit Mantle"
+    },
+    {
+      "test": "mechanic_registry::q149_batch_c::q149_protection_auras_match_the_printed_attached_modifier_shape",
+      "covers": "printed Aura attach and attached modifier"
+    },
+    {
+      "test": "mechanic_registry::q149_batch_c::q149_protection_aura_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "scenario q149_batch_c::q149_protection_mantles_reject_creature_ability_targeting",
+      "covers": "protection from creatures rejects a creature ability target"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,26 @@
+// Oracle a1cc5e37-b09a-4b7f-afd5-77c1c35aa425; source/rulings checked 2026-12-11 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// No card-specific pinned ruling. CR 509.1b (the block restriction), 602.1a/602.2 (activated
+// ability and cost), 701.21a (sacrifice as a cost), 122.1/122.2 (counters) and 613.4c (layer 7d).
+// Two independent typed entries: Jungle Lion's source-only can't-block restriction and Bloodthrone
+// Vampire's sacrifice-cost activation, whose effect is the printed source +1/+1 counter.
+(
+  id: "carrion_feeder",
+  name: "Carrion Feeder",
+  face_id: "carrion_feeder",
+  mana_cost: "{B}",
+  types: ["Creature", "Zombie"],
+  power: 1,
+  toughness: 1,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SelfCombatRestriction(restriction: (cant_block: true)),
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [SacrificePermanent(filter: (kind: Creature, controller: You))],
+    effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source)],
+  )],
+)

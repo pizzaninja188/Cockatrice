@@ -1,0 +1,26 @@
+// Oracle cfc50aef-b17b-4fc1-af07-fe43b89689b7; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.2 (the becomes-tapped trigger), 508.1f (attacking taps the creature), 119.3 (life gain)
+// and 702.9a-b (flying). Pinned 2016-01-22 ruling: the ability triggers if it becomes tapped for
+// any reason, including attacking, but not if it enters the battlefield tapped.
+//   -> EXERCISED: q117_tapped_canary_simplest_vampire_envoy_attacks_and_gains_one_life and
+//      q117_tapped_vampire_envoy_entering_tapped_does_not_trigger.
+// Two shipped typed entries: Shuttle Ace's becomes-tapped life trigger and the Flying keyword.
+(
+  id: "vampire_envoy",
+  name: "Vampire Envoy",
+  face_id: "vampire_envoy",
+  mana_cost: "{2}{B}",
+  types: ["Creature", "Vampire", "Cleric", "Ally"],
+  power: 1,
+  toughness: 4,
+  keywords: [Flying],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WheneverSelfBecomesTapped,
+      effect: [GainLife(who: Controller, amount: 1)],
+    ),
+  ],
+)

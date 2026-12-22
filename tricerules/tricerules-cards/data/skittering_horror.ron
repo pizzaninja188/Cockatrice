@@ -1,0 +1,25 @@
+// Oracle 4344abeb-47ab-4638-b50f-dd502f14c1af; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.2/603.3 (a cast trigger is put on the stack and resolves before the spell that caused it),
+// 701.21a (sacrifice) and 601.2 (announcing a creature spell). The pinned 2004-10-04 ruling
+// confirms it triggers when you announce a creature spell and resolves before that creature is put
+// onto the battlefield. Copy of Arc Runner/Phantasmal Bear's Sacrifice(Source) payload with the
+// shipped WheneverPlayerCastsSpell trigger shape.
+(
+  id: "skittering_horror",
+  name: "Skittering Horror",
+  face_id: "skittering_horror",
+  mana_cost: "{2}{B}",
+  types: ["Creature", "Phyrexian", "Horror"],
+  power: 4,
+  toughness: 3,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverPlayerCastsSpell(
+      caster: Controller,
+      filter: (card_type: Some(Creature)),
+    ),
+    effect: [Sacrifice(subject: Source)],
+  )],
+)

@@ -1,0 +1,32 @@
+// Oracle da785227-cf8a-4d44-9e7c-fc909ea868f2; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (entry triggers), 111.1/111.10a (Treasure token), 119.3 (life gain) and 603.2 (each
+// entering creature triggers separately).
+// Two shipped typed entries: Brazen Freebooter's entry Treasure and Impassioned Orator's
+// controlled-creature entry life gain with source exclusion. No pinned ruling.
+(
+  id: "prosperous_innkeeper",
+  name: "Prosperous Innkeeper",
+  face_id: "prosperous_innkeeper",
+  mana_cost: "{1}{G}",
+  types: ["Creature", "Halfling", "Citizen"],
+  power: 1,
+  toughness: 1,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [CreateTokens(token: "treasure", count: 1)],
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([2]),
+      trigger: WheneverPermanentEntersBattlefield(
+        controller: Controller,
+        filter: (permanent_type: Some(Creature), exclude_source: true),
+      ),
+      effect: [GainLife(amount: 1)],
+    ),
+  ],
+)

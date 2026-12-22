@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "b071bbaf-79fa-413b-807b-2cc86c8a8125",
+  "spans": [
+    {
+      "face_id": "circular_logic",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting/groups/0"
+      ]
+    },
+    {
+      "face_id": "circular_logic",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::CounterTargetSpell",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::Madness",
+      "typed_path": "/faces/0/static_abilities/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q141_batch_a::q141_counter_paying_the_graveyard_count_keeps_the_targeted_spell",
+      "covers": "actual-card execution or reviewed typed-shape assertion for circular_logic"
+    },
+    {
+      "test": "scenario q141_batch_a::q141_counter_circular_logic_casts_for_madness",
+      "covers": "actual-card execution or reviewed typed-shape assertion for circular_logic"
+    },
+    {
+      "test": "mechanic_registry::q141_batch_a::q141_soft_counters_match_the_graveyard_payment_and_riders",
+      "covers": "actual-card execution or reviewed typed-shape assertion for circular_logic"
+    },
+    {
+      "test": "mechanic_registry::q141_batch_a::q141_batch_identity_matches_the_pinned_bulk",
+      "covers": "actual-card execution or reviewed typed-shape assertion for circular_logic"
+    },
+    {
+      "test": "mechanic_registry::q141_batch_a::q141_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "actual-card execution or reviewed typed-shape assertion for circular_logic"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

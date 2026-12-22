@@ -1,0 +1,40 @@
+{
+  "format_version": 1,
+  "oracle_id": "6ec9f9a9-9e66-4d81-ae22-dc0de596acd5",
+  "spans": [
+    {
+      "face_id": "iron_barb_hellion",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "iron_barb_hellion",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::SelfCombatRestriction",
+      "typed_path": "/faces/0/static_abilities/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q119_batch_a::q119_haste_canary_iron_barb_hellion_cannot_block",
+      "covers": "actual Iron-Barb Hellion is absent from the legal blocker pairs and publishes its can't-block restriction"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

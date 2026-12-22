@@ -1,0 +1,27 @@
+// Oracle e5139376-cdb1-4f1e-b417-b956d6b713b9; source/rulings checked 2026-12-08 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.17a-c (reach: a creature with flying can be blocked by flying and/or reach) and 509.1b
+// (a declared blocker must satisfy every blocking restriction; reach does not widen this one).
+// No pinned ruling.
+// Two independent typed entries: the printed `Reach` keyword of Canopy Spider and Belbe's Percher's
+// reviewed `SelfCombatRestriction(cant_block_creatures_matching: excluded Flying)`. Reach is
+// deliberately insufficient for this restriction: a reach-only creature is still rejected.
+(
+  id: "gloomwidow",
+  name: "Gloomwidow",
+  face_id: "gloomwidow",
+  mana_cost: "{2}{G}",
+  types: ["Creature", "Spider"],
+  power: 3,
+  toughness: 3,
+  keywords: [Reach],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: SelfCombatRestriction(restriction: (
+        cant_block_creatures_matching: [(kind: Creature, excluded_keywords: [Flying])],
+      )),
+    ),
+  ],
+)

@@ -1,0 +1,47 @@
+// Oracle 7398c8b2-373a-41c7-ac6c-7329f5944462; the pinned rulings source has no card-specific
+// entry, checked 2026-12-13 against SHA-256
+// 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 715.2b (chapter abilities), 715.3a (a Saga enters with a lore counter), 715.3c (precombat-main
+// lore action), 715.4 (sacrifice after the final chapter ability leaves the stack), 111.1 (token),
+// 122.1 (counters), 613.4c (layer-7c pump) and 702.19 (trample). Copy from the shipped PutCounters
+// and Aerial Boost's PumpTarget + GrantKeywords pair on one chosen creature; the Citizen token is a
+// new token definition on the shipped token path.
+(
+  id: "origin_of_the_hulk",
+  name: "Origin of the Hulk",
+  face_id: "origin_of_the_hulk",
+  mana_cost: "{2}{G}",
+  types: ["Enchantment", "Saga"],
+  triggered_abilities: [
+    (
+      ability_id: "chapter_i",
+      presentation: OracleLines([2]),
+      trigger: SagaChapter(chapters: [1]),
+      effect: [CreateTokens(token: "citizen_gw_1_1", count: 1)],
+    ),
+    (
+      ability_id: "chapter_ii",
+      presentation: OracleLines([3]),
+      trigger: SagaChapter(chapters: [2]),
+      effect: [PutCounters(
+        counter: PlusOnePlusOne,
+        count: 2,
+        subject: Chosen((kind: Creature, controller: You)),
+      )],
+      targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+    ),
+    (
+      ability_id: "chapter_iii",
+      presentation: OracleLines([4]),
+      trigger: SagaChapter(chapters: [3]),
+      effect: [
+        PumpTarget(power: 3, toughness: 3, subject: Chosen((kind: Creature, controller: You))),
+        GrantKeywords(
+          subject: Chosen((kind: Creature, controller: You)),
+          keywords: [Trample],
+        ),
+      ],
+      targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0, 1])])),
+    ),
+  ],
+)

@@ -1,0 +1,17 @@
+// Oracle 15353e27-96ca-48c7-83d7-efd57c094643; source/rulings checked 2026-12-15 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 611.2c (the affected creatures are fixed as the spell resolves), 613.4c (layer-7c pump),
+// 613.1f (layer-6 keyword grant) and 514.2 (until-end-of-turn expiry). Pinned 2019-07-12 ruling:
+// only creatures controlled at resolution are affected. Copy of Overrun's PumpAll +
+// GrantKeywordsAll pair at the printed +2/+2 and {3}{G}{G}.
+(
+  id: "overcome",
+  name: "Overcome",
+  face_id: "overcome",
+  mana_cost: "{3}{G}{G}",
+  types: ["Sorcery"],
+  spell_effect: [
+    PumpAll(filter: (controller: YouControl), power: 2, toughness: 2),
+    GrantKeywordsAll(filter: (controller: YouControl), keywords: [Trample]),
+  ],
+)

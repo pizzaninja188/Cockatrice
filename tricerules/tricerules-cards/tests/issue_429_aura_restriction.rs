@@ -163,7 +163,6 @@ fn issue_429_still_excludes_aura_identities_with_other_unsupported_clauses() {
         ("tractor_beam", "Tractor Beam"),
         ("buried_in_the_garden", "Buried in the Garden"),
         ("shimmerwilds_growth", "Shimmerwilds Growth"),
-        ("malfunction", "Malfunction"),
         ("psychic_overload", "Psychic Overload"),
     ] {
         assert!(

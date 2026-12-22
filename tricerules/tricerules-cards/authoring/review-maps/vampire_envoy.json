@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "cfc50aef-b17b-4fc1-af07-fe43b89689b7",
+  "spans": [
+    {
+      "face_id": "vampire_envoy",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "vampire_envoy",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverSelfBecomesTapped",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q117_batch_a::q117_tapped_canary_simplest_vampire_envoy_attacks_and_gains_one_life",
+      "covers": "canary: attacking taps and gains exactly 1 life"
+    },
+    {
+      "test": "scenario q117_batch_a::q117_tapped_vampire_envoy_entering_tapped_does_not_trigger",
+      "covers": "the pinned ruling: entering tapped is not a transition"
+    },
+    {
+      "test": "mechanic_registry::q117_batch_a::q117_becomes_tapped_maps_the_shared_trigger_and_each_rider",
+      "covers": "shared trigger and keyword"
+    },
+    {
+      "test": "mechanic_registry::q117_batch_a::q117_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

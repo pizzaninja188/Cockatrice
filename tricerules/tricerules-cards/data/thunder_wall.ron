@@ -1,0 +1,24 @@
+// Oracle 904b9056-ad76-4805-b14f-c426e4a57bae; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and
+// pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 602.2 (activation), 611.2a/613.4c (pump), 702.3b (defender cannot attack) and 702.9a-b
+// (flying). Three independent typed entries: the printed Defender and Flying keywords and Nightwing
+// Shade's exact +1/+1 source pump. No pinned ruling.
+(
+  id: "thunder_wall",
+  name: "Thunder Wall",
+  face_id: "thunder_wall",
+  mana_cost: "{1}{U}{U}",
+  types: ["Creature", "Wall"],
+  power: 0,
+  toughness: 2,
+  keywords: [Defender, Flying],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([3]),
+      costs: [Mana("{U}")],
+      effect: [PumpTarget(power: 1, toughness: 1, subject: Source)],
+    ),
+  ],
+)

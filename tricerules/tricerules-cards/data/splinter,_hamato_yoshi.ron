@@ -1,0 +1,29 @@
+// Oracle 41fbdaa2-7a7a-44d5-a8f4-77624350eedd; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.190a-d (sneak), 702.111a (menace) and 611.3b/613.4c/613.1f (source-bound static anthem
+// pumping other controlled Ninjas in layer 7c). The three pinned rulings: sneak timing after
+// blockers; the entered creature was never declared attacking; the returned attacker fixes its
+// defender. Copy of Merfolk Mistbinder's exclude-self subtype anthem with printed Menace
+// and sneak_cost.
+(
+  id: "splinter,_hamato_yoshi",
+  name: "Splinter, Hamato Yoshi",
+  face_id: "splinter_hamato_yoshi",
+  mana_cost: "{1}{B}",
+  sneak_cost: Some("{B}"),
+  supertypes: ["Legendary"],
+  types: ["Creature", "Mutant", "Ninja", "Rat"],
+  power: 1,
+  toughness: 3,
+  keywords: [Menace],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([3]),
+    definition: AnthemPt(
+      filter: (controller: YouControl, exclude_self: true, matching: (kind: Creature, required_subtypes: ["Ninja"])),
+      delta_power: 1,
+      delta_toughness: 1,
+    ),
+  )],
+)

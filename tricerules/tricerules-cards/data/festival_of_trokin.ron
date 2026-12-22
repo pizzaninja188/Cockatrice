@@ -1,0 +1,17 @@
+// Oracle a5a3cd2c-20ae-49a8-88fa-e8e3e7cc50db; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 119.3 (life gain) and 608.2h (the creature count is read as the spell resolves). No pinned
+// ruling. Copy of Aerial Assault's counted `GainLife` payload with a coefficient of two.
+(
+  id: "festival_of_trokin",
+  name: "Festival of Trokin",
+  face_id: "festival_of_trokin",
+  mana_cost: "{W}",
+  types: ["Sorcery"],
+  spell_effect: [GainLife(
+    amount: Count(Affine(terms: [(
+      coefficient: 2,
+      quantity: BattlefieldCreatures(filter: (controllers: Controller)),
+    )])),
+  )],
+)

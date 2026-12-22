@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "c4ecfc13-a335-42bb-92db-133998b2af5d",
+  "spans": [
+    {
+      "face_id": "heralds_of_tzeentch",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "heralds_of_tzeentch",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_keywords/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "SpellKeyword::Cascade",
+      "typed_path": "/faces/0/spell_keywords/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q112_batch_a::q112_cascade_heralds_accepts_the_free_cast",
+      "covers": "the printed Flying keyword and the optional cascade cast: the found cheaper creature is cast without paying mana"
+    },
+    {
+      "test": "scenario q112_batch_a::q112_cascade_each_member_enters_with_printed_body_and_keywords",
+      "covers": "heralds_of_tzeentch is cast for {4}{U}, triggers cascade at printed mana value five, and enters as a 3/3 with Flying"
+    },
+    {
+      "test": "mechanic_registry::q112_batch_a::q112_cascade_maps_definitions",
+      "covers": "Cascade is in spell_keywords, the printed battlefield keyword set is exact, and the card has no spell payload or other ability"
+    },
+    {
+      "test": "mechanic_registry::q112_batch_a::q112_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for heralds_of_tzeentch"
+    },
+    {
+      "test": "mechanic_registry::q112_batch_a::q112_batch_identities_and_mana_values_match_the_pinned_bulk",
+      "covers": "pinned identity, cost, mana value, types and body for heralds_of_tzeentch"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

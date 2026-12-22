@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "89acea5a-5601-4341-83a0-bde281c4bd85",
+  "spans": [
+    {
+      "face_id": "screeching_buzzard",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "screeching_buzzard",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfDies",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Discard",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q137_batch_a::q137_dies_opponent_discard_screeching_buzzard_is_flying_and_makes_each_opponent_discard",
+      "covers": "actual Screeching Buzzard dies trigger makes each opponent discard exactly one card"
+    },
+    {
+      "test": "scenario q137_batch_a::q137_dies_opponent_discard_does_not_trigger_when_the_source_is_exiled",
+      "covers": "actual Screeching Buzzard does not trigger when exiled"
+    },
+    {
+      "test": "mechanic_registry::q137_batch_a::q137_dies_opponent_discard_matches_the_printed_dies_trigger",
+      "covers": "reviewed each-opponent discard dies trigger"
+    },
+    {
+      "test": "mechanic_registry::q137_batch_a::q137_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity and printed characteristics"
+    },
+    {
+      "test": "mechanic_registry::q137_batch_a::q137_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

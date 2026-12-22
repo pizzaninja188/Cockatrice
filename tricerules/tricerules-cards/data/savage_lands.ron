@@ -1,0 +1,27 @@
+// Oracle a3292406-3f49-42d6-a547-e43dd5797f84; source/rulings checked 2026-12-15 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 614.1d/614.12 (enters tapped), CR 605.1a/605.3b (intrinsic tap mana ability with no stack),
+// CR 106.1a-b (the chosen printed color) and CR 903.4 (color identity from the printed mana
+// symbols). No pinned ruling.
+(
+  id: "savage_lands",
+  name: "Savage Lands",
+  face_id: "savage_lands",
+  mana_cost: "",
+  types: ["Land"],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Tap],
+      effect: [ProduceMana(options: [(b: 1), (r: 1), (g: 1)])],
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: EntersTapped(affected: Self_),
+    ),
+  ],
+)

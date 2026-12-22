@@ -1,0 +1,26 @@
+// Oracle b7a3a8a9-96ca-48f7-8354-345d9ccfcb77; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f6256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.6a (entry trigger), 702.19a-b (trample), 611.2c (affected other creatures fixed at
+// resolution), 613.1f (layer 6) and 514.2 (expiry). Pinned 2019-05-03 ruling: only creatures
+// controlled at resolution gain trample; the scenario exercises a later-entering creature.
+// Copy of Terror of Mount Velus's controlled-team grant with the printed "other" exclusion.
+(
+  id: "thundering_ceratok",
+  name: "Thundering Ceratok",
+  face_id: "thundering_ceratok",
+  mana_cost: "{4}{G}",
+  types: ["Creature", "Rhino"],
+  power: 4,
+  toughness: 5,
+  keywords: [Trample],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [GrantKeywordsAll(
+      filter: (controller: YouControl, exclude_self: true),
+      keywords: [Trample],
+    )],
+  )],
+)

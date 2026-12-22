@@ -1,0 +1,25 @@
+// Oracle 8661d773-3b92-4fcf-8ffc-aced1ff7be8a; source/rulings checked 2026-12-18 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.3 (defender), 702.17 (reach), 602.1/602.2 (activated ability), 118.3 (cost) and
+// 701.19a-b (regeneration shield). No pinned card ruling. Copy of Wall of Vines-style
+// Defender/Reach keywords plus Skyshroud Troll's Regenerate(Source) at the printed {1}{B}{G}
+// cost.
+(
+  id: "trestle_troll",
+  name: "Trestle Troll",
+  face_id: "trestle_troll",
+  mana_cost: "{1}{B}{G}",
+  types: ["Creature", "Troll"],
+  power: 1,
+  toughness: 4,
+  keywords: [Defender, Reach],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([3]),
+      costs: [Mana("{1}{B}{G}")],
+      effect: [Regenerate(subject: Source)],
+    ),
+  ],
+)

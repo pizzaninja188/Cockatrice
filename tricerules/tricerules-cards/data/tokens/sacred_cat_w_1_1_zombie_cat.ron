@@ -1,0 +1,21 @@
+// CR 702.128a and the 2017-04-18 Sacred Cat rulings: the token copies the printed card except it is
+// a white Zombie with no mana cost. The card's graveyard ability is retained for copy fidelity
+// and is inert on a token.
+(
+  id: "sacred_cat_w_1_1_zombie_cat",
+  name: "Sacred Cat",
+  face_id: "sacred_cat_w_1_1_zombie_cat",
+  types: ["Creature", "Cat", "Zombie"],
+  colors: [White],
+  power: 1,
+  toughness: 1,
+  keywords: [Lifelink],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: Fallback,
+    source_zone: Graveyard,
+    costs: [Mana("{W}"), ExileSelf],
+    effect: [CreateTokens(token: "sacred_cat_w_1_1_zombie_cat", count: 1)],
+    timing: SorcerySpeed,
+  )],
+)

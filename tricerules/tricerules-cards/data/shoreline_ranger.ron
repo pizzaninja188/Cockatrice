@@ -1,0 +1,30 @@
+// Oracle 606fbf99-d3e3-4131-b991-3cb71c003834; source/rulings checked 2026-12-08 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.29a-f (typecycling is one hand-zone activated ability: mana plus discarding this exact card,
+// then searching for the named basic land subtype and revealing it) and 702.9 (flying).
+// No pinned ruling.
+// Two independent typed entries: the printed `Flying` keyword and the shipped hand-zone
+// `{2}, Discard this card` typecycling action Daggermaw Megalodon and Marauding Brinefang ship here
+// with the Island subtype.
+(
+  id: "shoreline_ranger",
+  name: "Shoreline Ranger",
+  face_id: "shoreline_ranger",
+  mana_cost: "{5}{U}",
+  types: ["Creature", "Bird", "Soldier", "Ranger"],
+  power: 3,
+  toughness: 4,
+  keywords: [Flying],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      source_zone: Hand,
+      costs: [Mana("{2}"), DiscardSelf],
+      effect: [SearchLibrary(
+        filter: Some((required_subtypes: ["Island"])),
+        reveal: true,
+      )],
+    ),
+  ],
+)

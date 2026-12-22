@@ -1,0 +1,31 @@
+// Oracle b6ddb093-1fff-4648-b7a1-141a3875599c; source/rulings checked 2026-12-11 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.73a (changeling is a characteristic-defining ability granting every creature type in
+// every zone), 602.1/602.2 (activation and printed cost), 611.2a/514.2 (until-end-of-turn grant)
+// and 702.7 (first strike). No pinned ruling.
+// Two shipped typed entries: Avian Changeling's Changeling CDA and Disciple of the Old Ways'
+// {R} self first-strike grant, on the printed 3/3 body.
+(
+  id: "war-spike_changeling",
+  name: "War-Spike Changeling",
+  face_id: "war_spike_changeling",
+  mana_cost: "{3}{R}",
+  types: ["Creature", "Shapeshifter"],
+  power: 3,
+  toughness: 3,
+  characteristic_defining_abilities: [
+    (
+      ability_id: "characteristic_01",
+      presentation: OracleLines([1]),
+      definition: Changeling,
+    ),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{R}")],
+      effect: [GrantKeywords(subject: Source, keywords: [FirstStrike])],
+    ),
+  ],
+)

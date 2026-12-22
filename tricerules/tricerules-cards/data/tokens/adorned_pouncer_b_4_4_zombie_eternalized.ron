@@ -1,0 +1,23 @@
+// CR 702.129a and the 2017-07-14 Adorned Pouncer rulings: the token copies the printed card except
+// it is a 4/4 black Zombie Cat with no mana cost. The printed double strike is retained; the card's
+// graveyard ability is retained for copy fidelity and is inert on a token.
+(
+  id: "adorned_pouncer_b_4_4_zombie_eternalized",
+  name: "Adorned Pouncer",
+  face_id: "adorned_pouncer_b_4_4_zombie_eternalized",
+  types: ["Creature", "Cat", "Zombie"],
+  colors: [Black],
+  power: 4,
+  toughness: 4,
+  keywords: [DoubleStrike],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: Fallback,
+      source_zone: Graveyard,
+      costs: [Mana("{3}{W}{W}"), ExileSelf],
+      effect: [CreateTokens(token: "adorned_pouncer_b_4_4_zombie_eternalized", count: 1)],
+      timing: SorcerySpeed,
+    ),
+  ],
+)

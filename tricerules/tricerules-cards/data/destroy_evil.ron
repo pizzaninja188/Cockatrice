@@ -1,0 +1,51 @@
+// Oracle b75e667a-1ceb-445a-acf4-ae1fd2dae9e7; source/rulings checked 2026-12-06 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 700.2 (a modal spell's modes are chosen as it is cast and recorded), 601.2b/601.2c (mode and
+// target announcement), 115.1a/601.2c (each mode owns its own target group, checked as targets are
+// chosen), 608.2b (a target that no longer matches the toughness bound is illegal at resolution,
+// because the filter is a characteristic-checking requirement and not a fixed target predicate) and
+// 701.8 (destroy).
+// One shipped typed shape: the one-mode `modal_spell` form Valorous Stance uses with the printed
+// `toughness: Some(AtLeast(4))` filter on mode 1, plus the Demystify enchantment `Destroy` as
+// mode 2. Sungold Barrage, Collar the Culprit and Gallant Strike ship the same toughness leaf.
+// The card has no pinned ruling; that absence was read from the pinned rulings file rather than
+// assumed. Its mode choice is exercised by this family's shared scenario.
+(
+  id: "destroy_evil",
+  name: "Destroy Evil",
+  face_id: "destroy_evil",
+  mana_cost: "{1}{W}",
+  types: ["Instant"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 1,
+    modes: [
+      (
+        mode_id: "mode_01",
+        presentation: OracleLines([2]),
+        effects: [Destroy(
+          subject: Chosen((kind: Creature, toughness: Some(AtLeast(4)))),
+        )],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target creature with toughness 4 or greater",
+          effect_indices: [0],
+        )])),
+      ),
+      (
+        mode_id: "mode_02",
+        presentation: OracleLines([3]),
+        effects: [Destroy(
+          subject: Chosen((kind: AnyPermanent, permanent_types: [Enchantment])),
+        )],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target enchantment",
+          effect_indices: [0],
+        )])),
+      ),
+    ],
+  ),
+)

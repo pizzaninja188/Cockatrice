@@ -1,0 +1,28 @@
+// Oracle e23d6f3b-0e18-423b-943b-15db7837255b; source/rulings checked 2026-12-09 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 602.1/602.2 and 701.21a (activated ability and sacrifice cost), 604.1/611.3a (continuous static
+// ability), 613.1f (layer 6 haste), 611.2a/514.2 (until-end-of-turn expiry), 613.4c (layer 7c pump)
+// and 109.5. No card-specific ruling.
+// Two independent entries: the controller-wide haste anthem and the sacrifice pump.
+(
+  id: "fires_of_yavimaya",
+  name: "Fires of Yavimaya",
+  face_id: "fires_of_yavimaya",
+  mana_cost: "{1}{R}{G}",
+  types: ["Enchantment"],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: AnthemKeyword(filter: (controller: YouControl), keyword: Haste),
+    ),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [SacrificeSelf],
+      effect: [PumpTarget(power: 2, toughness: 2, subject: Chosen((kind: Creature)))],
+    ),
+  ],
+)

@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "9c021685-4017-49c7-9f58-2ae0243361a0",
+  "spans": [
+    {
+      "face_id": "hurricane",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DamageAll",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamagePlayer",
+      "typed_path": "/faces/0/spell_effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q205_batch_a::q205_canary_mass_flying_hardest_hurricane_x_damage_checks_flying_at_resolution",
+      "covers": "actual-card execution evidence for q205_canary_mass_flying_hardest_hurricane_x_damage_checks_flying_at_resolution"
+    },
+    {
+      "test": "scenario q205_batch_a::q205_mass_flying_damage_cast_costs_bodies_and_underfunded_rejections",
+      "covers": "actual-card execution evidence for q205_mass_flying_damage_cast_costs_bodies_and_underfunded_rejections"
+    },
+    {
+      "test": "scenario q205_batch_a::q205_mass_flying_damage_shared_scope_applies_to_flyers_and_each_player",
+      "covers": "actual-card execution evidence for q205_mass_flying_damage_shared_scope_applies_to_flyers_and_each_player"
+    },
+    {
+      "test": "scenario q205_batch_a::q205_hurricane_and_squall_line_x_zero_varied_x_and_instant_timing",
+      "covers": "actual-card execution evidence for q205_hurricane_and_squall_line_x_zero_varied_x_and_instant_timing"
+    },
+    {
+      "test": "mechanic_registry::q205_batch_a::q205_batch_identity_matches_the_pinned_bulk",
+      "covers": "actual-card execution evidence for q205_batch_identity_matches_the_pinned_bulk"
+    },
+    {
+      "test": "mechanic_registry::q205_batch_a::q205_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "actual-card execution evidence for q205_cards_fingerprint_match_pinned_oracle_text"
+    },
+    {
+      "test": "mechanic_registry::q205_batch_a::q205_mass_flying_damage_cards_match_printed_shapes",
+      "covers": "actual-card execution evidence for q205_mass_flying_damage_cards_match_printed_shapes"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

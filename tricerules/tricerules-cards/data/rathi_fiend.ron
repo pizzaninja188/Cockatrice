@@ -1,0 +1,32 @@
+// Pinned Oracle b336d819-f299-4de3-9b23-51f83da59efb; source/rulings checked 2026-12-14 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (enters-the-battlefield trigger), 119.3 (each player loses 3 life), 602.1/602.2
+// (activation), 107.5/118.3 ({T} cost), 701.23a-b (a filtered library search may fail to find)
+// and 701.24 (shuffle). Pinned 2004-10-04 ruling: because the search requires a certain quality,
+// the player may decline to find the card.
+// Copy of Blood-Toll Harpy's EachPlayer LoseLife trigger plus Cateran Kidnappers' Mercenary tutor
+// at the printed {3}, {T} cost and mana-value cap 3.
+(
+  id: "rathi_fiend",
+  name: "Rathi Fiend",
+  face_id: "rathi_fiend",
+  mana_cost: "{3}{B}",
+  types: ["Creature", "Phyrexian", "Horror", "Mercenary"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [LoseLife(amount: Fixed(3), who: EachPlayer)],
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [Mana("{3}"), Tap],
+    effect: [SearchLibrary(
+      filter: Some((card_type: Some(NonlandPermanent), required_subtypes: ["Mercenary"], max_mana_value: Some(3))),
+      destination: Battlefield(tapped: false),
+    )],
+  )],
+)

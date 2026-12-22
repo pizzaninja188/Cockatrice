@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "9d546a53-5beb-40f5-b358-377810c8a75d",
+  "spans": [
+    {
+      "face_id": "ironclaw_buzzardiers",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "ironclaw_buzzardiers",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::SelfCombatRestriction",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "CombatRestriction.cant_block_creatures_matching",
+      "typed_path": "/faces/0/static_abilities/0/definition/SelfCombatRestriction/restriction/cant_block_creatures_matching"
+    },
+    {
+      "symbol": "ObjectFilter.power",
+      "typed_path": "/faces/0/static_abilities/0/definition/SelfCombatRestriction/restriction/cant_block_creatures_matching/0/power"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywords",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q144_batch_a::q144_power_canary_hardest_ironclaw_buzzardiers_grants_flying_for_red",
+      "covers": "actual ironclaw_buzzardiers pays {R}, gains flying, keeps the restriction, and loses flying at cleanup"
+    },
+    {
+      "test": "scenario q144_batch_a::q144_power_cards_share_the_printed_restriction_and_bodies",
+      "covers": "actual ironclaw_buzzardiers shares the printed restriction and body"
+    },
+    {
+      "test": "mechanic_registry::q144_batch_a::q144_power_cards_match_the_printed_restriction",
+      "covers": "reviewed typed restriction and flying grant"
+    },
+    {
+      "test": "mechanic_registry::q144_batch_a::q144_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity and printed characteristics"
+    },
+    {
+      "test": "mechanic_registry::q144_batch_a::q144_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

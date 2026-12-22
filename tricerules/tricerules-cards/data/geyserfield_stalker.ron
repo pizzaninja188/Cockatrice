@@ -1,0 +1,26 @@
+// Oracle d93d98ef-a5b6-4d6f-9828-fd5943471d0f; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.111a-b (menace), 603.6a (land entry trigger), 611.2c/613.4c (self pump) and 514.2.
+// Pinned 2024-11-08 landfall rulings: any land entering under this controller's control triggers;
+// an existing permanent becoming a land does not; simultaneous landfall abilities are ordered by
+// their controller. The scenario exercises the first; the latter two are N/A to this card alone.
+// Two independent shipped typed entries: Menace and Akoum Hellhound's landfall self pump.
+(
+  id: "geyserfield_stalker",
+  name: "Geyserfield Stalker",
+  face_id: "geyserfield_stalker",
+  mana_cost: "{4}{B}",
+  types: ["Creature", "Elemental"],
+  power: 3,
+  toughness: 2,
+  keywords: [Menace],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverPermanentEntersBattlefield(
+      controller: Controller,
+      filter: (permanent_type: Some(Land)),
+    ),
+    effect: [PumpTarget(power: 2, toughness: 2, subject: Source)],
+  )],
+)

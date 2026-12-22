@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "21d3db6b-58cc-435c-bfd6-8320f6efcbbe",
+  "spans": [
+    {
+      "face_id": "forceful_denial",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_keywords/0"
+      ]
+    },
+    {
+      "face_id": "forceful_denial",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellKeyword::Cascade",
+      "typed_path": "/faces/0/spell_keywords/0"
+    },
+    {
+      "symbol": "SpellEffectKind::CounterTargetSpell",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q107_batch_a::q107_cascade_canary_each_member_triggers_cascade_with_its_printed_mana_value",
+      "covers": "the family canary asserts the cascade trigger is created by the cast and compares against the printed mana value 5"
+    },
+    {
+      "test": "scenario q107_batch_a::q107_cascade_each_member_applies_its_printed_payload",
+      "covers": "the member asserts the printed counter payload moves the targeted spell to its owner's graveyard (CR 701.6a)"
+    },
+    {
+      "test": "mechanic_registry::q107_batch::q107_cascade_cards_map_definitions_and_share_cascade",
+      "covers": "the registry test asserts the face carries cascade in `spell_keywords` and exactly one counter payload"
+    },
+    {
+      "test": "mechanic_registry::q107_batch::q107_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "the fingerprint guard pins the normalized Oracle text"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

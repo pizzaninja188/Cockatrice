@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "16d1023b-2162-4010-8bf4-218dbe7c99a0",
+  "spans": [
+    {
+      "face_id": "copper_tablet",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::AtBeginningOfUpkeep",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "CastTriggerPlayer::AnyPlayer",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::DamagePlayer",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "PlayerRecipient::AffectedPlayer",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q197_batch_a::q197_copper_tablet_hits_each_upkeep_player",
+      "covers": "actual Copper Tablet casts for {2} and triggers at each player's upkeep to deal exactly 1 damage to that upkeep's player while the trigger belongs to the Tablet controller"
+    },
+    {
+      "test": "scenario q197_batch_a::q197_all_cards_reject_underfunded_casts_atomically",
+      "covers": "Copper Tablet rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q197_batch_a::q197_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, Artifact type line and colorless identity for copper_tablet"
+    },
+    {
+      "test": "mechanic_registry::q197_batch_a::q197_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for copper_tablet"
+    },
+    {
+      "test": "mechanic_registry::q197_batch_a::q197_artifact_utility_shapes",
+      "covers": "AtBeginningOfUpkeep(AnyPlayer) DamagePlayer(1, AffectedPlayer) shape"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

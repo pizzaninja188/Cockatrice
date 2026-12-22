@@ -1,0 +1,145 @@
+{
+  "format_version": 1,
+  "oracle_id": "cd68cc31-12fd-48ff-b37b-bccfe4172974",
+  "spans": [
+    {
+      "face_id": "sonic_screwdriver",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/costs/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    },
+    {
+      "face_id": "sonic_screwdriver",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/1",
+        "/faces/0/activated_abilities/1/costs/0",
+        "/faces/0/activated_abilities/1/costs/1",
+        "/faces/0/activated_abilities/1/effect/0",
+        "/faces/0/activated_abilities/1/targeting"
+      ]
+    },
+    {
+      "face_id": "sonic_screwdriver",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/2",
+        "/faces/0/activated_abilities/2/costs/0",
+        "/faces/0/activated_abilities/2/costs/1",
+        "/faces/0/activated_abilities/2/effect/0"
+      ]
+    },
+    {
+      "face_id": "sonic_screwdriver",
+      "start_line": 4,
+      "end_line": 4,
+      "typed_paths": [
+        "/faces/0/activated_abilities/3",
+        "/faces/0/activated_abilities/3/costs/0",
+        "/faces/0/activated_abilities/3/costs/1",
+        "/faces/0/activated_abilities/3/effect/0",
+        "/faces/0/activated_abilities/3/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/1/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/1/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Untap",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0"
+    },
+    {
+      "symbol": "TargetKind::AnyPermanent",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0/Untap/subject/Chosen/kind"
+    },
+    {
+      "symbol": "PermanentTypeFilter::Artifact",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0/Untap/subject/Chosen/permanent_types/0"
+    },
+    {
+      "symbol": "TargetObjectExclusion::Source",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0/Untap/subject/Chosen/excluded_objects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/activated_abilities/1/targeting"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/2/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/2/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Scry",
+      "typed_path": "/faces/0/activated_abilities/2/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/3/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/3/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::ApplyCombatRestriction",
+      "typed_path": "/faces/0/activated_abilities/3/effect/0"
+    },
+    {
+      "symbol": "CombatRestriction.cant_be_blocked",
+      "typed_path": "/faces/0/activated_abilities/3/effect/0/ApplyCombatRestriction/restriction"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/activated_abilities/3/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q191_batch_a::q191_permanent_abilities_sonic_screwdriver_activated_abilities",
+      "covers": "actual Sonic Screwdriver casts for {3} as a colorless Artifact and exercises all four printed activations: {T} any-color mana, {1},{T} untap another artifact, {2},{T} scry 1, and {3},{T} target creature can't be blocked, with target, tap-lockout, underfunded-cost and foreign-activation rejection paths"
+    },
+    {
+      "test": "scenario q191_batch_a::q191_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual sonic_screwdriver rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q191_batch_a::q191_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness, keywords, protections and printed spell keyword for sonic_screwdriver"
+    },
+    {
+      "test": "mechanic_registry::q191_batch_a::q191_permanent_ability_shapes",
+      "covers": "four independent printed activations with exact mana/tap costs and typed payloads for sonic_screwdriver"
+    },
+    {
+      "test": "mechanic_registry::q191_batch_a::q191_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for sonic_screwdriver"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

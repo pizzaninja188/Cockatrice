@@ -1,0 +1,46 @@
+// Oracle 4849f2f8-0c0e-470d-a4f5-76547a9570a0; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.3c/700.2b (triggered choose-one mode on the stack), 119.3 (life gain), 701.25a-b (surveil),
+// 702.29a-b (basic landcycling is a hand-zone activated ability), 601.2h/118.3 (cost payment),
+// 701.23a-b/701.23e (search and reveal) and 701.24 (shuffle). No pinned ruling. Copy of the
+// Downwind Ambusher/Federation Probe triggered modal form with Trufflesnout's life gain, Broodspinner
+// size-2 surveil and Absorb Vis's basic-landcycling hand ability at the printed {2}.
+(
+  id: "rogue_artificial_intelligence",
+  name: "Rogue Artificial Intelligence",
+  face_id: "rogue_artificial_intelligence",
+  mana_cost: "{4}{B}{B}",
+  types: ["Artifact", "Creature", "Construct"],
+  power: 6,
+  toughness: 5,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1, 2, 3]),
+    trigger: WhenSelfEntersBattlefield,
+    modal: Some((min_modes: 1, max_modes: 1, modes: [
+      (
+        mode_id: "gain_life",
+        presentation: OracleLines([2]),
+        effects: [GainLife(amount: 3)],
+      ),
+      (
+        mode_id: "surveil_2",
+        presentation: OracleLines([3]),
+        effects: [LibraryPartition(
+          count: 2,
+          top_min: 0,
+          top_max: None,
+          kind: Surveil,
+        )],
+      ),
+    ])),
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([4]),
+    source_zone: Hand,
+    costs: [Mana("{2}"), DiscardSelf],
+    effect: [SearchLibrary(filter: Some((card_type: Some(BasicLand))), reveal: true)],
+  )],
+)

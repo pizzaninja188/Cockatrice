@@ -1,0 +1,105 @@
+{
+  "format_version": 1,
+  "oracle_id": "090a5f76-206e-4b3b-bc1d-9c9706d9955d",
+  "spans": [
+    {
+      "face_id": "shining_armor",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "shining_armor",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/targeting"
+      ]
+    },
+    {
+      "face_id": "shining_armor",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "shining_armor",
+      "start_line": 4,
+      "end_line": 4,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flash",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::AttachSource",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Equip",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "Keyword::Vigilance",
+      "typed_path": "/faces/0/static_abilities/0/definition/AttachedModifier/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q156_batch_a::q156_equipment_canary_hardest_shining_armor_requires_a_knight_and_grants_vigilance",
+      "covers": "hardest canary: Knight-only entry target and vigilance"
+    },
+    {
+      "test": "scenario q156_batch_a::q156_equipment_cards_apply_the_exact_printed_modifier_then_move_on_equip",
+      "covers": "actual shining_armor applies the printed modifier and moves it on re-equip"
+    },
+    {
+      "test": "mechanic_registry::q156_batch_a::q156_reuse_cohort_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity and printed type line for shining_armor"
+    },
+    {
+      "test": "mechanic_registry::q156_batch_a::q156_equipment_cards_match_the_printed_entry_attach_modifier_and_equip",
+      "covers": "printed entry attach, attached modifier and equip shape"
+    },
+    {
+      "test": "mechanic_registry::q156_batch_a::q156_reuse_cohort_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle fingerprint for shining_armor"
+    },
+    {
+      "test": "scenario q156_batch_a::q156_equipment_cards_fizzle_the_entry_attach_when_the_target_leaves",
+      "covers": "actual shining_armor remains unattached when its entry target leaves before the trigger resolves"
+    },
+    {
+      "test": "scenario q156_batch_a::q156_equipment_shining_armor_flashes_on_the_opponents_turn",
+      "covers": "actual shining_armor is cast at flash timing on the opponent's turn"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

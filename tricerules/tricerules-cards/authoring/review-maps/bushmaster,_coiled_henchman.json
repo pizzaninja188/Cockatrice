@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "21067a25-f749-4b79-bc6d-820a91af2834",
+  "spans": [
+    {
+      "face_id": "bushmaster_coiled_henchman",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "bushmaster_coiled_henchman",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Deathtouch",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::AnthemKeyword",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "Keyword::Deathtouch",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q150_batch_c::q150_counter_anthem_cards_grant_only_their_printed_keyword_to_counter_holders",
+      "covers": "actual Bushmaster, Coiled Henchman grants only its printed keyword to +1/+1 counter holders"
+    },
+    {
+      "test": "mechanic_registry::q150_batch_c::q150_counter_anthem_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity and printed body of Bushmaster, Coiled Henchman"
+    },
+    {
+      "test": "mechanic_registry::q150_batch_c::q150_counter_anthem_cards_have_the_printed_counter_scoped_keyword_static",
+      "covers": "the exact counter-scoped AnthemKeyword of Bushmaster, Coiled Henchman"
+    },
+    {
+      "test": "mechanic_registry::q150_batch_c::q150_counter_anthem_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for Bushmaster, Coiled Henchman"
+    },
+    {
+      "test": "scenario q150_batch_c::q150_counter_anthem_bushmaster_grants_deathtouch_to_other_counter_holders",
+      "covers": "actual Bushmaster grants deathtouch to another counter holder and stops when the counter leaves"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

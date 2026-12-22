@@ -1,0 +1,36 @@
+// Oracle d5277fe0-b707-41bb-9ff9-62f8be249dd2; source/rulings checked 2026-12-18 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 503.1 (upkeep step), 603.1/603.2 (triggered ability), 118.12 (pay the printed mana or the
+// unless result happens) and 701.21a (sacrifice the source). No pinned ruling. Copy of Molting
+// Harpy/Phantasmal Forces's upkeep pay-or-sacrifice program with the printed {2}{G}{G} 5/4 Cat.
+(
+  id: "wild_leotau",
+  name: "Wild Leotau",
+  face_id: "wild_leotau",
+  mana_cost: "{2}{G}{G}",
+  types: ["Creature", "Cat"],
+  power: 5,
+  toughness: 4,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: AtBeginningOfUpkeep(),
+    program: Some((body: (steps: [
+      (id: "pay_or_sacrifice", kind: Choose(
+        choice: "pay_or_sacrifice",
+        chooser: Controller,
+        optional: true,
+        branches: [(
+          branch_id: "pay_g",
+          presentation: OracleLines([1]),
+          cost: Mana("{G}"),
+          body: (),
+        )],
+        otherwise: (steps: [
+          (id: "sacrifice_source", kind: Perform(Sacrifice(subject: Source))),
+        ]),
+      )),
+    ]))),
+  )],
+)

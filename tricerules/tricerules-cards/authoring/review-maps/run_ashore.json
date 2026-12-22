@@ -1,0 +1,88 @@
+{
+  "format_version": 1,
+  "oracle_id": "9b3bcd57-bf3f-4d72-810a-fdb5c8ea1551",
+  "spans": [
+    {
+      "face_id": "run_ashore",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "run_ashore",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "run_ashore",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PutInOwnersLibrary",
+      "typed_path": "/faces/0/modal_spell/modes/0/program/body/steps/0/kind/Perform/PutInOwnersLibrary"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/1"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnToOwnersHand",
+      "typed_path": "/faces/0/modal_spell/modes/1/program/body/steps/0/kind/Perform/ReturnToOwnersHand"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q123_batch_a::q123_modal_canary_hardest_run_ashore_keeps_a_bounced_aura_out_of_the_graveyard",
+      "covers": "canary hardest: both modes, owner top-or-bottom choice, and the pinned 2021-02-05 Aura ruling"
+    },
+    {
+      "test": "scenario q123_batch_a::q123_modal_run_ashore_modes_work_alone",
+      "covers": "each mode resolves alone with its printed target"
+    },
+    {
+      "test": "scenario q123_batch_a::q123_modal_run_ashore_rejects_lands_in_both_modes",
+      "covers": "both modes reject a land target"
+    },
+    {
+      "test": "scenario q123_batch_a::q123_modal_members_offer_their_printed_mode_bounds",
+      "covers": "the printed choose-one-or-both bound and two modes"
+    },
+    {
+      "test": "mechanic_registry::q123_batch_a::q123_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q123_batch_a::q123_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q123_batch_a::q123_modal_cards_map_their_printed_modes_and_payloads",
+      "covers": "reviewed placement and bounce modes"
+    },
+    {
+      "test": "scenario q123_batch_a::q123_modal_run_ashore_same_target_resolves_placement_before_bounce",
+      "covers": "the printed mode order is observable when both modes target the same permanent: placement resolves first and the later bounce does nothing"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

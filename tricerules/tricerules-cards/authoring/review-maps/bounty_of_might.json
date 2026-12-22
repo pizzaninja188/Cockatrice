@@ -1,0 +1,73 @@
+{
+  "format_version": 1,
+  "oracle_id": "6f067bfd-1c59-463f-99e1-61161b43b405",
+  "spans": [
+    {
+      "face_id": "bounty_of_might",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "bounty_of_might",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1"
+      ]
+    },
+    {
+      "face_id": "bounty_of_might",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/spell_effect/2",
+        "/faces/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/spell_effect/2"
+    },
+    {
+      "symbol": "TargetGroupDef",
+      "typed_path": "/faces/0/targeting/groups/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q116_batch_a::q116_pump_canary_hardest_bounty_of_might_stacks_three_instances_on_one_creature",
+      "covers": "actual card applies its printed pump instances"
+    },
+    {
+      "test": "scenario q116_batch_a::q116_pump_bounty_partial_stale_target_still_applies_to_legal_instances",
+      "covers": "a stale instance does not stop the legal instances"
+    },
+    {
+      "test": "mechanic_registry::q116_batch_a::q116_pump_maps_one_independent_target_group_per_printed_instance",
+      "covers": "one independent target group per printed instance"
+    },
+    {
+      "test": "mechanic_registry::q116_batch_a::q116_batch_identities_and_mana_values_match_the_pinned_bulk",
+      "covers": "printed identity and characteristics of bounty_of_might"
+    },
+    {
+      "test": "mechanic_registry::q116_batch_a::q116_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for bounty_of_might"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "1b248ef5-ec57-481d-b47a-357d3867054f",
+  "spans": [
+    {
+      "face_id": "silicate_surveyor",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "silicate_surveyor",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Reach",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ExileTopWithPlayPermission",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q111_batch_a::q111_reach_riders_print_reach_and_their_bodies",
+      "covers": "actual silicate_surveyor: the printed Reach keyword alone and the printed 4/4 body"
+    },
+    {
+      "test": "scenario q111_batch_a::q111_reach_silicate_surveyor_exiles_the_top_card_with_a_play_permission",
+      "covers": "actual silicate_surveyor: the entry exiles the top card and publishes a controller-only play permission for the exact incarnation; a real PlayLand from exile resolves in a main phase with an available land play, the same command is rejected at upkeep and with the land drop used, an exiled instant remains castable at upkeep (per-card timing, not a blanket sink), the opponent is never offered the play, and the permission is removed after its last turn"
+    },
+    {
+      "test": "mechanic_registry::q111_batch_a::q111_reach_riders_carry_their_printed_rider_shapes",
+      "covers": "silicate_surveyor: the controller exile-and-play permission"
+    },
+    {
+      "test": "mechanic_registry::q111_batch_a::q111_keyword_riders_map_definitions_and_one_independent_rider",
+      "covers": "silicate_surveyor: exact identity, the printed keyword and exactly one trigger rider"
+    },
+    {
+      "test": "mechanic_registry::q111_batch_a::q111_batch_a_fingerprints_match_the_pinned_oracle_text",
+      "covers": "silicate_surveyor: pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

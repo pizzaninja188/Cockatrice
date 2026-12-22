@@ -1,0 +1,23 @@
+// Oracle 84dc94b2-95fb-4d53-aaa2-191cb645639f; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 614.5/616 and 111.1/111.4 (created tokens enter under their creator's control).
+// One shipped typed static: Doubling Season's `DoubleTokensCreatedUnderYourControl`.
+// Pinned 2023-09-01 rulings:
+//   "If you control two Parallel Lives ... four times the original number." -> EXERCISED.
+//   "Everything that is specified by the effect creating the original token or tokens will also be
+//    true about the additional token or tokens ... 'tapped and attacking' ..." -> the tapped
+//    property is EXERCISED with a token that enters tapped; the attacking example is N/A because
+//    the batch does not use a Mobilize fixture (the shipped Mobilize replacement is already covered
+//    by Doubling Season's dedicated scenario).
+(
+  id: "parallel_lives",
+  name: "Parallel Lives",
+  face_id: "parallel_lives",
+  mana_cost: "{3}{G}",
+  types: ["Enchantment"],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: DoubleTokensCreatedUnderYourControl,
+  )],
+)

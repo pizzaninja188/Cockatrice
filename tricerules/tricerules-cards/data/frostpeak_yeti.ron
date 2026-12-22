@@ -1,0 +1,31 @@
+// Oracle 0363363b-a538-4cf6-ae6b-6b45cdabd99a; source/rulings checked 2026-12-18 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 205.4g (Snow is a supertype), 107.4h ({S} is paid only with mana from a snow source),
+// 602.1/602.2 (activated ability and printed {1}{S} cost), 509.1b/611.2a/514.2 (source-only
+// can't-be-blocked restriction until end of turn) and 118.3 (paying costs). The six pinned
+// 2021-02-05 rulings confirm snow supertype, {S} snow-source payment, cost-reduction
+// nonapplication to {S}, and that activating after being blocked does not unblock.
+// Copy of Drownyard Amalgam's source ApplyCombatRestriction(cant_be_blocked) at the printed
+// {1}{S} cost.
+(
+  id: "frostpeak_yeti",
+  name: "Frostpeak Yeti",
+  face_id: "frostpeak_yeti",
+  mana_cost: "{3}{U}",
+  types: ["Creature", "Yeti"],
+  supertypes: ["Snow"],
+  power: 3,
+  toughness: 3,
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([1]),
+      costs: [Mana("{1}{S}")],
+      effect: [ApplyCombatRestriction(
+        scope: Source,
+        restriction: (cant_be_blocked: true),
+      )],
+    ),
+  ],
+)

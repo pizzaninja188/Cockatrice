@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "f7b70077-5518-45f9-9833-01a4f8afac71",
+  "spans": [
+    {
+      "face_id": "mortal_wound",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "mortal_wound",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverAttachedObjectIsDealtDamage",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::TriggerObject",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/Destroy/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q127_batch_a::q127_aura_mortal_wound_pays_green_and_triggers_on_noncombat_damage",
+      "covers": "actual card: the printed {G} Aura destroys a host damaged by a noncombat source"
+    },
+    {
+      "test": "mechanic_registry::q127_batch_a::q127_aura_remainder_matches_the_printed_shape",
+      "covers": "the printed AuraAttach and attached-damage destroy trigger"
+    },
+    {
+      "test": "mechanic_registry::q127_batch_a::q127_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

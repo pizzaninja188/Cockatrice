@@ -1,0 +1,79 @@
+{
+  "format_version": 1,
+  "oracle_id": "256b8c23-589e-429d-9e6e-433d55079eb4",
+  "spans": [
+    {
+      "face_id": "sunscorched_desert",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/targeting"
+      ]
+    },
+    {
+      "face_id": "sunscorched_desert",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/costs/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q195_batch_a::q195_land_cards_cast_or_play_with_exact_characteristics_and_mana",
+      "covers": "actual land plays with exact types, colors, entry state and color identity"
+    },
+    {
+      "test": "scenario q195_batch_a::q195_canary_lands_simplest_sunscorched_desert",
+      "covers": "canary simplest: actual sunscorched_desert enters untapped, deals 1 to a target player on entry, and taps immediately for {C}"
+    },
+    {
+      "test": "scenario q195_batch_a::q195_sunscorched_desert_targets_player_or_planeswalker_and_fizzles_stale_target",
+      "covers": "actual sunscorched_desert targets a planeswalker, removes one loyalty, rejects a creature target, and fizzles a stale planeswalker; the canary covers target-player entry damage"
+    },
+    {
+      "test": "scenario q195_batch_a::q195_land_cards_source_left_scope_and_mana_rejections",
+      "covers": "actual sunscorched_desert ETB damage and planeswalker loyalty loss resolve after the land leaves, and its mana ability rejects tapped and foreign activations"
+    },
+    {
+      "test": "mechanic_registry::q195_batch_a::q195_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, Land \u2014 Desert type line and colorless color identity for sunscorched_desert"
+    },
+    {
+      "test": "mechanic_registry::q195_batch_a::q195_land_shapes",
+      "covers": "exact ETB DamageTarget player-or-planeswalker and {T}: Add {C} shape for sunscorched_desert"
+    },
+    {
+      "test": "mechanic_registry::q195_batch_a::q195_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for sunscorched_desert"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,51 @@
+// Oracle 43654381-c55c-4d6d-abfd-12932ceb5a4a; source/rulings checked 2026-12-19 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abb5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 118.8 and 601.2b/f-h (the announced additional cost is paid while casting and records its
+// receipt), 601.2c/115.1 (one creature-or-planeswalker target at cast), 701.21 (sacrifice), 701.8
+// (destroy), 306.2 (planeswalker permanents), 608.2b (a stale sole target fizzles) and 202.3
+// (mana value comes from the printed cost). No pinned ruling.
+// Two independent typed entries: the shipped two-option announced cast-cost group with a
+// disjunctive sacrifice and fixed mana (Spark Harvest / Powerstone Fracture), here widened to a
+// creature or planeswalker you control, and the printed Destroy(Chosen(Creature | Planeswalker))
+// payload shipped by Powerstone Fracture and Deadly Derision. Option order matches the printed
+// sentence: sacrifice first, pay {3} second.
+(
+  id: "silence_the_echo",
+  name: "Silence the Echo",
+  face_id: "silence_the_echo",
+  mana_cost: "{1}{B}",
+  types: ["Sorcery"],
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    min: 1,
+    options: [
+      SacrificePermanent(
+        option_id: "sacrifice_creature_or_planeswalker",
+        presentation: OracleLines([1]),
+        kind: AdditionalPayment,
+        filter: (any_of: Some([
+          (kind: Creature, controller: You),
+          (kind: AnyPermanent, controller: You, permanent_types: [Planeswalker]),
+        ])),
+      ),
+      Mana(
+        option_id: "pay_three_generic",
+        presentation: OracleLines([1]),
+        kind: AdditionalPayment,
+        cost: "{3}",
+      ),
+    ],
+  )],
+  spell_effect: [Destroy(subject: Chosen((
+    kind: AnyPermanent,
+    permanent_types: [Creature, Planeswalker],
+  )))],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose target creature or planeswalker",
+    effect_indices: [0],
+  )])),
+)

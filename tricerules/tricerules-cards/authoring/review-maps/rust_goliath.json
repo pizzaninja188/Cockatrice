@@ -1,0 +1,40 @@
+{
+  "format_version": 1,
+  "oracle_id": "61df991d-32e7-4b6b-b8e6-700ba915c3f2",
+  "spans": [
+    {
+      "face_id": "rust_goliath",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": ["/faces/0/prototype"]
+    },
+    {
+      "face_id": "rust_goliath",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": ["/faces/0/keywords"]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "PrototypeCharacteristics",
+      "typed_path": "/faces/0/prototype"
+    },
+    {
+      "symbol": "Keyword::Reach",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Trample",
+      "typed_path": "/faces/0/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q152_batch_a::q152_prototype_cards_use_their_exact_printed_bodies_in_both_modes",
+      "covers": "normal 10/10 colorless {10} and prototyped green 3/5 {3}{G}{G}, both with reach and trample"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

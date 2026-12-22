@@ -1,0 +1,81 @@
+{
+  "format_version": 1,
+  "oracle_id": "84100106-1f97-4859-aadd-a35796ee000f",
+  "spans": [
+    {
+      "face_id": "aura_extraction",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_program",
+        "/faces/0/targeting/groups/0"
+      ]
+    },
+    {
+      "face_id": "aura_extraction",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::PutInOwnersLibrary",
+      "typed_path": "/faces/0/spell_program/body/steps/0/kind/Perform/PutInOwnersLibrary"
+    },
+    {
+      "symbol": "LibraryPlacement::Top",
+      "typed_path": "/faces/0/spell_program/body/steps/0/kind/Perform/PutInOwnersLibrary/placement"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting/groups/0"
+    },
+    {
+      "symbol": "AbilitySourceZone::Hand",
+      "typed_path": "/faces/0/activated_abilities/0/source_zone"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::DiscardSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q167_batch_a::q167_canary_hardest_aura_extraction_cycles_and_puts_enchantment_on_top",
+      "covers": "actual Aura Extraction casts for {1}{W} to put a target enchantment on top of its owner's library, and cycles from hand for {2} as an activated ability per the pinned 2008-10-01 ruling, discarding itself as a cost and drawing exactly one card"
+    },
+    {
+      "test": "scenario q167_batch_a::q167_uproot_rejects_nonlands_and_aura_extraction_handles_its_paths",
+      "covers": "actual Aura Extraction rejects artifact, creature and land targets, rejects unpaid cycling, and rejects cycling outside the hand"
+    },
+    {
+      "test": "scenario q167_batch_a::q167_top_library_spells_use_owner_library_and_fizzle_departed_targets",
+      "covers": "actual Aura Extraction puts a targeted enchantment on its owner's library top and fizzles a departed target"
+    },
+    {
+      "test": "mechanic_registry::q167_batch_a::q167_top_library_spells_match_printed_shape",
+      "covers": "reviewed identity, PutInOwnersLibrary(Top) over enchantments and Cycling {2} hand ability"
+    },
+    {
+      "test": "mechanic_registry::q167_batch_a::q167_batch_identities_match_the_pinned_bulk",
+      "covers": "pinned identity, name, cost, colors and types"
+    },
+    {
+      "test": "mechanic_registry::q167_batch_a::q167_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

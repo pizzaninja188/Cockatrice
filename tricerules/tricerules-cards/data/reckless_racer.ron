@@ -1,0 +1,49 @@
+// Oracle d9a09e7f-6bef-4e75-b5c7-cea20a69cf02; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.2 (the becomes-tapped trigger), 701.9 (discard), 121.1 (draw) and 702.7a-b (first
+// strike). Pinned 2017-02-09 rulings: the creature must actually change from untapped to tapped,
+// and this is a triggered ability rather than an activated one.
+//   -> EXERCISED: q117_tapped_canary_hardest_reckless_racer_optional_discard_draws_one taps it
+//      with Terashi's Cry; q117_tapped_reckless_racer_can_decline_the_optional_discard proves the
+//      optional branch; q117_tapped_reckless_racer_already_tapped_does_not_trigger_again proves a
+//      second tap on an already tapped Racer creates no trigger.
+// Two shipped typed entries: Rescue Leopard's optional discard-then-draw program and the printed
+// First strike keyword.
+(
+  id: "reckless_racer",
+  name: "Reckless Racer",
+  face_id: "reckless_racer",
+  mana_cost: "{2}{R}",
+  types: ["Creature", "Human", "Pilot"],
+  power: 2,
+  toughness: 3,
+  keywords: [FirstStrike],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WheneverSelfBecomesTapped,
+      program: Some(
+        (
+          body: (
+            steps: [
+              (
+                id: "discard_one",
+                bind: ["discarded"],
+                kind: Perform(Discard(quantity: OptionalExact(1))),
+              ),
+              (
+                id: "draw_if_discarded",
+                kind: IfResult(
+                  condition: DiscardOutcome(result: "discarded", outcome: ChosenToPay),
+                  yes: (steps: [(id: "draw_cards", kind: Perform(Draw(count: 1)))]),
+                  no: (),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  ],
+)

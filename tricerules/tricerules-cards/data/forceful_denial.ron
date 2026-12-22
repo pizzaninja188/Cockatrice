@@ -1,0 +1,46 @@
+// Oracle 21d3db6b-58cc-435c-bfd6-8320f6efcbbe; source/rulings checked 2026-12-07 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.85a-c (cascade triggers on cast, exiles through the first nonland card with lesser mana
+// value, and only that card may be cast without paying its mana cost) and 701.6a (countering a
+// spell moves it to its owner's graveyard).
+// Two independent typed entries: the printed cascade *spell* keyword and the shipped
+// `CounterTargetSpell` payload. Cascade belongs in `spell_keywords`, not `keywords`; a card that
+// put it in `keywords` fails to parse. It ships in `spell_keywords` on Shardless Agent, Enlisted
+// Wurm, Kathari Remnant, Ethersworn Sphinx, Maelstrom Colossus, Bituminous Blast and Violent
+// Outburst.
+// The ten pinned rulings:
+//   1. "You can't cast Forceful Denial targeting itself just to cascade." (2020-11-10) -> N/A: this
+//      family's scenario never offers the spell as its own cascade target.
+//   2. "If a spell with cascade is countered, the cascade ability will still resolve normally."
+//      -> N/A: the scenario counters a different spell, never this one.
+//   3. "If the card has {X} in its mana cost, you must choose 0 as the value of X when casting it
+//      without paying its mana cost." -> N/A: no card with {X} is in the scenario's library window.
+//   4. "Cascade triggers when you cast the spell ... it resolves before that spell." -> EXERCISED:
+//      the scenario answers the cascade offer before the counter resolves.
+//   5. "If you cast a card 'without paying its mana cost,' you can't choose to cast it for any
+//      alternative costs." -> N/A: the scenario declines every cascade offer.
+//   6. "You exile the cards face up." -> NOT RE-EXERCISED by this family. This family's scenarios
+//      assert the trigger's existence, identity and printed-mana-value bound, then decline the
+//      offer; they never read the exile zone. `q98_batch_b` asserts for the same engine path that
+//      the exiled card is in the public exile zone; it does not assert the face-down flag itself.
+//   7. "When the cascade ability resolves, you must exile cards. The only optional part ... is
+//      whether or not you cast the last card exiled." -> NOT RE-EXERCISED by this family, which
+//      declines the offer without inspecting the exiled set. `q98_batch_b` asserts the exile before
+//      the decline and the bottoming of the uncast cards after it.
+//   8. "The mana value of a split card is determined by the combined mana cost of its two halves."
+//      -> N/A: no split card is in the scenario's library window.
+//   9. "A spell's mana value is determined only by its mana cost." -> EXERCISED: the cascade
+//      comparison uses the printed 5, read from the stack object.
+//  10. "Due to a 2021 rules change ... the resulting spell you cast must also have lesser mana
+//      value." -> NOT RE-EXERCISED by this family: no cascaded card is ever cast here, so the
+//      lesser-value requirement on the *resulting spell* is untested. The cheaper-stop requirement
+//      on the *exile walk* is asserted by `q41_static_keyword_batch`.
+(
+  id: "forceful_denial",
+  name: "Forceful Denial",
+  face_id: "forceful_denial",
+  mana_cost: "{3}{U}{U}",
+  types: ["Instant"],
+  spell_keywords: [Cascade],
+  spell_effect: [CounterTargetSpell(spell_filter: ())],
+)

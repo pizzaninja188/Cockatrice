@@ -2958,3 +2958,394 @@ mod issue_308_speed;
 
 #[path = "scenario/issue_304_roles.rs"]
 mod issue_304_roles;
+#[path = "scenario/q102_batch_a.rs"]
+mod q102_batch_a;
+
+#[path = "scenario/q102_batch_b.rs"]
+mod q102_batch_b;
+
+#[path = "scenario/q102_batch_c.rs"]
+mod q102_batch_c;
+
+#[path = "scenario/q103_batch_a.rs"]
+mod q103_batch_a;
+
+#[path = "scenario/q104_batch_a.rs"]
+mod q104_batch_a;
+
+#[path = "scenario/q105_batch_a.rs"]
+mod q105_batch_a;
+
+#[path = "scenario/q105_batch_b.rs"]
+mod q105_batch_b;
+
+#[path = "scenario/q105_batch_c.rs"]
+mod q105_batch_c;
+
+#[path = "scenario/q106_batch_a.rs"]
+mod q106_batch_a;
+
+#[path = "scenario/q107_batch_a.rs"]
+mod q107_batch_a;
+
+#[path = "scenario/q108_batch_a.rs"]
+mod q108_batch_a;
+
+#[path = "scenario/q108_batch_b.rs"]
+mod q108_batch_b;
+
+#[path = "scenario/q108_batch_c.rs"]
+mod q108_batch_c;
+
+#[path = "scenario/q109_batch_a.rs"]
+mod q109_batch_a;
+
+#[path = "scenario/q109_batch_b.rs"]
+mod q109_batch_b;
+
+#[path = "scenario/q109_batch_c.rs"]
+mod q109_batch_c;
+
+#[path = "scenario/q110_batch_a.rs"]
+mod q110_batch_a;
+
+#[path = "scenario/q110_batch_b.rs"]
+mod q110_batch_b;
+
+#[path = "scenario/q110_batch_c.rs"]
+mod q110_batch_c;
+
+#[path = "scenario/q111_batch_a.rs"]
+mod q111_batch_a;
+
+#[path = "scenario/q112_batch_a.rs"]
+mod q112_batch_a;
+
+#[path = "scenario/q113_batch_a.rs"]
+mod q113_batch_a;
+
+#[path = "scenario/q104_batch_b.rs"]
+mod q104_batch_b;
+
+#[path = "scenario/q104_batch_c.rs"]
+mod q104_batch_c;
+
+#[path = "scenario/q103_batch_b.rs"]
+mod q103_batch_b;
+
+#[path = "scenario/q103_batch_c.rs"]
+mod q103_batch_c;
+
+#[path = "scenario/q114_batch_a.rs"]
+mod q114_batch_a;
+
+#[path = "scenario/q115_batch_a.rs"]
+mod q115_batch_a;
+
+#[path = "scenario/q116_batch_a.rs"]
+mod q116_batch_a;
+
+#[path = "scenario/q117_batch_a.rs"]
+mod q117_batch_a;
+
+#[path = "scenario/q118_batch_a.rs"]
+mod q118_batch_a;
+
+#[path = "scenario/q119_batch_a.rs"]
+mod q119_batch_a;
+
+#[path = "scenario/q120_batch_a.rs"]
+mod q120_batch_a;
+
+#[path = "scenario/q121_batch_a.rs"]
+mod q121_batch_a;
+
+#[path = "scenario/q122_batch_a.rs"]
+mod q122_batch_a;
+
+#[path = "scenario/q123_batch_a.rs"]
+mod q123_batch_a;
+
+#[path = "scenario/q124_batch_a.rs"]
+mod q124_batch_a;
+
+#[path = "scenario/q125_batch_a.rs"]
+mod q125_batch_a;
+
+#[path = "scenario/q126_batch_a.rs"]
+mod q126_batch_a;
+
+#[path = "scenario/q127_batch_a.rs"]
+mod q127_batch_a;
+
+#[path = "scenario/q128_batch_a.rs"]
+mod q128_batch_a;
+
+#[path = "scenario/q129_batch_a.rs"]
+mod q129_batch_a;
+#[path = "scenario/q130_batch_a.rs"]
+mod q130_batch_a;
+
+#[path = "scenario/q131_batch_a.rs"]
+mod q131_batch_a;
+
+#[path = "scenario/q132_batch_a.rs"]
+mod q132_batch_a;
+
+#[path = "scenario/q133_batch_a.rs"]
+mod q133_batch_a;
+
+#[path = "scenario/q134_batch_a.rs"]
+mod q134_batch_a;
+
+#[path = "scenario/q135_batch_a.rs"]
+mod q135_batch_a;
+
+#[path = "scenario/q136_batch_a.rs"]
+mod q136_batch_a;
+
+#[path = "scenario/q137_batch_a.rs"]
+mod q137_batch_a;
+
+#[path = "scenario/q138_batch_a.rs"]
+mod q138_batch_a;
+
+#[path = "scenario/q139_batch_a.rs"]
+mod q139_batch_a;
+
+#[path = "scenario/q140_batch_a.rs"]
+mod q140_batch_a;
+
+#[path = "scenario/q141_batch_a.rs"]
+mod q141_batch_a;
+
+#[path = "scenario/q142_batch_a.rs"]
+mod q142_batch_a;
+
+#[path = "scenario/q143_batch_a.rs"]
+mod q143_batch_a;
+
+#[path = "scenario/q144_batch_a.rs"]
+mod q144_batch_a;
+
+#[path = "scenario/q145_batch_a.rs"]
+mod q145_batch_a;
+
+#[path = "scenario/q146_batch_a.rs"]
+mod q146_batch_a;
+
+#[path = "scenario/q147_batch_a.rs"]
+mod q147_batch_a;
+
+#[path = "scenario/q148_batch_a.rs"]
+mod q148_batch_a;
+
+#[path = "scenario/q148_batch_b.rs"]
+mod q148_batch_b;
+
+#[path = "scenario/q148_batch_c.rs"]
+mod q148_batch_c;
+
+#[path = "scenario/q149_batch_a.rs"]
+mod q149_batch_a;
+
+#[path = "scenario/q149_batch_b.rs"]
+mod q149_batch_b;
+
+#[path = "scenario/q149_batch_c.rs"]
+mod q149_batch_c;
+
+#[path = "scenario/q150_batch_a.rs"]
+mod q150_batch_a;
+
+#[path = "scenario/q150_batch_b.rs"]
+mod q150_batch_b;
+
+#[path = "scenario/q150_batch_c.rs"]
+mod q150_batch_c;
+
+#[path = "scenario/q151_batch_a.rs"]
+mod q151_batch_a;
+
+#[path = "scenario/q151_batch_b.rs"]
+mod q151_batch_b;
+
+#[path = "scenario/q151_batch_c.rs"]
+mod q151_batch_c;
+
+#[path = "scenario/q152_batch_a.rs"]
+mod q152_batch_a;
+
+#[path = "scenario/q152_batch_b.rs"]
+mod q152_batch_b;
+
+#[path = "scenario/q152_batch_c.rs"]
+mod q152_batch_c;
+
+#[path = "scenario/q153_batch_a.rs"]
+mod q153_batch_a;
+
+#[path = "scenario/q153_batch_b.rs"]
+mod q153_batch_b;
+
+#[path = "scenario/q155_batch_a.rs"]
+mod q155_batch_a;
+
+#[path = "scenario/q155_batch_b.rs"]
+mod q155_batch_b;
+
+#[path = "scenario/q155_batch_c.rs"]
+mod q155_batch_c;
+
+#[path = "scenario/q156_batch_a.rs"]
+mod q156_batch_a;
+
+#[path = "scenario/q157_batch_a.rs"]
+mod q157_batch_a;
+
+#[path = "scenario/q158_batch_a.rs"]
+mod q158_batch_a;
+
+#[path = "scenario/q159_batch_a.rs"]
+mod q159_batch_a;
+
+#[path = "scenario/q160_batch_a.rs"]
+mod q160_batch_a;
+
+#[path = "scenario/q161_batch_a.rs"]
+mod q161_batch_a;
+
+#[path = "scenario/q162_batch_a.rs"]
+mod q162_batch_a;
+
+#[path = "scenario/q163_batch_a.rs"]
+mod q163_batch_a;
+
+#[path = "scenario/q164_batch_a.rs"]
+mod q164_batch_a;
+
+#[path = "scenario/q165_batch_a.rs"]
+mod q165_batch_a;
+
+#[path = "scenario/q166_batch_a.rs"]
+mod q166_batch_a;
+
+#[path = "scenario/q167_batch_a.rs"]
+mod q167_batch_a;
+
+#[path = "scenario/q168_batch_a.rs"]
+mod q168_batch_a;
+
+#[path = "scenario/q169_batch_a.rs"]
+mod q169_batch_a;
+
+#[path = "scenario/q170_batch_a.rs"]
+mod q170_batch_a;
+
+#[path = "scenario/q171_batch_a.rs"]
+mod q171_batch_a;
+
+#[path = "scenario/q172_batch_a.rs"]
+mod q172_batch_a;
+
+#[path = "scenario/q173_batch_a.rs"]
+mod q173_batch_a;
+
+#[path = "scenario/q174_batch_a.rs"]
+mod q174_batch_a;
+
+#[path = "scenario/q175_batch_a.rs"]
+mod q175_batch_a;
+
+#[path = "scenario/q176_batch_a.rs"]
+mod q176_batch_a;
+
+#[path = "scenario/q177_batch_a.rs"]
+mod q177_batch_a;
+
+#[path = "scenario/q178_batch_a.rs"]
+mod q178_batch_a;
+
+#[path = "scenario/q179_batch_a.rs"]
+mod q179_batch_a;
+
+#[path = "scenario/q180_batch_a.rs"]
+mod q180_batch_a;
+
+#[path = "scenario/q181_batch_a.rs"]
+mod q181_batch_a;
+
+#[path = "scenario/q182_batch_a.rs"]
+mod q182_batch_a;
+
+#[path = "scenario/q183_batch_a.rs"]
+mod q183_batch_a;
+
+#[path = "scenario/q184_batch_a.rs"]
+mod q184_batch_a;
+
+#[path = "scenario/q185_batch_a.rs"]
+mod q185_batch_a;
+
+#[path = "scenario/q186_batch_a.rs"]
+mod q186_batch_a;
+
+#[path = "scenario/q187_batch_a.rs"]
+mod q187_batch_a;
+
+#[path = "scenario/q188_batch_a.rs"]
+mod q188_batch_a;
+
+#[path = "scenario/q189_batch_a.rs"]
+mod q189_batch_a;
+
+#[path = "scenario/q190_batch_a.rs"]
+mod q190_batch_a;
+
+#[path = "scenario/q191_batch_a.rs"]
+mod q191_batch_a;
+
+#[path = "scenario/q192_batch_a.rs"]
+mod q192_batch_a;
+
+#[path = "scenario/q193_batch_a.rs"]
+mod q193_batch_a;
+
+#[path = "scenario/q194_batch_a.rs"]
+mod q194_batch_a;
+
+#[path = "scenario/q195_batch_a.rs"]
+mod q195_batch_a;
+
+#[path = "scenario/q196_batch_a.rs"]
+mod q196_batch_a;
+
+#[path = "scenario/q197_batch_a.rs"]
+mod q197_batch_a;
+
+#[path = "scenario/q198_batch_a.rs"]
+mod q198_batch_a;
+
+#[path = "scenario/q199_batch_a.rs"]
+mod q199_batch_a;
+
+#[path = "scenario/q200_batch_a.rs"]
+mod q200_batch_a;
+
+#[path = "scenario/q201_batch_a.rs"]
+mod q201_batch_a;
+
+#[path = "scenario/q202_batch_a.rs"]
+mod q202_batch_a;
+
+#[path = "scenario/q203_batch_a.rs"]
+mod q203_batch_a;
+
+#[path = "scenario/q204_batch_a.rs"]
+mod q204_batch_a;
+
+#[path = "scenario/q205_batch_a.rs"]
+mod q205_batch_a;
+
+#[path = "scenario/q206_batch_a.rs"]
+mod q206_batch_a;

@@ -1,0 +1,33 @@
+// Oracle 7f9bc0c9-0333-4c02-bc14-e6affe848b5d; source/rulings checked 2026-12-12 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.33a-e (kicker is an optional additional cost; the spell is kicked iff it was paid) and
+// 614.1c/614.12 (the entry replacement). Copy of Viashino Branchrider's kicker-linked counter
+// replacement without any other printed ability. Six pinned 2024-11-08 rulings: a permanent put
+// onto the battlefield without being cast cannot be kicked, and a card or token that enters as a
+// copy of a permanent is not kicked even if the original was.
+(
+  id: "baloth_gorger",
+  name: "Baloth Gorger",
+  face_id: "baloth_gorger",
+  mana_cost: "{2}{G}{G}",
+  types: ["Creature", "Beast"],
+  power: 4,
+  toughness: 4,
+  cast_cost_groups: [(
+    group_id: "kicker",
+    presentation: OracleLines([1]),
+    options: [Mana(option_id: "kicker", presentation: OracleLines([1]), kind: Kicker, cost: "{4}")],
+  )],
+  static_abilities: [(
+    ability_id: "kicked_counters",
+    presentation: OracleLines([2]),
+    definition: EntersWithCounters(
+      counter: PlusOnePlusOne,
+      amount: 3,
+      cast_cost_condition: Some((
+        group_id: "kicker",
+        option_id: "kicker",
+      )),
+    ),
+  )],
+)

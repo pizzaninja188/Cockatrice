@@ -1,0 +1,35 @@
+// Oracle bc9c7e1a-5155-431a-be21-fcbd18718980; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 700.14 (expend 4 observes actual spell spending once per turn), 611.2a/611.2c (until-end-of-
+// turn pump and keyword grant with the affected set fixed on resolution), 613.4c (layer-7c pump)
+// and 613.1f (layer 6 vigilance). The four pinned rulings: only the exact fourth mana spent on
+// spells crosses once; mana spent before the source entered counts; reduced/alternative costs
+// count only actual mana; and only Raccoons controlled as the trigger resolves are affected,
+// including the source itself if still a Raccoon. Copy of Goblin General's subtype-limited
+// PumpAll paired with a subtype-limited GrantKeywordsAll on Bakersbane Duo's expend trigger.
+(
+  id: "brambleguard_veteran",
+  name: "Brambleguard Veteran",
+  face_id: "brambleguard_veteran",
+  mana_cost: "{1}{G}{G}",
+  types: ["Creature", "Raccoon", "Warrior"],
+  power: 3,
+  toughness: 4,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverPlayerExpendsMana(amount: 4),
+    effect: [
+      PumpAll(
+        filter: (controller: YouControl, matching: (kind: Creature, required_subtypes: ["Raccoon"])),
+        power: 1,
+        toughness: 1,
+      ),
+      GrantKeywordsAll(
+        filter: (controller: YouControl, matching: (kind: Creature, required_subtypes: ["Raccoon"])),
+        keywords: [Vigilance],
+      ),
+    ],
+  )],
+)

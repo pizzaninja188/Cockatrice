@@ -1,0 +1,65 @@
+{
+  "format_version": 1,
+  "oracle_id": "ad3564f5-11f7-456b-8881-4db00a18a2ed",
+  "spans": [
+    {
+      "face_id": "oblivion_strike",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/characteristic_defining_abilities/0"
+      ]
+    },
+    {
+      "face_id": "oblivion_strike",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CharacteristicDefiningAbility::Devoid",
+      "typed_path": "/faces/0/characteristic_defining_abilities/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Exile",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q102_batch_a::q102_devoid_exile_each_member_exiles_its_printed_target",
+      "covers": "actual oblivion_strike exiles its printed target and never puts it in a graveyard"
+    },
+    {
+      "test": "scenario q102_batch_a::q102_devoid_exile_oblivion_strike_accepts_a_large_creature",
+      "covers": "actual oblivion_strike accepts a power-8 creature, distinguishing its unfiltered exile from Complete Disregard"
+    },
+    {
+      "test": "scenario q102_batch_a::q102_devoid_exile_stale_target_costs_stay_paid",
+      "covers": "actual oblivion_strike fizzles without refund when its only target is gone (CR 608.2b)"
+    },
+    {
+      "test": "scenario q102_batch_a::q102_devoid_exile_cards_are_colorless_but_keep_their_color_identity",
+      "covers": "actual oblivion_strike is colorless in every zone while its black pip still defines a black color identity"
+    },
+    {
+      "test": "mechanic_registry::q102_batch_a::q102_devoid_exile_maps_definitions",
+      "covers": "reviewed identity, printed characteristics, devoid CDA and typed exile definition of oblivion_strike"
+    },
+    {
+      "test": "mechanic_registry::q102_batch_a::q102_devoid_exile_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for oblivion_strike"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

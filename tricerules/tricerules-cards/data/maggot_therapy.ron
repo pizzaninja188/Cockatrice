@@ -1,0 +1,26 @@
+// Oracle ab4887e6-f71b-462d-9243-9ebe54da98f4; source/rulings checked 2026-12-06 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.8a (flash), 303.4a (Aura target and attach), 613.4c (layer-7c attached P/T modifier) and
+// 704.5m (unattached Aura cleanup).
+// One shipped typed shape: the `enchant creature` + printed Flash Aura with a single signed
+// `AttachedModifier` P/T rider, exactly Feebleness and Slimebind. The printed +2/-2 is one modifier
+// with a positive power delta and a negative toughness delta.
+// No pinned ruling. The negative toughness delta is the family's hardest path: a 1/1 enchanted by it
+// becomes a 3/0 and dies to state-based actions, so the scenario asserts the death rather than a
+// survived P/T value.
+(
+  id: "maggot_therapy",
+  name: "Maggot Therapy",
+  face_id: "maggot_therapy",
+  mana_cost: "{2}{B}",
+  types: ["Enchantment", "Aura"],
+  keywords: [Flash],
+  spell_effect: [AuraAttach()],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([3]),
+      definition: AttachedModifier(delta_power: 2, delta_toughness: -2),
+    ),
+  ],
+)

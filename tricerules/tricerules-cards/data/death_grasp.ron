@@ -1,0 +1,17 @@
+// Oracle a2335149-d2db-48c1-9699-0df8ce12d4dd; source/rulings checked 2026-12-13 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 107.3 (announced X), 115.1a (any target), 119.3 (life gain), 120.2b, 608.2b and 704.5g.
+// The spell deals X damage even when the damage is lethal, then its controller gains X life
+// (the damage and the gain are separate instructions). Copy of Blaze's X damage with
+// sorin, grim nemesis's X life gain. No pinned ruling.
+(
+  id: "death_grasp",
+  name: "Death Grasp",
+  face_id: "death_grasp",
+  mana_cost: "{X}{W}{B}",
+  types: ["Sorcery"],
+  spell_effect: [
+    DamageTarget(amount: "X", target: (kind: AnyTarget)),
+    GainLife(amount: "X"),
+  ],
+)

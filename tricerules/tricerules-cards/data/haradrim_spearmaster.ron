@@ -1,0 +1,29 @@
+// Oracle 4da49285-e577-487f-9997-ba49f2b5753e; source/rulings checked 2026-12-08 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.17a-c (reach), 506.1/603.2b (the beginning-of-combat trigger) and 611.2a/514.2 (the pump
+// lasts until end of turn).
+// No pinned ruling.
+// Two independent typed entries: the printed `Reach` keyword of Canopy Spider and Riling
+// Dawnbreaker's reviewed `AtBeginningOfCombat` pump of another creature you control.
+(
+  id: "haradrim_spearmaster",
+  name: "Haradrim Spearmaster",
+  face_id: "haradrim_spearmaster",
+  mana_cost: "{2}{R}",
+  types: ["Creature", "Human", "Warrior"],
+  power: 2,
+  toughness: 3,
+  keywords: [Reach],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: AtBeginningOfCombat(),
+      effect: [PumpTarget(
+        power: 1,
+        toughness: 0,
+        subject: Chosen((kind: Creature, controller: You, excluded_objects: [Source])),
+      )],
+    ),
+  ],
+)

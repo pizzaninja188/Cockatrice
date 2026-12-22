@@ -1,0 +1,40 @@
+{
+  "format_version": 1,
+  "oracle_id": "d2aecca6-fe03-4686-9daa-68f1f6c73ab4",
+  "spans": [
+    {
+      "face_id": "backwoods_survivalists",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::ConditionalSelfModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q133_batch_a::q133_conditional_self_pump_backwoods_survivalists_counts_types",
+      "covers": "the live four-card-types condition, three-card/four-type counting, printed +1/+1 and trample"
+    },
+    {
+      "test": "mechanic_registry::q133_batch_a::q133_conditional_self_pump_matches_the_printed_conditions",
+      "covers": "the printed delirium condition, +1/+1 and trample grant"
+    },
+    {
+      "test": "mechanic_registry::q133_batch_a::q133_batch_identity_matches_the_pinned_bulk",
+      "covers": "exact identity, cost, type line and printed characteristics from the pinned bulk"
+    },
+    {
+      "test": "mechanic_registry::q133_batch_a::q133_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "e54ad5a1-e79d-42db-a3e9-5caecae62c9f",
+  "spans": [
+    {
+      "face_id": "duskshell_crawler",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "duskshell_crawler",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    },
+    {
+      "symbol": "StaticAbilityDef::AnthemKeyword",
+      "typed_path": "/faces/0/static_abilities/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q106_batch_a::q106_etb_counter_grow_canary_shared_trigger_places_exactly_one_counter",
+      "covers": "canary: the shared entry trigger places exactly one +1/+1 counter on each cohort member"
+    },
+    {
+      "test": "scenario q106_batch_a::q106_etb_counter_grow_duskshell_crawler_grants_trample_only_with_a_counter",
+      "covers": "actual duskshell_crawler's counter-scoped anthem grants trample only with a +1/+1 counter"
+    },
+    {
+      "test": "mechanic_registry::q106_batch::q106_growers_carry_only_their_printed_riders",
+      "covers": "the anthem is scoped to +1/+1 counters and grants trample"
+    },
+    {
+      "test": "mechanic_registry::q106_batch::q106_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

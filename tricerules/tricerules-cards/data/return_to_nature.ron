@@ -1,0 +1,63 @@
+// Oracle 777b8ec4-a783-4297-96b7-4f200d0eb734; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 700.2 (modes chosen as the spell is cast and recorded), 601.2b/601.2c (mode and target
+// announcement), 115.1a/601.2c (each mode owns its own target group), 608.2b (stale sole target),
+// 701.8 (destroy) and 701.13/406.1 (exile). No pinned ruling. Copy of the Glorious Decay modal form
+// with Smelt/Naturalize artifact and Erase enchantment destruction and Fade from Memory's
+// graveyard-card exile.
+(
+  id: "return_to_nature",
+  name: "Return to Nature",
+  face_id: "return_to_nature",
+  mana_cost: "{1}{G}",
+  types: ["Instant"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 1,
+    modes: [
+      (
+        mode_id: "destroy_artifact",
+        presentation: OracleLines([2]),
+        effects: [Destroy(subject: Chosen((
+          kind: AnyPermanent,
+          permanent_types: [Artifact],
+        )))],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target artifact",
+          effect_indices: [0],
+        )])),
+      ),
+      (
+        mode_id: "destroy_enchantment",
+        presentation: OracleLines([3]),
+        effects: [Destroy(subject: Chosen((
+          kind: AnyPermanent,
+          permanent_types: [Enchantment],
+        )))],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target enchantment",
+          effect_indices: [0],
+        )])),
+      ),
+      (
+        mode_id: "exile_graveyard_card",
+        presentation: OracleLines([4]),
+        effects: [MoveGraveyardCards(
+          filter: (owner: AnyPlayer),
+          destination: Exile,
+        )],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target card in a graveyard",
+          effect_indices: [0],
+        )])),
+      ),
+    ],
+  ),
+)

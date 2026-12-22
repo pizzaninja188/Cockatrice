@@ -1,0 +1,21 @@
+// Oracle 5fba553e-81b9-419b-aa20-b2a7cfcd042b; source/rulings checked 2026-12-11 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// Pinned 2020-11-10 ruling: on resolution the next opponent in turn order chooses a card without
+// revealing it, then each other opponent does the same, and the chosen cards are discarded
+// simultaneously. CR 603.6c/700.4 (dies) and 701.9 (discard).
+// Copy of Burglar Rat's reviewed each-opponent discard with a dies trigger.
+(
+  id: "elvish_doomsayer",
+  name: "Elvish Doomsayer",
+  face_id: "elvish_doomsayer",
+  mana_cost: "{1}{B}",
+  types: ["Creature", "Elf", "Shaman"],
+  power: 1,
+  toughness: 1,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfDies,
+    effect: [Discard(who: EachOpponent, quantity: Exact(1))],
+  )],
+)

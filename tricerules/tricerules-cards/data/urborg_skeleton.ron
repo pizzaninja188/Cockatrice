@@ -1,0 +1,40 @@
+// Oracle 712d7eb4-4044-4852-a5da-57635d3086b0; source/rulings checked 2026-12-15 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.33a-e (kicker is an optional additional cost; the spell is kicked iff that cost was paid),
+// 614.1c/614.12 (the entry replacement), 122.1 (+1/+1 counters) and 701.19a-b (regeneration shield).
+// Six pinned 2024-11-08 kicker rulings: kicked activation, single payment, total-cost arithmetic,
+// copied kicked spells, non-cast permanents, and copy-permanents not being kicked. The activated
+// ability reuses Drudge Skeletons'/Pygmy Troll's Regenerate(Source) shape; the kicker group and
+// linked EntersWithCounters replacement use Viashino Branchrider's reviewed shape.
+(
+  id: "urborg_skeleton",
+  name: "Urborg Skeleton",
+  face_id: "urborg_skeleton",
+  mana_cost: "{B}",
+  types: ["Creature", "Skeleton"],
+  power: 0,
+  toughness: 1,
+  cast_cost_groups: [(
+    group_id: "kicker",
+    presentation: OracleLines([1]),
+    options: [Mana(option_id: "kicker", presentation: OracleLines([1]), kind: Kicker, cost: "{3}")],
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [Mana("{B}")],
+    effect: [Regenerate(subject: Source)],
+  )],
+  static_abilities: [(
+    ability_id: "kicked_counters",
+    presentation: OracleLines([3]),
+    definition: EntersWithCounters(
+      counter: PlusOnePlusOne,
+      amount: 1,
+      cast_cost_condition: Some((
+        group_id: "kicker",
+        option_id: "kicker",
+      )),
+    ),
+  )],
+)

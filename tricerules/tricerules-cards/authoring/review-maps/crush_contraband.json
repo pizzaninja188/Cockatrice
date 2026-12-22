@@ -1,0 +1,86 @@
+{
+  "format_version": 1,
+  "oracle_id": "ecbc234d-e1d3-4bcc-81d4-fffc2c7ea16a",
+  "spans": [
+    {
+      "face_id": "crush_contraband",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": ["/faces/0/modal_spell"]
+    },
+    {
+      "face_id": "crush_contraband",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": ["/faces/0/modal_spell/modes/0"]
+    },
+    {
+      "face_id": "crush_contraband",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": ["/faces/0/modal_spell/modes/1"]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Exile",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "PermanentTypeFilter::Artifact",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0/Exile/subject/Chosen/permanent_types"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/modal_spell/modes/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Exile",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    },
+    {
+      "symbol": "PermanentTypeFilter::Enchantment",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0/Exile/subject/Chosen/permanent_types"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q103_batch_a::q103_modal_one_or_both_hardest_crush_contraband_exiles_one_artifact_and_one_enchantment",
+      "covers": "canary hardest: both modes target their own permanent type and both cards land in exile"
+    },
+    {
+      "test": "scenario q103_batch_a::q103_modal_one_or_both_each_member_offers_exactly_its_two_printed_modes",
+      "covers": "the printed choose-one-or-both modal shape with two single-target modes"
+    },
+    {
+      "test": "scenario q103_batch_a::q103_modal_one_or_both_stale_target_in_one_mode_leaves_the_other_mode_resolving",
+      "covers": "CR 608.2b plus the pinned 2018-10-05 ruling that the other mode still exiles"
+    },
+    {
+      "test": "scenario q103_batch_a::q103_modal_one_or_both_artifact_mode_rejects_a_creature",
+      "covers": "the artifact mode's type filter rejects a creature"
+    },
+    {
+      "test": "mechanic_registry::q103_batch_a::q103_modal_one_or_both_maps_definitions",
+      "covers": "reviewed identity, printed characteristics and modal shape of crush_contraband"
+    },
+    {
+      "test": "mechanic_registry::q103_batch_a::q103_modal_one_or_both_payloads_are_the_printed_ones",
+      "covers": "the two distinct artifact and enchantment exile filters"
+    },
+    {
+      "test": "mechanic_registry::q103_batch_a::q103_modal_one_or_both_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for crush_contraband"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

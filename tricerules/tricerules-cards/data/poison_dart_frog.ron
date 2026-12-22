@@ -1,0 +1,31 @@
+// Oracle e88a2b71-c90d-4e16-99a3-93d11fe7a968; source/rulings checked 2026-12-19 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.17 (reach), 605.1a/605.3b (the {T} ability is a mana ability), 302.6/602.5a ({T}
+// cost), 106.1/106.4 (any color mana), 602.1/602.2 and 118.3 ({2} activation), 611.2a/514.2
+// (until-end-of-turn deathtouch) and 702.2a-c (deathtouch). No pinned ruling. Copy of Birds of
+// Paradise's five-color mana ability and Riveteers Initiate's source deathtouch grant.
+(
+  id: "poison_dart_frog",
+  name: "Poison Dart Frog",
+  face_id: "poison_dart_frog",
+  mana_cost: "{1}{G}",
+  types: ["Creature", "Frog"],
+  power: 1,
+  toughness: 1,
+  keywords: [Reach],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Tap],
+      effect: [ProduceMana(options: [(w: 1), (u: 1), (b: 1), (r: 1), (g: 1)])],
+    ),
+    (
+      ability_id: "activated_02",
+      presentation: OracleLines([3]),
+      costs: [Mana("{2}")],
+      effect: [GrantKeywords(subject: Source, keywords: [Deathtouch])],
+    ),
+  ],
+)

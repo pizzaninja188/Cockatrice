@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "2b154d55-37dd-4e5f-aa99-d4bc547cdec0",
+  "spans": [
+    {
+      "face_id": "slag_strider",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cost_modifiers/0"
+      ]
+    },
+    {
+      "face_id": "slag_strider",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/costs/0",
+        "/faces/0/activated_abilities/0/costs/1",
+        "/faces/0/activated_abilities/0/effect/0",
+        "/faces/0/activated_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellCostModifier::BattlefieldCountGenericReduction",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::SacrificePermanent",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/activated_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q196_batch_a::q196_affinity_cards_count_only_controlled_artifacts_and_keep_pips",
+      "covers": "actual Slag Strider counts only controlled artifacts for affinity, keeps both red pips and floor behavior, and preserves printed mana value 7 on the stack"
+    },
+    {
+      "test": "scenario q196_batch_a::q196_slag_strider_sacrifice_artifact_damage_paths",
+      "covers": "actual Slag Strider pays {1} and sacrifices a controlled artifact to deal exactly 1 damage to a player or creature; rejects invalid sacrifice targets, illegal targets, underfunded and foreign activations; keeps paid costs on stale targets and still resolves after its source leaves"
+    },
+    {
+      "test": "scenario q196_batch_a::q196_all_cards_reject_underfunded_casts_atomically",
+      "covers": "Slag Strider rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q196_batch_a::q196_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, 3/3 body, colors and mana value for slag_strider"
+    },
+    {
+      "test": "mechanic_registry::q196_batch_a::q196_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for slag_strider"
+    },
+    {
+      "test": "mechanic_registry::q196_batch_a::q196_cost_reduction_shapes",
+      "covers": "artifact affinity plus {1} and sacrifice-artifact any-target DamageTarget(1) activation shape"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

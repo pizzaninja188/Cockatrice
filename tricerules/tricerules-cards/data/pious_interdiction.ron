@@ -1,0 +1,32 @@
+// Oracle e6762a65-5c88-4652-ac3d-b9de220634c7; source/rulings checked 2026-12-10 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 303.4a (Aura target and attach), 603.6a (enters trigger), 119.3 (life gain), 508.1/509.1
+// (attack and block restrictions), 608.2b (an illegal target makes the whole Aura spell not
+// resolve, so it never enters and its trigger never fires) and 704.5m (unattached Aura cleanup).
+// Pinned 2017-09-29 ruling: an illegal enchant target means the entire spell does not resolve and
+// the entry ability does not trigger.
+// Two shipped typed entries: Pacifism's attached cant-attack/cant-block restriction and Divine
+// Favor's entry life gain at the printed two life.
+(
+  id: "pious_interdiction",
+  name: "Pious Interdiction",
+  face_id: "pious_interdiction",
+  mana_cost: "{3}{W}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [GainLife(amount: 2)],
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([3]),
+      definition: AttachedModifier(restriction: (cant_attack: true, cant_block: true)),
+    ),
+  ],
+)

@@ -1,0 +1,28 @@
+// Exact Oracle b3045ee5-232b-4e63-8ea8-b5e46b49e71a; rulings checked 2026-12-11 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 604.3/613.4a (characteristic-defining ability, layer 7a), 702.9a-b (flying), 510.1/511.3
+// (combat damage) and 121.1 (draw). Pinned 2011-09-22 ruling: the CDA works in all zones. Two
+// shipped typed entries: psychosis_crawler's hand-scaled CDA and jhessian_thief's combat-damage draw.
+(
+  id: "sturmgeist",
+  name: "Sturmgeist",
+  face_id: "sturmgeist",
+  mana_cost: "{3}{U}{U}",
+  types: ["Creature", "Spirit"],
+  keywords: [Flying],
+  characteristic_defining_abilities: [(
+    ability_id: "characteristic_01",
+    presentation: OracleLines([2]),
+    definition: CountScaledPowerToughness(
+      count: CardsInHand(players: Relative(Controller)),
+      power_per_match: 1,
+      toughness_per_match: 1,
+    ),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: WheneverSelfDealsCombatDamageToPlayer,
+    effect: [Draw(count: 1)],
+  )],
+)

@@ -1,0 +1,20 @@
+// Oracle e6939d1e-6ff8-4559-8526-0e4d0e749e20; source/rulings checked 2026-12-09 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (enters-the-battlefield trigger), 101.4 (each opponent chooses in turn order) and
+// 701.9a-b (discard). No pinned ruling.
+// Copy of the reviewed Burglar Rat untargeted each-opponent discard.
+(
+  id: "fugitive_listener",
+  name: "Fugitive Listener",
+  face_id: "fugitive_listener",
+  mana_cost: "{2}{B}",
+  types: ["Creature", "El-Aurian", "Scout"],
+  power: 3,
+  toughness: 1,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [Discard(who: EachOpponent, quantity: Exact(1))],
+  )],
+)

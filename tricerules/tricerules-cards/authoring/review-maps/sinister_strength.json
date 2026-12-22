@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "deb499bd-71d4-4430-8a58-a31f5ab1b239",
+  "spans": [
+    {
+      "face_id": "sinister_strength",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "sinister_strength",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q202_batch_a::q202_aura_modifiers_ii_each_card_applies_printed_stats_keywords_types_and_restrictions",
+      "covers": "actual sinister_strength execution evidence"
+    },
+    {
+      "test": "scenario q202_batch_a::q202_aura_modifiers_ii_reject_illegal_targets_and_fizzle_stale_targets",
+      "covers": "actual sinister_strength execution evidence"
+    },
+    {
+      "test": "scenario q202_batch_a::q202_aura_modifiers_ii_cast_costs_and_underfunded_rejections",
+      "covers": "actual sinister_strength execution evidence"
+    },
+    {
+      "test": "scenario q202_batch_a::q202_aura_modifiers_ii_can_enchant_opponent_creatures_and_apply_combat_restrictions",
+      "covers": "actual sinister_strength execution evidence"
+    },
+    {
+      "test": "scenario q202_batch_a::q202_canary_auras_hardest_call_to_serve_grants_angel_flying_and_nonblack_restriction",
+      "covers": "actual sinister_strength execution evidence"
+    },
+    {
+      "test": "mechanic_registry::q202_batch_a::q202_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, supertypes, body and keywords for sinister_strength"
+    },
+    {
+      "test": "mechanic_registry::q202_batch_a::q202_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for sinister_strength"
+    },
+    {
+      "test": "mechanic_registry::q202_batch_a::q202_aura_modifiers_ii_match_printed_shapes",
+      "covers": "printed AuraAttach restriction, attached P/T delta, color/type/keyword modifiers and restriction flags for sinister_strength"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

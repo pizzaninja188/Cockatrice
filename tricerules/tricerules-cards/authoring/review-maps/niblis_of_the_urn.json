@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "3ea7a555-d6fa-4cc9-9348-784e6f9a8cfc",
+  "spans": [
+    {
+      "face_id": "niblis_of_the_urn",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "niblis_of_the_urn",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverSelfAttacks",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Tap",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q115_batch_a::q115_attack_niblis_optional_tap_taps_only_when_accepted",
+      "covers": "actual niblis_of_the_urn clause coverage"
+    },
+    {
+      "test": "mechanic_registry::q115_batch_a::q115_attack_maps_the_shared_trigger_and_each_printed_rider",
+      "covers": "actual niblis_of_the_urn clause coverage"
+    },
+    {
+      "test": "mechanic_registry::q115_batch_a::q115_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "actual niblis_of_the_urn clause coverage"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

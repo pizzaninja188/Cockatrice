@@ -1,0 +1,31 @@
+// Oracle ea27c8bf-33c5-443f-b8b2-51235efc2491; source/rulings checked 2026-12-13 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 716.1-716.3 (Adventure), 702.9a-b (flying), 115.1a/115.3 (zero to two creature targets) and
+// 701.26 (tap). The shared 2019-10-04 Adventure rulings are dispositioned once in the family
+// record. Copy of Djeru's Renunciation's up-to-two tap and Bonecrusher Giant // Stomp's layout.
+(
+  id: "ardenvale_tactician_dizzying_swoop",
+  name: "Ardenvale Tactician // Dizzying Swoop",
+  layout: Adventure,
+  faces: [
+    (
+      name: "Ardenvale Tactician",
+      face_id: "ardenvale_tactician",
+      mana_cost: "{1}{W}{W}",
+      types: ["Creature", "Human", "Knight"],
+      power: 2,
+      toughness: 3,
+      keywords: [Flying],
+    ),
+    (
+      name: "Dizzying Swoop",
+      face_id: "dizzying_swoop",
+      mana_cost: "{1}{W}",
+      types: ["Instant", "Adventure"],
+      spell_effect: [
+        Tap(subject: Chosen((kind: Creature))),
+      ],
+      targeting: Some((groups: [(min: 0, max: 2, effect_indices: [0])])),
+    ),
+  ],
+)

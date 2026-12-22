@@ -1,0 +1,92 @@
+{
+  "format_version": 1,
+  "oracle_id": "96ef0bd9-4abb-49af-8744-0b2ad595a393",
+  "spans": [
+    {
+      "face_id": "white_shield_crusader",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/protections"
+      ]
+    },
+    {
+      "face_id": "white_shield_crusader",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/costs/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    },
+    {
+      "face_id": "white_shield_crusader",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/1",
+        "/faces/0/activated_abilities/1/costs/0",
+        "/faces/0/activated_abilities/1/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ProtectionQuality::Color",
+      "typed_path": "/faces/0/protections"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywords",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/1/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q194_batch_a::q194_protection_cards_cast_with_exact_characteristics_and_protection_quality",
+      "covers": "actual white_shield_crusader casts with exact printed characteristics and black protection quality"
+    },
+    {
+      "test": "scenario q194_batch_a::q194_protection_cards_protect_from_black_and_white_sources",
+      "covers": "actual white_shield_crusader rejects black spell targeting, rejects a black blocker, and prevents black combat damage"
+    },
+    {
+      "test": "scenario q194_batch_a::q194_protection_cards_grant_flying_pump_expire_and_reject_underfunded_foreign",
+      "covers": "actual white_shield_crusader pays {W} for flying and {W}{W} for +1/+0 until cleanup, rejecting underfunded and foreign activations"
+    },
+    {
+      "test": "scenario q194_batch_a::q194_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual white_shield_crusader rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q194_batch_a::q194_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, body, protection and keywords for white_shield_crusader"
+    },
+    {
+      "test": "mechanic_registry::q194_batch_a::q194_protection_activated_shapes",
+      "covers": "protection from black, {W} GrantKeywords(Flying) and {W}{W} PumpTarget(+1/+0) for white_shield_crusader"
+    },
+    {
+      "test": "mechanic_registry::q194_batch_a::q194_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for white_shield_crusader"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

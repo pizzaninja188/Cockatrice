@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "5f2628e3-e29a-4d77-bc27-6e1ce240d192",
+  "spans": [
+    {
+      "face_id": "ghoultree",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cost_modifiers/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellCostModifier::GenericReduction",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    },
+    {
+      "symbol": "CountExpression::Cohort",
+      "typed_path": "/faces/0/cost_modifiers/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q168_batch_a::q168_canary_simplest_ghoultree_reduces_cost_by_creature_cards_in_your_graveyard",
+      "covers": "actual Ghoultree counts four own creature cards, pays the reduced {3}{G}, and resolves as the printed 10/10 Zombie Treefolk while keeping mana value 8"
+    },
+    {
+      "test": "scenario q168_batch_a::q168_graveyard_creature_reduction_counts_only_owned_creature_cards_and_floors_colored_mana",
+      "covers": "actual Ghoultree ignores noncreature and opponent graveyard cards and floors at {G} with eight own creature cards"
+    },
+    {
+      "test": "mechanic_registry::q168_batch_a::q168_graveyard_creature_reduction_matches_printed_shape",
+      "covers": "reviewed Ghoultree identity and GenericReduction over caster-owned graveyard creature cards"
+    },
+    {
+      "test": "mechanic_registry::q168_batch_a::q168_batch_identities_match_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, types and printed body"
+    },
+    {
+      "test": "mechanic_registry::q168_batch_a::q168_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

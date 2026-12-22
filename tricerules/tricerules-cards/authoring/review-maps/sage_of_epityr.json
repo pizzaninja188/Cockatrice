@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "ef893585-246c-4028-bd2b-14ac51ce29be",
+  "spans": [
+    {
+      "face_id": "sage_of_epityr",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::LibraryPartition",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q162_batch_a::q162_canary_simplest_sage_of_epityr_looks_privately_and_reorders_four",
+      "covers": "simplest canary: actual Sage of Epityr parks a private look at four cards and applies the submitted any-order top choice"
+    },
+    {
+      "test": "scenario q162_batch_a::q162_library_reorder_etb_cards_look_privately_and_reorder_top",
+      "covers": "actual card casts at its printed cost, parks a private LibraryPartition look, and applies the submitted any-order top choice"
+    },
+    {
+      "test": "mechanic_registry::q162_batch_a::q162_library_reorder_cards_match_printed_shape",
+      "covers": "reviewed entry trigger and four-card look of Sage of Epityr"
+    },
+    {
+      "test": "mechanic_registry::q162_batch_a::q162_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

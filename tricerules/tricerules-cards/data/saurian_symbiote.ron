@@ -1,0 +1,37 @@
+// Oracle 14b180d2-5701-452d-8deb-cf0845c95df5; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.17 (reach), 603.3c/700.2b (triggered choose-one mode on the stack), 122.1 (+1/+1 counter)
+// and 111.1/111.10 (token creation). No pinned ruling. Copy of the Aven Surveyor/Defiant Ogre self
+// counter and Doomed Traveler/Fungal Infection's existing 1/1 green Saproling token.
+(
+  id: "saurian_symbiote",
+  name: "Saurian Symbiote",
+  face_id: "saurian_symbiote",
+  mana_cost: "{3}{G}",
+  types: ["Creature", "Fungus", "Dinosaur"],
+  power: 2,
+  toughness: 3,
+  keywords: [Reach],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2, 3, 4]),
+    trigger: WhenSelfEntersBattlefield,
+    modal: Some((min_modes: 1, max_modes: 1, modes: [
+      (
+        mode_id: "counter",
+        presentation: OracleLines([3]),
+        effects: [PutCounters(
+          counter: PlusOnePlusOne,
+          count: 1,
+          subject: Source,
+        )],
+      ),
+      (
+        mode_id: "saproling",
+        presentation: OracleLines([4]),
+        effects: [CreateTokens(token: "saproling_g_1_1", count: 1)],
+      ),
+    ])),
+  )],
+)

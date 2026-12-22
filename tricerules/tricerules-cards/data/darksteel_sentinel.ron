@@ -1,0 +1,16 @@
+// Oracle b91c8946-591b-4c0d-a37e-36803df40db7; source/rulings checked 2026-12-07 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.8a (flash), 702.20 (vigilance) and 702.12/702.12b (indestructible). No pinned ruling.
+// A keyword-only artifact creature across three printed lines; the second reminder text is longer
+// than Darksteel Gargoyle's because it restates the toughness-0 exception, which is reminder text
+// only and never a separate rules entry.
+(
+  id: "darksteel_sentinel",
+  name: "Darksteel Sentinel",
+  face_id: "darksteel_sentinel",
+  mana_cost: "{6}",
+  types: ["Artifact", "Creature", "Golem"],
+  power: 3,
+  toughness: 3,
+  keywords: [Flash, Vigilance, Indestructible],
+)

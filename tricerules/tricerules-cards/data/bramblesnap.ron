@@ -1,0 +1,26 @@
+// Oracle 312ce96b-6abe-4f72-a205-9b27c885a5fe; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 602.1a/602.2b (activated ability and cost payment), 601.2h (cost is paid on activation),
+// 701.26 (tap) and 611.2a/514.2 (the pump lasts until end of turn). Pinned 2010-06-15 ruling: the
+// ability has no tap symbol in its cost, so a creature that has not been under your control since
+// your most recent turn began (including Bramblesnap itself) may pay the tap cost.
+// Copy of the crew-style TapPermanents selection cost with the self-pump shape of Akoum Hellhound.
+(
+  id: "bramblesnap",
+  name: "Bramblesnap",
+  face_id: "bramblesnap",
+  mana_cost: "{1}{G}",
+  types: ["Creature", "Elemental"],
+  power: 1,
+  toughness: 1,
+  keywords: [Trample],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [TapPermanents(
+      constraint: ExactCount(1),
+      filter: (kind: Creature, controller: You),
+    )],
+    effect: [PumpTarget(power: 1, toughness: 1, subject: Source)],
+  )],
+)

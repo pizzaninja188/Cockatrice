@@ -1,0 +1,18 @@
+// Oracle 375ea10b-da68-4c66-b3eb-f5113c09ea4b; source/rulings checked 2026-12-07 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.14a-c (landwalk: this creature can't be blocked while the defending player controls a land
+// with the named subtype) and 702.16b-f (protection from white stops white sources from targeting,
+// attaching, damaging or blocking this creature). No pinned ruling.
+// Two independent typed entries: the printed `Evasion::Landwalk(Mountain)` (Canyon Wildcat /
+// Cliff Threader ship the same field) and the shipped `protections: [Color(White)]` of Black Knight.
+(
+  id: "mountain_yeti",
+  name: "Mountain Yeti",
+  face_id: "mountain_yeti",
+  mana_cost: "{2}{R}{R}",
+  types: ["Creature", "Yeti"],
+  power: 3,
+  toughness: 3,
+  evasions: [Landwalk(land_subtype: "Mountain")],
+  protections: [Color(White)],
+)

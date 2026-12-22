@@ -1,0 +1,26 @@
+// Oracle 696f554d-0485-48a5-9273-3f6fb7d16a5d; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 119.3/119.9 (each opponent loses 1 life and the controller gains 1 life), 603.2c / 707.10
+// (each committed cast or spell copy triggers once) and 800.4a (each remaining opponent). Copy of
+// Professor Onyx's WheneverPlayerCastsOrCopiesSpell trigger and LoseLife/GainLife pair, with the
+// lower printed one-life values. The pinned 2021-04-16 rulings: creating a copy of an instant or
+// sorcery spell triggers magecraft, multiple copies trigger once each, and copies of a card in a
+// non-stack zone do not trigger magecraft.
+(
+  id: "witherbloom_apprentice",
+  name: "Witherbloom Apprentice",
+  face_id: "witherbloom_apprentice",
+  mana_cost: "{B}{G}",
+  types: ["Creature", "Human", "Druid"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverPlayerCastsOrCopiesSpell(player: Controller, card_type: InstantOrSorcery),
+    effect: [
+      LoseLife(amount: Fixed(1), who: EachOpponent),
+      GainLife(amount: 1),
+    ],
+  )],
+)

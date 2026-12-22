@@ -1,0 +1,65 @@
+{
+  "format_version": 1,
+  "oracle_id": "c1157d79-38ea-4a88-b346-7b12614ff78a",
+  "spans": [
+    {
+      "face_id": "you_are_already_dead",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "you_are_already_dead",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q186_batch_a::q186_canary_destroy_and_draw_simplest_you_are_already_dead",
+      "covers": "canary simplest: actual You Are Already Dead casts for {B}, destroys a creature dealt damage this turn, draws one card, and rejects an undamaged creature"
+    },
+    {
+      "test": "scenario q186_batch_a::q186_destroy_and_draw_mirrors_apply_damage_history_and_reject_undamaged",
+      "covers": "actual You Are Already Dead also rejects noncreatures and fizzles without drawing on a stale target"
+    },
+    {
+      "test": "scenario q186_batch_a::q186_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual you_are_already_dead rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q186_batch_a::q186_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value and types for you_are_already_dead"
+    },
+    {
+      "test": "mechanic_registry::q186_batch_a::q186_destroy_and_draw_match_printed_shapes",
+      "covers": "exact printed damaged-this-turn destroy and draw typed shape for you_are_already_dead"
+    },
+    {
+      "test": "mechanic_registry::q186_batch_a::q186_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for you_are_already_dead"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,24 @@
+// Pinned Oracle 853ce64f-50b4-49a6-9aa3-f07b11cd8b69; source/rulings checked 2026-12-11 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 120.3a (damage to a player causes life loss), 120.3c (damage to a planeswalker removes loyalty
+// counters), 603.6a (enters trigger) and 115.1 (one chosen player or planeswalker).
+// The card has no pinned ruling. Copy of the reviewed Viashino Pyromancer ETB damage shape;
+// the printed amount is 4.
+(
+  id: "goretusk_firebeast",
+  name: "Goretusk Firebeast",
+  face_id: "goretusk_firebeast",
+  mana_cost: "{5}{R}",
+  types: ["Creature", "Elemental", "Boar", "Beast"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [DamageTarget(amount: 4, target: (any_of: Some([
+      (kind: AnyPlayer),
+      (kind: AnyPermanent, permanent_types: [Planeswalker]),
+    ])))],
+  )],
+)

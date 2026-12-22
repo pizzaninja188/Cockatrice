@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "f3179c3c-7e53-44d2-b579-b9e677efe9d9",
+  "spans": [
+    {
+      "face_id": "castle",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::AnthemPt",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q201_batch_a::q201_toughness_anthems_each_card_applies_printed_static_bonus",
+      "covers": "actual castle pumps only untapped controlled creatures and leaves tapped creatures and opponents unchanged"
+    },
+    {
+      "test": "scenario q201_batch_a::q201_toughness_anthems_cast_costs_and_underfunded_rejections",
+      "covers": "actual castle rejects underfunded casts and resolves at its exact printed mana cost"
+    },
+    {
+      "test": "scenario q201_batch_a::q201_toughness_anthems_apply_dynamically_and_end_when_source_leaves",
+      "covers": "actual castle affects later untapped entries and ends when the source leaves"
+    },
+    {
+      "test": "mechanic_registry::q201_batch_a::q201_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors and color identity for castle"
+    },
+    {
+      "test": "mechanic_registry::q201_batch_a::q201_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for castle"
+    },
+    {
+      "test": "mechanic_registry::q201_batch_a::q201_toughness_anthems_match_printed_shapes",
+      "covers": "printed controller-scoped untapped-only AnthemPt +0/+2 shape"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

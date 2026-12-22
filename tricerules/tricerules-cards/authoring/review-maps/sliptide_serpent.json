@@ -1,0 +1,54 @@
+{
+  "format_version": 1,
+  "oracle_id": "25ae99c5-83b7-428d-b049-8ad40e250696",
+  "spans": [
+    {
+      "face_id": "sliptide_serpent",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/costs/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnToOwnersHand",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/ReturnToOwnersHand/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q197_batch_a::q197_self_bounce_cards_cast_return_and_rejections",
+      "covers": "actual Sliptide Serpent casts for {4}{U}{U} as a 4/4 Serpent with no Flying, pays {3}{U} to return itself, rejects underfunded/foreign activations, fizzles after leaving and returns/recasts as a new object"
+    },
+    {
+      "test": "scenario q197_batch_a::q197_all_cards_reject_underfunded_casts_atomically",
+      "covers": "Sliptide Serpent rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q197_batch_a::q197_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, 4/4 Serpent body and colors for sliptide_serpent"
+    },
+    {
+      "test": "mechanic_registry::q197_batch_a::q197_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for sliptide_serpent"
+    },
+    {
+      "test": "mechanic_registry::q197_batch_a::q197_return_to_hand_shapes",
+      "covers": "{3}{U} ReturnToOwnersHand(Source) activation shape"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

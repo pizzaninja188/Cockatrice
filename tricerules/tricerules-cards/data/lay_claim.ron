@@ -1,0 +1,28 @@
+// Oracle c7111365-b96b-4d6a-8c3c-73a0d8baf641; source/rulings checked 2026-12-10 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 303.4 (Aura attach), 613.1b (control-changing effect in layer 2), 702.29a-b (cycling is a
+// hand-zone activated ability paid with {2} and discarding this card, then drawing one) and 611.2b.
+// Two independent typed entries: Confiscate's exact AuraAttach + ControlsAttached pair and the
+// shipped Cycling {2} hand ability (Floodwaters, Barkhide Mauler).
+// One pinned 2017-04-18 ruling: gaining control of a creature does not gain control of Auras or
+// Equipment attached to it. The family scenario controls an enchanted creature and asserts the
+// Aura's controller and attachment are unchanged; the Aura-affects-"you" branch is N/A because the
+// fixture's attached Aura has no controller-relative effect.
+(
+  id: "lay_claim",
+  name: "Lay Claim",
+  face_id: "lay_claim",
+  mana_cost: "{5}{U}{U}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach(target: (kind: AnyPermanent))],
+  static_abilities: [(ability_id: "static_01", presentation: OracleLines([2]), definition: ControlsAttached)],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([3]),
+      source_zone: Hand,
+      costs: [Mana("{2}"), DiscardSelf],
+      effect: [Draw(count: 1)],
+    ),
+  ],
+)

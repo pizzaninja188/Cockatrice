@@ -1,0 +1,23 @@
+// Oracle 4f819ba4-52ef-4fdd-8e4c-5ae3b2f44db5; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 305.1/611.3 (land-play permission from own graveyard) and 400.7. Both pinned 2017-07-14
+// rulings (no graveyard land-ability activations; ordinary land timing and one-land-per-turn
+// limit unchanged) are dispositioned in the family record. Copy of Icetill Explorer's
+// PlayLandsFromOwnGraveyard static with the printed {2}{G} 2/3 Snake Cleric body.
+(
+  id: "ramunap_excavator",
+  name: "Ramunap Excavator",
+  face_id: "ramunap_excavator",
+  mana_cost: "{2}{G}",
+  types: ["Creature", "Snake", "Cleric"],
+  power: 2,
+  toughness: 3,
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: PlayLandsFromOwnGraveyard,
+    ),
+  ],
+)

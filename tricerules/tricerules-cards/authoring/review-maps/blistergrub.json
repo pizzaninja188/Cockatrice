@@ -1,0 +1,72 @@
+{
+  "format_version": 1,
+  "oracle_id": "f5580a77-a69b-4ee8-9809-4523097cd7ac",
+  "spans": [
+    {
+      "face_id": "blistergrub",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/evasions"
+      ]
+    },
+    {
+      "face_id": "blistergrub",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Evasion::Landwalk",
+      "typed_path": "/faces/0/evasions"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfDies",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::LoseLife",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q184_batch_a::q184_dies_simple_untargeted_cards_apply_printed_effects",
+      "covers": "actual Blistergrub dies and each opponent loses exactly 2 life while its controller is untouched"
+    },
+    {
+      "test": "scenario q184_batch_a::q184_dies_simple_effects_use_controller_scope_in_three_players",
+      "covers": "actual Blistergrub makes each opponent of its controller lose 2 life in a three-player game"
+    },
+    {
+      "test": "scenario q184_batch_a::q184_dies_simple_exile_is_not_dying",
+      "covers": "exiling Blistergrub is not dying and causes no life loss"
+    },
+    {
+      "test": "scenario q184_batch_a::q184_dies_simple_cards_cast_at_exact_costs_and_printed_bodies",
+      "covers": "actual Blistergrub casts at its exact printed cost with printed body"
+    },
+    {
+      "test": "scenario q184_batch_a::q184_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual Blistergrub rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q184_batch_a::q184_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value, types and keywords for blistergrub"
+    },
+    {
+      "test": "mechanic_registry::q184_batch_a::q184_dies_simple_cards_match_printed_shapes",
+      "covers": "exact printed shape for blistergrub: printed Swampwalk evasion and WhenSelfDies trigger with LoseLife(Fixed(2), EachOpponent)"
+    },
+    {
+      "test": "mechanic_registry::q184_batch_a::q184_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for blistergrub"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

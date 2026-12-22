@@ -1,0 +1,12 @@
+family	name	oracle_id	mana_cost	type_line	power_toughness	oracle_lines
+01-pump-riders	Stone Kavu	01565f61-a3c8-42ca-99f3-07cfc64034a2	{4}{G}	Creature — Kavu	3/3	2
+01-pump-riders	Pygmy Pyrosaur	667c39bc-92d6-4fee-bced-95f0e1f21455	{1}{R}	Creature — Lizard	1/1	2
+01-pump-riders	Chartooth Cougar	717152c3-2082-49aa-9274-a1a6abe54b65	{5}{R}	Creature — Cat Beast	4/4	2
+01-pump-riders	Tyrant of Kher Ridges	e7c06af6-8d96-4bfa-8baf-9e80f741e8cb	{4}{R}{R}	Creature — Dragon	4/5	3
+01-pump-riders	Viashivan Dragon	86fb1fc1-7784-4c94-a80c-21ad87e50fc4	{2}{R}{R}{G}{G}	Creature — Dragon	4/4	3
+02-discard-additional	Wild Guess	a05ab59e-680a-4050-aecb-56ee69dcd13f	{R}{R}	Sorcery	None/None	2
+02-discard-additional	Waste Away	d7f25f7f-3fa2-47ba-be33-ba0b08f26c94	{4}{B}	Instant	None/None	2
+02-discard-additional	Electric Revelation	c92af0f4-e5f1-4731-a781-b2ca360867a7	{2}{R}	Instant	None/None	3
+03-etb-modal-choose-one	Tormentor Exarch	ebc52f9a-ba0c-48ed-bb04-ed086efeb060	{3}{R}	Creature — Phyrexian Cleric	2/2	3
+03-etb-modal-choose-one	Defiant Ogre	db849660-1ad4-4af4-8822-40ba6c0b6d73	{5}{R}	Creature — Ogre Warrior	3/5	3
+03-etb-modal-choose-one	Hooded Assassin	a3f76c99-b608-425e-83ca-675acb7c2693	{2}{B}	Creature — Human Assassin	1/2	3

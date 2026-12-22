@@ -1,0 +1,20 @@
+// Oracle c13b9ee5-cf4f-47bc-a6e8-1dbf98df3d9c; source/rulings checked 2026-12-10 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 503.1 (upkeep), 603.2 (trigger) and 701.25 (surveil). The card has no pinned ruling.
+// One shipped typed entry: Curate/Broodspinner's LibraryPartition(kind: Surveil) at the printed
+// count 1, here as an AtBeginningOfUpkeep trigger.
+(
+  id: "think_tank",
+  name: "Think Tank",
+  face_id: "think_tank",
+  mana_cost: "{2}{U}",
+  types: ["Enchantment"],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: AtBeginningOfUpkeep(),
+      effect: [LibraryPartition(count: 1, top_min: 0, top_max: None, kind: Surveil)],
+    ),
+  ],
+)

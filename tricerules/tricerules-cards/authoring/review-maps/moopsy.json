@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "89b9efc8-d1cd-4b2a-acf3-4f0dd1629167",
+  "spans": [
+    {
+      "face_id": "moopsy",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "moopsy",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Deathtouch",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywords",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q111_batch_a::q111_deathtouch_riders_print_deathtouch_and_their_bodies",
+      "covers": "actual moopsy: the printed Deathtouch keyword alone and the printed 1/1 body"
+    },
+    {
+      "test": "scenario q111_batch_a::q111_deathtouch_moopsy_activation_grants_reach_until_cleanup",
+      "covers": "actual moopsy: the {2} activation grants reach on resolution, keeps deathtouch, and the grant expires at cleanup"
+    },
+    {
+      "test": "scenario q111_batch_a::q111_deathtouch_moopsy_rejects_the_activation_without_mana",
+      "covers": "actual moopsy: CR 118.3, the activation is illegal from an empty pool and grants nothing"
+    },
+    {
+      "test": "mechanic_registry::q111_batch_a::q111_deathtouch_riders_carry_their_printed_rider_shapes",
+      "covers": "moopsy: the {2} source-only reach grant"
+    },
+    {
+      "test": "mechanic_registry::q111_batch_a::q111_keyword_riders_map_definitions_and_one_independent_rider",
+      "covers": "moopsy: exact identity, the printed keyword and exactly one activation rider"
+    },
+    {
+      "test": "mechanic_registry::q111_batch_a::q111_batch_a_fingerprints_match_the_pinned_oracle_text",
+      "covers": "moopsy: pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

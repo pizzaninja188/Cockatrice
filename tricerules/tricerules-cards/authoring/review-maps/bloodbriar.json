@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "7aef2a40-ae18-46d6-9873-0e5056345b81",
+  "spans": [
+    {
+      "face_id": "bloodbriar",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverPlayerSacrificesPermanent",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "CounterKind::PlusOnePlusOne",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q130_batch_a::q130_counter_triggers_canary_simplest_bloodbriar_counts_another_sacrifice",
+      "covers": "actual Bloodbriar triggers only after another permanent is sacrificed as a cost, then gains exactly one +1/+1 counter"
+    },
+    {
+      "test": "scenario q130_batch_a::q130_batch_creatures_cast_with_exact_printed_characteristics",
+      "covers": "actual Bloodbriar casts for {2}{G} with its printed 2/3 body"
+    },
+    {
+      "test": "mechanic_registry::q130_batch_a::q130_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line and body of Bloodbriar"
+    },
+    {
+      "test": "mechanic_registry::q130_batch_a::q130_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint of Bloodbriar"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

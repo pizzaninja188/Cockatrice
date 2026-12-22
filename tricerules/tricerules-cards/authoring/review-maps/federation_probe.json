@@ -1,0 +1,92 @@
+{
+  "format_version": 1,
+  "oracle_id": "6fc7401f-66fe-4d17-be2f-afcf892be740",
+  "spans": [
+    {
+      "face_id": "federation_probe",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "federation_probe",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "federation_probe",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0/modal/modes/0"
+      ]
+    },
+    {
+      "face_id": "federation_probe",
+      "start_line": 4,
+      "end_line": 4,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0/modal/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/triggered_abilities/0/modal"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/modal/modes/0/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/modal/modes/0/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::LibraryPartition",
+      "typed_path": "/faces/0/triggered_abilities/0/modal/modes/1/effects/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q185_batch_a::q185_federation_probe_pumps_or_surveils_with_private_choice",
+      "covers": "actual Federation Probe +1/+1 on own or opponent creature with cleanup expiry and private Surveil 1 top-card graveyard/keep choice"
+    },
+    {
+      "test": "scenario q185_batch_a::q185_etb_modal_creatures_cast_at_exact_costs_and_print_printed_bodies",
+      "covers": "actual federation_probe casts at its exact printed cost with its printed body and keywords and preserves opponent zones"
+    },
+    {
+      "test": "scenario q185_batch_a::q185_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual federation_probe rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q185_batch_a::q185_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value, types and keywords for federation_probe"
+    },
+    {
+      "test": "mechanic_registry::q185_batch_a::q185_etb_modal_creatures_match_printed_shapes",
+      "covers": "exact printed triggered choose-one modal shape and two payloads for federation_probe"
+    },
+    {
+      "test": "mechanic_registry::q185_batch_a::q185_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for federation_probe"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

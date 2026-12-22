@@ -1,0 +1,29 @@
+// Oracle fbad6038-93ed-4a28-b1f0-ada54608758b; source/rulings checked 2026-12-10 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 510.1-510.2 (combat damage), 603.2 (trigger), 122.1 (a +1/+1 counter is a permanent's
+// counter), 602.1/602.2 (activation) and 701.19a-b (regenerate). The card has no pinned ruling.
+// Two shipped typed entries: Slith Predator's exact WheneverSelfDealsCombatDamageToPlayer
+// PutCounters trigger plus Cudgel Troll's {1}{B} Regenerate activated ability.
+(
+  id: "slith_bloodletter",
+  name: "Slith Bloodletter",
+  face_id: "slith_bloodletter",
+  mana_cost: "{B}{B}",
+  types: ["Creature", "Slith"],
+  power: 1,
+  toughness: 1,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverSelfDealsCombatDamageToPlayer,
+    effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source)],
+  )],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{1}{B}")],
+      effect: [Regenerate(subject: Source)],
+    ),
+  ],
+)

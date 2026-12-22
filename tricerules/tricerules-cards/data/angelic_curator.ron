@@ -1,0 +1,15 @@
+// Oracle cca29a9b-794f-4712-8e6c-36ce3da9cb8b; source/rulings checked 2026-12-13 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9 (flying) and 702.16b-f (protection from artifacts). One printed keyword line carries
+// both face fields. No pinned ruling.
+(
+  id: "angelic_curator",
+  name: "Angelic Curator",
+  face_id: "angelic_curator",
+  mana_cost: "{1}{W}",
+  types: ["Creature", "Angel", "Spirit"],
+  power: 1,
+  toughness: 1,
+  keywords: [Flying],
+  protections: [CardType(Artifact)],
+)

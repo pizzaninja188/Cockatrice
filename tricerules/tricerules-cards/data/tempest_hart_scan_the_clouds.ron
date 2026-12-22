@@ -1,0 +1,43 @@
+// Oracle 5005df36-a100-492d-89b9-e221793cfb56; source/rulings checked 2026-12-13 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 716.1-716.3 (Adventurer cards), 603.2/603.3 (the cast trigger), 702.19 (trample), 122.1
+// (+1/+1 counters), 121.1 (draw) and 701.9 (discard). The shared 2023-09-01 Adventurer rulings
+// are dispositioned once in the family record. Copy of Skybeast Tracker's mana-value cast trigger
+// and Faithless Looting's draw-two-then-discard-two program.
+(
+  id: "tempest_hart_scan_the_clouds",
+  name: "Tempest Hart // Scan the Clouds",
+  layout: Adventure,
+  faces: [
+    (
+      name: "Tempest Hart",
+      face_id: "tempest_hart",
+      mana_cost: "{3}{G}",
+      types: ["Creature", "Elemental", "Elk"],
+      power: 3,
+      toughness: 4,
+      keywords: [Trample],
+      triggered_abilities: [
+        (
+          ability_id: "triggered_01",
+          presentation: OracleLines([2]),
+          trigger: WheneverPlayerCastsSpell(filter: (min_mana_value: Some(5))),
+          effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source)],
+        ),
+      ],
+    ),
+    (
+      name: "Scan the Clouds",
+      face_id: "scan_the_clouds",
+      mana_cost: "{1}{U}",
+      types: ["Instant", "Adventure"],
+      spell_program: Some((body: (
+        steps: [
+          (id: "draw_two", kind: Perform(Draw(count: 2))),
+          (id: "discard_two", bind: ["discarded"], kind: Perform(Discard(quantity: Exact(2)))),
+        ],
+        yields: [],
+      ))),
+    ),
+  ],
+)

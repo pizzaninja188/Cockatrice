@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "7b92ac54-3883-48cf-b01e-be9797dc1649",
+  "spans": [
+    {
+      "face_id": "gnaw_to_the_bone",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "gnaw_to_the_bone",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/flashback_cost"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "CardFace::flashback_cost",
+      "typed_path": "/faces/0/flashback_cost"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q200_batch_a::q200_flashback_gnaw_to_the_bone_counts_only_your_creature_cards_and_flashbacks",
+      "covers": "actual Gnaw to the Bone gains two life for each of its controller's three creature cards, ignores opponent graveyard and noncreature cards, and repeats then exiles for {2}{G}"
+    },
+    {
+      "test": "scenario q200_batch_a::q200_flashback_shared_underfunded_wrong_zone_and_timing_paths",
+      "covers": "Gnaw to the Bone underfunded normal/flashback rejections and wrong cast method/zone paths"
+    },
+    {
+      "test": "scenario q200_batch_a::q200_flashback_countered_spell_is_still_exiled",
+      "covers": "actual countered flashback spell still exiles and skips its effect"
+    },
+    {
+      "test": "mechanic_registry::q200_batch_a::q200_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity and printed characteristics"
+    },
+    {
+      "test": "mechanic_registry::q200_batch_a::q200_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q200_batch_a::q200_flashback_riders_match_printed_shapes",
+      "covers": "GainLife(Count(Affine)) graveyard-creature-count shape and printed flashback cost"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

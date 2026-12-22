@@ -1,0 +1,24 @@
+// Oracle ee334bd7-d344-4684-85c8-d0464bbaf2b4; source/rulings checked 2026-12-12 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 509.1b (a blocking restriction or evasion requirement makes the declaration illegal). The
+// card has no pinned ruling. Copy of the reviewed Aesthir Glider cant_block restriction with
+// cant_be_blocked added in the same struct.
+(
+  id: "tormented_soul",
+  name: "Tormented Soul",
+  face_id: "tormented_soul",
+  mana_cost: "{B}",
+  types: ["Creature", "Spirit"],
+  power: 1,
+  toughness: 1,
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: SelfCombatRestriction(restriction: (
+        cant_block: true,
+        cant_be_blocked: true,
+      )),
+    ),
+  ],
+)

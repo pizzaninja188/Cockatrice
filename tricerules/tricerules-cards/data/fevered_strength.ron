@@ -1,0 +1,25 @@
+// Oracle 52512d7a-9b1c-4475-80aa-c95f4efa1015; source/rulings checked 2026-12-11 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 115.1 (target creature), 611.2a/514.2 (until-end-of-turn pump), 121.1 (draw), 603.7a-b
+// (delayed triggered ability) and 503.1 (the next turn's upkeep). The card has no pinned ruling.
+// Copy of Jump's creature-target shape with a +2/+0 pump and Arcane Denial's next-upkeep draw.
+(
+  id: "fevered_strength",
+  name: "Fevered Strength",
+  face_id: "fevered_strength",
+  mana_cost: "{2}{B}",
+  types: ["Instant"],
+  spell_effect: [
+    PumpTarget(power: 2, toughness: 0, subject: Chosen((kind: Creature))),
+    CreateDelayedTrigger(
+      subject: None,
+      ability: (
+        ability_id: "delayed_01",
+        presentation: OracleLines([2]),
+        trigger: AtBeginningOfNextTurnUpkeep,
+        effect: [Draw(count: 1)],
+      ),
+    ),
+  ],
+  targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+)

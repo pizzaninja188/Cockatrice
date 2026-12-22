@@ -1,0 +1,26 @@
+// Oracle db63d999-97a6-4a62-83bd-e0677e6f8956; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.128a-c (embalm), 601.2h (cost payment), 602.5d (only as a sorcery), 707.2 (copy
+// values) and 111.4 (tokens). The pinned 2017-04-18 and 2017-07-14 rulings confirm the
+// immediate exile cost, the exact white Zombie copy with no mana cost and MV 0, and that the
+// token copies only what was printed. Copy of Adorned Pouncer's graveyard exile-and-copy
+// ability with the embalm white token shape. No pinned ruling.
+(
+  id: "honored_hydra",
+  name: "Honored Hydra",
+  face_id: "honored_hydra",
+  mana_cost: "{5}{G}",
+  types: ["Creature", "Snake", "Hydra"],
+  power: 6,
+  toughness: 6,
+  keywords: [Trample],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    source_zone: Graveyard,
+    costs: [Mana("{3}{G}"), ExileSelf],
+    effect: [CreateTokens(token: "honored_hydra_w_6_6_zombie_snake_hydra", count: 1)],
+    timing: SorcerySpeed,
+  )],
+)

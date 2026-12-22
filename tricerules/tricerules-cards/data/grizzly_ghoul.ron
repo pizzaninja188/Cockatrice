@@ -1,0 +1,21 @@
+// Oracle 86783f8d-26c9-4b8c-a697-ab6facafeb67; source/rulings checked 2026-12-09 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.19 (trample), 614.1c/614.12/122.1 (entry counter replacement) and 700.4 (a creature
+// that died this turn). No pinned ruling.
+// Copy of the reviewed Bloodcrazed Paladin current-turn death count with the printed Trample keyword.
+(
+  id: "grizzly_ghoul",
+  name: "Grizzly Ghoul",
+  face_id: "grizzly_ghoul",
+  mana_cost: "{2}{B}{G}",
+  types: ["Creature", "Zombie", "Bear"],
+  power: 4,
+  toughness: 3,
+  keywords: [Trample],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([2]), definition: EntersWithCounters(
+      counter: PlusOnePlusOne,
+      amount: Count(CreatureDeathsThisTurn),
+    )),
+  ],
+)

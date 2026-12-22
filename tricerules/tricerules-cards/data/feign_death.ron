@@ -1,0 +1,32 @@
+// Oracle f718e507-296b-4f22-842b-5fb91322069b; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 115.1a/601.2c (target creature), 611.2a/514.2 (until-end-of-turn granted ability), 603.6c/
+// 603.10a (dies trigger from the battlefield), 400.7 (the returned card is a new object), 122.1
+// (+1/+1 counter) and 608.2b (stale target). No pinned ruling. Exact reprint shape of Undying
+// Malice, itself Abnormal Endurance's dies-return grant plus Unholy Indenture's +1/+1 counter.
+(
+  id: "feign_death",
+  name: "Feign Death",
+  face_id: "feign_death",
+  mana_cost: "{B}",
+  types: ["Instant"],
+  spell_effect: [
+    GrantTriggeredAbility(
+      subject: Chosen((kind: Creature)),
+      ability: (
+        ability_id: "triggered_01",
+        presentation: OracleFragment(line: 1, part: Quote(1)),
+        trigger: WhenSelfDies,
+        effect: [
+          ReturnTriggeredCard(
+            from: [Graveyard],
+            reference: AbilitySource,
+            tapped: true,
+            entry_counters: [(counter: PlusOnePlusOne, count: 1)],
+          ),
+        ],
+      ),
+    ),
+  ],
+  targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+)

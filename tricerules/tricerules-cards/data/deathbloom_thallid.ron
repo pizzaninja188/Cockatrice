@@ -1,0 +1,21 @@
+// Oracle ce873790-de4d-4ba3-8023-c44306ba3ff8; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.6c/603.10a (a dies trigger looks back in time when the creature leaves the battlefield),
+// 111.1 (token creation) and 111.10 (token characteristics). No pinned ruling. Copy of Tukatongue
+// Thallid's WhenSelfDies -> CreateTokens trigger with the existing 1/1 green Saproling token.
+(
+  id: "deathbloom_thallid",
+  name: "Deathbloom Thallid",
+  face_id: "deathbloom_thallid",
+  mana_cost: "{2}{B}",
+  types: ["Creature", "Fungus"],
+  power: 3,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfDies,
+    effect: [CreateTokens(token: "saproling_g_1_1", count: 1)],
+  )],
+)

@@ -1,0 +1,69 @@
+{
+  "format_version": 1,
+  "oracle_id": "0101f891-e54c-43e5-86f3-263d95060fcd",
+  "spans": [
+    {
+      "face_id": "refocus",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "refocus",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::Untap",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Chosen",
+      "typed_path": "/faces/0/spell_effect/0/Untap/subject"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q139_batch_a::q139_tap_untap_refocus_untaps_and_draws",
+      "covers": "actual Refocus untaps the chosen creature and draws one"
+    },
+    {
+      "test": "scenario q139_batch_a::q139_tap_untap_spells_draw_when_the_state_change_is_a_no_op",
+      "covers": "a legal already-untapped target still draws"
+    },
+    {
+      "test": "mechanic_registry::q139_batch_a::q139_tap_untap_cantrips_match_the_printed_effects",
+      "covers": "reviewed untap-then-draw shape"
+    },
+    {
+      "test": "mechanic_registry::q139_batch_a::q139_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity"
+    },
+    {
+      "test": "mechanic_registry::q139_batch_a::q139_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "scenario q139_batch_a::q139_tap_untap_spells_reject_illegal_targets_and_fizzle_stale_ones",
+      "covers": "actual Refocus fizzles and draws no card when its target leaves before resolution"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

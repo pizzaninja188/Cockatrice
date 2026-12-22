@@ -1,0 +1,36 @@
+// Oracle e1e0dc37-20c9-4236-ae01-e0891ce83afb; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.2/603.6a (Alliance another-creature-enters), 107.1b/107.3 and 608.2h (double power is
+// +X/+0 where X is the source's power as the trigger resolves), 611.2a/514.2 (until end of turn)
+// and 613.4c (layer 7c). Pinned 2022-04-29 ruling: doubling power means the creature gets +X/+0
+// where X is its power as the ability resolves. Copy of Mightform Harmonizer's Subject(Power)
+// scale on the source with Trample/Haste printed.
+(
+  id: "devilish_valet",
+  name: "Devilish Valet",
+  face_id: "devilish_valet",
+  mana_cost: "{2}{R}",
+  types: ["Creature", "Devil", "Warrior"],
+  power: 1,
+  toughness: 3,
+  keywords: [Trample, Haste],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverPermanentEntersBattlefield(
+      controller: Controller,
+      filter: (permanent_type: Some(Creature), exclude_source: true),
+    ),
+    effect: [PumpTarget(
+      power: 0,
+      toughness: 0,
+      scale: Some((
+        basis: Subject(Power),
+        power_per_unit: 1,
+        toughness_per_unit: 0,
+      )),
+      subject: Source,
+    )],
+  )],
+)

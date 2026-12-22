@@ -295,6 +295,11 @@ fn resolution_answer(choice: &ResolutionChoiceRequired) -> Result<RuledCommand, 
             return Err("mana choice needs funded deciding-player fixture".into());
         }
         answer.decision = ResolutionChoiceDecision::PayMana as i32;
+    } else if choice.choice_kind == ChoiceKind::SpecialCast as i32 {
+        // Ichor Slick's cycling ability discards the card and raises its madness offer. The
+        // generic driver declines the optional cast; the family scenario exercises both decline
+        // and the cast-for-madness branch.
+        answer.decision = ResolutionChoiceDecision::Decline as i32;
     } else {
         if !choice.combat_defender_options.is_empty() {
             return Err("specialized resolution selection shape".into());
@@ -487,6 +492,9 @@ enum Profile {
     Stack(&'static [&'static str]),
     /// Rich, then the declare blockers step: two attackers, one of them blocked.
     Combat,
+    /// Rich, then real damage marked on a surviving creature this turn for damaged-this-turn
+    /// target filters (Mirrodin Avenged, You Are Already Dead).
+    Damaged,
 }
 /// Stack spells: a green creature and a blue one-mana instant; a black four-mana sorcery and a
 /// red instant; a colorless artifact.
@@ -497,6 +505,7 @@ const PROFILES: &[Profile] = &[
     Profile::Stack(&["agonizing_syphon", "lightning_bolt"]),
     Profile::Stack(&["sol_ring"]),
     Profile::Combat,
+    Profile::Damaged,
 ];
 
 fn fixture(case: &Case) -> GameEngine {
@@ -531,7 +540,28 @@ fn fixture_with(case: &Case, profile: Profile) -> GameEngine {
     if profile == Profile::Combat {
         combat_board(&mut e);
     }
+    if profile == Profile::Damaged {
+        damaged_board(&mut e);
+    }
     e
+}
+
+/// Record real damage-this-turn on a surviving creature through an actual Hornet Sting cast.
+fn damaged_board(e: &mut GameEngine) {
+    let target = e.state.players[0]
+        .battlefield
+        .iter()
+        .copied()
+        .find(|oid| e.state.objects[oid].card_id == "air_elemental")
+        .expect("rich fixture has a player-0 Air Elemental");
+    helpers::inject_card_into_hand(e, 0, "hornet_sting");
+    let slot = helpers::hand_index_for_card(e, 0, "hornet_sting");
+    let mut command = helpers::cast_spell(slot, helpers::target_object(target));
+    offers::pay(e, 0, &mut command).expect("fund damaged fixture Hornet Sting");
+    let batch = apply(e, 0, &command).expect("cast damaged fixture Hornet Sting");
+    drain(e, batch, COMMAND_BUDGET).expect("damaged fixture Hornet Sting resolves");
+    top_up_pools(e);
+    e.initial_response_batch();
 }
 /// Typed resources selected only by engine offers: no card in this list is chosen for a
 /// specific case. Injection establishes state; turn history comes from real commands.
@@ -551,6 +581,7 @@ fn rich_board(e: &mut GameEngine, case: &Case) {
         permanent(e, 0, land);
     }
     creature(e, 0, "air_elemental");
+    creature(e, 0, "walking_corpse");
     let soldier = creature(e, 0, "alaborn_trooper");
     e.state
         .objects

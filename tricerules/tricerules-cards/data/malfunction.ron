@@ -1,0 +1,35 @@
+// Oracle d2f98983-f395-4166-aa5a-309b4769baab; source/rulings checked 2026-12-12 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 303.4a (Aura target and attach), 502.3 (untap step), 603.6a (enters trigger) and 611.3 (the
+// continuous effect applies while attached). No pinned rulings. Copy of Encrust's
+// artifact-or-creature AuraAttach and untap lock plus Claustrophobia's enters-tapped trigger.
+(
+  id: "malfunction",
+  name: "Malfunction",
+  face_id: "malfunction",
+  mana_cost: "{3}{U}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [
+    AuraAttach(target: (
+      any_of: Some([
+        (kind: AnyPermanent, permanent_types: [Artifact]),
+        (kind: Creature),
+      ]),
+    )),
+  ],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [Tap(subject: AttachedObject)],
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([3]),
+      definition: AttachedModifier(doesnt_untap_during_untap_step: true),
+    ),
+  ],
+)

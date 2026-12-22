@@ -1,0 +1,40 @@
+{
+  "format_version": 1,
+  "oracle_id": "26b077df-7a05-459a-b5ff-bf27767bb519",
+  "spans": [
+    {
+      "face_id": "vicious_conquistador",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverSelfAttacks",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::LoseLife",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q115_batch_a::q115_attack_canary_vicious_conquistador_drains_each_opponent_not_its_controller",
+      "covers": "actual vicious_conquistador clause coverage"
+    },
+    {
+      "test": "mechanic_registry::q115_batch_a::q115_attack_maps_the_shared_trigger_and_each_printed_rider",
+      "covers": "actual vicious_conquistador clause coverage"
+    },
+    {
+      "test": "mechanic_registry::q115_batch_a::q115_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "actual vicious_conquistador clause coverage"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,92 @@
+{
+  "format_version": 1,
+  "oracle_id": "b093916c-cc0a-4b3b-9de6-8a2db53cdfe0",
+  "spans": [
+    {
+      "face_id": "dominion_assault_force",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "dominion_assault_force",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "dominion_assault_force",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0/modal/modes/0"
+      ]
+    },
+    {
+      "face_id": "dominion_assault_force",
+      "start_line": 4,
+      "end_line": 4,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0/modal/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Vigilance",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/triggered_abilities/0/modal"
+    },
+    {
+      "symbol": "SpellEffectKind::MoveGraveyardCards",
+      "typed_path": "/faces/0/triggered_abilities/0/modal/modes/0/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/modal/modes/0/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::LibraryPartition",
+      "typed_path": "/faces/0/triggered_abilities/0/modal/modes/1/effects/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q186_batch_a::q186_dominion_assault_force_vigilance_graveyard_exile_and_surveil",
+      "covers": "actual Dominion Assault Force has vigilance and a 4/4 body, exiles a target card from either player's graveyard, surveils 1 privately with keep/graveyard choices, makes the target mode unavailable with an empty graveyard, and ignores a stale graveyard target"
+    },
+    {
+      "test": "scenario q186_batch_a::q186_etb_modal_extensions_cast_exact_costs_and_print_bodies",
+      "covers": "actual dominion_assault_force casts for {3}{G} with its printed 4/4 body and vigilance and preserves opponent zones"
+    },
+    {
+      "test": "scenario q186_batch_a::q186_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual dominion_assault_force rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q186_batch_a::q186_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value, types and keywords for dominion_assault_force"
+    },
+    {
+      "test": "mechanic_registry::q186_batch_a::q186_etb_modal_extensions_match_printed_shapes",
+      "covers": "exact printed two-mode triggered choose-one shape and payloads for dominion_assault_force"
+    },
+    {
+      "test": "mechanic_registry::q186_batch_a::q186_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for dominion_assault_force"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

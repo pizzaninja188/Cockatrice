@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "7fa1eca4-0db1-446b-b3cb-15a619ffa97b",
+  "spans": [
+    {
+      "face_id": "spire_owl",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "spire_owl",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::LibraryPartition",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q151_batch_c::q151_library_reorder_cards_have_the_printed_bodies_and_private_look",
+      "covers": "actual spire_owl flying body, private look and any-order top choice"
+    },
+    {
+      "test": "scenario q151_batch_c::q151_library_reorder_short_library_looks_at_only_available_cards",
+      "covers": "a short library looks at only the available cards"
+    },
+    {
+      "test": "mechanic_registry::q151_batch_c::q151_library_reorder_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity and printed body of spire_owl"
+    },
+    {
+      "test": "mechanic_registry::q151_batch_c::q151_library_reorder_cards_match_the_printed_flying_and_look_trigger",
+      "covers": "reviewed flying and LibraryPartition trigger shape"
+    },
+    {
+      "test": "mechanic_registry::q151_batch_c::q151_library_reorder_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for spire_owl"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

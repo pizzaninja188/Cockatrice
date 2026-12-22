@@ -1,0 +1,96 @@
+{
+  "format_version": 1,
+  "oracle_id": "e59d70a2-40ac-45b0-995d-65b9caa290c8",
+  "spans": [
+    {
+      "face_id": "crosiss_charm",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "crosiss_charm",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "crosiss_charm",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    },
+    {
+      "face_id": "crosiss_charm",
+      "start_line": 4,
+      "end_line": 4,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/2"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnToOwnersHand",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/0/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::DestroyPreventingRegeneration",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/1/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/modal_spell/modes/2/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/2/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q187_batch_a::q187_canary_charms_simplest_crosis_charm",
+      "covers": "canary simplest: actual Crosis's Charm casts for {U}{B}{R}, bounces a target permanent including a land, destroys a target nonblack creature without regeneration, destroys a target artifact, and leaves unchosen modes untouched"
+    },
+    {
+      "test": "scenario q187_batch_a::q187_charms_target_legality_and_stale_targets",
+      "covers": "actual Crosis's Charm rejects a black creature for the nonblack destroy mode, rejects a creature for the artifact mode, and fizzles each targeted mode when its sole target leaves"
+    },
+    {
+      "test": "scenario q187_batch_a::q187_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual crosiss_charm rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q187_batch_a::q187_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value and types for crosiss_charm"
+    },
+    {
+      "test": "mechanic_registry::q187_batch_a::q187_five_charms_shapes",
+      "covers": "exact printed three-mode choose-one shape, bounce/nonblack-no-regeneration/artifact payloads and targeting for crosiss_charm"
+    },
+    {
+      "test": "mechanic_registry::q187_batch_a::q187_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for crosiss_charm"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

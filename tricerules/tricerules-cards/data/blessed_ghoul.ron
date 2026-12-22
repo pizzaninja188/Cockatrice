@@ -1,0 +1,27 @@
+// Oracle fe99d90e-4809-4310-a3f7-ceb540511d55; source/rulings checked 2026-12-18 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.15a-b (lifelink), 602.1/602.2 (activated ability), 602.5a-d (ability functioning in the
+// graveyard), 118.3 (paying the printed {2}{W/B} cost), 400.7 (new object after a zone change)
+// and 608.2b (stale source). No pinned card ruling.
+// Copy of Sanitarium Skeleton's graveyard self-return at the printed hybrid cost plus the
+// Lifelink keyword and 1/1 Zombie Cleric body.
+(
+  id: "blessed_ghoul",
+  name: "Blessed Ghoul",
+  face_id: "blessed_ghoul",
+  mana_cost: "{W/B}",
+  types: ["Creature", "Zombie", "Cleric"],
+  power: 1,
+  toughness: 1,
+  keywords: [Lifelink],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      source_zone: Graveyard,
+      costs: [Mana("{2}{W/B}")],
+      effect: [ReturnToOwnersHand(subject: Source)],
+    ),
+  ],
+)

@@ -1,0 +1,23 @@
+// Oracle and rulings checked 2026-12-15 against the pinned Scryfall bulk SHA-256
+// 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and pinned rulings SHA-256
+// 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.6a (enters-the-battlefield trigger) and 111.1/111.10 (predefined token creation). Pinned
+// 2022-10-14 rulings: a Powerstone token is an artifact with the Powerstone subtype and
+// "{T}: Add {C}. This mana can't be spent to cast a nonartifact spell."; entering tapped belongs
+// to this creating effect, not the token definition. Copy of Long-Bodied Grey Dog's tapped-token
+// ETB trigger at the printed cost.
+(
+  id: "stone_retrieval_unit",
+  name: "Stone Retrieval Unit",
+  face_id: "stone_retrieval_unit",
+  mana_cost: "{4}",
+  types: ["Artifact", "Creature", "Construct"],
+  power: 2,
+  toughness: 3,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [CreateTokens(token: "powerstone", count: 1, tapped: true)],
+  )],
+)

@@ -1,0 +1,62 @@
+{
+  "format_version": 1,
+  "oracle_id": "48090c64-f41a-447b-ad7a-54e3194f759b",
+  "spans": [
+    {
+      "face_id": "triplicate_spirits",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "triplicate_spirits",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Convoke",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/spell_effect/0"
+    }
+  ],
+  "tokens": [
+    "spirit_w_1_1_flying"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q183_batch_a::q183_token_creation_cards_cast_at_exact_costs_and_create_exact_tokens",
+      "covers": "actual Triplicate Spirits casts at its exact printed cost as a Sorcery with Convoke, convokes the four generic symbols, pays {W}{W}, and creates exactly three 1/1 white Spirit tokens with flying"
+    },
+    {
+      "test": "scenario q183_batch_a::q183_march_and_triplicate_convoke_colored_pips_and_multicolor_choice",
+      "covers": "actual Triplicate Spirits convokes four generic outlets for its {4}{W}{W} cost, creates three flying Spirits, and rejects six generic contributions against the white pips without tapping any outlet"
+    },
+    {
+      "test": "scenario q183_batch_a::q183_token_creation_cards_reject_underfunded_casts_atomically",
+      "covers": "actual Triplicate Spirits rejects an underfunded cast atomically with no mana spent and no token created"
+    },
+    {
+      "test": "mechanic_registry::q183_batch_a::q183_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value, types, keywords and effect count for triplicate_spirits"
+    },
+    {
+      "test": "mechanic_registry::q183_batch_a::q183_token_creation_spells_match_printed_shapes",
+      "covers": "exact printed CreateTokens token id/count, Convoke and empty ability lists for triplicate_spirits"
+    },
+    {
+      "test": "mechanic_registry::q183_batch_a::q183_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for triplicate_spirits"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,40 @@
+// Oracle 488ca652-653b-4bb3-891c-874efdd418ff; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.17 (reach: this creature can block creatures with flying), 702.29a-c/e-f (typecycling),
+// 118.3 (discard as cost), 701.23/701.24 (search and shuffle), 601.2f (printed cost) and 514.2
+// (cleanup). Copy of Valley Rannet's paired landcycling abilities with Reach and the printed
+// {4}{G}{W} 4/5 Spider body; Forestcycling first, plainscycling second. Five pinned 2009-05-01
+// landcycling rulings dispositioned on Valley Rannet.
+(
+  id: "pale_recluse",
+  name: "Pale Recluse",
+  face_id: "pale_recluse",
+  mana_cost: "{4}{G}{W}",
+  types: ["Creature", "Spider"],
+  power: 4,
+  toughness: 5,
+  keywords: [Reach],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      source_zone: Hand,
+      costs: [Mana("{2}"), DiscardSelf],
+      effect: [SearchLibrary(
+        filter: Some((required_subtypes: ["Forest"])),
+        reveal: true,
+      )],
+    ),
+    (
+      ability_id: "activated_02",
+      presentation: OracleLines([2]),
+      source_zone: Hand,
+      costs: [Mana("{2}"), DiscardSelf],
+      effect: [SearchLibrary(
+        filter: Some((required_subtypes: ["Plains"])),
+        reveal: true,
+      )],
+    ),
+  ],
+)

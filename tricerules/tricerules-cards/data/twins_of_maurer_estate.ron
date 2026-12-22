@@ -1,0 +1,25 @@
+// Oracle 378110e9-62d6-4dcf-a2e3-813081c82ec4; source/rulings checked 2026-12-10 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.35a-d (madness discards into exile and casts from there) and 400.7 (the resolved permanent
+// is a new object). A vanilla 3/5 body plus one StaticAbilityDef::Madness static, the same typed
+// entry Arrogant Wurm, Kitchen Imp and Bloodmad Vampire ship; the only new fact is that no keyword
+// precedes the madness line.
+// The nine pinned 2022-12-08 madness rulings are dispositioned in this family record: hand-only
+// discard and immediate exile are EXERCISED; the madness cast ignoring creature timing is
+// EXERCISED during the opponent's turn; the resolved creature entering as a printed 3/5 is
+// EXERCISED; declining the offer is EXERCISED and puts the card into the graveyard; cost-discard
+// ordering and "counts as discarded" are carried by the shipped issue_197 tests.
+(
+  id: "twins_of_maurer_estate",
+  name: "Twins of Maurer Estate",
+  face_id: "twins_of_maurer_estate",
+  mana_cost: "{4}{B}",
+  types: ["Creature", "Vampire"],
+  power: 3,
+  toughness: 5,
+  static_abilities: [(
+    ability_id: "madness",
+    presentation: OracleLines([1]),
+    definition: Madness(cost: "{2}{B}"),
+  )],
+)

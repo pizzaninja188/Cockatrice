@@ -1,0 +1,28 @@
+// Oracle 656afde2-cdf3-4907-a0fc-7ac93f5d3e03; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 701.26 (tap/untap), 602.2b (activated ability costs), 601.2h (the discard is paid on
+// activation) and 115.1 (one artifact, creature, or land target). No pinned card-specific ruling.
+// Twitch supplies the TapOrUntap target and branch shape; the enchantment repeats for one discard.
+(
+  id: "mind_over_matter",
+  name: "Mind Over Matter",
+  face_id: "mind_over_matter",
+  mana_cost: "{2}{U}{U}{U}{U}",
+  types: ["Enchantment"],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([1]),
+      costs: [Discard],
+      effect: [
+        TapOrUntap(target: (kind: AnyPermanent, permanent_types: [Artifact, Creature, Land])),
+      ],
+      targeting: Some((groups: [(
+        min: 1,
+        max: 1,
+        prompt: "Choose target artifact, creature, or land",
+        effect_indices: [0],
+      )])),
+    ),
+  ],
+)

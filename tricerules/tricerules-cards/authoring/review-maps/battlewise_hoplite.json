@@ -1,0 +1,82 @@
+{
+  "format_version": 1,
+  "oracle_id": "416de3dd-c15d-4596-9386-5cac53302724",
+  "spans": [
+    {
+      "face_id": "battlewise_hoplite",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0",
+        "/faces/0/triggered_abilities/0/effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverSelfBecomesTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "TargetingSourceFilter::SpellCast",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "CounterKind::PlusOnePlusOne",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Scry",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q182_batch_a::q182_heroic_extensions_cast_at_exact_costs_with_printed_bodies",
+      "covers": "actual Battlewise Hoplite casts for its exact printed cost as a 2/2 Human Soldier Creature Human Soldier with printed keywords and leaves the stack and triggers empty"
+    },
+    {
+      "test": "scenario q182_batch_a::q182_heroic_extensions_reject_underfunded_casts_atomically",
+      "covers": "actual Battlewise Hoplite rejects an underfunded cast atomically with no mana spent and the card left in hand"
+    },
+    {
+      "test": "scenario q182_batch_a::q182_heroic_extensions_ignore_non_targeting_opponent_and_other_spells",
+      "covers": "actual Battlewise Hoplite does not trigger for a non-targeting/other-target spell or for an opponent's Giant Growth targeting it"
+    },
+    {
+      "test": "scenario q182_batch_a::q182_heroic_extensions_fire_once_per_seeds_of_strength_naming_the_hero_thrice",
+      "covers": "actual Battlewise Hoplite triggers its heroic ability once when Seeds of Strength names it three times, with the printed single effect and final P/T"
+    },
+    {
+      "test": "scenario q182_batch_a::q182_heroic_extensions_do_not_retrigger_for_a_twincast_copy",
+      "covers": "actual Battlewise Hoplite does not retrigger when Twincast copies a targeting Giant Growth"
+    },
+    {
+      "test": "scenario q182_batch_a::q182_heroic_extensions_still_resolve_before_a_countered_targeting_spell",
+      "covers": "actual Battlewise Hoplite still resolves its heroic effect before a countered Giant Growth"
+    },
+    {
+      "test": "scenario q182_batch_a::q182_battlewise_hoplite_heroic_counter_precedes_private_scry_keep_or_bottom",
+      "covers": "actual Battlewise Hoplite puts its +1/+1 counter before parking a private scry 1 prompt, keeps the top card or puts it on the bottom, rejects over-selection, resolves before Giant Growth, and reaches 6/6"
+    },
+    {
+      "test": "mechanic_registry::q182_batch_a::q182_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value, supertypes, types, P/T, keywords and ability counts for battlewise_hoplite"
+    },
+    {
+      "test": "mechanic_registry::q182_batch_a::q182_heroic_extensions_match_printed_shapes",
+      "covers": "exact printed heroic trigger, effect shape, targeting bounds and empty ability types for battlewise_hoplite"
+    },
+    {
+      "test": "mechanic_registry::q182_batch_a::q182_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for battlewise_hoplite"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

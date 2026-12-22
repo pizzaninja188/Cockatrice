@@ -1,0 +1,30 @@
+// Oracle 4eb8d877-ee46-4bbe-99da-fee9e238ca58; source/rulings checked 2026-12-09 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 303.4a (Aura attach), 603.6c/700.4 (a battlefield-to-graveyard move triggers; a fizzled Aura
+// moving from the stack does not), 613.1f (layer 6 keyword grant), 613.4c (layer 7c P/T modifier)
+// and 121.1 (draw). Pinned 2022-10-14 ruling: an Aura put into its owner's graveyard from the stack
+// when its only target is illegal does not trigger the last ability.
+// Three independent entries: the AttachedModifier pump and trample, and the self-graveyard draw.
+(
+  id: "audacity",
+  name: "Audacity",
+  face_id: "audacity",
+  mana_cost: "{G}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: AttachedModifier(delta_power: 2, delta_toughness: 0, keywords: [Trample]),
+    ),
+  ],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([3]),
+      trigger: WhenSelfDies,
+      effect: [Draw(count: 1)],
+    ),
+  ],
+)

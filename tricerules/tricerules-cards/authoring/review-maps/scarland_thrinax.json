@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "1a185f90-69eb-496b-8e38-8dcf241a84a4",
+  "spans": [
+    {
+      "face_id": "scarland_thrinax",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::SacrificePermanent",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "CounterKind::PlusOnePlusOne",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/PutCounters/counter"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/PutCounters/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q138_batch_a::q138_sacrifice_counter_cards_accumulate_counters",
+      "covers": "actual Scarland Thrinax accumulates two printed counters"
+    },
+    {
+      "test": "scenario q138_batch_a::q138_sacrifice_counter_cards_need_no_mana_and_keep_the_source_untapped",
+      "covers": "actual card needs no mana and stays untapped"
+    },
+    {
+      "test": "mechanic_registry::q138_batch_a::q138_sacrifice_counter_matches_the_printed_cost_and_counter",
+      "covers": "reviewed sacrifice cost and source counter"
+    },
+    {
+      "test": "mechanic_registry::q138_batch_a::q138_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity and printed characteristics"
+    },
+    {
+      "test": "mechanic_registry::q138_batch_a::q138_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

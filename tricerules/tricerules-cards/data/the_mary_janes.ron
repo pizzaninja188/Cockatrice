@@ -1,0 +1,19 @@
+// Oracle f2f4e14d-1ce8-41b3-b907-03ff561b42f7; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and
+// pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 601.2f (the generic reduction is counted at cast time and cannot pay the red pip) and 702.111a-b
+// (menace). Two independent typed entries: Rowdy Research/Witchstalker Frenzy's exact
+// `GenericReduction(amount: Count(DeclaredAttackers(players: All)))` and the printed Menace keyword.
+// No pinned ruling.
+(
+  id: "the_mary_janes",
+  name: "The Mary Janes",
+  face_id: "the_mary_janes",
+  mana_cost: "{3}{R}",
+  types: ["Creature", "Human", "Bard", "Performer"],
+  supertypes: ["Legendary"],
+  power: 3,
+  toughness: 3,
+  keywords: [Menace],
+  cost_modifiers: [GenericReduction(amount: Count(DeclaredAttackers(players: All)))],
+)

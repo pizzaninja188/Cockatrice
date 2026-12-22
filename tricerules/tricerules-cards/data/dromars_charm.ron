@@ -1,0 +1,51 @@
+// Oracle e9950393-8458-4132-9dc7-01246282a41a; source/rulings checked 2026-12-06 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 700.2 (a modal spell's modes are chosen as it is cast and recorded), 601.2b/601.2c (mode and
+// target announcement), 115.1a/601.2c (each mode owns its own target group), 608.2b (an illegal
+// sole target means the spell does not resolve) and 701.6a (counter).
+// One shipped typed shape: the one-mode `modal_spell` form Cryptic Command, Quandrix Charm and
+// Prismari Charm use, with exactly three modes. Each mode carries exactly one shipped effect and a
+// targeting group only where its printed bullet targets. The modes here are GainLife, the Counter
+// Spell form Quandrix Charm ships, and a signed negative pump target.
+// The card has no pinned ruling; that absence was read from the pinned rulings file rather than
+// assumed. Its mode choice and the counter mode are exercised by this family's shared scenario.
+(
+  id: "dromars_charm",
+  name: "Dromar's Charm",
+  face_id: "dromars_charm",
+  mana_cost: "{W}{U}{B}",
+  types: ["Instant"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 1,
+    modes: [
+      (
+        mode_id: "mode_01",
+        presentation: OracleLines([2]),
+        effects: [GainLife(amount: 5)],
+      ),
+      (
+        mode_id: "mode_02",
+        presentation: OracleLines([3]),
+        effects: [CounterTargetSpell(spell_filter: ())],
+      ),
+      (
+        mode_id: "mode_03",
+        presentation: OracleLines([4]),
+        effects: [
+          PumpTarget(
+            power: -2,
+            toughness: -2,
+            subject: Chosen((kind: Creature)),
+          ),
+        ],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target creature",
+          effect_indices: [0],
+        )])),
+      ),
+    ],
+  ),
+)

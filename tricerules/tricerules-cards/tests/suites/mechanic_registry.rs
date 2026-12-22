@@ -350,6 +350,38 @@ mod q101_batch_b;
 #[path = "../q101_batch_c.rs"]
 mod q101_batch_c;
 
+#[path = "../q102_batch_a.rs"]
+mod q102_batch_a;
+
+#[path = "../q102_batch_b.rs"]
+mod q102_batch_b;
+
+#[path = "../q102_batch_c.rs"]
+mod q102_batch_c;
+#[path = "../q103_batch_a.rs"]
+mod q103_batch_a;
+
+#[path = "../q104_batch_a.rs"]
+mod q104_batch_a;
+
+#[path = "../q103_batch_b.rs"]
+mod q103_batch_b;
+#[path = "../q103_batch_c.rs"]
+mod q103_batch_c;
+#[path = "../q104_batch_bc.rs"]
+mod q104_batch_bc;
+
+#[path = "../q105_batch.rs"]
+mod q105_batch;
+
+#[path = "../q106_batch.rs"]
+mod q106_batch;
+
+#[path = "../q107_batch.rs"]
+mod q107_batch;
+#[path = "../q108_batch.rs"]
+mod q108_batch;
+
 #[path = "../damage_any_target_batch.rs"]
 mod damage_any_target_batch;
 
@@ -1712,3 +1744,332 @@ mod issue_330_graveyard_exile;
 mod issue_330_leylines;
 #[path = "../issue_562_saddle_record.rs"]
 mod issue_562_saddle_record;
+#[path = "../q109_batch.rs"]
+mod q109_batch;
+
+#[path = "../q110_batch_a.rs"]
+mod q110_batch_a;
+
+#[path = "../q110_batch_b.rs"]
+mod q110_batch_b;
+
+#[path = "../q110_batch_c.rs"]
+mod q110_batch_c;
+
+#[path = "../q111_batch_a.rs"]
+mod q111_batch_a;
+
+#[path = "../q112_batch_a.rs"]
+mod q112_batch_a;
+
+#[path = "../q113_batch_a.rs"]
+mod q113_batch_a;
+
+#[path = "../q114_batch_a.rs"]
+mod q114_batch_a;
+
+#[path = "../q115_batch_a.rs"]
+mod q115_batch_a;
+
+#[path = "../q116_batch_a.rs"]
+mod q116_batch_a;
+
+#[path = "../q117_batch_a.rs"]
+mod q117_batch_a;
+
+#[path = "../q118_batch_a.rs"]
+mod q118_batch_a;
+
+#[path = "../q119_batch_a.rs"]
+mod q119_batch_a;
+
+#[path = "../q120_batch_a.rs"]
+mod q120_batch_a;
+
+#[path = "../q121_batch_a.rs"]
+mod q121_batch_a;
+
+#[path = "../q122_batch_a.rs"]
+mod q122_batch_a;
+
+#[path = "../q123_batch_a.rs"]
+mod q123_batch_a;
+
+#[path = "../q124_batch_a.rs"]
+mod q124_batch_a;
+
+#[path = "../q125_batch_a.rs"]
+mod q125_batch_a;
+
+#[path = "../q126_batch_a.rs"]
+mod q126_batch_a;
+
+#[path = "../q127_batch_a.rs"]
+mod q127_batch_a;
+
+#[path = "../q128_batch_a.rs"]
+mod q128_batch_a;
+
+#[path = "../q129_batch_a.rs"]
+mod q129_batch_a;
+#[path = "../q130_batch_a.rs"]
+mod q130_batch_a;
+#[path = "../q131_batch_a.rs"]
+mod q131_batch_a;
+
+#[path = "../q132_batch_a.rs"]
+mod q132_batch_a;
+
+#[path = "../q133_batch_a.rs"]
+mod q133_batch_a;
+
+#[path = "../q134_batch_a.rs"]
+mod q134_batch_a;
+
+#[path = "../q135_batch_a.rs"]
+mod q135_batch_a;
+
+#[path = "../q136_batch_a.rs"]
+mod q136_batch_a;
+
+#[path = "../q137_batch_a.rs"]
+mod q137_batch_a;
+
+#[path = "../q138_batch_a.rs"]
+mod q138_batch_a;
+
+#[path = "../q139_batch_a.rs"]
+mod q139_batch_a;
+
+#[path = "../q140_batch_a.rs"]
+mod q140_batch_a;
+
+#[path = "../q141_batch_a.rs"]
+mod q141_batch_a;
+
+#[path = "../q142_batch_a.rs"]
+mod q142_batch_a;
+
+#[path = "../q143_batch_a.rs"]
+mod q143_batch_a;
+
+#[path = "../q144_batch_a.rs"]
+mod q144_batch_a;
+
+#[path = "../q145_batch_a.rs"]
+mod q145_batch_a;
+
+#[path = "../q146_batch_a.rs"]
+mod q146_batch_a;
+
+#[path = "../q147_batch_a.rs"]
+mod q147_batch_a;
+
+#[path = "../q148_batch_a.rs"]
+mod q148_batch_a;
+
+#[path = "../q148_batch_b.rs"]
+mod q148_batch_b;
+
+#[path = "../q148_batch_c.rs"]
+mod q148_batch_c;
+
+#[path = "../q149_batch_a.rs"]
+mod q149_batch_a;
+
+#[path = "../q149_batch_b.rs"]
+mod q149_batch_b;
+
+#[path = "../q149_batch_c.rs"]
+mod q149_batch_c;
+
+#[path = "../q150_batch_a.rs"]
+mod q150_batch_a;
+
+#[path = "../q150_batch_b.rs"]
+mod q150_batch_b;
+
+#[path = "../q150_batch_c.rs"]
+mod q150_batch_c;
+
+#[path = "../q151_batch_a.rs"]
+mod q151_batch_a;
+
+#[path = "../q151_batch_b.rs"]
+mod q151_batch_b;
+
+#[path = "../q151_batch_c.rs"]
+mod q151_batch_c;
+
+#[path = "../q152_batch_a.rs"]
+mod q152_batch_a;
+
+#[path = "../q152_batch_b.rs"]
+mod q152_batch_b;
+
+#[path = "../q152_batch_c.rs"]
+mod q152_batch_c;
+
+#[path = "../q153_batch_a.rs"]
+mod q153_batch_a;
+
+#[path = "../q153_batch_b.rs"]
+mod q153_batch_b;
+
+#[path = "../q155_batch_a.rs"]
+mod q155_batch_a;
+
+#[path = "../q155_batch_b.rs"]
+mod q155_batch_b;
+
+#[path = "../q155_batch_c.rs"]
+mod q155_batch_c;
+
+#[path = "../q156_batch_a.rs"]
+mod q156_batch_a;
+
+#[path = "../q157_batch_a.rs"]
+mod q157_batch_a;
+#[path = "../q158_batch_a.rs"]
+mod q158_batch_a;
+#[path = "../q159_batch_a.rs"]
+mod q159_batch_a;
+#[path = "../q160_batch_a.rs"]
+mod q160_batch_a;
+#[path = "../q161_batch_a.rs"]
+mod q161_batch_a;
+
+#[path = "../q162_batch_a.rs"]
+mod q162_batch_a;
+
+#[path = "../q163_batch_a.rs"]
+mod q163_batch_a;
+
+#[path = "../q164_batch_a.rs"]
+mod q164_batch_a;
+
+#[path = "../q165_batch_a.rs"]
+mod q165_batch_a;
+
+#[path = "../q166_batch_a.rs"]
+mod q166_batch_a;
+
+#[path = "../q167_batch_a.rs"]
+mod q167_batch_a;
+
+#[path = "../q168_batch_a.rs"]
+mod q168_batch_a;
+
+#[path = "../q169_batch_a.rs"]
+mod q169_batch_a;
+
+#[path = "../q170_batch_a.rs"]
+mod q170_batch_a;
+
+#[path = "../q171_batch_a.rs"]
+mod q171_batch_a;
+
+#[path = "../q172_batch_a.rs"]
+mod q172_batch_a;
+
+#[path = "../q173_batch_a.rs"]
+mod q173_batch_a;
+
+#[path = "../q174_batch_a.rs"]
+mod q174_batch_a;
+
+#[path = "../q175_batch_a.rs"]
+mod q175_batch_a;
+
+#[path = "../q176_batch_a.rs"]
+mod q176_batch_a;
+
+#[path = "../q177_batch_a.rs"]
+mod q177_batch_a;
+
+#[path = "../q178_batch_a.rs"]
+mod q178_batch_a;
+
+#[path = "../q179_batch_a.rs"]
+mod q179_batch_a;
+
+#[path = "../q180_batch_a.rs"]
+mod q180_batch_a;
+
+#[path = "../q181_batch_a.rs"]
+mod q181_batch_a;
+
+#[path = "../q182_batch_a.rs"]
+mod q182_batch_a;
+
+#[path = "../q183_batch_a.rs"]
+mod q183_batch_a;
+
+#[path = "../q184_batch_a.rs"]
+mod q184_batch_a;
+
+#[path = "../q185_batch_a.rs"]
+mod q185_batch_a;
+
+#[path = "../q186_batch_a.rs"]
+mod q186_batch_a;
+
+#[path = "../q187_batch_a.rs"]
+mod q187_batch_a;
+
+#[path = "../q188_batch_a.rs"]
+mod q188_batch_a;
+
+#[path = "../q189_batch_a.rs"]
+mod q189_batch_a;
+
+#[path = "../q190_batch_a.rs"]
+mod q190_batch_a;
+
+#[path = "../q191_batch_a.rs"]
+mod q191_batch_a;
+
+#[path = "../q192_batch_a.rs"]
+mod q192_batch_a;
+
+#[path = "../q193_batch_a.rs"]
+mod q193_batch_a;
+
+#[path = "../q194_batch_a.rs"]
+mod q194_batch_a;
+
+#[path = "../q195_batch_a.rs"]
+mod q195_batch_a;
+
+#[path = "../q196_batch_a.rs"]
+mod q196_batch_a;
+
+#[path = "../q197_batch_a.rs"]
+mod q197_batch_a;
+
+#[path = "../q198_batch_a.rs"]
+mod q198_batch_a;
+
+#[path = "../q199_batch_a.rs"]
+mod q199_batch_a;
+
+#[path = "../q200_batch_a.rs"]
+mod q200_batch_a;
+
+#[path = "../q201_batch_a.rs"]
+mod q201_batch_a;
+
+#[path = "../q202_batch_a.rs"]
+mod q202_batch_a;
+
+#[path = "../q203_batch_a.rs"]
+mod q203_batch_a;
+
+#[path = "../q204_batch_a.rs"]
+mod q204_batch_a;
+
+#[path = "../q205_batch_a.rs"]
+mod q205_batch_a;
+
+#[path = "../q206_batch_a.rs"]
+mod q206_batch_a;

@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "40d483fb-0dc7-413e-87f9-8d7cb7883fca",
+  "spans": [
+    {
+      "face_id": "unwilling_ingredient",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "unwilling_ingredient",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Menace",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::ExileSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::LoseLife",
+      "typed_path": "/faces/0/activated_abilities/0/effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q128_batch_a::q128_menace_riders_unwilling_ingredient_activates_from_the_graveyard",
+      "covers": "actual Unwilling Ingredient exiles itself from the graveyard to draw one and lose one, and is not activatable from the battlefield"
+    },
+    {
+      "test": "scenario q128_batch_a::q128_menace_riders_each_card_requires_two_blockers",
+      "covers": "actual Unwilling Ingredient requires two blockers"
+    },
+    {
+      "test": "scenario q128_batch_a::q128_menace_riders_cards_cast_with_exact_printed_characteristics",
+      "covers": "actual Unwilling Ingredient casts for {B} with its printed 1/1 body"
+    },
+    {
+      "test": "mechanic_registry::q128_batch_a::q128_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line and body of Unwilling Ingredient"
+    },
+    {
+      "test": "mechanic_registry::q128_batch_a::q128_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint of Unwilling Ingredient"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

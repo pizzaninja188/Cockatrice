@@ -1,0 +1,65 @@
+{
+  "format_version": 1,
+  "oracle_id": "af762373-e159-4a36-83b5-a82b8b16fa41",
+  "spans": [
+    {
+      "face_id": "marshal_of_the_lost",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "marshal_of_the_lost",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CardFace::keywords",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverControllerAttacks",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q203_batch_a::q203_canary_attack_hardest_marshal_of_the_lost_scales_with_attacking_creatures",
+      "covers": "actual marshal_of_the_lost execution evidence"
+    },
+    {
+      "test": "scenario q203_batch_a::q203_attack_riders_cast_costs_and_underfunded_rejections",
+      "covers": "actual marshal_of_the_lost execution evidence"
+    },
+    {
+      "test": "scenario q203_batch_a::q203_marshal_of_the_lost_counts_attackers_at_resolution_and_keeps_x_fixed",
+      "covers": "actual marshal_of_the_lost execution evidence"
+    },
+    {
+      "test": "mechanic_registry::q203_batch_a::q203_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, supertypes, body and keywords for marshal_of_the_lost"
+    },
+    {
+      "test": "mechanic_registry::q203_batch_a::q203_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for marshal_of_the_lost"
+    },
+    {
+      "test": "mechanic_registry::q203_batch_a::q203_attack_trigger_pump_riders_match_printed_shapes",
+      "covers": "printed typed shape for marshal_of_the_lost"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

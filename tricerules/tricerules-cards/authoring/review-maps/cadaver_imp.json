@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "7265d768-b79f-44eb-9873-d834e55f6463",
+  "spans": [
+    {
+      "face_id": "cadaver_imp",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "cadaver_imp",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::MoveGraveyardCards",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q118_batch_a::q118_flying_cadaver_imp_may_return_a_creature_card",
+      "covers": "actual Cadaver Imp may return a target creature card from its controller's graveyard to hand, and may decline"
+    },
+    {
+      "test": "scenario q118_batch_a::q118_flying_cadaver_imp_may_decline",
+      "covers": "actual Cadaver Imp may decline its optional return, leaving the targeted creature card in the graveyard"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

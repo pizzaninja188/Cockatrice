@@ -1,0 +1,31 @@
+// Oracle 8c601628-b1ed-467b-ba92-8572343147f8; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.9a-b (flying), 603.6a (entry trigger), 608.2h (count controlled flying creatures as the
+// trigger resolves; includes this creature while it remains on the battlefield) and 119.3 (life
+// gain). Pinned 2020-06-23 ruling: the amount is determined only as the ability resolves and
+// counts Aven Gagglemaster itself if still on the battlefield -> EXERCISED by the canary and
+// family count tests. Copy of Aerial Assault's keyword-filtered BattlefieldCreatures count with
+// a coefficient of two and the printed 3WW 4/3 body.
+(
+  id: "aven_gagglemaster",
+  name: "Aven Gagglemaster",
+  face_id: "aven_gagglemaster",
+  mana_cost: "{3}{W}{W}",
+  types: ["Creature", "Bird", "Warrior"],
+  power: 4,
+  toughness: 3,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [GainLife(amount: Count(Affine(terms: [(
+      coefficient: 2,
+      quantity: BattlefieldCreatures(filter: (
+        controllers: Controller,
+        matching: (kind: Creature, required_keywords: [Flying]),
+      )),
+    )])))],
+  )],
+)

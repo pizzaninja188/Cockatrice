@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "a89b0fd5-84b2-487c-8b03-e78d97276fd3",
+  "spans": [
+    {
+      "face_id": "priest_of_ancient_lore",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q126_batch_a::q126_etb_life_priest_of_ancient_lore_gains_one_and_draws",
+      "covers": "the actual card gains exactly one life and draws exactly one card for its controller only"
+    },
+    {
+      "test": "mechanic_registry::q126_batch_a::q126_etb_lifegain_riders_match_the_printed_shape",
+      "covers": "the printed entry gain-and-draw trigger at one life"
+    },
+    {
+      "test": "mechanic_registry::q126_batch_a::q126_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

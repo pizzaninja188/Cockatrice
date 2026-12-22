@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "9c239027-c5cb-43c6-b4f3-93c269a1d853",
+  "spans": [
+    {
+      "face_id": "incorrigible_youths",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "incorrigible_youths",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::Madness",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q124_batch_a::q124_madness_cards_cast_for_their_printed_costs_and_keep_their_bodies",
+      "covers": "actual incorrigible_youths pays {2}{R} and keeps the printed 4/3 haste body"
+    },
+    {
+      "test": "mechanic_registry::q124_batch_a::q124_madness_cards_map_their_printed_madness_and_body",
+      "covers": "reviewed haste and Madness {2}{R}"
+    },
+    {
+      "test": "mechanic_registry::q124_batch_a::q124_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q124_batch_a::q124_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

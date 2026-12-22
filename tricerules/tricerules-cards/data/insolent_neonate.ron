@@ -1,0 +1,25 @@
+// Oracle a9a1d92d-150b-48e1-b41b-dd746b7c1626; source/rulings checked 2026-12-10 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and
+// pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 118.3a/701.9a (discard as a cost), 701.21a (sacrifice as a cost), 121.1 (draw) and
+// 702.111a-b (menace).
+// Two independent typed entries: the printed Menace keyword and Masked Meower's exact
+// `Discard, SacrificeSelf: Draw(1)` ability. No pinned ruling.
+(
+  id: "insolent_neonate",
+  name: "Insolent Neonate",
+  face_id: "insolent_neonate",
+  mana_cost: "{R}",
+  types: ["Creature", "Vampire"],
+  power: 1,
+  toughness: 1,
+  keywords: [Menace],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Discard, SacrificeSelf],
+      effect: [Draw(count: 1)],
+    ),
+  ],
+)

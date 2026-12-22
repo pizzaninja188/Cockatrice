@@ -1,0 +1,18 @@
+// Oracle d4cde3d5-eb13-4ad5-8178-08780dc85d39; source/rulings checked 2026-12-18 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.40a (storm copies on cast, not cast themselves), 701.34 (proliferate; any number of
+// permanents and/or players, each gets another counter of each kind already there) and 608.2c
+// (printed resolution). The eight pinned 2024-03-08 rulings confirm copy countering, storm
+// counting, non-cast copies, optional zero choices, opponent permanents/players, all counter
+// kinds and response timing. Copy of Astral Steel's Storm spell keyword plus Contentious Plan's
+// Proliferate effect.
+(
+  id: "radstorm",
+  name: "Radstorm",
+  face_id: "radstorm",
+  mana_cost: "{3}{U}",
+  types: ["Instant"],
+  spell_keywords: [Storm],
+  spell_effect: [Proliferate],
+)

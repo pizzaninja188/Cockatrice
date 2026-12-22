@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "9f560b83-32d4-4bb4-a956-8f5db18599db",
+  "spans": [
+    {
+      "face_id": "banisher_priest",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::ExileUntilSourceLeaves",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q144_batch_a::q144_exile_canary_simplest_banisher_priest_exiles_and_returns",
+      "covers": "actual banisher_priest exiles the chosen creature and returns it when the source leaves"
+    },
+    {
+      "test": "scenario q144_batch_a::q144_exile_cards_reject_own_creatures_and_lands_as_targets",
+      "covers": "actual banisher_priest rejects own creatures and lands"
+    },
+    {
+      "test": "scenario q144_batch_a::q144_exile_cards_do_not_exile_when_the_source_left_first",
+      "covers": "actual banisher_priest does not exile when it left first, per the pinned ruling"
+    },
+    {
+      "test": "mechanic_registry::q144_batch_a::q144_exile_cards_match_the_printed_entry_trigger",
+      "covers": "reviewed typed entry trigger and linked exile"
+    },
+    {
+      "test": "mechanic_registry::q144_batch_a::q144_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity and printed characteristics"
+    },
+    {
+      "test": "mechanic_registry::q144_batch_a::q144_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

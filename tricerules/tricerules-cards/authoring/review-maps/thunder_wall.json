@@ -1,0 +1,72 @@
+{
+  "format_version": 1,
+  "oracle_id": "904b9056-ad76-4805-b14f-c426e4a57bae",
+  "spans": [
+    {
+      "face_id": "thunder_wall",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords/0"
+      ]
+    },
+    {
+      "face_id": "thunder_wall",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords/1"
+      ]
+    },
+    {
+      "face_id": "thunder_wall",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Defender",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords/1"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q128_batch_a::q128_flying_pump_canary_simplest_thunder_wall_defends_and_pumps",
+      "covers": "actual Thunder Wall is summoning-sick-cleared for the combat leg, is rejected as a Defender attacker, has Flying, pays {U} for +1/+1 and loses the pump at cleanup"
+    },
+    {
+      "test": "scenario q128_batch_a::q128_flying_pump_cards_reject_the_wrong_mana_without_partial_effects",
+      "covers": "actual Thunder Wall rejects non-blue mana atomically"
+    },
+    {
+      "test": "scenario q128_batch_a::q128_flying_pump_cards_cast_with_exact_printed_characteristics",
+      "covers": "actual Thunder Wall casts for {1}{U}{U} with its printed 0/2 body"
+    },
+    {
+      "test": "mechanic_registry::q128_batch_a::q128_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line and body of Thunder Wall"
+    },
+    {
+      "test": "mechanic_registry::q128_batch_a::q128_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint of Thunder Wall"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

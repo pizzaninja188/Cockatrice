@@ -1,0 +1,69 @@
+{
+  "format_version": 1,
+  "oracle_id": "7b58920e-3e90-44ed-a0e9-4cb1b7359a5b",
+  "spans": [
+    {
+      "face_id": "artful_maneuver",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "artful_maneuver",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_keywords/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    },
+    {
+      "symbol": "SpellKeyword::Rebound",
+      "typed_path": "/faces/0/spell_keywords/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "mechanic_registry::q174_batch_a::q174_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line, color/color identity, mana value, power/toughness and canonical registry id"
+    },
+    {
+      "test": "mechanic_registry::q174_batch_a::q174_rebound_spells_match_printed_rebound_shapes",
+      "covers": "reviewed Rebound keyword and printed spell-effect shape for Artful Maneuver"
+    },
+    {
+      "test": "mechanic_registry::q174_batch_a::q174_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "scenario q174_batch_a::q174_rebound_cards_cast_at_exact_costs_and_offer_free_recast_at_next_upkeep",
+      "covers": "actual Artful Maneuver casts for its exact printed cost, resolves to exile and offers its next-upkeep Rebound cast"
+    },
+    {
+      "test": "scenario q174_batch_a::q174_rebound_target_spells_fizzle_without_rebound_when_target_leaves",
+      "covers": "actual target-spell fizzle path (where the card targets)"
+    },
+    {
+      "test": "scenario q174_batch_a::q174_rebound_effects_pump_expire_and_keywords",
+      "covers": "actual Artful Maneuver gives +2/+2 until cleanup"
+    },
+    {
+      "test": "scenario q174_batch_a::q174_rebound_target_spells_fizzle_without_rebound_when_target_leaves",
+      "covers": "actual Artful Maneuver fizzles when its target leaves"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

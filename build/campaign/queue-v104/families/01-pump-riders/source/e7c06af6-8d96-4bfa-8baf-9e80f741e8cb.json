@@ -1,0 +1,145 @@
+{
+  "arena_id": 82638,
+  "artist": "Karl Kopinski",
+  "artist_ids": [
+    "0fad2c48-a56e-4a0b-b512-224f6f238f20"
+  ],
+  "booster": true,
+  "border_color": "black",
+  "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+  "cardmarket_id": 682346,
+  "cmc": 6.0,
+  "collector_number": "154",
+  "color_identity": [
+    "R"
+  ],
+  "colors": [
+    "R"
+  ],
+  "digital": false,
+  "edhrec_rank": 14413,
+  "finishes": [
+    "nonfoil",
+    "foil"
+  ],
+  "flavor_text": "In war, dragons don't see sides, just side dishes.",
+  "foil": true,
+  "frame": "2015",
+  "full_art": false,
+  "game_changer": false,
+  "games": [
+    "paper",
+    "arena",
+    "mtgo"
+  ],
+  "highres_image": true,
+  "id": "72a271b1-b757-4373-8e6d-e9698ae96bed",
+  "illustration_id": "2fd08636-8cce-401e-ab1c-76f60b4ff03d",
+  "image_status": "highres_scan",
+  "image_updated_at": "2026-07-13T05:20:58Z",
+  "image_uris": {
+    "art": "https://cards.scryfall.io/art/front/7/2/72a271b1-b757-4373-8e6d-e9698ae96bed.webp?1783920058",
+    "art_crop": "https://cards.scryfall.io/art_crop/front/7/2/72a271b1-b757-4373-8e6d-e9698ae96bed.jpg?1783920058",
+    "border_crop": "https://cards.scryfall.io/border_crop/front/7/2/72a271b1-b757-4373-8e6d-e9698ae96bed.jpg?1783920058",
+    "crop": "https://cards.scryfall.io/crop/front/7/2/72a271b1-b757-4373-8e6d-e9698ae96bed.webp?1783920058",
+    "display": "https://cards.scryfall.io/display/front/7/2/72a271b1-b757-4373-8e6d-e9698ae96bed.webp?1783920058",
+    "grid": "https://cards.scryfall.io/grid/front/7/2/72a271b1-b757-4373-8e6d-e9698ae96bed.webp?1783920058",
+    "jpeg": "https://cards.scryfall.io/normal/front/7/2/72a271b1-b757-4373-8e6d-e9698ae96bed.jpg?1783920058",
+    "large": "https://cards.scryfall.io/large/front/7/2/72a271b1-b757-4373-8e6d-e9698ae96bed.jpg?1783920058",
+    "normal": "https://cards.scryfall.io/normal/front/7/2/72a271b1-b757-4373-8e6d-e9698ae96bed.jpg?1783920058",
+    "png": "https://cards.scryfall.io/png/front/7/2/72a271b1-b757-4373-8e6d-e9698ae96bed.png?1783920058",
+    "small": "https://cards.scryfall.io/small/front/7/2/72a271b1-b757-4373-8e6d-e9698ae96bed.jpg?1783920058",
+    "thumb": "https://cards.scryfall.io/thumb/front/7/2/72a271b1-b757-4373-8e6d-e9698ae96bed.webp?1783920058"
+  },
+  "keywords": [
+    "Flying"
+  ],
+  "lang": "en",
+  "layout": "normal",
+  "legalities": {
+    "alchemy": "not_legal",
+    "brawl": "legal",
+    "commander": "legal",
+    "competitivebrawl": "legal",
+    "duel": "legal",
+    "future": "not_legal",
+    "gladiator": "legal",
+    "historic": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "oldschool": "not_legal",
+    "pauper": "not_legal",
+    "paupercommander": "not_legal",
+    "penny": "legal",
+    "pioneer": "legal",
+    "predh": "not_legal",
+    "premodern": "not_legal",
+    "standard": "not_legal",
+    "standardbrawl": "not_legal",
+    "timeless": "legal",
+    "tlr": "not_legal",
+    "vintage": "legal"
+  },
+  "mana_cost": "{4}{R}{R}",
+  "mtgo_id": 104926,
+  "multiverse_ids": [
+    583739
+  ],
+  "name": "Tyrant of Kher Ridges",
+  "nonfoil": true,
+  "object": "card",
+  "oracle_id": "e7c06af6-8d96-4bfa-8baf-9e80f741e8cb",
+  "oracle_text": "Flying\nWhen this creature enters, it deals 4 damage to any target.\n{R}: This creature gets +1/+0 until end of turn.",
+  "oversized": false,
+  "penny_rank": 11043,
+  "power": "4",
+  "preview": {
+    "previewed_at": "2022-11-01",
+    "source": "Star City Games",
+    "source_uri": "https://articles.starcitygames.com/magic-the-gathering/new-firebreathing-tyrant-dragon-brings-the-heat-in-the-brothers-war/"
+  },
+  "prices": {
+    "eur": "0.16",
+    "eur_foil": "0.24",
+    "tix": "0.02",
+    "usd": "0.20",
+    "usd_etched": null,
+    "usd_foil": "0.32"
+  },
+  "prints_search_uri": "https://api.scryfall.com/cards/search?order=released&q=oracleid%3Ae7c06af6-8d96-4bfa-8baf-9e80f741e8cb&unique=prints",
+  "promo": false,
+  "purchase_uris": {
+    "cardhoarder": "https://www.cardhoarder.com/cards/104926?affiliate_id=scryfall&ref=card-profile&utm_campaign=affiliate&utm_medium=card&utm_source=scryfall",
+    "cardmarket": "https://www.cardmarket.com/en/Magic/Products?idProduct=682346&referrer=scryfall&utm_campaign=card_prices&utm_medium=text&utm_source=scryfall",
+    "tcgplayer": "https://partner.tcgplayer.com/c/4931599/1830156/21018?subId1=api&u=https%3A%2F%2Fwww.tcgplayer.com%2Fproduct%2F452060%3Fpage%3D1"
+  },
+  "rarity": "rare",
+  "related_uris": {
+    "edhrec": "https://edhrec.com/route/?cc=Tyrant+of+Kher+Ridges",
+    "gatherer": "https://gatherer.wizards.com/Pages/Card/Details.aspx?multiverseid=583739&printed=false",
+    "tcgplayer_infinite_articles": "https://partner.tcgplayer.com/c/4931599/1830156/21018?subId1=api&trafcat=tcgplayer.com%2Fsearch%2Farticles&u=https%3A%2F%2Fwww.tcgplayer.com%2Fsearch%2Farticles%3FproductLineName%3Dmagic%26q%3DTyrant%2Bof%2BKher%2BRidges",
+    "tcgplayer_infinite_decks": "https://partner.tcgplayer.com/c/4931599/1830156/21018?subId1=api&trafcat=tcgplayer.com%2Fsearch%2Fdecks&u=https%3A%2F%2Fwww.tcgplayer.com%2Fsearch%2Fdecks%3FproductLineName%3Dmagic%26q%3DTyrant%2Bof%2BKher%2BRidges"
+  },
+  "released_at": "2022-11-18",
+  "reprint": false,
+  "reserved": false,
+  "resource_id": "B269148A7519F4415B4BAFFB6B431A5360AC33959249310CB6E40992487E70C1",
+  "rulings_uri": "https://api.scryfall.com/cards/72a271b1-b757-4373-8e6d-e9698ae96bed/rulings",
+  "scryfall_set_uri": "https://scryfall.com/sets/bro?utm_source=api",
+  "scryfall_uri": "https://scryfall.com/card/bro/154/tyrant-of-kher-ridges?utm_source=api",
+  "security_stamp": "oval",
+  "set": "bro",
+  "set_id": "4219a14e-6701-4ddd-a185-21dc054ab19b",
+  "set_name": "The Brothers' War",
+  "set_search_uri": "https://api.scryfall.com/cards/search?order=set&q=e%3Abro&unique=prints",
+  "set_type": "expansion",
+  "set_uri": "https://api.scryfall.com/sets/4219a14e-6701-4ddd-a185-21dc054ab19b",
+  "story_spotlight": false,
+  "tcgplayer_id": 452060,
+  "textless": false,
+  "toughness": "5",
+  "type_line": "Creature — Dragon",
+  "uri": "https://api.scryfall.com/cards/72a271b1-b757-4373-8e6d-e9698ae96bed",
+  "variation": false
+}

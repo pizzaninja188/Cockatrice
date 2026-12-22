@@ -1,0 +1,21 @@
+// Exact Oracle 3739b179-bc81-4737-8376-66a57e16b942; rulings checked 2026-12-11 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6c/700.4 (dies), 603.10a (simultaneous deaths trigger separately), 702.9a-b (flying),
+// 119.3 (life gain/loss). Pinned 2017-03-14 ruling: simultaneous deaths of this
+// creature and another each trigger. Copy of the reviewed blood_artist trigger at the printed body.
+(
+  id: "falkenrath_noble",
+  name: "Falkenrath Noble",
+  face_id: "falkenrath_noble",
+  mana_cost: "{3}{B}",
+  types: ["Creature", "Vampire", "Noble"],
+  power: 2,
+  toughness: 2,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverCreatureDies(filter: ()),
+    effect: [DrainTarget(amount: 1, target: (kind: AnyPlayer))],
+  )],
+)

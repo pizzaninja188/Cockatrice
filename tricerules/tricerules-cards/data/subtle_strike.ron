@@ -1,0 +1,38 @@
+// Oracle 08122109-6287-4d78-9242-2da8a25022b0; source/rulings checked 2026-12-05 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 700.2 (choose one or both; the chosen modes resolve in printed order), 115.1 (each mode owns
+// its own target), 613.4c (the -1/-1 applies in layer 7c) and 122.1 (+1/+1 counter in layer 7d).
+// One shipped typed shape: the `modal_spell: (min_modes: 1, max_modes: 2, ...)` two-legacy-mode
+// form from Perfect Intimidation, with `PumpTarget` (Afflict, Blister Beetle) and `PutCounters`
+// (Backup Agent, Biosynthic Burst) as the two payloads.
+// Pinned 2020-09-25 ruling: "If you choose both modes and one target becomes illegal before Subtle
+// Strike resolves, the other target is affected as appropriate."
+//   -> EXERCISED by
+//      q103_modal_one_or_both_subtle_strike_keeps_the_counter_when_the_pump_target_leaves, which
+//      casts this card on two creatures, removes the pump target, and requires the counter mode to
+//      still put a +1/+1 counter on the other (CR 608.2b).
+(
+  id: "subtle_strike",
+  name: "Subtle Strike",
+  face_id: "subtle_strike",
+  mana_cost: "{1}{B}",
+  types: ["Instant"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 2,
+    modes: [
+      (
+        mode_id: "shrink",
+        presentation: OracleLines([2]),
+        effects: [PumpTarget(power: -1, toughness: -1, subject: Chosen((kind: Creature)))],
+        targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+      ),
+      (
+        mode_id: "counter",
+        presentation: OracleLines([3]),
+        effects: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Chosen((kind: Creature)))],
+        targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+      ),
+    ],
+  ),
+)

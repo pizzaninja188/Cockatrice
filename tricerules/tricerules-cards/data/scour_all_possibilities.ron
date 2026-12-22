@@ -1,0 +1,43 @@
+// Oracle 3fb9f0d9-6514-4005-b65a-7929f7c4df06; source/rulings checked 2026-12-08 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 701.22a-b (scry), 121.1 (draw), 608.2c (printed order: scry two, then draw one) and 702.34a-d
+// (the flashback alternative cost replaces only the mana cost, and the spell is exiled instead of
+// going anywhere else as it leaves the stack).
+// Two independent typed entries: Deliberate and Preordain's exact scry-two-then-draw-one program, and
+// the shipped face-level `flashback_cost` Silent Departure ships with the same {4}{U}.
+// Six pinned 2021-03-19 flashback rulings, disposed as follows (the scenario names are
+// q110_batch_b::q110_flashback_sorceries_* unless stated):
+//   "A spell cast using flashback will always be exiled afterward, whether it resolves, is countered,
+//    or leaves the stack in some other way."
+//   -> EXERCISED by ..._flash_back_pay_the_alternative_cost_and_exile: the flashback leg asserts the
+//      exile and that a repeat cast is rejected. The countered and other-exit branches share that one
+//      engine path and are not separately staged.
+//   "If a card with flashback is put into your graveyard during your turn, you can cast it if it's
+//    legal to do so before any other player can take any actions."
+//   -> EXERCISED by the direct-graveyard leg of that same scenario, which places the card in the
+//      graveyard and flashbacks immediately.
+//   "'Flashback [cost]' means ... pay [cost] rather than ... its mana cost ... If the flashback cost
+//    was paid, exile this card instead of putting it anywhere else ..."
+//   -> EXERCISED by the same flashback cast, which pays {4}{U}.
+//   "To determine the total cost ... the mana value of the spell is determined only by its mana
+//    cost."
+//   -> EXERCISED by that scenario, which reads the stack spell's mana value as the printed 2 while
+//      the alternative cost was paid.
+//   "You can cast a spell using flashback even if it was somehow put into your graveyard without
+//    having been cast."
+//   -> EXERCISED by the direct-graveyard leg, which puts the card into the graveyard without a cast.
+//   "You must still follow any timing restrictions and permissions ... you can cast a sorcery using
+//    flashback only when you could normally cast a sorcery."
+//   -> EXERCISED by ..._sorcery_timing_still_applies_to_flashback.
+(
+  id: "scour_all_possibilities",
+  name: "Scour All Possibilities",
+  face_id: "scour_all_possibilities",
+  mana_cost: "{1}{U}",
+  flashback_cost: Some("{4}{U}"),
+  types: ["Sorcery"],
+  spell_program: Some((body: (steps: [
+    (id: "scry", kind: Perform(Scry(count: 2))),
+    (id: "draw", kind: Perform(Draw(count: 1))),
+  ]))),
+)

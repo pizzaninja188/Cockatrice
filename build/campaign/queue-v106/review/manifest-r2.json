@@ -1,0 +1,419 @@
+{
+  "queue": "queue-v106",
+  "product_paths": [
+    "tricerules/CARDS.md",
+    "tricerules/tricerules-cards/authoring/review-maps/bonds_of_quicksilver.json",
+    "tricerules/tricerules-cards/authoring/review-maps/dromars_charm.json",
+    "tricerules/tricerules-cards/authoring/review-maps/duskshell_crawler.json",
+    "tricerules/tricerules-cards/authoring/review-maps/duskwatch_hunter.json",
+    "tricerules/tricerules-cards/authoring/review-maps/grixis_charm.json",
+    "tricerules/tricerules-cards/authoring/review-maps/guardian_gladewalker.json",
+    "tricerules/tricerules-cards/authoring/review-maps/iron_bully.json",
+    "tricerules/tricerules-cards/authoring/review-maps/lawmages_binding.json",
+    "tricerules/tricerules-cards/authoring/review-maps/light_of_hope.json",
+    "tricerules/tricerules-cards/authoring/review-maps/maggot_therapy.json",
+    "tricerules/tricerules-cards/authoring/review-maps/umezawas_charm.json",
+    "tricerules/tricerules-cards/data/bonds_of_quicksilver.ron",
+    "tricerules/tricerules-cards/data/dromars_charm.ron",
+    "tricerules/tricerules-cards/data/duskshell_crawler.ron",
+    "tricerules/tricerules-cards/data/duskwatch_hunter.ron",
+    "tricerules/tricerules-cards/data/grixis_charm.ron",
+    "tricerules/tricerules-cards/data/guardian_gladewalker.ron",
+    "tricerules/tricerules-cards/data/iron_bully.ron",
+    "tricerules/tricerules-cards/data/lawmages_binding.ron",
+    "tricerules/tricerules-cards/data/light_of_hope.ron",
+    "tricerules/tricerules-cards/data/maggot_therapy.ron",
+    "tricerules/tricerules-cards/data/umezawas_charm.ron",
+    "tricerules/tricerules-cards/presentation/oracle_fingerprints.tsv",
+    "tricerules/tricerules-cards/tests/q106_batch.rs",
+    "tricerules/tricerules-cards/tests/suites/mechanic_registry.rs",
+    "tricerules/tricerules-core/tests/scenario.rs",
+    "tricerules/tricerules-core/tests/scenario/q106_batch_a.rs"
+  ],
+  "product_digest": "24621bff3d5dadcb7ab1a13d2b3f26db63d04a9aa4d51c839eb0383a48d5a909",
+  "record_paths": [
+    "build/campaign/blocked.tsv",
+    "build/campaign/families/q106-01-flash-aura-lock/family.md",
+    "build/campaign/families/q106-02-three-mode-charms/family.md",
+    "build/campaign/families/q106-03-etb-counter-grow/family.md",
+    "build/campaign/queue-v106/cards.tsv",
+    "build/campaign/queue-v106/families/01-flash-aura-lock/rulings/03ce87f1-cdda-4121-8c0a-988642053055.jsonl",
+    "build/campaign/queue-v106/families/01-flash-aura-lock/rulings/10f0e797-3887-4c2b-9cff-80f110b952e1.jsonl",
+    "build/campaign/queue-v106/families/01-flash-aura-lock/rulings/ab4887e6-f71b-462d-9243-9ebe54da98f4.jsonl",
+    "build/campaign/queue-v106/families/01-flash-aura-lock/source-index.tsv",
+    "build/campaign/queue-v106/families/01-flash-aura-lock/source/03ce87f1-cdda-4121-8c0a-988642053055.json",
+    "build/campaign/queue-v106/families/01-flash-aura-lock/source/10f0e797-3887-4c2b-9cff-80f110b952e1.json",
+    "build/campaign/queue-v106/families/01-flash-aura-lock/source/ab4887e6-f71b-462d-9243-9ebe54da98f4.json",
+    "build/campaign/queue-v106/families/02-three-mode-charms/rulings/387ae7be-1cb5-4ae8-bb63-edf4941945a9.jsonl",
+    "build/campaign/queue-v106/families/02-three-mode-charms/rulings/5b6f655b-1518-4ab1-8765-3f549819ef3b.jsonl",
+    "build/campaign/queue-v106/families/02-three-mode-charms/rulings/7cfd7606-1dab-4627-ba42-37d6e375f9f1.jsonl",
+    "build/campaign/queue-v106/families/02-three-mode-charms/rulings/e9950393-8458-4132-9dc7-01246282a41a.jsonl",
+    "build/campaign/queue-v106/families/02-three-mode-charms/source-index.tsv",
+    "build/campaign/queue-v106/families/02-three-mode-charms/source/387ae7be-1cb5-4ae8-bb63-edf4941945a9.json",
+    "build/campaign/queue-v106/families/02-three-mode-charms/source/5b6f655b-1518-4ab1-8765-3f549819ef3b.json",
+    "build/campaign/queue-v106/families/02-three-mode-charms/source/7cfd7606-1dab-4627-ba42-37d6e375f9f1.json",
+    "build/campaign/queue-v106/families/02-three-mode-charms/source/e9950393-8458-4132-9dc7-01246282a41a.json",
+    "build/campaign/queue-v106/families/03-etb-counter-grow/rulings/03a3f54e-9289-4d99-beab-bfa0988a050e.jsonl",
+    "build/campaign/queue-v106/families/03-etb-counter-grow/rulings/6283e5ca-9924-478b-89a5-36924accb9aa.jsonl",
+    "build/campaign/queue-v106/families/03-etb-counter-grow/rulings/7d78155c-c63f-48a3-86e5-12b80400d8de.jsonl",
+    "build/campaign/queue-v106/families/03-etb-counter-grow/rulings/e54ad5a1-e79d-42db-a3e9-5caecae62c9f.jsonl",
+    "build/campaign/queue-v106/families/03-etb-counter-grow/source-index.tsv",
+    "build/campaign/queue-v106/families/03-etb-counter-grow/source/03a3f54e-9289-4d99-beab-bfa0988a050e.json",
+    "build/campaign/queue-v106/families/03-etb-counter-grow/source/6283e5ca-9924-478b-89a5-36924accb9aa.json",
+    "build/campaign/queue-v106/families/03-etb-counter-grow/source/7d78155c-c63f-48a3-86e5-12b80400d8de.json",
+    "build/campaign/queue-v106/families/03-etb-counter-grow/source/e54ad5a1-e79d-42db-a3e9-5caecae62c9f.json",
+    "build/campaign/queue-v106/revalidation.tsv",
+    "build/campaign/queue-v106/review-brief.md",
+    "build/campaign/queue-v106/selection.md",
+    "build/campaign/status.tsv"
+  ],
+  "round": "r2",
+  "families": {
+    "01-flash-aura-lock": [
+      "bonds_of_quicksilver",
+      "lawmages_binding",
+      "maggot_therapy"
+    ],
+    "02-three-mode-charms": [
+      "dromars_charm",
+      "grixis_charm",
+      "umezawas_charm",
+      "light_of_hope"
+    ],
+    "03-etb-counter-grow": [
+      "duskshell_crawler",
+      "guardian_gladewalker",
+      "iron_bully",
+      "duskwatch_hunter"
+    ]
+  },
+  "snapshot": {
+    "path": "build/campaign/queue-v106/review/snapshot-r2.tar",
+    "sha256": "0f3fe9ed73af89b01756ee8c97f45c6b54af1617c57edf6ede083ad582711163",
+    "bytes": 2344960
+  },
+  "pinned_bulk": {
+    "path": "oracle-cards.jsonl.gz",
+    "sha256": "1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6"
+  },
+  "pinned_bulk_campaign": {
+    "path": "/tmp/scryfall-analysis/oracle-cards.jsonl.gz",
+    "sha256": "a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853"
+  },
+  "pinned_rulings": {
+    "path": "build/campaign/source/rulings.jsonl.gz",
+    "sha256": "84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d"
+  },
+  "entries": [
+    {
+      "path": "build/campaign/blocked.tsv",
+      "sha256": "888adaff8e777744bd005bb2f2d4a7f84a6f3ed0e223fe25b3766c9e8efb5385",
+      "bytes": 30020
+    },
+    {
+      "path": "build/campaign/families/q106-01-flash-aura-lock/family.md",
+      "sha256": "e97708975e2bf9a1057548ba278d37d5653e31d2890dafd62f4fb047d0ae1e20",
+      "bytes": 9717
+    },
+    {
+      "path": "build/campaign/families/q106-02-three-mode-charms/family.md",
+      "sha256": "7c32bebb4dc347fd244036f0bce27341359363cb97fc94e2e6a8e71c05207780",
+      "bytes": 9211
+    },
+    {
+      "path": "build/campaign/families/q106-03-etb-counter-grow/family.md",
+      "sha256": "49419179928a708ee8cf7a276d6311e473e2c50ceb25a381fabf0295de2831ae",
+      "bytes": 9682
+    },
+    {
+      "path": "build/campaign/queue-v106/cards.tsv",
+      "sha256": "f5bb892025827cf8b960df403635a8a0fa6204b437e96499a2533c92c914e774",
+      "bytes": 1255
+    },
+    {
+      "path": "build/campaign/queue-v106/families/01-flash-aura-lock/rulings/03ce87f1-cdda-4121-8c0a-988642053055.jsonl",
+      "sha256": "384c67ffe4d034c6035aedd44372639909f82bce2e744228a7d6c7fe842cb402",
+      "bytes": 206
+    },
+    {
+      "path": "build/campaign/queue-v106/families/01-flash-aura-lock/rulings/10f0e797-3887-4c2b-9cff-80f110b952e1.jsonl",
+      "sha256": "ffc7c984ac2840d9acd9b66b4400b9e763b3a6b25204f0e2e7176ed5925a1655",
+      "bytes": 796
+    },
+    {
+      "path": "build/campaign/queue-v106/families/01-flash-aura-lock/rulings/ab4887e6-f71b-462d-9243-9ebe54da98f4.jsonl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "build/campaign/queue-v106/families/01-flash-aura-lock/source-index.tsv",
+      "sha256": "95783c7b71269d7b668a63195cd669bfdf77f522f6a6c9026fb46c34275b7595",
+      "bytes": 385
+    },
+    {
+      "path": "build/campaign/queue-v106/families/01-flash-aura-lock/source/03ce87f1-cdda-4121-8c0a-988642053055.json",
+      "sha256": "6cad4921ffc5da06da7870750193954b3d5581f570249d9963843674df23b410",
+      "bytes": 5720
+    },
+    {
+      "path": "build/campaign/queue-v106/families/01-flash-aura-lock/source/10f0e797-3887-4c2b-9cff-80f110b952e1.json",
+      "sha256": "eca61d6af098d5c1259f7fc0b6bb99ed5564745bce75ac7b372d5c9d7d4b9930",
+      "bytes": 5829
+    },
+    {
+      "path": "build/campaign/queue-v106/families/01-flash-aura-lock/source/ab4887e6-f71b-462d-9243-9ebe54da98f4.json",
+      "sha256": "4073d9d1c6eaaf265a2bcbc5eb01757e01d42ecbe8e579d1bd7aa2e0e12dba52",
+      "bytes": 5606
+    },
+    {
+      "path": "build/campaign/queue-v106/families/02-three-mode-charms/rulings/387ae7be-1cb5-4ae8-bb63-edf4941945a9.jsonl",
+      "sha256": "2d23136d98c77e551a6311d9ec85c540de4d049d9468106dcd75855b13cdca74",
+      "bytes": 835
+    },
+    {
+      "path": "build/campaign/queue-v106/families/02-three-mode-charms/rulings/5b6f655b-1518-4ab1-8765-3f549819ef3b.jsonl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "build/campaign/queue-v106/families/02-three-mode-charms/rulings/7cfd7606-1dab-4627-ba42-37d6e375f9f1.jsonl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "build/campaign/queue-v106/families/02-three-mode-charms/rulings/e9950393-8458-4132-9dc7-01246282a41a.jsonl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "build/campaign/queue-v106/families/02-three-mode-charms/source-index.tsv",
+      "sha256": "ca93a66755ae4e103627b70332148f8b6976db8f3602786a52f1c001462136b7",
+      "bytes": 376
+    },
+    {
+      "path": "build/campaign/queue-v106/families/02-three-mode-charms/source/387ae7be-1cb5-4ae8-bb63-edf4941945a9.json",
+      "sha256": "3b015aaf80c349278f4629863b3677428ab0d59228e2fe1d719801591f87dd3e",
+      "bytes": 5756
+    },
+    {
+      "path": "build/campaign/queue-v106/families/02-three-mode-charms/source/5b6f655b-1518-4ab1-8765-3f549819ef3b.json",
+      "sha256": "d84e6add0ee814567a97f646f25a0e834fde0fc71e1890076008ce186809e7d5",
+      "bytes": 5544
+    },
+    {
+      "path": "build/campaign/queue-v106/families/02-three-mode-charms/source/7cfd7606-1dab-4627-ba42-37d6e375f9f1.json",
+      "sha256": "99eaddecefee4628c7a28edcada80fbd8152b4d013929f4a28997eca286695a2",
+      "bytes": 5871
+    },
+    {
+      "path": "build/campaign/queue-v106/families/02-three-mode-charms/source/e9950393-8458-4132-9dc7-01246282a41a.json",
+      "sha256": "99b8a2abc1da03bf6c1679544fd369c95eac4219a72cb66bcf9f57aafd57b261",
+      "bytes": 5743
+    },
+    {
+      "path": "build/campaign/queue-v106/families/03-etb-counter-grow/rulings/03a3f54e-9289-4d99-beab-bfa0988a050e.jsonl",
+      "sha256": "725ad74a28427d3632e8f2dae4c0ff8f4aaa6c780d74c55762f2ee1c1a3aff69",
+      "bytes": 1343
+    },
+    {
+      "path": "build/campaign/queue-v106/families/03-etb-counter-grow/rulings/6283e5ca-9924-478b-89a5-36924accb9aa.jsonl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "build/campaign/queue-v106/families/03-etb-counter-grow/rulings/7d78155c-c63f-48a3-86e5-12b80400d8de.jsonl",
+      "sha256": "fd210341772559f7c62b3a13cbbc37d18734ee6326bbadca74f86ace66955026",
+      "bytes": 185
+    },
+    {
+      "path": "build/campaign/queue-v106/families/03-etb-counter-grow/rulings/e54ad5a1-e79d-42db-a3e9-5caecae62c9f.jsonl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "build/campaign/queue-v106/families/03-etb-counter-grow/source-index.tsv",
+      "sha256": "4708039372b24acdf2d86e51fd28a27e3c95fe50a5657e2bcac651906bb6d1ad",
+      "bytes": 433
+    },
+    {
+      "path": "build/campaign/queue-v106/families/03-etb-counter-grow/source/03a3f54e-9289-4d99-beab-bfa0988a050e.json",
+      "sha256": "80beab50e2734ddb41ddefc15505b6758f1892cadc68bdd41a6c5ecab514d229",
+      "bytes": 5919
+    },
+    {
+      "path": "build/campaign/queue-v106/families/03-etb-counter-grow/source/6283e5ca-9924-478b-89a5-36924accb9aa.json",
+      "sha256": "9620f30d041a8cb2e403dc4f9f32d3b2129f86af1d3d3b675e5e60fa28ba6505",
+      "bytes": 5762
+    },
+    {
+      "path": "build/campaign/queue-v106/families/03-etb-counter-grow/source/7d78155c-c63f-48a3-86e5-12b80400d8de.json",
+      "sha256": "7a8b8c9cacf01174f0c22a01a0fd1746dff2389ef8d2da61e3918d78f60b6724",
+      "bytes": 5694
+    },
+    {
+      "path": "build/campaign/queue-v106/families/03-etb-counter-grow/source/e54ad5a1-e79d-42db-a3e9-5caecae62c9f.json",
+      "sha256": "6efc617a0796fb78acd9f2c2c839522668f4a093ec35ab00c74a7824a4707fe4",
+      "bytes": 5820
+    },
+    {
+      "path": "build/campaign/queue-v106/revalidation.tsv",
+      "sha256": "5fd6d747d57c46cdc5b6ee86f246794989360a5cced97df5e555b64cb34c277d",
+      "bytes": 2467
+    },
+    {
+      "path": "build/campaign/queue-v106/review-brief.md",
+      "sha256": "f06a71f5c98f675db9f4c63b58b5194a2bd87065529bc1333c8cc151e6351483",
+      "bytes": 2556
+    },
+    {
+      "path": "build/campaign/queue-v106/selection.md",
+      "sha256": "d1248cfdd818717334ecee8ffc027381482e8264f27093f710c339a466c8fcce",
+      "bytes": 7162
+    },
+    {
+      "path": "build/campaign/status.tsv",
+      "sha256": "0894b6cb46a50acbc4750c6a397fc9d2d832d308ad7f77a6d550c5a917f19113",
+      "bytes": 203469
+    },
+    {
+      "path": "tricerules/CARDS.md",
+      "sha256": "70ff144217375128951e97b68da7ba291cc0eeeb865f2312369162c282ecf2fd",
+      "bytes": 864218
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/bonds_of_quicksilver.json",
+      "sha256": "eb2a1aee26f08637f41e597bef8cd55aa500a41626694d7f3b2268acd407aff0",
+      "bytes": 1824
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/dromars_charm.json",
+      "sha256": "65b260b1721b055ebdd633aa077160b4d01a5955ceb9e50725991be3167aff12",
+      "bytes": 2369
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/duskshell_crawler.json",
+      "sha256": "bab0a2f9652c10438760934bc9f585dbe012705b73e9bd6d1e183e7a3bfc718c",
+      "bytes": 1858
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/duskwatch_hunter.json",
+      "sha256": "a9b6f6f363309f87b873ebca6407d7d2b988c0b7ec57f577764d5874ffeeee13",
+      "bytes": 1812
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/grixis_charm.json",
+      "sha256": "7791dcc7ebe46ed5b94b1364ae883467392dd25aa6cb0909f265dd8ebc903c55",
+      "bytes": 2502
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/guardian_gladewalker.json",
+      "sha256": "870a0ff91917cee904ee30ea7cd39ca22a9f743c8017e2bf3fdbcc4947f898f8",
+      "bytes": 1851
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/iron_bully.json",
+      "sha256": "f0d40d38e7e285300049909f4226909db40240061f25bc92556edbc546c0fe89",
+      "bytes": 1664
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/lawmages_binding.json",
+      "sha256": "35e7d3ba445caa20b122d63fc18621eac4aa1df3f9d6a5df75c4b60aedf749fd",
+      "bytes": 2010
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/light_of_hope.json",
+      "sha256": "463061a19b5c8ffce31a572a8d7b6dc5073d460934ce5f28f077bd3d28a070f8",
+      "bytes": 2496
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/maggot_therapy.json",
+      "sha256": "1a8639f0f18938b47292a9b0bf9157dad780e1695fea2de3017c503c22a724dd",
+      "bytes": 1757
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/umezawas_charm.json",
+      "sha256": "127721f708bb24cdbe3a52a9486e510521a98d51de2f743a759817219134ef1b",
+      "bytes": 2267
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/bonds_of_quicksilver.ron",
+      "sha256": "9d7a5c1efb1c296e0203b3eddfeb2bae5dbe28a027cc6d05df1aad97b986097e",
+      "bytes": 1346
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/dromars_charm.ron",
+      "sha256": "c64fc3c1b6a30bab3ae5ac0711377800087168fac3ab5dea16e2bd6ae41e177a",
+      "bytes": 1901
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/duskshell_crawler.ron",
+      "sha256": "5209dac42cb58b836ec172da06988dd09a38def05ce1622092ea69493fd4ebf6",
+      "bytes": 1841
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/duskwatch_hunter.ron",
+      "sha256": "94cfdbdd01ebe240d4e86d53bf5b8330da1c01558173ad5ab26c481c4d9eee2f",
+      "bytes": 1837
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/grixis_charm.ron",
+      "sha256": "e08c28e033bce0f6196b77f64ac76b0de6502e0770555903d7593f60127867bb",
+      "bytes": 3251
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/guardian_gladewalker.ron",
+      "sha256": "a201e606e8acf1667ece1a3abbee1730fb51c663e20a6ee53c7adc49a7ea55a5",
+      "bytes": 2847
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/iron_bully.ron",
+      "sha256": "90c92ed024e960a0c8094647f884074c4549eef3ac5f907b2ff1390a494f318a",
+      "bytes": 1385
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/lawmages_binding.ron",
+      "sha256": "3a096f0f256c0766e835a82f48e2ee37de98299b53f0ee45618339bfaf228aea",
+      "bytes": 2953
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/light_of_hope.ron",
+      "sha256": "6702f8d1423b7484288cc5900d85cb45db1facfd6cc160766a754efbcd28d65f",
+      "bytes": 2095
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/maggot_therapy.ron",
+      "sha256": "b0df0034775e8a19a3414236b3f539d2b78c89145047370a1681dfa6c5ced374",
+      "bytes": 1183
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/umezawas_charm.ron",
+      "sha256": "18563109db54131c74bcce8bfa58f34c900fa951c04eec3b6da6312dc7af1f71",
+      "bytes": 2174
+    },
+    {
+      "path": "tricerules/tricerules-cards/presentation/oracle_fingerprints.tsv",
+      "sha256": "d649f213ee558ef402bca5af4ad59005bd034db264cdec9dac5536a71fc107fe",
+      "bytes": 758233
+    },
+    {
+      "path": "tricerules/tricerules-cards/tests/q106_batch.rs",
+      "sha256": "0a6f9c58c0468a605c9d5fd5f1ece53048516dafe6392028de1308e749da51bf",
+      "bytes": 36527
+    },
+    {
+      "path": "tricerules/tricerules-cards/tests/suites/mechanic_registry.rs",
+      "sha256": "b6f3dd3f62e730a5ed815a9e0f409ad4aa6b252a3a80653f074a960ab3fed9db",
+      "bytes": 41501
+    },
+    {
+      "path": "tricerules/tricerules-core/tests/scenario.rs",
+      "sha256": "373ab6c68a8a4135f6286fb4ed8111244c865c85f56cc3694eccf17aa297ce8a",
+      "bytes": 88318
+    },
+    {
+      "path": "tricerules/tricerules-core/tests/scenario/q106_batch_a.rs",
+      "sha256": "55fe9cda7479f118b384b3e03d40e19be09c9fc246cad1278605c5ac20a207ea",
+      "bytes": 49667
+    }
+  ]
+}

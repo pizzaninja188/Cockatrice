@@ -1,0 +1,17 @@
+// Oracle 1f7f7765-aeb9-4e47-a6b9-ce823bb29e33; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.51a-c (convoke pays the total cost after it is fixed), 107.3a-b (X is chosen as the spell
+// is cast), 601.2f (the chosen X sets the total cost before convoke taps), 202.3b (X counts in the
+// stack mana value) and 121.1/121.2 (draw). Pinned 2024-01-12 rulings: any untapped creature may
+// be tapped for convoke, a multicolored creature pays {1} or one mana of any of its colors, and
+// convoke never changes the mana cost. Copy of Mind Spring's Draw X with Worldsoul Colossus's
+// Convoke-plus-X precedent.
+(
+  id: "transcendent_message",
+  name: "Transcendent Message",
+  face_id: "transcendent_message",
+  mana_cost: "{X}{U}{U}{U}{U}",
+  types: ["Instant"],
+  keywords: [Convoke],
+  spell_effect: [Draw(count: "X")],
+)

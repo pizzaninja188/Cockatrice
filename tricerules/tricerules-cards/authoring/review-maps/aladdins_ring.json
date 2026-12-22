@@ -1,0 +1,70 @@
+{
+  "format_version": 1,
+  "oracle_id": "7810915f-df4d-445a-8ba8-fe6ed3abf1ae",
+  "spans": [
+    {
+      "face_id": "aladdins_ring",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/effect/0",
+        "/faces/0/activated_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/activated_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q192_batch_a::q192_damage_cards_cast_with_exact_characteristics",
+      "covers": "actual aladdins_ring casts for {8} as a colorless noncreature Artifact with no body and no keywords"
+    },
+    {
+      "test": "scenario q192_batch_a::q192_damage_cards_activate_for_printed_damage_and_tap",
+      "covers": "actual aladdins_ring pays {8}, {T} to deal exactly 4 damage to a chosen player or creature and taps its source"
+    },
+    {
+      "test": "scenario q192_batch_a::q192_damage_cards_reject_underfunded_illegal_foreign_and_sick_activations",
+      "covers": "actual aladdins_ring rejects underfunded, missing, non-any-target and foreign-player activations atomically"
+    },
+    {
+      "test": "scenario q192_batch_a::q192_damage_cards_fizzle_on_stale_targets_preserving_costs_and_bystanders",
+      "covers": "actual aladdins_ring fizzles without damaging a bystander or refunding its paid {8}, {T} cost"
+    },
+    {
+      "test": "scenario q192_batch_a::q192_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual aladdins_ring rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q192_batch_a::q192_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness, supertypes and printed keywords for aladdins_ring"
+    },
+    {
+      "test": "mechanic_registry::q192_batch_a::q192_damage_activation_shapes",
+      "covers": "Artifact with {8}, {T} DamageTarget(4, AnyTarget) and a one-target any-target group for aladdins_ring"
+    },
+    {
+      "test": "mechanic_registry::q192_batch_a::q192_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for aladdins_ring"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

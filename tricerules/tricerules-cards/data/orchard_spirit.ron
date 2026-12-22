@@ -1,0 +1,20 @@
+// Oracle b6eb56a7-4dfe-4d51-a1df-55f892c1b014; source/rulings checked 2026-12-12 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 509.1b (block declaration restriction) and 613.1g. No pinned ruling. Copy of Signal Pest's
+// reviewed flying-or-reach exclusion with the printed Spirit body.
+(
+  id: "orchard_spirit",
+  name: "Orchard Spirit",
+  face_id: "orchard_spirit",
+  mana_cost: "{2}{G}",
+  types: ["Creature", "Spirit"],
+  power: 2,
+  toughness: 2,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SelfCombatRestriction(restriction: (
+      cant_be_blocked_by: [(kind: Creature, excluded_keywords: [Flying, Reach])],
+    )),
+  )],
+)

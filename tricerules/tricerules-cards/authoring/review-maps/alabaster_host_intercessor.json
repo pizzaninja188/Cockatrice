@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "d1d719e9-9c02-40cf-8849-91a5c120a516",
+  "spans": [
+    {
+      "face_id": "alabaster_host_intercessor",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "alabaster_host_intercessor",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::ExileUntilSourceLeaves",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::DiscardSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::SearchLibrary",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q144_batch_a::q144_exile_canary_hardest_alabaster_host_intercessor_cycles_for_a_plains",
+      "covers": "actual alabaster_host_intercessor exiles, returns, and Plainscycles for a revealed Plains"
+    },
+    {
+      "test": "scenario q144_batch_a::q144_exile_cards_reject_own_creatures_and_lands_as_targets",
+      "covers": "actual alabaster_host_intercessor rejects own creatures and lands"
+    },
+    {
+      "test": "scenario q144_batch_a::q144_exile_cards_do_not_exile_when_the_source_left_first",
+      "covers": "actual alabaster_host_intercessor does not exile when it left first, per the pinned ruling"
+    },
+    {
+      "test": "mechanic_registry::q144_batch_a::q144_exile_cards_match_the_printed_entry_trigger",
+      "covers": "reviewed typed entry trigger, linked exile and Plainscycling"
+    },
+    {
+      "test": "mechanic_registry::q144_batch_a::q144_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity and printed characteristics"
+    },
+    {
+      "test": "mechanic_registry::q144_batch_a::q144_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

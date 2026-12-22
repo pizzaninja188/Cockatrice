@@ -1,0 +1,97 @@
+{
+  "format_version": 1,
+  "oracle_id": "1b553ed4-12eb-4a53-8e1f-d47ec92b1d65",
+  "spans": [
+    {
+      "face_id": "fiery_mantle",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "fiery_mantle",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    },
+    {
+      "face_id": "fiery_mantle",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::AttachedObject",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/PumpTarget/subject"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfDies",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnTriggeredCard",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "TriggeredCardReference::AbilitySource",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EventZone::Graveyard",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TriggeredCardDestination::Hand",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q136_batch_a::q136_aura_return_fiery_mantle_activated_pump_applies_to_the_enchanted_creature",
+      "covers": "the actual Aura's exact {R} activation pumps the enchanted creature; the registry also asserts the printed cost and full return effect"
+    },
+    {
+      "test": "scenario q136_batch_a::q136_aura_return_returns_itself_after_destruction_or_creature_death",
+      "covers": "the actual Aura is destroyed by Disenchant and returns to its owner's hand; the printed pump is exercised by the separate activated-pump scenario"
+    },
+    {
+      "test": "mechanic_registry::q136_batch_a::q136_aura_return_matches_the_printed_modifier_and_self_return_trigger",
+      "covers": "reviewed identity, activated pump and self-return trigger"
+    },
+    {
+      "test": "mechanic_registry::q136_batch_a::q136_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity and normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q136_batch_a::q136_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned identity and normalized Oracle text fingerprint"
+    },
+    {
+      "test": "scenario q136_batch_a::q136_aura_return_returns_itself_after_destruction_or_creature_death",
+      "covers": "the actual Aura is destroyed by Disenchant and returns to its owner's hand; the printed pump is exercised by the separate activated-pump scenario"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

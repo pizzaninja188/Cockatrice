@@ -1,0 +1,13 @@
+family	card	oracle_id	name	cost	type_line	pt	layout	commander	registry	map	blocked	excluded	cardsxml	partial	checklist	pin_match	ruling_count	keywords	card_file
+01-modal-restricted-destroy	crushing_canopy	618cd1bc-4422-441b-906f-1a209277be93	Crushing Canopy	{2}{G}	Instant	None/None	normal	legal	False	False	False	False	True	False	 	True	0		data/crushing_canopy.ron
+01-modal-restricted-destroy	crushing_vines	aebe0ba5-70b2-406b-b53b-03b12a95c2c2	Crushing Vines	{2}{G}	Instant	None/None	normal	legal	False	False	False	False	True	False	 	True	0		data/crushing_vines.ron
+01-modal-restricted-destroy	destroy_evil	b75e667a-1ceb-445a-acf4-ae1fd2dae9e7	Destroy Evil	{1}{W}	Instant	None/None	normal	legal	False	False	False	False	True	False	 	True	0		data/destroy_evil.ron
+02-colorless-land-riders	archaeological_dig	cf438848-da86-4db6-b3b8-4dd8570be3b8	Archaeological Dig		Land	None/None	normal	legal	False	False	False	False	True	False	 	True	0		data/archaeological_dig.ron
+02-colorless-land-riders	blasted_landscape	9c8007ac-4b3d-4444-93e9-f583185e5d81	Blasted Landscape		Land	None/None	normal	legal	False	False	False	False	True	False	 	True	1	Cycling	data/blasted_landscape.ron
+02-colorless-land-riders	holdout_settlement	e6b77545-de5c-4f4a-b7ea-83498fb33ba8	Holdout Settlement		Land	None/None	normal	legal	False	False	False	False	True	False	 	True	1		data/holdout_settlement.ron
+02-colorless-land-riders	survivors_encampment	152e7e91-4eda-4e72-a9fb-bd5cb2e68239	Survivors' Encampment		Land — Desert	None/None	normal	legal	False	False	False	False	True	False	 	True	2		data/survivors_encampment.ron
+03-payload-then-draw	healing_hands	3cc48835-3ac0-4774-b380-f9b21d2dc974	Healing Hands	{2}{W}	Sorcery	None/None	normal	legal	False	False	False	False	True	False	 	True	0		data/healing_hands.ron
+03-payload-then-draw	recover	f4361602-63da-430b-adbb-36d74e987aa6	Recover	{2}{B}	Sorcery	None/None	normal	legal	False	False	False	False	True	False	 	True	0		data/recover.ron
+03-payload-then-draw	leave_in_the_dust	7bb843b6-c55b-4796-b1a7-2fff7b05c276	Leave in the Dust	{3}{U}	Instant	None/None	normal	legal	False	False	False	False	True	False	 	True	1		data/leave_in_the_dust.ron
+03-payload-then-draw	true_loves_kiss	9506aba2-5e1d-48c5-ace8-4beb824ad8af	True Love's Kiss	{2}{W}{W}	Instant	None/None	normal	legal	False	False	False	False	True	False	 	True	1		data/true_loves_kiss.ron
+03-payload-then-draw	urborg_uprising	882d3be7-1c0f-4d2b-8f2e-32369488ef82	Urborg Uprising	{4}{B}	Sorcery	None/None	normal	legal	False	False	False	False	True	False	 	True	2		data/urborg_uprising.ron

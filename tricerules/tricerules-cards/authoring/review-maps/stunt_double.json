@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "a7ff1b64-8eab-4309-892c-17a619cd302e",
+  "spans": [
+    {
+      "face_id": "stunt_double",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "stunt_double",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flash",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "StaticAbilityDef::EntersAsCopy",
+      "typed_path": "/faces/0/static_abilities/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q119_batch_a::q119_flash_stunt_double_copies_a_chosen_creature_at_instant_timing",
+      "covers": "actual Stunt Double is cast with Flash at instant timing and copies the chosen Serra Angel as a 4/4 named Serra Angel"
+    },
+    {
+      "test": "scenario q119_batch_a::q119_flash_stunt_double_declining_the_copy_puts_the_0_0_into_the_graveyard",
+      "covers": "actual Stunt Double may decline the copy, after which the 0/0 is put into its owner's graveyard (CR 704.5f)"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

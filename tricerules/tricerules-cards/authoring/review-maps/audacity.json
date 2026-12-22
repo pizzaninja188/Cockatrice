@@ -1,0 +1,80 @@
+{
+  "format_version": 1,
+  "oracle_id": "4eb8d877-ee46-4bbe-99da-fee9e238ca58",
+  "spans": [
+    {
+      "face_id": "audacity",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "audacity",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "audacity",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "Keyword::Trample",
+      "typed_path": "/faces/0/static_abilities/0/definition/AttachedModifier/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfDies",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q112_batch_a::q112_aura_trample_audacity_pumps_and_draws_when_it_leaves",
+      "covers": "the printed +2/+0 and trample, then a draw when the Aura is put into the graveyard from the battlefield"
+    },
+    {
+      "test": "scenario q112_batch_a::q112_aura_trample_fizzled_auras_do_not_trigger",
+      "covers": "the 2022-10-14 ruling: a fizzled Audacity moves from the stack, not the battlefield, and does not draw"
+    },
+    {
+      "test": "scenario q112_batch_a::q112_aura_trample_each_member_pumps_and_grants_trample",
+      "covers": "audacity applies exactly its printed +2/+0 and trample to the enchanted creature"
+    },
+    {
+      "test": "mechanic_registry::q112_batch_a::q112_aura_trample_maps_definitions",
+      "covers": "Aura attach target, attached pump and trample, and the printed rider shape of audacity"
+    },
+    {
+      "test": "mechanic_registry::q112_batch_a::q112_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for audacity"
+    },
+    {
+      "test": "mechanic_registry::q112_batch_a::q112_batch_identities_and_mana_values_match_the_pinned_bulk",
+      "covers": "pinned identity, cost, mana value, types, supertypes and body for audacity"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

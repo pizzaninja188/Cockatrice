@@ -1,0 +1,31 @@
+// Oracle 857db7e0-254a-4920-a71d-9bab6555342f; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.2/115.9b (heroic triggers when the controller casts a spell with this creature as a
+// target), 603.2c (one trigger per spell), 122.1 (+1/+1 counters) and 611.2c (the resolving
+// effect uses the creatures controlled when it resolves). Three pinned 2013-09-15 rulings: the
+// heroic ability resolves before the targeting spell, triggers once per spell, and does not
+// trigger for a copied spell or a changed target. Copy of Setessan Oathsworn's
+// WheneverSelfBecomesTarget(SpellCast, Controller) with The Crystal's Chosen's PutCountersAll
+// on each creature you control.
+(
+  id: "phalanx_leader",
+  name: "Phalanx Leader",
+  face_id: "phalanx_leader",
+  mana_cost: "{W}{W}",
+  types: ["Creature", "Human", "Soldier"],
+  power: 1,
+  toughness: 1,
+  triggered_abilities: [
+    (
+      ability_id: "heroic",
+      presentation: OracleLines([1]),
+      trigger: WheneverSelfBecomesTarget(source: SpellCast, source_controller: Controller),
+      effect: [PutCountersAll(
+        counter: PlusOnePlusOne,
+        count: 1,
+        filter: (controller: Some(YouControl)),
+      )],
+    ),
+  ],
+)

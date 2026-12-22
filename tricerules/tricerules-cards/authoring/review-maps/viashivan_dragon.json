@@ -1,0 +1,84 @@
+{
+  "format_version": 1,
+  "oracle_id": "86fb1fc1-7784-4c94-a80c-21ad87e50fc4",
+  "spans": [
+    {
+      "face_id": "viashivan_dragon",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "viashivan_dragon",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    },
+    {
+      "face_id": "viashivan_dragon",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/PumpTarget/subject"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/1/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/activated_abilities/1/effect/0/PumpTarget/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q104_batch_a::q104_pump_riders_each_printed_pump_applies_and_expires_at_cleanup",
+      "covers": "both printed pumps accumulate and expire at cleanup"
+    },
+    {
+      "test": "scenario q104_batch_a::q104_pump_riders_flying_bodies_are_evasive_and_still_pump",
+      "covers": "the printed flying is enforced and the printed pump still applies"
+    },
+    {
+      "test": "scenario q104_batch_a::q104_pump_riders_the_dragons_are_printed_as_two_separate_pumps",
+      "covers": "the two printed pumps stay two distinct {R} and {G} abilities"
+    },
+    {
+      "test": "mechanic_registry::q104_batch_a::q104_pump_riders_maps_definitions",
+      "covers": "reviewed identity and printed characteristics of viashivan_dragon"
+    },
+    {
+      "test": "mechanic_registry::q104_batch_a::q104_pump_riders_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for viashivan_dragon"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

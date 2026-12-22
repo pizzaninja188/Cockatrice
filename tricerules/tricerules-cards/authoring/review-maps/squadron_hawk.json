@@ -1,0 +1,81 @@
+{
+  "format_version": 1,
+  "oracle_id": "00ab9841-934f-4a66-a98d-68d01661b1c9",
+  "spans": [
+    {
+      "face_id": "squadron_hawk",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "squadron_hawk",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::SearchLibrary",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q179_batch_a::q179_canary_named_search_hardest_squadron_hawk_finds_three_copies",
+      "covers": "actual squadron_hawk casts for its exact printed cost, has its printed body and keywords, offers an optional search for only its own exact-name copies up to three, reveals and moves chosen cards to hand, shuffles once, accepts zero/one/two choices, may decline or fail to find without revealing, rejects non-candidate selections and preserves opponent and bystander zones"
+    },
+    {
+      "test": "scenario q179_batch_a::q179_named_self_search_cards_cast_at_exact_costs_with_printed_bodies",
+      "covers": "actual squadron_hawk casts for its exact printed cost, has its printed body and keywords, offers an optional search for only its own exact-name copies up to three, reveals and moves chosen cards to hand, shuffles once, accepts zero/one/two choices, may decline or fail to find without revealing, rejects non-candidate selections and preserves opponent and bystander zones"
+    },
+    {
+      "test": "scenario q179_batch_a::q179_named_self_search_cards_find_up_to_three_named_copies",
+      "covers": "actual squadron_hawk casts for its exact printed cost, has its printed body and keywords, offers an optional search for only its own exact-name copies up to three, reveals and moves chosen cards to hand, shuffles once, accepts zero/one/two choices, may decline or fail to find without revealing, rejects non-candidate selections and preserves opponent and bystander zones"
+    },
+    {
+      "test": "scenario q179_batch_a::q179_named_self_search_cards_accept_zero_one_or_two_choices",
+      "covers": "actual squadron_hawk casts for its exact printed cost, has its printed body and keywords, offers an optional search for only its own exact-name copies up to three, reveals and moves chosen cards to hand, shuffles once, accepts zero/one/two choices, may decline or fail to find without revealing, rejects non-candidate selections and preserves opponent and bystander zones"
+    },
+    {
+      "test": "scenario q179_batch_a::q179_named_self_search_cards_may_decline_without_searching",
+      "covers": "actual squadron_hawk casts for its exact printed cost, has its printed body and keywords, offers an optional search for only its own exact-name copies up to three, reveals and moves chosen cards to hand, shuffles once, accepts zero/one/two choices, may decline or fail to find without revealing, rejects non-candidate selections and preserves opponent and bystander zones"
+    },
+    {
+      "test": "scenario q179_batch_a::q179_named_self_search_cards_may_fail_to_find_and_still_shuffle",
+      "covers": "actual squadron_hawk casts for its exact printed cost, has its printed body and keywords, offers an optional search for only its own exact-name copies up to three, reveals and moves chosen cards to hand, shuffles once, accepts zero/one/two choices, may decline or fail to find without revealing, rejects non-candidate selections and preserves opponent and bystander zones"
+    },
+    {
+      "test": "scenario q179_batch_a::q179_named_self_search_rejects_non_candidate_selection",
+      "covers": "actual squadron_hawk casts for its exact printed cost, has its printed body and keywords, offers an optional search for only its own exact-name copies up to three, reveals and moves chosen cards to hand, shuffles once, accepts zero/one/two choices, may decline or fail to find without revealing, rejects non-candidate selections and preserves opponent and bystander zones"
+    },
+    {
+      "test": "mechanic_registry::q179_batch_a::q179_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness, keywords and trigger count for squadron_hawk"
+    },
+    {
+      "test": "mechanic_registry::q179_batch_a::q179_named_self_search_creatures_match_printed_shapes",
+      "covers": "exact printed typed shape, trigger contract and effect parameters for squadron_hawk"
+    },
+    {
+      "test": "mechanic_registry::q179_batch_a::q179_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for squadron_hawk"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

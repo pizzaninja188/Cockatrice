@@ -1,0 +1,21 @@
+// Pinned Oracle d99efecd-1419-434b-9de6-5fbb04f57dda; source/rulings checked 2026-12-11 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 122.1a (a +1/+1 counter modifies power and toughness), 602.1/602.2 (activation and printed
+// cost), 702.2 (deathtouch) and 702.15 (reach). The card has no pinned ruling.
+// Copy of Jungle Delver's {3}{G} self-counter activation with the printed Reach and Deathtouch.
+(
+  id: "ruins_recluse",
+  name: "Ruins Recluse",
+  face_id: "ruins_recluse",
+  mana_cost: "{1}{G}",
+  types: ["Creature", "Spider"],
+  power: 1,
+  toughness: 1,
+  keywords: [Reach, Deathtouch],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [Mana("{3}{G}")],
+    effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source)],
+  )],
+)

@@ -1,0 +1,27 @@
+// Oracle 80ea56ad-e741-4a85-b4e8-ce62e7d593d5; source/rulings checked 2026-12-21 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 303.4 (Aura), 305.6 (Forest is a basic land type, not only lands named Forest), 613.4c
+// (attached layer-7c modifier) and 608.2h (live count). No pinned ruling. Copy of Glaring Aegis's
+// Aura body and Luxior / Song of Stupefaction's AttachedModifier count form with the live
+// battlefield-permanent count.
+(
+  id: "blanchwood_armor",
+  name: "Blanchwood Armor",
+  face_id: "blanchwood_armor",
+  mana_cost: "{2}{G}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: AttachedModifier(
+      count: Some(BattlefieldPermanents(filter: (
+        controllers: Controller,
+        matching: (kind: AnyPermanent, required_subtypes: ["Forest"]),
+      ))),
+      power_per_match: 1,
+      toughness_per_match: 1,
+    ),
+  )],
+)

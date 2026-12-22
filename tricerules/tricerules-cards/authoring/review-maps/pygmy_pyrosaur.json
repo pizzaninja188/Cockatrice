@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "667c39bc-92d6-4fee-bced-95f0e1f21455",
+  "spans": [
+    {
+      "face_id": "pygmy_pyrosaur",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "pygmy_pyrosaur",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::SelfCombatRestriction",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/PumpTarget/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q104_batch_a::q104_pump_riders_canary_pygmy_pyrosaur_pumps_itself_by_the_printed_amount",
+      "covers": "canary simplest: the printed +1/+0 self pump lands exactly"
+    },
+    {
+      "test": "scenario q104_batch_a::q104_pump_riders_cannot_block_restriction_is_source_only",
+      "covers": "the printed can't-block restriction is published, enforced, and source-only"
+    },
+    {
+      "test": "scenario q104_batch_a::q104_pump_riders_each_pump_requires_its_exact_printed_mana",
+      "covers": "the pump needs its exact printed mana and rejects without spending anything"
+    },
+    {
+      "test": "mechanic_registry::q104_batch_a::q104_pump_riders_maps_definitions",
+      "covers": "reviewed identity and printed characteristics of pygmy_pyrosaur"
+    },
+    {
+      "test": "mechanic_registry::q104_batch_a::q104_pump_riders_riders_are_the_printed_ones",
+      "covers": "the printed source-only block restriction"
+    },
+    {
+      "test": "mechanic_registry::q104_batch_a::q104_pump_riders_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for pygmy_pyrosaur"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,63 @@
+ready 393 | cores >= 3: 5
+
+==============================================================================================================
+4 members | core (2):
+    * choose one -
+    * • target creature gets -#/-# until end of turn.
+  - Auntie's Sentence                  | 406e6db7-6e31-44b9-a793-57ee10688f71 | {1}{B}           | Sorcery                          | None/None
+        + • target opponent reveals their hand. you choose a nonland permanent card from it. that player discards that card.
+  - Dromar's Charm                     | e9950393-8458-4132-9dc7-01246282a41a | {W}{U}{B}        | Instant                          | None/None
+        + • counter target spell.
+        + • you gain # life.
+  - Grixis Charm                       | 387ae7be-1cb5-4ae8-bb63-edf4941945a9 | {U}{B}{R}        | Instant                          | None/None
+        + • creatures you control get +#/+# until end of turn.
+        + • return target permanent to its owner's hand.
+  - Umezawa's Charm                    | 7cfd7606-1dab-4627-ba42-37d6e375f9f1 | {1}{B}           | Instant                          | None/None
+        + • target creature gets +#/+# until end of turn.
+        + • you gain # life.
+==============================================================================================================
+4 members | core (2):
+    * enchant creature
+    * enchanted creature gets +#/+#.
+  - Divine Favor                       | bffa18c3-642c-4239-b425-238599007976 | {1}{W}           | Enchantment — Aura               | None/None
+        + when this aura enters, you gain # life.
+  - Grafted Identity                   | e4fb97b5-0d4a-4c9a-bd51-42ff723b5854 | {2}{U}{U}        | Enchantment — Aura               | None/None
+        + as an additional cost to cast this spell, sacrifice a creature.
+        + you control enchanted creature.
+  - Senseless Rage                     | 5036fe35-43c6-45af-99d5-7b79ebcfc406 | {1}{R}           | Enchantment — Aura               | None/None
+        + madness {1}{r}
+  - Vineweft                           | f4a2d9eb-7f2b-4ee6-b38e-cf6e3a837b49 | {G}              | Enchantment — Aura               | None/None
+        + {4}{g}: return this card from your graveyard to your hand.
+==============================================================================================================
+3 members | core (2):
+    * choose one -
+    * • creatures you control get +#/+# until end of turn.
+  - Defend the Campus                  | 274c2781-f40a-49b4-a039-669739beaab6 | {3}{W}           | Instant                          | None/None
+        + • destroy target creature with power # or greater.
+  - Fortify                            | 52ea24d4-d33d-40fc-8ffc-09ae625b908f | {2}{W}           | Instant                          | None/None
+  - Grixis Charm                       | 387ae7be-1cb5-4ae8-bb63-edf4941945a9 | {U}{B}{R}        | Instant                          | None/None
+        + • return target permanent to its owner's hand.
+        + • target creature gets -#/-# until end of turn.
+==============================================================================================================
+3 members | core (2):
+    * choose one -
+    * • you gain # life.
+  - Dromar's Charm                     | e9950393-8458-4132-9dc7-01246282a41a | {W}{U}{B}        | Instant                          | None/None
+        + • counter target spell.
+        + • target creature gets -#/-# until end of turn.
+  - Light of Hope                      | 5b6f655b-1518-4ab1-8765-3f549819ef3b | {W}              | Instant                          | None/None
+        + • destroy target enchantment.
+        + • put a +#/+# counter on target creature.
+  - Umezawa's Charm                    | 7cfd7606-1dab-4627-ba42-37d6e375f9f1 | {1}{B}           | Instant                          | None/None
+        + • target creature gets +#/+# until end of turn.
+        + • target creature gets -#/-# until end of turn.
+==============================================================================================================
+3 members | core (2):
+    * enchant creature
+    * flash
+  - Bonds of Quicksilver               | 03ce87f1-cdda-4121-8c0a-988642053055 | {3}{U}           | Enchantment — Aura               | None/None
+        + enchanted creature doesn't untap during its controller's untap step.
+  - Lawmage's Binding                  | 10f0e797-3887-4c2b-9cff-80f110b952e1 | {1}{W}{U}        | Enchantment — Aura               | None/None
+        + enchanted creature can't attack or block, and its activated abilities can't be activated.
+  - Maggot Therapy                     | ab4887e6-f71b-462d-9243-9ebe54da98f4 | {2}{B}           | Enchantment — Aura               | None/None
+        + enchanted creature gets +#/-#.

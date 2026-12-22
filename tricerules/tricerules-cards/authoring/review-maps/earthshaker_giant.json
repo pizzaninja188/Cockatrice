@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "cd6250ae-9079-4a62-8a70-0d94fbac21bc",
+  "spans": [
+    {
+      "face_id": "earthshaker_giant",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "earthshaker_giant",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Trample",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpAll",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywordsAll",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q168_batch_a::q168_canary_hardest_earthshaker_giant_pumps_other_creatures_only",
+      "covers": "actual Earthshaker Giant casts as a 6/6 Trample Giant Druid, gives other controlled creatures +3/+3 and trample while excluding itself and opponents, and expires at cleanup"
+    },
+    {
+      "test": "scenario q168_batch_a::q168_team_pump_trample_cards_apply_exact_printed_bonus_to_controlled_creatures",
+      "covers": "actual Earthshaker Giant applies its exact printed other-creature team pump and trample"
+    },
+    {
+      "test": "mechanic_registry::q168_batch_a::q168_team_pump_trample_matches_printed_shape",
+      "covers": "reviewed Earthshaker Giant Trample keyword, entry trigger, PumpAll and GrantKeywordsAll excluding self"
+    },
+    {
+      "test": "mechanic_registry::q168_batch_a::q168_batch_identities_match_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, types and body"
+    },
+    {
+      "test": "mechanic_registry::q168_batch_a::q168_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

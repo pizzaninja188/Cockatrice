@@ -1,0 +1,30 @@
+// Oracle cf438848-da86-4db6-b3b8-4dd8570be3b8; source/rulings checked 2026-12-06 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 605.1a/605.3b (mana ability), 118.3 and 701.21a (tap and sacrifice costs) and 106.1a (the five
+// any-color options). The card has no pinned ruling; that absence was read from the pinned rulings
+// file rather than assumed.
+// One shipped typed shape: the reviewed `costs: [Tap]` + `ProduceMana(options: [(c: 1)])` colorless
+// mana ability from Saltcrusted Steppe and Talisman of Progress. Its rider is the shipped
+// tap-and-sacrifice any-color ability from the Timberland Ruins cycle (Abandoned Outpost, Ravaged
+// Highlands, Bog Wreckage), with the same five printed color options.
+(
+  id: "archaeological_dig",
+  name: "Archaeological Dig",
+  face_id: "archaeological_dig",
+  mana_cost: "",
+  types: ["Land"],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([1]),
+      costs: [Tap],
+      effect: [ProduceMana(options: [(c: 1)])],
+    ),
+    (
+      ability_id: "activated_02",
+      presentation: OracleLines([2]),
+      costs: [Tap, SacrificeSelf],
+      effect: [ProduceMana(options: [(w: 1), (u: 1), (b: 1), (r: 1), (g: 1)])],
+    ),
+  ],
+)

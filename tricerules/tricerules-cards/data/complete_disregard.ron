@@ -1,0 +1,37 @@
+// Oracle b0bd842c-d518-42b3-850c-22a70f7f1436; source/rulings checked 2026-12-05 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.114a (devoid is a characteristic-defining ability: colorless in every zone, but its colored
+// mana symbols still count for color identity under CR 903.4), 115.1a/601.2c (one target at cast),
+// 701.13 (exile) and 608.2b (a stale sole target fizzles).
+// Two independent typed entries: the face-level `CharacteristicDefiningAbility::Devoid` (Reality
+// Hemorrhage, From Beyond, Emrakul's Messenger) and the shipped filtered exile payload
+// `Exile(Chosen(Creature, power AtMost 3))` (Reaver Ambush, Grotesque Demise, Silverquill Charm).
+// The power filter is the shipped `PowerComparison::AtMost(3)` leaf; CR 613.1g means the printed
+// creature's current power is compared as the target is chosen and again on resolution.
+// Five pinned 2015-08-25 rulings:
+//   "A card with devoid is just colorless. It's not colorless and the colors of mana in its mana
+//    cost." -> EXERCISED: the family asserts `face.colors()` is empty while the printed black pip
+//    still yields a black color identity.
+//   "Devoid works in all zones, not just on the battlefield." -> EXERCISED by the same face-level
+//    assertion (the CDA is a face property, not a battlefield static).
+//   "If a card loses devoid, it will still be colorless ..." -> NOT EXERCISED: no family card removes
+//    or loses abilities; that is a layer interaction owned by the shared CDA pipeline.
+//   "Other cards and abilities can give a card with devoid color ..." -> NOT EXERCISED: no family
+//    scenario applies a color-changing effect.
+//   "Cards with devoid use frames ..." -> N/A: presentation note, no rules content.
+(
+  id: "complete_disregard",
+  name: "Complete Disregard",
+  face_id: "complete_disregard",
+  mana_cost: "{2}{B}",
+  types: ["Instant"],
+  characteristic_defining_abilities: [(
+    ability_id: "devoid",
+    presentation: OracleLines([1]),
+    definition: Devoid,
+  )],
+  spell_effect: [Exile(subject: Chosen((kind: Creature, power: Some(AtMost(3)))))],
+  targeting: Some((groups: [
+    (min: 1, max: 1, prompt: "Choose target creature with power 3 or less", effect_indices: [0]),
+  ])),
+)

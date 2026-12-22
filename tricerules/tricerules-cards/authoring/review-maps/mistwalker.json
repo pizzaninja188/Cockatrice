@@ -1,0 +1,72 @@
+{
+  "format_version": 1,
+  "oracle_id": "ceb302df-d67e-4e5d-aca0-f53bcdea658d",
+  "spans": [
+    {
+      "face_id": "mistwalker",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/characteristic_defining_abilities/0"
+      ]
+    },
+    {
+      "face_id": "mistwalker",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "mistwalker",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CharacteristicDefiningAbility::Changeling",
+      "typed_path": "/faces/0/characteristic_defining_abilities/0/definition"
+    },
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q128_batch_a::q128_flying_pump_mistwalker_changes_every_creature_type_and_pumps",
+      "covers": "actual Mistwalker is every creature type in hand and on the battlefield and pays {1}{U} for +1/-1"
+    },
+    {
+      "test": "scenario q128_batch_a::q128_flying_pump_cards_reject_the_wrong_mana_without_partial_effects",
+      "covers": "actual Mistwalker rejects non-blue mana atomically"
+    },
+    {
+      "test": "scenario q128_batch_a::q128_flying_pump_cards_cast_with_exact_printed_characteristics",
+      "covers": "actual Mistwalker casts for {2}{U} with its printed 1/4 body"
+    },
+    {
+      "test": "mechanic_registry::q128_batch_a::q128_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line and body of Mistwalker"
+    },
+    {
+      "test": "mechanic_registry::q128_batch_a::q128_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint of Mistwalker"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

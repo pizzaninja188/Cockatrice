@@ -1,0 +1,22 @@
+// Oracle a877820f-8999-4dfe-a50d-09f63c885ce3; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.20a-b (vigilance), 602.1/602.2 (activation and payment), 118.3 (tap as a cost) and
+// 121.1 (draw). No pinned ruling. Copy of Archivist's reviewed tap draw activated ability plus
+// the printed Vigilance keyword.
+(
+  id: "spock,_logical_choice",
+  name: "Spock, Logical Choice",
+  face_id: "spock_logical_choice",
+  mana_cost: "{3}{U}{U}",
+  types: ["Creature", "Vulcan", "Human", "Scientist"],
+  supertypes: ["Legendary"],
+  power: 3,
+  toughness: 5,
+  keywords: [Vigilance],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [Tap],
+    effect: [Draw(count: 1)],
+  )],
+)

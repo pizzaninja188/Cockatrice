@@ -1,0 +1,69 @@
+{
+  "format_version": 1,
+  "oracle_id": "2a8e14be-6f93-428d-a204-e2399dc93797",
+  "spans": [
+    {
+      "face_id": "shrieking_drake",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "shrieking_drake",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/program"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "ProgramInstructionKind::ChoosePermanents",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnToOwnersHand",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/1"
+    },
+    {
+      "symbol": "EffectSubject::PreviousEffectObject",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/1"
+    },
+    {
+      "symbol": "TargetKind::Creature",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q135_batch_a::q135_etb_bounce_shrieking_drake_returns_itself_when_alone",
+      "covers": "the printed entry trigger returns the Drake itself when it is the only creature; Flying is effective"
+    },
+    {
+      "test": "mechanic_registry::q135_batch_a::q135_etb_bounce_matches_the_printed_program",
+      "covers": "reviewed identity and the exact choose-and-return program"
+    },
+    {
+      "test": "mechanic_registry::q135_batch_a::q135_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity and normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q135_batch_a::q135_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned identity and normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

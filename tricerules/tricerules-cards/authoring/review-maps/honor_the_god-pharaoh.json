@@ -1,0 +1,69 @@
+{
+  "format_version": 1,
+  "oracle_id": "5ce7780d-8a32-44c2-b779-aae732f5b05d",
+  "spans": [
+    {
+      "face_id": "honor_the_god_pharaoh",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/additional_costs"
+      ]
+    },
+    {
+      "face_id": "honor_the_god_pharaoh",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AdditionalCost::DiscardCard",
+      "typed_path": "/faces/0/additional_costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Amass",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "ArmySubtype::Zombie",
+      "typed_path": "/faces/0/spell_effect/1/Amass/subtype"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q167_batch_a::q167_canary_hardest_honor_the_god_pharaoh_discards_draws_two_and_amasses",
+      "covers": "actual Honor the God-Pharaoh discards one other card, consumes exactly {2}{R}, draws two cards in printed order, and creates one 0/0 black Zombie Army token with one +1/+1 counter when no Army is controlled"
+    },
+    {
+      "test": "scenario q167_batch_a::q167_discard_cost_cards_require_exactly_one_other_card",
+      "covers": "actual Honor the God-Pharaoh rejects a missing or duplicate discard cost and discarding itself"
+    },
+    {
+      "test": "scenario q167_batch_a::q167_honor_the_god_pharaoh_amasses_existing_and_multiple_armies",
+      "covers": "actual Honor the God-Pharaoh parks a public choice among multiple Armies, rejects a stale choice, adds one counter and Zombie to the chosen non-Zombie Army, and leaves unchosen and opponent Armies untouched"
+    },
+    {
+      "test": "mechanic_registry::q167_batch_a::q167_discard_cost_spells_match_printed_shape",
+      "covers": "reviewed identity, flat DiscardCard cost, Draw(2) then Amass(Zombie, 1)"
+    },
+    {
+      "test": "mechanic_registry::q167_batch_a::q167_batch_identities_match_the_pinned_bulk",
+      "covers": "pinned identity, name, mana cost, colors and types"
+    },
+    {
+      "test": "mechanic_registry::q167_batch_a::q167_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

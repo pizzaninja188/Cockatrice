@@ -1,0 +1,24 @@
+// Oracle 5ba04e0d-a3eb-448d-8a97-08c155ef9694; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.8a (flash), 603.6a (entry trigger), 115.1/603.3d (one other controlled creature target
+// announced on the stack), 701.26 (untap; an untapped target is legal and the effect is a no-op)
+// and 608.2b (stale target). No pinned ruling. Copy of Forensic Researcher's another-controlled-
+// permanent target filter on Sparring Mummy's targeted Untap trigger, plus the printed Flash
+// keyword and 3U 3/2 Horse Fish body.
+(
+  id: "breaching_hippocamp",
+  name: "Breaching Hippocamp",
+  face_id: "breaching_hippocamp",
+  mana_cost: "{3}{U}",
+  types: ["Creature", "Horse", "Fish"],
+  power: 3,
+  toughness: 2,
+  keywords: [Flash],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [Untap(subject: Chosen((kind: Creature, controller: You, excluded_objects: [Source])))],
+  )],
+)

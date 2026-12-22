@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "81a47019-1343-4a63-893a-0d8ba5e848d5",
+  "spans": [
+    {
+      "face_id": "thrull_retainer",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "thrull_retainer",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "thrull_retainer",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::AttachedModifier",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "AbilityCost::SacrificeSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Regenerate",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::AttachedObject",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/Regenerate/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q164_batch_a::q164_canary_hardest_thrull_retainer_leaves_before_shield_resolves",
+      "covers": "hardest canary: actual Thrull Retainer casts for {B} to give +1/+1, sacrifices itself as the activation cost, loses the bonus before resolution and dies to marked lethal damage before the shield is created per the 2004-10-04 ruling, while normal resolution still shields the enchanted creature"
+    },
+    {
+      "test": "scenario q164_batch_a::q164_aura_regeneration_cycle_reject_land_and_stale_targets",
+      "covers": "actual Thrull Retainer rejects a land target atomically without spending mana and fizzles to the graveyard on a stale creature target without attaching or granting anything"
+    },
+    {
+      "test": "scenario q164_batch_a::q164_aura_regeneration_cycle_modifiers_vigilance_and_shield_expiry",
+      "covers": "actual Thrull Retainer applies its printed +1/+1 modifier, removes it on sacrifice, creates one shield and expires at cleanup"
+    },
+    {
+      "test": "mechanic_registry::q164_batch_a::q164_aura_regeneration_cycle_match_printed_shape",
+      "covers": "reviewed identity, characteristics and typed printed shape"
+    },
+    {
+      "test": "mechanic_registry::q164_batch_a::q164_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

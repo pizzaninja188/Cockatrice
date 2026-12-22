@@ -1,0 +1,23 @@
+// Oracle e8aa12f8-8922-41ed-8cdb-219c9e4b9e36; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 115.1/601.2c (two separate instances of "target creature"; the same creature may be chosen
+// for both) and 611.2a/613.4c/514.2 (until-end-of-turn layer-7c pump). Two shipped `PumpTarget`
+// entries, one target group per printed instance, following Badlands Revival's multi-group shape.
+// Pinned 2013-01-24 ruling: the same creature may be chosen for both targets, or two different
+// creatures. -> EXERCISED by
+// `q116_pump_canary_simplest_martial_glory_uses_two_independent_targets`.
+(
+  id: "martial_glory",
+  name: "Martial Glory",
+  face_id: "martial_glory",
+  mana_cost: "{R}{W}",
+  types: ["Instant"],
+  spell_effect: [
+    PumpTarget(power: 3, toughness: 0, subject: Chosen((kind: Creature))),
+    PumpTarget(power: 0, toughness: 3, subject: Chosen((kind: Creature))),
+  ],
+  targeting: Some((groups: [
+    (min: 1, max: 1, effect_indices: [0]),
+    (min: 1, max: 1, effect_indices: [1]),
+  ])),
+)

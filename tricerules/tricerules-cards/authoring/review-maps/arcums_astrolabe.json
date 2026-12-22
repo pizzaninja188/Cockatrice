@@ -1,0 +1,80 @@
+{
+  "format_version": 1,
+  "oracle_id": "ec463bde-dadf-4044-8e41-71338fd4d62f",
+  "spans": [
+    {
+      "face_id": "arcums_astrolabe",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/mana_cost"
+      ]
+    },
+    {
+      "face_id": "arcums_astrolabe",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "arcums_astrolabe",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ManaSymbol::S",
+      "typed_path": "/faces/0/mana_cost"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::ProduceMana",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q116_batch_a::q116_artifact_canary_hardest_arcums_astrolabe_is_paid_with_snow_mana",
+      "covers": "the printed snow mana cost is paid by snow-source mana and the entry trigger draws"
+    },
+    {
+      "test": "scenario q116_batch_a::q116_artifact_arcums_astrolabe_adds_one_mana_of_any_color",
+      "covers": "the mana ability offers all five colors"
+    },
+    {
+      "test": "mechanic_registry::q116_batch_a::q116_artifacts_map_the_shared_entry_draw_and_each_printed_rider",
+      "covers": "shared entry draw and printed artifact riders"
+    },
+    {
+      "test": "mechanic_registry::q116_batch_a::q116_batch_identities_and_mana_values_match_the_pinned_bulk",
+      "covers": "printed identity and characteristics of arcums_astrolabe"
+    },
+    {
+      "test": "mechanic_registry::q116_batch_a::q116_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for arcums_astrolabe"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,21 @@
+// Oracle bc32c24f-2f2a-4125-917c-60d425166640; source/rulings checked 2026-12-12 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 601.2d (division at cast, at least one per target), 115.1/115.3, 120.3 and 608.2b. The
+// pinned 2012-07-01 ruling restates the one/two/three allocations chosen as the spell is cast.
+// Copy of Arc Lightning's exact `DamageTargets(amount: 3)` and one-to-three target group.
+(
+  id: "flames_of_the_firebrand",
+  name: "Flames of the Firebrand",
+  face_id: "flames_of_the_firebrand",
+  mana_cost: "{2}{R}",
+  types: ["Sorcery"],
+  spell_effect: [DamageTargets(
+    amount: 3,
+    target: (),
+  )],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 3,
+    effect_indices: [0],
+  )])),
+)

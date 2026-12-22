@@ -1,0 +1,25 @@
+// Oracle 0edd4894-0df0-4a4e-8a96-d20360ea81c7; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.20a-b (vigilance), 602.1/602.2 (activation and printed cost), 611.2c/613.4c (fixed
+// affected set and layer-7c pump) and 514.2 (the pump ends at cleanup). No pinned ruling.
+// Copy of Screeching Phoenix's reviewed controller-team pump plus the printed Vigilance keyword.
+(
+  id: "akroan_phalanx",
+  name: "Akroan Phalanx",
+  face_id: "akroan_phalanx",
+  mana_cost: "{3}{W}",
+  types: ["Creature", "Human", "Soldier"],
+  power: 3,
+  toughness: 3,
+  keywords: [Vigilance],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [Mana("{2}{R}")],
+    effect: [PumpAll(
+      filter: (controller: Some(YouControl)),
+      power: 1,
+      toughness: 0,
+    )],
+  )],
+)

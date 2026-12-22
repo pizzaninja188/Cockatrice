@@ -1,0 +1,59 @@
+{
+  "format_version": 1,
+  "oracle_id": "12f252b1-d3da-43af-ab31-0c8a6807c3c4",
+  "spans": [
+    {
+      "face_id": "integrity",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "intervention",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/1/spell_effect/0",
+        "/faces/1/spell_effect/1",
+        "/faces/1/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/1/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/1/spell_effect/1"
+    },
+    {
+      "symbol": "TargetKind::AnyTarget",
+      "typed_path": "/faces/1/spell_effect/0/DamageTarget/target"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q153_batch_b::q153_split_canary_hardest_integrity_intervention_damages_gains_and_fizzles",
+      "covers": "Integrity pays the hybrid red branch for +2/+2; Intervention deals 3 and gains 3, and gains nothing when its only target is illegal"
+    },
+    {
+      "test": "mechanic_registry::q153_batch_b::q153_split_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, costs, types and fingerprints for integrity_intervention"
+    },
+    {
+      "test": "mechanic_registry::q153_batch_b::q153_split_cards_match_the_printed_half_effects",
+      "covers": "typed pump, any-target damage and life gain halves"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

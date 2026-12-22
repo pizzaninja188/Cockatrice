@@ -1,0 +1,33 @@
+// Oracle 6ef46fd7-82db-45d3-b02e-7312384577f3; source/rulings checked 2026-12-18 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.3 (defender), 602.1/602.2 (activation and printed costs), 118.3 (tap payment),
+// 400.2/404.1 (public graveyard) and 608.2b (stale target). No pinned ruling. Copy of
+// Hoverstone Pilgrim's MoveGraveyardCards(owner: AnyPlayer, destination: LibraryBottom) with
+// the printed {T} cost and Defender keyword.
+(
+  id: "junktroller",
+  name: "Junktroller",
+  face_id: "junktroller",
+  mana_cost: "{4}",
+  types: ["Artifact", "Creature", "Golem"],
+  power: 0,
+  toughness: 6,
+  keywords: [Defender],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Tap],
+      effect: [MoveGraveyardCards(filter: (owner: AnyPlayer), destination: LibraryBottom)],
+      targeting: Some((groups: [
+        (
+          min: 1,
+          max: 1,
+          prompt: "Choose target card in a graveyard",
+          effect_indices: [0],
+        ),
+      ])),
+    ),
+  ],
+)

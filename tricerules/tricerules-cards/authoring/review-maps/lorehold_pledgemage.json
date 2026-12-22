@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "2c18d692-612c-4d43-b5dd-bd2bff37bbcb",
+  "spans": [
+    {
+      "face_id": "lorehold_pledgemage",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "lorehold_pledgemage",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::FirstStrike",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverPlayerCastsOrCopiesSpell",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q160_batch_a::q160_magecraft_cards_apply_printed_values_and_expire",
+      "covers": "actual lorehold_pledgemage is a first-striking 2/2 that gets +1/+0 on its controller's instant or sorcery cast and returns to 2/2 at cleanup"
+    },
+    {
+      "test": "scenario q160_batch_a::q160_lorehold_pledgemage_casts_with_its_hybrid_cost",
+      "covers": "actual lorehold_pledgemage pays {1}{R/W}{R/W} with white and red mana and rejects three colorless mana without consuming the card"
+    },
+    {
+      "test": "mechanic_registry::q160_batch_a::q160_magecraft_cards_match_trigger_and_effects",
+      "covers": "reviewed first strike and +1/+0 magecraft trigger"
+    },
+    {
+      "test": "mechanic_registry::q160_batch_a::q160_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle fingerprint for lorehold_pledgemage"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

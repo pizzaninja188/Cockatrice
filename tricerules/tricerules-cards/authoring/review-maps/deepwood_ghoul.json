@@ -1,0 +1,50 @@
+{
+  "format_version": 1,
+  "oracle_id": "d99cd2d0-32b8-4edc-8089-557c48dd4be0",
+  "spans": [
+    {
+      "face_id": "deepwood_ghoul",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/costs/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::PayLife",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Regenerate",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q142_batch_a::q142_pay_life_regenerate_canary_deepwood_ghoul_pays_two_and_survives_destruction",
+      "covers": "actual Deepwood Ghoul pays two life, creates a shield and survives lethal damage"
+    },
+    {
+      "test": "scenario q142_batch_a::q142_pay_life_regenerate_cards_pay_their_printed_life_and_keep_their_keywords",
+      "covers": "actual Deepwood Ghoul is exercised by the shared printed-life and keyword scenario"
+    },
+    {
+      "test": "scenario q142_batch_a::q142_pay_life_regenerate_cards_reject_a_payment_below_the_printed_amount",
+      "covers": "actual Deepwood Ghoul rejects a two-life payment from one life"
+    },
+    {
+      "test": "mechanic_registry::q142_batch_a::q142_pay_life_cards_match_the_printed_activation_and_keywords",
+      "covers": "reviewed identity, life cost and regenerate effect"
+    },
+    {
+      "test": "mechanic_registry::q142_batch_a::q142_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

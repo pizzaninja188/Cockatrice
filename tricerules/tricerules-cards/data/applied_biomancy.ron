@@ -1,0 +1,41 @@
+// Oracle 93ee2ea1-4f9b-47dd-b7d4-b0ed5a26d719; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 700.2 (choose one or both; chosen modes resolve in printed order), 115.1 (each mode owns its
+// own target group), 611.2a/613.4c (until-end-of-turn pump) and 400.3 (return to owner's hand).
+// No pinned ruling. Copy of Subtle Strike's one-or-both modal form with Tormentor Exarch's pump
+// and Unsummon's ReturnToOwnersHand payloads.
+(
+  id: "applied_biomancy",
+  name: "Applied Biomancy",
+  face_id: "applied_biomancy",
+  mana_cost: "{G}{U}",
+  types: ["Instant"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 2,
+    modes: [
+      (
+        mode_id: "pump",
+        presentation: OracleLines([2]),
+        effects: [PumpTarget(power: 1, toughness: 1)],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target creature",
+          effect_indices: [0],
+        )])),
+      ),
+      (
+        mode_id: "return_creature",
+        presentation: OracleLines([3]),
+        effects: [ReturnToOwnersHand(subject: Chosen((kind: Creature)))],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target creature",
+          effect_indices: [0],
+        )])),
+      ),
+    ],
+  ),
+)

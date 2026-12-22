@@ -1,0 +1,22 @@
+// Oracle 1195de01-f0ee-42c1-8e9e-a4bb90dd4932; source/rulings checked 2026-12-09 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9a-b (flying) and 614.1c/614.12/122.6 (the entry replacement puts exactly one -1/-1
+// counter on the creature as it enters). No pinned ruling.
+// Copy of the reviewed Moonlit Lamenter entry counter with the printed Flying keyword.
+(
+  id: "bloodied_ghost",
+  name: "Bloodied Ghost",
+  face_id: "bloodied_ghost",
+  mana_cost: "{1}{W/B}{W/B}",
+  types: ["Creature", "Spirit"],
+  power: 3,
+  toughness: 3,
+  keywords: [Flying],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: EntersWithCounters(counter: MinusOneMinusOne, amount: 1),
+    ),
+  ],
+)

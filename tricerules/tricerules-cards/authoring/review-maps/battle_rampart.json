@@ -1,0 +1,72 @@
+{
+  "format_version": 1,
+  "oracle_id": "ec187304-4c05-44da-8ad5-7c56f6b05212",
+  "spans": [
+    {
+      "face_id": "battle_rampart",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "battle_rampart",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Defender",
+      "typed_path": "/faces/0/keywords/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GrantKeywords",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/GrantKeywords/keywords/0"
+    },
+    {
+      "symbol": "TargetGroupDef",
+      "typed_path": "/faces/0/activated_abilities/0/targeting/groups/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q110_batch_c::q110_defender_activations_print_defender_and_one_activation",
+      "covers": "actual battle_rampart: the printed Defender keyword plus exactly one battlefield activation"
+    },
+    {
+      "test": "scenario q110_batch_c::q110_defender_activations_cannot_attack",
+      "covers": "actual battle_rampart: CR 702.3b rejects it as an attacker while a nondefender is accepted"
+    },
+    {
+      "test": "scenario q110_batch_c::q110_defender_activations_battle_rampart_grants_haste_until_end_of_turn",
+      "covers": "actual battle_rampart: the tap-only activation grants haste, so a summoning-sick creature can attack and combat advances"
+    },
+    {
+      "test": "mechanic_registry::q110_batch_c::q110_defender_activations_map_definitions_and_print_defender_plus_one_activation",
+      "covers": "exact identity, the tap-only cost, the one-creature target group and the haste keyword grant"
+    },
+    {
+      "test": "mechanic_registry::q110_batch_c::q110_batch_c_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "scenario q110_batch_c::q110_defender_activations_targeted_abilities_reject_a_noncreature",
+      "covers": "actual battle_rampart: a noncreature permanent is an illegal target and the rejected activation pays nothing"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,50 @@
+// Oracle 10f0e797-3887-4c2b-9cff-80f110b952e1; source/rulings checked 2026-12-06 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.8a (flash), 303.4a (Aura target and attach), 508.1c/509.1b (the attack and block
+// prohibitions), 602.5 (a player can't begin to activate an ability of the permanent) and 704.5m
+// (unattached Aura cleanup).
+// One shipped typed shape: the `enchant creature` + printed Flash Aura with the Petrify pair of
+// static entries, `AttachedModifier(restriction: (cant_attack: true, cant_block: true))` and
+// `ProhibitActivatedAbilitiesOfAttachedPermanent`. Petrify prints both on the same line; this card
+// prints them on one line too, so both entries carry `[3]`.
+// Pinned 2019-01-25 rulings.
+//   (a) Activated abilities contain a colon and keyword abilities with colons are activated;
+//       triggered abilities (starting with "when", "whenever" or "at") are unaffected.
+//       -> MAPPED: the second static entry is `ProhibitActivatedAbilitiesOfAttachedPermanent`, the
+//          same rule prohibition Petrify and Arrest ship, which names activated abilities and leaves
+//          triggered ones alone. `q106_flash_aura_lock_canary_lawmages_binding_prohibits_attack_and_block`
+//          exercises the combat prohibitions on the same printed line, and
+//          `mechanic_registry::q106_batch::q106_auras_carry_exactly_their_printed_attached_rider`
+//          pins the prohibition entry by name; the activated-vs-triggered distinction itself is
+//          existing tested engine behaviour.
+//   (b) A creature that has already attacked or blocked is not removed from combat, and an
+//       already-activated ability is not countered.
+//       -> EXERCISED for the combat half by
+//          `q106_flash_aura_lock_lawmages_binding_does_not_remove_a_blocker`, which declares a
+//          blocker, casts this Aura afterwards, and requires the blocker to stay in combat.
+//       -> REUSED for the already-activated half: the shared
+//          `activation_restrictions::attached_activation_prohibition_preserves_keywords_static_and_triggered_abilities`
+//          regression covers the typed `ProhibitActivatedAbilitiesOfAttachedPermanent` effect for
+//          every card that ships it, including this one. No card-specific scenario activates an
+//          ability after this Aura arrives.
+(
+  id: "lawmages_binding",
+  name: "Lawmage's Binding",
+  face_id: "lawmages_binding",
+  mana_cost: "{1}{W}{U}",
+  types: ["Enchantment", "Aura"],
+  keywords: [Flash],
+  spell_effect: [AuraAttach()],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([3]),
+      definition: AttachedModifier(restriction: (cant_attack: true, cant_block: true)),
+    ),
+    (
+      ability_id: "static_02",
+      presentation: OracleLines([3]),
+      definition: ProhibitActivatedAbilitiesOfAttachedPermanent,
+    ),
+  ],
+)

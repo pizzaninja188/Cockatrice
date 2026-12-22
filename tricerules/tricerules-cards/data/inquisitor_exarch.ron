@@ -1,0 +1,37 @@
+// Oracle 7deae378-9291-487e-9f0b-1deaf37218a8; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.3c/700.2b (triggered choose-one mode chosen on the stack), 119.3 (life loss) and 608.2c.
+// No pinned ruling. Copy of the Downwind Ambusher triggered modal form with Trufflesnout-style
+// GainLife and Bump in the Night's OpponentPlayer life-loss target.
+(
+  id: "inquisitor_exarch",
+  name: "Inquisitor Exarch",
+  face_id: "inquisitor_exarch",
+  mana_cost: "{W}{W}",
+  types: ["Creature", "Phyrexian", "Cleric"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1, 2, 3]),
+    trigger: WhenSelfEntersBattlefield,
+    modal: Some((min_modes: 1, max_modes: 1, modes: [
+      (
+        mode_id: "gain_life",
+        presentation: OracleLines([2]),
+        effects: [GainLife(amount: 2)],
+      ),
+      (
+        mode_id: "opponent_loses_life",
+        presentation: OracleLines([3]),
+        effects: [TargetPlayerLosesLife(amount: 2, target: (kind: OpponentPlayer))],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target opponent",
+          effect_indices: [0],
+        )])),
+      ),
+    ])),
+  )],
+)

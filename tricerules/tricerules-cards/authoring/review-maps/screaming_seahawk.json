@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "02b5ea0b-c0a3-4213-9064-e688190fca5e",
+  "spans": [
+    {
+      "face_id": "screaming_seahawk",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "screaming_seahawk",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "InstructionKind::Choose",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose"
+    },
+    {
+      "symbol": "SpellEffectKind::SearchLibrary",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/body/steps/0/kind/Perform/SearchLibrary"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "mechanic_registry::q173_batch_a::q173_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors and printed body of Screaming Seahawk"
+    },
+    {
+      "test": "mechanic_registry::q173_batch_a::q173_named_etb_search_matches_printed_programs",
+      "covers": "reviewed exact-name optional search program and presentation for Screaming Seahawk"
+    },
+    {
+      "test": "mechanic_registry::q173_batch_a::q173_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for screaming_seahawk"
+    },
+    {
+      "test": "scenario q173_batch_a::q173_named_etb_search_cards_match_printed_costs_bodies_and_keywords",
+      "covers": "actual Screaming Seahawk casts for its printed cost and has its printed body and keyword"
+    },
+    {
+      "test": "scenario q173_batch_a::q173_named_etb_search_cards_find_only_their_named_card",
+      "covers": "actual Screaming Seahawk finds only its own exact printed name, reveals it to hand and shuffles"
+    },
+    {
+      "test": "scenario q173_batch_a::q173_named_etb_search_cards_may_decline_without_searching",
+      "covers": "actual Screaming Seahawk may decline the optional search without shuffling"
+    },
+    {
+      "test": "scenario q173_batch_a::q173_canary_simplest_screaming_seahawk_searches_named_card",
+      "covers": "simplest canary casts, searches its own named copy, reveals and shuffles"
+    },
+    {
+      "test": "scenario q173_batch_a::q173_named_etb_search_may_fail_to_find_and_still_shuffles",
+      "covers": "optional exact-name search may fail to find and still shuffles"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

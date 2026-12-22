@@ -1,0 +1,21 @@
+// Oracle 33c722cf-b4bf-431f-aefd-ee96241a7fbf; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 305.1/611.3 (land-play permission from own graveyard) and 400.7. Both pinned 2018-07-13
+// rulings (no graveyard land-ability activations; ordinary land timing and one-land-per-turn
+// limit unchanged) are dispositioned in the family record. Copy of Icetill Explorer's
+// PlayLandsFromOwnGraveyard static with the printed {3} Artifact identity.
+(
+  id: "crucible_of_worlds",
+  name: "Crucible of Worlds",
+  face_id: "crucible_of_worlds",
+  mana_cost: "{3}",
+  types: ["Artifact"],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: PlayLandsFromOwnGraveyard,
+    ),
+  ],
+)

@@ -1,0 +1,27 @@
+// Oracle f05e3fb4-a7e0-4dfa-9f3e-5109be79ef16; source/rulings checked 2026-12-12 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// No card-specific pinned ruling. CR 702.14a-d (landwalk), 602.1a/602.2 (activated ability,
+// targets first), 701.21a (sacrifice as a cost), 406.2/701.7b (exile) and 608.2b (stale target).
+// Copy of Whispering Shade's Swamp landwalk plus Crypt Creeper's sacrifice-then-exile ability.
+(
+  id: "sewerdreg",
+  name: "Sewerdreg",
+  face_id: "sewerdreg",
+  mana_cost: "{3}{B}{B}",
+  types: ["Creature", "Spirit"],
+  power: 3,
+  toughness: 3,
+  evasions: [Landwalk(land_subtype: "Swamp")],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [SacrificeSelf],
+    effect: [MoveGraveyardCards(filter: (owner: AnyPlayer), destination: Exile)],
+    targeting: Some((groups: [(
+      min: 1,
+      max: 1,
+      prompt: "Choose target card in a graveyard",
+      effect_indices: [0],
+    )])),
+  )],
+)

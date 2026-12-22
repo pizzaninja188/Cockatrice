@@ -1,0 +1,29 @@
+// Oracle 8f68f6d5-1953-4ccd-8af0-7d0a69139556; source/rulings checked 2026-12-11 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 303.4a (Aura attach), 613.4c (attached +1/+2), 603.6c/603.10a (dies trigger from the
+// battlefield), 400.7/608.2b (return the exact card while it is still in the graveyard) and 704.5m
+// (unattached Aura cleanup). The card has no pinned card-specific ruling.
+// Copy of Mortus Strider's self-return trigger plus a reviewed AttachedModifier static ability.
+(
+  id: "brilliant_halo",
+  name: "Brilliant Halo",
+  face_id: "brilliant_halo",
+  mana_cost: "{1}{W}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: AttachedModifier(delta_power: 1, delta_toughness: 2),
+    ),
+  ],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([3]),
+      trigger: WhenSelfDies,
+      effect: [ReturnTriggeredCard(from: [Graveyard], reference: AbilitySource, destination: Hand)],
+    ),
+  ],
+)

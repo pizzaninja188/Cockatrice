@@ -1,0 +1,21 @@
+// Oracle f1b36dde-9cde-46c8-8d5a-9ad93feba41f; source/rulings checked 2026-12-12 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 604.3 (characteristic-defining ability), 208.2a (P/T defined by a count in every zone),
+// 613.4a (layer 7a) and 305.6 (lands on the battlefield). Pinned 2026-06-29 ruling: the ability
+// works in all zones. Copy of Lumbering Worldwagon's land-count CDA with both P/T components.
+(
+  id: "mirkwood_pathmaker",
+  name: "Mirkwood Pathmaker",
+  face_id: "mirkwood_pathmaker",
+  mana_cost: "{2}{G}",
+  types: ["Creature", "Elf", "Ranger"],
+  characteristic_defining_abilities: [(
+    ability_id: "characteristic_01",
+    presentation: OracleLines([1]),
+    definition: CountScaledPowerToughness(
+      count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Land]))),
+      power_per_match: 1,
+      toughness_per_match: 1,
+    ),
+  )],
+)

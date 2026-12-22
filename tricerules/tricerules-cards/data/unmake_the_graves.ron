@@ -1,0 +1,26 @@
+// Oracle d9b99c58-8e2e-496c-8288-eda934f49162; source/rulings checked 2026-12-07 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.51a-c (convoke), 601.2h (payment order), 115.1a/601.2c (up to two targets chosen at cast),
+// 608.2b (stale targets) and 400.7 (a graveyard card moves to hand as a new object).
+// Two independent typed entries: the printed Convoke keyword and the shipped two-target
+// `MoveGraveyardCards(..., Hand)` payload Dutiful Return ships with the same `min: 0, max: 2` group.
+// The six pinned 2024-01-12 convoke rulings are dispositioned once in the family record. No
+// card-specific ruling changes the printed behavior.
+(
+  id: "unmake_the_graves",
+  name: "Unmake the Graves",
+  face_id: "unmake_the_graves",
+  mana_cost: "{4}{B}",
+  types: ["Instant"],
+  keywords: [Convoke],
+  spell_effect: [MoveGraveyardCards(
+    filter: (card: Some((card_type: Some(Creature)))),
+    destination: Hand,
+  )],
+  targeting: Some((groups: [(
+    min: 0,
+    max: 2,
+    prompt: "Choose up to two target creature cards in your graveyard",
+    effect_indices: [0],
+  )])),
+)

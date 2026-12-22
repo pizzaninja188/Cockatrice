@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "39d283e0-9d9b-4c04-aa6a-66a9883af9a2",
+  "spans": [
+    {
+      "face_id": "toucan_puffin",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "toucan_puffin",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/triggered_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q118_batch_a::q118_flying_canary_simplest_toucan_puffin_pumps_a_creature_you_control",
+      "covers": "actual Toucan-Puffin gives a target creature you control the printed +2/+0 and rejects an opponent's creature"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

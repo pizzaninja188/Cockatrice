@@ -1,0 +1,74 @@
+{
+  "format_version": 1,
+  "oracle_id": "c29a04ab-4e14-45d8-a993-3fffd0e2f6eb",
+  "spans": [
+    {
+      "face_id": "rod_of_ruin",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/effect/0",
+        "/faces/0/activated_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::Tap",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/activated_abilities/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q192_batch_a::q192_canary_damage_simplest_rod_of_ruin",
+      "covers": "canary simplest: actual rod_of_ruin casts for {4}, deals exactly 1 damage to the opponent for {3}, {T}, taps and rejects a repeat activation"
+    },
+    {
+      "test": "scenario q192_batch_a::q192_damage_cards_cast_with_exact_characteristics",
+      "covers": "actual rod_of_ruin casts for {4} as a colorless noncreature Artifact with no body"
+    },
+    {
+      "test": "scenario q192_batch_a::q192_damage_cards_activate_for_printed_damage_and_tap",
+      "covers": "actual rod_of_ruin deals exactly 1 damage to a player or creature for {3}, {T}"
+    },
+    {
+      "test": "scenario q192_batch_a::q192_damage_cards_reject_underfunded_illegal_foreign_and_sick_activations",
+      "covers": "actual rod_of_ruin rejects underfunded, illegal-target and foreign activations atomically"
+    },
+    {
+      "test": "scenario q192_batch_a::q192_damage_cards_fizzle_on_stale_targets_preserving_costs_and_bystanders",
+      "covers": "actual rod_of_ruin fizzles without damaging a bystander or refunding its paid {3}, {T} cost"
+    },
+    {
+      "test": "scenario q192_batch_a::q192_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual rod_of_ruin rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q192_batch_a::q192_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness, supertypes and printed keywords for rod_of_ruin"
+    },
+    {
+      "test": "mechanic_registry::q192_batch_a::q192_damage_activation_shapes",
+      "covers": "Artifact with {3}, {T} DamageTarget(1, AnyTarget) for rod_of_ruin"
+    },
+    {
+      "test": "mechanic_registry::q192_batch_a::q192_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for rod_of_ruin"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,32 @@
+// Oracle 87aad9fb-e234-4171-a4ae-c686f613d37e; source/rulings checked 2026-12-13 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 303.4 (Aura), 613.4c (attached P/T modifier), 702.16a-c (protection) and 702.35a-d (madness).
+// The nine shared 2022-12-08 rulings require madness to work independently of the discard reason,
+// to ignore the card type's timing, and to use a madness cost that does not change the spell's mana
+// value. Copy of Oakenform's Aura pump, the reviewed AttachedModifier protections field and Just the
+// Wind's Madness static.
+(
+  id: "strength_of_isolation",
+  name: "Strength of Isolation",
+  face_id: "strength_of_isolation",
+  mana_cost: "{1}{W}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: AttachedModifier(
+        delta_power: 1,
+        delta_toughness: 2,
+        protections: [Color(Black)],
+      ),
+    ),
+    (
+      ability_id: "madness",
+      presentation: OracleLines([3]),
+      definition: Madness(cost: "{W}"),
+    ),
+  ],
+)

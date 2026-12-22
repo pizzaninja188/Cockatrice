@@ -1,0 +1,49 @@
+// Oracle 44ed4c0c-a012-4895-a547-b04150553bba; the ten 2018-04-27 rulings were checked against
+// the pinned source. Chapter I's choices are made by the opponents in turn order and sacrificed
+// simultaneously; chapter II's discards are chosen privately and discarded simultaneously; a
+// permanent reanimated by chapter III is exiled if its controller leaves the game.
+// CR 715.2b/715.3a/715.3c/715.4, 101.4/701.21a (each opponent chooses and sacrifices), 701.8
+// (discard), 110.2 (reanimation controller). Copy from Demon's Disciple's
+// creature-or-planeswalker ChooseAndSacrifice, the shipped Discard(EachOpponent) shape, and
+// Reanimate's any-graveyard MoveGraveyardCards.
+(
+  id: "the_eldest_reborn",
+  name: "The Eldest Reborn",
+  face_id: "the_eldest_reborn",
+  mana_cost: "{4}{B}",
+  types: ["Enchantment", "Saga"],
+  triggered_abilities: [
+    (
+      ability_id: "chapter_i",
+      presentation: OracleLines([2]),
+      trigger: SagaChapter(chapters: [1]),
+      effect: [ChooseAndSacrifice(
+        players: EachOpponent,
+        count: 1,
+        filter: (any_of: Some([
+          (kind: Creature),
+          (kind: AnyPermanent, permanent_types: [Planeswalker]),
+        ])),
+      )],
+    ),
+    (
+      ability_id: "chapter_ii",
+      presentation: OracleLines([3]),
+      trigger: SagaChapter(chapters: [2]),
+      effect: [Discard(who: EachOpponent, quantity: Exact(1))],
+    ),
+    (
+      ability_id: "chapter_iii",
+      presentation: OracleLines([4]),
+      trigger: SagaChapter(chapters: [3]),
+      effect: [MoveGraveyardCards(
+        filter: (owner: AnyPlayer, card: Some((any_of: Some([
+          (card_type: Some(Creature)),
+          (card_type: Some(Planeswalker)),
+        ])))),
+        destination: Battlefield(tapped: false),
+      )],
+      targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+    ),
+  ],
+)

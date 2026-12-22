@@ -1,0 +1,393 @@
+{
+  "queue": "queue-v102",
+  "product_paths": [
+    "tricerules/CARDS.md",
+    "tricerules/tricerules-cards/authoring/review-maps/complete_disregard.json",
+    "tricerules/tricerules-cards/authoring/review-maps/fanged_flames.json",
+    "tricerules/tricerules-cards/authoring/review-maps/fiery_conclusion.json",
+    "tricerules/tricerules-cards/authoring/review-maps/launch_party.json",
+    "tricerules/tricerules-cards/authoring/review-maps/oblivion_strike.json",
+    "tricerules/tricerules-cards/authoring/review-maps/rigging_runner.json",
+    "tricerules/tricerules-cards/authoring/review-maps/spontaneous_combustion.json",
+    "tricerules/tricerules-cards/authoring/review-maps/storm_fleet_aerialist.json",
+    "tricerules/tricerules-cards/authoring/review-maps/war-name_aspirant.json",
+    "tricerules/tricerules-cards/data/complete_disregard.ron",
+    "tricerules/tricerules-cards/data/fanged_flames.ron",
+    "tricerules/tricerules-cards/data/fiery_conclusion.ron",
+    "tricerules/tricerules-cards/data/launch_party.ron",
+    "tricerules/tricerules-cards/data/oblivion_strike.ron",
+    "tricerules/tricerules-cards/data/rigging_runner.ron",
+    "tricerules/tricerules-cards/data/spontaneous_combustion.ron",
+    "tricerules/tricerules-cards/data/storm_fleet_aerialist.ron",
+    "tricerules/tricerules-cards/data/war-name_aspirant.ron",
+    "tricerules/tricerules-cards/presentation/oracle_fingerprints.tsv",
+    "tricerules/tricerules-cards/tests/q102_batch_a.rs",
+    "tricerules/tricerules-cards/tests/q102_batch_b.rs",
+    "tricerules/tricerules-cards/tests/q102_batch_c.rs",
+    "tricerules/tricerules-cards/tests/suites/mechanic_registry.rs",
+    "tricerules/tricerules-core/tests/scenario.rs",
+    "tricerules/tricerules-core/tests/scenario/q102_batch_a.rs",
+    "tricerules/tricerules-core/tests/scenario/q102_batch_b.rs",
+    "tricerules/tricerules-core/tests/scenario/q102_batch_c.rs"
+  ],
+  "product_digest": "aa077d96ff52f664337fcd1b561b03b65648c5e18bb8c29c9640758e8599c159",
+  "record_paths": [
+    "build/campaign/blocked.tsv",
+    "build/campaign/families/q102-01-devoid-exile/family.md",
+    "build/campaign/families/q102-02-raid-counters/family.md",
+    "build/campaign/families/q102-03-sac-cost-removal/family.md",
+    "build/campaign/queue-v102/cards.tsv",
+    "build/campaign/queue-v102/families/01-devoid-exile/rulings/46515251-2172-4b0a-81ac-4c0120b73360.jsonl",
+    "build/campaign/queue-v102/families/01-devoid-exile/rulings/ad3564f5-11f7-456b-8881-4db00a18a2ed.jsonl",
+    "build/campaign/queue-v102/families/01-devoid-exile/rulings/b0bd842c-d518-42b3-850c-22a70f7f1436.jsonl",
+    "build/campaign/queue-v102/families/01-devoid-exile/source-index.tsv",
+    "build/campaign/queue-v102/families/01-devoid-exile/source/46515251-2172-4b0a-81ac-4c0120b73360.json",
+    "build/campaign/queue-v102/families/01-devoid-exile/source/ad3564f5-11f7-456b-8881-4db00a18a2ed.json",
+    "build/campaign/queue-v102/families/01-devoid-exile/source/b0bd842c-d518-42b3-850c-22a70f7f1436.json",
+    "build/campaign/queue-v102/families/02-raid-counters/rulings/448c84f9-712b-4970-8719-2ab9c2a59d20.jsonl",
+    "build/campaign/queue-v102/families/02-raid-counters/rulings/72b600e3-d671-4279-8ca6-9a3d6e774b53.jsonl",
+    "build/campaign/queue-v102/families/02-raid-counters/rulings/b128d0cf-77d9-4751-99c6-0f3bc3660318.jsonl",
+    "build/campaign/queue-v102/families/02-raid-counters/source-index.tsv",
+    "build/campaign/queue-v102/families/02-raid-counters/source/448c84f9-712b-4970-8719-2ab9c2a59d20.json",
+    "build/campaign/queue-v102/families/02-raid-counters/source/72b600e3-d671-4279-8ca6-9a3d6e774b53.json",
+    "build/campaign/queue-v102/families/02-raid-counters/source/b128d0cf-77d9-4751-99c6-0f3bc3660318.json",
+    "build/campaign/queue-v102/families/03-sac-cost-removal/rulings/0f81064d-01cd-4a61-8aea-2544e4d14b70.jsonl",
+    "build/campaign/queue-v102/families/03-sac-cost-removal/rulings/91af3c81-615a-4b89-acf2-34c72001ebbd.jsonl",
+    "build/campaign/queue-v102/families/03-sac-cost-removal/rulings/f713a6b4-bd9c-4bc3-9e00-26ecf16e4a92.jsonl",
+    "build/campaign/queue-v102/families/03-sac-cost-removal/source-index.tsv",
+    "build/campaign/queue-v102/families/03-sac-cost-removal/source/0f81064d-01cd-4a61-8aea-2544e4d14b70.json",
+    "build/campaign/queue-v102/families/03-sac-cost-removal/source/91af3c81-615a-4b89-acf2-34c72001ebbd.json",
+    "build/campaign/queue-v102/families/03-sac-cost-removal/source/f713a6b4-bd9c-4bc3-9e00-26ecf16e4a92.json",
+    "build/campaign/queue-v102/revalidation.tsv",
+    "build/campaign/queue-v102/review-brief.md",
+    "build/campaign/queue-v102/selection.md",
+    "build/campaign/status.tsv"
+  ],
+  "round": "r3",
+  "families": {
+    "01-devoid-exile": [
+      "complete_disregard",
+      "oblivion_strike",
+      "fanged_flames"
+    ],
+    "02-raid-counters": [
+      "rigging_runner",
+      "storm_fleet_aerialist",
+      "war-name_aspirant"
+    ],
+    "03-sac-cost-removal": [
+      "fiery_conclusion",
+      "spontaneous_combustion",
+      "launch_party"
+    ]
+  },
+  "snapshot": {
+    "path": "build/campaign/queue-v102/review/snapshot-r3.tar",
+    "sha256": "3ef877ef9c89d6821117f3f75fc113f9f1d497020614c4296eef26bfc2867c84",
+    "bytes": 2283520
+  },
+  "pinned_bulk": {
+    "path": "oracle-cards.jsonl.gz",
+    "sha256": "1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6"
+  },
+  "pinned_bulk_campaign": {
+    "path": "/tmp/scryfall-analysis/oracle-cards.jsonl.gz",
+    "sha256": "a9a2fd3b550cc5cff4cec9bbc82aaf5fb8e3f781b4b95a896a0d94c15dce7853"
+  },
+  "pinned_rulings": {
+    "path": "build/campaign/source/rulings.jsonl.gz",
+    "sha256": "84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d"
+  },
+  "entries": [
+    {
+      "path": "build/campaign/blocked.tsv",
+      "sha256": "888adaff8e777744bd005bb2f2d4a7f84a6f3ed0e223fe25b3766c9e8efb5385",
+      "bytes": 30020
+    },
+    {
+      "path": "build/campaign/families/q102-01-devoid-exile/family.md",
+      "sha256": "4cc4c006e8ffd2b8aa38ada8834513924485454bc3327951aeb5c38ce49982fe",
+      "bytes": 6819
+    },
+    {
+      "path": "build/campaign/families/q102-02-raid-counters/family.md",
+      "sha256": "a58b72e1bccdd59ac3d94a34e03026b82ada6e66874def0fb236c4eab131f269",
+      "bytes": 5625
+    },
+    {
+      "path": "build/campaign/families/q102-03-sac-cost-removal/family.md",
+      "sha256": "079e10d3aaa8b66c0d714d866b679fc475566bd5ce83e47bbac2cf884d815dde",
+      "bytes": 7012
+    },
+    {
+      "path": "build/campaign/queue-v102/cards.tsv",
+      "sha256": "86405a0d9e5b1f3aaee8357a244d0d9eb8da3d35015d0bb99104be46f01d35c3",
+      "bytes": 1001
+    },
+    {
+      "path": "build/campaign/queue-v102/families/01-devoid-exile/rulings/46515251-2172-4b0a-81ac-4c0120b73360.jsonl",
+      "sha256": "8c2f26822ea0d163d4dbf08541436090b882f92d73e6252f2fa049479ac9ab4c",
+      "bytes": 1790
+    },
+    {
+      "path": "build/campaign/queue-v102/families/01-devoid-exile/rulings/ad3564f5-11f7-456b-8881-4db00a18a2ed.jsonl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "build/campaign/queue-v102/families/01-devoid-exile/rulings/b0bd842c-d518-42b3-850c-22a70f7f1436.jsonl",
+      "sha256": "be22c5c3dbbf1a04c9675ce285d6073f87239e5ae9da24301317ba9a07a6cae2",
+      "bytes": 1461
+    },
+    {
+      "path": "build/campaign/queue-v102/families/01-devoid-exile/source-index.tsv",
+      "sha256": "82d107d80da5dc1465da7923f05b294622fbb52c134c290797e2cf3966ead219",
+      "bytes": 317
+    },
+    {
+      "path": "build/campaign/queue-v102/families/01-devoid-exile/source/46515251-2172-4b0a-81ac-4c0120b73360.json",
+      "sha256": "40f047972708d99b518710b008b16ec6df077b48f3537cb27a3905ece7d0a516",
+      "bytes": 5812
+    },
+    {
+      "path": "build/campaign/queue-v102/families/01-devoid-exile/source/ad3564f5-11f7-456b-8881-4db00a18a2ed.json",
+      "sha256": "4152b2b3eb449ec7144fde488190b9533555fd55a3c1dec496eb33b403eb4e0f",
+      "bytes": 5678
+    },
+    {
+      "path": "build/campaign/queue-v102/families/01-devoid-exile/source/b0bd842c-d518-42b3-850c-22a70f7f1436.json",
+      "sha256": "5c01f6cfcb5ed14c19a71343e3d319964da94f0c3ead8977c0267ef65875a5ef",
+      "bytes": 5774
+    },
+    {
+      "path": "build/campaign/queue-v102/families/02-raid-counters/rulings/448c84f9-712b-4970-8719-2ab9c2a59d20.jsonl",
+      "sha256": "7fcd118a0cd7eabfef92150719e95708e1545a67e30ba2e3b276f9cedac5a655",
+      "bytes": 975
+    },
+    {
+      "path": "build/campaign/queue-v102/families/02-raid-counters/rulings/72b600e3-d671-4279-8ca6-9a3d6e774b53.jsonl",
+      "sha256": "6458f668ae92076cd8fa0b57257702eaf048726bc74dc95a438a9de4976ebd9e",
+      "bytes": 712
+    },
+    {
+      "path": "build/campaign/queue-v102/families/02-raid-counters/rulings/b128d0cf-77d9-4751-99c6-0f3bc3660318.jsonl",
+      "sha256": "9f9b288720584633eb58546366b5135590c3c87e327590d52fcd42c6843a8b9c",
+      "bytes": 712
+    },
+    {
+      "path": "build/campaign/queue-v102/families/02-raid-counters/source-index.tsv",
+      "sha256": "6139c04501f6d60a9ddd9534de14ffba22d6f1a69676c065d8c068af0a06a792",
+      "bytes": 372
+    },
+    {
+      "path": "build/campaign/queue-v102/families/02-raid-counters/source/448c84f9-712b-4970-8719-2ab9c2a59d20.json",
+      "sha256": "d51b316f6f499e95287d60d4f446384437ec5cc8c49173bda50948f6f7baced6",
+      "bytes": 5833
+    },
+    {
+      "path": "build/campaign/queue-v102/families/02-raid-counters/source/72b600e3-d671-4279-8ca6-9a3d6e774b53.json",
+      "sha256": "75ef5e7f8baf4d9408a07091e5da7d9e45b7bcab9af5b466685b404c980f0815",
+      "bytes": 5737
+    },
+    {
+      "path": "build/campaign/queue-v102/families/02-raid-counters/source/b128d0cf-77d9-4751-99c6-0f3bc3660318.json",
+      "sha256": "85dce4c73f06d1e4323acfa1cbddd5b69efb855dc8b12facbe753df86435519d",
+      "bytes": 5773
+    },
+    {
+      "path": "build/campaign/queue-v102/families/03-sac-cost-removal/rulings/0f81064d-01cd-4a61-8aea-2544e4d14b70.jsonl",
+      "sha256": "28d2cf83eef5c03f4e1df37e21d2329ce18edd3d7ec64301ccbdd3cb3fabd402",
+      "bytes": 613
+    },
+    {
+      "path": "build/campaign/queue-v102/families/03-sac-cost-removal/rulings/91af3c81-615a-4b89-acf2-34c72001ebbd.jsonl",
+      "sha256": "bb9b896d5a0dbd2ea0a75c64b164ecabdaa8e7a2aea9efa79d00a27f1b7fa69c",
+      "bytes": 613
+    },
+    {
+      "path": "build/campaign/queue-v102/families/03-sac-cost-removal/rulings/f713a6b4-bd9c-4bc3-9e00-26ecf16e4a92.jsonl",
+      "sha256": "83681921100fd3d818afd201aba7e29265ed22024d96ef2907c63dfdd680cd27",
+      "bytes": 1311
+    },
+    {
+      "path": "build/campaign/queue-v102/families/03-sac-cost-removal/source-index.tsv",
+      "sha256": "0f649ea00476de2fba63dc0f9498442e0acb449a7426a457dcae7e554b6c90d9",
+      "bytes": 306
+    },
+    {
+      "path": "build/campaign/queue-v102/families/03-sac-cost-removal/source/0f81064d-01cd-4a61-8aea-2544e4d14b70.json",
+      "sha256": "9da55a6f7e92e44289c1e934b2505fd25eb9edf66a59e39172b41a4430bc4ce4",
+      "bytes": 5685
+    },
+    {
+      "path": "build/campaign/queue-v102/families/03-sac-cost-removal/source/91af3c81-615a-4b89-acf2-34c72001ebbd.json",
+      "sha256": "7999d16f385899842dfdf59825afedd7453a5298a17a811c19275a9f97bc3a34",
+      "bytes": 5681
+    },
+    {
+      "path": "build/campaign/queue-v102/families/03-sac-cost-removal/source/f713a6b4-bd9c-4bc3-9e00-26ecf16e4a92.json",
+      "sha256": "fd05446041328b7166b2a65335294586283bedd3d7644760e1cc5cd2e1ceddf8",
+      "bytes": 5574
+    },
+    {
+      "path": "build/campaign/queue-v102/revalidation.tsv",
+      "sha256": "be370e8973be0c7af8e7a1a360b52e38ca54a161591e6249c7dfc3000a15f1cc",
+      "bytes": 2040
+    },
+    {
+      "path": "build/campaign/queue-v102/review-brief.md",
+      "sha256": "95afb940fa3c746dc6556c1b24d638809e2eeb07fa7011104588fffcbbee7699",
+      "bytes": 8055
+    },
+    {
+      "path": "build/campaign/queue-v102/selection.md",
+      "sha256": "0790d1ab997d07a96d6e55e7586451f73f7d583a902a92426efe33d227394182",
+      "bytes": 7781
+    },
+    {
+      "path": "build/campaign/status.tsv",
+      "sha256": "62b2945ee63e9fb6a8ab46b22b18630f64c7f8c383f0b5b27c0b57cbd08a04b8",
+      "bytes": 198879
+    },
+    {
+      "path": "tricerules/CARDS.md",
+      "sha256": "0ebabf257ba966cf76d2490eeeddc9c258f127b9dbcd7a75347217a7b09e3eec",
+      "bytes": 864218
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/complete_disregard.json",
+      "sha256": "7aa466027fb6f06e820284c18ef4d9f4b5a188d3f3e1ce47ee6f5b2e895777dd",
+      "bytes": 2332
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/fanged_flames.json",
+      "sha256": "3c023bded97dc5c82162673a46707b130099e6d038680784fb5125d5cfd0dbf7",
+      "bytes": 2530
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/fiery_conclusion.json",
+      "sha256": "381517dbb5ee69650d416c5eb0002a4c0cf17847dcac620819e62285b711a585",
+      "bytes": 2293
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/launch_party.json",
+      "sha256": "44c82c6e5e26ef8fb7e6169cc5961d43cb205230ddfd9750a3524d2ed1db902c",
+      "bytes": 2428
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/oblivion_strike.json",
+      "sha256": "202e606a3238f03052be2278844f9be46d204810b34f1b7c5298c3e90f1dd2e9",
+      "bytes": 2235
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/rigging_runner.json",
+      "sha256": "82ff865b184b248ad616a31e85d66fa2972891ce8f99538a1d2717d07e0a0205",
+      "bytes": 2427
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/spontaneous_combustion.json",
+      "sha256": "0fe46a325ad95e2c90a2b5a1acecc805d49157fba745128bee5c20be70d1a497",
+      "bytes": 1694
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/storm_fleet_aerialist.json",
+      "sha256": "33288900168de1a7b4e849ec24fdd6c297bfd3e5d4631b8e8b0df58b7023fb2a",
+      "bytes": 1980
+    },
+    {
+      "path": "tricerules/tricerules-cards/authoring/review-maps/war-name_aspirant.json",
+      "sha256": "bc8a9ab961b8381cc6ba4f72ba20615400db44bbffb010cee370387f23a507f6",
+      "bytes": 2544
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/complete_disregard.ron",
+      "sha256": "5d1ce6a23b3a8c16b737527f6996691a4970936b3feea6f628be4bc8a1638912",
+      "bytes": 2285
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/fanged_flames.ron",
+      "sha256": "ba826b7f05f2c8f22d0cd5789093ea7cb3e7b9ff4daa0b9c1e12ba5caac38bf5",
+      "bytes": 2361
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/fiery_conclusion.ron",
+      "sha256": "04b4667148c8e629a9fcd2abca8bcb72d34acffb8d7d9a0705c89ebdfbdc3e0c",
+      "bytes": 1713
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/launch_party.ron",
+      "sha256": "c3b249267594da6ae801eb980f154a7ce19ab4fc1bc0164f1900420b75f206df",
+      "bytes": 2244
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/oblivion_strike.ron",
+      "sha256": "3d2022dd38614481e86eba363b3bf51a1f50d84dd9319d268f443ec8b2c9a45d",
+      "bytes": 1202
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/rigging_runner.ron",
+      "sha256": "f979c3bf5bbebd75fb1c89311acce70e6ba49deede08cf62caedcec343a39ae0",
+      "bytes": 1971
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/spontaneous_combustion.ron",
+      "sha256": "7923e975c96d0b37ad0c0d30010ac88081a1e06eebe02559fa99373eb01709fc",
+      "bytes": 1719
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/storm_fleet_aerialist.ron",
+      "sha256": "44104dbdb4b54dad9c4f4435603bd6f4381c1fc64b3a27137f1cb515e8731719",
+      "bytes": 1630
+    },
+    {
+      "path": "tricerules/tricerules-cards/data/war-name_aspirant.ron",
+      "sha256": "86529b1194626f5e4f9de2a3b676af04db03f6f99f778a43d2f627afcd4e5152",
+      "bytes": 2336
+    },
+    {
+      "path": "tricerules/tricerules-cards/presentation/oracle_fingerprints.tsv",
+      "sha256": "61c03decd406f6f9188203ee36808f43518db66cf247fac531daa9eac9efabbc",
+      "bytes": 752579
+    },
+    {
+      "path": "tricerules/tricerules-cards/tests/q102_batch_a.rs",
+      "sha256": "1d6b1a44a4bf6c1532c5ad6fd365694577340498294c441a71efca65e9b4801b",
+      "bytes": 7527
+    },
+    {
+      "path": "tricerules/tricerules-cards/tests/q102_batch_b.rs",
+      "sha256": "22710e60a4e65e50764b15d28935708d0b1f582df5a26a49a89d3b6f2a062a01",
+      "bytes": 8058
+    },
+    {
+      "path": "tricerules/tricerules-cards/tests/q102_batch_c.rs",
+      "sha256": "db7a16ddeb2594867d2068339377ad28477812cbd81accbb4853ee7d4ae6ad28",
+      "bytes": 7642
+    },
+    {
+      "path": "tricerules/tricerules-cards/tests/suites/mechanic_registry.rs",
+      "sha256": "2547b3b8446dd317c9714a63fbc07bffb97a026c9d007c51e29bdad8d2e3003c",
+      "bytes": 41160
+    },
+    {
+      "path": "tricerules/tricerules-core/tests/scenario.rs",
+      "sha256": "d9840fbe37f8740fb04d0122bac11f7f7564bf7fda8583911213b73593383d3a",
+      "bytes": 87758
+    },
+    {
+      "path": "tricerules/tricerules-core/tests/scenario/q102_batch_a.rs",
+      "sha256": "5a0c3311601fdc02d27441ed15d4a81c2d73a5235400e22e0f4c2bc343d2c934",
+      "bytes": 12834
+    },
+    {
+      "path": "tricerules/tricerules-core/tests/scenario/q102_batch_b.rs",
+      "sha256": "84d8adac1d1c249e26107ba306c1670e3b80f3cec30c847ee9c49fd355f7f8a0",
+      "bytes": 13856
+    },
+    {
+      "path": "tricerules/tricerules-core/tests/scenario/q102_batch_c.rs",
+      "sha256": "e7d2d8db1fe346a79a138c1603fca1696d1a82e7cb4572360c6f12cca3a0d57c",
+      "bytes": 16802
+    }
+  ]
+}

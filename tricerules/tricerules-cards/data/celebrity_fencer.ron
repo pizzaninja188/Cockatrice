@@ -1,0 +1,24 @@
+// Oracle 39f7e59e-28dd-477e-be38-3fa515838ca4; source/rulings checked 2026-12-11 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 122.1 (+1/+1 counter), 603.2 and 603.6a (enters-the-battlefield event). Alliance is an
+// ability word, not a keyword. No pinned ruling.
+// One shipped typed shape: EPF Point Squad's another-creature-enters trigger with the counter
+// effect; the source is excluded from its own trigger.
+(
+  id: "celebrity_fencer",
+  name: "Celebrity Fencer",
+  face_id: "celebrity_fencer",
+  mana_cost: "{3}{W}",
+  types: ["Creature", "Elf", "Druid"],
+  power: 3,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverPermanentEntersBattlefield(
+      controller: Controller,
+      filter: (permanent_type: Some(Creature), exclude_source: true),
+    ),
+    effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source)],
+  )],
+)

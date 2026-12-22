@@ -1,0 +1,35 @@
+// Oracle 12a6cad9-eb42-43bd-9e68-aaf862cd83db; source/rulings checked 2026-12-14 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.21a-c (Ward {2}), 603.2 (becomes-target trigger), 118.12/118.12a (optional payment on
+// resolution), 614.5/616 (token-creation replacement) and 111.1/111.4 (created tokens enter under
+// their creator's control). The pinned 2021-04-16 ruling confirms each Ward trigger of a
+// multi-permanent spell triggers separately; the pinned 2021-06-18 ruling confirms doubled tokens
+// keep the original creation properties, including tapped/attacking and counters.
+// Copy of Seal from Existence's Ward program plus Doubling Season's token-doubling static.
+(
+  id: "adrix_and_nev,_twincasters",
+  name: "Adrix and Nev, Twincasters",
+  face_id: "adrix_and_nev_twincasters",
+  mana_cost: "{2}{G}{U}",
+  supertypes: ["Legendary"],
+  types: ["Creature", "Merfolk", "Wizard"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WheneverSelfBecomesTarget(source: SpellOrAbility, source_controller: Opponent),
+      program: Some((body: (steps: [
+        (id: "ward", kind: Perform(CounterTriggeringStackObjectUnlessPays(cost: Mana("{2}")))),
+      ]))),
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: DoubleTokensCreatedUnderYourControl,
+    ),
+  ],
+)

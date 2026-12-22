@@ -1,0 +1,17 @@
+// Oracle 376271a6-80f0-47a6-990a-5ec5517aae42; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f6256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 107.4e (each {2/W} pays {2} or {W}), 202.3 (mana value 6), 202.2 (the card is white),
+// 111.1/111.10 (create three 1/1 white Spirit creature tokens with flying) and 608.2 (resolve).
+// Four pinned 2008-05-01 rulings: a monocolored hybrid card is all its printed colors and has
+// mana value 6 regardless of payment; every symbol is chosen independently; generic reductions
+// apply only when generic was chosen. Copy of Doomed Traveler's spirit token creation with the
+// printed hybrid cost.
+(
+  id: "spectral_procession",
+  name: "Spectral Procession",
+  face_id: "spectral_procession",
+  mana_cost: "{2/W}{2/W}{2/W}",
+  types: ["Sorcery"],
+  spell_effect: [CreateTokens(token: "spirit_w_1_1_flying", count: 3)],
+)

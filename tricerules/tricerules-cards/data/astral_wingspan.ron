@@ -1,0 +1,30 @@
+// Oracle a054b6ed-f6ca-4436-a433-89771ffdd2d6; source/rulings checked 2026-12-10 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.51a-c (convoke), 303.4a (Aura target and attach), 603.6a (enters trigger), 121.1 (draw),
+// 613.4c (layer-7c attached P/T modifier and flying grant) and 704.5m (unattached Aura cleanup).
+// One shipped composition: Lofty Dreams' convoke Aura with an entry draw and a +2/+2 flying
+// AttachedModifier, exactly Chosen by Heliod's trigger plus Spectral Flight's static.
+(
+  id: "astral_wingspan",
+  name: "Astral Wingspan",
+  face_id: "astral_wingspan",
+  mana_cost: "{4}{U}",
+  types: ["Enchantment", "Aura"],
+  keywords: [Convoke],
+  spell_effect: [AuraAttach()],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([3]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [Draw(count: 1)],
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([4]),
+      definition: AttachedModifier(delta_power: 2, delta_toughness: 2, keywords: [Flying]),
+    ),
+  ],
+)

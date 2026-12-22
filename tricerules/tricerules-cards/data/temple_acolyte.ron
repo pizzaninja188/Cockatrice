@@ -1,0 +1,23 @@
+// Oracle 17e4085e-af44-4ba8-af05-ccfe4b35f96a; source/rulings checked 2026-12-10 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (enters trigger) and 119.3 (the controller gains the life). The card has no pinned
+// ruling.
+// One shipped typed entry: Circuit Mender's WhenSelfEntersBattlefield GainLife trigger at the
+// printed three life.
+(
+  id: "temple_acolyte",
+  name: "Temple Acolyte",
+  face_id: "temple_acolyte",
+  mana_cost: "{1}{W}",
+  types: ["Creature", "Human", "Cleric"],
+  power: 1,
+  toughness: 3,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [GainLife(amount: 3)],
+    ),
+  ],
+)

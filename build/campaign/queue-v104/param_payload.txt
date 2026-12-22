@@ -1,0 +1,5 @@
+ready single-payload 242 | cohorts>=3 0
+wrote /home/ubuntu/Cockatrice/build/campaign/queue-v104/param_payload.txt
+==============================================
+UNTYPED RIDERS BLOCKING MEMBERS
+   1 ward {2}

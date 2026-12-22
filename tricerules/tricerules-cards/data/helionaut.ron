@@ -1,0 +1,23 @@
+// Oracle 8d4de785-20e9-430e-8df1-f39dac0ef07d; source/rulings checked 2026-12-09 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.9a-b (flying), 605.1a/605.3b (tap mana ability with a mana cost) and 106.1a (five
+// colors). No pinned ruling.
+// Copy of the reviewed Ornithopter of Paradise mana ability with the printed {1} activation cost.
+(
+  id: "helionaut",
+  name: "Helionaut",
+  face_id: "helionaut",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Human", "Soldier"],
+  power: 1,
+  toughness: 2,
+  keywords: [Flying],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{1}"), Tap],
+      effect: [ProduceMana(options: [(w: 1), (u: 1), (b: 1), (r: 1), (g: 1)])],
+    ),
+  ],
+)

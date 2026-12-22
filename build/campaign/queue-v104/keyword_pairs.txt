@@ -1,0 +1,77 @@
+pure-keyword cohorts>=2: 8
+wrote /home/ubuntu/Cockatrice/build/campaign/queue-v104/keyword_pairs.txt
+===========================
+2 | cascade, haste
+    Bloodbraid Elf                   | 3f0c9466-5ab9-4205-a84f-b4b27b5a678e | {2}{R}{G}      | Creature — Elf Berserker             | 3/2
+    Boarding Party                   | ef69ce86-48ae-4d90-8e29-051583671321 | {5}{R}         | Creature — Human Pirate              | 6/3
+====================================================================================================
+2 | dash {1}{r}
+    Mardu Scout                      | c18ab011-c5e0-4174-b623-d89e4d745ce6 | {R}{R}         | Creature — Goblin Scout              | 3/1
+    Screamreach Brawler              | ffc84ff4-22eb-4652-9723-2f40d637a427 | {2}{R}         | Creature — Orc Berserker             | 2/3
+====================================================================================================
+2 | dash {2}{b}
+    Alesha's Vanguard                | be662217-41c2-4caa-89da-ae7f6f817c34 | {3}{B}         | Creature — Orc Warrior               | 3/3
+    Kolaghan Skirmisher              | ade4ffa5-6609-44eb-8f1a-45e7203d90e3 | {1}{B}         | Creature — Human Warrior             | 2/2
+====================================================================================================
+2 | delve, flying
+    Sultai Scavenger                 | 837f72a9-9522-46e9-a48c-c6ff6d0bbe67 | {5}{B}         | Creature — Bird Warrior              | 3/3
+    Tombstalker                      | 944735ad-3f17-421a-b8fa-40f3bb8456f2 | {6}{B}{B}      | Creature — Demon                     | 5/5
+====================================================================================================
+2 | haste, myriad
+    Tiamat's Fanatics                | 6eef7583-0716-49b5-b70e-8feb0e7c99fb | {4}{R}         | Creature — Dragon Warrior            | 4/3
+    Warchief Giant                   | 589abb40-04b4-4dbe-9c2a-446b6c3075d1 | {3}{R}{R}      | Creature — Giant Warrior             | 5/3
+====================================================================================================
+2 | madness {2}{b}
+    Twins of Maurer Estate           | 378110e9-62d6-4dcf-a2e3-813081c82ec4 | {4}{B}         | Creature — Vampire                   | 3/5
+    Weirded Vampire                  | 3af07cd3-36c3-4792-bc93-3ec82e1606bb | {3}{B}         | Creature — Vampire Horror            | 3/3
+====================================================================================================
+2 | morph {4}{g}, reach
+    Sagu Archer                      | cf8a8482-e243-4155-bc21-a1e474c6f1e7 | {4}{G}         | Creature — Snake Archer              | 2/5
+    Spitting Gourna                  | 413e8f01-4ee0-48df-8647-c614db38681e | {3}{G}{G}      | Creature — Beast                     | 3/4
+====================================================================================================
+2 | morph {5}{g}
+    Treespring Lorian                | 6f3ed8a1-ff5f-411b-9d87-0cce52f42344 | {5}{G}         | Creature — Beast                     | 5/4
+    Woolly Loxodon                   | b588df7a-64d8-449e-b573-13badc8cdf56 | {5}{G}{G}      | Creature — Elephant Warrior          | 6/7
+
+====================================================================================================
+UNTYPED KEYWORDS
+3138 when this creature enters
+ 882 {t}
+ 842 at the beginning of your upkeep
+ 720 then shuffle.
+ 628 whenever this creature attacks
+ 484 draw a card.
+ 448 when this creature dies
+ 400 when this enchantment enters
+ 370 whenever this creature deals combat damage t
+ 370 {1}
+ 362 as an additional cost to cast this spell
+ 356 at the beginning of your end step
+ 348 reveal it
+ 308 {2}
+ 300 at the beginning of combat on your turn
+ 272 put it into your hand
+ 256 until end of turn
+ 254 when ~ enters
+ 248 put a +1/+1 counter on this creature.
+ 188 landfall - whenever a land you control enter
+ 158 choose one -
+ 158 {3}
+ 148 as this creature enters
+ 140 whenever you cast a noncreature spell
+ 136 when this artifact enters
+ 136 ~'s power and toughness are each equal to th
+ 136 whenever you cast an instant or sorcery spel
+ 132 when you cast this spell
+ 122 put it onto the battlefield
+ 122 exile it instead.
+ 118 creature
+ 116 when this creature is turned face up
+ 116 if it was kicked
+ 116 {r}
+ 116 {b}
+ 112 when this equipment enters
+ 112 at the beginning of each player's upkeep
+ 112 {w}
+ 112 put it onto the battlefield tapped
+ 108 you may look at the top card of your library

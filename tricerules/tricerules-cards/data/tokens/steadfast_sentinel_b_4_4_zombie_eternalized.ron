@@ -1,0 +1,23 @@
+// CR 702.129a and the 2017-07-14 Steadfast Sentinel rulings: the token copies the printed card
+// except it is a 4/4 black Zombie Human Cleric with no mana cost. The printed vigilance is retained;
+// the card's graveyard ability is retained for copy fidelity and is inert on a token.
+(
+  id: "steadfast_sentinel_b_4_4_zombie_eternalized",
+  name: "Steadfast Sentinel",
+  face_id: "steadfast_sentinel_b_4_4_zombie_eternalized",
+  types: ["Creature", "Human", "Cleric", "Zombie"],
+  colors: [Black],
+  power: 4,
+  toughness: 4,
+  keywords: [Vigilance],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: Fallback,
+      source_zone: Graveyard,
+      costs: [Mana("{4}{W}{W}"), ExileSelf],
+      effect: [CreateTokens(token: "steadfast_sentinel_b_4_4_zombie_eternalized", count: 1)],
+      timing: SorcerySpeed,
+    ),
+  ],
+)

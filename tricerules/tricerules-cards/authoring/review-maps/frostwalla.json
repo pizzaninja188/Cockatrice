@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "90772e8f-9b39-4cdd-864f-5e2c917f645e",
+  "spans": [
+    {
+      "face_id": "frostwalla",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/PumpTarget/subject"
+    },
+    {
+      "symbol": "ActivationLimit::PerTurn",
+      "typed_path": "/faces/0/activated_abilities/0/activation_limit"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q148_batch_a::q148_pump_canary_simplest_frostwalla_pays_snow_mana_and_pumps",
+      "covers": "actual Frostwalla pays {S} with mana from a snow-covered Forest and gains the printed +2/+2"
+    },
+    {
+      "test": "scenario q148_batch_a::q148_pump_snow_cards_reject_nonsnow_mana_without_changing_state",
+      "covers": "actual Frostwalla rejects ordinary green mana for {S} without changing state"
+    },
+    {
+      "test": "mechanic_registry::q148_batch_a::q148_pump_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, snow supertype and printed body of Frostwalla"
+    },
+    {
+      "test": "mechanic_registry::q148_batch_a::q148_pump_cards_match_the_printed_single_activation_shape",
+      "covers": "reviewed single {S} self-pump with the printed +2/+2 and once-each-turn limit"
+    },
+    {
+      "test": "mechanic_registry::q148_batch_a::q148_pump_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for Frostwalla"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

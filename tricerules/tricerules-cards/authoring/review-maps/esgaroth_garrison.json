@@ -1,0 +1,78 @@
+{
+  "format_version": 1,
+  "oracle_id": "84597236-2cfc-4654-b126-a8ee252f4d14",
+  "spans": [
+    {
+      "face_id": "esgaroth_garrison",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/characteristic_defining_abilities/0"
+      ]
+    },
+    {
+      "face_id": "esgaroth_garrison",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CharacteristicDefiningAbility::CountScaledPowerToughness",
+      "typed_path": "/faces/0/characteristic_defining_abilities/0/definition"
+    },
+    {
+      "symbol": "CountExpression::BattlefieldCreatures",
+      "typed_path": "/faces/0/characteristic_defining_abilities/0/definition/CountScaledPowerToughness/count/BattlefieldCreatures"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Perform/Draw"
+    },
+    {
+      "symbol": "SpellEffectKind::Discard",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/1/kind/Perform/Discard"
+    },
+    {
+      "symbol": "DiscardCount",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/2/kind/IfResult/condition/DiscardCount"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/2/kind/IfResult/yes/steps/0/kind/Perform/CreateTokens"
+    }
+  ],
+  "tokens": [
+    "human_soldier_w_1_1"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q145_batch_a::q145_count_creature_canary_hardest_esgaroth_power_and_recruit",
+      "covers": "actual esgaroth_garrison applies its power-only CDA and the draw-discard-token recruit branch"
+    },
+    {
+      "test": "scenario q145_batch_a::q145_count_creature_cards_share_the_printed_cda",
+      "covers": "every actual count-creature card applies its printed P/T count"
+    },
+    {
+      "test": "mechanic_registry::q145_batch_a::q145_count_creature_cards_match_the_printed_cda",
+      "covers": "reviewed typed creature-count characteristic-defining ability"
+    },
+    {
+      "test": "mechanic_registry::q145_batch_a::q145_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity and printed characteristics"
+    },
+    {
+      "test": "mechanic_registry::q145_batch_a::q145_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

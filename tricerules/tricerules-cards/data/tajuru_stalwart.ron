@@ -1,0 +1,25 @@
+// Oracle ac87cc33-4a71-471b-917d-6a92721ea0b9; source/rulings checked 2026-12-15 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 207.2c (ability word), 106.1b (colorless is not a color), 601.2f-h (total cost and mana
+// payment), 614.1c/614.12 (the entry replacement) and 122.1 (+1/+1 counters). Five pinned
+// 2015-08-25 converge rulings: colors of mana actually spent count, maximum five, copies spend no
+// mana, cast without paying spends no mana, and cost increases/reductions cannot be ignored to
+// spend extra colors. Copy of Suntouched Myr's reviewed EntersWithCounters with
+// Count(ManaColorsSpentToCast), printed as Converge on a 0/1 base body.
+(
+  id: "tajuru_stalwart",
+  name: "Tajuru Stalwart",
+  face_id: "tajuru_stalwart",
+  mana_cost: "{2}{G}",
+  types: ["Creature", "Elf", "Scout", "Ally"],
+  power: 0,
+  toughness: 1,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: EntersWithCounters(
+      counter: PlusOnePlusOne,
+      amount: Count(ManaColorsSpentToCast),
+    ),
+  )],
+)

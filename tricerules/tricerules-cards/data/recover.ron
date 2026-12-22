@@ -1,0 +1,30 @@
+// Oracle f4361602-63da-430b-adbb-36d74e987aa6; source/rulings checked 2026-12-06 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 115.1a/601.2c (one creature-card target chosen at cast), 400.7 (a graveyard card moves to hand
+// as a new object), 404.1, 121.1 (draw), 608.2b (a stale sole target removes the spell, so the draw
+// does not happen) and 608.2c (printed order).
+// One shipped typed composition: Raise Dead's creature-card `MoveGraveyardCards(destination: Hand)`
+// at effect index 0 plus Divination's `Draw(count: 1)` at index 1, with one targeting group naming
+// only effect 0, exactly Eject's shipped `payload + Draw` shape.
+// The card has no pinned ruling; that absence was read from the pinned rulings file rather than
+// assumed. Its target-then-draw order is exercised by this family's shared scenario.
+(
+  id: "recover",
+  name: "Recover",
+  face_id: "recover",
+  mana_cost: "{2}{B}",
+  types: ["Sorcery"],
+  spell_effect: [
+    MoveGraveyardCards(
+      filter: (card: Some((card_type: Some(Creature)))),
+      destination: Hand,
+    ),
+    Draw(count: 1),
+  ],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose target creature card in your graveyard",
+    effect_indices: [0],
+  )])),
+)

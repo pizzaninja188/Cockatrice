@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "76347258-71d5-4874-adde-ff7aa932b808",
+  "spans": [
+    {
+      "face_id": "disrupt",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "disrupt",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::CounterTargetSpell",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q125_batch_a::q125_cantrip_disrupt_draws_whether_the_payment_is_made_or_declined",
+      "covers": "actual disrupt counters or lets the spell resolve and draws in both branches"
+    },
+    {
+      "test": "mechanic_registry::q125_batch_a::q125_cantrip_payload_composition_and_payloads_match_the_printed_cards",
+      "covers": "reviewed soft counter filter and draw"
+    },
+    {
+      "test": "mechanic_registry::q125_batch_a::q125_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q125_batch_a::q125_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

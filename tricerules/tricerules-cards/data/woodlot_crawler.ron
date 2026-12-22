@@ -1,0 +1,19 @@
+// Oracle e5b11e43-fc7c-4cea-a44a-8af3f124e29e; source/rulings checked 2026-12-07 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.14a-c (landwalk: this creature can't be blocked while the defending player controls a land
+// with the named subtype) and 702.16b-f (protection from green stops green sources from targeting,
+// attaching, damaging or blocking this creature). No pinned ruling.
+// Two independent typed entries: the printed `Evasion::Landwalk(Forest)` (Emerald Oryx / Cat
+// Warriors ship the same Forest subtype) and the shipped `protections: [Color(Green)]` of Cerulean
+// Wyvern.
+(
+  id: "woodlot_crawler",
+  name: "Woodlot Crawler",
+  face_id: "woodlot_crawler",
+  mana_cost: "{U}{B}",
+  types: ["Creature", "Insect"],
+  power: 2,
+  toughness: 1,
+  evasions: [Landwalk(land_subtype: "Forest")],
+  protections: [Color(Green)],
+)

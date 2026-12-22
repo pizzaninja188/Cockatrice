@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "8711b732-8dab-41d4-a85b-b10edcd25e97",
+  "spans": [
+    {
+      "face_id": "strongarm_monk",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverPlayerCastsSpell",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpAll",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q169_batch_a::q169_canary_simplest_strongarm_monk_pumps_team_on_noncreature_cast",
+      "covers": "actual Strongarm Monk casts for {4}{W} as a 3/3, triggers on a noncreature spell to pump controlled creatures +1/+1, excludes opponents, and expires at cleanup"
+    },
+    {
+      "test": "scenario q169_batch_a::q169_noncreature_cast_cards_pump_only_for_noncreature_spells",
+      "covers": "actual Strongarm Monk triggers only for noncreature spells and not for creature spells or land plays"
+    },
+    {
+      "test": "mechanic_registry::q169_batch_a::q169_noncreature_cast_team_pump_matches_printed_shape",
+      "covers": "reviewed Oracle line span, noncreature cast trigger filter and PumpAll scope"
+    },
+    {
+      "test": "mechanic_registry::q169_batch_a::q169_batch_identities_match_the_pinned_bulk",
+      "covers": "pinned identity, cost, color, types and printed body"
+    },
+    {
+      "test": "mechanic_registry::q169_batch_a::q169_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

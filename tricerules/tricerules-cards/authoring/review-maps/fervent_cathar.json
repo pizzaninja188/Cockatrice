@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "94bcae2f-86a6-4d38-b8e1-5ebf69dc7cbc",
+  "spans": [
+    {
+      "face_id": "fervent_cathar",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "fervent_cathar",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::ApplyCombatRestriction",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q119_batch_a::q119_haste_fervent_cathar_entry_prevents_the_target_from_blocking",
+      "covers": "actual Fervent Cathar's entry trigger removes the chosen creature from the legal blocker pairs for the turn"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

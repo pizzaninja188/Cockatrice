@@ -1,0 +1,32 @@
+// Oracle a61ef0cc-1da9-49f9-b0dc-01cf9f6205be; source/rulings checked 2026-12-12 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.73a (changeling is a characteristic-defining ability granting every creature type),
+// CR 509.1b (a blocking restriction or evasion requirement makes the declaration illegal). The
+// card has no pinned ruling. Copy of the reviewed Avian Changeling CDA plus the reviewed Aesthir
+// Glider cant_block restriction with cant_be_blocked added in the same struct.
+(
+  id: "changeling_outcast",
+  name: "Changeling Outcast",
+  face_id: "changeling_outcast",
+  mana_cost: "{B}",
+  types: ["Creature", "Shapeshifter"],
+  power: 1,
+  toughness: 1,
+  characteristic_defining_abilities: [
+    (
+      ability_id: "characteristic_01",
+      presentation: OracleLines([1]),
+      definition: Changeling,
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: SelfCombatRestriction(restriction: (
+        cant_block: true,
+        cant_be_blocked: true,
+      )),
+    ),
+  ],
+)

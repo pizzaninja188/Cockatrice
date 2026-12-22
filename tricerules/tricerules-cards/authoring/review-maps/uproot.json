@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "891d5c5e-3d4d-4183-b9fd-ab694639d1c3",
+  "spans": [
+    {
+      "face_id": "uproot",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_program",
+        "/faces/0/targeting/groups/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::PutInOwnersLibrary",
+      "typed_path": "/faces/0/spell_program/body/steps/0/kind/Perform/PutInOwnersLibrary"
+    },
+    {
+      "symbol": "LibraryPlacement::Top",
+      "typed_path": "/faces/0/spell_program/body/steps/0/kind/Perform/PutInOwnersLibrary/placement"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting/groups/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q167_batch_a::q167_canary_simplest_uproot_puts_target_land_on_top",
+      "covers": "actual Uproot consumes exactly {3}{G}, puts a target opponent land on top of its owner's library, and resolves to the graveyard"
+    },
+    {
+      "test": "scenario q167_batch_a::q167_uproot_rejects_nonlands_and_aura_extraction_handles_its_paths",
+      "covers": "actual Uproot rejects a creature target before casting and spends no mana"
+    },
+    {
+      "test": "scenario q167_batch_a::q167_top_library_spells_use_owner_library_and_fizzle_departed_targets",
+      "covers": "actual Uproot puts the owner's own or opponent's land on that owner's library top and fizzles a departed target"
+    },
+    {
+      "test": "mechanic_registry::q167_batch_a::q167_top_library_spells_match_printed_shape",
+      "covers": "reviewed identity and PutInOwnersLibrary(Top) over the land filter"
+    },
+    {
+      "test": "mechanic_registry::q167_batch_a::q167_batch_identities_match_the_pinned_bulk",
+      "covers": "pinned identity, name, cost, colors and Arcane sorcery types"
+    },
+    {
+      "test": "mechanic_registry::q167_batch_a::q167_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

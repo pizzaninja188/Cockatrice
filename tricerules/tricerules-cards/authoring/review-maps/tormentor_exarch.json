@@ -1,0 +1,80 @@
+{
+  "format_version": 1,
+  "oracle_id": "ebc52f9a-ba0c-48ed-bb04-ed086efeb060",
+  "spans": [
+    {
+      "face_id": "tormentor_exarch",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "tormentor_exarch",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0/modal/modes/0"
+      ]
+    },
+    {
+      "face_id": "tormentor_exarch",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0/modal/modes/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/triggered_abilities/0/modal"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/triggered_abilities/0/modal/modes/0"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/modal/modes/0/effects/0"
+    },
+    {
+      "symbol": "ModeDef",
+      "typed_path": "/faces/0/triggered_abilities/0/modal/modes/1"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/modal/modes/1/effects/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q104_batch_c::q104_etb_modal_canary_tormentor_exarch_pumps_a_creature_by_the_printed_amount",
+      "covers": "canary simplest: the +2/+0 mode lands exactly and the unchosen target is untouched"
+    },
+    {
+      "test": "scenario q104_batch_c::q104_etb_modal_tormentor_exarch_shrink_mode_matches_the_printed_exchange",
+      "covers": "the printed -0/-2 mode leaves power alone"
+    },
+    {
+      "test": "scenario q104_batch_c::q104_etb_modal_the_mode_choice_is_fixed_once_the_trigger_is_on_the_stack",
+      "covers": "pinned 2014-11-24: the chosen mode cannot be replaced once the ability is on the stack"
+    },
+    {
+      "test": "mechanic_registry::q104_batch_bc::q104_batch_bc_etb_modal_cohort_payloads_are_the_printed_ones",
+      "covers": "the printed +2/+0 and -0/-2 payloads"
+    },
+    {
+      "test": "mechanic_registry::q104_batch_bc::q104_batch_bc_etb_modal_cohort_keeps_the_two_modes_distinct",
+      "covers": "the two modes are a pump and a shrink, not one parameterized pump"
+    },
+    {
+      "test": "mechanic_registry::q104_batch_bc::q104_batch_bc_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for tormentor_exarch"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

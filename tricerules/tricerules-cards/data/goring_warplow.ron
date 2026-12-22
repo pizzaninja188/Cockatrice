@@ -1,0 +1,16 @@
+// Oracle 02457c7f-eced-4bf3-9b61-309b4ceab2d5; source/rulings checked 2026-12-13 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.160a-b / 718.2a (prototype: the inset cost, color, power and toughness replace the normal
+// ones only while cast prototyped) and 702.2a-b (deathtouch). No card-specific ruling changes the
+// printed behavior. Copy of Skitterbeam Battalion's face-level prototype treatment.
+(
+  id: "goring_warplow",
+  name: "Goring Warplow",
+  face_id: "goring_warplow",
+  mana_cost: "{6}",
+  types: ["Artifact", "Creature", "Construct"],
+  power: 5,
+  toughness: 4,
+  keywords: [Deathtouch],
+  prototype: Some((mana_cost: "{1}{B}", power: 1, toughness: 1)),
+)

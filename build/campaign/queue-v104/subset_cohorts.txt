@@ -1,0 +1,769 @@
+ready 416 | cohorts 40 -> /home/ubuntu/Cockatrice/build/campaign/queue-v104/subset_cohorts.txt
+========================================================
+56 members | shared core (1):
+    * flying
+  - Advanced Hoverguard              | 65dc61a4-9052-49d4-bce8-9c16f0339382 | {3}{U}         | Creature — Drone               | 2/2
+        + {u}: this creature gains shroud until end of turn.
+  - Aerial Guide                     | b56c0846-e465-4251-93ea-2e3e7be8dffc | {2}{U}         | Creature — Drake               | 2/2
+        + whenever this creature attacks, another target attacking creature gains flying until end of turn.
+  - Ambush Paratrooper               | cd583365-27cc-4170-b138-4b3dd0d842b6 | {1}{W}         | Creature — Human Soldier       | 1/2
+        + flash
+        + {5}: creatures you control get +#/+# until end of turn.
+  - Angel of Renewal                 | c604fda4-164c-4966-94f8-1e3a96d5ef9d | {5}{W}         | Creature — Angel Ally          | 4/4
+        + when this creature enters, you gain # life for each creature you control.
+  - Angler Drake                     | 620d7146-b5b3-487c-a24b-f36b10f48df4 | {4}{U}{U}      | Creature — Drake               | 4/4
+        + when this creature enters, you may return target creature to its owner's hand.
+  - Aspiring Aeronaut                | b2e31c0f-8914-4a18-bc05-44efb7e0f18c | {3}{U}         | Creature — Human Artificer     | 1/2
+        + when this creature enters, create a #/# colorless thopter artifact creature token with flying.
+  - Battlefield Percher              | 2836c144-7268-411a-b651-351cc4ef8fe9 | {3}{B}{B}      | Creature — Bird                | 2/2
+        + this creature can block only creatures with flying.
+        + {1}{b}: this creature gets +#/+# until end of turn.
+  - Bloodied Ghost                   | 1195de01-f0ee-42c1-8e9e-a4bb90dd4932 | {1}{W/B}{W/B}  | Creature — Spirit              | 3/3
+        + this creature enters with a -#/-# counter on it.
+  - Broodmate Dragon                 | 86529f12-6f0f-4b0d-96f1-785474f6763a | {3}{B}{R}{G}   | Creature — Dragon              | 4/4
+        + when this creature enters, create a #/# red dragon creature token with flying.
+  - Cadaver Imp                      | 7265d768-b79f-44eb-9873-d834e55f6463 | {1}{B}{B}      | Creature — Imp                 | 1/1
+        + when this creature enters, you may return target creature card from your graveyard to your hand.
+  - Combat Professor                 | 1b59665f-23c7-4df9-8e71-f9b1a419063b | {3}{W}         | Creature — Bird Cleric         | 2/3
+        + at the beginning of combat on your turn, target creature you control gets +#/+# and gains vigilance until end of turn.
+  - Darksteel Gargoyle               | 73010421-374f-458e-aa88-248ef8ae4f8b | {7}            | Artifact Creature — Gargoyle   | 3/3
+        + indestructible
+  - Devouring Swarm                  | 11656b2a-b459-4b1c-b505-8547c3507856 | {1}{B}{B}      | Creature — Insect              | 2/1
+        + sacrifice a creature: this creature gets +#/+# until end of turn.
+  - Drifting Djinn                   | fdea1945-0bb6-4a83-8cb1-5ba6a4dc39bd | {4}{U}{U}      | Creature — Djinn               | 5/5
+        + at the beginning of your upkeep, sacrifice this creature unless you pay {1}{u}.
+        + cycling {2}
+  - Falkenrath Noble                 | 3739b179-bc81-4737-8376-66a57e16b942 | {3}{B}         | Creature — Vampire Noble       | 2/2
+        + whenever this creature or another creature dies, target player loses # life and you gain # life.
+  - Fallen Angel                     | 1869a326-8b48-4331-b969-5ce83cf4ff8a | {3}{B}{B}      | Creature — Angel               | 3/3
+        + sacrifice a creature: this creature gets +#/+# until end of turn.
+  - Foundry Screecher                | 0e0bef57-d977-48d1-be78-9a4f0aacd9c0 | {2}{B}         | Creature — Bat                 | 2/1
+        + this creature gets +#/+# as long as you control an artifact.
+  - Glimmering Angel                 | 9629ab26-f231-481d-8392-e2450ca02b67 | {3}{W}         | Creature — Angel               | 2/2
+        + {u}: this creature gains shroud until end of turn.
+  - Griffin Dreamfinder              | ca5d5cbf-fc4f-43dd-a2af-767f277dfef9 | {3}{W}{W}      | Creature — Griffin             | 1/4
+        + when this creature enters, return target enchantment card from your graveyard to your hand.
+  - Guardian Kirin                   | e9dbfda3-e162-49f0-b9bf-f8213e27c17d | {3}{W}         | Creature — Kirin               | 2/3
+        + whenever another creature you control dies, put a +#/+# counter on this creature.
+  - Helionaut                        | 8d4de785-20e9-430e-8df1-f39dac0ef07d | {2}{W}         | Creature — Human Soldier       | 1/2
+        + {1}, {t}: add one mana of any color.
+  - Heralds of Tzeentch              | c4ecfc13-a335-42bb-92db-133998b2af5d | {4}{U}         | Creature — Demon               | 3/3
+        + cascade
+  - Interceptor Mechan               | ded2b1b7-8c12-4f6f-a3be-a8f7b62b0819 | {2}{B}{R}      | Artifact Creature — Robot      | 2/2
+        + void - at the beginning of your end step, if a nonland permanent left the battlefield this turn or a spell was warped this turn, put a +#/+# counter o
+        + when this creature enters, return target artifact or creature card from your graveyard to your hand.
+  - Junk Diver                       | 08c595da-9305-42a9-b72f-5ccc546edc01 | {3}            | Artifact Creature — Bird       | 1/1
+        + when this creature dies, return another target artifact card from your graveyard to your hand.
+  - Maraleaf Pixie                   | 013e4281-4e3e-47c2-ac9a-f570668bcb16 | {G}{U}         | Creature — Faerie              | 2/2
+        + {t}: add {g} or {u}.
+  - Mist Raven                       | 12654457-3aae-4046-a976-8e41c3f78927 | {2}{U}{U}      | Creature — Bird                | 2/2
+        + when this creature enters, return target creature to its owner's hand.
+  - Mistwalker                       | ceb302df-d67e-4e5d-aca0-f53bcdea658d | {2}{U}         | Creature — Shapeshifter        | 1/4
+        + changeling
+        + {1}{u}: this creature gets +#/-# until end of turn.
+  - Niblis of the Urn                | 3ea7a555-d6fa-4cc9-9348-784e6f9a8cfc | {1}{W}         | Creature — Spirit              | 1/1
+        + whenever this creature attacks, you may tap target creature.
+  - Nightveil Sprite                 | 8ac23863-0aa7-41bc-b9b7-c5f0566172cf | {1}{U}         | Creature — Faerie Rogue        | 1/2
+        + whenever this creature attacks, surveil #.
+  - Nobilis of War                   | 4789ac35-ca91-4046-8262-24c34e751cea | {R/W}{R/W}{R/W}{R/W}{R/W} | Creature — Spirit Avatar       | 3/4
+        + attacking creatures you control get +#/+#.
+  - Oneirophage                      | 48c97aeb-6591-4175-a24b-d3488bf3ab0b | {3}{U}         | Creature — Squid Illusion      | 1/2
+        + whenever you draw a card, put a +#/+# counter on this creature.
+  - Owlin Shieldmage                 | 50c477c1-8457-40f6-bba9-1a4ba0862178 | {3}{W}{B}      | Creature — Bird Warlock        | 3/3
+        + ward-pay # life.
+  - Plundering Predator              | dfd260f2-90e6-464b-91e2-a66bb3877918 | {4}{R}         | Creature — Dragon              | 3/3
+        + when this creature enters, you may discard a card. if you do, draw a card.
+  - Pseudodragon Familiar            | de9cee6e-d95b-4e8b-99e4-3b43a0a542aa | {2}{U}         | Creature — Dragon              | 2/1
+        + {2}{u}: target creature gains flying until end of turn.
+  - Shatterwing Pegasus              | 7d6641e7-4d14-4a06-b588-0c752af529bd | {2}{W}         | Creature — Pegasus             | 2/3
+        + {4}{w}: creatures you control get +#/+# until end of turn.
+  - Shoreline Ranger                 | 606fbf99-d3e3-4131-b991-3cb71c003834 | {5}{U}         | Creature — Bird Soldier Ranger | 3/4
+        + islandcycling {2}
+  - Skyreach Manta                   | 58eab745-9afa-4db7-9d8a-f5eb0b9dca6c | {5}            | Artifact Creature — Fish       | 0/0
+        + sunburst
+  - Soul-Guide Gryff                 | e26a08de-6108-4051-9c42-b5ce9dd8b533 | {4}{W}         | Creature — Hippogriff Spirit   | 3/4
+        + when this creature enters, exile up to one target card from a graveyard.
+  - Storm Skreelix                   | 0ccd1084-64bb-41ee-81c0-666af434b8df | {3}{U}{R}      | Creature — Drake Horror        | 2/4
+        + instant and sorcery spells you cast cost {1} less to cast.
+        + whenever you cast an instant or sorcery spell, this creature gets +#/+# until end of turn.
+  - Sturmgeist                       | b3045ee5-232b-4e63-8ea8-b5e46b49e71a | {3}{U}{U}      | Creature — Spirit              | */*
+        + whenever this creature deals combat damage to a player, draw a card.
+        + ~'s power and toughness are each equal to the number of cards in your hand.
+  - Sustainer of the Realm           | 2c99d52d-f909-4494-aeee-937ae779fd4a | {2}{W}{W}      | Creature — Angel               | 2/3
+        + whenever this creature blocks, it gets +#/+# until end of turn.
+  - Thunder Drake                    | a0956c3d-d382-486a-81f1-9aa5cf49b2ab | {3}{U}         | Creature — Elemental Drake     | 2/3
+        + whenever you cast your second spell each turn, put a +#/+# counter on this creature.
+  - Thunder Wall                     | 904b9056-ad76-4805-b14f-c426e4a57bae | {1}{U}{U}      | Creature — Wall                | 0/2
+        + defender
+        + {u}: this creature gets +#/+# until end of turn.
+  - Thunderclap Wyvern               | 15276d3b-a117-44bf-87c3-c17e032e4a26 | {2}{W}{U}      | Creature — Drake               | 2/3
+        + flash
+        + other creatures you control with flying get +#/+#.
+  - Toucan-Puffin                    | 39d283e0-9d9b-4c04-aa6a-66a9883af9a2 | {2}{W}         | Creature — Bird                | 2/2
+        + when this creature enters, target creature you control gets +#/+# until end of turn.
+  - Tyrant of Kher Ridges            | e7c06af6-8d96-4bfa-8baf-9e80f741e8cb | {4}{R}{R}      | Creature — Dragon              | 4/5
+        + when this creature enters, it deals # damage to any target.
+        + {r}: this creature gets +#/+# until end of turn.
+  - Undulating Witness               | 77b684b8-227b-40de-80b4-15d0e70914f4 | {4}{U}         | Creature — Serpent             | 3/5
+        + basic landcycling {2}
+        + {2}: this creature gets +#/-# until end of turn.
+  - Vampire Envoy                    | cfc50aef-b17b-4fc1-af07-fe43b89689b7 | {2}{B}         | Creature — Vampire Cleric Ally | 1/4
+        + whenever this creature becomes tapped, you gain # life.
+  - Viashivan Dragon                 | 86fb1fc1-7784-4c94-a80c-21ad87e50fc4 | {2}{R}{R}{G}{G} | Creature — Dragon              | 4/4
+        + {g}: this creature gets +#/+# until end of turn.
+        + {r}: this creature gets +#/+# until end of turn.
+  - Virtuous Variant                 | fa4ed027-6e18-4a87-9845-e13f274d9994 | {2}{W}         | Creature — Spider Human Hero   | 1/2
+        + when this creature enters, put a +#/+# counter on target creature you control.
+  - Voice of the Provinces           | 81b15ed1-7069-4f8b-96b9-f6d67298afef | {4}{W}{W}      | Creature — Angel               | 3/3
+        + when this creature enters, create a #/# white human creature token.
+  - Wandering Eye                    | 59015068-6868-4235-981b-96137123c685 | {2}{U}         | Creature — Illusion            | 1/3
+        + players play with their hands revealed.
+  - Waterfall Aerialist              | 736026b2-84d4-4452-ae0d-5d1b0af0a400 | {3}{U}         | Creature — Djinn Wizard        | 3/1
+        + ward {2}
+  - Wind Spirit                      | d4c22b68-c4cb-447a-97df-431e2f1e31f2 | {4}{U}         | Creature — Elemental Spirit    | 3/2
+        + menace
+  - Windborn Muse                    | 75e09ac6-d789-4c4d-9aca-845d68f3899f | {3}{W}         | Creature — Spirit              | 2/3
+        + creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you.
+  - Windgrace Acolyte                | 334a98c0-9a16-4145-8f5b-bdf017afe73f | {4}{B}         | Creature — Cat Warrior         | 3/2
+        + when this creature enters, mill three cards and you gain # life.
+==============================================================================================================
+22 members | shared core (1):
+    * enchant creature
+  - Ancestral Vengeance              | 321c4586-d27e-45ae-ba1f-3efea334a697 | {B}{B}         | Enchantment — Aura             | None/None
+        + enchanted creature gets -#/-#.
+        + when this aura enters, put a +#/+# counter on target creature you control.
+  - Angelic Gift                     | e5e04968-d9b7-4bd5-b826-be9502360cd3 | {1}{W}         | Enchantment — Aura             | None/None
+        + enchanted creature has flying.
+        + when this aura enters, draw a card.
+  - Audacity                         | 4eb8d877-ee46-4bbe-99da-fee9e238ca58 | {G}            | Enchantment — Aura             | None/None
+        + enchanted creature gets +#/+# and has trample.
+        + when this aura is put into a graveyard from the battlefield, draw a card.
+  - Battle Mastery                   | a06c7c1a-8534-40fb-8bb8-59f8f2530567 | {2}{W}         | Enchantment — Aura             | None/None
+        + enchanted creature has double strike.
+  - Bonds of Quicksilver             | 03ce87f1-cdda-4121-8c0a-988642053055 | {3}{U}         | Enchantment — Aura             | None/None
+        + enchanted creature doesn't untap during its controller's untap step.
+        + flash
+  - Diplomatic Immunity              | f1a3153c-0200-4ff2-b7d5-48d23920bb3c | {1}{U}         | Enchantment — Aura             | None/None
+        + enchanted creature has shroud.
+        + shroud
+  - Divine Favor                     | bffa18c3-642c-4239-b425-238599007976 | {1}{W}         | Enchantment — Aura             | None/None
+        + enchanted creature gets +#/+#.
+        + when this aura enters, you gain # life.
+  - Fear                             | 355bbe9b-59bf-470f-8600-410af4c7fe18 | {B}{B}         | Enchantment — Aura             | None/None
+        + enchanted creature has ~.
+  - Hypervolt Grasp                  | 269a2b53-52d7-4032-ba62-7b7742e7a159 | {2}{R}         | Enchantment — Aura             | None/None
+        + enchanted creature has "{t}: this creature deals # damage to any target."
+        + {1}{u}: return this aura to its owner's hand.
+  - Lawmage's Binding                | 10f0e797-3887-4c2b-9cff-80f110b952e1 | {1}{W}{U}      | Enchantment — Aura             | None/None
+        + enchanted creature can't attack or block, and its activated abilities can't be activated.
+        + flash
+  - Maggot Therapy                   | ab4887e6-f71b-462d-9243-9ebe54da98f4 | {2}{B}         | Enchantment — Aura             | None/None
+        + enchanted creature gets +#/-#.
+        + flash
+  - Mire Blight                      | fcfbe3b8-a955-45d8-9329-3af565a3b53c | {B}            | Enchantment — Aura             | None/None
+        + when enchanted creature is dealt damage, destroy it.
+  - Mortal Wound                     | f7b70077-5518-45f9-9833-01a4f8afac71 | {G}            | Enchantment — Aura             | None/None
+        + when enchanted creature is dealt damage, destroy it.
+  - Pious Interdiction               | e6762a65-5c88-4652-ac3d-b9de220634c7 | {3}{W}         | Enchantment — Aura             | None/None
+        + enchanted creature can't attack or block.
+        + when this aura enters, you gain # life.
+  - Riot Spikes                      | 3df676fe-c4f8-41c0-9743-781090bdc547 | {B/R}          | Enchantment — Aura             | None/None
+        + enchanted creature gets +#/-#.
+  - Robe of Mirrors                  | 093a20e5-ff14-41c7-b16c-1f745ddf6942 | {U}            | Enchantment — Aura             | None/None
+        + enchanted creature has shroud.
+  - Senseless Rage                   | 5036fe35-43c6-45af-99d5-7b79ebcfc406 | {1}{R}         | Enchantment — Aura             | None/None
+        + enchanted creature gets +#/+#.
+        + madness {1}{r}
+  - Shiv's Embrace                   | e41162bf-1a4f-4e69-870a-faf9836c56d5 | {2}{R}{R}      | Enchantment — Aura             | None/None
+        + enchanted creature gets +#/+# and has flying.
+        + {r}: enchanted creature gets +#/+# until end of turn.
+  - Tricks of the Trade              | 9fd288d6-445e-4605-b206-aab43e300dde | {3}{U}         | Enchantment — Aura             | None/None
+        + enchanted creature gets +#/+# and can't be blocked.
+  - Vineweft                         | f4a2d9eb-7f2b-4ee6-b38e-cf6e3a837b49 | {G}            | Enchantment — Aura             | None/None
+        + enchanted creature gets +#/+#.
+        + {4}{g}: return this card from your graveyard to your hand.
+  - World-Weary                      | de6e0f80-3a9e-4499-aec1-2513a0264538 | {3}{B}{B}      | Enchantment — Aura             | None/None
+        + basic landcycling {1}{b}
+        + enchanted creature gets -#/-#.
+  - Yavimaya's Embrace               | d5cb0370-a6f0-40c0-8b8f-553fca23778d | {5}{G}{U}{U}   | Enchantment — Aura             | None/None
+        + enchanted creature gets +#/+# and has trample.
+        + you control enchanted creature.
+==============================================================================================================
+15 members | shared core (1):
+    * draw a card.
+  - Bandage                          | c664df64-0103-462b-a0f8-c483b152974a | {W}            | Instant                        | None/None
+        + prevent the next # damage that would be dealt to any target this turn.
+  - Cunning Strike                   | a01491b7-89c8-4d6e-a516-431440ff3e88 | {3}{U}{R}      | Instant                        | None/None
+        + ~ deals # damage to target creature and # damage to target player or planeswalker.
+  - Disrupt                          | 76347258-71d5-4874-adde-ff7aa932b808 | {U}            | Instant                        | None/None
+        + counter target instant or sorcery spell unless its controller pays {1}.
+  - Electrolyze                      | 07b222d7-24f2-4994-9004-ff6672ebe161 | {1}{U}{R}      | Instant                        | None/None
+        + ~ deals # damage divided as you choose among one or two targets.
+  - Fantastic Bounce                 | 71d09e00-e526-4899-beb3-0ee6d9b87f44 | {3}{U}         | Sorcery                        | None/None
+        + return target nonland permanent to its owner's hand.
+        + this spell costs {2} less to cast if it targets a tapped creature.
+  - Healing Hands                    | 3cc48835-3ac0-4774-b380-f9b21d2dc974 | {2}{W}         | Sorcery                        | None/None
+        + target player gains # life.
+  - Leave in the Dust                | 7bb843b6-c55b-4796-b1a7-2fff7b05c276 | {3}{U}         | Instant                        | None/None
+        + return target nonland permanent to its owner's hand.
+  - Recover                          | f4361602-63da-430b-adbb-36d74e987aa6 | {2}{B}         | Sorcery                        | None/None
+        + return target creature card from your graveyard to your hand.
+  - Refresh                          | 1a4c6643-c48b-4e83-b0c4-96873c13408c | {2}{G}         | Instant                        | None/None
+        + regenerate target creature.
+  - Shake the Foundations            | 99eb5cda-684d-4f6c-bc34-1f03c8797150 | {2}{R}         | Instant                        | None/None
+        + ~ deals # damage to each creature without flying.
+  - Slip Through Space               | 2516949d-75bb-4aea-a41d-0298bb129471 | {U}            | Sorcery                        | None/None
+        + devoid
+        + target creature can't be blocked this turn.
+  - Tranquil Path                    | a9595011-8ddb-403a-ba35-5a79d346557e | {4}{G}         | Sorcery                        | None/None
+        + destroy all enchantments.
+  - True Love's Kiss                 | 9506aba2-5e1d-48c5-ace8-4beb824ad8af | {2}{W}{W}      | Instant                        | None/None
+        + exile target artifact or enchantment.
+  - Urborg Uprising                  | 882d3be7-1c0f-4d2b-8f2e-32369488ef82 | {4}{B}         | Sorcery                        | None/None
+        + return up to two target creature cards from your graveyard to your hand.
+  - Withstand                        | ebf2816b-e042-43e9-8734-d3a896334c69 | {2}{W}         | Instant                        | None/None
+        + prevent the next # damage that would be dealt to any target this turn.
+==============================================================================================================
+14 members | shared core (1):
+    * choose one -
+  - Auntie's Sentence                | 406e6db7-6e31-44b9-a793-57ee10688f71 | {1}{B}         | Sorcery                        | None/None
+        + • target creature gets -#/-# until end of turn.
+        + • target opponent reveals their hand. you choose a nonland permanent card from it. that player discards that card.
+  - Command Decision                 | 1c4afb0d-6d6e-4d21-9fe0-5621cd2fd27c | {1}{W}         | Sorcery                        | None/None
+        + • destroy target creature with power # or greater.
+        + • draw a card.
+  - Consult the Necrosages           | c9edddb4-0d60-4d21-8887-51d943c6a31f | {1}{U}{B}      | Sorcery                        | None/None
+        + • target player discards two cards.
+        + • target player draws two cards.
+  - Crushing Canopy                  | 618cd1bc-4422-441b-906f-1a209277be93 | {2}{G}         | Instant                        | None/None
+        + • destroy target creature with flying.
+        + • destroy target enchantment.
+  - Crushing Vines                   | aebe0ba5-70b2-406b-b53b-03b12a95c2c2 | {2}{G}         | Instant                        | None/None
+        + • destroy target artifact.
+        + • destroy target creature with flying.
+  - Defend the Campus                | 274c2781-f40a-49b4-a039-669739beaab6 | {3}{W}         | Instant                        | None/None
+        + • creatures you control get +#/+# until end of turn.
+        + • destroy target creature with power # or greater.
+  - Destroy Evil                     | b75e667a-1ceb-445a-acf4-ae1fd2dae9e7 | {1}{W}         | Instant                        | None/None
+        + • destroy target creature with toughness # or greater.
+        + • destroy target enchantment.
+  - Fortify                          | 52ea24d4-d33d-40fc-8ffc-09ae625b908f | {2}{W}         | Instant                        | None/None
+        + • creatures you control get +#/+# until end of turn.
+  - Go Forth                         | a4f3df30-383b-47ad-8576-0ee69349faf5 | {G}            | Instant                        | None/None
+        + • search your library for a basic land card, reveal it, put it into your hand, then shuffle.
+        + • target creature gets +#/+# until end of turn.
+  - Healing Leaves                   | 9c675e7a-1d68-44b2-9c1a-543b73782437 | {G}            | Instant                        | None/None
+        + • prevent the next # damage that would be dealt to any target this turn.
+        + • target player gains # life.
+  - Perfected Theory                 | d824a319-fa74-42e4-9cbe-dba1576d6bad | {U}            | Instant                        | None/None
+        + • target creature has base power and toughness #/# until end of turn.
+  - Professor's Warning              | e3c8e552-d315-486d-a176-813b3a300174 | {B}            | Instant                        | None/None
+        + • put a +#/+# counter on target creature.
+        + • target creature gains indestructible until end of turn.
+  - Rip Apart                        | cbdbf18f-0180-4ade-a79e-1e644dd42d6f | {R}{W}         | Sorcery                        | None/None
+        + • destroy target artifact or enchantment.
+        + • ~ deals # damage to target creature or planeswalker.
+  - Thunderbolt                      | 6ffae2fa-511a-45bf-93c4-5d53c85324f5 | {1}{R}         | Instant                        | None/None
+        + • ~ deals # damage to target creature with flying.
+        + • ~ deals # damage to target player or planeswalker.
+==============================================================================================================
+13 members | shared core (1):
+    * flash
+  - Adaptive Shimmerer               | 8003ca2d-0c1d-47c1-bcd1-4609615c7a82 | {5}            | Creature — Insect              | 0/0
+        + this creature enters with three +#/+# counters on it.
+  - Ambush Paratrooper               | cd583365-27cc-4170-b138-4b3dd0d842b6 | {1}{W}         | Creature — Human Soldier       | 1/2
+        + flying
+        + {5}: creatures you control get +#/+# until end of turn.
+  - Bonds of Quicksilver             | 03ce87f1-cdda-4121-8c0a-988642053055 | {3}{U}         | Enchantment — Aura             | None/None
+        + enchant creature
+        + enchanted creature doesn't untap during its controller's untap step.
+  - Cloistered Telepath              | 8656291d-8de7-4341-b1ee-0fcd65d629a4 | {1}{U}         | Creature — Talosian Advisor    | 2/1
+        + when this creature enters, draw a card, then discard a card.
+  - Darksteel Sentinel               | b91c8946-591b-4c0d-a37e-36803df40db7 | {6}            | Artifact Creature — Golem      | 3/3
+        + indestructible
+        + vigilance
+  - Dictate of Heliod                | b989279c-665d-4f15-afc1-adf3872a4851 | {3}{W}{W}      | Enchantment                    | None/None
+        + creatures you control get +#/+#.
+  - Lawmage's Binding                | 10f0e797-3887-4c2b-9cff-80f110b952e1 | {1}{W}{U}      | Enchantment — Aura             | None/None
+        + enchant creature
+        + enchanted creature can't attack or block, and its activated abilities can't be activated.
+  - Maggot Therapy                   | ab4887e6-f71b-462d-9243-9ebe54da98f4 | {2}{B}         | Enchantment — Aura             | None/None
+        + enchant creature
+        + enchanted creature gets +#/-#.
+  - Mists of Littjara                | c0162a6c-12d9-4b84-811a-ee6e39401863 | {1}{U}         | Enchantment — Aura             | None/None
+        + enchant creature or vehicle
+        + enchanted creature gets -#/-#.
+  - Needlebug                        | 2d5fba80-c84f-4f84-84e4-9c797ac244fc | {4}            | Artifact Creature — Insect     | 2/2
+        + protection from artifacts
+  - Seal Away                        | c8909015-ea49-47cb-8d37-653904f965bb | {1}{W}         | Enchantment                    | None/None
+        + when this enchantment enters, exile target tapped creature an opponent controls until this enchantment leaves the battlefield.
+  - Stunt Double                     | a7ff1b64-8eab-4309-892c-17a619cd302e | {3}{U}         | Creature — Shapeshifter        | 0/0
+        + you may have this creature enter as a copy of any creature on the battlefield.
+  - Thunderclap Wyvern               | 15276d3b-a117-44bf-87c3-c17e032e4a26 | {2}{W}{U}      | Creature — Drake               | 2/3
+        + flying
+        + other creatures you control with flying get +#/+#.
+==============================================================================================================
+12 members | shared core (1):
+    * haste
+  - Bloodbraid Elf                   | 3f0c9466-5ab9-4205-a84f-b4b27b5a678e | {2}{R}{G}      | Creature — Elf Berserker       | 3/2
+        + cascade
+  - Boarding Party                   | ef69ce86-48ae-4d90-8e29-051583671321 | {5}{R}         | Creature — Human Pirate        | 6/3
+        + cascade
+  - Boggart Ram-Gang                 | 30d2437a-87c9-4f88-8fb8-b686d6522677 | {R/G}{R/G}{R/G} | Creature — Goblin Warrior      | 3/3
+        + wither
+  - Brushfire Elemental              | b33a7ec6-b22b-41cf-9312-65add1529b51 | {R}{G}         | Creature — Elemental           | 1/1
+        + landfall - whenever a land you control enters, this creature gets +#/+# until end of turn.
+        + this creature can't be blocked by creatures with power # or less.
+  - Chandra's Emberling              | d3576617-7867-4c3d-aa31-d6742483465b | {2}{R}         | Creature — Gremlin Elemental   | 2/2
+        + whenever you cast a noncreature spell, put a +#/+# counter on this creature.
+  - Crocodile of the Crossing        | e5e31d27-3907-4c65-a988-a754f217e061 | {3}{G}         | Creature — Crocodile           | 5/4
+        + when this creature enters, put a -#/-# counter on target creature you control.
+  - Fervent Cathar                   | 94bcae2f-86a6-4d38-b8e1-5ebf69dc7cbc | {2}{R}         | Creature — Human Knight        | 2/1
+        + when this creature enters, target creature can't block this turn.
+  - Furnace Host Charger             | fea60c45-cc36-4dd1-8475-23a9361e370d | {5}{R}         | Creature — Phyrexian Giant     | 5/5
+        + mountaincycling {2}
+  - Iron-Barb Hellion                | 6ec9f9a9-9e66-4d81-ae22-dc0de596acd5 | {5}{R}         | Creature — Hellion Beast       | 5/4
+        + this creature can't block.
+  - Mad Prophet                      | 91081181-aec6-47de-b8ef-241a2f4fe880 | {3}{R}         | Creature — Human Shaman        | 2/2
+        + {t}, discard a card: draw a card.
+  - Red Herring                      | f0ee45b5-697b-48f8-b1a6-cb3ae75e4a29 | {1}{R}         | Artifact Creature — Clue Fish  | 2/2
+        + this creature attacks each combat if able.
+        + {2}, sacrifice this creature: draw a card.
+  - Voldaren Duelist                 | a96d0496-babc-4774-9b72-bea9d2b22743 | {3}{R}         | Creature — Vampire Warrior     | 3/2
+        + when this creature enters, target creature can't block this turn.
+==============================================================================================================
+11 members | shared core (1):
+    * trample
+  - Child of Gaea                    | d4e8aa93-c0d1-49b7-bbf4-35a155048774 | {3}{G}{G}{G}   | Creature — Elemental           | 7/7
+        + at the beginning of your upkeep, sacrifice this creature unless you pay {g}{g}.
+        + {1}{g}: regenerate this creature.
+  - Crowned Ceratok                  | 5cdeb1fe-9ce3-4088-a35c-dcfb762f76d8 | {3}{G}         | Creature — Rhino               | 4/3
+        + each creature you control with a +#/+# counter on it has trample.
+  - Excavation Mole                  | 68e0b691-f332-4b0a-8173-bb8a48b463a1 | {2}{G}         | Creature — Mole                | 3/3
+        + when this creature enters, mill three cards.
+  - Grizzly Ghoul                    | 86783f8d-26c9-4b8c-a697-ab6facafeb67 | {2}{B}{G}      | Creature — Zombie Bear         | 4/3
+        + this creature enters with a +#/+# counter on it for each creature that died this turn.
+  - Inkwell Leviathan                | dbdd0963-b395-4cb8-ad9a-ed85a3e9f2e5 | {7}{U}{U}      | Artifact Creature — Leviathan  | 7/11
+        + islandwalk
+        + shroud
+  - Junkblade Bruiser                | 0a2fbdd3-4940-4bbf-ae19-f6d00d7ff294 | {3}{R/G}{R/G}  | Creature — Raccoon Berserker   | 4/5
+        + whenever you expend #, this creature gets +#/+# until end of turn.
+  - Mounted Dreadknight              | b5e42be3-6bfc-4905-9237-cb8d53e2349e | {4}{R}         | Creature — Vampire Knight      | 5/4
+        + this creature enters with a +#/+# counter on it if an opponent lost life this turn.
+  - Munitions Enthusiast             | 0013f005-2b49-48a4-8a74-9bbdadc88c9f | {1}{R}         | Creature — Klingon Warrior     | 3/2
+        + when this creature dies, it deals # damage to any target.
+  - Siege Rhino                      | e1087ce2-e3c2-4ab1-bd08-1dc9ab70f12f | {1}{W}{B}{G}   | Creature — Rhino               | 4/5
+        + when this creature enters, each opponent loses # life and you gain # life.
+  - Siegebreaker Giant               | fcd281e3-f336-449f-a887-4b98dc14dfe7 | {3}{R}{R}      | Creature — Giant Warrior       | 6/3
+        + {3}{r}: target creature can't block this turn.
+  - Vestige of Emrakul               | 55187899-c445-48e9-80b9-235eaf42f803 | {3}{R}         | Creature — Eldrazi Drone       | 3/4
+        + devoid
+==============================================================================================================
+9 members | shared core (1):
+    * convoke
+  - Aerial Boost                     | d7fa5c42-7cd5-42e7-a42e-724c1a3df96a | {1}{W}         | Instant                        | None/None
+        + target creature gets +#/+# and gains flying until end of turn.
+  - Conclave Phalanx                 | 5a1bebe9-c940-4fac-8572-0833808eaa55 | {4}{W}         | Creature — Human Soldier       | 2/4
+        + when this creature enters, you gain # life for each creature you control.
+  - Covenant of Blood                | 20ca6a15-ba88-4efd-b5bd-da5938e9a43e | {6}{B}         | Sorcery                        | None/None
+        + ~ deals # damage to any target and you gain # life.
+  - Crowd's Favor                    | 7a23915f-8bce-4aad-8395-0c736450a62d | {R}            | Instant                        | None/None
+        + target creature gets +#/+# and gains first strike until end of turn.
+  - Endless Obedience                | 312a831a-5da9-4a22-9974-f2d90ae3eb75 | {4}{B}{B}      | Sorcery                        | None/None
+        + put target creature card from a graveyard onto the battlefield under your control.
+  - Ephemeral Shields                | e1a89535-7126-48e0-b335-b732a677b157 | {1}{W}         | Instant                        | None/None
+        + target creature gains indestructible until end of turn.
+  - Scatter the Seeds                | c17d5153-cc74-4fbb-9d75-f7ee7b557b0a | {3}{G}{G}      | Instant                        | None/None
+        + create three #/# green saproling creature tokens.
+  - Transcendent Message             | 1f7f7765-aeb9-4e47-a6b9-ce823bb29e33 | {X}{U}{U}{U}{U} | Instant                        | None/None
+        + draw x cards.
+  - Unmake the Graves                | d9b99c58-8e2e-496c-8288-eda934f49162 | {4}{B}         | Instant                        | None/None
+        + return up to two target creature cards from your graveyard to your hand.
+==============================================================================================================
+8 members | shared core (1):
+    * cascade
+  - Annoyed Altisaur                 | a8135179-51ef-454e-98ff-69137440339f | {5}{G}{G}      | Creature — Dinosaur            | 6/5
+        + reach, trample
+  - Bloodbraid Elf                   | 3f0c9466-5ab9-4205-a84f-b4b27b5a678e | {2}{R}{G}      | Creature — Elf Berserker       | 3/2
+        + haste
+  - Boarding Party                   | ef69ce86-48ae-4d90-8e29-051583671321 | {5}{R}         | Creature — Human Pirate        | 6/3
+        + haste
+  - Captured Sunlight                | 937cb494-7dcb-4a40-b1e0-6e6b31f5c8a6 | {2}{G}{W}      | Sorcery                        | None/None
+        + you gain # life.
+  - Deny Reality                     | f9e31993-bfe1-46fb-8a32-418e97f9cfe1 | {3}{U}{B}      | Sorcery                        | None/None
+        + return target permanent to its owner's hand.
+  - Forceful Denial                  | 21d3db6b-58cc-435c-bfd6-8320f6efcbbe | {3}{U}{U}      | Instant                        | None/None
+        + counter target spell.
+  - Heralds of Tzeentch              | c4ecfc13-a335-42bb-92db-133998b2af5d | {4}{U}         | Creature — Demon               | 3/3
+        + flying
+  - Natural Reclamation              | 98266582-12fd-4a7b-a9bb-e9cc4370ed28 | {4}{G}         | Instant                        | None/None
+        + destroy target artifact or enchantment.
+==============================================================================================================
+8 members | shared core (1):
+    * vigilance
+  - Akroan Phalanx                   | 0edd4894-0df0-4a4e-8a96-d20360ea81c7 | {3}{W}         | Creature — Human Soldier       | 3/3
+        + {2}{r}: creatures you control get +#/+# until end of turn.
+  - Darksteel Sentinel               | b91c8946-591b-4c0d-a37e-36803df40db7 | {6}            | Artifact Creature — Golem      | 3/3
+        + flash
+        + indestructible
+  - Elesh Norn, Grand Cenobite       | 958d71ff-c9f7-46f0-96ca-79e7f4d65a16 | {5}{W}{W}      | Legendary Creature — Phyrexian | 4/7
+        + creatures your opponents control get -#/-#.
+        + other creatures you control get +#/+#.
+  - Faithful Watchdog                | 139fb542-89fd-4b9e-87e6-ec925bcca93a | {G}{W}         | Creature — Dog                 | 0/0
+        + this creature enters with three +#/+# counters on it.
+  - Furtive Analyst                  | e5c6bbee-5e6c-4a59-bc5d-285c5f5cf228 | {2}{U}         | Creature — Human Wizard        | 1/4
+        + {2}, {t}: draw a card, then discard a card.
+  - Gumato                           | 67114cbb-cbf4-4250-a5e9-e1c4bc5841f6 | {4}{G}         | Creature — Ape Beast           | 4/5
+        + {t}: add {g}{g}{g}.
+  - Noble Templar                    | e7079969-8d88-4f18-a872-2661bed6ff74 | {5}{W}         | Creature — Human Cleric Soldie | 3/6
+        + plainscycling {2}
+  - Spock, Logical Choice            | a877820f-8999-4dfe-a50d-09f63c885ce3 | {3}{U}{U}      | Legendary Creature — Vulcan Hu | 3/5
+        + {t}: draw a card.
+==============================================================================================================
+7 members | shared core (1):
+    * cycling {2}
+  - Beneath the Sands                | 27547519-9474-49fa-80e7-e604d61cb3ca | {2}{G}         | Sorcery                        | None/None
+        + search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+  - Blasted Landscape                | 9c8007ac-4b3d-4444-93e9-f583185e5d81 |                | Land                           | None/None
+        + {t}: add {c}.
+  - Drifting Djinn                   | fdea1945-0bb6-4a83-8cb1-5ba6a4dc39bd | {4}{U}{U}      | Creature — Djinn               | 5/5
+        + at the beginning of your upkeep, sacrifice this creature unless you pay {1}{u}.
+        + flying
+  - Floodwaters                      | e89cce0e-4fd7-40fa-8a55-b07d72826956 | {4}{U}{U}      | Sorcery                        | None/None
+        + return up to two target creatures to their owners' hands.
+  - Greater Sandwurm                 | d1dfed64-6e88-44c2-b479-9a2d072e4be7 | {5}{G}{G}      | Creature — Wurm                | 7/7
+        + this creature can't be blocked by creatures with power # or less.
+  - Lay Claim                        | c7111365-b96b-4d6a-8c3c-73a0d8baf641 | {5}{U}{U}      | Enchantment — Aura             | None/None
+        + enchant permanent
+        + you control enchanted permanent.
+  - Marshaling Cry                   | 0dc30c06-3900-44e8-9e63-c232e42c1b5c | {1}{W}{W}      | Sorcery                        | None/None
+        + creatures you control get +#/+# and gain vigilance until end of turn.
+        + flashback {3}{w}
+==============================================================================================================
+7 members | shared core (1):
+    * {t}: add {c}.
+  - Archaeological Dig               | cf438848-da86-4db6-b3b8-4dd8570be3b8 |                | Land                           | None/None
+        + {t}, sacrifice this land: add one mana of any color.
+  - Blasted Landscape                | 9c8007ac-4b3d-4444-93e9-f583185e5d81 |                | Land                           | None/None
+        + cycling {2}
+  - Holdout Settlement               | e6b77545-de5c-4f4a-b7ea-83498fb33ba8 |                | Land                           | None/None
+        + {t}, tap an untapped creature you control: add one mana of any color.
+  - Nightshade Dryad                 | f8263274-8cb4-4eab-b541-c7655b555830 | {1}{G}         | Creature — Dryad               | 1/2
+        + deathtouch
+        + {t}: add one mana of any color.
+  - Sea Scryer                       | f17954dd-c8e0-4983-b81e-5440cca41afc | {1}{U}         | Creature — Merfolk Wizard      | 1/1
+        + {1}, {t}: add {u}.
+  - Survivors' Encampment            | 152e7e91-4eda-4e72-a9fb-bd5cb2e68239 |                | Land — Desert                  | None/None
+        + {t}, tap an untapped creature you control: add one mana of any color.
+  - Unstable Obelisk                 | 060ae1bb-956a-4264-b405-a33151f31493 | {3}            | Artifact                       | None/None
+        + {7}, {t}, sacrifice this artifact: destroy target permanent.
+==============================================================================================================
+6 members | shared core (1):
+    * menace
+  - Geyserfield Stalker              | d93d98ef-a5b6-4d6f-9828-fd5943471d0f | {4}{B}         | Creature — Elemental           | 3/2
+        + landfall - whenever a land you control enters, this creature gets +#/+# until end of turn.
+  - Insolent Neonate                 | a9a1d92d-150b-48e1-b41b-dd746b7c1626 | {R}            | Creature — Vampire             | 1/1
+        + discard a card, sacrifice this creature: draw a card.
+  - Iron Bully                       | 7d78155c-c63f-48a3-86e5-12b80400d8de | {3}            | Artifact Creature — Golem      | 1/1
+        + when this creature enters, put a +#/+# counter on target creature.
+  - The Mary Janes                   | f2f4e14d-1ce8-41b3-b907-03ff561b42f7 | {3}{R}         | Legendary Creature — Human Bar | 3/3
+        + this spell costs {1} less to cast for each creature that attacked this turn.
+  - Unwilling Ingredient             | 40d483fb-0dc7-413e-87f9-8d7cb7883fca | {B}            | Creature — Frog                | 1/1
+        + {2}{b}, exile this card from your graveyard: you draw a card and you lose # life.
+  - Wind Spirit                      | d4c22b68-c4cb-447a-97df-431e2f1e31f2 | {4}{U}         | Creature — Elemental Spirit    | 3/2
+        + flying
+==============================================================================================================
+5 members | shared core (1):
+    * defender
+  - Battle Rampart                   | ec187304-4c05-44da-8ad5-7c56f6b05212 | {2}{R}         | Creature — Wall                | 1/3
+        + {t}: target creature gains haste until end of turn.
+  - Jaddi Offshoot                   | 20faefbd-059c-4aae-81e3-31683bf9f7bf | {G}            | Creature — Plant               | 0/3
+        + landfall - whenever a land you control enters, you gain # life.
+  - Shire Scarecrow                  | 4b9f6a6e-c168-4732-b454-2272d56636da | {2}            | Artifact Creature — Scarecrow  | 0/3
+        + {1}: add one mana of any color. activate only once each turn.
+  - Suspicious Bookcase              | ca611c90-7753-43dd-af91-81694d004eeb | {2}            | Artifact Creature — Wall       | 0/4
+        + {3}, {t}: target creature can't be blocked this turn.
+  - Thunder Wall                     | 904b9056-ad76-4805-b14f-c426e4a57bae | {1}{U}{U}      | Creature — Wall                | 0/2
+        + flying
+        + {u}: this creature gets +#/+# until end of turn.
+==============================================================================================================
+5 members | shared core (1):
+    * reach
+  - Gloomwidow                       | e5139376-cdb1-4f1e-b417-b956d6b713b9 | {2}{G}         | Creature — Spider              | 3/3
+        + this creature can block only creatures with flying.
+  - Haradrim Spearmaster             | 4da49285-e577-487f-9997-ba49f2b5753e | {2}{R}         | Creature — Human Warrior       | 2/3
+        + at the beginning of combat on your turn, another target creature you control gets +#/+# until end of turn.
+  - Juvenile Gloomwidow              | d2546d25-07cd-4830-ba66-34bdbf8a245c | {G}{G}         | Creature — Spider              | 1/3
+        + wither
+  - Silicate Surveyor                | 1b248ef5-ec57-481d-b47a-357d3867054f | {4}{R}         | Creature — Tholian Scout       | 4/4
+        + when this creature enters, exile the top card of your library. until the end of your next turn, you may play that card.
+  - Tel-Jilad Archers                | 939203ec-3de4-44d8-932e-63a32e5f2d47 | {4}{G}         | Creature — Elf Archer          | 2/4
+        + protection from artifacts
+==============================================================================================================
+5 members | shared core (1):
+    * {r}: this creature gets +#/+# until end of turn.
+  - Chartooth Cougar                 | 717152c3-2082-49aa-9274-a1a6abe54b65 | {5}{R}         | Creature — Cat Beast           | 4/4
+        + mountaincycling {2}
+  - Pygmy Pyrosaur                   | 667c39bc-92d6-4fee-bced-95f0e1f21455 | {1}{R}         | Creature — Lizard              | 1/1
+        + this creature can't block.
+  - Stone Kavu                       | 01565f61-a3c8-42ca-99f3-07cfc64034a2 | {4}{G}         | Creature — Kavu                | 3/3
+        + {w}: this creature gets +#/+# until end of turn.
+  - Tyrant of Kher Ridges            | e7c06af6-8d96-4bfa-8baf-9e80f741e8cb | {4}{R}{R}      | Creature — Dragon              | 4/5
+        + flying
+        + when this creature enters, it deals # damage to any target.
+  - Viashivan Dragon                 | 86fb1fc1-7784-4c94-a80c-21ad87e50fc4 | {2}{R}{R}{G}{G} | Creature — Dragon              | 4/4
+        + flying
+        + {g}: this creature gets +#/+# until end of turn.
+==============================================================================================================
+4 members | shared core (1):
+    * as an additional cost to cast this spell, discard a card.
+  - Electric Revelation              | c92af0f4-e5f1-4731-a781-b2ca360867a7 | {2}{R}         | Instant                        | None/None
+        + draw two cards.
+        + flashback {3}{r}
+  - Mardu Outrider                   | 9bc5ed59-ae13-40df-94b9-c56c32673857 | {1}{B}{B}      | Creature — Orc Warrior         | 5/5
+  - Waste Away                       | d7f25f7f-3fa2-47ba-be33-ba0b08f26c94 | {4}{B}         | Instant                        | None/None
+        + target creature gets -#/-# until end of turn.
+  - Wild Guess                       | a05ab59e-680a-4050-aecb-56ee69dcd13f | {R}{R}         | Sorcery                        | None/None
+        + draw two cards.
+==============================================================================================================
+4 members | shared core (1):
+    * deathtouch
+  - Moopsy                           | 89b9efc8-d1cd-4b2a-acf3-4f0dd1629167 | {G}            | Creature — Beast               | 1/1
+        + {2}: this creature gains reach until end of turn.
+  - Nightshade Dryad                 | f8263274-8cb4-4eab-b541-c7655b555830 | {1}{G}         | Creature — Dryad               | 1/2
+        + {t}: add one mana of any color.
+        + {t}: add {c}.
+  - Toxic Scorpion                   | 612ea70d-f4f2-4909-a025-218161ae1059 | {1}{G}         | Creature — Scorpion            | 1/1
+        + when this creature enters, another target creature you control gains deathtouch until end of turn.
+  - Venomous Hierophant              | e235d1ca-3099-46c1-8f33-798286292d71 | {3}{B}         | Creature — Gorgon Cleric       | 3/3
+        + when this creature enters, mill three cards.
+==============================================================================================================
+4 members | shared core (2):
+    * enchant creature
+    * enchanted creature gets +#/+#.
+  - Divine Favor                     | bffa18c3-642c-4239-b425-238599007976 | {1}{W}         | Enchantment — Aura             | None/None
+        + when this aura enters, you gain # life.
+  - Grafted Identity                 | e4fb97b5-0d4a-4c9a-bd51-42ff723b5854 | {2}{U}{U}      | Enchantment — Aura             | None/None
+        + as an additional cost to cast this spell, sacrifice a creature.
+        + you control enchanted creature.
+  - Senseless Rage                   | 5036fe35-43c6-45af-99d5-7b79ebcfc406 | {1}{R}         | Enchantment — Aura             | None/None
+        + madness {1}{r}
+  - Vineweft                         | f4a2d9eb-7f2b-4ee6-b38e-cf6e3a837b49 | {G}            | Enchantment — Aura             | None/None
+        + {4}{g}: return this card from your graveyard to your hand.
+==============================================================================================================
+4 members | shared core (1):
+    * prowess
+  - Dwarven Forge-Chanter            | e69a8970-3ead-479d-860a-26ed65f9c846 | {1}{R}         | Creature — Dwarf Wizard        | 1/3
+        + ward-pay # life.
+  - Ingenious Skaab                  | 9107ece7-a263-4203-ab09-069193cc4902 | {2}{U}         | Creature — Zombie Horror       | 2/3
+        + {u}: this creature gets +#/-# until end of turn.
+  - Jhessian Thief                   | b917c3aa-2d54-49e0-924a-dfd02eaf4b2d | {2}{U}         | Creature — Human Rogue         | 1/3
+        + whenever this creature deals combat damage to a player, draw a card.
+  - Lotus-Eye Mystics                | efb11270-4b5a-4c52-862f-1d24c6b95d73 | {3}{W}         | Creature — Human Monk          | 3/2
+        + when this creature enters, return target enchantment card from your graveyard to your hand.
+==============================================================================================================
+4 members | shared core (1):
+    * target creature gets +#/+# until end of turn.
+  - Bounty of Might                  | 6f067bfd-1c59-463f-99e1-61161b43b405 | {4}{G}{G}      | Instant                        | None/None
+  - Martial Glory                    | e8aa12f8-8922-41ed-8cdb-219c9e4b9e36 | {R}{W}         | Instant                        | None/None
+  - Seeds of Strength                | dd3d4d96-1e88-49e1-8276-7f62c22ad91a | {G}{W}         | Instant                        | None/None
+  - Wicked Reward                    | 7aad0a80-cf7b-4224-8e72-d611e0be3383 | {1}{B}         | Instant                        | None/None
+        + as an additional cost to cast this spell, sacrifice a creature.
+==============================================================================================================
+4 members | shared core (1):
+    * this creature attacks each combat if able.
+  - Deathbellow Raider               | 3b14e7ea-e01c-421d-acd2-0b70436ca6aa | {1}{R}         | Creature — Minotaur Berserker  | 2/3
+        + {2}{b}: regenerate this creature.
+  - Impetuous Sunchaser              | 7f240b1f-fb7b-49a3-bcaf-6348956d2a38 | {1}{R}         | Creature — Human Soldier       | 1/1
+        + flying, haste
+  - Kuldotha Ringleader              | dff72513-b67a-4732-a8fc-269cbf21ae99 | {4}{R}         | Creature — Giant Berserker     | 4/4
+        + battle cry
+  - Red Herring                      | f0ee45b5-697b-48f8-b1a6-cb3ae75e4a29 | {1}{R}         | Artifact Creature — Clue Fish  | 2/2
+        + haste
+        + {2}, sacrifice this creature: draw a card.
+==============================================================================================================
+4 members | shared core (1):
+    * wither
+  - Boggart Ram-Gang                 | 30d2437a-87c9-4f88-8fb8-b686d6522677 | {R/G}{R/G}{R/G} | Creature — Goblin Warrior      | 3/3
+        + haste
+  - Juvenile Gloomwidow              | d2546d25-07cd-4830-ba66-34bdbf8a245c | {G}{G}         | Creature — Spider              | 1/3
+        + reach
+  - Oona's Gatewarden                | 439f7ac8-19f0-4227-82a7-48294adc2114 | {U/B}          | Creature — Faerie Soldier      | 2/1
+        + defender, flying
+  - Rustrazor Butcher                | 58fd5a3c-83ca-4f6a-99db-21d5e03f2345 | {1}{R}         | Creature — Goblin Warrior      | 1/2
+        + first strike
+==============================================================================================================
+3 members | shared core (1):
+    * as an additional cost to cast this spell, sacrifice a creature.
+  - Demon of Catastrophes            | 2e0b838d-c858-4aa5-999e-c4ef9d29571b | {2}{B}{B}      | Creature — Demon               | 6/6
+        + flying, trample
+  - Infernal Plunge                  | 0b67dff0-5bb7-44fe-a72b-d3b1a6c0ee72 | {R}            | Sorcery                        | None/None
+        + add {r}{r}{r}.
+  - Wicked Reward                    | 7aad0a80-cf7b-4224-8e72-d611e0be3383 | {1}{B}         | Instant                        | None/None
+        + target creature gets +#/+# until end of turn.
+==============================================================================================================
+3 members | shared core (1):
+    * changeling
+  - Guardian Gladewalker             | 03a3f54e-9289-4d99-beab-bfa0988a050e | {1}{G}         | Creature — Shapeshifter        | 1/1
+        + when this creature enters, put a +#/+# counter on target creature.
+  - Mistwalker                       | ceb302df-d67e-4e5d-aca0-f53bcdea658d | {2}{U}         | Creature — Shapeshifter        | 1/4
+        + flying
+        + {1}{u}: this creature gets +#/-# until end of turn.
+  - War-Spike Changeling             | b6ddb093-1fff-4648-b7a1-141a3875599c | {3}{R}         | Creature — Shapeshifter        | 3/3
+        + {r}: this creature gains first strike until end of turn.
+==============================================================================================================
+3 members | shared core (2):
+    * choose one -
+    * • creatures you control get +#/+# until end of turn.
+  - Defend the Campus                | 274c2781-f40a-49b4-a039-669739beaab6 | {3}{W}         | Instant                        | None/None
+        + • destroy target creature with power # or greater.
+  - Fortify                          | 52ea24d4-d33d-40fc-8ffc-09ae625b908f | {2}{W}         | Instant                        | None/None
+  - Grixis Charm                     | 387ae7be-1cb5-4ae8-bb63-edf4941945a9 | {U}{B}{R}      | Instant                        | None/None
+        + • return target permanent to its owner's hand.
+        + • target creature gets -#/-# until end of turn.
+==============================================================================================================
+3 members | shared core (2):
+    * choose one -
+    * • destroy target enchantment.
+  - Crushing Canopy                  | 618cd1bc-4422-441b-906f-1a209277be93 | {2}{G}         | Instant                        | None/None
+        + • destroy target creature with flying.
+  - Destroy Evil                     | b75e667a-1ceb-445a-acf4-ae1fd2dae9e7 | {1}{W}         | Instant                        | None/None
+        + • destroy target creature with toughness # or greater.
+  - Light of Hope                    | 5b6f655b-1518-4ab1-8765-3f549819ef3b | {W}            | Instant                        | None/None
+        + • put a +#/+# counter on target creature.
+        + • you gain # life.
+==============================================================================================================
+3 members | shared core (2):
+    * choose one -
+    * • you gain # life.
+  - Dromar's Charm                   | e9950393-8458-4132-9dc7-01246282a41a | {W}{U}{B}      | Instant                        | None/None
+        + • counter target spell.
+        + • target creature gets -#/-# until end of turn.
+  - Light of Hope                    | 5b6f655b-1518-4ab1-8765-3f549819ef3b | {W}            | Instant                        | None/None
+        + • destroy target enchantment.
+        + • put a +#/+# counter on target creature.
+  - Umezawa's Charm                  | 7cfd7606-1dab-4627-ba42-37d6e375f9f1 | {1}{B}         | Instant                        | None/None
+        + • target creature gets +#/+# until end of turn.
+        + • target creature gets -#/-# until end of turn.
+==============================================================================================================
+3 members | shared core (1):
+    * creatures you control have haste.
+  - Emblem of the Warmind            | 86e88219-0f8e-405d-8439-c3b4acf11330 | {1}{R}         | Enchantment — Aura             | None/None
+        + enchant creature you control
+  - Fires of Yavimaya                | e23d6f3b-0e18-423b-943b-15db7837255b | {1}{R}{G}      | Enchantment                    | None/None
+        + sacrifice this enchantment: target creature gets +#/+# until end of turn.
+  - Samut, Hazoret's Champion        | add02a36-8811-438b-a8e1-f5c8a8146b4e | {1}{R}         | Legendary Creature — Human War | 2/2
+==============================================================================================================
+3 members | shared core (1):
+    * devoid
+  - Slip Through Space               | 2516949d-75bb-4aea-a41d-0298bb129471 | {U}            | Sorcery                        | None/None
+        + draw a card.
+        + target creature can't be blocked this turn.
+  - Turn Against                     | 634d6357-af76-4e25-8c63-81522bc726f5 | {4}{R}         | Instant                        | None/None
+        + gain control of target creature until end of turn. untap that creature. it gains haste until end of turn.
+  - Vestige of Emrakul               | 55187899-c445-48e9-80b9-235eaf42f803 | {3}{R}         | Creature — Eldrazi Drone       | 3/4
+        + trample
+==============================================================================================================
+3 members | shared core (1):
+    * enchanted creature gets +#/+# and has trample.
+  - Audacity                         | 4eb8d877-ee46-4bbe-99da-fee9e238ca58 | {G}            | Enchantment — Aura             | None/None
+        + enchant creature
+        + when this aura is put into a graveyard from the battlefield, draw a card.
+  - Setessan Training                | 3ff3b9c4-80ec-44d9-99ec-6fea3a86468b | {1}{G}         | Enchantment — Aura             | None/None
+        + enchant creature you control
+        + when this aura enters, draw a card.
+  - Yavimaya's Embrace               | d5cb0370-a6f0-40c0-8b8f-553fca23778d | {5}{G}{U}{U}   | Enchantment — Aura             | None/None
+        + enchant creature
+        + you control enchanted creature.
+==============================================================================================================
+3 members | shared core (1):
+    * enchanted creature gets -#/-#.
+  - Ancestral Vengeance              | 321c4586-d27e-45ae-ba1f-3efea334a697 | {B}{B}         | Enchantment — Aura             | None/None
+        + enchant creature
+        + when this aura enters, put a +#/+# counter on target creature you control.
+  - Mists of Littjara                | c0162a6c-12d9-4b84-811a-ee6e39401863 | {1}{U}         | Enchantment — Aura             | None/None
+        + enchant creature or vehicle
+        + flash
+  - World-Weary                      | de6e0f80-3a9e-4499-aec1-2513a0264538 | {3}{B}{B}      | Enchantment — Aura             | None/None
+        + basic landcycling {1}{b}
+        + enchant creature
+==============================================================================================================
+3 members | shared core (1):
+    * first strike
+  - Attended Knight                  | b3eb8f65-5eba-42a9-a1b4-4f37b14d03d9 | {2}{W}         | Creature — Human Knight        | 2/2
+        + when this creature enters, create a #/# white soldier creature token.
+  - Reckless Racer                   | d9a09e7f-6bef-4e75-b5c7-cea20a69cf02 | {2}{R}         | Creature — Human Pilot         | 2/3
+        + whenever this creature becomes tapped, you may discard a card. if you do, draw a card.
+  - Rustrazor Butcher                | 58fd5a3c-83ca-4f6a-99db-21d5e03f2345 | {1}{R}         | Creature — Goblin Warrior      | 1/2
+        + wither
+==============================================================================================================
+3 members | shared core (1):
+    * flashback {3}{r}
+  - Abandon the Post                 | 5404c6a5-399d-4237-b03c-41b6a1b79050 | {1}{R}         | Sorcery                        | None/None
+        + up to two target creatures can't block this turn.
+  - Electric Revelation              | c92af0f4-e5f1-4731-a781-b2ca360867a7 | {2}{R}         | Instant                        | None/None
+        + as an additional cost to cast this spell, discard a card.
+        + draw two cards.
+  - Nightbird's Clutches             | d12b875c-0056-4a57-a7ff-09c73d00f8cc | {1}{R}         | Sorcery                        | None/None
+        + up to two target creatures can't block this turn.
+==============================================================================================================
+3 members | shared core (1):
+    * indestructible
+  - Darksteel Gargoyle               | 73010421-374f-458e-aa88-248ef8ae4f8b | {7}            | Artifact Creature — Gargoyle   | 3/3
+        + flying
+  - Darksteel Relic                  | 2bda1fb1-528c-4e66-89f1-bb1a85e9181e | {0}            | Artifact                       | None/None
+  - Darksteel Sentinel               | b91c8946-591b-4c0d-a37e-36803df40db7 | {6}            | Artifact Creature — Golem      | 3/3
+        + flash
+        + vigilance
+==============================================================================================================
+3 members | shared core (1):
+    * lifelink
+  - Baleful Ammit                    | 1cfa9f7d-ef1f-4907-aeb1-15c0df33fccc | {2}{B}         | Creature — Crocodile Demon     | 4/3
+        + when this creature enters, put a -#/-# counter on target creature you control.
+  - Beloved Princess                 | 682cbf2a-2723-4590-ae52-7c5d8b2573cf | {W}            | Creature — Human Noble         | 1/1
+        + this creature can't be blocked by creatures with power # or greater.
+  - Rhox Faithmender                 | 2abe9303-d498-4aad-b6b2-8b5064bd2ffd | {3}{W}         | Creature — Rhino Monk          | 1/5
+        + if you would gain life, you gain twice that much life instead.
+==============================================================================================================
+3 members | shared core (1):
+    * trample, haste
+  - Lightning Serpent                | d07b4bb6-0c8d-44ea-a5b3-eeb6e36f3631 | {X}{R}         | Creature — Elemental Serpent   | 2/1
+        + at the beginning of the end step, sacrifice this creature.
+        + this creature enters with x +#/+# counters on it.
+  - Spark Elemental                  | 50608b7e-b6b2-40ca-91ec-db3e03dbb1af | {R}            | Creature — Elemental           | 3/1
+        + at the beginning of the end step, sacrifice this creature.
+  - Viashino Sandsprinter            | 6560517d-41c0-4c9c-b9d5-3ecfcb2b99fd | {1}{R}{R}      | Creature — Lizard Warrior      | 4/1
+        + at the beginning of the end step, return this creature to its owner's hand.
+        + cycling {r}
+==============================================================================================================
+3 members | shared core (1):
+    * when this artifact enters, draw a card.
+  - Arcum's Astrolabe                | ec463bde-dadf-4044-8e41-71338fd4d62f | {S}            | Snow Artifact                  | None/None
+        + {1}, {t}: add one mana of any color.
+  - Golden Egg                       | 25977c02-e2d4-4afd-b12d-37ce4d58f453 | {2}            | Artifact — Food                | None/None
+        + {1}, {t}, sacrifice this artifact: add one mana of any color.
+        + {2}, {t}, sacrifice this artifact: you gain # life.
+  - Spare Supplies                   | 088fb5dc-65eb-42bf-8a32-76fa6b79b79f | {2}            | Artifact                       | None/None
+        + this artifact enters tapped.
+        + {2}, {t}, sacrifice this artifact: draw a card.
+==============================================================================================================
+3 members | shared core (1):
+    * when this creature enters, choose one -
+  - Defiant Ogre                     | db849660-1ad4-4af4-8822-40ba6c0b6d73 | {5}{R}         | Creature — Ogre Warrior        | 3/5
+        + • destroy target artifact.
+        + • put a +#/+# counter on this creature.
+  - Hooded Assassin                  | a3f76c99-b608-425e-83ca-675acb7c2693 | {2}{B}         | Creature — Human Assassin      | 1/2
+        + • destroy target creature that was dealt damage this turn.
+        + • put a +#/+# counter on this creature.
+  - Tormentor Exarch                 | ebc52f9a-ba0c-48ed-bb04-ed086efeb060 | {3}{R}         | Creature — Phyrexian Cleric    | 2/2
+        + • target creature gets +#/+# until end of turn.
+        + • target creature gets -#/-# until end of turn.
+==============================================================================================================
+3 members | shared core (1):
+    * when this creature enters, put a +#/+# counter on target creature.
+  - Duskshell Crawler                | e54ad5a1-e79d-42db-a3e9-5caecae62c9f | {1}{G}         | Creature — Insect              | 0/3
+        + each creature you control with a +#/+# counter on it has trample.
+  - Guardian Gladewalker             | 03a3f54e-9289-4d99-beab-bfa0988a050e | {1}{G}         | Creature — Shapeshifter        | 1/1
+        + changeling
+  - Iron Bully                       | 7d78155c-c63f-48a3-86e5-12b80400d8de | {3}            | Artifact Creature — Golem      | 1/1
+        + menace

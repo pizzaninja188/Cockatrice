@@ -1,0 +1,69 @@
+{
+  "format_version": 1,
+  "oracle_id": "f2cf087a-d89a-4145-9394-945ce41c8cca",
+  "spans": [
+    {
+      "face_id": "archway_angel",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "archway_angel",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "CountExpression::Affine",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/GainLife/amount"
+    },
+    {
+      "symbol": "CountExpression::Cohort",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/GainLife/amount"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q180_batch_a::q180_gain_life_cards_cast_at_exact_costs_and_count_printed_controller_scope",
+      "covers": "actual Archway Angel casts for {5}{W}, has Flying and 3/4, gains 2 life per controlled Gate at resolution, excludes opponents, rejects underfunded casts and preserves zones/life totals"
+    },
+    {
+      "test": "scenario q180_batch_a::q180_gain_life_cards_reject_underfunded_casts_without_gaining_life",
+      "covers": "actual Archway Angel casts for {5}{W}, has Flying and 3/4, gains 2 life per controlled Gate at resolution, excludes opponents, rejects underfunded casts and preserves zones/life totals"
+    },
+    {
+      "test": "mechanic_registry::q180_batch_a::q180_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness, keywords and trigger count for archway_angel"
+    },
+    {
+      "test": "mechanic_registry::q180_batch_a::q180_gain_life_creatures_match_printed_shapes",
+      "covers": "exact printed typed shape, trigger contract and effect parameters for archway_angel"
+    },
+    {
+      "test": "mechanic_registry::q180_batch_a::q180_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for archway_angel"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

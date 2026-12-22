@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "55187899-c445-48e9-80b9-235eaf42f803",
+  "spans": [
+    {
+      "face_id": "vestige_of_emrakul",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/characteristic_defining_abilities/0"
+      ]
+    },
+    {
+      "face_id": "vestige_of_emrakul",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CharacteristicDefiningAbility::Devoid",
+      "typed_path": "/faces/0/characteristic_defining_abilities/0/definition"
+    },
+    {
+      "symbol": "Keyword::Trample",
+      "typed_path": "/faces/0/keywords"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q115_batch_a::q115_keyword_vestige_is_colorless_but_keeps_red_color_identity",
+      "covers": "actual vestige_of_emrakul clause coverage"
+    },
+    {
+      "test": "mechanic_registry::q115_batch_a::q115_keyword_maps_printed_static_keywords_cycling_devoid_and_ward",
+      "covers": "actual vestige_of_emrakul clause coverage"
+    },
+    {
+      "test": "mechanic_registry::q115_batch_a::q115_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "actual vestige_of_emrakul clause coverage"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

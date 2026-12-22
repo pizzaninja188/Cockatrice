@@ -1,0 +1,31 @@
+// Oracle b56f375f-35b3-4d96-9749-c059c2d29c8b; source/rulings checked 2026-12-18 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.3b-c (Defender can't attack), 602.1/602.2 (activated ability), 118.3 (paying mana),
+// 701.26 (tap cost), 115.1a (any target at activation), 120.3 (damage) and 608.2b (stale target).
+// No pinned card ruling. Copy of Alabaster Wall's Defender keyword and Anaba Shaman's any-target
+// damage activation at the printed {U} cost and 1 damage.
+(
+  id: "stinging_barrier",
+  name: "Stinging Barrier",
+  face_id: "stinging_barrier",
+  mana_cost: "{2}{U}{U}",
+  types: ["Creature", "Wall"],
+  power: 0,
+  toughness: 4,
+  keywords: [Defender],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{U}"), Tap],
+      effect: [DamageTarget(amount: 1, target: (kind: AnyTarget))],
+      targeting: Some((groups: [(
+        min: 1,
+        max: 1,
+        prompt: "Choose any target",
+        effect_indices: [0],
+      )])),
+    ),
+  ],
+)

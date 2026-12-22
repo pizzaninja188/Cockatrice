@@ -1,0 +1,41 @@
+// Oracle d88f249f-5bf1-448a-91d1-f81538dfd475; source/rulings checked 2026-12-18 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 509.1b (can't block), 603.6a (enters trigger), 121.1 (draw), 119.3 (life loss), 608.2c
+// (printed order), 602.1/602.2 (activated ability), 602.5a-d (graveyard ability), 118.3 (cost)
+// and 400.7/608.2b (new object and stale source). No pinned card ruling.
+// Three shipped typed entries: Aesthir Glider's self can't-block restriction, Dusk Legion
+// Zealot's entry draw-then-lose-life, and Jungle Creeper's graveyard self-return.
+(
+  id: "clattering_augur",
+  name: "Clattering Augur",
+  face_id: "clattering_augur",
+  mana_cost: "{1}{B}",
+  types: ["Creature", "Skeleton", "Shaman"],
+  power: 1,
+  toughness: 1,
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: SelfCombatRestriction(restriction: (cant_block: true)),
+    ),
+  ],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [Draw(count: 1), LoseLife(amount: Fixed(1))],
+    ),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([3]),
+      source_zone: Graveyard,
+      costs: [Mana("{2}{B}{B}")],
+      effect: [ReturnToOwnersHand(subject: Source)],
+    ),
+  ],
+)

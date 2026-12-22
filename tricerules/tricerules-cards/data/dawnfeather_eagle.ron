@@ -1,0 +1,28 @@
+// Oracle e17db9d8-14b0-4f72-aacc-f51fae4597e2; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f6256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 603.6a (entry trigger), 702.9a-b (flying), 702.20a-b (vigilance), 611.2c (the affected
+// creature set is fixed at resolution), 613.1f/613.4c (keyword and P/T layers) and 514.2 (expiry).
+// Two pinned 2017-02-09 rulings: the trigger affects the Eagle itself, and creatures that enter
+// or become controlled later in the turn are not affected. Both are exercised by the scenario.
+// Copy of Inspiring Captain's controlled-team pump combined with Terror of Mount Velus's
+// controlled-team keyword grant.
+(
+  id: "dawnfeather_eagle",
+  name: "Dawnfeather Eagle",
+  face_id: "dawnfeather_eagle",
+  mana_cost: "{4}{W}",
+  types: ["Creature", "Bird"],
+  power: 3,
+  toughness: 3,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [
+      PumpAll(filter: (controller: YouControl), power: 1, toughness: 1),
+      GrantKeywordsAll(filter: (controller: YouControl), keywords: [Vigilance]),
+    ],
+  )],
+)

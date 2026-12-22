@@ -1,0 +1,22 @@
+// Oracle 5b15dcac-38dc-4957-bc01-40153ea07559; source/rulings checked 2026-12-12 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 509.1b (block declaration restriction), 613.1g and 702.18 (hexproof). Pinned 2007-05-01
+// ruling: creatures with reach can't block this because they don't actually have flying. Copy of
+// Treetop Scout's reviewed exclusion plus the printed hexproof.
+(
+  id: "silhana_ledgewalker",
+  name: "Silhana Ledgewalker",
+  face_id: "silhana_ledgewalker",
+  mana_cost: "{1}{G}",
+  types: ["Creature", "Elf", "Rogue"],
+  power: 1,
+  toughness: 1,
+  keywords: [Hexproof],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: SelfCombatRestriction(restriction: (
+      cant_be_blocked_by: [(kind: Creature, excluded_keywords: [Flying])],
+    )),
+  )],
+)

@@ -1,0 +1,53 @@
+{
+  "format_version": 1,
+  "oracle_id": "9c724912-5afd-4813-affb-4dbda64fd4ee",
+  "spans": [
+    {
+      "face_id": "horizon_drake",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords",
+        "/faces/0/protections"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "ProtectionQuality::CardType",
+      "typed_path": "/faces/0/protections"
+    },
+    {
+      "symbol": "ProtectionCardType::Land",
+      "typed_path": "/faces/0/protections"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q182_batch_a::q182_keyword_only_creatures_cast_at_exact_costs_with_printed_characteristics",
+      "covers": "actual Horizon Drake casts for its exact printed cost as a 3/1 Drake Creature Drake with exact colors, supertypes, types, keywords, evasions and protections"
+    },
+    {
+      "test": "scenario q182_batch_a::q182_horizon_drake_flying_and_protection_from_lands",
+      "covers": "actual Horizon Drake casts for {1}{U}{U} with Flying and protection from lands: ground cannot block, a land's triggered/activated ability cannot target it, land-creature combat damage is prevented, and a flying land creature cannot block it"
+    },
+    {
+      "test": "mechanic_registry::q182_batch_a::q182_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value, supertypes, types, P/T and keywords for horizon_drake"
+    },
+    {
+      "test": "mechanic_registry::q182_batch_a::q182_keyword_only_cards_match_printed_shapes",
+      "covers": "exact printed characteristic fields, empty ability lists, evasions, protections and color indicator for horizon_drake"
+    },
+    {
+      "test": "mechanic_registry::q182_batch_a::q182_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for horizon_drake"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

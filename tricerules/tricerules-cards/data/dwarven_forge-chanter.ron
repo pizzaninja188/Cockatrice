@@ -1,0 +1,36 @@
+// Oracle e69a8970-3ead-479d-860a-26ed65f9c846; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 118.12/119.4 (an unless cost and paying life), 702.21a-b (ward: an opponent-targeting trigger
+// that counters the spell or ability unless its controller pays the printed cost), 702.108a-b
+// (prowess triggers once per noncreature spell) and 514.2 (the pump ends at cleanup). Pinned
+// 2022-10-14 prowess rulings: the trigger goes on the stack above the spell (asserted by the
+// each-member scenario), a noncreature spell triggers it (same scenario), and a creature spell does
+// not (per-card negative). The countered-spell, multitype and land clauses are N/A: no family
+// scenario counters or multi-types the triggering spell.
+// Two shipped typed entries: Hexing Squelcher's Ward—Pay 2 life triggered ability and
+// Monastery Swiftspear's prowess trigger, at the printed {1}{R} body 1/3.
+(
+  id: "dwarven_forge-chanter",
+  name: "Dwarven Forge-Chanter",
+  face_id: "dwarven_forge_chanter",
+  mana_cost: "{1}{R}",
+  types: ["Creature", "Dwarf", "Wizard"],
+  power: 1,
+  toughness: 3,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WheneverSelfBecomesTarget(source: SpellOrAbility, source_controller: Opponent),
+      program: Some((body: (steps: [
+        (id: "ward", kind: Perform(CounterTriggeringStackObjectUnlessPays(cost: PayLife(amount: 2)))),
+      ]))),
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([2]),
+      trigger: WheneverPlayerCastsSpell(caster: Controller, filter: (card_type: Some(Noncreature))),
+      effect: [PumpTarget(power: 1, toughness: 1, subject: Source)],
+    ),
+  ],
+)

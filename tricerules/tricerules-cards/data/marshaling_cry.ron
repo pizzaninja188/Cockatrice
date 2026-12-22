@@ -1,0 +1,33 @@
+// Oracle 0dc30c06-3900-44e8-9e63-c232e42c1b5c; source/rulings checked 2026-12-10 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 611.2a/613.4c (layer-7c pump until end of turn), 613.1f (vigilance grant), 702.29a-b (cycling)
+// and 702.34a-d (flashback alternative cost, then exile).
+// Three independent typed entries: Preposterous Proportions' PumpAll + GrantKeywordsAll pair at
+// the printed +1/+1 and vigilance, the shipped Cycling {2} hand ability, and the face-level
+// flashback_cost Rally the Peasants ships.
+// Six pinned 2021-03-19 flashback rulings: casting from a directly filled graveyard, paying the
+// flashback cost while the stack spell keeps its printed mana value, timing restrictions, exile
+// afterward and the pre-emptive window are dispositioned by the family scenario and the shipped
+// flashback batch; the pre-emptive priority window is N/A because this engine gives every player
+// priority after each resolution.
+(
+  id: "marshaling_cry",
+  name: "Marshaling Cry",
+  face_id: "marshaling_cry",
+  mana_cost: "{1}{W}{W}",
+  flashback_cost: Some("{3}{W}"),
+  types: ["Sorcery"],
+  spell_effect: [
+    PumpAll(filter: (controller: YouControl), power: 1, toughness: 1),
+    GrantKeywordsAll(filter: (controller: YouControl), keywords: [Vigilance]),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      source_zone: Hand,
+      costs: [Mana("{2}"), DiscardSelf],
+      effect: [Draw(count: 1)],
+    ),
+  ],
+)

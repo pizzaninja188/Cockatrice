@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "oracle_id": "83f426db-3b25-4407-afd0-0465e3900c24",
+  "spans": [
+    {
+      "face_id": "year_of_hell",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0"
+      ]
+    },
+    {
+      "face_id": "year_of_hell",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::SagaChapter",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::DamagePlayer",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q155_batch_b::q155_saga_repeated_canary_simplest_year_of_hell_draws_and_damages_every_player",
+      "covers": "all three chapters make each player draw one and take 2; the Saga is sacrificed after III"
+    },
+    {
+      "test": "mechanic_registry::q155_batch_b::q155_repeated_saga_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity and printed type for year_of_hell"
+    },
+    {
+      "test": "mechanic_registry::q155_batch_b::q155_year_of_hell_repeats_draw_and_damage",
+      "covers": "one [1,2,3] chapter trigger with each-player draw and damage"
+    },
+    {
+      "test": "mechanic_registry::q155_batch_b::q155_repeated_saga_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

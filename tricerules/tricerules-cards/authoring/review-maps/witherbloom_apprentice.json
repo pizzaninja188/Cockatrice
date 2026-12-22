@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "696f554d-0485-48a5-9273-3f6fb7d16a5d",
+  "spans": [
+    {
+      "face_id": "witherbloom_apprentice",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverPlayerCastsOrCopiesSpell",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::LoseLife",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/1"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q160_batch_a::q160_canary_hardest_witherbloom_apprentice_drains_each_opponent_once_on_cast_and_copy",
+      "covers": "three-player canary: casting an instant or sorcery makes each opponent lose 1 and the controller gain only 1; a creature spell and an opponent's instant do not trigger; Twincast and the copied spell each trigger"
+    },
+    {
+      "test": "scenario q160_batch_a::q160_magecraft_cards_apply_printed_values_and_expire",
+      "covers": "actual witherbloom_apprentice drains 1 from the opponent and gains 1 on its controller's instant or sorcery cast"
+    },
+    {
+      "test": "mechanic_registry::q160_batch_a::q160_magecraft_cards_match_trigger_and_effects",
+      "covers": "reviewed cast-or-copy trigger and LoseLife/GainLife pair"
+    },
+    {
+      "test": "mechanic_registry::q160_batch_a::q160_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle fingerprint for witherbloom_apprentice"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

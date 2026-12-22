@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "oracle_id": "a0a706b2-b237-4183-82fa-2140a23b89e3",
+  "spans": [
+    {
+      "face_id": "archwing_dragon",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "archwing_dragon",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Flying",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::AtBeginningOfEndStep",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::ReturnToOwnersHand",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q129_batch_a::q129_haste_endstep_archwing_dragon_returns_in_every_end_step",
+      "covers": "actual Archwing Dragon returns to hand in its controller's end step and in an opponent's end step"
+    },
+    {
+      "test": "scenario q129_batch_a::q129_haste_endstep_return_trigger_ignores_a_departed_source",
+      "covers": "actual Archwing Dragon leaves a source removed before resolution in the graveyard instead of returning it"
+    },
+    {
+      "test": "scenario q129_batch_a::q129_batch_cards_cast_with_exact_printed_characteristics",
+      "covers": "actual Archwing Dragon casts for {2}{R}{R} with its printed 4/4 body"
+    },
+    {
+      "test": "mechanic_registry::q129_batch_a::q129_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line and body of Archwing Dragon"
+    },
+    {
+      "test": "mechanic_registry::q129_batch_a::q129_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint of Archwing Dragon"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

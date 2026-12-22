@@ -1,0 +1,88 @@
+{
+  "format_version": 1,
+  "oracle_id": "4b1fee86-360d-41d8-9238-eff216376732",
+  "spans": [
+    {
+      "face_id": "expunge",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "expunge",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/costs/0",
+        "/faces/0/activated_abilities/0/costs/1",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::DestroyPreventingRegeneration",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "ObjectFilter.excluded_permanent_types",
+      "typed_path": "/faces/0/spell_effect/0/DestroyPreventingRegeneration/subject/Chosen/excluded_permanent_types"
+    },
+    {
+      "symbol": "ObjectFilter.not_color",
+      "typed_path": "/faces/0/spell_effect/0/DestroyPreventingRegeneration/subject/Chosen/not_color"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    },
+    {
+      "symbol": "AbilitySourceZone::Hand",
+      "typed_path": "/faces/0/activated_abilities/0/source_zone"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::DiscardSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q191_batch_a::q191_keyword_cards_expunge_destroys_and_cycles",
+      "covers": "actual Expunge casts for {2}{B} to destroy a nonartifact nonblack creature despite a regeneration shield, and cycles for {2} plus discard to draw one"
+    },
+    {
+      "test": "scenario q191_batch_a::q191_keyword_cards_reject_wrong_costs_illegal_targets_and_foreign_control",
+      "covers": "actual Expunge rejects black/artifact/noncreature/player/missing targets, fizzles a stale target, rejects underfunded cycling, refuses foreign-hand cycling and rejects second cycling from the graveyard"
+    },
+    {
+      "test": "scenario q191_batch_a::q191_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual expunge rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q191_batch_a::q191_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness, keywords, protections and printed spell keyword for expunge"
+    },
+    {
+      "test": "mechanic_registry::q191_batch_a::q191_keyword_composition_shapes",
+      "covers": "printed nonartifact nonblack destroy plus hand-zone Cycling {2} draw for expunge"
+    },
+    {
+      "test": "mechanic_registry::q191_batch_a::q191_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for expunge"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

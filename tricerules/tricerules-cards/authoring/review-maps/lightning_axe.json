@@ -1,0 +1,65 @@
+{
+  "format_version": 1,
+  "oracle_id": "81b90905-fbc0-426a-a084-c3300533abb4",
+  "spans": [
+    {
+      "face_id": "lightning_axe",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/cast_cost_groups/0"
+      ]
+    },
+    {
+      "face_id": "lightning_axe",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CastCostOptionDef::DiscardCard",
+      "typed_path": "/faces/0/cast_cost_groups/0/options/0"
+    },
+    {
+      "symbol": "CastCostOptionDef::Mana",
+      "typed_path": "/faces/0/cast_cost_groups/0/options/1"
+    },
+    {
+      "symbol": "SpellEffectKind::DamageTarget",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q199_batch_a::q199_additional_cost_lightning_axe_discard_and_pay_five",
+      "covers": "actual Lightning Axe discards one card or pays {5} on top of {R}, keeps mana value 1 under the pinned ruling, deals exactly 5 damage to a creature, rejects self-discard/land/player/paid-twice/underfunded casts, and fizzles a stale target without refunding the discard"
+    },
+    {
+      "test": "scenario q199_batch_a::q199_all_cards_reject_underfunded_casts_atomically",
+      "covers": "Lightning Axe rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q199_batch_a::q199_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, supertypes, body and keywords"
+    },
+    {
+      "test": "mechanic_registry::q199_batch_a::q199_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    },
+    {
+      "test": "mechanic_registry::q199_batch_a::q199_additional_cost_or_pay_shapes",
+      "covers": "discard-card plus fixed-mana cast-cost group and creature-only 5-damage targeting shape"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

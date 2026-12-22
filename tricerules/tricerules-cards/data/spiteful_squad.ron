@@ -1,0 +1,31 @@
+// Oracle 41ee78ce-a5ef-4f88-b479-2eb6651123f7; source/rulings checked 2026-12-15 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.2b (deathtouch), 122.1 (+1/+1 counters), 603.6c/603.10a/700.4 (dies trigger with
+// last-known information) and 122.8 (put the same number of each pre-death counter kind on the
+// target; the counters are not moved). Pinned 2021-04-16 rulings:
+// -> EXERCISED: the target receives the same number of each counter kind, not a move.
+// -> EXERCISED: -1/-1 counters present at death are included (and may kill the recipient).
+// -> N/A: The Ozolith is not shipped, so the unusual second-recipient replacement cannot occur.
+// Copy of Star Pupil/Dockworker Drone's `PutCounterSnapshot` and Hagra Constrictor's fixed
+// entry-counter static.
+(
+  id: "spiteful_squad",
+  name: "Spiteful Squad",
+  face_id: "spiteful_squad",
+  mana_cost: "{2}{W}{B}",
+  types: ["Creature", "Human", "Warlock"],
+  power: 0,
+  toughness: 0,
+  keywords: [Deathtouch],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: EntersWithCounters(counter: PlusOnePlusOne, amount: 2),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: WhenSelfDies,
+    effect: [PutCounterSnapshot(from: Source, subject: Chosen((kind: Creature, controller: You)))],
+  )],
+)

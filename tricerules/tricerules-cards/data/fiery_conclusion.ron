@@ -1,0 +1,28 @@
+// Oracle 91af3c81-615a-4b89-acf2-34c72001ebbd; source/rulings checked 2026-12-05 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 118.8 and 601.2f-h (sacrifice is an additional cost paid before casting), 701.21 (sacrifice),
+// 115.1 (one creature target), 120.2/120.3 (damage) and 608.2b (a stale sole target fizzles, so no
+// damage is dealt and the sacrifice is not refunded).
+// Two independent typed entries: the shipped mandatory `additional_costs: [SacrificePermanent]`
+// (Village Rites, Altar's Reap, Collateral Damage) and the shipped creature-only `DamageTarget`
+// payload at the printed 5 (Witchstalker Frenzy, Reduce to Ashes, Feed the Flames).
+// Two pinned 2013-04-15 rulings:
+//   "You must sacrifice exactly one creature to cast this spell; you cannot cast it without
+//    sacrificing a creature, and you cannot sacrifice additional creatures."
+//   -> EXERCISED: `q102_sac_cost_removal_cards_require_exactly_one_sacrifice` rejects a cast with
+//      no sacrifice and rejects a second selection.
+//   "Players can only respond once this spell has been cast and all its costs have been paid. No one
+//    can try to destroy the creature you sacrificed to prevent you from casting this spell."
+//   -> EXERCISED: the canary asserts the sacrificed creature is already in the graveyard while the
+//      spell is still on the stack.
+(
+  id: "fiery_conclusion",
+  name: "Fiery Conclusion",
+  face_id: "fiery_conclusion",
+  mana_cost: "{1}{R}",
+  types: ["Instant"],
+  additional_costs: [
+    SacrificePermanent(filter: (kind: Creature, controller: You)),
+  ],
+  spell_effect: [DamageTarget(amount: 5, target: (kind: Creature))],
+)

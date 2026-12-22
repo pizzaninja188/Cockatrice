@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "oracle_id": "38b4798d-47cc-4ffd-8b0b-e90b5da2ee2d",
+  "spans": [
+    {
+      "face_id": "naiad_of_hidden_coves",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "StaticAbilityDef::SpellGenericReduction",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "GameCondition::ActivePlayer",
+      "typed_path": "/faces/0/static_abilities/0/condition"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q129_batch_a::q129_cost_reduction_naiad_of_hidden_coves_conditions_on_the_active_player",
+      "covers": "actual Naiad reduces the controller's spell by one during an opponent's turn and not during the controller's own turn"
+    },
+    {
+      "test": "scenario q129_batch_a::q129_batch_cards_cast_with_exact_printed_characteristics",
+      "covers": "actual Naiad casts for {2}{U} with its printed 2/3 body"
+    },
+    {
+      "test": "mechanic_registry::q129_batch_a::q129_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line and body of Naiad of Hidden Coves"
+    },
+    {
+      "test": "mechanic_registry::q129_batch_a::q129_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint of Naiad of Hidden Coves"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

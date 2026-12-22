@@ -1,0 +1,21 @@
+// Oracle d3576617-7867-4c3d-aa31-d6742483465b; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.10a-b (haste), 601.2a (casting a spell triggers), 603.2 (trigger placement) and
+// 122.1 (a +1/+1 counter). No pinned ruling. Copy of Boar-q-pine's reviewed noncreature-spell
+// counter trigger plus the printed Haste keyword.
+(
+  id: "chandras_emberling",
+  name: "Chandra's Emberling",
+  face_id: "chandras_emberling",
+  mana_cost: "{2}{R}",
+  types: ["Creature", "Gremlin", "Elemental"],
+  power: 2,
+  toughness: 2,
+  keywords: [Haste],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverPlayerCastsSpell(filter: (card_type: Some(Noncreature))),
+    effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source)],
+  )],
+)

@@ -1,0 +1,35 @@
+// Oracle c15bb7eb-aaaa-4468-9641-8f706d6137e8; Scryfall rulings checked 2026-12-13 against the
+// pinned bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 715.2b (chapter abilities trigger as lore counters reach their chapter number), 715.2c
+// (a combined chapter symbol means the same trigger at each named number), 715.3a (a Saga enters
+// with a lore counter), 715.3c (precombat-main lore action), 715.4 (sacrifice after the final
+// chapter ability leaves the stack), 111.1 (tokens) and 613.4c (layer-7c pump until end of turn).
+// The 2018-04-27 ruling fixes the final chapter to the Knights controlled when it resolves; the
+// scenario asserts a non-Knight and an opponent's Knight are unaffected.
+// Copy from Call the Cavalry's shipped knight_w_2_2_vigilance token and Call to Glory's
+// subtype-scoped PumpAll (Samurai there, Knight here).
+(
+  id: "history_of_benalia",
+  name: "History of Benalia",
+  face_id: "history_of_benalia",
+  mana_cost: "{1}{W}{W}",
+  types: ["Enchantment", "Saga"],
+  triggered_abilities: [
+    (
+      ability_id: "chapter_i_ii",
+      presentation: OracleLines([2]),
+      trigger: SagaChapter(chapters: [1, 2]),
+      effect: [CreateTokens(token: "knight_w_2_2_vigilance", count: 1)],
+    ),
+    (
+      ability_id: "chapter_iii",
+      presentation: OracleLines([3]),
+      trigger: SagaChapter(chapters: [3]),
+      effect: [PumpAll(
+        filter: (controller: YouControl, matching: (kind: Creature, required_subtypes: ["Knight"])),
+        power: 2,
+        toughness: 1,
+      )],
+    ),
+  ],
+)

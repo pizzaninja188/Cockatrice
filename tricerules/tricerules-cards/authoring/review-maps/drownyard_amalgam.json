@@ -1,0 +1,82 @@
+{
+  "format_version": 1,
+  "oracle_id": "2378d6fc-b6ba-4a44-b951-5698ed507e4c",
+  "spans": [
+    {
+      "face_id": "drownyard_amalgam",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0"
+      ]
+    },
+    {
+      "face_id": "drownyard_amalgam",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/effect/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::MillTargetPlayer",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::ApplyCombatRestriction",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    },
+    {
+      "symbol": "CombatRestrictionScope::Source",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/ApplyCombatRestriction/scope"
+    },
+    {
+      "symbol": "CombatRestriction.cant_be_blocked",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0/ApplyCombatRestriction/restriction/cant_be_blocked"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q181_batch_a::q181_canary_etb_mill_hardest_drownyard_amalgam_mills_three_and_becomes_unblockable",
+      "covers": "actual Drownyard Amalgam casts for {4}{U} as a 3/6 Zombie Horror, its entry trigger mills the opponent's top three cards and leaves the fourth on top, and its {2}{U} activated ability resolves to publish the source-only can't-be-blocked restriction while preserving unrelated zones and life totals"
+    },
+    {
+      "test": "scenario q181_batch_a::q181_etb_mill_cards_mill_short_libraries_without_losing",
+      "covers": "actual Drownyard Amalgam targeting a two-card library moves both cards into the graveyard, leaves the library empty, keeps the creature on the battlefield and both life totals unchanged, and leaves the stack empty"
+    },
+    {
+      "test": "scenario q181_batch_a::q181_drownyard_amalgam_activated_ability_restricts_only_itself_and_expires",
+      "covers": "actual Drownyard Amalgam's {2}{U} activation debits the exact cost, puts Can't be blocked only on itself (an ordinary attacker remains blockable and a block against the source is rejected), expires at cleanup, and an underfunded activation is rejected atomically without spending mana"
+    },
+    {
+      "test": "scenario q181_batch_a::q181_etb_mill_cards_cast_at_exact_costs_and_mill_both_player_scopes",
+      "covers": "actual Drownyard Amalgam casts for its exact printed cost as a 3/6 Zombie Horror with no printed keyword, targets either the controller or opponent (rejecting a nonexistent player), and mills exactly 3 card(s) from the chosen player's top library into the graveyard while preserving the other library, both hands and both life totals"
+    },
+    {
+      "test": "scenario q181_batch_a::q181_etb_mill_cards_reject_underfunded_casts_atomically",
+      "covers": "actual Drownyard Amalgam rejects an underfunded cast atomically with no mana spent, card left in hand, no trigger or stack entry, and unchanged libraries, hands and life totals"
+    },
+    {
+      "test": "mechanic_registry::q181_batch_a::q181_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, mana value, power/toughness, keywords and ability counts for drownyard_amalgam"
+    },
+    {
+      "test": "mechanic_registry::q181_batch_a::q181_etb_mill_creatures_match_printed_shapes",
+      "covers": "exact printed trigger, MillTargetPlayer count 3 with AnyPlayer target, printed keywords and activation shape for drownyard_amalgam"
+    },
+    {
+      "test": "mechanic_registry::q181_batch_a::q181_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for drownyard_amalgam"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

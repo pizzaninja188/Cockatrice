@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "a14dc46f-b790-458e-8821-0c5646188680",
+  "spans": [
+    {
+      "face_id": "groundbreaker",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "groundbreaker",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Trample",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::AtBeginningOfEndStep",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::Sacrifice",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "EffectSubject::Source",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0/Sacrifice/subject"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q103_batch_c::q103_end_step_elementals_each_member_is_sacrificed_at_the_end_step",
+      "covers": "actual groundbreaker leaves the battlefield at the end step"
+    },
+    {
+      "test": "scenario q103_batch_c::q103_end_step_elementals_the_sacrifice_is_not_optional",
+      "covers": "canary hardest: the trigger names its own source, never a chosen permanent (pinned 2007-02-01)"
+    },
+    {
+      "test": "scenario q103_batch_c::q103_end_step_elementals_the_sacrifice_triggers_at_an_opponents_end_step",
+      "covers": "CR 513.1a: the trigger fires at every player's end step, not only its controller's"
+    },
+    {
+      "test": "mechanic_registry::q103_batch_c::q103_end_step_elementals_maps_definitions",
+      "covers": "reviewed identity, printed characteristics, trample and haste and the end-step trigger of groundbreaker"
+    },
+    {
+      "test": "mechanic_registry::q103_batch_c::q103_end_step_elementals_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for groundbreaker"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

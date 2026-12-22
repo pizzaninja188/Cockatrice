@@ -1,0 +1,34 @@
+// Oracle 2516949d-75bb-4aea-a41d-0298bb129471; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.114a (devoid is a characteristic-defining ability: colorless in every zone, while its
+// colored mana symbol still counts for color identity under CR 903.4), 509.1b (an illegal blocker
+// declaration disobeys the restriction), 611.2a (turn-scoped restriction), 115.1/601.2c (target),
+// 121.1 (draw) and 608.2b (a stale sole target removes the spell, so the draw does not happen).
+// The card has no pinned ruling.
+// Two independent shipped typed entries: the face-level Devoid CDA (Complete Disregard) and Touch of
+// Invisibility's ApplyCombatRestriction plus Draw composition, at the printed {U}.
+(
+  id: "slip_through_space",
+  name: "Slip Through Space",
+  face_id: "slip_through_space",
+  mana_cost: "{U}",
+  types: ["Sorcery"],
+  characteristic_defining_abilities: [(
+    ability_id: "devoid",
+    presentation: OracleLines([1]),
+    definition: Devoid,
+  )],
+  spell_effect: [
+    ApplyCombatRestriction(
+      scope: Chosen((kind: Creature)),
+      restriction: (cant_be_blocked: true),
+    ),
+    Draw(count: 1),
+  ],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose target creature",
+    effect_indices: [0],
+  )])),
+)

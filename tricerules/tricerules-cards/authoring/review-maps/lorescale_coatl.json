@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "c87440aa-4616-49ff-a211-ebdc37767f62",
+  "spans": [
+    {
+      "face_id": "lorescale_coatl",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WheneverPlayerDrawsCard",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PutCounters",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "CounterKind::PlusOnePlusOne",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q130_batch_a::q130_counter_triggers_lorescale_coatl_distinguishes_draw_from_hand_movement",
+      "covers": "actual Lorescale Coatl triggers once per draw, twice for a two-card draw, and not at all for a graveyard-to-hand move"
+    },
+    {
+      "test": "scenario q130_batch_a::q130_batch_creatures_cast_with_exact_printed_characteristics",
+      "covers": "actual Lorescale Coatl casts for {1}{G}{U} with its printed 2/2 body"
+    },
+    {
+      "test": "mechanic_registry::q130_batch_a::q130_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity, printed cost, type line and body of Lorescale Coatl"
+    },
+    {
+      "test": "mechanic_registry::q130_batch_a::q130_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint of Lorescale Coatl"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

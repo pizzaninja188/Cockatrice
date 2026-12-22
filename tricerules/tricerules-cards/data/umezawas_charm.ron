@@ -1,0 +1,64 @@
+// Oracle 7cfd7606-1dab-4627-ba42-37d6e375f9f1; source/rulings checked 2026-12-06 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 700.2 (modes are chosen as the spell is cast and recorded), 601.2b/601.2c (mode and target
+// announcement), 115.1a/601.2c (each mode owns its own target group), 608.2b (an illegal sole
+// target means the spell does not resolve), 611.2a/613.4 (the until-end-of-turn P/T modifiers) and
+// 119.3 (life gain is not damage prevention).
+// One shipped typed shape: the one-mode `modal_spell` form Cryptic Command and Quandrix Charm use,
+// with exactly three modes and one shipped effect per mode. The modes are a positive pump target, a
+// signed negative pump target and the shipped untargeted `GainLife`.
+// No pinned ruling. The card is the family's parameter-pair member: its two pump modes print
+// opposite signs at different magnitudes, so the scenario asserts +2/+2 and -1/-1 separately rather
+// than one shared pump shape.
+(
+  id: "umezawas_charm",
+  name: "Umezawa's Charm",
+  face_id: "umezawas_charm",
+  mana_cost: "{1}{B}",
+  types: ["Instant"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 1,
+    modes: [
+      (
+        mode_id: "mode_01",
+        presentation: OracleLines([2]),
+        effects: [
+          PumpTarget(
+            power: 2,
+            toughness: 2,
+            subject: Chosen((kind: Creature)),
+          ),
+        ],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target creature",
+          effect_indices: [0],
+        )])),
+      ),
+      (
+        mode_id: "mode_02",
+        presentation: OracleLines([3]),
+        effects: [
+          PumpTarget(
+            power: -1,
+            toughness: -1,
+            subject: Chosen((kind: Creature)),
+          ),
+        ],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target creature",
+          effect_indices: [0],
+        )])),
+      ),
+      (
+        mode_id: "mode_03",
+        presentation: OracleLines([4]),
+        effects: [GainLife(amount: 2)],
+      ),
+    ],
+  ),
+)

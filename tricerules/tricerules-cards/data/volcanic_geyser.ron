@@ -1,0 +1,14 @@
+// Oracle 846a4f9c-d955-403f-8a08-5c7c3d32e180; source/rulings checked 2026-12-11 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 107.3 (X is chosen as the spell is cast), 115.4 (any target), 120.3 (damage) and
+// 608.2b (stale target). No pinned ruling.
+// One shipped typed shape: Blaze's DamageTarget(amount: X, kind: AnyTarget), printed as an
+// instant at {X}{R}{R}.
+(
+  id: "volcanic_geyser",
+  name: "Volcanic Geyser",
+  face_id: "volcanic_geyser",
+  mana_cost: "{X}{R}{R}",
+  types: ["Instant"],
+  spell_effect: [DamageTarget(amount: "X", target: (kind: AnyTarget))],
+)

@@ -1,0 +1,24 @@
+// Oracle 1d7a4e9c-b3c9-421e-b5f4-82d51d7d5125; source/rulings checked 2026-12-15 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 115.1a/601.2c (one permanent target), 400.3 (owner's zone) and 608.2b (departed target
+// fizzles). No pinned ruling.
+// Copy of Fallow Earth's PutInOwnersLibrary(placement: Top) Program with the printed any-permanent
+// target filter and {1}{G}{U} mana cost.
+(
+  id: "temporal_spring",
+  name: "Temporal Spring",
+  face_id: "temporal_spring",
+  mana_cost: "{1}{G}{U}",
+  types: ["Sorcery"],
+  spell_program: Some((
+    body: (steps: [
+      (id: "put_in_owners_library",
+        kind: Perform(PutInOwnersLibrary(
+          subject: Chosen((kind: AnyPermanent)),
+          placement: Top,
+        ))),
+    ]),
+    target_bindings: [(instruction_id: "put_in_owners_library", role: Subject, target_group_index: 0)],
+  )),
+  targeting: Some((groups: [(min: 1, max: 1, effect_indices: [])])),
+)

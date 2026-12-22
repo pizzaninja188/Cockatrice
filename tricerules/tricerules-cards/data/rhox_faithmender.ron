@@ -1,0 +1,32 @@
+// Oracle 2abe9303-d498-4aad-b6b2-8b5064bd2ffd; source/rulings checked 2026-12-08 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.15a-b (lifelink) and 614.5/616 (each active replacement applies once; identical pure
+// x2 replacements commute, so two copies quadruple).
+// Three pinned 2012-07-01 rulings:
+//   1. "If an effect sets your life total to a specific number, and that number is higher than your
+//      current life total, the effect will cause you to gain life equal to the difference. Rhox
+//      Faithmender will then double that number." -> N/A: no implemented card sets a life total.
+//   2. "If you control two Rhox Faithmenders, life you gain will be multiplied by four. Three ...
+//      will multiply any life gain by eight." -> EXERCISED by
+//      q111_lifelink_rhox_faithmender_two_copies_multiply_gain_by_four.
+//   3. "In a Two-Headed Giant game, only Rhox Faithmender's controller is affected by it." -> N/A:
+//      the scenario engine models a two-player free-for-all, not shared team life.
+// Two independent typed entries: the printed `Lifelink` keyword of Child of Night and
+// Alhammarret's Archive's reviewed `DoubleControllerLifeGain` replacement.
+(
+  id: "rhox_faithmender",
+  name: "Rhox Faithmender",
+  face_id: "rhox_faithmender",
+  mana_cost: "{3}{W}",
+  types: ["Creature", "Rhino", "Monk"],
+  power: 1,
+  toughness: 5,
+  keywords: [Lifelink],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: DoubleControllerLifeGain,
+    ),
+  ],
+)

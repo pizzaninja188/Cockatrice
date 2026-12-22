@@ -1,0 +1,30 @@
+// Oracle 6ca2a89e-7032-4864-b4e9-66f3178f90ab; source/rulings checked 2026-12-09 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 603.6a (the entry trigger), 603.2 (one trigger per entering creature) and 119.3 (life gain).
+// Pinned 2025-01-24 ruling: if this creature enters at the same time as one or more other
+// creatures, its ability triggers once for each of those other creatures.
+//   -> EXERCISED: q117_lifegain_essence_warden_enters_with_other_creatures_in_one_event returns
+//      the Warden and two other creatures from the graveyard with Ascend from Avernus in one
+//      simultaneous event and requires exactly two life, one trigger per other creature and none
+//      for the Warden itself. q117_lifegain_canary_simplest_essence_warden_triggers_for_each_simultaneous_other_creature
+//      additionally proves three simultaneous Saproling tokens create three triggers.
+// One shipped typed entry: Soul Warden's any-player creature-entry trigger with source exclusion.
+(
+  id: "essence_warden",
+  name: "Essence Warden",
+  face_id: "essence_warden",
+  mana_cost: "{G}",
+  types: ["Creature", "Elf", "Shaman"],
+  power: 1,
+  toughness: 1,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WheneverPermanentEntersBattlefield(
+        filter: (permanent_type: Some(Creature), exclude_source: true),
+      ),
+      effect: [GainLife(amount: 1)],
+    ),
+  ],
+)

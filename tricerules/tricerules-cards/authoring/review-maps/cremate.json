@@ -1,0 +1,73 @@
+{
+  "format_version": 1,
+  "oracle_id": "c6a2e410-b182-48d1-aeb2-bc8de27e9cd2",
+  "spans": [
+    {
+      "face_id": "cremate",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/targeting"
+      ]
+    },
+    {
+      "face_id": "cremate",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/spell_effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::MoveGraveyardCards",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "GraveyardOwner::AnyPlayer",
+      "typed_path": "/faces/0/spell_effect/0/MoveGraveyardCards/filter/owner"
+    },
+    {
+      "symbol": "GraveyardDestination::Exile",
+      "typed_path": "/faces/0/spell_effect/0/MoveGraveyardCards/destination"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/spell_effect/1"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q139_batch_a::q139_graveyard_exile_canary_cremate_exiles_and_draws",
+      "covers": "canary: exiles exactly the chosen card and draws one"
+    },
+    {
+      "test": "scenario q139_batch_a::q139_graveyard_exile_rejects_a_stale_target_and_does_not_draw",
+      "covers": "stale sole target removes the spell and the draw"
+    },
+    {
+      "test": "scenario q139_batch_a::q139_graveyard_exile_rejects_a_non_graveyard_target",
+      "covers": "a battlefield permanent is not a legal graveyard target"
+    },
+    {
+      "test": "mechanic_registry::q139_batch_a::q139_graveyard_exile_spells_match_the_printed_targets_and_riders",
+      "covers": "reviewed exile-then-draw shape"
+    },
+    {
+      "test": "mechanic_registry::q139_batch_a::q139_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity"
+    },
+    {
+      "test": "mechanic_registry::q139_batch_a::q139_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

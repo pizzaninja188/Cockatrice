@@ -1,0 +1,12 @@
+// Oracle 69ef9308-bc25-4f3c-a5fd-1ebaed6e4842; source/rulings checked 2026-12-17 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 701.13a (exile the simultaneous current battlefield cohort), 406.1 and 608.2c. No pinned
+// ruling. Copy of Farewell's creature ExileAll mode as a standalone sorcery.
+(
+  id: "final_judgment",
+  name: "Final Judgment",
+  face_id: "final_judgment",
+  mana_cost: "{4}{W}{W}",
+  types: ["Sorcery"],
+  spell_effect: [ExileAll(kind: (kind: Creature))],
+)

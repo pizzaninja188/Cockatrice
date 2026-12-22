@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "oracle_id": "766e277c-983e-488c-a885-c03c3c0d3357",
+  "spans": [
+    {
+      "face_id": "viashino_firstblade",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "viashino_firstblade",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Haste",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::PumpTarget",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q184_batch_a::q184_etb_team_cards_apply_printed_modifiers_and_scope",
+      "covers": "actual Viashino Firstblade casts at exact {1}{R}{W}, gets +2/+2 only on itself, leaves other creatures untouched, and expires at cleanup"
+    },
+    {
+      "test": "scenario q184_batch_a::q184_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual Viashino Firstblade rejects an underfunded cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q184_batch_a::q184_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value, types and keywords for viashino_firstblade"
+    },
+    {
+      "test": "mechanic_registry::q184_batch_a::q184_etb_team_cards_match_printed_shapes",
+      "covers": "exact printed shape for viashino_firstblade: Haste plus WhenSelfEntersBattlefield PumpTarget(+2/+2, Source)"
+    },
+    {
+      "test": "mechanic_registry::q184_batch_a::q184_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for viashino_firstblade"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

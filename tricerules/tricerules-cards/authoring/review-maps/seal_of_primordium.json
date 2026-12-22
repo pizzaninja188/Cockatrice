@@ -1,0 +1,61 @@
+{
+  "format_version": 1,
+  "oracle_id": "f14dbb39-c9f9-4f64-b22a-38dba28f5b1e",
+  "spans": [
+    {
+      "face_id": "seal_of_primordium",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0",
+        "/faces/0/activated_abilities/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "AbilityCost::SacrificeSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q203_batch_a::q203_canary_seals_hardest_seal_of_primordium_self_target_fizzles",
+      "covers": "actual seal_of_primordium execution evidence"
+    },
+    {
+      "test": "scenario q203_batch_a::q203_seals_cast_costs_and_underfunded_rejections",
+      "covers": "actual seal_of_primordium execution evidence"
+    },
+    {
+      "test": "scenario q203_batch_a::q203_seals_apply_effects_reject_illegal_targets_and_fizzle_stale",
+      "covers": "actual seal_of_primordium execution evidence"
+    },
+    {
+      "test": "scenario q203_batch_a::q203_seals_sacrifice_is_paid_immediately_and_activation_cannot_be_stopped",
+      "covers": "actual seal_of_primordium execution evidence"
+    },
+    {
+      "test": "scenario q203_batch_a::q203_seals_reject_player_and_empty_targets_without_sacrificing",
+      "covers": "actual seal_of_primordium execution evidence"
+    },
+    {
+      "test": "mechanic_registry::q203_batch_a::q203_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line, colors, color identity, supertypes, body and keywords for seal_of_primordium"
+    },
+    {
+      "test": "mechanic_registry::q203_batch_a::q203_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for seal_of_primordium"
+    },
+    {
+      "test": "mechanic_registry::q203_batch_a::q203_sacrifice_seals_match_printed_shapes",
+      "covers": "printed typed shape for seal_of_primordium"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

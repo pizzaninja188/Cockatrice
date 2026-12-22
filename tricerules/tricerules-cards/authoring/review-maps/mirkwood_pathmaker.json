@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "oracle_id": "f1b36dde-9cde-46c8-8d5a-9ad93feba41f",
+  "spans": [
+    {
+      "face_id": "mirkwood_pathmaker",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/characteristic_defining_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CharacteristicDefiningAbility::CountScaledPowerToughness",
+      "typed_path": "/faces/0/characteristic_defining_abilities/0/definition"
+    },
+    {
+      "symbol": "CountExpression::BattlefieldPermanents",
+      "typed_path": "/faces/0/characteristic_defining_abilities/0/definition/CountScaledPowerToughness/count/BattlefieldPermanents"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q145_batch_a::q145_count_land_canary_simplest_mirkwood_counts_each_land_you_control",
+      "covers": "actual mirkwood_pathmaker counts lands you control and updates as lands enter"
+    },
+    {
+      "test": "scenario q145_batch_a::q145_count_land_cards_share_the_printed_cda",
+      "covers": "every actual count-land card applies its printed P/T count"
+    },
+    {
+      "test": "mechanic_registry::q145_batch_a::q145_count_land_cards_match_the_printed_cda",
+      "covers": "reviewed typed land-count characteristic-defining ability"
+    },
+    {
+      "test": "mechanic_registry::q145_batch_a::q145_batch_identity_matches_the_pinned_bulk",
+      "covers": "reviewed identity and printed characteristics"
+    },
+    {
+      "test": "mechanic_registry::q145_batch_a::q145_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

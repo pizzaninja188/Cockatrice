@@ -1,0 +1,30 @@
+// Oracle 682cbf2a-2723-4590-ae52-7c5d8b2573cf; source/rulings checked 2026-12-08 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.15a-b (lifelink) and 509.1b (a declared blocker must satisfy the attacker's restriction,
+// which reads current power; a later power change does not undo a legal block).
+// One pinned 2019-10-04 ruling:
+//   "Once a creature with power 2 or less has blocked this creature, changing the power of the
+//    blocking creature won't cause this creature to become unblocked."
+//   -> EXERCISED by q111_lifelink_beloved_princess_a_legal_block_survives_a_later_power_change,
+//      which records the block first and then pumps the blocker above the threshold.
+// Two independent typed entries: the printed `Lifelink` keyword of Child of Night and Amrou
+// Kithkin's reviewed `SelfCombatRestriction(cant_be_blocked_by: power >= 3)`.
+(
+  id: "beloved_princess",
+  name: "Beloved Princess",
+  face_id: "beloved_princess",
+  mana_cost: "{W}",
+  types: ["Creature", "Human", "Noble"],
+  power: 1,
+  toughness: 1,
+  keywords: [Lifelink],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: SelfCombatRestriction(restriction: (
+        cant_be_blocked_by: [(kind: Creature, power: Some(AtLeast(3)))],
+      )),
+    ),
+  ],
+)

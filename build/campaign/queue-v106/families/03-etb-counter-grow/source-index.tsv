@@ -1,0 +1,5 @@
+card	oracle_id	cost	type_line	pt	keywords	ruling_count
+Duskshell Crawler	e54ad5a1-e79d-42db-a3e9-5caecae62c9f	{1}{G}	Creature — Insect	0/3		0
+Guardian Gladewalker	03a3f54e-9289-4d99-beab-bfa0988a050e	{1}{G}	Creature — Shapeshifter	1/1	Changeling	4
+Iron Bully	7d78155c-c63f-48a3-86e5-12b80400d8de	{3}	Artifact Creature — Golem	1/1	Menace	1
+Duskwatch Hunter	6283e5ca-9924-478b-89a5-36924accb9aa	{2}{B/G}	Creature — Wolf	3/1		0

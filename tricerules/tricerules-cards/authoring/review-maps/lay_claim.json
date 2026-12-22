@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "c7111365-b96b-4d6a-8c3c-73a0d8baf641",
+  "spans": [
+    {
+      "face_id": "lay_claim",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "lay_claim",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/static_abilities/0"
+      ]
+    },
+    {
+      "face_id": "lay_claim",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/activated_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::AuraAttach",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "StaticAbilityDef::ControlsAttached",
+      "typed_path": "/faces/0/static_abilities/0/definition"
+    },
+    {
+      "symbol": "AbilityCost::Mana",
+      "typed_path": "/faces/0/activated_abilities/0/costs/0"
+    },
+    {
+      "symbol": "AbilityCost::DiscardSelf",
+      "typed_path": "/faces/0/activated_abilities/0/costs/1"
+    },
+    {
+      "symbol": "SpellEffectKind::Draw",
+      "typed_path": "/faces/0/activated_abilities/0/effect/0"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q124_batch_a::q124_cycling_lay_claim_controls_only_the_enchanted_permanent_and_fizzles_stale",
+      "covers": "actual lay_claim controls only the enchanted permanent, leaves an attached Aura with its controller, and fizzles on a stale target"
+    },
+    {
+      "test": "scenario q124_batch_a::q124_cycling_cards_cycle_for_two_discard_and_draw_one",
+      "covers": "actual lay_claim cycles for {2}, discards itself and draws one"
+    },
+    {
+      "test": "mechanic_registry::q124_batch_a::q124_cycling_riders_map_the_shared_cycling_two_and_their_payloads",
+      "covers": "reviewed Cycling {2}, AuraAttach and ControlsAttached"
+    },
+    {
+      "test": "mechanic_registry::q124_batch_a::q124_batch_identity_and_mana_values_match_the_pinned_bulk",
+      "covers": "reviewed identity and printed mana value"
+    },
+    {
+      "test": "mechanic_registry::q124_batch_a::q124_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

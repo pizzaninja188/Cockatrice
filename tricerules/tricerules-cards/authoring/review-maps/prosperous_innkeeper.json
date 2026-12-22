@@ -1,0 +1,58 @@
+{
+  "format_version": 1,
+  "oracle_id": "da785227-cf8a-4d44-9e7c-fc909ea868f2",
+  "spans": [
+    {
+      "face_id": "prosperous_innkeeper",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "prosperous_innkeeper",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverPermanentEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/1/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::GainLife",
+      "typed_path": "/faces/0/triggered_abilities/1/effect/0"
+    }
+  ],
+  "tokens": [
+    "treasure"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q117_batch_a::q117_lifegain_canary_hardest_prosperous_innkeeper_treasure_then_controlled_entry",
+      "covers": "canary hardest: entry Treasure and source-excluded controlled entry life"
+    },
+    {
+      "test": "mechanic_registry::q117_batch_a::q117_entry_lifegain_maps_each_printed_trigger",
+      "covers": "both printed triggers and token dependency"
+    },
+    {
+      "test": "mechanic_registry::q117_batch_a::q117_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

@@ -1,0 +1,92 @@
+{
+  "format_version": 1,
+  "oracle_id": "777b8ec4-a783-4297-96b7-4f200d0eb734",
+  "spans": [
+    {
+      "face_id": "return_to_nature",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/modal_spell"
+      ]
+    },
+    {
+      "face_id": "return_to_nature",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/0"
+      ]
+    },
+    {
+      "face_id": "return_to_nature",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/1"
+      ]
+    },
+    {
+      "face_id": "return_to_nature",
+      "start_line": 4,
+      "end_line": 4,
+      "typed_paths": [
+        "/faces/0/modal_spell/modes/2"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "ModalDef",
+      "typed_path": "/faces/0/modal_spell"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/modal_spell/modes/0/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/0/targeting"
+    },
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/modal_spell/modes/1/effects/0"
+    },
+    {
+      "symbol": "SpellEffectKind::MoveGraveyardCards",
+      "typed_path": "/faces/0/modal_spell/modes/2/effects/0"
+    },
+    {
+      "symbol": "TargetingDef",
+      "typed_path": "/faces/0/modal_spell/modes/2/targeting"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q186_batch_a::q186_return_to_nature_modes_and_graveyard_card",
+      "covers": "actual Return to Nature casts for {1}{G}, destroys a target artifact or enchantment, exiles a target card from either player's graveyard, commits the chosen mode on the stack, and rejects zero modes and illegal targets"
+    },
+    {
+      "test": "scenario q186_batch_a::q186_modal_removal_stale_targets_fizzle",
+      "covers": "actual Return to Nature fizzles each mode independently when its sole target leaves before resolution"
+    },
+    {
+      "test": "scenario q186_batch_a::q186_all_cards_reject_underfunded_casts_atomically",
+      "covers": "actual return_to_nature rejects an underfunded modal cast atomically"
+    },
+    {
+      "test": "mechanic_registry::q186_batch_a::q186_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, colors, color identity, mana value and types for return_to_nature"
+    },
+    {
+      "test": "mechanic_registry::q186_batch_a::q186_modal_removal_match_printed_shapes",
+      "covers": "exact printed three-mode choose-one shape and payloads for return_to_nature"
+    },
+    {
+      "test": "mechanic_registry::q186_batch_a::q186_cards_fingerprint_match_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for return_to_nature"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

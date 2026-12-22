@@ -1,0 +1,60 @@
+// Oracle 4ccc91f2-4d6e-4d64-b438-3d8b4361040a; source/rulings checked 2026-12-19 against
+// the pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.184a (Station: tap another untapped creature you control, add charge counters equal to
+// its power, only as a sorcery), 722.2/722.2a/722.2b (the 6+ threshold striation and base P/T),
+// 605.1a/605.3b (the {T} mana ability), 106.1/107.4 (any color mana), 603.6a (entry trigger)
+// and 113.6 (the printed Station ability). Thirteen pinned 2026-10-07 rulings are dispositioned
+// in the family record. Copy of Synthesizer Labship's Station activation and 6+ sentinel shape
+// with Birds of Paradise's five-color mana ability.
+(
+  id: "class-f_shuttlecraft",
+  name: "Class-F Shuttlecraft",
+  face_id: "class_f_shuttlecraft",
+  mana_cost: "{3}",
+  types: ["Artifact", "Spacecraft"],
+  power: 2,
+  toughness: 4,
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([1]),
+      costs: [Tap],
+      effect: [ProduceMana(options: [(w: 1), (u: 1), (b: 1), (r: 1), (g: 1)])],
+    ),
+    (
+      ability_id: "activated_02",
+      presentation: OracleLines([2]),
+      costs: [TapPermanents(
+        constraint: ExactCount(1),
+        filter: (kind: Creature, controller: You),
+        exclude_source: true,
+      )],
+      effect: [PutCounters(
+        counter: Charge,
+        count: Count(CardResultCharacteristicSum(
+          filter: (
+            source: Payment,
+            action: Tap,
+            players: Controller,
+            card_type: Some(Creature),
+          ),
+          characteristic: Power,
+        )),
+        subject: Source,
+      )],
+      timing: SorcerySpeed,
+    ),
+  ],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([3]),
+    definition: ConditionalSelfModifier(
+      condition: Quantity(count: SourceCounterCount(counter: Charge), min: Some(6)),
+      add_types: (card_types: [Creature]),
+      base_power: Some(2),
+      base_toughness: Some(4),
+      keywords: [Flying, Vigilance],
+    ),
+  )],
+)

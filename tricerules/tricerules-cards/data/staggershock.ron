@@ -1,0 +1,18 @@
+// Oracle 056c3b7d-b603-40b8-8404-18c2eb7e7129; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.88 (Rebound: a hand-cast resolving instant/sorcery is exiled and may be cast free at the
+// controller's next upkeep), 120.3 (damage), 601.2c/608.2b (any-target damage and stale targets).
+// The eight pinned 2010-06-15 rulings: copies are never cast and gain no Rebound; a non-hand cast
+// gains no Rebound; a failing/countered spell goes to the graveyard without Rebound; the optional
+// upkeep cast leaves the card in its owner's graveyard after resolving. Copy of Grapeshot's
+// any-target damage with printed Rebound.
+(
+  id: "staggershock",
+  name: "Staggershock",
+  face_id: "staggershock",
+  mana_cost: "{2}{R}",
+  types: ["Instant"],
+  spell_keywords: [Rebound],
+  spell_effect: [DamageTarget(amount: 2, target: (kind: AnyTarget))],
+)

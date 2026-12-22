@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "oracle_id": "d569d969-ce39-4314-b5f0-76b45f5c4c7f",
+  "spans": [
+    {
+      "face_id": "dream_twist",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0"
+      ]
+    },
+    {
+      "face_id": "dream_twist",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/flashback_cost"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::MillTargetPlayer",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "TargetKind::AnyPlayer",
+      "typed_path": "/faces/0/spell_effect/0/MillTargetPlayer/target/kind"
+    },
+    {
+      "symbol": "CardFace::flashback_cost",
+      "typed_path": "/faces/0/flashback_cost"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario q140_batch_a::q140_mill_canary_glimpse_the_unthinkable_mills_exactly_ten",
+      "covers": "canary: Glimpse mills exactly ten to the chosen player and no card is drawn"
+    },
+    {
+      "test": "scenario q140_batch_a::q140_mill_spells_mill_their_printed_counts_to_the_chosen_player",
+      "covers": "every actual mill spell moves exactly its printed count from the chosen opponent's library"
+    },
+    {
+      "test": "scenario q140_batch_a::q140_mill_thought_scour_mills_then_draws_in_printed_order",
+      "covers": "Thought Scour mills two then draws the next card"
+    },
+    {
+      "test": "scenario q140_batch_a::q140_mill_hardest_dream_twist_flashes_back_and_exiles_itself",
+      "covers": "Dream Twist's hand cast and flashback each mill three and the flashback spell is exiled"
+    },
+    {
+      "test": "scenario q140_batch_a::q140_mill_brain_freeze_storm_copy_mills_again_and_is_not_cast",
+      "covers": "Brain Freeze's Storm copy mills again and is not a cast spell"
+    },
+    {
+      "test": "scenario q140_batch_a::q140_mill_thought_scour_fizzles_when_its_player_target_leaves",
+      "covers": "CR 608.2b: a departed player target fizzles the whole spell and removes the draw"
+    },
+    {
+      "test": "mechanic_registry::q140_batch_a::q140_mill_spells_match_the_printed_mill_and_riders",
+      "covers": "reviewed mill count, target scope, draw, Storm and flashback"
+    },
+    {
+      "test": "mechanic_registry::q140_batch_a::q140_batch_identity_matches_the_pinned_bulk",
+      "covers": "pinned identity, cost, type line and body"
+    },
+    {
+      "test": "mechanic_registry::q140_batch_a::q140_batch_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint"
+    }
+  ],
+  "complete_definition_review_confirmed": true
+}

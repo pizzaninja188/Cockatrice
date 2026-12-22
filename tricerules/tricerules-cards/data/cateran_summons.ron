@@ -1,0 +1,17 @@
+// Oracle 910ff092-7c9d-49d3-a6df-497683e45bbd; source/rulings checked 2026-12-16 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 701.23 (search; failing to find in a hidden zone), 701.20 (reveal) and 701.24
+// (shuffle). The pinned 2004-10-04 ruling confirms that a characteristic search need not find a
+// card. Copy of Lay of the Land's direct hand search with the printed filter. No pinned ruling.
+(
+  id: "cateran_summons",
+  name: "Cateran Summons",
+  face_id: "cateran_summons",
+  mana_cost: "{B}",
+  types: ["Sorcery"],
+  spell_effect: [SearchLibrary(
+    filter: Some((required_subtypes: ["Mercenary"])),
+    reveal: true,
+  )],
+)
