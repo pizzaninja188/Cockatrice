@@ -2081,3 +2081,6 @@ mod issue_292_chosen_color;
 
 #[path = "../issue_293_mill_choice.rs"]
 mod issue_293_mill_choice;
+
+#[path = "../issue_295_hand_land.rs"]
+mod issue_295_hand_land;

@@ -1,0 +1,16 @@
+// Oracle b9110be0-3f0c-449b-8baf-689e92fdb8f0; checked 2026-12-22 against the pinned Scryfall
+// snapshot and its one ruling: this isn't playing a land, so it works after your land for the turn.
+// CR 121.2 (three separate draws), 608.2c-d (draw first, then choose from the resulting hand),
+// 110.2a/110.5b (enters under your control, tapped), 305.4 (putting isn't playing) and 614.12
+// (the land's own entry replacements still apply).
+(
+  id: "embrace_the_paradox",
+  name: "Embrace the Paradox",
+  face_id: "embrace_the_paradox",
+  mana_cost: "{3}{G}{U}",
+  types: ["Instant"],
+  spell_effect: [
+    Draw(count: 3),
+    PutPermanentFromHand(filter: Some((card_type: Some(Land))), tapped: true),
+  ],
+)

@@ -486,6 +486,155 @@ TEST_F(RuledE2ESmokeTest, DrawReplacementPartialHandsRemainPrivateAndBrainstormB
         }
     }
 }
+// "Draw three cards. You may put a land card from your hand onto the battlefield tapped." The
+// opponent learns only that a choice is pending until the chosen physical card enters.
+TEST_F(RuledE2ESmokeTest, PrivateHandLandChoiceEntersTappedAsTheSamePhysicalCard)
+{
+    const auto started = startServers();
+    ASSERT_TRUE(started) << started.message();
+    if (std::string(started.message()).rfind("SKIP:", 0) == 0)
+        GTEST_SKIP() << std::string(started.message()).substr(5);
+    OpeningDriver p1(true, QStringLiteral("handlandp1"), &transcript);
+    OpeningDriver p2(false, QStringLiteral("handlandp2"), &transcript);
+    ASSERT_TRUE(p1.loginAndJoinRoom());
+    ASSERT_TRUE(p2.loginAndJoinRoom());
+    ASSERT_TRUE(p1.createRuledGame());
+    ASSERT_TRUE(p2.joinRuledGame(p1.gameId));
+    ASSERT_TRUE(p1.selectDeck(deckXml({{40, QStringLiteral("Island")}})));
+    ASSERT_TRUE(p2.selectDeck(deckXml({{40, QStringLiteral("Forest")}})));
+    p1.sendReady();
+    p2.sendReady();
+    ASSERT_TRUE(p1.pumpUntil([&] { return p1.gameStarted && p1.stateVersion > 0; }, 20000, "hand land start p1"));
+    ASSERT_TRUE(p2.pumpUntil([&] { return p2.gameStarted && p2.stateVersion > 0; }, 20000, "hand land start p2"));
+    ASSERT_TRUE(p1.publishMain1Stops());
+    ASSERT_TRUE(p2.publishMain1Stops());
+    QElapsedTimer opening;
+    opening.start();
+    while (opening.elapsed() < 30000) {
+        p1.pump(25);
+        p2.pump(25);
+        if (p1.phase == ruled::v1::PHASE_ID_MAIN1 && p2.phase == ruled::v1::PHASE_ID_MAIN1 &&
+            p1.priorityPlayer == p1.myId && p2.priorityPlayer == p1.myId)
+            break;
+        p1.act();
+        p2.act();
+    }
+    ASSERT_EQ(p1.phase, ruled::v1::PHASE_ID_MAIN1);
+    ASSERT_EQ(p1.priorityPlayer, p1.myId);
+    auto send = [&](OpeningDriver &sender, const ruled::v1::RuledCommand &command) {
+        const auto before1 = p1.stateVersion;
+        const auto before2 = p2.stateVersion;
+        sender.sendRuled(command, QStringLiteral("hand land"));
+        QElapsedTimer wait;
+        wait.start();
+        while ((p1.stateVersion <= before1 || p2.stateVersion <= before2) && wait.elapsed() < 10000) {
+            p1.pump(25);
+            p2.pump(25);
+        }
+        return p1.stateVersion > before1 && p2.stateVersion > before2;
+    };
+    auto put = [&](const char *name) {
+        ruled::v1::RuledCommand command;
+        auto *dev = command.mutable_dev_command();
+        dev->set_target_player_id(p1.myId);
+        dev->mutable_put_card_in_zone()->set_card_name(name);
+        dev->mutable_put_card_in_zone()->set_zone(ruled::v1::DEV_ZONE_HAND);
+        return send(p1, command);
+    };
+    ASSERT_TRUE(put("Grizzly Bears"));
+    size_t landsBefore = p1.battlefieldByPlayer[p1.myId].size();
+    for (const char *card : {"Lessons from Life", "Embrace the Paradox"}) {
+        ASSERT_TRUE(put(card));
+        const int generic = QString(card).startsWith(QStringLiteral("Embrace")) ? 3 : 2;
+        ruled::v1::RuledCommand mana;
+        mana.mutable_dev_command()->set_target_player_id(p1.myId);
+        mana.mutable_dev_command()->mutable_add_mana()->set_g(1);
+        mana.mutable_dev_command()->mutable_add_mana()->set_u(1);
+        mana.mutable_dev_command()->mutable_add_mana()->set_c(generic);
+        ASSERT_TRUE(send(p1, mana));
+        const auto *action = p1.handAction(ruled::v1::HAND_ACTION_CAST_SPELL, QString(card));
+        ASSERT_NE(action, nullptr);
+        const int handBefore = p1.handSizeByPlayer[p1.myId];
+        ruled::v1::RuledCommand cast;
+        auto *spell = cast.mutable_cast_spell();
+        spell->set_cast_method(ruled::v1::CAST_METHOD_NORMAL);
+        spell->mutable_source()->set_hand_index(action->hand_index());
+        spell->mutable_payment()->mutable_mana()->set_g(1);
+        spell->mutable_payment()->mutable_mana()->set_u(1);
+        spell->mutable_payment()->mutable_mana()->set_c(generic);
+        ASSERT_TRUE(send(p1, cast));
+        QElapsedTimer paid;
+        paid.start();
+        while ((p1.stackDepth != 1 || p2.stackDepth != 1 || p1.myPool.total() != 0) && paid.elapsed() < 10000) {
+            p1.pump(25);
+            p2.pump(25);
+        }
+        ASSERT_EQ(p1.stackDepth, 1);
+        ASSERT_EQ(p2.stackDepth, 1);
+        ruled::v1::RuledCommand pass;
+        pass.mutable_pass_priority();
+        ASSERT_TRUE(send(p1, pass));
+        ASSERT_TRUE(send(p2, pass));
+
+        ASSERT_TRUE(p1.pendingChoice.has_value());
+        const auto choice = *p1.pendingChoice;
+        ASSERT_EQ(choice.choice_kind(), ruled::v1::CHOICE_KIND_HAND_CARDS);
+        EXPECT_EQ(choice.deciding_player_id(), p1.myId);
+        EXPECT_EQ(choice.min(), 0u);
+        EXPECT_EQ(choice.max(), 1u);
+        EXPECT_EQ(p1.handSizeByPlayer[p1.myId], handBefore + 2);
+        ASSERT_EQ(choice.candidate_object_ids_size(), handBefore + 2);
+        ASSERT_EQ(choice.candidate_names_size(), choice.candidate_object_ids_size());
+        ASSERT_EQ(choice.candidate_server_card_ids_size(), choice.candidate_object_ids_size());
+        ASSERT_EQ(choice.candidate_selectable_size(), choice.candidate_object_ids_size());
+        ASSERT_TRUE(p2.lastResolutionChoice.has_value());
+        EXPECT_EQ(p2.lastResolutionChoice->candidate_object_ids_size(), 0);
+        EXPECT_EQ(p2.lastResolutionChoice->candidate_names_size(), 0);
+        EXPECT_EQ(p2.lastResolutionChoice->candidate_card_ids_size(), 0);
+        EXPECT_EQ(p2.lastResolutionChoice->candidate_server_card_ids_size(), 0);
+        EXPECT_EQ(p2.lastResolutionChoice->candidate_selectable_size(), 0);
+        EXPECT_FALSE(p2.pendingChoice.has_value());
+        for (const auto &name : p2.physicalHandNamesByPlayer[p1.myId])
+            EXPECT_TRUE(name.empty());
+
+        // The last Island listed was drawn by this spell.
+        int landIndex = -1;
+        for (int index = 0; index < choice.candidate_names_size(); ++index) {
+            const bool island = choice.candidate_names(index) == "Island";
+            EXPECT_EQ(choice.candidate_selectable(index), island) << choice.candidate_names(index);
+            if (island)
+                landIndex = index;
+        }
+        ASSERT_GE(landIndex, 0);
+        const quint32 landOid = choice.candidate_object_ids(landIndex);
+        const int landCard = choice.candidate_server_card_ids(landIndex);
+        ASSERT_GE(landCard, 0);
+        ruled::v1::RuledCommand answer;
+        answer.mutable_submit_resolution_choice()->add_chosen_object_ids(landOid);
+        p1.pendingChoice.reset();
+        ASSERT_TRUE(send(p1, answer));
+
+        ++landsBefore;
+        for (auto *client : {&p1, &p2}) {
+            EXPECT_EQ(client->stackDepth, 0);
+            const auto &permanents = client->battlefieldByPlayer[p1.myId];
+            ASSERT_EQ(permanents.size(), landsBefore);
+            const auto land = std::find_if(permanents.begin(), permanents.end(),
+                                           [&](const auto &permanent) { return permanent.oid == landOid; });
+            ASSERT_NE(land, permanents.end());
+            EXPECT_EQ(land->cardId, QStringLiteral("island"));
+            EXPECT_TRUE(land->tapped);
+            EXPECT_EQ(client->serverCardByEngineOid.at(landOid), landCard);
+            EXPECT_TRUE(client->physicallyTappedCardIds.count({p1.myId, landCard}));
+            EXPECT_EQ(client->physicalHandCountByPlayer[p1.myId], handBefore + 1);
+            EXPECT_TRUE(
+                std::any_of(client->physicalMoveEvents.begin(), client->physicalMoveEvents.end(), [&](const auto &move) {
+                    return move.start_zone() == ZoneNames::HAND && move.target_zone() == ZoneNames::TABLE &&
+                           move.new_card_id() == landCard;
+                }));
+        }
+    }
+}
 TEST_F(RuledE2ESmokeTest, EmptyDrawWinRetiresBothRecipientsAndPreservesPaidBrainstormPhysicalStack)
 {
     const auto started = startServers();

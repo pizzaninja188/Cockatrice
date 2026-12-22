@@ -1,0 +1,16 @@
+// Oracle 51df0203-578d-47e1-a9f7-a13445f597d7; checked 2026-12-22 against the pinned Scryfall
+// snapshot and its one ruling: this isn't playing a land, so it works after your land for the turn.
+// CR 121.2 (three separate draws), 608.2c-d (draw first, then choose from the resulting hand),
+// 110.2a/110.5b (enters under your control, tapped), 305.4 (putting isn't playing) and 614.12
+// (the land's own entry replacements still apply).
+(
+  id: "lessons_from_life",
+  name: "Lessons from Life",
+  face_id: "lessons_from_life",
+  mana_cost: "{2}{G}{U}",
+  types: ["Sorcery"],
+  spell_effect: [
+    Draw(count: 3),
+    PutPermanentFromHand(filter: Some((card_type: Some(Land))), tapped: true),
+  ],
+)

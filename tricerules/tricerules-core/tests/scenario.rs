@@ -3357,3 +3357,6 @@ mod issue_292_chosen_color;
 
 #[path = "scenario/issue_293_mill_choice.rs"]
 mod issue_293_mill_choice;
+
+#[path = "scenario/issue_295_hand_land.rs"]
+mod issue_295_hand_land;
