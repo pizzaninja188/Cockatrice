@@ -11,7 +11,7 @@
 //! value read back from the definition under test.
 use tricerules_cards::primitives::{
     AbilityCost, AbilitySourceZone, ActivationTiming, Amount, CardTypeFilter, GraveyardDestination,
-    GraveyardOwner, Keyword, PlayerRecipient, SearchDestination, SpellEffectKind, TargetKind,
+    GraveyardOwner, Keyword, MassPlayerSet, SearchDestination, SpellEffectKind, TargetKind,
     TriggerCondition,
 };
 use tricerules_cards::{
@@ -533,20 +533,10 @@ fn q205_mass_flying_damage_cards_match_printed_shapes() {
             assert!(
                 matches!(
                     f.spell_effect.as_slice(),
-                    [
-                        SpellEffectKind::DamageAll {
-                            amount: Amount::Fixed(3),
-                            kind,
-                            ..
-                        },
-                        SpellEffectKind::DamagePlayer {
-                            amount: Amount::Fixed(3),
-                            who: PlayerRecipient::EachPlayer,
-                        }
-                    ] if kind.kind == TargetKind::Creature
+                    [SpellEffectKind::DamageAll { amount: Amount::Fixed(3), kind, players: MassPlayerSet::All, and_players: Some(MassPlayerSet::All) }] if kind.kind == TargetKind::Creature
                         && kind.required_keywords == [Keyword::Flying]
                 ),
-                "{id}: fixed flying damage pair"
+                "{id}: fixed flying and each-player damage in one event"
             );
         } else if id == "rockcaster_platoon" {
             assert!(f.spell_effect.is_empty(), "{id}");
@@ -556,20 +546,10 @@ fn q205_mass_flying_damage_cards_match_printed_shapes() {
             assert!(
                 matches!(
                     ability.effect.as_slice(),
-                    [
-                        SpellEffectKind::DamageAll {
-                            amount: Amount::Fixed(2),
-                            kind,
-                            ..
-                        },
-                        SpellEffectKind::DamagePlayer {
-                            amount: Amount::Fixed(2),
-                            who: PlayerRecipient::EachPlayer,
-                        }
-                    ] if kind.kind == TargetKind::Creature
+                    [SpellEffectKind::DamageAll { amount: Amount::Fixed(2), kind, players: MassPlayerSet::All, and_players: Some(MassPlayerSet::All) }] if kind.kind == TargetKind::Creature
                         && kind.required_keywords == [Keyword::Flying]
                 ),
-                "{id}: activated flying damage pair"
+                "{id}: activated flying and each-player damage in one event"
             );
             assert!(ability.targeting.is_none(), "{id}");
             assert!(f.activated_abilities.len() == 1, "{id}");
@@ -577,18 +557,11 @@ fn q205_mass_flying_damage_cards_match_printed_shapes() {
             assert!(
                 matches!(
                     f.spell_effect.as_slice(),
-                    [
-                        SpellEffectKind::DamageAll { amount: a, kind, .. },
-                        SpellEffectKind::DamagePlayer {
-                            amount: p,
-                            who: PlayerRecipient::EachPlayer,
-                        }
-                    ] if *a == amount
-                        && *p == amount
+                    [SpellEffectKind::DamageAll { amount: a, kind, players: MassPlayerSet::All, and_players: Some(MassPlayerSet::All) }] if *a == amount
                         && kind.kind == TargetKind::Creature
                         && kind.required_keywords == [Keyword::Flying]
                 ),
-                "{id}: X flying damage pair"
+                "{id}: X flying and each-player damage in one event"
             );
             assert!(f.activated_abilities.is_empty(), "{id}");
         }

@@ -23,10 +23,6 @@
     {
       "symbol": "SpellEffectKind::DamageAll",
       "typed_path": "/faces/0/activated_abilities/0/effect/0"
-    },
-    {
-      "symbol": "SpellEffectKind::DamagePlayer",
-      "typed_path": "/faces/0/activated_abilities/0/effect/1"
     }
   ],
   "tokens": [],

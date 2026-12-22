@@ -4,8 +4,8 @@
 // creatures and players), 119.3 (damage causes loss of life), 608.2h (last known source
 // information after the sacrificed creature leaves), 704.5g (lethal damage) and 514.2 (damage
 // clears at cleanup). No pinned ruling.
-// Copy of Fire Tempest's DamageAll/DamagePlayer(EachPlayer) pair at printed 6 damage as an
-// activated ability with the printed {R} and SacrificeSelf costs.
+// Fire Tempest's single DamageAll batch, which also damages each player in the same event
+// (CR 120.2b, 120.4), as an activated ability with the printed {R} and SacrificeSelf costs.
 (
   id: "bloodfire_colossus",
   name: "Bloodfire Colossus",
@@ -18,9 +18,6 @@
     ability_id: "activated_01",
     presentation: OracleLines([1]),
     costs: [Mana("{R}"), SacrificeSelf],
-    effect: [
-      DamageAll(amount: 6, kind: (kind: Creature)),
-      DamagePlayer(amount: 6, who: EachPlayer),
-    ],
+    effect: [DamageAll(amount: 6, kind: (kind: Creature), and_players: Some(All))],
   )],
 )

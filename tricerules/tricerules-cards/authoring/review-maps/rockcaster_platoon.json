@@ -8,8 +8,7 @@
       "end_line": 1,
       "typed_paths": [
         "/faces/0/activated_abilities/0",
-        "/faces/0/activated_abilities/0/effect/0",
-        "/faces/0/activated_abilities/0/effect/1"
+        "/faces/0/activated_abilities/0/effect/0"
       ]
     }
   ],
@@ -21,10 +20,6 @@
     {
       "symbol": "SpellEffectKind::DamageAll",
       "typed_path": "/faces/0/activated_abilities/0/effect/0"
-    },
-    {
-      "symbol": "SpellEffectKind::DamagePlayer",
-      "typed_path": "/faces/0/activated_abilities/0/effect/1"
     }
   ],
   "tokens": [],
@@ -52,6 +47,10 @@
     {
       "test": "mechanic_registry::q205_batch_a::q205_mass_flying_damage_cards_match_printed_shapes",
       "covers": "actual-card execution evidence for q205_mass_flying_damage_cards_match_printed_shapes"
+    },
+    {
+      "test": "scenario issue_482_mass_damage_players::lifelink_rockcaster_platoon_gains_life_once_for_flyers_and_players",
+      "covers": "flyers and both players are dealt damage in one event, so lifelink gains life once"
     }
   ],
   "complete_definition_review_confirmed": true

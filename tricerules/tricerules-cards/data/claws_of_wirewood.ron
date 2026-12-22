@@ -5,18 +5,15 @@
 // loss of life), 702.9a (flying), 704.5g (lethal damage), 514.2 (damage clears at cleanup) and
 // 702.29a-b (cycling as a hand-zone activated ability). Pinned 2008-10-01 ruling: cycling is an
 // activated ability; it interacts with abilities that care about activations, not spells.
-// Copy of Fire Tempest's flying damage pair at the printed fixed 3 plus the reviewed Cycling {2}
-// hand ability.
+// Fire Tempest's single DamageAll batch, which also damages each player in the same event
+// (CR 120.2b, 120.4), limited to flying creatures, plus the reviewed Cycling {2} hand ability.
 (
   id: "claws_of_wirewood",
   name: "Claws of Wirewood",
   face_id: "claws_of_wirewood",
   mana_cost: "{3}{G}",
   types: ["Sorcery"],
-  spell_effect: [
-    DamageAll(amount: 3, kind: (kind: Creature, required_keywords: [Flying])),
-    DamagePlayer(amount: 3, who: EachPlayer),
-  ],
+  spell_effect: [DamageAll(amount: 3, kind: (kind: Creature, required_keywords: [Flying]), and_players: Some(All))],
   activated_abilities: [(
     ability_id: "activated_01",
     presentation: OracleLines([2]),

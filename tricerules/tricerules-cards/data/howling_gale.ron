@@ -1,16 +1,17 @@
 // Oracle 06118cec-ae63-4720-988d-df9cc15ccfab; source/rulings checked 2026-12-19 against the
 // pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
 // and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
-// CR 120.2/120.3 (damage to each flying creature and each player), 702.9a (flying), 608.2c
-// (instructions in printed order), 704.5g/514.2 (lethal damage and cleanup) and 702.34a-d
+// CR 120.2/120.3 (damage to each flying creature and each player), 702.9a (flying),
+// 704.5g/514.2 (lethal damage and cleanup) and 702.34a-d
 // (flashback alternative cost and self-exile). Six pinned 2021-03-19 flashback rulings:
 // alternative cost paid instead of printed mana cost, printed mana value preserved, normal
 // instant timing, castable even if put into the graveyard without being cast, castable at
 // priority during the turn it entered the graveyard, and exiled afterward whether it resolves,
 // is countered or leaves the stack another way. Exercised by the howling-gale scenario and
 // shared flashback lifecycle/underfunded/timing tests.
-// Copy of Corrosive Gale / Rough Tumble's flying `DamageAll` filter and Dry Spell / Fire Tempest's
-// `DamageAll` + `DamagePlayer(EachPlayer)` pair, with Dream Twist's flashback field.
+// Corrosive Gale / Rough Tumble's flying `DamageAll` filter in Dry Spell / Fire Tempest's single
+// batch, which also damages each player in the same event (CR 120.2b, 120.4), with Dream Twist's
+// flashback field.
 (
   id: "howling_gale",
   name: "Howling Gale",
@@ -18,8 +19,5 @@
   mana_cost: "{1}{G}",
   flashback_cost: Some("{1}{G}"),
   types: ["Instant"],
-  spell_effect: [
-    DamageAll(amount: 1, kind: (kind: Creature, required_keywords: [Flying])),
-    DamagePlayer(amount: 1, who: EachPlayer),
-  ],
+  spell_effect: [DamageAll(amount: 1, kind: (kind: Creature, required_keywords: [Flying]), and_players: Some(All))],
 )

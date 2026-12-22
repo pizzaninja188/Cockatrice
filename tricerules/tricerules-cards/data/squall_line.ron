@@ -5,14 +5,13 @@
 // with flying and each player), 119.3 (damage causes loss of life), 702.9a (flying), 704.5g
 // (lethal damage) and 514.2 (damage clears at cleanup). No pinned ruling. Copy of Hurricane's
 // printed scope at the instant-speed {X}{G}{G} cost.
+// One DamageAll batch also damages each player, so every recipient is dealt damage in the same
+// event (CR 120.2b, 120.4).
 (
   id: "squall_line",
   name: "Squall Line",
   face_id: "squall_line",
   mana_cost: "{X}{G}{G}",
   types: ["Instant"],
-  spell_effect: [
-    DamageAll(amount: "X", kind: (kind: Creature, required_keywords: [Flying])),
-    DamagePlayer(amount: "X", who: EachPlayer),
-  ],
+  spell_effect: [DamageAll(amount: "X", kind: (kind: Creature, required_keywords: [Flying]), and_players: Some(All))],
 )

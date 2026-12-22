@@ -373,36 +373,17 @@ fn q167_mass_damage_sweeps_match_printed_shape() {
             AbilityPresentation::OracleLines(vec![line]),
             "{id}: printed ability line"
         );
-        // The Demon and the Wumpus deal one damage event to both recipient sets (CR 120.2b).
-        let single_event = matches!(
-            ability.effect.as_slice(),
-            [SpellEffectKind::DamageAll {
-                amount: Amount::Fixed(effect_amount),
-                kind,
-                and_players: Some(MassPlayerSet::All),
-                ..
-            }] if *effect_amount == amount && *kind == creature_filter
-        );
-        let split_pair = matches!(
-            ability.effect.as_slice(),
-            [
-                SpellEffectKind::DamageAll {
+        // Every member deals one damage event to both recipient sets (CR 120.2b).
+        assert!(
+            matches!(
+                ability.effect.as_slice(),
+                [SpellEffectKind::DamageAll {
                     amount: Amount::Fixed(effect_amount),
                     kind,
+                    and_players: Some(MassPlayerSet::All),
                     ..
-                },
-                SpellEffectKind::DamagePlayer {
-                    amount: Amount::Fixed(player_amount),
-                    who: PlayerRecipient::EachPlayer,
-                }
-            ] if *effect_amount == amount && *player_amount == amount && *kind == creature_filter
-        );
-        assert!(
-            if id == "bloodfire_colossus" {
-                split_pair
-            } else {
-                single_event
-            },
+                }] if *effect_amount == amount && *kind == creature_filter
+            ),
             "{id}: damage program"
         );
         assert!(

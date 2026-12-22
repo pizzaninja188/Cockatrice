@@ -295,3 +295,46 @@ fn lifelink_pestilence_demon_gains_life_once_for_the_whole_damage_event() {
         "one life-gain event triggers Bloodbond Vampire once"
     );
 }
+
+#[test]
+fn lifelink_rockcaster_platoon_gains_life_once_for_flyers_and_players() {
+    let mut e = engine(482_009, 2);
+    let platoon = printed_creature(&mut e, 0, "rockcaster_platoon");
+    inject_card_into_hand(&mut e, 0, "lifelink");
+    give_mana(
+        &mut e,
+        0,
+        ManaGift {
+            w: 1,
+            ..Default::default()
+        },
+    );
+    let slot = hand_index_for_card(&e, 0, "lifelink");
+    e.apply_scenario_command(0, &cast_spell(slot, target_object(platoon)))
+        .expect("enchant the Platoon with Lifelink");
+    resolve_stack(&mut e);
+    let vampire = printed_creature(&mut e, 0, "bloodbond_vampire");
+    let flyer = printed_creature(&mut e, 1, "serra_angel");
+    give_mana(
+        &mut e,
+        0,
+        ManaGift {
+            g: 1,
+            c: 4,
+            ..Default::default()
+        },
+    );
+    apply_ability(&mut e, 0, platoon, 0, vec![]).expect("{4}{G} activation");
+    resolve_stack(&mut e);
+    // Three recipients (the flyer and both players) are dealt 2 damage each in one event.
+    assert_eq!(e.state.objects[&flyer].damage, 2);
+    assert_eq!(e.state.objects[&platoon].damage, 0, "no flying");
+    assert_eq!(e.state.objects[&vampire].damage, 0, "no flying");
+    assert_eq!(e.state.players[0].life, 24, "20 - 2 + 6 lifelink");
+    assert_eq!(e.state.players[1].life, 18);
+    assert_eq!(
+        e.state.objects[&vampire].counter_count(CounterKind::PlusOnePlusOne),
+        1,
+        "one life-gain event triggers Bloodbond Vampire once"
+    );
+}

@@ -7,8 +7,7 @@
       "start_line": 1,
       "end_line": 1,
       "typed_paths": [
-        "/faces/0/spell_effect/0",
-        "/faces/0/spell_effect/1"
+        "/faces/0/spell_effect/0"
       ]
     },
     {
@@ -25,10 +24,6 @@
     {
       "symbol": "SpellEffectKind::DamageAll",
       "typed_path": "/faces/0/spell_effect/0"
-    },
-    {
-      "symbol": "SpellEffectKind::DamagePlayer",
-      "typed_path": "/faces/0/spell_effect/1"
     },
     {
       "symbol": "AbilitySourceZone::Hand",

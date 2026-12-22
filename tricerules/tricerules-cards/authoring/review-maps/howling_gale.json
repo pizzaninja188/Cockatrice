@@ -7,8 +7,7 @@
       "start_line": 1,
       "end_line": 1,
       "typed_paths": [
-        "/faces/0/spell_effect/0",
-        "/faces/0/spell_effect/1"
+        "/faces/0/spell_effect/0"
       ]
     },
     {
@@ -26,12 +25,8 @@
       "typed_path": "/faces/0/spell_effect/0"
     },
     {
-      "symbol": "SpellEffectKind::DamagePlayer",
-      "typed_path": "/faces/0/spell_effect/1"
-    },
-    {
-      "symbol": "PlayerRecipient::EachPlayer",
-      "typed_path": "/faces/0/spell_effect/1"
+      "symbol": "MassPlayerSet::All",
+      "typed_path": "/faces/0/spell_effect/0"
     },
     {
       "symbol": "CardFace::flashback_cost",

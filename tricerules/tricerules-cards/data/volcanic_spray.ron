@@ -2,13 +2,14 @@
 // pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
 // and pinned rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
 // CR 120.2/120.3 (damage to each qualifying creature and each player), 702.9a (the printed
-// flying exclusion), 608.2c (damage instructions in printed order), 704.5g/514.2 (lethal damage
-// and cleanup) and 702.34a-d (flashback alternative cost and self-exile). Six pinned 2021-03-19
-// flashback rulings: alternative cost, normal sorcery timing, graveyard-origin casting, cost
-// arithmetic preserving printed mana value, and exile on any stack departure. Exercised by the
-// volcanic-spray canary and shared flashback lifecycle/underfunded/timing scenarios.
-// Copy of Rolling Temblor's `DamageAll` flying-exclusion filter and Dry Spell / Fire Tempest's
-// `DamageAll` + `DamagePlayer(EachPlayer)` pair, with Dream Twist's flashback field.
+// flying exclusion), 704.5g/514.2 (lethal damage and cleanup) and 702.34a-d (flashback
+// alternative cost and self-exile). Six pinned 2021-03-19 flashback rulings: alternative cost,
+// normal sorcery timing, graveyard-origin casting, cost arithmetic preserving printed mana value,
+// and exile on any stack departure. Exercised by the volcanic-spray canary and shared flashback
+// lifecycle/underfunded/timing scenarios.
+// Rolling Temblor's `DamageAll` flying-exclusion filter in Dry Spell / Fire Tempest's single
+// batch, which also damages each player in the same event (CR 120.2b, 120.4), with Dream Twist's
+// flashback field.
 (
   id: "volcanic_spray",
   name: "Volcanic Spray",
@@ -16,8 +17,5 @@
   mana_cost: "{1}{R}",
   flashback_cost: Some("{1}{R}"),
   types: ["Sorcery"],
-  spell_effect: [
-    DamageAll(amount: 1, kind: (kind: Creature, excluded_keywords: [Flying])),
-    DamagePlayer(amount: 1, who: EachPlayer),
-  ],
+  spell_effect: [DamageAll(amount: 1, kind: (kind: Creature, excluded_keywords: [Flying]), and_players: Some(All))],
 )

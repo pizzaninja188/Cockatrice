@@ -5,14 +5,13 @@
 // player), 119.3 (damage causes loss of life), 702.9a (flying), 704.5g (lethal damage) and
 // 514.2 (damage clears at cleanup). Pinned 2004-10-04 ruling: whether a creature has flying is
 // checked only on resolution. Copy of Fire Tempest's scope with the printed X amount.
+// One DamageAll batch also damages each player, so every recipient is dealt damage in the same
+// event (CR 120.2b, 120.4).
 (
   id: "hurricane",
   name: "Hurricane",
   face_id: "hurricane",
   mana_cost: "{X}{G}",
   types: ["Sorcery"],
-  spell_effect: [
-    DamageAll(amount: "X", kind: (kind: Creature, required_keywords: [Flying])),
-    DamagePlayer(amount: "X", who: EachPlayer),
-  ],
+  spell_effect: [DamageAll(amount: "X", kind: (kind: Creature, required_keywords: [Flying]), and_players: Some(All))],
 )

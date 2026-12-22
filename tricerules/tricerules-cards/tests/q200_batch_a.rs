@@ -452,13 +452,10 @@ fn q200_flashback_riders_match_printed_shapes() {
         amount,
         players,
         kind,
-        and_players: None,
-    }, SpellEffectKind::DamagePlayer {
-        amount: player_amount,
-        who,
+        and_players,
     }] = spray.spell_effect.as_slice()
     else {
-        panic!("volcanic_spray: DamageAll then DamagePlayer");
+        panic!("volcanic_spray: one DamageAll batch");
     };
     assert_eq!(amount, &Amount::Fixed(1));
     assert_eq!(*players, MassPlayerSet::All);
@@ -470,8 +467,7 @@ fn q200_flashback_riders_match_printed_shapes() {
             ..ObjectFilter::default()
         }
     );
-    assert_eq!(player_amount, &Amount::Fixed(1));
-    assert_eq!(who, &PlayerRecipient::EachPlayer);
+    assert_eq!(and_players, &Some(MassPlayerSet::All));
     assert!(spray.targeting.is_none());
 
     let gale = face("howling_gale");
@@ -479,13 +475,10 @@ fn q200_flashback_riders_match_printed_shapes() {
         amount,
         players,
         kind,
-        and_players: None,
-    }, SpellEffectKind::DamagePlayer {
-        amount: player_amount,
-        who,
+        and_players,
     }] = gale.spell_effect.as_slice()
     else {
-        panic!("howling_gale: DamageAll then DamagePlayer");
+        panic!("howling_gale: one DamageAll batch");
     };
     assert_eq!(amount, &Amount::Fixed(1));
     assert_eq!(*players, MassPlayerSet::All);
@@ -497,8 +490,7 @@ fn q200_flashback_riders_match_printed_shapes() {
             ..ObjectFilter::default()
         }
     );
-    assert_eq!(player_amount, &Amount::Fixed(1));
-    assert_eq!(who, &PlayerRecipient::EachPlayer);
+    assert_eq!(and_players, &Some(MassPlayerSet::All));
     assert!(gale.targeting.is_none());
 }
 

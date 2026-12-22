@@ -5,6 +5,8 @@
 // flying and each player), 119.3 (damage causes loss of life), 702.9a (flying), 704.5g (lethal
 // damage) and 514.2 (damage clears at cleanup). No pinned ruling. Copy of Fire Tempest's scope
 // as a creature's {4}{G} activated ability at the printed 2 damage.
+// One DamageAll batch also damages each player, so every recipient is dealt damage in the same
+// event (CR 120.2b, 120.4).
 (
   id: "rockcaster_platoon",
   name: "Rockcaster Platoon",
@@ -17,9 +19,6 @@
     ability_id: "activated_01",
     presentation: OracleLines([1]),
     costs: [Mana("{4}{G}")],
-    effect: [
-      DamageAll(amount: 2, kind: (kind: Creature, required_keywords: [Flying])),
-      DamagePlayer(amount: 2, who: EachPlayer),
-    ],
+    effect: [DamageAll(amount: 2, kind: (kind: Creature, required_keywords: [Flying]), and_players: Some(All))],
   )],
 )

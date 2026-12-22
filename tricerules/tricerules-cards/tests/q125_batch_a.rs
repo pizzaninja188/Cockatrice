@@ -594,16 +594,12 @@ fn q125_madness_remainder_maps_madness_and_their_payloads() {
     let haze = face("psychotic_haze");
     assert!(matches!(
         haze.spell_effect.as_slice(),
-        [
-            SpellEffectKind::DamageAll {
-                amount: Amount::Fixed(1),
-                ..
-            },
-            SpellEffectKind::DamagePlayer {
-                amount: Amount::Fixed(1),
-                who: PlayerRecipient::EachPlayer,
-            }
-        ]
+        [SpellEffectKind::DamageAll {
+            amount: Amount::Fixed(1),
+            players: MassPlayerSet::All,
+            and_players: Some(MassPlayerSet::All),
+            ..
+        }]
     ));
     madness(haze, 0, "{1}{B}");
 
