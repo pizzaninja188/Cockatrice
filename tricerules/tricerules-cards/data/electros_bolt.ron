@@ -1,0 +1,13 @@
+// Oracle e9222f89-e495-4502-bb0c-f5e802686b01; source/rulings checked 2026-12-22 against the pinned Scryfall bulk SHA-256
+// 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6. Rulings 2025-09-19: mayhem is an
+// alternative cost, additional costs still apply, and normal timing rules still apply.
+// CR 115.1a/601.2c (target), 120.3 (damage), 608.2b (stale target) and 702.187a-b (mayhem).
+(
+  id: "electros_bolt",
+  name: "Electro's Bolt",
+  face_id: "electros_bolt",
+  mana_cost: "{2}{R}",
+  types: ["Sorcery"],
+  mayhem_cost: Some("{1}{R}"),
+  spell_effect: [DamageTarget(amount: 4, target: (kind: Creature))],
+)

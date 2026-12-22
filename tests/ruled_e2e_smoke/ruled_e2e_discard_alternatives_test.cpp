@@ -635,6 +635,154 @@ TEST_F(RuledE2ESmokeTest, PrivateHandLandChoiceEntersTappedAsTheSamePhysicalCard
         }
     }
 }
+TEST_F(RuledE2ESmokeTest, MayhemCastsTheDiscardedPhysicalCardFromTheGraveyard)
+{
+    const auto started = startServers();
+    ASSERT_TRUE(started) << started.message();
+    if (std::string(started.message()).rfind("SKIP:", 0) == 0)
+        GTEST_SKIP() << std::string(started.message()).substr(5);
+    OpeningDriver p1(true, QStringLiteral("mayhemp1"), &transcript);
+    OpeningDriver p2(false, QStringLiteral("mayhemp2"), &transcript);
+    ASSERT_TRUE(p1.loginAndJoinRoom());
+    ASSERT_TRUE(p2.loginAndJoinRoom());
+    ASSERT_TRUE(p1.createRuledGame());
+    ASSERT_TRUE(p2.joinRuledGame(p1.gameId));
+    ASSERT_TRUE(p1.selectDeck(deckXml({{40, QStringLiteral("Island")}})));
+    ASSERT_TRUE(p2.selectDeck(deckXml({{40, QStringLiteral("Forest")}})));
+    p1.sendReady();
+    p2.sendReady();
+    ASSERT_TRUE(p1.pumpUntil([&] { return p1.gameStarted && p1.stateVersion > 0; }, 20000, "mayhem start p1"));
+    ASSERT_TRUE(p2.pumpUntil([&] { return p2.gameStarted && p2.stateVersion > 0; }, 20000, "mayhem start p2"));
+    ASSERT_TRUE(p1.publishMain1Stops());
+    ASSERT_TRUE(p2.publishMain1Stops());
+    QElapsedTimer opening;
+    opening.start();
+    while (opening.elapsed() < 30000) {
+        p1.pump(25);
+        p2.pump(25);
+        if (p1.phase == ruled::v1::PHASE_ID_MAIN1 && p2.phase == ruled::v1::PHASE_ID_MAIN1 &&
+            p1.priorityPlayer == p1.myId && p2.priorityPlayer == p1.myId)
+            break;
+        p1.act();
+        p2.act();
+    }
+    ASSERT_EQ(p1.phase, ruled::v1::PHASE_ID_MAIN1);
+    ASSERT_EQ(p1.priorityPlayer, p1.myId);
+    auto send = [&](OpeningDriver &sender, const ruled::v1::RuledCommand &command) {
+        const auto before1 = p1.stateVersion;
+        const auto before2 = p2.stateVersion;
+        sender.sendRuled(command, QStringLiteral("mayhem"));
+        QElapsedTimer wait;
+        wait.start();
+        while ((p1.stateVersion <= before1 || p2.stateVersion <= before2) && wait.elapsed() < 10000) {
+            p1.pump(25);
+            p2.pump(25);
+        }
+        return p1.stateVersion > before1 && p2.stateVersion > before2;
+    };
+    auto put = [&](const char *name) {
+        ruled::v1::RuledCommand command;
+        auto *dev = command.mutable_dev_command();
+        dev->set_target_player_id(p1.myId);
+        dev->mutable_put_card_in_zone()->set_card_name(name);
+        dev->mutable_put_card_in_zone()->set_zone(ruled::v1::DEV_ZONE_HAND);
+        return send(p1, command);
+    };
+    auto addMana = [&](int red, int generic) {
+        ruled::v1::RuledCommand mana;
+        mana.mutable_dev_command()->set_target_player_id(p1.myId);
+        mana.mutable_dev_command()->mutable_add_mana()->set_r(red);
+        mana.mutable_dev_command()->mutable_add_mana()->set_c(generic);
+        return send(p1, mana);
+    };
+    auto mayhemOffer = [](const OpeningDriver &client) -> const ruled::v1::LegalZoneCastAction * {
+        for (const auto &action : client.latestLegal.zone_cast_actions()) {
+            if (action.cast_method() == ruled::v1::CAST_METHOD_MAYHEM)
+                return &action;
+        }
+        return nullptr;
+    };
+    ruled::v1::RuledCommand pass;
+    pass.mutable_pass_priority();
+
+    ASSERT_TRUE(put("Spider-Islanders"));
+    ASSERT_TRUE(put("Faithless Looting"));
+    ASSERT_TRUE(addMana(1, 0));
+    const auto *action = p1.handAction(ruled::v1::HAND_ACTION_CAST_SPELL, QStringLiteral("Faithless Looting"));
+    ASSERT_NE(action, nullptr);
+    ruled::v1::RuledCommand looting;
+    looting.mutable_cast_spell()->set_cast_method(ruled::v1::CAST_METHOD_NORMAL);
+    looting.mutable_cast_spell()->mutable_source()->set_hand_index(action->hand_index());
+    looting.mutable_cast_spell()->mutable_payment()->mutable_mana()->set_r(1);
+    ASSERT_TRUE(send(p1, looting));
+    ASSERT_TRUE(send(p1, pass));
+    ASSERT_TRUE(send(p2, pass));
+    ASSERT_TRUE(p1.pendingChoice.has_value());
+    const auto choice = *p1.pendingChoice;
+    quint32 islandersOid = 0;
+    int islandersCard = -1;
+    quint32 islandOid = 0;
+    for (int index = 0; index < choice.candidate_names_size(); ++index) {
+        if (choice.candidate_names(index) == "Spider-Islanders") {
+            islandersOid = choice.candidate_object_ids(index);
+            islandersCard = choice.candidate_server_card_ids(index);
+        } else if (choice.candidate_names(index) == "Island") {
+            islandOid = choice.candidate_object_ids(index);
+        }
+    }
+    ASSERT_NE(islandersOid, 0u);
+    ASSERT_GE(islandersCard, 0);
+    ASSERT_NE(islandOid, 0u);
+    ruled::v1::RuledCommand discard;
+    discard.mutable_submit_resolution_choice()->add_chosen_object_ids(islandersOid);
+    discard.mutable_submit_resolution_choice()->add_chosen_object_ids(islandOid);
+    p1.pendingChoice.reset();
+    ASSERT_TRUE(send(p1, discard));
+
+    ASSERT_TRUE(addMana(1, 1));
+    const auto *offer = mayhemOffer(p1);
+    ASSERT_NE(offer, nullptr);
+    EXPECT_EQ(offer->object_id(), islandersOid);
+    EXPECT_EQ(offer->source_zone(), ruled::v1::CAST_SOURCE_ZONE_GRAVEYARD);
+    EXPECT_EQ(offer->cost(), "{1}{R}");
+    EXPECT_FALSE(offer->has_casting_permission_id());
+    EXPECT_EQ(mayhemOffer(p2), nullptr);
+    ruled::v1::RuledCommand cast;
+    auto *spell = cast.mutable_cast_spell();
+    spell->set_cast_method(ruled::v1::CAST_METHOD_MAYHEM);
+    spell->mutable_source()->set_graveyard_object_id(islandersOid);
+    spell->mutable_source()->set_expected_zone_change_generation(offer->zone_change_generation());
+    spell->mutable_payment()->mutable_mana()->set_r(1);
+    spell->mutable_payment()->mutable_mana()->set_c(1);
+    ASSERT_TRUE(send(p1, cast));
+    EXPECT_EQ(p1.stackDepth, 1);
+    EXPECT_EQ(p2.stackDepth, 1);
+    EXPECT_EQ(p1.myPool.total(), 0);
+    ASSERT_TRUE(send(p1, pass));
+    ASSERT_TRUE(send(p2, pass));
+    for (auto *client : {&p1, &p2}) {
+        EXPECT_EQ(client->stackDepth, 0);
+        const auto &permanents = client->battlefieldByPlayer[p1.myId];
+        const auto creature = std::find_if(permanents.begin(), permanents.end(),
+                                           [&](const auto &permanent) { return permanent.oid == islandersOid; });
+        ASSERT_NE(creature, permanents.end());
+        EXPECT_EQ(creature->cardId, QStringLiteral("spider-islanders"));
+        EXPECT_EQ(creature->power, 4);
+        EXPECT_EQ(creature->toughness, 3);
+        ASSERT_TRUE(client->serverCardByEngineOid.count(islandersOid));
+        const int tableCard = client->serverCardByEngineOid.at(islandersOid);
+        EXPECT_EQ(tableCard, p1.serverCardByEngineOid.at(islandersOid));
+        EXPECT_TRUE(
+            std::any_of(client->physicalMoveEvents.begin(), client->physicalMoveEvents.end(), [&](const auto &move) {
+                return move.start_zone() == ZoneNames::GRAVE && move.target_zone() == ZoneNames::STACK &&
+                       move.card_name() == "Spider-Islanders";
+            }));
+        EXPECT_TRUE(std::any_of(client->physicalMoveEvents.begin(), client->physicalMoveEvents.end(),
+                                [&](const auto &move) {
+                                    return move.target_zone() == ZoneNames::TABLE && move.new_card_id() == tableCard;
+                                }));
+    }
+}
 TEST_F(RuledE2ESmokeTest, EmptyDrawWinRetiresBothRecipientsAndPreservesPaidBrainstormPhysicalStack)
 {
     const auto started = startServers();

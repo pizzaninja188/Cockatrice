@@ -1,0 +1,14 @@
+// Oracle 2d1a15dc-3123-4425-b036-a3b5a83fcdf8; source/rulings checked 2026-12-22 against the pinned Scryfall bulk SHA-256
+// 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6. Rulings 2025-09-19: a creature
+// card discarded on an opponent's turn can't be cast with mayhem then.
+// CR 702.187a-b (mayhem), 302.1 (creature timing) and 608.3 (it resolves onto the battlefield).
+(
+  id: "spider-islanders",
+  name: "Spider-Islanders",
+  face_id: "spider_islanders",
+  mana_cost: "{3}{R}",
+  types: ["Creature", "Spider", "Horror", "Citizen"],
+  power: 4,
+  toughness: 3,
+  mayhem_cost: Some("{1}{R}"),
+)

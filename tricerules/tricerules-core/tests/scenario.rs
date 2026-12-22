@@ -3363,3 +3363,6 @@ mod issue_295_hand_land;
 
 #[path = "scenario/issue_566_linked_choices.rs"]
 mod issue_566_linked_choices;
+
+#[path = "scenario/issue_305_mayhem.rs"]
+mod issue_305_mayhem;

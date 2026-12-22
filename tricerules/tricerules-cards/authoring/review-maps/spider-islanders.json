@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "oracle_id": "2d1a15dc-3123-4425-b036-a3b5a83fcdf8",
+  "spans": [
+    {
+      "face_id": "spider_islanders",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/mayhem_cost"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "CardFace::mayhem_cost",
+      "typed_path": "/faces/0/mayhem_cost"
+    }
+  ],
+  "tokens": [],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_305_mayhem::a_card_discarded_by_an_effect_can_be_cast_and_becomes_a_permanent",
+      "covers": "exact {1}{R} payment and a 4/3 creature that enters under its owner's control"
+    },
+    {
+      "test": "scenario issue_305_mayhem::cards_put_into_the_graveyard_without_a_discard_have_no_mayhem",
+      "covers": "destroyed, sacrificed and milled cards have no mayhem"
+    },
+    {
+      "test": "scenario issue_305_mayhem::a_discarded_card_that_changes_zones_loses_mayhem",
+      "covers": "leaving and returning ends the permission; a new discard starts another"
+    },
+    {
+      "test": "scenario issue_305_mayhem::a_countered_mayhem_spell_stays_in_the_graveyard_without_mayhem",
+      "covers": "a countered spell is not a discarded card"
+    },
+    {
+      "test": "scenario issue_305_mayhem::mayhem_replays_deterministically",
+      "covers": "identical replays"
+    },
+    {
+      "test": "scenario issue_305_mayhem::a_discard_replaced_with_exile_or_the_library_gives_no_graveyard_cast",
+      "covers": "a discard replaced with exile or the top of the library gives no graveyard cast"
+    },
+    {
+      "test": "scenario issue_305_mayhem::cards_discarded_on_another_players_turn_wait_for_timing_they_never_get",
+      "covers": "three-player game: no cast on another player's turn, and none on a later turn"
+    },
+    {
+      "test": "scenario issue_305_mayhem::a_discard_from_your_own_previous_turn_or_cleanup_has_expired",
+      "covers": "a discard on the owner's previous turn, including to hand size, has expired"
+    },
+    {
+      "test": "scenario issue_305_mayhem::cost_changes_apply_to_the_mayhem_cost",
+      "covers": "cost reductions and increases apply to the mayhem cost"
+    },
+    {
+      "test": "scenario issue_305_mayhem::both_cards_are_ordinary_spells_from_hand_at_their_mana_cost",
+      "covers": "mana cost from hand, no mayhem from hand"
+    },
+    {
+      "test": "mechanic_registry::issue_305_mayhem::issue_305_cards_have_the_printed_characteristics_and_mayhem_cost",
+      "covers": "reviewed identity, cost, types, power and toughness, mayhem cost and no other abilities"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}
