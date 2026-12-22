@@ -1,0 +1,37 @@
+// Oracle e7dfe47f-41fc-4071-9ad3-96cd8d9be52e; Oracle text and rulings fetched from Scryfall
+// 2026-12-21. CR 111.10j-r (Role tokens), 303.4i (a token its host cannot be enchanted by is not
+// created) and 303.7a / 704.5z (one Role per controller). "Gylwain or another nontoken creature"
+// is one printed ability authored as two that never both see one entry, so a token copy of Gylwain
+// still sees itself. The entering creature is not a target.
+(
+  id: "gylwain,_casting_director",
+  name: "Gylwain, Casting Director",
+  face_id: "gylwain_casting_director",
+  mana_cost: "{1}{G}{W}",
+  supertypes: ["Legendary"],
+  types: ["Creature", "Human", "Bard"],
+  power: 2,
+  toughness: 3,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1, 2, 3, 4]),
+      trigger: WhenSelfEntersBattlefield,
+      modal: Some((min_modes: 1, max_modes: 1, modes: [
+        (mode_id: "mode_01", presentation: OracleLines([2]), effects: [CreateAttachedTokens(token: "royal_role", attached_to: Subject(Source))]),
+        (mode_id: "mode_02", presentation: OracleLines([3]), effects: [CreateAttachedTokens(token: "sorcerer_role", attached_to: Subject(Source))]),
+        (mode_id: "mode_03", presentation: OracleLines([4]), effects: [CreateAttachedTokens(token: "monster_role", attached_to: Subject(Source))]),
+      ])),
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([1, 2, 3, 4]),
+      trigger: WheneverPermanentEntersBattlefield(controller: Controller, filter: (permanent_type: Some(Creature), exclude_source: true, token: Some(false))),
+      modal: Some((min_modes: 1, max_modes: 1, modes: [
+        (mode_id: "mode_01", presentation: OracleLines([2]), effects: [CreateAttachedTokens(token: "royal_role", attached_to: Subject(TriggerObject))]),
+        (mode_id: "mode_02", presentation: OracleLines([3]), effects: [CreateAttachedTokens(token: "sorcerer_role", attached_to: Subject(TriggerObject))]),
+        (mode_id: "mode_03", presentation: OracleLines([4]), effects: [CreateAttachedTokens(token: "monster_role", attached_to: Subject(TriggerObject))]),
+      ])),
+    ),
+  ],
+)

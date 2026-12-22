@@ -3973,7 +3973,7 @@ impl GameEngine {
         )
     }
 
-    fn token_creation_logs<'a>(
+    pub(in crate::engine) fn token_creation_logs<'a>(
         entries: impl Iterator<Item = &'a TokenBattlefieldEntry>,
         previous_logs: &[String],
         fallback: &str,
@@ -4112,6 +4112,15 @@ impl GameEngine {
             events.push(rv1::RuledEvent {
                 ev: Some(rv1::ruled_event::Ev::TokenCreated(entry.created)),
             });
+            // An Aura token is created already attached, so its host follows its identity.
+            if let Some(recipient) = entry.event.attached_to {
+                events.push(rv1::RuledEvent {
+                    ev: Some(rv1::ruled_event::Ev::AuraAttached(rv1::AuraAttached {
+                        aura_object_id: entry.event.object_id,
+                        attachment_recipient: Some(attachment_recipient_proto(recipient)),
+                    })),
+                });
+            }
         }
         if !added_assignments.is_empty() {
             events.push(rv1::RuledEvent {

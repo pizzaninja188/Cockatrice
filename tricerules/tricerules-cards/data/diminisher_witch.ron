@@ -1,0 +1,35 @@
+// Oracle c2283655-f6b8-4399-ba1f-68a7107f9485; Oracle text and rulings fetched from Scryfall
+// 2026-12-21. CR 111.10j-r (Role tokens), 303.4i (a token its host cannot be enchanted by is not
+// created) and 303.7a / 704.5z (one Role per controller). CR 702.166 (bargain).
+(
+  id: "diminisher_witch",
+  name: "Diminisher Witch",
+  face_id: "diminisher_witch",
+  mana_cost: "{2}{U}",
+  types: ["Creature", "Human", "Warlock"],
+  power: 3,
+  toughness: 2,
+  cast_cost_groups: [(
+    group_id: "bargain",
+    presentation: OracleLines([1]),
+    options: [SacrificePermanent(
+      option_id: "bargain",
+      presentation: OracleLines([1]),
+      kind: Bargain,
+      filter: (any_of: Some([
+        (kind: AnyPermanent, controller: You, permanent_types: [Artifact, Enchantment]),
+        (kind: AnyPermanent, controller: You, token: Some(true)),
+      ])),
+    )],
+  )],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [CreateAttachedTokens(token: "cursed_role", attached_to: Subject(Chosen((kind: Creature, controller: Opponent))))],
+      intervening_if: Some(SelfCastCostPaid((group_id: "bargain", option_id: "bargain"))),
+      targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target creature an opponent controls", effect_indices: [0])])),
+    ),
+  ],
+)

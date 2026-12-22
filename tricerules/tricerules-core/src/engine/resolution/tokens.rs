@@ -1,5 +1,5 @@
 use super::*;
-use tricerules_card_model::primitives::CLUE_TOKEN_ID;
+use tricerules_card_model::primitives::{AttachedTokenHosts, CLUE_TOKEN_ID};
 
 pub(super) fn create_token_copies(
     cx: &mut EffectCx<'_>,
@@ -339,6 +339,94 @@ pub(super) fn create_tokens(
     cx.effect_result
         .set(crate::state::ProgramValue::CreatedTokenBatch(created));
 
+    Ok(EffectOutcome::Continue)
+}
+
+/// CR 111 / 303.4i: create one Aura token attached to each named permanent. Every token carries
+/// an entry receipt for its host, so the shared entry pipeline rechecks the host's incarnation and
+/// the token's enchant ability (protection included) until the batch commits, and creates nothing
+/// for a host that fails.
+pub(super) fn create_attached_tokens(
+    cx: &mut EffectCx<'_>,
+    effect: SpellEffectKind,
+) -> Result<EffectOutcome, EngineError> {
+    let SpellEffectKind::CreateAttachedTokens { token, attached_to } = effect else {
+        return Err(EngineError::Illegal("resolution dispatch mismatch"));
+    };
+    let hosts = match &attached_to {
+        AttachedTokenHosts::Subject(subject) => cx.resolve_battlefield_subjects(subject),
+        AttachedTokenHosts::Each(filter) => snapshot_creature_scope(
+            cx.engine,
+            filter,
+            cx.controller,
+            cx.top.source_permanent_id.unwrap_or(cx.top.id),
+        ),
+    };
+    let enchant = cx
+        .engine
+        .registry
+        .get(&token)
+        .ok_or_else(|| EngineError::MissingCard(token.clone()))?
+        .primary_face()
+        .spell_effect
+        .iter()
+        .find_map(|effect| match effect {
+            SpellEffectKind::AuraAttach { target } => Some(target.clone()),
+            _ => None,
+        })
+        .ok_or(EngineError::Illegal("attached token is not an Aura"))?;
+    let parked_stack = cx.parked_stack();
+    let mut entries = Vec::new();
+    let mut logs = Vec::new();
+    for host in hosts {
+        let host_generation = cx
+            .engine
+            .state
+            .zone_change_generation
+            .get(&host)
+            .copied()
+            .unwrap_or(0);
+        let (mut members, messages) = cx.engine.prepare_token_entries(
+            TokenCreationRequest {
+                token_id: &token,
+                copy: None,
+                count: 1,
+                recipients: vec![cx.controller],
+                spell_label: cx.spell_label,
+            },
+            false,
+        )?;
+        for member in &mut members {
+            member.event.attached_to = Some(AttachmentRecipient::Object(host));
+            member.event.accepted_aura_recipient = Some(crate::state::AcceptedAuraEntryRecipient {
+                filter: enchant.clone(),
+                entering_zone_generation: 0,
+                entering_copy_revision: 0,
+                recipient_generation: Some(host_generation),
+                copy_candidate: None,
+            });
+        }
+        entries.extend(members);
+        logs.extend(messages);
+    }
+    let logs = GameEngine::token_creation_logs(entries.iter(), &logs, cx.spell_label);
+    let minted_ids = entries
+        .iter()
+        .map(|entry| entry.event.object_id)
+        .collect::<Vec<_>>();
+    if cx.engine.begin_token_entry_batch_with_stack(
+        parked_stack,
+        entries,
+        logs,
+        TokenEntryBatchOptions::default(),
+        cx.events,
+    )? {
+        return Ok(EffectOutcome::Suspended);
+    }
+    cx.effect_result
+        .set(crate::state::ProgramValue::CreatedTokenBatch(
+            cx.engine.token_entry_object_refs(&minted_ids),
+        ));
     Ok(EffectOutcome::Continue)
 }
 

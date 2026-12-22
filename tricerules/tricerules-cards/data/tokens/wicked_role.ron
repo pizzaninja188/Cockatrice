@@ -1,0 +1,18 @@
+// CR 111.10q: a colorless Aura Role enchantment token named Wicked. CR 700.4: "is put into a
+// graveyard from the battlefield" is what "dies" means for any permanent.
+(
+  id: "wicked_role",
+  name: "Wicked",
+  face_id: "wicked",
+  types: ["Enchantment", "Aura", "Role"],
+  enchant: Some((kind: Creature)),
+  static_abilities: [
+    (ability_id: "static_01", presentation: Fallback, definition: AttachedModifier(delta_power: 1, delta_toughness: 1)),
+  ],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: Fallback,
+    trigger: WhenSelfDies,
+    effect: [LoseLife(amount: Fixed(1), who: EachOpponent)],
+  )],
+)

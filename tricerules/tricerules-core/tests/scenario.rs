@@ -2955,3 +2955,6 @@ mod issue_422_keyword_cost_contributions;
 
 #[path = "scenario/issue_308_speed.rs"]
 mod issue_308_speed;
+
+#[path = "scenario/issue_304_roles.rs"]
+mod issue_304_roles;

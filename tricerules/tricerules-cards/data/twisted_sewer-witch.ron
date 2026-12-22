@@ -1,0 +1,21 @@
+// Oracle 99c9920a-f84b-4626-9fe5-d94cc62cd277; Oracle text and rulings fetched from Scryfall
+// 2026-12-21. CR 111.10j-r (Role tokens), 303.4i (a token its host cannot be enchanted by is not
+// created) and 303.7a / 704.5z (one Role per controller). The Rats are counted after the new Rat
+// enters, and none of them is a target.
+(
+  id: "twisted_sewer-witch",
+  name: "Twisted Sewer-Witch",
+  face_id: "twisted_sewer_witch",
+  mana_cost: "{3}{B}{B}",
+  types: ["Creature", "Human", "Warlock"],
+  power: 3,
+  toughness: 4,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [CreateTokens(token: "rat_b_1_1_cant_block", count: 1), CreateAttachedTokens(token: "wicked_role", attached_to: Each((controller: Some(YouControl), matching: (kind: Creature, required_subtypes: ["Rat"]))))],
+    ),
+  ],
+)

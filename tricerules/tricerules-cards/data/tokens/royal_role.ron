@@ -1,0 +1,22 @@
+// CR 111.10m: a colorless Aura Role enchantment token named Royal.
+(
+  id: "royal_role",
+  name: "Royal",
+  face_id: "royal",
+  types: ["Enchantment", "Aura", "Role"],
+  enchant: Some((kind: Creature)),
+  static_abilities: [
+    (ability_id: "static_01", presentation: Fallback, definition: AttachedModifier(
+      delta_power: 1,
+      delta_toughness: 1,
+      triggered_abilities: [(
+        ability_id: "ward",
+        presentation: Fallback,
+        trigger: WheneverSelfBecomesTarget(source: SpellOrAbility, source_controller: Opponent),
+        program: Some((body: (steps: [
+          (id: "ward", kind: Perform(CounterTriggeringStackObjectUnlessPays(cost: Mana("{1}")))),
+        ]))),
+      )],
+    )),
+  ],
+)

@@ -21,15 +21,15 @@
 //! Widening these rules needs a separately typed context/result contract.
 
 use super::{
-    is_private_affected_player_discard_profile, Amount, CardResultAction, CardResultFilter,
-    CardResultSource, CardSearchZone, CardTypeFilter, CastCostGroupDef, CastCostReceiptCondition,
-    ChooseCardSource, CohortPartitionSelection, ConditionObjectRef, CountExpression, EffectContext,
-    EffectSubject, GameCondition, GraveyardDestination, LibraryBottomOrder, LifeAmount,
-    ObjectCharacteristic, ObjectFilter, PermanentChoiceConstraint, PlayerRecipient,
-    ProgramBoundResultAggregation, QuantityTerm, RelativePlayerSet, ResolutionBranchRequirement,
-    ResolutionCost, ResolvingEffectDuration, SearchDestination, SearchSelectionBounds,
-    SearchSelectionConstraint, SearchZoneSelection, SpellEffectKind, TargetGroupSchema, TargetKind,
-    TargetSchema, TargetingDef, TokenCopySource, ZoneCardFilter,
+    is_private_affected_player_discard_profile, Amount, AttachedTokenHosts, CardResultAction,
+    CardResultFilter, CardResultSource, CardSearchZone, CardTypeFilter, CastCostGroupDef,
+    CastCostReceiptCondition, ChooseCardSource, CohortPartitionSelection, ConditionObjectRef,
+    CountExpression, EffectContext, EffectSubject, GameCondition, GraveyardDestination,
+    LibraryBottomOrder, LifeAmount, ObjectCharacteristic, ObjectFilter, PermanentChoiceConstraint,
+    PlayerRecipient, ProgramBoundResultAggregation, QuantityTerm, RelativePlayerSet,
+    ResolutionBranchRequirement, ResolutionCost, ResolvingEffectDuration, SearchDestination,
+    SearchSelectionBounds, SearchSelectionConstraint, SearchZoneSelection, SpellEffectKind,
+    TargetGroupSchema, TargetKind, TargetSchema, TargetingDef, TokenCopySource, ZoneCardFilter,
 };
 use crate::{
     choice_fallback, AbilityId, AbilityLinkId, ChoiceId, ChoicePresentation, ModeId, ProgramOwnerId,
@@ -1202,6 +1202,10 @@ fn lower_alias_effect(
         | SpellEffectKind::Untap { subject }
         | SpellEffectKind::PutCounters { subject, .. }
         | SpellEffectKind::PumpTarget { subject, .. }
+        | SpellEffectKind::CreateAttachedTokens {
+            attached_to: AttachedTokenHosts::Subject(subject),
+            ..
+        }
         | SpellEffectKind::ReturnToOwnersHand { subject }
         | SpellEffectKind::PutInOwnersLibrary { subject, .. }
         | SpellEffectKind::Destroy { subject }
@@ -1814,6 +1818,13 @@ fn authored_target_role_index(effect: &SpellEffectKind, role: ProgramTargetRole)
         | (
             SpellEffectKind::PumpTarget {
                 subject: EffectSubject::Chosen(_),
+                ..
+            },
+            ProgramTargetRole::Target,
+        )
+        | (
+            SpellEffectKind::CreateAttachedTokens {
+                attached_to: AttachedTokenHosts::Subject(EffectSubject::Chosen(_)),
                 ..
             },
             ProgramTargetRole::Target,
@@ -5664,6 +5675,28 @@ fn compile_operation(
                     return Err(
                         "a dynamic CreateTokens count requires Controller token creation".into(),
                     );
+                }
+                Ok(vec![ResultType::CreatedTokenBatch {
+                    cardinality: Cardinality { min: 0, max: None },
+                }])
+            }
+            // CR 303.4i: the receipt holds only the tokens actually created, so "when you do"
+            // stays silent when no host could be enchanted (Curse of the Werefox).
+            SpellEffectKind::CreateAttachedTokens { attached_to, .. } => {
+                effect.validate(context)?;
+                match attached_to {
+                    AttachedTokenHosts::Subject(EffectSubject::Chosen(filter)) => {
+                        validate_program_target_filter(filter, "CreateAttachedTokens target")?;
+                    }
+                    AttachedTokenHosts::Subject(EffectSubject::Source)
+                        if context == EffectContext::Ability => {}
+                    AttachedTokenHosts::Each(_) => {}
+                    AttachedTokenHosts::Subject(_) => {
+                        return Err(
+                            "CreateAttachedTokens in a resolution program supports chosen targets, the ability's source, or a creature scope"
+                                .into(),
+                        );
+                    }
                 }
                 Ok(vec![ResultType::CreatedTokenBatch {
                     cardinality: Cardinality { min: 0, max: None },

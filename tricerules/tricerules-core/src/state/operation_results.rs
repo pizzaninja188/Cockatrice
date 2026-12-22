@@ -193,7 +193,9 @@ impl OperationResults {
             | E::DistributeCounters { .. }
             | E::Proliferate
             | E::Connive { .. } => self.record_counter_placements([]),
-            E::CreateTokens { .. } => self.set(ProgramValue::CreatedTokenBatch(Vec::new())),
+            E::CreateTokens { .. } | E::CreateAttachedTokens { .. } => {
+                self.set(ProgramValue::CreatedTokenBatch(Vec::new()))
+            }
             E::DamageTarget { .. } | E::DamageAll { .. } => {
                 self.set(ProgramValue::DamagedPermanents(Vec::new()))
             }

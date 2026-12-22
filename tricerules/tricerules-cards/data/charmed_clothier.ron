@@ -1,0 +1,22 @@
+// Oracle ad0e6b12-a6bd-4860-9eac-68b2492d9567; Oracle text and rulings fetched from Scryfall
+// 2026-12-21. CR 111.10j-r (Role tokens), 303.4i (a token its host cannot be enchanted by is not
+// created) and 303.7a / 704.5z (one Role per controller).
+(
+  id: "charmed_clothier",
+  name: "Charmed Clothier",
+  face_id: "charmed_clothier",
+  mana_cost: "{4}{W}",
+  types: ["Creature", "Faerie", "Advisor"],
+  power: 3,
+  toughness: 3,
+  keywords: [Flying],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [CreateAttachedTokens(token: "royal_role", attached_to: Subject(Chosen((kind: Creature, controller: You, excluded_objects: [Source]))))],
+      targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose another target creature you control", effect_indices: [0])])),
+    ),
+  ],
+)

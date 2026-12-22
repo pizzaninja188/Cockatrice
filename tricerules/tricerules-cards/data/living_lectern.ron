@@ -1,0 +1,21 @@
+// Oracle 061e7fb2-2c04-4845-b60a-0e2512a2dec1; Oracle text and rulings fetched from Scryfall
+// 2026-12-21. CR 111.10j-r (Role tokens), 303.4i (a token its host cannot be enchanted by is not
+// created) and 303.7a / 704.5z (one Role per controller). CR 608.2b and rulings: with a target
+// that became illegal, nothing happens, not even the draw.
+(
+  id: "living_lectern",
+  name: "Living Lectern",
+  face_id: "living_lectern",
+  mana_cost: "{1}{U}",
+  types: ["Artifact", "Creature", "Construct"],
+  power: 0,
+  toughness: 4,
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([1]),
+    costs: [Mana("{1}"), SacrificeSelf],
+    effect: [Draw(count: 1), CreateAttachedTokens(token: "sorcerer_role", attached_to: Subject(Chosen((kind: Creature, controller: You, excluded_objects: [Source]))))],
+    targeting: Some((groups: [(min: 0, max: 1, prompt: "Choose up to one other target creature you control", effect_indices: [1])])),
+    timing: SorcerySpeed,
+  )],
+)

@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "oracle_id": "99c9920a-f84b-4626-9fe5-d94cc62cd277",
+  "spans": [
+    {
+      "face_id": "twisted_sewer_witch",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/0/effect/0",
+        "/faces/0/triggered_abilities/0/effect/1"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateAttachedTokens",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/1"
+    },
+    {
+      "symbol": "AttachedTokenHosts::Each",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/1/CreateAttachedTokens/attached_to"
+    }
+  ],
+  "tokens": [
+    "rat_b_1_1_cant_block",
+    "wicked_role"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_304_roles::issue_304_twisted_sewer_witch_gives_every_rat_a_role",
+      "covers": "twisted sewer witch gives every rat a role"
+    },
+    {
+      "test": "mechanic_registry::issue_304_roles::issue_304_cards_map_identity_and_create_their_printed_roles",
+      "covers": "reviewed identity, mana cost, power and toughness, and the Role tokens it creates"
+    },
+    {
+      "test": "mechanic_registry::issue_304_roles::issue_304_role_tokens_match_their_rules_definitions",
+      "covers": "CR 111.10 definitions of the Role tokens"
+    },
+    {
+      "test": "mechanic_registry::issue_304_roles::issue_304_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for twisted_sewer-witch"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

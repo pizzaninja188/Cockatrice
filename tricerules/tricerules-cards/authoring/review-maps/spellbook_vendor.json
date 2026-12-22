@@ -1,0 +1,70 @@
+{
+  "format_version": 1,
+  "oracle_id": "51dad7d3-f91d-4bd8-aaed-235da42a448b",
+  "spans": [
+    {
+      "face_id": "spellbook_vendor",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "spellbook_vendor",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Vigilance",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "TriggerCondition::AtBeginningOfCombat",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "InstructionKind::Choose",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose"
+    },
+    {
+      "symbol": "ResolutionCost::Mana",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/cost"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateReflexiveTrigger",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/body/steps/0/kind/Perform"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateAttachedTokens",
+      "typed_path": "/faces/0/triggered_abilities/0/program/body/steps/0/kind/Choose/branches/0/body/steps/0/kind/Perform/CreateReflexiveTrigger/ability/effect/0"
+    }
+  ],
+  "tokens": [
+    "sorcerer_role"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_304_roles::issue_304_spellbook_vendor_offers_its_role_at_each_of_your_combats",
+      "covers": "spellbook vendor offers its role at each of your combats"
+    },
+    {
+      "test": "mechanic_registry::issue_304_roles::issue_304_cards_map_identity_and_create_their_printed_roles",
+      "covers": "reviewed identity, mana cost, power and toughness, and the Role tokens it creates"
+    },
+    {
+      "test": "mechanic_registry::issue_304_roles::issue_304_role_tokens_match_their_rules_definitions",
+      "covers": "CR 111.10 definitions of the Role tokens"
+    },
+    {
+      "test": "mechanic_registry::issue_304_roles::issue_304_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for spellbook_vendor"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

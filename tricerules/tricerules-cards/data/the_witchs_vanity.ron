@@ -1,0 +1,32 @@
+// Oracle ad2793f3-a36f-4a09-a38f-eb98ce0a2b79; Oracle text and rulings fetched from Scryfall
+// 2026-12-21. CR 111.10j-r (Role tokens), 303.4i (a token its host cannot be enchanted by is not
+// created) and 303.7a / 704.5z (one Role per controller). CR 715 (Sagas).
+(
+  id: "the_witchs_vanity",
+  name: "The Witch's Vanity",
+  face_id: "the_witchs_vanity",
+  mana_cost: "{1}{B}",
+  types: ["Enchantment", "Saga"],
+  triggered_abilities: [
+    (
+      ability_id: "chapter_i",
+      presentation: OracleLines([2]),
+      trigger: SagaChapter(chapters: [1]),
+      effect: [Destroy(subject: Chosen((kind: Creature, controller: Opponent, max_mana_value: Some(2))))],
+      targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target creature an opponent controls with mana value 2 or less", effect_indices: [0])])),
+    ),
+    (
+      ability_id: "chapter_ii",
+      presentation: OracleLines([3]),
+      trigger: SagaChapter(chapters: [2]),
+      effect: [CreateTokens(token: "food", count: 1)],
+    ),
+    (
+      ability_id: "chapter_iii",
+      presentation: OracleLines([4]),
+      trigger: SagaChapter(chapters: [3]),
+      effect: [CreateAttachedTokens(token: "wicked_role", attached_to: Subject(Chosen((kind: Creature, controller: You))))],
+      targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target creature you control", effect_indices: [0])])),
+    ),
+  ],
+)

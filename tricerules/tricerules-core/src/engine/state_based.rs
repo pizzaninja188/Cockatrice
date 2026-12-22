@@ -149,6 +149,44 @@ impl GameEngine {
         }
     }
 
+    /// CR 303.7a / 704.5z: every Role except the one with the most recent timestamp among those
+    /// one player controls on the same permanent.
+    fn superseded_roles(&self) -> Vec<ObjectId> {
+        let mut by_host = BTreeMap::<(ObjectId, PlayerId), Vec<(u64, ObjectId)>>::new();
+        for object in self.state.objects.values() {
+            let Some(AttachmentRecipient::Object(host)) = object.attached_to else {
+                continue;
+            };
+            if object.zone != Zone::Battlefield
+                || object.phase_status.is_some()
+                || !self
+                    .characteristics(object.id)
+                    .is_some_and(|value| value.has_type("Role"))
+            {
+                continue;
+            }
+            let timestamp = self
+                .state
+                .battlefield_entry_timestamps
+                .get(&object.id)
+                .copied()
+                .unwrap_or(0);
+            by_host
+                .entry((host, object.controller))
+                .or_default()
+                .push((timestamp, object.id));
+        }
+        by_host
+            .into_values()
+            .flat_map(|mut roles| {
+                roles.sort_unstable();
+                roles.pop();
+                roles
+            })
+            .map(|(_, id)| id)
+            .collect()
+    }
+
     /// One state-based-action pass (CR 704.5). Returns `true` if it changed game state.
     pub(super) fn apply_sbas_once(
         &mut self,
@@ -778,10 +816,13 @@ impl GameEngine {
             }
         }
 
+        // CR 704.5z: of the Roles one player controls on one permanent, only the newest stays.
+        let superseded_roles = self.superseded_roles();
+
         // CR 704.5m: an aura that is on the battlefield but not attached to a valid permanent is
         // put into its owner's graveyard. Checked after creature deaths so that the enchanted
         // permanent dying triggers this SBA on the re-check (CR 704.4).
-        let orphaned_auras: Vec<ObjectId> = self
+        let mut orphaned_auras: Vec<ObjectId> = self
             .state
             .objects
             .iter()
@@ -811,6 +852,9 @@ impl GameEngine {
             })
             .map(|(id, _)| *id)
             .collect();
+        orphaned_auras.extend(superseded_roles);
+        orphaned_auras.sort_unstable();
+        orphaned_auras.dedup();
         if orphaned_auras.is_empty() {
             // Firing an empty zone batch matches no trigger and records no history. Keep only the
             // refreshes `fire_triggers` performs before collecting, and skip the O(board) snapshot.

@@ -1,0 +1,19 @@
+// Oracle 2c232056-9dd6-4a78-be08-3bff19daa88d; Oracle text and rulings fetched from Scryfall
+// 2026-12-21. CR 111.10j-r (Role tokens), 303.4i (a token its host cannot be enchanted by is not
+// created) and 303.7a / 704.5z (one Role per controller).
+(
+  id: "embereth_veteran",
+  name: "Embereth Veteran",
+  face_id: "embereth_veteran",
+  mana_cost: "{R}",
+  types: ["Creature", "Human", "Knight"],
+  power: 2,
+  toughness: 1,
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([1]),
+    costs: [Mana("{1}"), SacrificeSelf],
+    effect: [CreateAttachedTokens(token: "young_hero_role", attached_to: Subject(Chosen((kind: Creature, excluded_objects: [Source]))))],
+    targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose another target creature", effect_indices: [0])])),
+  )],
+)

@@ -1,0 +1,27 @@
+// Oracle 1c751201-24ba-4e5c-bf44-71c3e4693a92; Oracle text and rulings fetched from Scryfall
+// 2026-12-21. CR 111.10j-r (Role tokens), 303.4i (a token its host cannot be enchanted by is not
+// created) and 303.7a / 704.5z (one Role per controller). CR 716 (Adventure).
+(
+  id: "conceited_witch_price_of_beauty",
+  name: "Conceited Witch // Price of Beauty",
+  layout: Adventure,
+  faces: [
+    (
+      name: "Conceited Witch",
+      face_id: "conceited_witch",
+      mana_cost: "{2}{B}",
+      types: ["Creature", "Human", "Warlock"],
+      power: 2,
+      toughness: 3,
+      keywords: [Menace],
+    ),
+    (
+      name: "Price of Beauty",
+      face_id: "price_of_beauty",
+      mana_cost: "{B}",
+      types: ["Sorcery", "Adventure"],
+      spell_effect: [CreateAttachedTokens(token: "wicked_role", attached_to: Subject(Chosen((kind: Creature, controller: You))))],
+      targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target creature you control", effect_indices: [0])])),
+    ),
+  ],
+)

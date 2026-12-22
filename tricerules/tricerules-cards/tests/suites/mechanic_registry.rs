@@ -1702,6 +1702,8 @@ mod issue_347_endure_cohort;
 #[path = "../issue_561_attacking_self_statics.rs"]
 mod issue_561_attacking_self_statics;
 
+#[path = "../issue_304_roles.rs"]
+mod issue_304_roles;
 #[path = "../issue_308_speed.rs"]
 mod issue_308_speed;
 #[path = "../issue_330_graveyard_exile.rs"]

@@ -417,6 +417,9 @@ pub(super) fn execute_effect(
         effect @ SpellEffectKind::ExileAll { .. } => mass::exile_all(cx, effect)?,
         effect @ SpellEffectKind::DamageAll { .. } => mass::damage_all(cx, effect)?,
         effect @ SpellEffectKind::CreateTokens { .. } => tokens::create_tokens(cx, effect)?,
+        effect @ SpellEffectKind::CreateAttachedTokens { .. } => {
+            tokens::create_attached_tokens(cx, effect)?
+        }
         SpellEffectKind::IncreaseSpeed { amount } => {
             cx.engine.increase_speed(cx.controller, amount, cx.events);
             EffectOutcome::Continue

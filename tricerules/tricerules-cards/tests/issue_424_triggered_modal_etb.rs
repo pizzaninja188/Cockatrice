@@ -161,12 +161,7 @@ fn issue_424_registers_the_seven_triggered_modal_identities() {
         assert!(modal.all_modes_cast_cost.is_none(), "{id}");
     }
 
-    for excluded in [
-        "blade_of_the_swarm",
-        "kutzils_flanker",
-        "charming_prince",
-        "charming_scoundrel",
-    ] {
+    for excluded in ["blade_of_the_swarm", "kutzils_flanker", "charming_prince"] {
         assert!(
             registry.get(excluded).is_none(),
             "{excluded} must stay unregistered while a printed mode lacks shipped vocabulary"

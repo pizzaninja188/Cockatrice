@@ -1,0 +1,63 @@
+{
+  "format_version": 1,
+  "oracle_id": "1c751201-24ba-4e5c-bf44-71c3e4693a92",
+  "spans": [
+    {
+      "face_id": "conceited_witch",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/keywords"
+      ]
+    },
+    {
+      "face_id": "price_of_beauty",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/1/spell_effect/0",
+        "/faces/1/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "Keyword::Menace",
+      "typed_path": "/faces/0/keywords"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateAttachedTokens",
+      "typed_path": "/faces/1/spell_effect/0"
+    }
+  ],
+  "tokens": [
+    "wicked_role"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_304_roles::issue_304_a_newer_role_you_control_replaces_the_older_one",
+      "covers": "a newer role you control replaces the older one"
+    },
+    {
+      "test": "scenario issue_304_roles::issue_304_wicked_role_drains_when_its_host_leaves",
+      "covers": "wicked role drains when its host leaves"
+    },
+    {
+      "test": "scenario issue_304_roles::issue_304_token_doublers_let_the_controller_pick_the_role_that_stays",
+      "covers": "token doublers let the controller pick the role that stays"
+    },
+    {
+      "test": "mechanic_registry::issue_304_roles::issue_304_cards_map_identity_and_create_their_printed_roles",
+      "covers": "reviewed identity, mana cost, power and toughness, and the Role tokens it creates"
+    },
+    {
+      "test": "mechanic_registry::issue_304_roles::issue_304_role_tokens_match_their_rules_definitions",
+      "covers": "CR 111.10 definitions of the Role tokens"
+    },
+    {
+      "test": "mechanic_registry::issue_304_roles::issue_304_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for conceited_witch_price_of_beauty"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

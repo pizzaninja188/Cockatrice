@@ -341,6 +341,18 @@ pub enum EffectSubject {
     TargetAlias(String),
 }
 
+/// What the tokens of one [`SpellEffectKind::CreateAttachedTokens`] instruction enter attached to.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum AttachedTokenHosts {
+    /// "attached to target creature", "attached to it": one token for each permanent the subject
+    /// names, so a target group of several creatures gets one each (Become Brutes).
+    Subject(EffectSubject),
+    /// "For each creature your opponents control, create a ... attached to that creature": one
+    /// token for each creature matching as the instruction is performed (Asinine Antics, Twisted
+    /// Sewer-Witch). Untargeted.
+    Each(CreatureScopeFilter),
+}
+
 /// Which exact permanents one turn-scoped exile-instead replacement watches (CR 614.1a).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ExileInsteadSubject {
@@ -2639,6 +2651,15 @@ pub enum SpellEffectKind {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         power_toughness: Option<Amount>,
     },
+    /// CR 111 / 303.4i: the controller creates one Aura token for each permanent `attached_to`
+    /// names; each token enters already attached. All of them enter as one event. A token whose
+    /// host is undefined, or that its Aura can't legally enchant, isn't created. The seven Role
+    /// tokens (CR 111.10j-r) and Estrid, the Masked's Mask token are made this way. The registry
+    /// requires `token` to be an Aura.
+    CreateAttachedTokens {
+        token: String,
+        attached_to: AttachedTokenHosts,
+    },
     /// CR 701.16a: each recipient investigates `count` times ([`CLUE_TOKEN_ID`]). Each investigate is a separate
     /// keyword action that creates one registry-defined Clue token (CR 111.10f), so "investigate
     /// twice" is two token-creation events rather than one cohort of two (Ezrim, Agency Chief;
@@ -4126,6 +4147,7 @@ impl SpellEffectKind {
                 | SpellEffectKind::Discard { .. }
                 | SpellEffectKind::LookChooseToHand { .. }
                 | SpellEffectKind::CreateTokens { .. }
+                | SpellEffectKind::CreateAttachedTokens { .. }
                 | SpellEffectKind::Investigate { .. }
                 | SpellEffectKind::Scry { .. }
                 | SpellEffectKind::LibraryPartition {
@@ -4239,6 +4261,9 @@ impl SpellEffectKind {
             SpellEffectKind::PumpTarget {
                 subject: EffectSubject::AttachedObject,
                 ..
+            } | SpellEffectKind::CreateAttachedTokens {
+                attached_to: AttachedTokenHosts::Subject(EffectSubject::AttachedObject),
+                ..
             } | SpellEffectKind::PutCounters {
                 subject: EffectSubject::AttachedObject,
                 ..
@@ -4315,6 +4340,9 @@ impl SpellEffectKind {
                 ..
             } | SpellEffectKind::PumpTarget {
                 subject: EffectSubject::TriggerObject,
+                ..
+            } | SpellEffectKind::CreateAttachedTokens {
+                attached_to: AttachedTokenHosts::Subject(EffectSubject::TriggerObject),
                 ..
             } | SpellEffectKind::PutCounters {
                 subject: EffectSubject::TriggerObject,
@@ -4605,6 +4633,10 @@ impl SpellEffectKind {
             | Self::Regenerate { subject }
             | Self::Explore { subject }
             | Self::Connive { subject, .. }
+            | Self::CreateAttachedTokens {
+                attached_to: AttachedTokenHosts::Subject(subject),
+                ..
+            }
             | Self::PutCounters { subject, .. }
             | Self::RemoveCounters { subject, .. }
             | Self::RemoveAllCounters { subject, .. }
@@ -5051,6 +5083,10 @@ impl SpellEffectKind {
             | SpellEffectKind::Regenerate { subject }
             | SpellEffectKind::Explore { subject }
             | SpellEffectKind::Connive { subject, .. }
+            | SpellEffectKind::CreateAttachedTokens {
+                attached_to: AttachedTokenHosts::Subject(subject),
+                ..
+            }
             | SpellEffectKind::PutCounters { subject, .. }
             | SpellEffectKind::DistributeCounters { subject, .. }
             | SpellEffectKind::RemoveCounters { subject, .. }
@@ -5239,6 +5275,10 @@ impl SpellEffectKind {
             | SpellEffectKind::ReturnAllToOwnersHand { .. }
             | SpellEffectKind::DamageAll { .. }
             | SpellEffectKind::CreateTokens { .. }
+            | SpellEffectKind::CreateAttachedTokens {
+                attached_to: AttachedTokenHosts::Each(_),
+                ..
+            }
             | SpellEffectKind::Investigate { .. }
             | SpellEffectKind::GiveGift { .. }
             | SpellEffectKind::IncreaseSpeed { .. }
@@ -5916,6 +5956,10 @@ impl SpellEffectKind {
             | Self::Regenerate { subject }
             | Self::Explore { subject }
             | Self::Connive { subject, .. }
+            | Self::CreateAttachedTokens {
+                attached_to: AttachedTokenHosts::Subject(subject),
+                ..
+            }
             | Self::PutCounters { subject, .. }
             | Self::RemoveCounters { subject, .. }
             | Self::RemoveAllCounters { subject, .. }
@@ -6706,6 +6750,28 @@ impl SpellEffectKind {
                 }
             }
         }
+        if let SpellEffectKind::CreateAttachedTokens { attached_to, .. } = self {
+            match attached_to {
+                AttachedTokenHosts::Each(filter) => {
+                    filter.validate()?;
+                    if matches!(
+                        filter.controller,
+                        Some(super::CreatureScopeController::TargetedPlayer { .. })
+                    ) {
+                        return Err(
+                            "CreateAttachedTokens does not support a targeted player's creatures"
+                                .into(),
+                        );
+                    }
+                }
+                AttachedTokenHosts::Subject(
+                    EffectSubject::PreviousEffectObjects | EffectSubject::TargetAlias(_),
+                ) => {
+                    return Err("CreateAttachedTokens requires a single-object subject, chosen targets, or a creature scope".into());
+                }
+                AttachedTokenHosts::Subject(_) => {}
+            }
+        }
         if let SpellEffectKind::Connive { subject, count } = self {
             // Both keyword actions resolve one generation-bound permanent; other subjects need
             // their own event-time identity contract before they are admitted.
@@ -6963,7 +7029,7 @@ impl SpellEffectKind {
                 }
                 if !effect.supports_conditional_instruction() {
                     return Err(
-                        "Conditional currently supports Destroy, GrantKeywords, ChoosePermanents, Draw, Discard, LookChooseToHand, CreateTokens, Investigate, Scry, Surveil, Untap, UntapAll, SetSuspected, Sacrifice, and RemoveAllAbilities effects"
+                        "Conditional currently supports Destroy, GrantKeywords, ChoosePermanents, Draw, Discard, LookChooseToHand, CreateTokens, CreateAttachedTokens, Investigate, Scry, Surveil, Untap, UntapAll, SetSuspected, Sacrifice, and RemoveAllAbilities effects"
                             .into(),
                     );
                 }
@@ -7282,6 +7348,13 @@ impl SpellEffectKind {
             } | SpellEffectKind::Connive {
                 subject: EffectSubject::Source,
                 ..
+            } | SpellEffectKind::CreateAttachedTokens {
+                attached_to: AttachedTokenHosts::Subject(
+                    EffectSubject::Source
+                        | EffectSubject::AttachedObject
+                        | EffectSubject::TriggerObject
+                ),
+                ..
             } | SpellEffectKind::RemoveCounters {
                 subject: EffectSubject::Source
                     | EffectSubject::AttachedObject
@@ -7501,6 +7574,10 @@ impl SpellEffectKind {
             }
             | SpellEffectKind::Connive {
                 subject: EffectSubject::Chosen(target),
+                ..
+            }
+            | SpellEffectKind::CreateAttachedTokens {
+                attached_to: AttachedTokenHosts::Subject(EffectSubject::Chosen(target)),
                 ..
             } => {
                 if !target.is_permanent_only() {
@@ -8644,7 +8721,9 @@ impl SpellEffectKind {
     /// Registry dependencies, including token makers inside supported effect wrappers.
     pub(crate) fn referenced_token_ids(&self) -> Vec<&str> {
         match self {
-            Self::CreateTokens { token, .. } | Self::CreateAttackingTokens { token, .. } => {
+            Self::CreateTokens { token, .. }
+            | Self::CreateAttackingTokens { token, .. }
+            | Self::CreateAttachedTokens { token, .. } => {
                 vec![token.as_str()]
             }
             Self::Investigate { .. } => vec![CLUE_TOKEN_ID],

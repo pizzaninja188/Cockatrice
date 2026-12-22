@@ -1923,6 +1923,37 @@ ability. Granted ward uses the same captured-input Program as printed ward on th
 triggered ability (Paladin's Arms). Monk's Fist, Flayer Husk and Mirran Bardiche are analogues;
 the shared evidence is `tricerules-core/tests/scenario/issue_325_equipment_entry_tokens.rs`.
 
+### Aura tokens created already attached (Roles)
+
+"Create a [Role] token attached to [permanent]" is one effect,
+`CreateAttachedTokens(token: "royal_role", attached_to: ...)`. Never write it as `CreateTokens`
+followed by an attachment: an Aura token that could not legally enchant its host is not created at
+all (CR 303.4i), so a creature with protection from enchantments gets nothing and no entry trigger
+fires. `attached_to` is one of:
+
+- `Subject(...)`: a target (`Chosen(...)`), `Source` ("attached to it" on an entry trigger) or
+  `TriggerObject` ("attached to that creature"). A target group with several members makes one
+  token for each (Become Brutes). To reuse the target of an earlier instruction, list both effect
+  indices in that group (Monstrous Rage).
+- `Each((controller: ..., matching: ...))`: one token for each creature in the scope as the effect
+  resolves, with no targets (Twisted Sewer-Witch).
+
+"Up to one target" is `min: 0`; choosing nobody makes no token. In a Program, only a target, the
+ability's source and `Each` are accepted.
+
+The predefined Roles (CR 111.10j-r) are `cursed_role`, `monster_role`, `royal_role`,
+`sorcerer_role`, `wicked_role` and `young_hero_role`; Virtuous has no card yet. An Aura token
+definition declares its enchant ability as `enchant: Some((kind: Creature))`, required exactly
+when the token is an Aura. The rule that only the newest Role each player controls on a permanent
+stays (CR 303.7a / 704.5z) is a state-based action keyed on the Role subtype, so cards never author
+the reminder text. With a token doubler, the existing simultaneous-entry order choice decides
+which Role is newest (CR 613.7m).
+
+Not modeled yet: attaching to a permanent that an earlier instruction returned to the battlefield
+(Not Dead After All, Return Triumphant), and "enchanted creature you control" as a filter
+(Ellivere, Syr Armont). Charmed Clothier, Cursed Courtier, Cut In and Merry Bards are analogues;
+the shared evidence is `tricerules-core/tests/scenario/issue_304_roles.rs`.
+
 ### Beginning the game on the battlefield (Leylines, Gemstone Caverns)
 
 "If this card is in your opening hand, you may begin the game with it on the battlefield" is the

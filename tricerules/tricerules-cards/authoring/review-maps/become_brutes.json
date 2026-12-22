@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "oracle_id": "789e034c-7f4a-4fd5-9dd8-48313742126e",
+  "spans": [
+    {
+      "face_id": "become_brutes",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/spell_effect/0",
+        "/faces/0/spell_effect/1",
+        "/faces/0/targeting"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::GrantKeywords",
+      "typed_path": "/faces/0/spell_effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateAttachedTokens",
+      "typed_path": "/faces/0/spell_effect/1"
+    }
+  ],
+  "tokens": [
+    "monster_role"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_304_roles::issue_304_one_or_two_targets_each_get_their_own_role",
+      "covers": "one or two targets each get their own role"
+    },
+    {
+      "test": "scenario issue_304_roles::issue_304_a_role_its_host_could_not_wear_is_never_created",
+      "covers": "a role its host could not wear is never created"
+    },
+    {
+      "test": "mechanic_registry::issue_304_roles::issue_304_cards_map_identity_and_create_their_printed_roles",
+      "covers": "reviewed identity, mana cost, power and toughness, and the Role tokens it creates"
+    },
+    {
+      "test": "mechanic_registry::issue_304_roles::issue_304_role_tokens_match_their_rules_definitions",
+      "covers": "CR 111.10 definitions of the Role tokens"
+    },
+    {
+      "test": "mechanic_registry::issue_304_roles::issue_304_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for become_brutes"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

@@ -498,7 +498,10 @@ fn collect_token_references(value: &Value, tokens: &mut BTreeSet<String>) {
     match value {
         Value::Object(map) => {
             for (key, value) in map {
-                if matches!(key.as_str(), "CreateTokens" | "CreateAttackingTokens") {
+                if matches!(
+                    key.as_str(),
+                    "CreateTokens" | "CreateAttackingTokens" | "CreateAttachedTokens"
+                ) {
                     if let Some(token) = value.get("token").and_then(Value::as_str) {
                         tokens.insert(token.to_string());
                     }

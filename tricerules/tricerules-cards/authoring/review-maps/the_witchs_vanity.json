@@ -1,0 +1,75 @@
+{
+  "format_version": 1,
+  "oracle_id": "ad2793f3-a36f-4a09-a38f-eb98ce0a2b79",
+  "spans": [
+    {
+      "face_id": "the_witchs_vanity",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0"
+      ]
+    },
+    {
+      "face_id": "the_witchs_vanity",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0"
+      ]
+    },
+    {
+      "face_id": "the_witchs_vanity",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/1"
+      ]
+    },
+    {
+      "face_id": "the_witchs_vanity",
+      "start_line": 4,
+      "end_line": 4,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/2"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "SpellEffectKind::Destroy",
+      "typed_path": "/faces/0/triggered_abilities/0/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateTokens",
+      "typed_path": "/faces/0/triggered_abilities/1/effect/0"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateAttachedTokens",
+      "typed_path": "/faces/0/triggered_abilities/2/effect/0"
+    }
+  ],
+  "tokens": [
+    "food",
+    "wicked_role"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_304_roles::issue_304_the_witchs_vanity_chapters",
+      "covers": "the witchs vanity chapters"
+    },
+    {
+      "test": "mechanic_registry::issue_304_roles::issue_304_cards_map_identity_and_create_their_printed_roles",
+      "covers": "reviewed identity, mana cost, power and toughness, and the Role tokens it creates"
+    },
+    {
+      "test": "mechanic_registry::issue_304_roles::issue_304_role_tokens_match_their_rules_definitions",
+      "covers": "CR 111.10 definitions of the Role tokens"
+    },
+    {
+      "test": "mechanic_registry::issue_304_roles::issue_304_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for the_witchs_vanity"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

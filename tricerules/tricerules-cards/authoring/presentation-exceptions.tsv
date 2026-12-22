@@ -25,3 +25,13 @@ fanatic_of_rhonas_b_4_4_zombie_eternalized	fanatic_of_rhonas_b_4_4_zombie_eterna
 fanatic_of_rhonas_b_4_4_zombie_eternalized	fanatic_of_rhonas_b_4_4_zombie_eternalized	ability:activated_03	This Eternalize token copies the printed ability but has no normal-card face fingerprint; engine descriptions display the ability and the registered token identity supplies its modified characteristics.
 replicated_ring	replicated_ring	ability:activated_01	Ordinary named token has no normal-card Oracle fingerprint; exact token database supplies display identity.
 pilot_c_1_1	pilot	ability:static_01	This token variant has no normal-card face fingerprint; token artwork uses the separate token database and abilities use engine descriptions.
+cursed_role	cursed	ability:static_01	Role tokens (CR 111.10) have no normal-card Oracle fingerprint; the token artwork and the engine description of the typed ability identify it.
+monster_role	monster	ability:static_01	Role tokens (CR 111.10) have no normal-card Oracle fingerprint; the token artwork and the engine description of the typed ability identify it.
+royal_role	royal	ability:static_01	Role tokens (CR 111.10) have no normal-card Oracle fingerprint; the token artwork and the engine description of the typed ability identify it.
+royal_role	royal	ability:static_01/ability:ward	Role tokens (CR 111.10) have no normal-card Oracle fingerprint; the token artwork and the engine description of the typed ability identify it.
+sorcerer_role	sorcerer	ability:static_01	Role tokens (CR 111.10) have no normal-card Oracle fingerprint; the token artwork and the engine description of the typed ability identify it.
+sorcerer_role	sorcerer	ability:static_01/ability:granted_trigger_01	Role tokens (CR 111.10) have no normal-card Oracle fingerprint; the token artwork and the engine description of the typed ability identify it.
+wicked_role	wicked	ability:static_01	Role tokens (CR 111.10) have no normal-card Oracle fingerprint; the token artwork and the engine description of the typed ability identify it.
+wicked_role	wicked	ability:triggered_01	Role tokens (CR 111.10) have no normal-card Oracle fingerprint; the token artwork and the engine description of the typed ability identify it.
+young_hero_role	young_hero	ability:static_01	Role tokens (CR 111.10) have no normal-card Oracle fingerprint; the token artwork and the engine description of the typed ability identify it.
+young_hero_role	young_hero	ability:static_01/ability:granted_trigger_01	Role tokens (CR 111.10) have no normal-card Oracle fingerprint; the token artwork and the engine description of the typed ability identify it.

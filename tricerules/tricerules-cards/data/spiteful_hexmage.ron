@@ -1,0 +1,21 @@
+// Oracle d07e0d88-8b7f-423d-97b7-cf7b80d8924c; Oracle text and rulings fetched from Scryfall
+// 2026-12-21. CR 111.10j-r (Role tokens), 303.4i (a token its host cannot be enchanted by is not
+// created) and 303.7a / 704.5z (one Role per controller). It may target itself.
+(
+  id: "spiteful_hexmage",
+  name: "Spiteful Hexmage",
+  face_id: "spiteful_hexmage",
+  mana_cost: "{B}",
+  types: ["Creature", "Human", "Warlock"],
+  power: 3,
+  toughness: 2,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [CreateAttachedTokens(token: "cursed_role", attached_to: Subject(Chosen((kind: Creature, controller: You))))],
+      targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target creature you control", effect_indices: [0])])),
+    ),
+  ],
+)

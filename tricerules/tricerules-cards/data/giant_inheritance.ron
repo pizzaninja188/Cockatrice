@@ -1,0 +1,31 @@
+// Oracle 6be21185-f85c-49e8-988a-a76b6613fdaa; Oracle text and rulings fetched from Scryfall
+// 2026-12-21. CR 111.10j-r (Role tokens), 303.4i (a token its host cannot be enchanted by is not
+// created) and 303.7a / 704.5z (one Role per controller). CR 400.7 (only this exact card returns,
+// and only from that graveyard).
+(
+  id: "giant_inheritance",
+  name: "Giant Inheritance",
+  face_id: "giant_inheritance",
+  mana_cost: "{4}{G}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: AttachedModifier(delta_power: 5, delta_toughness: 5, triggered_abilities: [(
+      ability_id: "granted_trigger_01",
+      presentation: OracleFragment(line: 2, part: Quote(1)),
+      trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+      effect: [CreateAttachedTokens(token: "monster_role", attached_to: Subject(Chosen((kind: Creature, combat_role: Some(Attacking)))))],
+      targeting: Some((groups: [(min: 0, max: 1, prompt: "Choose up to one target attacking creature", effect_indices: [0])])),
+    )]),
+  )],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([3]),
+      trigger: WhenSelfDies,
+      effect: [ReturnTriggeredCard(from: [Graveyard], reference: AbilitySource, destination: Hand)],
+    ),
+  ],
+)

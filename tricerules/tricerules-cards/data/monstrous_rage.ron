@@ -1,0 +1,12 @@
+// Oracle 646a2371-54c0-4492-ac2f-20f109d6108c; Oracle text and rulings fetched from Scryfall
+// 2026-12-21. CR 111.10j-r (Role tokens), 303.4i (a token its host cannot be enchanted by is not
+// created) and 303.7a / 704.5z (one Role per controller).
+(
+  id: "monstrous_rage",
+  name: "Monstrous Rage",
+  face_id: "monstrous_rage",
+  mana_cost: "{R}",
+  types: ["Instant"],
+  spell_effect: [PumpTarget(power: 2, toughness: 0, subject: Chosen((kind: Creature))), CreateAttachedTokens(token: "monster_role", attached_to: Subject(Chosen((kind: Creature))))],
+  targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target creature", effect_indices: [0, 1])])),
+)

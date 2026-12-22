@@ -1,0 +1,11 @@
+// CR 111.10k: a colorless Aura Role enchantment token named Monster.
+(
+  id: "monster_role",
+  name: "Monster",
+  face_id: "monster",
+  types: ["Enchantment", "Aura", "Role"],
+  enchant: Some((kind: Creature)),
+  static_abilities: [
+    (ability_id: "static_01", presentation: Fallback, definition: AttachedModifier(delta_power: 1, delta_toughness: 1, keywords: [Trample])),
+  ],
+)

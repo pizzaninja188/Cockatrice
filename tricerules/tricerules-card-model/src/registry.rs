@@ -190,6 +190,16 @@ fn validate_created_tokens(
             return Err(format!("CreateTokens references unknown token '{token}'"));
         }
     }
+    if let SpellEffectKind::CreateAttachedTokens { token, .. } = effect {
+        if !tokens
+            .get(token)
+            .is_some_and(|definition| definition.primary_face().is_aura)
+        {
+            return Err(format!(
+                "CreateAttachedTokens requires an Aura token, not '{token}'"
+            ));
+        }
+    }
     if let SpellEffectKind::CreateTokens {
         token,
         power_toughness,
@@ -4194,6 +4204,13 @@ impl CardRegistry {
         // regardless of file ordering.
         for (id, token) in &reg.tokens {
             let face = token.primary_face();
+            // CR 303.4: an Aura token's enchant ability decides what it can enter attached to.
+            if face.is_aura == face.spell_effect.is_empty() {
+                return Err(RegistryError::InvalidCard {
+                    id: id.clone(),
+                    reason: "a token has `enchant` if and only if it is an Aura".into(),
+                });
+            }
             validate_face_identity(face).map_err(|reason| RegistryError::InvalidCard {
                 id: id.clone(),
                 reason,

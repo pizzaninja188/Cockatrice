@@ -173,10 +173,12 @@ pub fn source_presentation_card(card: &Value) -> Option<SourcePresentationCard> 
         .get("card_faces")
         .and_then(Value::as_array)
         .filter(|faces| !faces.is_empty())
-        .and_then(|faces| {
+        .map(|faces| {
+            // A face without rules text (a vanilla Adventurer creature) has nothing to pin, but
+            // must not hide the text of its other faces.
             faces
                 .iter()
-                .map(|face| {
+                .filter_map(|face| {
                     let face_name = str_field(face, "name").trim();
                     let oracle_text = str_field(face, "oracle_text");
                     (!face_name.is_empty() && !oracle_text.is_empty()).then(|| {
@@ -187,8 +189,9 @@ pub fn source_presentation_card(card: &Value) -> Option<SourcePresentationCard> 
                         }
                     })
                 })
-                .collect::<Option<Vec<_>>>()
+                .collect::<Vec<_>>()
         })
+        .filter(|faces| !faces.is_empty())
         .or_else(|| {
             let oracle_text = str_field(card, "oracle_text");
             (!oracle_text.is_empty()).then(|| {
@@ -709,6 +712,17 @@ mod tests {
         fs::write(&path, &expected).unwrap();
         assert!(check_presentation_registry(&path, &expected).is_ok());
         let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn a_textless_face_does_not_hide_the_text_of_the_other_face() {
+        let card = json!({"name":"Plain Knight // Fancy Spell", "layout":"adventure", "card_faces":[
+            {"name":"Plain Knight", "oracle_text":""},
+            {"name":"Fancy Spell", "oracle_text":"Draw a card."}
+        ]});
+        let faces = source_presentation_card(&card).unwrap().faces;
+        assert_eq!(faces.len(), 1);
+        assert_eq!(faces[0].name, "Fancy Spell");
     }
 
     #[test]

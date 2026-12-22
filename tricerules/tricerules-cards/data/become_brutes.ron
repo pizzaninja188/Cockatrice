@@ -1,0 +1,13 @@
+// Oracle 789e034c-7f4a-4fd5-9dd8-48313742126e; Oracle text and rulings fetched from Scryfall
+// 2026-12-21. CR 111.10j-r (Role tokens), 303.4i (a token its host cannot be enchanted by is not
+// created) and 303.7a / 704.5z (one Role per controller). The Roles are created as one event, one
+// for each creature that is still a legal target.
+(
+  id: "become_brutes",
+  name: "Become Brutes",
+  face_id: "become_brutes",
+  mana_cost: "{1}{R}",
+  types: ["Sorcery"],
+  spell_effect: [GrantKeywords(subject: Chosen((kind: Creature)), keywords: [Haste]), CreateAttachedTokens(token: "monster_role", attached_to: Subject(Chosen((kind: Creature))))],
+  targeting: Some((groups: [(min: 1, max: 2, prompt: "Choose one or two target creatures", effect_indices: [0, 1])])),
+)

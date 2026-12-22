@@ -1,0 +1,100 @@
+{
+  "format_version": 1,
+  "oracle_id": "e7dfe47f-41fc-4071-9ad3-96cd8d9be52e",
+  "spans": [
+    {
+      "face_id": "gylwain_casting_director",
+      "start_line": 1,
+      "end_line": 1,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0",
+        "/faces/0/triggered_abilities/1"
+      ]
+    },
+    {
+      "face_id": "gylwain_casting_director",
+      "start_line": 2,
+      "end_line": 2,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0/modal/modes/0/effects/0",
+        "/faces/0/triggered_abilities/1/modal/modes/0/effects/0"
+      ]
+    },
+    {
+      "face_id": "gylwain_casting_director",
+      "start_line": 3,
+      "end_line": 3,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0/modal/modes/1/effects/0",
+        "/faces/0/triggered_abilities/1/modal/modes/1/effects/0"
+      ]
+    },
+    {
+      "face_id": "gylwain_casting_director",
+      "start_line": 4,
+      "end_line": 4,
+      "typed_paths": [
+        "/faces/0/triggered_abilities/0/modal/modes/2/effects/0",
+        "/faces/0/triggered_abilities/1/modal/modes/2/effects/0"
+      ]
+    }
+  ],
+  "primitive_references": [
+    {
+      "symbol": "TriggerCondition::WhenSelfEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/0/trigger"
+    },
+    {
+      "symbol": "TriggerCondition::WheneverPermanentEntersBattlefield",
+      "typed_path": "/faces/0/triggered_abilities/1/trigger"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateAttachedTokens",
+      "typed_path": "/faces/0/triggered_abilities/0/modal/modes/0/effects/0"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateAttachedTokens",
+      "typed_path": "/faces/0/triggered_abilities/0/modal/modes/1/effects/0"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateAttachedTokens",
+      "typed_path": "/faces/0/triggered_abilities/0/modal/modes/2/effects/0"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateAttachedTokens",
+      "typed_path": "/faces/0/triggered_abilities/1/modal/modes/0/effects/0"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateAttachedTokens",
+      "typed_path": "/faces/0/triggered_abilities/1/modal/modes/1/effects/0"
+    },
+    {
+      "symbol": "SpellEffectKind::CreateAttachedTokens",
+      "typed_path": "/faces/0/triggered_abilities/1/modal/modes/2/effects/0"
+    }
+  ],
+  "tokens": [
+    "monster_role",
+    "royal_role",
+    "sorcerer_role"
+  ],
+  "semantic_fixtures": [
+    {
+      "test": "scenario issue_304_roles::issue_304_gylwain_gives_the_entering_creature_the_chosen_role",
+      "covers": "gylwain gives the entering creature the chosen role"
+    },
+    {
+      "test": "mechanic_registry::issue_304_roles::issue_304_cards_map_identity_and_create_their_printed_roles",
+      "covers": "reviewed identity, mana cost, power and toughness, and the Role tokens it creates"
+    },
+    {
+      "test": "mechanic_registry::issue_304_roles::issue_304_role_tokens_match_their_rules_definitions",
+      "covers": "CR 111.10 definitions of the Role tokens"
+    },
+    {
+      "test": "mechanic_registry::issue_304_roles::issue_304_fingerprints_match_the_pinned_oracle_text",
+      "covers": "pinned normalized Oracle text fingerprint for gylwain,_casting_director"
+    }
+  ],
+  "complete_definition_review_confirmed": false
+}

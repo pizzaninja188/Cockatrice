@@ -1,0 +1,21 @@
+// Oracle f6cb9c5a-601e-4580-9fab-903e9b00e35e; Oracle text and rulings fetched from Scryfall
+// 2026-12-21. CR 111.10j-r (Role tokens), 303.4i (a token its host cannot be enchanted by is not
+// created) and 303.7a / 704.5z (one Role per controller).
+(
+  id: "redtooth_genealogist",
+  name: "Redtooth Genealogist",
+  face_id: "redtooth_genealogist",
+  mana_cost: "{2}{G}",
+  types: ["Creature", "Elf", "Advisor"],
+  power: 2,
+  toughness: 3,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [CreateAttachedTokens(token: "royal_role", attached_to: Subject(Chosen((kind: Creature, controller: You, excluded_objects: [Source]))))],
+      targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose another target creature you control", effect_indices: [0])])),
+    ),
+  ],
+)

@@ -10,7 +10,10 @@
 //! token-ness for a characteristic lookup.
 
 use crate::card_def::{CardDefinition, CardFace, IdentifiedStaticAbility};
-use crate::primitives::{ActivatedAbilityDef, Color, Evasion, Keyword, TriggeredAbilityDef};
+use crate::primitives::{
+    ActivatedAbilityDef, Color, Evasion, Keyword, ObjectFilter, SpellEffectKind,
+    TriggeredAbilityDef,
+};
 use crate::CardFaceId;
 use serde::{Deserialize, Serialize};
 
@@ -42,6 +45,10 @@ pub struct TokenDefinition {
     pub power: Option<i32>,
     #[serde(default)]
     pub toughness: Option<i32>,
+    /// The enchant ability of an Aura token (CR 702.5a), such as a Role's "enchant creature".
+    /// Every Aura token has one, and no other token does.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub enchant: Option<ObjectFilter>,
     /// Static keyword abilities printed on the token (e.g. Flying for a Spirit token).
     #[serde(default)]
     pub keywords: Vec<Keyword>,
@@ -76,6 +83,13 @@ impl TokenDefinition {
                 supertypes: self.supertypes.clone(),
                 power: self.power,
                 toughness: self.toughness,
+                spell_effect: self
+                    .enchant
+                    .iter()
+                    .map(|target| SpellEffectKind::AuraAttach {
+                        target: target.clone(),
+                    })
+                    .collect(),
                 keywords: self.keywords.clone(),
                 evasions: self.evasions.clone(),
                 static_abilities: self.static_abilities.clone(),

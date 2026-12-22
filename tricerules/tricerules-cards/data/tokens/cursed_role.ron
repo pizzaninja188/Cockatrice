@@ -1,0 +1,11 @@
+// CR 111.10j: a colorless Aura Role enchantment token named Cursed.
+(
+  id: "cursed_role",
+  name: "Cursed",
+  face_id: "cursed",
+  types: ["Enchantment", "Aura", "Role"],
+  enchant: Some((kind: Creature)),
+  static_abilities: [
+    (ability_id: "static_01", presentation: Fallback, definition: AttachedModifier(set_power: Some(1), set_toughness: Some(1))),
+  ],
+)

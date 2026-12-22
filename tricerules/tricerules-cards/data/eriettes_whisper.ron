@@ -1,0 +1,13 @@
+// Oracle 27ca3201-a374-4a9d-b0ba-93b391f36844; Oracle text and rulings fetched from Scryfall
+// 2026-12-21. CR 111.10j-r (Role tokens), 303.4i (a token its host cannot be enchanted by is not
+// created) and 303.7a / 704.5z (one Role per controller). CR 701.9b (the opponent chooses the
+// discards).
+(
+  id: "eriettes_whisper",
+  name: "Eriette's Whisper",
+  face_id: "eriettes_whisper",
+  mana_cost: "{3}{B}",
+  types: ["Sorcery"],
+  spell_effect: [ChooseHandCards(action: Discard, count: 2, target: (kind: OpponentPlayer)), CreateAttachedTokens(token: "wicked_role", attached_to: Subject(Chosen((kind: Creature, controller: You))))],
+  targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target opponent", effect_indices: [0]), (min: 0, max: 1, prompt: "Choose up to one target creature you control", effect_indices: [1])])),
+)

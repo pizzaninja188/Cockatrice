@@ -1,0 +1,22 @@
+// Oracle 17916cf9-1e6c-41bd-96ce-2b050d828838; Oracle text and rulings fetched from Scryfall
+// 2026-12-21. CR 111.10j-r (Role tokens), 303.4i (a token its host cannot be enchanted by is not
+// created) and 303.7a / 704.5z (one Role per controller). The source is not a target: hexproof and
+// shroud do not matter.
+(
+  id: "cursed_courtier",
+  name: "Cursed Courtier",
+  face_id: "cursed_courtier",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Human", "Noble"],
+  power: 3,
+  toughness: 3,
+  keywords: [Lifelink],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [CreateAttachedTokens(token: "cursed_role", attached_to: Subject(Source))],
+    ),
+  ],
+)
