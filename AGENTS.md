@@ -80,5 +80,8 @@ or correctness materially changes the outcome; continue independent authorized w
 Do not infer commit/push authorization from implementation alone. When authorized, stage only
 reviewed paths/hunks, inspect the staged diff, commit, push to the authorized destination, verify
 the remote SHA and reconcile directly affected issues within scope. Preserve unrelated work.
+Never commit working files: progress notes, handoffs, evidence or run logs, review bundles, scan dumps
+or one-off scripts. Keep them under the ignored `build/` directory and do not `git add -f` them; the
+campaign state files already tracked in `build/campaign` are the only exception.
 Git lock permission errors require supported approval; never remove an active or ambiguous lock.
 Confirmed stale recovery must use the authorized narrow recovery path. Do not create another tracker.

@@ -1,7 +1,7 @@
 //! Issue #338 — command-boundary scenarios for the reviewed additional-cost cast assembly.
 //!
 //! Every expectation is the reviewed printed Oracle behavior. Exact Scryfall records and
-//! `rulings_uri` responses were fetched 2026-09-20 into `build/campaign/scryfall-batch338/`; the
+//! `rulings_uri` responses were fetched 2026-09-20; the
 //! returned rulings were reviewed and are consistent with these assertions (Corrupted Conviction
 //! requires exactly one sacrifice; Guardian of the Great Door may tap any four untapped
 //! artifacts/creatures/lands; Bogslither's Embrace places all -1/-1 counters on one creature and
