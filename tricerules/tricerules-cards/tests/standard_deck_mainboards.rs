@@ -371,6 +371,7 @@ fn landfall_cohort_uses_authoritative_entry_search_and_combat_shapes() {
         [SpellEffectKind::ApplyCombatRestriction {
             scope: CombatRestrictionScope::Chosen(target),
             restriction,
+            ..
         }] if target.kind == TargetKind::Creature
             && restriction.cant_be_blocked
     ));

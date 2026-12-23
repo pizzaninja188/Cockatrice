@@ -113,8 +113,7 @@ fn simple_search(effect: &SpellEffectKind) -> Option<String> {
     let SpellEffectKind::SearchLibrary {
         who: PlayerRecipient::Controller,
         optional: false,
-        count: 1,
-        count_by_cast_cost: None,
+        count: Amount::Fixed(1),
         filter,
         selection_constraint: None,
         slots,
@@ -209,8 +208,10 @@ pub(super) fn simple_effects(effects: &[SpellEffectKind]) -> Option<String> {
                     }
                     text
                 }
-                SpellEffectKind::ProduceManaPerSourceCounter { counter, options }
-                    if !options.is_empty() =>
+                SpellEffectKind::ProduceManaForEach {
+                    count: super::CountExpression::SourceCounterCount { counter },
+                    options,
+                } if !options.is_empty() =>
                 {
                     if ManaChoice::read(options) == [ManaChoice::AnyOneColor { amount: 1 }] {
                         format!(

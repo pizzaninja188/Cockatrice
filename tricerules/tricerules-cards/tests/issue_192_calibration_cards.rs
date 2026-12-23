@@ -269,6 +269,7 @@ fn issue_192_uses_generic_trigger_combat_and_token_shapes() {
         [SpellEffectKind::ApplyCombatRestriction {
             scope: CombatRestrictionScope::Chosen(target),
             restriction,
+            ..
         }] if target.kind == TargetKind::Creature && restriction.cant_block
     ));
     let cycling = &zog.activated_abilities[0];

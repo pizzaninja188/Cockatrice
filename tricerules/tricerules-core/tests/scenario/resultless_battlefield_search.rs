@@ -22,7 +22,7 @@ const DIRECT_BATTLEFIELD_SEARCH_FIXTURE: &str = r#"(
       branches: [(branch_id: "search_for_a_basic_land",
         cost: None, requirement: Always, body: (steps: [
           (id: "search_battlefield", bind: [], input: None, kind: Perform(SearchLibrary(
-            who: Controller, optional: false, count: 1, count_by_cast_cost: None,
+            who: Controller, optional: false, count: 1,
             filter: Some((card_type: Some(BasicLand))),
             selection_constraint: None, slots: [], zones: Fixed([Library]),
             destination: Battlefield(tapped: true), conditional_destination: None,
@@ -47,7 +47,7 @@ const TYPED_BATTLEFIELD_SEARCH_BEHOLD_FIXTURE: &str = r#"(
   types: ["Instant"],
   spell_program: Some((body: (steps: [
     (id: "search_battlefield", bind: ["found_land"], input: None, kind: Perform(SearchLibrary(
-      who: Controller, optional: false, count: 1, count_by_cast_cost: None,
+      who: Controller, optional: false, count: 1,
       filter: Some((card_type: Some(BasicLand))),
       selection_constraint: None, slots: [], zones: Fixed([Library]),
       destination: Battlefield(tapped: true), conditional_destination: None,
@@ -76,7 +76,7 @@ const TYPED_CREATURE_BATTLEFIELD_SEARCH_FIXTURE: &str = r#"(
   spell_program: Some((body: (steps: [
     (id: "search_creature", bind: ["found_creature"], input: None,
       kind: Perform(SearchLibrary(
-        who: Controller, optional: false, count: 2, count_by_cast_cost: None,
+        who: Controller, optional: false, count: 2,
         filter: Some((card_type: Some(Creature))),
         selection_constraint: None, slots: [], zones: Fixed([Library]),
         destination: Battlefield(tapped: true), conditional_destination: None,
@@ -167,7 +167,7 @@ const CONDITIONAL_BATTLEFIELD_SEARCH_TAIL_FIXTURE: &str = r#"(
         branches: [(branch_id: "search_for_a_basic_land",
           cost: None, requirement: Always, body: (steps: [
             (id: "search_battlefield", bind: [], input: None, kind: Perform(SearchLibrary(
-              who: Controller, optional: false, count: 1, count_by_cast_cost: None,
+              who: Controller, optional: false, count: 1,
               filter: Some((card_type: Some(BasicLand))), selection_constraint: None, slots: [],
               zones: Fixed([Library]), destination: TopOfLibrary,
               conditional_destination: Some((condition: Quantity(count: BattlefieldPermanents(filter: (
@@ -211,7 +211,7 @@ const RECURSIVE_CONDITION_SEARCH_FIXTURE: &str = r#"(
         branches: [(branch_id: "search_for_a_basic_land",
           cost: None, requirement: Always, body: (steps: [
             (id: "search_battlefield", bind: [], input: None, kind: Perform(SearchLibrary(
-              who: Controller, optional: false, count: 1, count_by_cast_cost: None,
+              who: Controller, optional: false, count: 1,
               filter: Some((card_type: Some(BasicLand))), selection_constraint: None, slots: [],
               zones: Fixed([Library]), destination: TopOfLibrary,
               conditional_destination: Some((condition: AllOf([
@@ -257,7 +257,7 @@ const DRAW_STEP_TRIGGERED_BATTLEFIELD_SEARCH_FIXTURE: &str = r#"(
         branches: [(branch_id: "search_for_a_basic_land",
           cost: None, requirement: Always, body: (steps: [
             (id: "search_battlefield", bind: [], input: None, kind: Perform(SearchLibrary(
-              who: Controller, optional: false, count: 1, count_by_cast_cost: None,
+              who: Controller, optional: false, count: 1,
               filter: Some((card_type: Some(BasicLand))),
               selection_constraint: None, slots: [], zones: Fixed([Library]),
               destination: Battlefield(tapped: true), conditional_destination: None,
@@ -300,8 +300,8 @@ fn test_engine(seed: u64) -> GameEngine {
 fn direct_battlefield_search_fixture_with_bounds(count: u32, max: u32) -> String {
     let fixture = DIRECT_BATTLEFIELD_SEARCH_FIXTURE
         .replace(
-            "count: 1, count_by_cast_cost: None",
-            &format!("count: {count}, count_by_cast_cost: None"),
+            "optional: false, count: 1",
+            &format!("optional: false, count: {count}"),
         )
         .replace(
             "selection_bounds: Some((min: 0, max: 1))",

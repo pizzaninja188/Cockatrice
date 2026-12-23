@@ -1268,7 +1268,9 @@ impl GameEngine {
                 if !self.state.players[idx].graveyard.contains(source_oid) {
                     return Err(EngineError::Illegal("card is not in your graveyard"));
                 }
+                // An ordinary cast needs the card's own permission, checked below with its face.
                 if !(cast_method.is_graveyard_keyword()
+                    || cast_method == SpellCastMethod::Normal
                     || legendary && cast_method == SpellCastMethod::WithoutManaCost)
                 {
                     return Err(EngineError::Illegal(
@@ -1487,6 +1489,17 @@ impl GameEngine {
             && !def.face_available_from_hand(face_index)
         {
             return Err(EngineError::Illegal("face cannot be cast from hand"));
+        }
+        if cast_method == SpellCastMethod::Normal
+            && matches!(source, rv1::cast_source::Location::GraveyardObjectId(_))
+            && !self
+                .graveyard_cast_offers(oid, def, face_index)
+                .iter()
+                .any(|offer| offer.method == SpellCastMethod::Normal)
+        {
+            return Err(EngineError::Illegal(
+                "graveyard casts require an alternative cast method",
+            ));
         }
         if matches!(
             exile_permission_scope
@@ -2457,15 +2470,16 @@ impl GameEngine {
                 .unwrap_or(default_options.as_slice())
                 .to_vec()
         };
-        let source_counter_multiplier = ability.mana_source_counter().map_or(1, |counter| {
-            self.state
-                .objects
-                .get(&permanent_id)
-                .filter(|object| object.zone == Zone::Battlefield)
-                .map(|object| object.counter_count(counter))
-                .unwrap_or(0)
+        let count_multiplier = ability.mana_multiplier_count().map_or(1, |count| {
+            // CR 107.1b: a count below zero makes no mana.
+            let value = self.condition_quantity(
+                count,
+                self.static_source_condition_context(permanent_id, controller),
+                None,
+            );
+            u32::try_from(value.unwrap_or(0).max(0)).unwrap_or(u32::MAX)
         });
-        let multiplier = source_counter_multiplier
+        let multiplier = count_multiplier
             .saturating_mul(self.tapped_permanent_mana_multiplier(permanent_id, ability));
         Some(
             options

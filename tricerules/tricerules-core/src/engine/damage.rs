@@ -142,7 +142,7 @@ pub(crate) struct DamageResult {
     pub attempted: u32,
     pub dealt: u32,
     /// Total damage removed by prevention applications. This can exceed `attempted` when
-    /// prevention and doubling effects are ordered more than once during one event.
+    /// prevention and modifying effects are ordered more than once during one event.
     pub prevented: u64,
 }
 
@@ -200,7 +200,7 @@ pub(crate) struct DamageApplicationChoice {
 pub(crate) enum DamageReplacementApplication {
     Effect(u32),
     Protection(ProtectionQuality),
-    DoubleEffect(u32),
+    Modification(u32),
 }
 
 #[derive(serde::Serialize, Debug, Clone)]
@@ -290,10 +290,10 @@ impl GameEngine {
         if by_event.iter().any(|candidates| {
             candidates
                 .iter()
-                .any(|candidate| matches!(candidate, DamageReplacementApplication::DoubleEffect(_)))
+                .any(|candidate| matches!(candidate, DamageReplacementApplication::Modification(_)))
         }) {
             // Combat's legacy fast path commits each assigned event directly. Even a single
-            // doubler must route the whole simultaneous batch through the shared event pipeline.
+            // modifier must route the whole simultaneous batch through the shared event pipeline.
             return true;
         }
         self.state.damage_prevention_effects.iter().any(|effect| {
@@ -334,10 +334,10 @@ impl GameEngine {
             .map(|effect| DamageReplacementApplication::Effect(effect.id))
             .chain(
                 self.state
-                    .damage_doubling_effects
+                    .damage_modifications
                     .iter()
-                    .filter(|effect| self.damage_doubling_effect_applies(effect, event))
-                    .map(|effect| DamageReplacementApplication::DoubleEffect(effect.id)),
+                    .filter(|effect| self.damage_modification_applies(effect, event))
+                    .map(|effect| DamageReplacementApplication::Modification(effect.id)),
             )
             .chain(
                 self.protection_applications(event)
@@ -347,9 +347,9 @@ impl GameEngine {
             .collect()
     }
 
-    fn damage_doubling_effect_applies(
+    fn damage_modification_applies(
         &self,
-        effect: &ActiveDamageDoubling,
+        effect: &ActiveDamageModification,
         event: &DamageEvent,
     ) -> bool {
         if effect.duration == EffectDuration::WhileSourceOnBattlefield {
@@ -364,17 +364,41 @@ impl GameEngine {
                 return false;
             }
         }
-        match effect.scope {
-            DamageDoublingScope::AnySource => true,
-            DamageDoublingScope::CreatureYouControl { ability_source } => {
+        let you = effect
+            .source_id
+            .and_then(|source| self.controller_of(source));
+        if let Some(condition) = &effect.condition {
+            let holds = effect.source_id.zip(you).is_some_and(|(source, you)| {
+                self.condition_holds(condition, self.static_source_condition_context(source, you))
+            });
+            if !holds {
+                return false;
+            }
+        }
+        let source_matches = match effect.sources {
+            DamageSourceScope::AnySource => true,
+            DamageSourceScope::SourceYouControl => you == Some(event.source.controller),
+            DamageSourceScope::CreatureYouControl => {
                 event
                     .source
                     .types
                     .iter()
                     .any(|kind| kind.eq_ignore_ascii_case("Creature"))
-                    && self.controller_of(ability_source) == Some(event.source.controller)
+                    && you == Some(event.source.controller)
             }
-        }
+        };
+        source_matches
+            && match effect.recipients {
+                DamageRecipientScope::Any => true,
+                DamageRecipientScope::OpponentOrTheirPermanent => {
+                    let recipient = match event.recipient {
+                        DamageRecipient::Player(player) => Some(player),
+                        DamageRecipient::Permanent(oid) => self.controller_of(oid),
+                    };
+                    you.zip(recipient)
+                        .is_some_and(|(you, recipient)| self.state.are_opponents(you, recipient))
+                }
+            }
     }
 
     fn prevention_effect_applies(
@@ -894,19 +918,19 @@ impl GameEngine {
                             effect.source_label.clone(),
                         )
                     });
-                let doublers = self
+                let modifiers = self
                     .state
-                    .damage_doubling_effects
+                    .damage_modifications
                     .iter()
                     .filter(|effect| {
                         !damage
                             .applied_applications
-                            .contains(&DamageReplacementApplication::DoubleEffect(effect.id))
-                            && self.damage_doubling_effect_applies(effect, &damage.spec.event)
+                            .contains(&DamageReplacementApplication::Modification(effect.id))
+                            && self.damage_modification_applies(effect, &damage.spec.event)
                     })
                     .map(|effect| {
                         (
-                            DamageReplacementApplication::DoubleEffect(effect.id),
+                            DamageReplacementApplication::Modification(effect.id),
                             effect.source_label.clone(),
                         )
                     });
@@ -922,7 +946,7 @@ impl GameEngine {
                         let label = quality.label();
                         (DamageReplacementApplication::Protection(quality), label)
                     });
-                effects.chain(doublers).chain(protection).collect()
+                effects.chain(modifiers).chain(protection).collect()
             })
             .collect()
     }
@@ -1193,27 +1217,27 @@ impl GameEngine {
             return Ok(false);
         }
         let event = damage.spec.event.clone();
-        if let DamageReplacementApplication::DoubleEffect(effect_id) = application {
+        if let DamageReplacementApplication::Modification(effect_id) = application {
             let Some(effect) = self
                 .state
-                .damage_doubling_effects
+                .damage_modifications
                 .iter()
                 .find(|effect| effect.id == effect_id)
-                .filter(|effect| self.damage_doubling_effect_applies(effect, &event))
+                .filter(|effect| self.damage_modification_applies(effect, &event))
             else {
                 return Ok(false);
             };
             let source_label = effect.source_label.clone();
-            let Some(doubled) = damage.remaining.checked_mul(2) else {
-                return Err(EngineError::DamageNumericRange(
-                    "damage doubler multiplication",
-                ));
+            let (modified, verb) = match effect.modification {
+                DamageModification::Double => (damage.remaining.checked_mul(2), "doubles"),
+                DamageModification::Plus(extra) => (damage.remaining.checked_add(extra), "raises"),
             };
+            let modified = modified.ok_or(EngineError::DamageNumericRange("modified damage"))?;
             let damage = &mut batch.damage[event_index];
-            damage.remaining = doubled;
+            damage.remaining = modified;
             damage.applied_applications.push(application);
             events.push(ev_log(format!(
-                "{source_label} doubles damage from {} to {doubled}.",
+                "{source_label} {verb} damage from {} to {modified}.",
                 event.source.label
             )));
             return Ok(true);
@@ -1379,7 +1403,7 @@ impl GameEngine {
             candidates.push(choice_id);
             candidate_effect_ids.push(match application {
                 DamageReplacementApplication::Effect(effect_id) => effect_id,
-                DamageReplacementApplication::DoubleEffect(effect_id) => effect_id,
+                DamageReplacementApplication::Modification(effect_id) => effect_id,
                 DamageReplacementApplication::Protection(_) => 0,
             });
             let damage = &batch.damage[event_index];
@@ -1414,15 +1438,20 @@ impl GameEngine {
                         (effect.source_presentation.clone(), description)
                     })
                     .unwrap_or_else(|| (Default::default(), effect_label.clone())),
-                DamageReplacementApplication::DoubleEffect(effect_id) => self
+                DamageReplacementApplication::Modification(effect_id) => self
                     .state
-                    .damage_doubling_effects
+                    .damage_modifications
                     .iter()
                     .find(|effect| effect.id == effect_id)
                     .map(|effect| {
                         (
                             effect.source_presentation.clone(),
-                            "Double this damage.".to_string(),
+                            match effect.modification {
+                                DamageModification::Double => "Double this damage.".to_string(),
+                                DamageModification::Plus(extra) => {
+                                    format!("Add {extra} to this damage.")
+                                }
+                            },
                         )
                     })
                     .unwrap_or_else(|| (Default::default(), effect_label.clone())),
@@ -1622,7 +1651,7 @@ impl GameEngine {
     }
 
     /// Preflight a simultaneous combat-damage batch. The legacy commit loop remains the fast path
-    /// when there is no doubling, Wither, or ordering decision. Damage replacements use the
+    /// when there is no modified amount, Wither, or ordering decision. Damage replacements use the
     /// shared result pipeline; CR 616 ordering parks the whole batch before any damage is committed.
     pub(super) fn try_park_ordered_combat_damage(
         &mut self,
@@ -2565,14 +2594,17 @@ mod tests {
         let doubler_id = 99_001;
         engine
             .state
-            .damage_doubling_effects
-            .push(ActiveDamageDoubling {
+            .damage_modifications
+            .push(ActiveDamageModification {
                 id: doubler_id,
                 static_origin: None,
                 source_id: None,
                 source_label: "simultaneous damage doubler".into(),
                 source_presentation: Default::default(),
-                scope: DamageDoublingScope::AnySource,
+                sources: DamageSourceScope::AnySource,
+                recipients: DamageRecipientScope::Any,
+                modification: DamageModification::Double,
+                condition: None,
                 duration: EffectDuration::UntilEndOfTurn,
             });
         engine.add_damage_prevention(
@@ -2705,7 +2737,7 @@ mod tests {
         assert!(engine.state.pending_resolution.is_some());
         assert!(engine
             .state
-            .damage_doubling_effects
+            .damage_modifications
             .iter()
             .any(|effect| effect.id == doubler_id));
     }
@@ -2796,9 +2828,9 @@ mod tests {
     fn controlled_creature_damage_doubler_replaces_noncombat_damage() {
         let (mut engine, source) = damage_doubler_engine(
             r#"(ability_id: "double_damage", presentation: Fallback,
-                definition: DoubleDamage(subject: CreatureYouControl))"#,
+                definition: ModifyDamage(sources: CreatureYouControl, modification: Double))"#,
         );
-        assert_eq!(engine.state.damage_doubling_effects.len(), 1);
+        assert_eq!(engine.state.damage_modifications.len(), 1);
 
         let generation = engine
             .state
@@ -2840,7 +2872,7 @@ mod tests {
     fn damage_doubler_follows_its_current_controller_and_stops_when_suppressed() {
         let (mut engine, source) = damage_doubler_engine(
             r#"(ability_id: "double_damage", presentation: Fallback,
-                definition: DoubleDamage(subject: CreatureYouControl))"#,
+                definition: ModifyDamage(sources: CreatureYouControl, modification: Double))"#,
         );
         engine.state.continuous_effects.push(ContinuousEffect {
             trigger_grant_origin: None,
@@ -2916,7 +2948,7 @@ mod tests {
     fn combat_damage_uses_the_effective_controller_of_a_stolen_creature() {
         let (mut engine, doubler) = damage_doubler_engine(
             r#"(ability_id: "double_damage", presentation: Fallback,
-                definition: DoubleDamage(subject: CreatureYouControl))"#,
+                definition: ModifyDamage(sources: CreatureYouControl, modification: Double))"#,
         );
         let attacker = move_fixture_source_to_battlefield(&mut engine, "plain_creature_fixture", 0);
         for (timestamp, object_id) in [(1, doubler), (2, attacker)] {
@@ -2957,7 +2989,7 @@ mod tests {
     fn controlled_permanent_orders_damage_replacements_by_its_effective_controller() {
         let (mut engine, source) = damage_doubler_engine(
             r#"(ability_id: "double_damage", presentation: Fallback,
-                definition: DoubleDamage(subject: AnySource))"#,
+                definition: ModifyDamage(sources: AnySource, modification: Double))"#,
         );
         let target = move_fixture_source_to_battlefield(&mut engine, "plain_creature_fixture", 0);
         engine.state.continuous_effects.push(ContinuousEffect {
@@ -3019,9 +3051,9 @@ mod tests {
     fn leaving_battlefield_removes_a_static_damage_doubler() {
         let (mut engine, source) = damage_doubler_engine(
             r#"(ability_id: "double_damage", presentation: Fallback,
-                definition: DoubleDamage(subject: CreatureYouControl))"#,
+                definition: ModifyDamage(sources: CreatureYouControl, modification: Double))"#,
         );
-        assert_eq!(engine.state.damage_doubling_effects.len(), 1);
+        assert_eq!(engine.state.damage_modifications.len(), 1);
 
         super::super::resolution::move_object_to_zone(
             &mut engine.state,
@@ -3033,7 +3065,7 @@ mod tests {
         .expect("source leaves the battlefield");
 
         assert!(
-            engine.state.damage_doubling_effects.is_empty(),
+            engine.state.damage_modifications.is_empty(),
             "the battlefield static is removed with its source"
         );
     }
@@ -3115,7 +3147,7 @@ mod tests {
         fn result_when_first_application_is_doubler(double_first: bool) -> DamageResult {
             let (mut engine, source) = damage_doubler_engine(
                 r#"(ability_id: "double_damage", presentation: Fallback,
-                    definition: DoubleDamage(subject: CreatureYouControl))"#,
+                    definition: ModifyDamage(sources: CreatureYouControl, modification: Double))"#,
             );
             let shield = engine.add_damage_prevention(
                 None,
@@ -3161,7 +3193,7 @@ mod tests {
                 .find(|application| {
                     matches!(
                         application.application,
-                        DamageReplacementApplication::DoubleEffect(_)
+                        DamageReplacementApplication::Modification(_)
                     ) == double_first
                 })
                 .expect("requested first application is offered")
@@ -3203,11 +3235,11 @@ mod tests {
     fn each_doubler_applies_once_and_two_instances_are_ordered() {
         let (mut engine, source) = damage_doubler_engine(
             r#"(ability_id: "first_double", presentation: Fallback,
-                definition: DoubleDamage(subject: AnySource)),
+                definition: ModifyDamage(sources: AnySource, modification: Double)),
                 (ability_id: "second_double", presentation: Fallback,
-                definition: DoubleDamage(subject: AnySource))"#,
+                definition: ModifyDamage(sources: AnySource, modification: Double))"#,
         );
-        assert_eq!(engine.state.damage_doubling_effects.len(), 2);
+        assert_eq!(engine.state.damage_modifications.len(), 2);
         let generation = engine
             .state
             .zone_change_generation
@@ -3247,7 +3279,7 @@ mod tests {
         let Some(super::super::replacement::PendingReplacementEvent::Damage(mut batch)) =
             engine.state.pending_replacement_event.take()
         else {
-            panic!("two doublers require an ordering choice")
+            panic!("two modifiers require an ordering choice")
         };
         engine.state.pending_resolution = None;
         let chosen = batch.applications[0].clone();
@@ -3277,7 +3309,7 @@ mod tests {
         ] {
             let (mut engine, doubler) = damage_doubler_engine(
                 r#"(ability_id: "double_damage", presentation: Fallback,
-                    definition: DoubleDamage(subject: CreatureYouControl))"#,
+                    definition: ModifyDamage(sources: CreatureYouControl, modification: Double))"#,
             );
             let source = move_fixture_source_to_battlefield(&mut engine, card_id, controller);
             let generation = engine
@@ -3314,7 +3346,7 @@ mod tests {
     fn any_source_scope_doubles_noncreature_damage_from_an_opponent_controlled_source() {
         let (mut engine, doubler) = damage_doubler_engine(
             r#"(ability_id: "double_damage", presentation: Fallback,
-                definition: DoubleDamage(subject: AnySource))"#,
+                definition: ModifyDamage(sources: AnySource, modification: Double))"#,
         );
         let source =
             move_fixture_source_to_battlefield(&mut engine, "noncreature_source_fixture", 1);
@@ -3351,7 +3383,7 @@ mod tests {
     fn full_prevention_ends_the_event_before_an_unapplied_doubler() {
         let (mut engine, source) = damage_doubler_engine(
             r#"(ability_id: "double_damage", presentation: Fallback,
-                definition: DoubleDamage(subject: AnySource))"#,
+                definition: ModifyDamage(sources: AnySource, modification: Double))"#,
         );
         let shield = engine.add_damage_prevention(
             None,
@@ -3420,7 +3452,7 @@ mod tests {
     fn damage_prevention_prohibition_does_not_block_a_doubler() {
         let (mut engine, source) = damage_doubler_engine(
             r#"(ability_id: "double_damage", presentation: Fallback,
-                definition: DoubleDamage(subject: AnySource))"#,
+                definition: ModifyDamage(sources: AnySource, modification: Double))"#,
         );
         let shield = engine.add_damage_prevention(
             None,
@@ -3497,7 +3529,7 @@ mod tests {
     fn doubled_damage_cannot_saturate_marked_damage_total() {
         let (mut engine, source) = damage_doubler_engine(
             r#"(ability_id: "double_damage", presentation: Fallback,
-                definition: DoubleDamage(subject: CreatureYouControl))"#,
+                definition: ModifyDamage(sources: CreatureYouControl, modification: Double))"#,
         );
         let target = move_fixture_source_to_battlefield(&mut engine, "plain_creature_fixture", 1);
         engine.state.objects.get_mut(&target).unwrap().damage = u32::MAX;
@@ -3538,7 +3570,7 @@ mod tests {
     fn doubled_wither_damage_places_counters_for_the_final_amount() {
         let (mut engine, source) = damage_doubler_engine(
             r#"(ability_id: "double_damage", presentation: Fallback,
-                definition: DoubleDamage(subject: CreatureYouControl))"#,
+                definition: ModifyDamage(sources: CreatureYouControl, modification: Double))"#,
         );
         grant_wither_for_damage_test(&mut engine, source);
         let target = move_fixture_source_to_battlefield(&mut engine, "plain_creature_fixture", 1);
@@ -3680,7 +3712,7 @@ mod tests {
     fn doubled_wither_damage_reports_counter_total_overflow() {
         let (mut engine, source) = damage_doubler_engine(
             r#"(ability_id: "double_damage", presentation: Fallback,
-                definition: DoubleDamage(subject: CreatureYouControl))"#,
+                definition: ModifyDamage(sources: CreatureYouControl, modification: Double))"#,
         );
         grant_wither_for_damage_test(&mut engine, source);
         let target = move_fixture_source_to_battlefield(&mut engine, "plain_creature_fixture", 1);
@@ -3728,7 +3760,7 @@ mod tests {
             .map(|index| {
                 format!(
                     r#"(ability_id: "double_{index}", presentation: Fallback,
-                    definition: DoubleDamage(subject: AnySource))"#
+                    definition: ModifyDamage(sources: AnySource, modification: Double))"#
                 )
             })
             .collect::<Vec<_>>()
@@ -3767,7 +3799,7 @@ mod tests {
                 .state
                 .pending_resolution
                 .as_ref()
-                .expect("remaining doublers stay ordered")
+                .expect("remaining modifiers stay ordered")
                 .presentation
                 .candidates[0];
             engine
@@ -3809,9 +3841,7 @@ mod tests {
                     )),
                 }
             ),
-            Err(EngineError::DamageNumericRange(
-                "damage doubler multiplication"
-            ))
+            Err(EngineError::DamageNumericRange("modified damage"))
         ));
         assert_eq!(engine.diagnostic_snapshot().unwrap(), snapshot_before);
         assert_eq!(
@@ -3871,14 +3901,17 @@ mod tests {
         engine.state.combat = Some(combat.clone());
         engine
             .state
-            .damage_doubling_effects
-            .push(ActiveDamageDoubling {
+            .damage_modifications
+            .push(ActiveDamageModification {
                 id: 1,
                 static_origin: None,
                 source_id: None,
                 source_label: "test global doubler".into(),
                 source_presentation: Default::default(),
-                scope: DamageDoublingScope::AnySource,
+                sources: DamageSourceScope::AnySource,
+                recipients: DamageRecipientScope::Any,
+                modification: DamageModification::Double,
+                condition: None,
                 duration: EffectDuration::UntilEndOfTurn,
             });
         let mut events = Vec::new();

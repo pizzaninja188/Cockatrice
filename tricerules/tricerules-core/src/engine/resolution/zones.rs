@@ -7449,7 +7449,6 @@ pub(super) fn search_library(
         filter,
         selection_constraint,
         count,
-        count_by_cast_cost,
         slots,
         zones,
         destination,
@@ -7471,13 +7470,11 @@ pub(super) fn search_library(
             "typed retained library search cannot be optional",
         ));
     }
-    let count = count_by_cast_cost.map_or(count, |conditional| {
-        if cx.top.cast_cost_condition_matches(&conditional.condition) {
-            conditional.if_selected
-        } else {
-            conditional.otherwise
-        }
-    });
+    let count = cx.engine.resolve_amount(
+        &count,
+        AmountContext::for_stack_item(cx.top, cx.controller)
+            .with_previous_effect_result(cx.previous_effect_result),
+    );
     let slots = slots
         .into_iter()
         .filter(|slot| {

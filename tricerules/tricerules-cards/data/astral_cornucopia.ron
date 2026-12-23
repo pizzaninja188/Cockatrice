@@ -19,8 +19,8 @@
     ability_id: "activated_01",
     presentation: OracleLines([2]),
     costs: [Tap],
-    effect: [ProduceManaPerSourceCounter(
-      counter: Charge,
+    effect: [ProduceManaForEach(
+      count: SourceCounterCount(counter: Charge),
       options: [(w: 1), (u: 1), (b: 1), (r: 1), (g: 1)],
     )],
   )],

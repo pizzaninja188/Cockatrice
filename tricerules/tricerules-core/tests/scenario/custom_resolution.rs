@@ -7068,7 +7068,7 @@ fn intuition_comparator_reverses_the_typed_partition_without_unique_names() {
                 (id: "search", bind: ["found"], input: None,
                     kind: Perform(SearchLibrary(
                         who: Controller, optional: false, count: 3,
-                        count_by_cast_cost: None, filter: None,
+                        filter: None,
                         selection_constraint: None, slots: [],
                         zones: Fixed([Library]), destination: KeepInLibrary,
                         conditional_destination: None, shuffle: false, reveal: false,

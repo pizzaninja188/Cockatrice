@@ -620,7 +620,7 @@ pub(in crate::engine) fn commit_zone_move(
                 && effect.duration == EffectDuration::WhileSourceOnBattlefield;
             !recipient_is_this_object && !static_from_this
         });
-        state.damage_doubling_effects.retain(|effect| {
+        state.damage_modifications.retain(|effect| {
             !(effect.source_id == Some(oid)
                 && effect.duration == EffectDuration::WhileSourceOnBattlefield)
         });

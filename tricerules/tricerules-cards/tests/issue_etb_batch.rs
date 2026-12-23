@@ -178,8 +178,7 @@ fn issue_etb_batch_maps_definitions() {
         &SpellEffectKind::SearchLibrary {
             who: PlayerRecipient::Controller,
             optional: false,
-            count: 1,
-            count_by_cast_cost: None,
+            count: Amount::Fixed(1),
             filter: Some(tricerules_cards::primitives::ZoneCardFilter {
                 card_type: Some(tricerules_cards::primitives::CardTypeFilter::Creature),
                 min_mana_value: Some(6),

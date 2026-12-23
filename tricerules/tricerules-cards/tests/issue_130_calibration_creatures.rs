@@ -382,7 +382,7 @@ fn issue_130_target_choice_and_condition_shapes_use_generic_vocabulary() {
     ));
     assert!(matches!(
         underdogs.effect.as_slice(),
-        [SpellEffectKind::ApplyCombatRestriction { scope: CombatRestrictionScope::Chosen(target), restriction }]
+        [SpellEffectKind::ApplyCombatRestriction { scope: CombatRestrictionScope::Chosen(target), restriction, .. }]
             if target.controller == TargetController::You
                 && target.power == Some(PowerComparison::AtMost(2))
                 && restriction.cant_be_blocked

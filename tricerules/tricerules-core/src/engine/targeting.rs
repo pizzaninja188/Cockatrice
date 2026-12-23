@@ -826,7 +826,7 @@ pub(super) fn target_ref_role_legality_error(
             "target must be a creature on the battlefield",
         ),
         TargetRole::StackSpell(spell_filter) => (
-            stack_spell_target_legal(&engine.state, engine.registry, tid, spell_filter),
+            stack_spell_target_legal(&engine.state, engine.registry, tid, spell_filter, caster),
             "target must be a spell with the required characteristics on the stack",
         ),
         TargetRole::StackAbility => (
@@ -1303,11 +1303,13 @@ fn target_filter_legal_for_ref(
 /// CR 701.6/707.10: legality of `tid` as the target of a counter/copy spell. The object must be a
 /// spell on the stack (not an activated/triggered ability). Type and mana-value restrictions are
 /// evaluated against the selected face and its announced X value. The default accepts any spell.
+/// `you` is the player the filter's controller relation is read against.
 pub(super) fn stack_spell_target_legal(
     state: &GameState,
     registry: &'static CardRegistry,
     tid: ObjectId,
     spell_filter: &StackSpellFilter,
+    you: PlayerId,
 ) -> bool {
     let Some(item) = state
         .stack
@@ -1322,7 +1324,10 @@ pub(super) fn stack_spell_target_legal(
     if let Some(branches) = &spell_filter.any_of {
         return branches
             .iter()
-            .any(|branch| stack_spell_target_legal(state, registry, tid, branch));
+            .any(|branch| stack_spell_target_legal(state, registry, tid, branch, you));
+    }
+    if !target_controller_matches(state, spell_filter.controller, you, item.controller, None) {
+        return false;
     }
     let Some(printed_face) = registry
         .get(&item.card_id)
@@ -2801,19 +2806,22 @@ mod tests {
             &engine.state,
             registry,
             101,
-            &exact_two
+            &exact_two,
+            0
         ));
         assert!(stack_spell_target_legal(
             &engine.state,
             registry,
             102,
-            &exact_two
+            &exact_two,
+            0
         ));
         assert!(!stack_spell_target_legal(
             &engine.state,
             registry,
             104,
-            &exact_two
+            &exact_two,
+            0
         ));
 
         let at_least_four = StackSpellFilter {
@@ -2824,25 +2832,29 @@ mod tests {
             &engine.state,
             registry,
             102,
-            &at_least_four
+            &at_least_four,
+            0
         ));
         assert!(stack_spell_target_legal(
             &engine.state,
             registry,
             104,
-            &at_least_four
+            &at_least_four,
+            0
         ));
         assert!(stack_spell_target_legal(
             &engine.state,
             registry,
             105,
-            &at_least_four
+            &at_least_four,
+            0
         ));
         assert!(stack_spell_target_legal(
             &engine.state,
             registry,
             106,
-            &at_least_four
+            &at_least_four,
+            0
         ));
 
         let mut copied_x_spell = engine.state.stack.last().unwrap().clone();
@@ -2853,7 +2865,8 @@ mod tests {
             &engine.state,
             registry,
             107,
-            &at_least_four
+            &at_least_four,
+            0
         ));
 
         let mut ability = issue_205_stack_item(108, "mv_four", 0, 0);
@@ -2863,7 +2876,8 @@ mod tests {
             &engine.state,
             registry,
             108,
-            &at_least_four
+            &at_least_four,
+            0
         ));
 
         let at_most_two = StackSpellFilter {
@@ -2874,13 +2888,15 @@ mod tests {
             &engine.state,
             registry,
             102,
-            &at_most_two
+            &at_most_two,
+            0
         ));
         assert!(!stack_spell_target_legal(
             &engine.state,
             registry,
             104,
-            &at_most_two
+            &at_most_two,
+            0
         ));
 
         let mut prototyped_spell = issue_205_stack_item(109, "skitterbeam_battalion", 0, 0);
@@ -2895,7 +2911,8 @@ mod tests {
             &engine.state,
             registry,
             109,
-            &prototype_mana_value
+            &prototype_mana_value,
+            0
         ));
         let printed_mana_value = StackSpellFilter {
             min_mana_value: Some(9),
@@ -2906,7 +2923,8 @@ mod tests {
             &engine.state,
             registry,
             109,
-            &printed_mana_value
+            &printed_mana_value,
+            0
         ));
     }
 
@@ -2963,7 +2981,7 @@ mod tests {
         };
         let matches = |state: &GameState, filter: &StackSpellFilter| {
             (101..=105)
-                .map(|oid| stack_spell_target_legal(state, registry, oid, filter))
+                .map(|oid| stack_spell_target_legal(state, registry, oid, filter, 0))
                 .collect::<Vec<_>>()
         };
         assert_eq!(
@@ -3008,7 +3026,8 @@ mod tests {
             &engine.state,
             registry,
             105,
-            &flashfreeze
+            &flashfreeze,
+            0
         ));
         let creature_spell = StackSpellFilter {
             card_type: Some(CardTypeFilter::Creature),
@@ -3042,11 +3061,11 @@ mod tests {
             },
         ]);
         assert!(
-            stack_spell_target_legal(&engine.state, registry, 102, &creature_spell),
+            stack_spell_target_legal(&engine.state, registry, 102, &creature_spell, 0),
             "an artifact spell that becomes a creature matches its current stack type"
         );
         assert!(
-            !stack_spell_target_legal(&engine.state, registry, 101, &creature_spell),
+            !stack_spell_target_legal(&engine.state, registry, 101, &creature_spell, 0),
             "a creature spell that loses creature type no longer matches"
         );
         engine.state.stack[4].ability_text = Some("ability".into());
@@ -3054,7 +3073,8 @@ mod tests {
             &engine.state,
             registry,
             105,
-            &flashfreeze
+            &flashfreeze,
+            0
         ));
     }
 

@@ -674,7 +674,7 @@ fn watched_combat_draw_real_damage_replacement_commits_and_triggers_once_after_c
         .find(|choice| {
             matches!(
                 choice.application,
-                DamageReplacementApplication::DoubleEffect(_)
+                DamageReplacementApplication::Modification(_)
             )
         })
         .unwrap()

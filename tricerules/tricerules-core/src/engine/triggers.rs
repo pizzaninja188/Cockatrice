@@ -2719,6 +2719,7 @@ impl GameEngine {
                                 self.registry,
                                 target.object_id,
                                 spell_filter,
+                                source.controller,
                             )
                         });
                         for trigger in &mut matching {

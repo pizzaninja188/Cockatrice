@@ -1094,10 +1094,6 @@ fn validate_effect_cast_cost_conditions(
             unless_controller_pays_by_cast_cost: Some(conditional),
             ..
         }
-        | SpellEffectKind::SearchLibrary {
-            count_by_cast_cost: Some(conditional),
-            ..
-        }
         | SpellEffectKind::ExileTopWithPlayPermission {
             count_by_cast_cost: Some(conditional),
             ..
@@ -1332,6 +1328,16 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                     id: card.id.clone(),
                     reason,
                 })?;
+        }
+        if matches!(ability, StaticAbilityDef::MayCastSelfFromGraveyard)
+            && (face.is_land || face.mana_cost.is_empty())
+        {
+            return Err(RegistryError::InvalidCard {
+                id: card.id.clone(),
+                reason:
+                    "casting this card from a graveyard requires a nonland face with a mana cost"
+                        .into(),
+            });
         }
         if let StaticAbilityDef::LibraryTopPermission {
             look_at_top,
@@ -2061,6 +2067,18 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                     id: card.id.clone(),
                     reason,
                 })?;
+        }
+        if matches!(
+            ability,
+            StaticAbilityDef::ModifyDamage {
+                modification: crate::primitives::DamageModification::Plus(0),
+                ..
+            }
+        ) {
+            return Err(RegistryError::InvalidCard {
+                id: card.id.clone(),
+                reason: "a damage increase must add at least 1".into(),
+            });
         }
         if let StaticAbilityDef::PreventDamage {
             subject,

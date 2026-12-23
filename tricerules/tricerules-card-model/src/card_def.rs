@@ -1831,7 +1831,7 @@ fn push_effect_mana_colors(collected: &mut Vec<Color>, effect: &SpellEffectKind)
                 push_mana_output_colors(collected, &conditional.options);
             }
         }
-        SpellEffectKind::ProduceManaPerSourceCounter { options, .. } => {
+        SpellEffectKind::ProduceManaForEach { options, .. } => {
             push_mana_output_colors(collected, options);
         }
         SpellEffectKind::ProduceSplitManaFromRemovedStorageCounters {

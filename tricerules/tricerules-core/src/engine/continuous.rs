@@ -907,7 +907,7 @@ impl GameEngine {
             .damage_prevention_effects
             .retain(|effect| !from_this(effect.source_id, &effect.duration));
         self.state
-            .damage_doubling_effects
+            .damage_modifications
             .retain(|effect| !from_this(effect.source_id, &effect.duration));
         self.emit_static_abilities_on_enter(permanent_id);
     }
@@ -1037,6 +1037,7 @@ impl GameEngine {
                 | StaticAbilityDef::SpellCannotBeCountered
                 | StaticAbilityDef::GrantSpellKeyword { .. }
                 | StaticAbilityDef::GrantGraveyardKeyword { .. }
+                | StaticAbilityDef::MayCastSelfFromGraveyard
                 | StaticAbilityDef::ControllerSpellsCannotBeCountered { .. }
                 | StaticAbilityDef::SpellsAndAbilitiesCannotBeCountered
                 | StaticAbilityDef::Storied
@@ -1137,28 +1138,27 @@ impl GameEngine {
                             additional_effect,
                         });
                 }
-                StaticAbilityDef::DoubleDamage { subject } => {
-                    let id = self.state.next_damage_doubling_effect_id;
-                    self.state.next_damage_doubling_effect_id = id.saturating_add(1);
-                    let scope = match subject {
-                        DamageDoublingSubject::AnySource => DamageDoublingScope::AnySource,
-                        DamageDoublingSubject::CreatureYouControl => {
-                            DamageDoublingScope::CreatureYouControl {
-                                ability_source: object_id,
-                            }
-                        }
-                    };
+                StaticAbilityDef::ModifyDamage {
+                    sources,
+                    recipients,
+                    modification,
+                } => {
+                    let id = self.state.next_damage_modification_id;
+                    self.state.next_damage_modification_id = id.saturating_add(1);
                     let source_label = effective_name.clone().unwrap_or_else(|| card_id.clone());
                     let source_presentation = self.replacement_source_presentation(object_id);
                     self.state
-                        .damage_doubling_effects
-                        .push(ActiveDamageDoubling {
+                        .damage_modifications
+                        .push(ActiveDamageModification {
                             id,
                             static_origin: Some(static_origin.clone()),
                             source_id: Some(object_id),
                             source_label,
                             source_presentation,
-                            scope,
+                            sources,
+                            recipients,
+                            modification,
+                            condition: ability_condition,
                             duration: EffectDuration::WhileSourceOnBattlefield,
                         });
                 }
@@ -1905,6 +1905,13 @@ impl GameEngine {
         granted.sort_by_key(|(timestamp, insertion_index, _)| (*timestamp, *insertion_index));
         abilities.extend(granted.into_iter().map(|(_, _, candidate)| candidate));
         abilities
+    }
+
+    /// "This combat" effects end with the combat phase they were created in or before.
+    pub(super) fn expire_until_end_of_combat_effects(&mut self) {
+        self.state
+            .continuous_effects
+            .retain(|effect| effect.duration != EffectDuration::UntilEndOfCombat);
     }
 
     /// CR 514.2: drain ordinary turn effects and extended effects ending during this cleanup.

@@ -820,6 +820,7 @@ fn controller_static_protects_spell(engine: &GameEngine, target: &StackItem) -> 
                         engine.registry,
                         target.id,
                         &spell_filter,
+                        target.controller,
                     )
                 })
         })
@@ -1023,13 +1024,24 @@ pub(super) fn copy_target_spell(
     // new targets for each copy; if the copied spell has targets, we prompt before
     // placing the copy on the stack. Targeted copies are queued so every copy
     // gets its own choice before priority returns.
-    if let Some(src) = original {
-        let copied_name = engine
-            .registry
-            .get(&src.card_id)
-            .and_then(|d| d.face(src.face_index))
-            .map(|f| f.name.to_string())
-            .unwrap_or_else(|| src.card_id.clone());
+    if let Some(mut src) = original {
+        // CR 707.2 / 708.2: a face-down spell's copy has only the face-down characteristics, never
+        // the concealed card's, so it uses the rules definition that lists them.
+        let face_down = src.cast_method == SpellCastMethod::Disguise;
+        if face_down {
+            src.card_id = tricerules_card_model::face_down::FACE_DOWN_WARD_2_ID.into();
+            src.face_index = 0;
+        }
+        let copied_name = if face_down {
+            super::super::face_down::FACE_DOWN_SPELL_DESCRIPTION.to_string()
+        } else {
+            engine
+                .registry
+                .get(&src.card_id)
+                .and_then(|d| d.face(src.face_index))
+                .map(|f| f.name.to_string())
+                .unwrap_or_else(|| src.card_id.clone())
+        };
         let target_count = if src.chosen_modes.is_empty() {
             src.targets.len()
         } else {
@@ -1118,11 +1130,15 @@ pub(super) fn copy_target_spell(
                 // CR 707.2: the copy has the original's characteristics and choices. `None`
                 // for every spell today, but copying inherits it rather than dropping it.
                 trigger_context: src.trigger_context,
-                // CR 707.10 copies the Warp, Sneak or Mayhem choice; Flashback/Harmonize
+                // CR 707.10 copies the Warp, Sneak or Mayhem choice, and a face-down spell's
+                // copy keeps the face-down characteristics Disguise stands for; Flashback/Harmonize
                 // stack-exit replacements still belong only to the spell actually cast that way.
                 cast_method: if matches!(
                     src.cast_method,
-                    SpellCastMethod::Warp | SpellCastMethod::Sneak | SpellCastMethod::Mayhem
+                    SpellCastMethod::Warp
+                        | SpellCastMethod::Sneak
+                        | SpellCastMethod::Mayhem
+                        | SpellCastMethod::Disguise
                 ) {
                     src.cast_method
                 } else {
@@ -1137,7 +1153,7 @@ pub(super) fn copy_target_spell(
                 events.push(rv1::RuledEvent {
                     ev: Some(rv1::ruled_event::Ev::StackPushed(rv1::StackPushed {
                         object_id: copy_id,
-                        face_down: false,
+                        face_down,
                         description: copied_name.clone(),
                         targets: src
                             .targets
@@ -1152,13 +1168,21 @@ pub(super) fn copy_target_spell(
                             })
                             .collect(),
                         ability_annotation: "(copy)".to_string(),
-                        card_id: src.card_id.clone(),
-                        card_display_name: engine
-                            .registry
-                            .get(&src.card_id)
-                            .and_then(|definition| definition.face_display_name(src.face_index))
-                            .unwrap_or(&copied_name)
-                            .to_string(),
+                        card_id: if face_down {
+                            String::new()
+                        } else {
+                            src.card_id.clone()
+                        },
+                        card_display_name: if face_down {
+                            String::new()
+                        } else {
+                            engine
+                                .registry
+                                .get(&src.card_id)
+                                .and_then(|definition| definition.face_display_name(src.face_index))
+                                .unwrap_or(&copied_name)
+                                .to_string()
+                        },
                         is_prepare_spell: engine.registry.get(&src.card_id).is_some_and(|d| {
                             d.layout == Layout::Preparation && src.face_index == 1
                         }),
@@ -1214,7 +1238,7 @@ pub(super) fn copy_target_spell(
 mod cast_color_tests {
     use super::*;
 
-    /// Internal executor coverage: no registered card currently copies permanent spells.
+    /// Internal executor coverage of copying a permanent spell without casting it.
     #[test]
     fn pentad_prism_uncast_copy_factory_clears_actual_paid_colors_before_token_entry() {
         let mut engine = GameEngine::new(
@@ -1314,7 +1338,7 @@ mod cast_color_tests {
         assert!(engine.state.stack.is_empty());
     }
 
-    /// Internal executor coverage: no registered card currently copies permanent spells.
+    /// Internal executor coverage of copying a permanent spell without casting it.
     #[test]
     fn compleated_history_uncast_copy_factory_clears_payment() {
         let mut engine = GameEngine::new(

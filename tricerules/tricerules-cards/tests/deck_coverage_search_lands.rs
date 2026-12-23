@@ -70,7 +70,7 @@ fn shared_land_search_rejects_every_unsupported_shape() {
         SEARCH.replace("count:2", "zones:Fixed([Graveyard]),count:2"),
         SEARCH.replace("count:2", "zones:Fixed([Library,Hand]),count:2"),
         SEARCH.replace("count:2", "zones:PlayerChoice([Library]),count:2"),
-        SEARCH.replace("count:2", "count_by_cast_cost:Some((condition:(group_id:\"kicker\",option_id:\"paid\",expected_selected:true),if_selected:2,otherwise:1)),count:2"),
+        SEARCH.replace("count:2", "count:CastCost(cast_cost:(group_id:\"kicker\",option_id:\"paid\",expected_selected:true),when_true:2,otherwise:1)"),
         SEARCH.replace("count:2", "slots:[(slot_id:\"basic\",presentation:OracleLines([1]),filter:(card_type:Some(BasicLand)))],count:2"),
         SEARCH.replace("count:2", "conditional_destination:Some((condition:ControllerLibraryEmpty,destination:Hand)),count:2"),
     ];

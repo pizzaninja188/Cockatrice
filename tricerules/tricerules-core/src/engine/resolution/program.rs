@@ -9887,7 +9887,7 @@ mod invariant_rollback_tests {
   (id: "before", bind: ["drawn"], input: None,
    kind: Perform(Draw(who: Controller, count: 1))),
   (id: "search", bind: ["found"], input: None, kind: Perform(SearchLibrary(
-   who: Controller, optional: false, count: 1, count_by_cast_cost: None, filter: None,
+   who: Controller, optional: false, count: 1, filter: None,
    selection_constraint: None, slots: [], zones: Fixed([Library]), destination: KeepInLibrary,
    conditional_destination: None, shuffle: false, reveal: false,
    selection_bounds: Some((min: 1, max: 1)),
@@ -9905,7 +9905,7 @@ mod invariant_rollback_tests {
     branches: [(branch_id: "search", cost: None,
      requirement: Always, body: (steps: [
       (id: "search_top", bind: [], input: None, kind: Perform(SearchLibrary(
-       who: Controller, optional: false, count: 1, count_by_cast_cost: None,
+       who: Controller, optional: false, count: 1,
        filter: Some((card_type: Some(BasicLand))), selection_constraint: None,
        slots: [], zones: Fixed([Library]), destination: TopOfLibrary,
        conditional_destination: None, shuffle: true, reveal: true,
@@ -9928,7 +9928,7 @@ mod invariant_rollback_tests {
     branches: [(branch_id: "search", cost: None,
      requirement: Always, body: (steps: [
       (id: "search_top", bind: [], input: None, kind: Perform(SearchLibrary(
-       who: Controller, optional: false, count: 1, count_by_cast_cost: None,
+       who: Controller, optional: false, count: 1,
        filter: Some((card_type: Some(BasicLand))), selection_constraint: None,
        slots: [], zones: Fixed([Library]), destination: TopOfLibrary,
        conditional_destination: None, shuffle: true, reveal: true,

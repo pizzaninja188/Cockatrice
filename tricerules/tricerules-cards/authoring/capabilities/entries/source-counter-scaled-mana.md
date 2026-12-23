@@ -28,9 +28,9 @@
 
 - **Status:** `Supported` for the exact one-mana-per-option, tap-only battlefield activation
   demonstrated by Astral Cornucopia.
-- **Typed symbols:** `SpellEffectKind::ProduceManaPerSourceCounter` and `ManaAmount` in
+- **Typed symbols:** `SpellEffectKind::ProduceManaForEach` and `ManaAmount` in
   `tricerules/tricerules-card-model/src/primitives/effects.rs`; `ActivatedAbilityDef::mana_options` and
-  `ActivatedAbilityDef::mana_source_counter` in
+  `ActivatedAbilityDef::mana_multiplier_count` in
   `tricerules/tricerules-card-model/src/primitives/abilities.rs`.
 - **Implementation references:** loader:
   `tricerules/tricerules-cards/src/registry.rs#CardRegistry::from_embedded`; validator:

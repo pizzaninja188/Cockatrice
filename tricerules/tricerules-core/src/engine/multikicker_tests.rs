@@ -11,7 +11,7 @@ const REPEATED_ENTRY: &str = r#"(
             amount: Count(CastCostPaymentCount(cost: (
                 group_id: "multikicker", option_id: "kick")))))],
     activated_abilities: [(ability_id: "mana", presentation: Fallback,
-        costs: [Tap], effect: [ProduceManaPerSourceCounter(counter: Charge,
+        costs: [Tap], effect: [ProduceManaForEach(count: SourceCounterCount(counter: Charge),
             options: [(c: 1)])])],
 )"#;
 

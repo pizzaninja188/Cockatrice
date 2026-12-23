@@ -153,8 +153,7 @@ fn issue_423_companion_abilities_are_registered_exactly() {
         SpellEffectKind::SearchLibrary {
             who: PlayerRecipient::Controller,
             optional: false,
-            count: 2,
-            count_by_cast_cost: None,
+            count: Amount::Fixed(2),
             filter: Some(filter),
             selection_constraint: None,
             slots,

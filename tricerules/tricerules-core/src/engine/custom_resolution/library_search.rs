@@ -3374,15 +3374,13 @@ mod tests {
                 .clone();
             let SpellEffectKind::SearchLibrary {
                 count: search_count,
-                count_by_cast_cost,
                 reveal,
                 ..
             } = &mut effect
             else {
                 unreachable!()
             };
-            *search_count = 2;
-            *count_by_cast_cost = None;
+            *search_count = Amount::Fixed(2);
             *reveal = false;
             let tail = super::super::synthetic_mill_receipt_gain_life_tail();
             let mut item = test_stack_item();

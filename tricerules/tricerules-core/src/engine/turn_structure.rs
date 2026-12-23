@@ -60,6 +60,7 @@ impl GameEngine {
             // attacker membership available through both damage steps and that step (CR 613.5,
             // 702.4b-c).
             self.state.combat = None;
+            self.expire_until_end_of_combat_effects();
         }
         match self.state.phase_schedule.take_successor(ending) {
             PhaseSuccessor::Phase(phase) => {
@@ -142,6 +143,7 @@ impl GameEngine {
         // end step" abilities. Ending the turn during cleanup begins a new cleanup step.
         self.clear_all_mana_pools();
         self.state.combat = None;
+        self.expire_until_end_of_combat_effects();
         self.state.combat_damage_priority_pending = false;
         self.state.phase_schedule.skip_remaining_phases();
         self.state.turn_step = TurnStep::Cleanup;

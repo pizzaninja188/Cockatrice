@@ -736,17 +736,17 @@ pub(super) fn activated_ability_info(
             }
         })
         .unwrap_or_default();
-    let mana_option_labels = if mana_produced.is_empty() && ability.mana_source_counter().is_some()
-    {
-        ability
-            .mana_options()
-            .into_iter()
-            .flatten()
-            .map(super::events::mana_amount_symbols)
-            .collect()
-    } else {
-        Vec::new()
-    };
+    let mana_option_labels =
+        if mana_produced.is_empty() && ability.mana_multiplier_count().is_some() {
+            ability
+                .mana_options()
+                .into_iter()
+                .flatten()
+                .map(super::events::mana_amount_symbols)
+                .collect()
+        } else {
+            Vec::new()
+        };
     let cost_label = ability
         .costs
         .iter()
@@ -2788,7 +2788,10 @@ fn legal_zone_cast_actions_for(
                     SpellCastMethod::Flashback => rv1::CastMethod::Flashback,
                     SpellCastMethod::Harmonize => rv1::CastMethod::Harmonize,
                     SpellCastMethod::Mayhem => rv1::CastMethod::Mayhem,
-                    _ => unreachable!("graveyard offers carry a graveyard keyword"),
+                    SpellCastMethod::Normal => rv1::CastMethod::Normal,
+                    _ => {
+                        unreachable!("a graveyard offer is a graveyard keyword or an ordinary cast")
+                    }
                 };
                 let mut cost_choices = legal_spell_cost_choices(eng, pid, oid, card_id, face, None);
                 if cast_method == rv1::CastMethod::Harmonize {

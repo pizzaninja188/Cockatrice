@@ -37,7 +37,6 @@ fn tend_the_sprigs_has_the_exact_post_search_land_or_treefolk_program() {
         who,
         optional,
         count,
-        count_by_cast_cost,
         filter,
         selection_constraint,
         slots,
@@ -53,8 +52,7 @@ fn tend_the_sprigs_has_the_exact_post_search_land_or_treefolk_program() {
     };
     assert_eq!(*who, PlayerRecipient::Controller);
     assert!(!optional, "the search instruction itself is mandatory");
-    assert_eq!(*count, 1);
-    assert!(count_by_cast_cost.is_none());
+    assert_eq!(*count, Amount::Fixed(1));
     let filter = filter
         .as_ref()
         .expect("the search is restricted to Basic Lands");

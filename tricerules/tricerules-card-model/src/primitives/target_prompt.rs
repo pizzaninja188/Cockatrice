@@ -422,6 +422,7 @@ fn spell(filter: &StackSpellFilter, plural: bool) -> Option<Phrase> {
         is_color,
         min_mana_value,
         max_mana_value,
+        controller,
     } = filter;
     let subject = noun("spell", plural);
     if let Some(branches) = any_of {
@@ -443,6 +444,13 @@ fn spell(filter: &StackSpellFilter, plural: bool) -> Option<Phrase> {
     phrase
         .qualifiers
         .extend(bounds("mana value", *min_mana_value, *max_mana_value));
+    match controller {
+        TargetController::Any => {}
+        TargetController::You => phrase.add("you control"),
+        TargetController::Opponent => phrase.add("an opponent controls"),
+        TargetController::NotYou => phrase.add("you don't control"),
+        TargetController::DefendingPlayer => return None,
+    }
     Some(phrase)
 }
 

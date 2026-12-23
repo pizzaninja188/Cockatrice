@@ -7032,9 +7032,11 @@ fn chosen_stack_mana_validates_its_options_and_describes_them() {
     sphere.validate_shape().expect("Chromatic Sphere's shape");
 }
 
-fn source_counter_scaled_mana_effect() -> SpellEffectKind {
-    SpellEffectKind::ProduceManaPerSourceCounter {
-        counter: CounterKind::Charge,
+fn count_scaled_mana_effect() -> SpellEffectKind {
+    SpellEffectKind::ProduceManaForEach {
+        count: crate::primitives::CountExpression::SourceCounterCount {
+            counter: CounterKind::Charge,
+        },
         options: vec![ManaAmount {
             g: 1,
             ..Default::default()
@@ -7105,7 +7107,7 @@ fn opponent_land_mana_is_restricted_to_the_tap_activated_ability_shape() {
 }
 
 #[test]
-fn source_counter_scaled_mana_accepts_the_supported_activated_ability_shape() {
+fn count_scaled_mana_accepts_the_supported_activated_ability_shape() {
     let ability = ActivatedAbilityDef {
         keyword: None,
         intrinsic_land_mana: false,
@@ -7114,7 +7116,7 @@ fn source_counter_scaled_mana_accepts_the_supported_activated_ability_shape() {
         source_zone: AbilitySourceZone::Battlefield,
         costs: vec![AbilityCost::Tap],
         cost_modifiers: vec![],
-        effect: vec![source_counter_scaled_mana_effect()],
+        effect: vec![count_scaled_mana_effect()],
         program: None,
         modal: None,
         targeting: None,
@@ -7127,11 +7129,16 @@ fn source_counter_scaled_mana_accepts_the_supported_activated_ability_shape() {
         .validate_shape()
         .expect("a tapped battlefield source can produce one mana per counter");
     assert!(ability.mana_options().is_some());
-    assert_eq!(ability.mana_source_counter(), Some(CounterKind::Charge));
+    assert_eq!(
+        ability.mana_multiplier_count(),
+        Some(&crate::primitives::CountExpression::SourceCounterCount {
+            counter: CounterKind::Charge
+        })
+    );
 }
 
 #[test]
-fn source_counter_scaled_mana_rejects_mixed_activated_effects() {
+fn count_scaled_mana_rejects_mixed_activated_effects() {
     let ability = ActivatedAbilityDef {
         keyword: None,
         intrinsic_land_mana: false,
@@ -7141,7 +7148,7 @@ fn source_counter_scaled_mana_rejects_mixed_activated_effects() {
         costs: vec![AbilityCost::Tap],
         cost_modifiers: vec![],
         effect: vec![
-            source_counter_scaled_mana_effect(),
+            count_scaled_mana_effect(),
             SpellEffectKind::GainLife {
                 amount: Amount::Fixed(1),
                 who: PlayerRecipient::Controller,
@@ -7162,7 +7169,7 @@ fn source_counter_scaled_mana_rejects_mixed_activated_effects() {
 }
 
 #[test]
-fn source_counter_scaled_mana_rejects_nested_activated_effects() {
+fn count_scaled_mana_rejects_nested_activated_effects() {
     let ability = ActivatedAbilityDef {
         keyword: None,
         intrinsic_land_mana: false,
@@ -7175,7 +7182,7 @@ fn source_counter_scaled_mana_rejects_nested_activated_effects() {
             condition: GameCondition::ActivePlayer {
                 players: RelativePlayerSet::Controller,
             },
-            effect: Box::new(source_counter_scaled_mana_effect()),
+            effect: Box::new(count_scaled_mana_effect()),
         }],
         program: None,
         modal: None,
@@ -7192,12 +7199,12 @@ fn source_counter_scaled_mana_rejects_nested_activated_effects() {
 }
 
 #[test]
-fn source_counter_scaled_mana_rejects_triggered_and_reflexive_appearances() {
+fn count_scaled_mana_rejects_triggered_and_reflexive_appearances() {
     let triggered = TriggeredAbilityDef {
         ability_id: crate::AbilityId::new("triggered_01").unwrap(),
         presentation: crate::AbilityPresentation::Fallback,
         trigger: TriggerCondition::WhenSelfEntersBattlefield,
-        effect: vec![source_counter_scaled_mana_effect()],
+        effect: vec![count_scaled_mana_effect()],
         program: None,
         modal: None,
         targeting: None,
@@ -7210,20 +7217,20 @@ fn source_counter_scaled_mana_rejects_triggered_and_reflexive_appearances() {
     };
     assert!(triggered
         .validate_shape()
-        .expect_err("triggered abilities cannot use source-counter-scaled mana")
-        .contains("source-counter-scaled mana"));
+        .expect_err("triggered abilities cannot use count-scaled mana")
+        .contains("count-scaled mana"));
 
     let reflexive = ReflexiveTriggeredAbilityDef {
         ability_id: crate::AbilityId::new("reflexive_01").unwrap(),
         presentation: crate::AbilityPresentation::Fallback,
-        effect: vec![source_counter_scaled_mana_effect()],
+        effect: vec![count_scaled_mana_effect()],
         targeting: None,
         intervening_if: None,
     };
     assert!(reflexive
         .validate_shape()
-        .expect_err("reflexive abilities cannot use source-counter-scaled mana")
-        .contains("source-counter-scaled mana"));
+        .expect_err("reflexive abilities cannot use count-scaled mana")
+        .contains("count-scaled mana"));
 }
 
 #[test]
@@ -7412,6 +7419,7 @@ fn combat_restriction_scopes_validate_by_context_and_subject_kind() {
         ..Default::default()
     };
     let source = SpellEffectKind::ApplyCombatRestriction {
+        duration: Default::default(),
         scope: CombatRestrictionScope::Source,
         restriction: cant_block.clone(),
     };
@@ -7419,6 +7427,7 @@ fn combat_restriction_scopes_validate_by_context_and_subject_kind() {
     assert!(source.validate(EffectContext::Ability).is_ok());
 
     let chosen_player = SpellEffectKind::ApplyCombatRestriction {
+        duration: Default::default(),
         scope: CombatRestrictionScope::Chosen(ObjectFilter {
             kind: TargetKind::OpponentPlayer,
             ..Default::default()
@@ -7428,6 +7437,7 @@ fn combat_restriction_scopes_validate_by_context_and_subject_kind() {
     assert!(chosen_player.validate(EffectContext::Spell).is_err());
 
     let matching_creatures = SpellEffectKind::ApplyCombatRestriction {
+        duration: Default::default(),
         scope: CombatRestrictionScope::Matching(ObjectFilter {
             kind: TargetKind::Creature,
             excluded_keywords: vec![Keyword::Flying],
@@ -7438,6 +7448,7 @@ fn combat_restriction_scopes_validate_by_context_and_subject_kind() {
     assert!(matching_creatures.validate(EffectContext::Spell).is_ok());
 
     let matching_permanents = SpellEffectKind::ApplyCombatRestriction {
+        duration: Default::default(),
         scope: CombatRestrictionScope::Matching(ObjectFilter {
             kind: TargetKind::AnyPermanent,
             ..Default::default()
@@ -7447,6 +7458,7 @@ fn combat_restriction_scopes_validate_by_context_and_subject_kind() {
     assert!(matching_permanents.validate(EffectContext::Spell).is_err());
 
     let empty = SpellEffectKind::ApplyCombatRestriction {
+        duration: Default::default(),
         scope: CombatRestrictionScope::Chosen(ObjectFilter::default_creature()),
         restriction: CombatRestriction::default(),
     };
@@ -9037,7 +9049,6 @@ fn resultless_direct_hand_search_program(filter: &str) -> String {
                     cost: None, requirement: Always, body: (steps: [
                         (id: "search_hand", bind: [], input: None, kind: Perform(SearchLibrary(
                             who: Controller, optional: false, count: 1,
-                            count_by_cast_cost: None,
                             filter: Some({filter}),
                             selection_constraint: None, slots: [],
                             zones: Fixed([Library]), destination: Hand,
@@ -9092,7 +9103,7 @@ fn authored_choose_accepts_resultless_direct_hand_search_filters() {
             crate::primitives::SpellEffectKind::SearchLibrary {
                 who: crate::primitives::PlayerRecipient::Controller,
                 optional: false,
-                count: 1,
+                count: crate::primitives::Amount::Fixed(1),
                 filter: Some(actual_filter),
                 selection_constraint: None,
                 slots,
@@ -9135,7 +9146,6 @@ fn authored_choose_accepts_resultless_direct_basic_land_search_to_library_top() 
                     cost: None, requirement: Always, body: (steps: [
                         (id: "search_top", bind: [], input: None, kind: Perform(SearchLibrary(
                             who: Controller, optional: false, count: 1,
-                            count_by_cast_cost: None,
                             filter: Some((card_type: Some(BasicLand))),
                             selection_constraint: None, slots: [],
                             zones: Fixed([Library]), destination: TopOfLibrary,
@@ -9193,7 +9203,6 @@ fn authored_choose_accepts_resultless_direct_basic_land_search_to_library_top() 
         who,
         optional,
         count,
-        count_by_cast_cost,
         filter,
         selection_constraint,
         slots,
@@ -9209,8 +9218,7 @@ fn authored_choose_accepts_resultless_direct_basic_land_search_to_library_top() 
     };
     assert_eq!(*who, crate::primitives::PlayerRecipient::Controller);
     assert!(!optional);
-    assert_eq!(*count, 1);
-    assert!(count_by_cast_cost.is_none());
+    assert_eq!(*count, crate::primitives::Amount::Fixed(1));
     assert_eq!(
         filter,
         &Some(crate::primitives::ZoneCardFilter {
@@ -9310,7 +9318,6 @@ fn resultless_direct_battlefield_search_program(count: u32, max: u32) -> String 
                     cost: None, requirement: Always, body: (steps: [
                         (id: "search_battlefield", bind: [], input: None, kind: Perform(SearchLibrary(
                             who: Controller, optional: false, count: 1,
-                            count_by_cast_cost: None,
                             filter: Some((card_type: Some(BasicLand))),
                             selection_constraint: None, slots: [],
                             zones: Fixed([Library]),
@@ -9335,7 +9342,6 @@ fn resultless_conditional_top_search_program() -> String {
                     cost: None, requirement: Always, body: (steps: [
                         (id: "search_top", bind: [], input: None, kind: Perform(SearchLibrary(
                             who: Controller, optional: false, count: 1,
-                            count_by_cast_cost: None,
                             filter: Some((card_type: Some(BasicLand))),
                             selection_constraint: None, slots: [],
                             zones: Fixed([Library]), destination: TopOfLibrary,
@@ -9532,7 +9538,6 @@ fn program_reusable_operation_contract() {
                         cost: None, requirement: Always, body: (steps: [
                             (id: "search", bind: [], input: None, kind: Perform(SearchLibrary(
                                 who: Controller, optional: false, count: 1,
-                                count_by_cast_cost: None,
                                 filter: {filter}, selection_constraint: None, slots: [],
                                 zones: Fixed([Library]), destination: {destination},
                                 conditional_destination: {conditional_destination},
@@ -9794,8 +9799,7 @@ fn authored_choose_accepts_the_closed_resultless_conditional_top_search() {
         crate::primitives::SpellEffectKind::SearchLibrary {
             who: crate::primitives::PlayerRecipient::Controller,
             optional: false,
-            count: 1,
-            count_by_cast_cost: None,
+            count: crate::primitives::Amount::Fixed(1),
             filter: Some(filter),
             selection_constraint: None,
             slots,
@@ -9964,8 +9968,7 @@ fn authored_choose_accepts_resultless_direct_basic_land_search_to_battlefield_ta
         crate::primitives::SpellEffectKind::SearchLibrary {
             who: crate::primitives::PlayerRecipient::Controller,
             optional: false,
-            count: 1,
-            count_by_cast_cost: None,
+            count: crate::primitives::Amount::Fixed(1),
             filter: Some(filter),
             selection_constraint: None,
             slots,
@@ -10050,7 +10053,7 @@ fn authored_choose_accepts_resultless_direct_basic_land_search_to_battlefield_ta
 fn typed_nonbasic_creature_search_uses_the_bounded_generic_permanent_result() {
     let body = r#"(steps: [
         (id: "search", bind: ["found"], input: None, kind: Perform(SearchLibrary(
-            who: Controller, optional: false, count: 2, count_by_cast_cost: None,
+            who: Controller, optional: false, count: 2,
             filter: Some((card_type: Some(Creature))), selection_constraint: None,
             slots: [], zones: Fixed([Library]), destination: Battlefield(tapped: false),
             conditional_destination: None, shuffle: false, reveal: true,
@@ -10106,7 +10109,7 @@ fn typed_battlefield_search_profile(search_fields: &str) -> Option<crate::primit
 
 #[test]
 fn typed_permanent_search_accepts_a_pure_or_of_permanent_query_leaves() {
-    let fields = r#"who: Controller, optional: false, count: 2, count_by_cast_cost: None,
+    let fields = r#"who: Controller, optional: false, count: 2,
         filter: Some((any_of: Some([
             (card_type: Some(Creature)), (card_type: Some(Land)),
         ]))),
@@ -10134,7 +10137,7 @@ fn typed_permanent_search_accepts_a_pure_or_of_permanent_query_leaves() {
 
 #[test]
 fn typed_permanent_search_profile_rejects_unproven_or_infeasible_shapes() {
-    let base = r#"who: Controller, optional: false, count: 2, count_by_cast_cost: None,
+    let base = r#"who: Controller, optional: false, count: 2,
         filter: Some((card_type: Some(Creature))), selection_constraint: None,
         slots: [], zones: Fixed([Library]), destination: Battlefield(tapped: false),
         conditional_destination: None, shuffle: false, reveal: true,
@@ -10145,8 +10148,8 @@ fn typed_permanent_search_profile_rejects_unproven_or_infeasible_shapes() {
     );
     let feasible_conditional_counts = base
         .replace(
-            "count_by_cast_cost: None",
-            "count_by_cast_cost: Some((condition: (group_id: \"cost_group\", option_id: \"cost_option\", expected_selected: true), if_selected: 1, otherwise: 2))",
+            "count: 2",
+            "count: CastCost(cast_cost: (group_id: \"cost_group\", option_id: \"cost_option\", expected_selected: true), when_true: 1, otherwise: 2)",
         )
         .replace("min: 0, max: 1", "min: 1, max: 1");
     assert!(
@@ -10201,23 +10204,23 @@ fn typed_permanent_search_profile_rejects_unproven_or_infeasible_shapes() {
         (
             "zero conditional count branch",
             base.replace(
-                "count_by_cast_cost: None",
-                "count_by_cast_cost: Some((condition: (group_id: \"cost_group\", option_id: \"cost_option\", expected_selected: true), if_selected: 0, otherwise: 2))",
+                "count: 2",
+                "count: CastCost(cast_cost: (group_id: \"cost_group\", option_id: \"cost_option\", expected_selected: true), when_true: 0, otherwise: 2)",
             ),
         ),
         (
             "conditional branch cannot meet lower bound",
             base.replace(
-                "count_by_cast_cost: None",
-                "count_by_cast_cost: Some((condition: (group_id: \"cost_group\", option_id: \"cost_option\", expected_selected: true), if_selected: 1, otherwise: 2))",
+                "count: 2",
+                "count: CastCost(cast_cost: (group_id: \"cost_group\", option_id: \"cost_option\", expected_selected: true), when_true: 1, otherwise: 2)",
             )
             .replace("min: 0, max: 1", "min: 2, max: 2"),
         ),
         (
             "conditional maximum above one",
             base.replace(
-                "count_by_cast_cost: None",
-                "count_by_cast_cost: Some((condition: (group_id: \"cost_group\", option_id: \"cost_option\", expected_selected: true), if_selected: 1, otherwise: 2))",
+                "count: 2",
+                "count: CastCost(cast_cost: (group_id: \"cost_group\", option_id: \"cost_option\", expected_selected: true), when_true: 1, otherwise: 2)",
             )
             .replace("min: 0, max: 1", "min: 0, max: 2"),
         ),
@@ -10262,7 +10265,7 @@ fn card_type_search_profile_classification_is_explicit() {
 fn direct_battlefield_basic_land_search_result_flows_through_dominating_nested_slot() {
     let body = r#"(steps: [
         (id: "search", bind: ["found"], input: None, kind: Perform(SearchLibrary(
-            who: Controller, optional: false, count: 1, count_by_cast_cost: None,
+            who: Controller, optional: false, count: 1,
             filter: Some((card_type: Some(BasicLand))), selection_constraint: None,
             slots: [], zones: Fixed([Library]), destination: Battlefield(tapped: true),
             conditional_destination: None, shuffle: true, reveal: false,
@@ -10319,7 +10322,7 @@ fn direct_battlefield_basic_land_search_result_flows_through_dominating_nested_s
         "typed_search_result_unused_fixture",
         r#"(steps: [
             (id: "search", bind: ["found"], input: None, kind: Perform(SearchLibrary(
-                who: Controller, optional: false, count: 1, count_by_cast_cost: None,
+                who: Controller, optional: false, count: 1,
                 filter: Some((card_type: Some(BasicLand))), selection_constraint: None,
                 slots: [], zones: Fixed([Library]), destination: Battlefield(tapped: true),
                 conditional_destination: None, shuffle: true, reveal: false,
@@ -10414,8 +10417,7 @@ fn authored_choose_accepts_resultless_direct_two_basic_land_search_to_battlefiel
         crate::primitives::SpellEffectKind::SearchLibrary {
             who: crate::primitives::PlayerRecipient::Controller,
             optional: false,
-            count: 2,
-            count_by_cast_cost: None,
+            count: crate::primitives::Amount::Fixed(2),
             filter: Some(filter),
             selection_constraint: None,
             slots,
@@ -12800,6 +12802,7 @@ fn program_ability_admits_two_source_effect_leaves_and_types_source_sacrifice() 
         subject: crate::primitives::EffectSubject::Source,
     };
     let source_cannot_be_blocked = crate::primitives::SpellEffectKind::ApplyCombatRestriction {
+        duration: Default::default(),
         scope: crate::primitives::CombatRestrictionScope::Source,
         restriction: crate::primitives::CombatRestriction {
             cant_be_blocked: true,
@@ -14358,7 +14361,7 @@ fn gifts_typed_program_shape_compiles_with_an_explicit_target_binding() {
                 (id: "search", bind: ["found"], input: None,
                     kind: Perform(SearchLibrary(
                         who: Controller, optional: false, count: 4,
-                        count_by_cast_cost: None, filter: None,
+ filter: None,
                         selection_constraint: Some(DifferentNames), slots: [],
                         zones: Fixed([Library]), destination: KeepInLibrary,
                         conditional_destination: None, shuffle: false, reveal: false,
@@ -14407,7 +14410,7 @@ fn gifts_partition_rejects_nonopponent_and_missing_target_bindings() {
                 (id: "search", bind: ["found"], input: None,
                     kind: Perform(SearchLibrary(
                         who: Controller, optional: false, count: 4,
-                        count_by_cast_cost: None, filter: None,
+ filter: None,
                         selection_constraint: Some(DifferentNames), slots: [],
                         zones: Fixed([Library]), destination: KeepInLibrary,
                         conditional_destination: None, shuffle: false, reveal: false,
@@ -14462,7 +14465,7 @@ fn intuition_retained_search_without_different_names_compiles_with_fixed_three_c
             (id: "search", bind: ["found"], input: None,
                 kind: Perform(SearchLibrary(
                     who: Controller, optional: false, count: 3,
-                    count_by_cast_cost: None, filter: None,
+ filter: None,
                     selection_constraint: None, slots: [],
                     zones: Fixed([Library]), destination: KeepInLibrary,
                     conditional_destination: None, shuffle: false, reveal: false,
@@ -14502,7 +14505,7 @@ fn intuition_retained_search_without_different_names_compiles_with_fixed_three_c
     assert!(matches!(
         effect.as_ref(),
         super::SpellEffectKind::SearchLibrary {
-            count: 3,
+            count: crate::primitives::Amount::Fixed(3),
             selection_constraint: None,
             selection_bounds: Some(super::SearchSelectionBounds { min: 3, max: 3 }),
             ..
@@ -14518,7 +14521,7 @@ fn retained_cohort_compiler_rejects_broken_input_bindings_and_target_contracts()
             (id: "search", bind: ["found"], input: None,
                 kind: Perform(SearchLibrary(
                     who: Controller, optional: false, count: 4,
-                    count_by_cast_cost: None, filter: None,
+ filter: None,
                     selection_constraint: Some(DifferentNames), slots: [],
                     zones: Fixed([Library]), destination: KeepInLibrary,
                     conditional_destination: None, shuffle: false, reveal: false,
@@ -14601,7 +14604,7 @@ fn typed_retained_search_fields_are_rejected_on_direct_effects_and_shared_land_s
         )
     };
     let ordinary = r#"SearchLibrary(
-        who: Controller, optional: false, count: 4, count_by_cast_cost: None,
+        who: Controller, optional: false, count: 4,
         filter: None, selection_constraint: None, slots: [],
         zones: Fixed([Library]), destination: Hand,
         conditional_destination: None, shuffle: false, reveal: false,
@@ -14641,7 +14644,7 @@ fn typed_retained_search_fields_are_rejected_on_direct_effects_and_shared_land_s
 
     let shared_land = direct(
         r#"SearchLibrary(
-            who: Controller, optional: false, count: 2, count_by_cast_cost: None,
+            who: Controller, optional: false, count: 2,
             filter: Some((card_type: Some(BasicLand))),
             selection_constraint: Some(SharedLandType), slots: [],
             zones: Fixed([Library]), destination: Battlefield(tapped: true),
@@ -25252,6 +25255,7 @@ pub(crate) const AMOUNT_EFFECT_FIXTURES: &[&str] = &[
     "PumpTarget(power: 0, toughness: 0, scale: Some((basis: Amount({A}), power_per_unit: 1, toughness_per_unit: 1)))",
     "PumpAll(filter: (), power: 0, toughness: 0, scale: Some((basis: Amount({A}), power_per_unit: 1, toughness_per_unit: 1)))",
     "SelectHandCards(count: {A}, ordered: true, prompt: \"Choose\")",
+    "SearchLibrary(count: {A})",
 ];
 
 /// Every fixture variant: the shared amount vocabulary.
@@ -25281,6 +25285,7 @@ pub(crate) const EFFECT_LIST_AMOUNT_VARIANTS: &[&str] = &[
     "PumpTarget",
     "PumpAll",
     "SelectHandCards",
+    "SearchLibrary",
 ];
 
 /// The variants of [`AMOUNT_EFFECT_FIXTURES`] whose `amount` makes `observes` hold.

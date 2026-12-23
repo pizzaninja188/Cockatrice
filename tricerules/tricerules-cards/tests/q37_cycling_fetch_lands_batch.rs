@@ -163,7 +163,7 @@ fn q37_cycling_fetch_lands_batch_maps_definitions() {
             [SpellEffectKind::SearchLibrary {
                 who: PlayerRecipient::Controller,
                 optional: false,
-                count: 1,
+                count: tricerules_cards::Amount::Fixed(1),
                 filter: Some(filter),
                 destination: SearchDestination::Battlefield { tapped: true },
                 shuffle: true,

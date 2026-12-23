@@ -27,7 +27,8 @@ use tricerules_card_model::primitives::{
     TypeLineReplacement, ZoneCardFilter,
 };
 use tricerules_card_model::primitives::{
-    DamagePreventionDirection, DamagePreventionSubject, PreventedDamageSourceFilter,
+    DamageModification, DamagePreventionDirection, DamagePreventionSubject, DamageRecipientScope,
+    DamageSourceScope, PreventedDamageSourceFilter,
 };
 use tricerules_card_model::primitives::{PlayerRecipient, ResolutionBranchDef, ResolutionCost};
 pub use tricerules_card_model::AbilityDefinitionId;
@@ -1027,25 +1028,22 @@ pub struct ActiveDamagePrevention {
     pub additional_effect: Option<DamagePreventionAdditionalEffect>,
 }
 
-/// Runtime scope of one continuous damage-doubling replacement. `CreatureYouControl` is
-/// evaluated against the source's captured event-time characteristics and this ability source's
-/// current controller (the rules meaning of "you").
-#[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DamageDoublingScope {
-    AnySource,
-    CreatureYouControl { ability_source: ObjectId },
-}
-
-/// One independently identifiable static damage-doubling effect. The source identity and static
+/// One independently identifiable static damage-modifying effect. The source identity and static
 /// origin keep copied or later face changes from rebinding a parked replacement choice.
 #[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
-pub struct ActiveDamageDoubling {
+pub struct ActiveDamageModification {
     pub id: u32,
     pub static_origin: Option<TriggerAbilityOrigin>,
     pub source_id: Option<ObjectId>,
     pub source_label: String,
     pub source_presentation: ReplacementSourcePresentation,
-    pub scope: DamageDoublingScope,
+    /// Matched against the event's captured source; "you" is the current controller of
+    /// `source_id`.
+    pub sources: DamageSourceScope,
+    pub recipients: DamageRecipientScope,
+    pub modification: DamageModification,
+    /// The ability's "as long as" condition, checked as each damage event is modified.
+    pub condition: Option<GameCondition>,
     pub duration: EffectDuration,
 }
 
@@ -5200,8 +5198,8 @@ pub struct GameState {
     /// producer enters one event pipeline and finite effects have stable opaque identities.
     pub damage_prevention_effects: Vec<ActiveDamagePrevention>,
     /// Active CR 614 damage-doubling replacements, kept separate from CR 615 prevention.
-    pub damage_doubling_effects: Vec<ActiveDamageDoubling>,
-    pub next_damage_doubling_effect_id: u32,
+    pub damage_modifications: Vec<ActiveDamageModification>,
+    pub next_damage_modification_id: u32,
     /// Active CR 615.12 prohibitions, deliberately separate from prevention effects.
     pub damage_prevention_prohibitions: Vec<DamagePreventionProhibition>,
     pub next_damage_prevention_effect_id: u32,

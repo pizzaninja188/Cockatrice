@@ -3,14 +3,14 @@
 use crate::custom;
 use crate::state::{
     AbilityDefinitionId, ActivatedAbilityOccurrence, ActivatedAbilitySlotLedger,
-    ActivationCostCommandKind, ActivationUseIdentity, ActivationUseKey, ActiveDamageDoubling,
+    ActivationCostCommandKind, ActivationUseIdentity, ActivationUseKey, ActiveDamageModification,
     ActiveDamagePrevention, ActiveDeathReplacement, ActiveEventObserver, ActiveExilePlayPermission,
     AffectedScope, AttachmentRecipient, AttackingTokenBatch, BattlefieldEntryCompletion,
     BattlefieldEntryEvent, BlockingChoice, CardResultCohort, CardResultEntry,
     CardResultOutputVisibility, CardResultProvenance, CastCostObjectReceipt, CastCostReceipt,
     ChainVeilPermission, ChosenMode, ClassLevelDesignation, CombatAttackAssignment,
     CombatDefenderTarget, CombatState, ContinuousEffect, CopiableValues, CopyTargetChoiceProgress,
-    CopyTargetObjectOffer, CopyTargetOccurrence, CounterPlacementCompletion, DamageDoublingScope,
+    CopyTargetObjectOffer, CopyTargetOccurrence, CounterPlacementCompletion,
     DamagePreventionAmount, DamagePreventionProhibition, DamagePreventionScope,
     DelayedTriggerPayload, EntryReplacementApplication, EntryReplacementEffectId,
     EventObserverMatcher, EventObserverPayload, ExilePlayPermissionScope, FaceDownEffect,
@@ -50,13 +50,14 @@ use tricerules_card_model::primitives::{
     CardResultAction, CardSearchZone, CardTypeFilter, CastCostGroupDef, CastCostOptionDef,
     CastCostOptionRef, CastCostReceiptCondition, CastOrdinalScope, CastTriggerPlayer,
     ChooseCardSource, Cohort, CohortAggregate, Color, CombatDamageTriggerCardinality,
-    CombatRestriction, CombatRestrictionScope, ConditionObjectRef, ConditionPlayerSet,
-    ConditionalSearchDestination, ContinuousEffectKind, ControllerReference, CountExpression,
-    CounterKind, CounterPlacementReplacementDef, CounterRemovalPaymentSource, CreatureEventFilter,
-    CreatureScopeController, CreatureScopeFilter, DamageDivision, DamageDoublingSubject,
-    DamagePreventionAdditionalEffect, DamagePreventionSubject, DelayedTokenSacrificeTiming,
-    EffectDuration, EffectSubject, EntersTappedAffected, EntersWithCountersAffected, EntryCost,
-    Evasion, FaceChangeAction, GainControlDuration, GameCondition, HandCardAction, HandCardChooser,
+    CombatRestriction, CombatRestrictionDuration, CombatRestrictionScope, ConditionObjectRef,
+    ConditionPlayerSet, ConditionalSearchDestination, ContinuousEffectKind, ControllerReference,
+    CountExpression, CounterKind, CounterPlacementReplacementDef, CounterRemovalPaymentSource,
+    CreatureEventFilter, CreatureScopeController, CreatureScopeFilter, DamageDivision,
+    DamageModification, DamagePreventionAdditionalEffect, DamagePreventionSubject,
+    DamageRecipientScope, DamageSourceScope, DelayedTokenSacrificeTiming, EffectDuration,
+    EffectSubject, EntersTappedAffected, EntersWithCountersAffected, EntryCost, Evasion,
+    FaceChangeAction, GainControlDuration, GameCondition, HandCardAction, HandCardChooser,
     HandChoiceVisibility, Keyword, KeywordCostPower, LibraryBottomOrder, LibraryPartitionKind,
     LibraryPlacement, LifeAmount, LifeChangeKind, ManaAmount, ManaSpendFilter, MassPlayerSet,
     ObjectCastCostKind, ObjectCharacteristic, ObjectContributionKind, ObjectFilter,
@@ -2113,8 +2114,8 @@ impl GameEngine {
             static_emblems: Vec::new(),
             skip_next_untap: HashSet::new(),
             damage_prevention_effects: Vec::new(),
-            damage_doubling_effects: Vec::new(),
-            next_damage_doubling_effect_id: 1,
+            damage_modifications: Vec::new(),
+            next_damage_modification_id: 1,
             damage_prevention_prohibitions: Vec::new(),
             next_damage_prevention_effect_id: 1,
             death_replacement_effects: Vec::new(),
@@ -2628,7 +2629,7 @@ impl GameEngine {
                 && effect.duration == EffectDuration::WhileSourceOnBattlefield
                 && effect.static_origin.is_some())
         });
-        self.state.damage_doubling_effects.retain(|effect| {
+        self.state.damage_modifications.retain(|effect| {
             !(effect.source_id == Some(object_id)
                 && effect.duration == EffectDuration::WhileSourceOnBattlefield
                 && effect.static_origin.is_some())

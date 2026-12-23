@@ -361,7 +361,7 @@ impl ActivatedAbilityDef {
                 ..
             }] => Some(options),
             [SpellEffectKind::ProduceManaFromOpponentLands { options }] => Some(options),
-            [SpellEffectKind::ProduceManaPerSourceCounter { options, .. }] => Some(options),
+            [SpellEffectKind::ProduceManaForEach { options, .. }] => Some(options),
             // The engine derives these outputs from live state; the abilities print no options.
             [SpellEffectKind::ProduceManaOfChosenColor { .. }
             | SpellEffectKind::ProduceManaForEachColorAmong { .. }] => Some(&NO_AUTHORED_OPTIONS),
@@ -492,9 +492,10 @@ impl ActivatedAbilityDef {
         }
     }
 
-    pub fn mana_source_counter(&self) -> Option<CounterKind> {
+    /// The count that multiplies each option of a "for each" mana ability.
+    pub fn mana_multiplier_count(&self) -> Option<&super::CountExpression> {
         match self.effect.as_slice() {
-            [SpellEffectKind::ProduceManaPerSourceCounter { counter, .. }] => Some(*counter),
+            [SpellEffectKind::ProduceManaForEach { count, .. }] => Some(count),
             _ => None,
         }
     }
@@ -756,10 +757,10 @@ impl ActivatedAbilityDef {
                     .into(),
             );
         }
-        let has_source_counter_scaled_mana = self
+        let has_count_scaled_mana = self
             .effect
             .iter()
-            .any(SpellEffectKind::contains_source_counter_scaled_mana);
+            .any(SpellEffectKind::contains_count_scaled_mana);
         if self
             .effect
             .iter()
@@ -767,15 +768,15 @@ impl ActivatedAbilityDef {
         {
             return Err("PhaseOutObservedObjects requires its exact delayed child".into());
         }
-        let is_supported_source_counter_mana_ability = matches!(
+        let is_supported_count_scaled_mana_ability = matches!(
             self.effect.as_slice(),
-            [SpellEffectKind::ProduceManaPerSourceCounter { .. }]
+            [SpellEffectKind::ProduceManaForEach { .. }]
         ) && self.source_zone
             == AbilitySourceZone::Battlefield
             && self.costs.as_slice() == [AbilityCost::Tap];
-        if has_source_counter_scaled_mana && !is_supported_source_counter_mana_ability {
+        if has_count_scaled_mana && !is_supported_count_scaled_mana_ability {
             return Err(
-                "ProduceManaPerSourceCounter must be the sole direct effect of a battlefield activated ability whose only cost is tap"
+                "ProduceManaForEach must be the sole direct effect of a battlefield activated ability whose only cost is tap"
                     .into(),
             );
         }
@@ -2774,11 +2775,10 @@ impl TriggeredAbilityDef {
         }
         if effects
             .iter()
-            .any(|effect| effect.contains_source_counter_scaled_mana())
+            .any(|effect| effect.contains_count_scaled_mana())
         {
             return Err(
-                "source-counter-scaled mana is supported only for tapped activated abilities"
-                    .into(),
+                "count-scaled mana is supported only for tapped activated abilities".into(),
             );
         }
         if effects
@@ -3217,11 +3217,10 @@ impl ReflexiveTriggeredAbilityDef {
         if self
             .effect
             .iter()
-            .any(SpellEffectKind::contains_source_counter_scaled_mana)
+            .any(SpellEffectKind::contains_count_scaled_mana)
         {
             return Err(
-                "source-counter-scaled mana is supported only for tapped activated abilities"
-                    .into(),
+                "count-scaled mana is supported only for tapped activated abilities".into(),
             );
         }
         if self
@@ -3499,12 +3498,33 @@ pub enum PreventedDamageSourceFilter {
     BlockingRecipient,
 }
 
-/// Which damage sources a static doubling effect replaces. `AnySource` covers Furnace of Rath
-/// and Dictate of the Twin Gods; `CreatureYouControl` covers Gratuitous Violence.
+/// Which damage sources a static damage-modifying effect replaces, relative to its controller.
+/// `AnySource` covers Furnace of Rath and Dictate of the Twin Gods; `CreatureYouControl` covers
+/// Gratuitous Violence; `SourceYouControl` covers Far Fortune, End Boss. A spell or ability on the stack is a source its controller controls (CR 113.8, 609.7).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum DamageDoublingSubject {
+pub enum DamageSourceScope {
     AnySource,
+    SourceYouControl,
     CreatureYouControl,
+}
+
+/// Which recipients a static damage-modifying effect covers, relative to its controller.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum DamageRecipientScope {
+    /// Furnace of Rath: "a permanent or player".
+    #[default]
+    Any,
+    /// Far Fortune, End Boss: "an opponent or a permanent an opponent controls".
+    OpponentOrTheirPermanent,
+}
+
+/// What a static damage-modifying effect does to one would-be damage amount.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum DamageModification {
+    /// "It deals double that damage instead."
+    Double,
+    /// "It deals that much damage plus N instead."
+    Plus(u32),
 }
 
 /// Capacity of a static prevention application. Static abilities do not have a total pool: the
@@ -4236,11 +4256,16 @@ pub enum StaticAbilityDef {
         #[serde(default)]
         additional_effect: Option<DamagePreventionAdditionalEffect>,
     },
-    /// CR 614.1a / 614.5: replace a would-deal damage amount with exactly twice that amount.
-    /// Furnace of Rath and Dictate of the Twin Gods use `AnySource`; Gratuitous Violence uses
-    /// `CreatureYouControl`.
-    DoubleDamage {
-        subject: DamageDoublingSubject,
+    /// CR 614.1a / 614.5: replace the amount one source would deal to one recipient. It applies
+    /// once to each such event, after any division of the damage (CR 601.2d, 510.1c), and the
+    /// affected player orders it with other replacement and prevention effects (CR 616.1). Damage
+    /// already reduced to 0 is no event to replace. Furnace of Rath and Gratuitous Violence
+    /// double; Far Fortune, End Boss adds 1.
+    ModifyDamage {
+        sources: DamageSourceScope,
+        #[serde(default)]
+        recipients: DamageRecipientScope,
+        modification: DamageModification,
     },
     /// CR 601.2f / 602.2b: one generic cost increase is applied once for this static ability if
     /// an affected opponent's spell or activated ability targets at least one protected subject.
@@ -4561,6 +4586,11 @@ pub enum StaticAbilityDef {
         keyword: super::GraveyardKeyword,
         cost: super::GraveyardKeywordCost,
     },
+    /// CR 601.3b: "You may cast this card from your graveyard", for its mana cost and at its
+    /// ordinary timing. It functions only in its owner's graveyard, where the owner is "you"
+    /// (Lightwheel Enhancements, under its max speed wrapper condition). The spell keeps every
+    /// ordinary stack exit: nothing exiles it.
+    MayCastSelfFromGraveyard,
     /// As Foretold's live Time-counter threshold and once-per-turn alternative base cost.
     /// Specialized: grants no origin/timing permission and shares usage across controllers.
     AsForetoldAlternativeCost,
@@ -4678,7 +4708,7 @@ impl StaticAbilityDef {
 
     /// CR 604.1 / 611.3a: whether this static ability may take an "as long as" condition on its
     /// [`crate::IdentifiedStaticAbility`] wrapper. These are layer-free rules, cost, permission,
-    /// draw-replacement and trigger-multiplier effects, so the condition is checked once where the active statics are
+    /// draw- and damage-replacement and trigger-multiplier effects, so the condition is checked once where the active statics are
     /// collected. Layer-dependent conditions (P/T, keyword, type and transformation effects) stay
     /// on their variants so the layer pipeline evaluates them in CR 613.8 dependency order; entry,
     /// "unless" and restriction predicates are not "as long as" conditions at all.
@@ -4691,8 +4721,10 @@ impl StaticAbilityDef {
                 | Self::ProhibitPermanentChange { .. }
                 | Self::LibraryTopPermission { .. }
                 | Self::GrantGraveyardKeyword { .. }
+                | Self::MayCastSelfFromGraveyard
                 | Self::ProhibitSpellCasts(_)
                 | Self::DoubleControllerDraws { .. }
+                | Self::ModifyDamage { .. }
         )
     }
 }

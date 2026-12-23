@@ -6,6 +6,9 @@
 //! (CR 702.34a, 702.180a). Granted embalm joins the card's graveyard activated abilities, because
 //! embalm is an activated ability and never a way to cast the card (CR 702.128a).
 //!
+//! "You may cast this card from your graveyard" (Lightwheel Enhancements) is offered as an ordinary
+//! cast for the card's mana cost while its condition holds.
+//!
 //! Printed mayhem is offered beside them, but only for a card its owner discarded this turn, and
 //! it doesn't exile the spell afterwards (CR 702.187b).
 
@@ -25,13 +28,13 @@ struct LiveGraveyardGrant {
     origin: TriggerAbilityOrigin,
 }
 
-/// One flashback, harmonize or mayhem instance that can cast a graveyard card's face. A card may
-/// have several, and its owner chooses which cost to pay.
+/// One flashback, harmonize or mayhem instance, or one of the card's own permissions, that can cast
+/// a graveyard card's face. A card may have several, and its owner chooses which cost to pay.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct GraveyardCastOffer {
     pub method: SpellCastMethod,
     pub cost: ManaCost,
-    /// `None` for the printed keyword; otherwise the exact grant, echoed by the cast command.
+    /// `None` for the printed keyword or permission; otherwise the exact grant, echoed by the cast command.
     pub permission_id: Option<u64>,
 }
 
@@ -135,7 +138,44 @@ impl GameEngine {
         }
     }
 
-    /// Every flashback, harmonize or mayhem instance that can cast face `face_index` of the
+    /// CR 601.3b: whether a printed "you may cast this card from your graveyard" currently lets the
+    /// owner cast `object_id`. A card in a graveyard has only its primary face's abilities
+    /// (CR 712.8a, 715.4), and "you" is its owner (CR 109.5).
+    fn may_cast_self_from_graveyard(
+        &self,
+        object_id: ObjectId,
+        definition: &CardDefinition,
+    ) -> bool {
+        let Some(owner) = self
+            .state
+            .objects
+            .get(&object_id)
+            .filter(|object| object.zone == Zone::Graveyard)
+            .map(|object| object.owner)
+        else {
+            return false;
+        };
+        definition
+            .primary_face()
+            .static_abilities
+            .iter()
+            .filter(|ability| {
+                matches!(
+                    ability.definition,
+                    StaticAbilityDef::MayCastSelfFromGraveyard
+                )
+            })
+            .any(|ability| {
+                ability.condition.as_ref().is_none_or(|condition| {
+                    self.condition_holds(
+                        condition,
+                        self.static_source_condition_context(object_id, owner),
+                    )
+                })
+            })
+    }
+
+    /// Every flashback, harmonize or mayhem instance, or permission of the card itself, that can cast face `face_index` of the
     /// graveyard card `object_id`. Instances with the same keyword and cost are one offer, printed first.
     pub(super) fn graveyard_cast_offers(
         &self,
@@ -167,6 +207,13 @@ impl GameEngine {
         .collect();
         if face.is_land || !definition.face_available_from_hand(face_index) {
             return offers;
+        }
+        if self.may_cast_self_from_graveyard(object_id, definition) {
+            offers.push(GraveyardCastOffer {
+                method: SpellCastMethod::Normal,
+                cost: face.mana_cost.clone(),
+                permission_id: None,
+            });
         }
         for grant in self.live_graveyard_grants(object_id) {
             let method = match grant.keyword {

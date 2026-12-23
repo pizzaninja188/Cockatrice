@@ -1492,7 +1492,7 @@ pub(super) fn produce_mana(
 ) -> Result<EffectOutcome, EngineError> {
     let (SpellEffectKind::ProduceMana { .. }
     | SpellEffectKind::ProduceManaFromOpponentLands { .. }
-    | SpellEffectKind::ProduceManaPerSourceCounter { .. }
+    | SpellEffectKind::ProduceManaForEach { .. }
     | SpellEffectKind::ProduceManaOfChosenColor { .. }
     | SpellEffectKind::ProduceManaForEachColorAmong { .. }
     | SpellEffectKind::ProduceSplitManaFromRemovedStorageCounters { .. }) = effect

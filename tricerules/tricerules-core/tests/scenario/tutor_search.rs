@@ -129,7 +129,7 @@ fn demonic_tutor_puts_chosen_card_in_hand() {
         tricerules_cards::primitives::SpellEffectKind::SearchLibrary {
             who: tricerules_cards::primitives::PlayerRecipient::Controller,
             optional: false,
-            count: 1,
+            count: tricerules_cards::Amount::Fixed(1),
             filter: None,
             destination: tricerules_cards::primitives::SearchDestination::Hand,
             shuffle: true,

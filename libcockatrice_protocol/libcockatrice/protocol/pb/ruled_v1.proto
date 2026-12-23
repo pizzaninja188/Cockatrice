@@ -507,7 +507,7 @@ message CastSpell {
   // order.
   repeated SelectedSpellMode selected_modes = 6;
   // Exactly one physical source. A graveyard cast uses flashback or harmonize, printed or granted, or
-  // mayhem (`cast_method` says which); exile requires an engine-issued permission such as Adventure. A
+  // mayhem (`cast_method` says which), or is a normal cast the card itself permits; exile requires an engine-issued permission such as Adventure. A
   // missing source is always illegal.
   CastSource source = 8;
   // Explicit choices for authored additional-cost components. `cost_index` indexes the face's

@@ -1798,6 +1798,10 @@ pub struct StackSpellFilter {
     pub min_mana_value: Option<u32>,
     #[serde(default)]
     pub max_mana_value: Option<u32>,
+    /// The spell's controller relative to the player whose spell or ability uses the filter:
+    /// "target spell you control" (Slick Imitator).
+    #[serde(default)]
+    pub controller: TargetController,
 }
 
 /// Spell characteristics that qualify for a source-owned cast-cost reduction (CR 601.2f).
@@ -1898,6 +1902,9 @@ impl StackSpellFilter {
                 }
             } else {
                 validate_mana_value_bounds(filter.min_mana_value, filter.max_mana_value)?;
+                if filter.controller == TargetController::DefendingPlayer {
+                    return Err("a stack filter has no defending player to read".into());
+                }
                 if leaves.contains(&filter) {
                     return Err("stack filter cannot repeat a terminal filter".into());
                 }

@@ -36,7 +36,7 @@ fn issue_350_roamers_routine_keeps_the_basic_land_search_and_harmonize_cost() {
         panic!("Roamer's Routine must keep exactly one library-search effect");
     };
     assert!(!optional);
-    assert_eq!(*count, 1);
+    assert_eq!(*count, tricerules_cards::Amount::Fixed(1));
     let filter = filter
         .as_ref()
         .expect("the search must filter by card type");

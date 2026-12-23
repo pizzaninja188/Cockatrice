@@ -11,6 +11,6 @@
   static_abilities: [(
     ability_id: "static_01",
     presentation: OracleLines([1]),
-    definition: DoubleDamage(subject: CreatureYouControl),
+    definition: ModifyDamage(sources: CreatureYouControl, modification: Double),
   )],
 )

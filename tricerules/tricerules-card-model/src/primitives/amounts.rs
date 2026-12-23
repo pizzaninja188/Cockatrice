@@ -428,6 +428,18 @@ impl CountExpression {
         self.layered_reads().validate_for(consumer)
     }
 
+    /// Validate a count that scales a mana ability's output. The ability never uses the stack, so
+    /// the count must be a public fact of the current battlefield, graveyards or hand, or a
+    /// counter on the source that is paying its cost.
+    pub(crate) fn validate_mana_multiplier(&self) -> Result<(), String> {
+        self.validate()?;
+        if matches!(self, Self::SourceCounterCount { .. }) || self.is_static_available() {
+            Ok(())
+        } else {
+            Err("a mana ability's output scales only with source counters or a public count readable without a resolving event".into())
+        }
+    }
+
     pub(crate) fn validate_attached_static_count(&self) -> Result<(), String> {
         match self {
             Self::AttachedObjectCounterCount => Ok(()),

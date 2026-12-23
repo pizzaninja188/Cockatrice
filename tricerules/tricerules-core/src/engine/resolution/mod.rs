@@ -508,6 +508,21 @@ impl EffectCx<'_> {
         }
     }
 
+    /// The bound earlier step's objects that are still the same permanents on the battlefield.
+    fn previous_battlefield_objects(&self) -> Vec<ObjectId> {
+        self.previous_effect_result
+            .object_refs()
+            .iter()
+            .filter(|selected| {
+                self.engine.object_is_current_battlefield_generation(
+                    selected.object_id,
+                    selected.zone_change_generation,
+                )
+            })
+            .map(|selected| selected.object_id)
+            .collect()
+    }
+
     fn previous_battlefield_object(&self) -> Option<ObjectId> {
         let [selected] = self.previous_effect_result.object_refs() else {
             return None;
@@ -740,7 +755,7 @@ impl GameEngine {
         else {
             return false;
         };
-        let values = CopiableValues {
+        let mut values = CopiableValues {
             source_card_id: item.card_id.clone(),
             source_face_index: item.face_index,
             face: if item.prototyped {
@@ -752,6 +767,11 @@ impl GameEngine {
             room_faces: (definition.layout == Layout::Room).then(|| definition.faces.clone()),
             display_name: face.name.clone(),
         };
+        if item.cast_method == crate::state::SpellCastMethod::Disguise {
+            // CR 707.2 / 708.2: the copied values are the face-down ones, which include no name.
+            values.face.name.clear();
+            values.display_name = "Face-down creature".into();
+        }
         let mut object =
             new_object_from_card(item.id, item.controller, &item.card_id, Zone::Stack, face);
         object.face_up_index = item.face_index;

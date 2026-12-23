@@ -11,14 +11,11 @@
     options: [Mana(option_id: "option_01", presentation: OracleLines([1]), kind: Kicker, cost: "{2}")],
   )],
   spell_effect: [SearchLibrary(
-    count_by_cast_cost: Some((
-      condition: (
-        group_id: "cast_cost_01",
-        option_id: "option_01",
-      ),
-      if_selected: 2,
+    count: CastCost(
+      cast_cost: (group_id: "cast_cost_01", option_id: "option_01"),
+      when_true: 2,
       otherwise: 1,
-    )),
+    ),
     filter: Some((card_type: Some(BasicLand))),
     destination: Battlefield(),
     reveal: true,

@@ -6054,8 +6054,18 @@ fn compile_operation(
                 }])
             }
             SpellEffectKind::ApplyCombatRestriction {
+                scope: super::CombatRestrictionScope::CreatedTokens,
+                ..
+            } => {
+                dependency
+                    .require(&|actual| matches!(actual, ResultType::CreatedTokenBatch { .. }))?;
+                effect.validate(context)?;
+                Ok(Vec::new())
+            }
+            SpellEffectKind::ApplyCombatRestriction {
                 scope: super::CombatRestrictionScope::Source,
                 restriction,
+                ..
             } if context == EffectContext::Ability
                 && restriction
                     == &(super::CombatRestriction {
@@ -6069,6 +6079,7 @@ fn compile_operation(
             SpellEffectKind::ApplyCombatRestriction {
                 scope: super::CombatRestrictionScope::Chosen(filter),
                 restriction,
+                ..
             } if context == EffectContext::Spell
                 && filter.all_terminal_filters_match(|leaf| leaf.kind == TargetKind::Creature)
                 && !restriction.is_empty() =>
@@ -6302,7 +6313,6 @@ fn validate_retained_library_search(
         who,
         optional,
         count,
-        count_by_cast_cost,
         filter,
         selection_constraint,
         slots,
@@ -6316,7 +6326,7 @@ fn validate_retained_library_search(
     else {
         return Err("SearchLibrary requires typed retained selection_bounds".into());
     };
-    if *count == 0 || min > max || *max != *count {
+    if *max == 0 || min > max || *count != Amount::Fixed(*max) {
         return Err(
             "retained SearchLibrary bounds must satisfy 0 <= min <= max == count and count > 0"
                 .into(),
@@ -6324,7 +6334,6 @@ fn validate_retained_library_search(
     }
     if *who != PlayerRecipient::Controller
         || *optional
-        || count_by_cast_cost.is_some()
         || filter.is_some()
         || !matches!(
             selection_constraint,
@@ -6368,7 +6377,6 @@ fn is_resultless_direct_search_base(effect: &SpellEffectKind) -> bool {
         who,
         optional,
         count,
-        count_by_cast_cost,
         filter,
         selection_constraint,
         slots,
@@ -6384,8 +6392,7 @@ fn is_resultless_direct_search_base(effect: &SpellEffectKind) -> bool {
 
     *who == PlayerRecipient::Controller
         && !*optional
-        && *count == 1
-        && count_by_cast_cost.is_none()
+        && *count == Amount::Fixed(1)
         && selection_constraint.is_none()
         && slots.is_empty()
         && *zones == SearchZoneSelection::Fixed(vec![CardSearchZone::Library])
@@ -6453,7 +6460,6 @@ fn is_resultless_direct_battlefield_library_search(effect: &SpellEffectKind) -> 
         who,
         optional,
         count,
-        count_by_cast_cost,
         filter,
         selection_constraint,
         slots,
@@ -6468,14 +6474,14 @@ fn is_resultless_direct_battlefield_library_search(effect: &SpellEffectKind) -> 
         return false;
     };
 
-    let count_and_bounds_match = (*count == 1
+    let count_and_bounds_match = (*count == Amount::Fixed(1)
         && *selection_bounds == Some(SearchSelectionBounds { min: 0, max: 1 }))
-        || (*count == 2 && *selection_bounds == Some(SearchSelectionBounds { min: 0, max: 2 }));
+        || (*count == Amount::Fixed(2)
+            && *selection_bounds == Some(SearchSelectionBounds { min: 0, max: 2 }));
 
     *who == PlayerRecipient::Controller
         && !*optional
         && count_and_bounds_match
-        && count_by_cast_cost.is_none()
         && filter.as_ref().is_some_and(|filter| {
             *filter
                 == ZoneCardFilter {
@@ -6555,7 +6561,6 @@ fn is_resultless_conditional_top_search(effect: &SpellEffectKind) -> bool {
         who,
         optional,
         count,
-        count_by_cast_cost,
         filter,
         selection_constraint,
         slots,
@@ -6581,8 +6586,7 @@ fn is_resultless_conditional_top_search(effect: &SpellEffectKind) -> bool {
     });
     *who == PlayerRecipient::Controller
         && !*optional
-        && *count == 1
-        && count_by_cast_cost.is_none()
+        && *count == Amount::Fixed(1)
         && basic_land
         && selection_constraint.is_none()
         && slots.is_empty()

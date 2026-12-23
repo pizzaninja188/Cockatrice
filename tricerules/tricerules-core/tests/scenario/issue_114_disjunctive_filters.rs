@@ -530,8 +530,7 @@ fn issue_198_shared_predicate_publishes_and_resolves_searches_and_graveyard_targ
             let mut effect = SpellEffectKind::SearchLibrary {
                 who: tricerules_cards::primitives::PlayerRecipient::Controller,
                 optional: false,
-                count: 1,
-                count_by_cast_cost: None,
+                count: tricerules_cards::Amount::Fixed(1),
                 filter: None,
                 selection_constraint: None,
                 slots: Vec::new(),

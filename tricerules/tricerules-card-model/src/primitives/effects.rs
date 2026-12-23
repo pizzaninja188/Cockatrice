@@ -864,6 +864,25 @@ pub enum CombatRestrictionScope {
     Source,
     Chosen(ObjectFilter),
     Matching(ObjectFilter),
+    /// Every token the bound earlier Program step created: Howlsquad Heavy's "That token attacks
+    /// this combat if able". An effect that multiplies the tokens binds each of them.
+    CreatedTokens,
+}
+
+/// How long a resolving [`CombatRestriction`] applies.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum CombatRestrictionDuration {
+    #[default]
+    UntilEndOfTurn,
+    /// "This combat": ends with the current combat phase, so an additional combat phase that turn
+    /// is unaffected (CR 500.8, 511.3).
+    UntilEndOfCombat,
+}
+
+impl CombatRestrictionDuration {
+    fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
 }
 
 /// Where a battlefield permanent is placed in its owner's library.
@@ -2261,12 +2280,14 @@ pub enum SpellEffectKind {
     /// two distinct mechanics over the card's same rules-defined set rather than adding a
     /// speculative generic "has any counter" cohort filter.
     ProtectAllPermanentsYouControlWithCounters,
-    /// Apply attack/block rules through the shared combat-legality path until cleanup. Source and
-    /// chosen scopes bind one physical object; matching scopes remain dynamic because these
+    /// Apply attack/block rules through the shared combat-legality path until cleanup, or only for
+    /// the current combat (`duration`). Source, chosen and created-token scopes bind exact physical objects; matching scopes remain dynamic because these
     /// restrictions modify the rules of the game rather than creature characteristics.
     ApplyCombatRestriction {
         scope: CombatRestrictionScope,
         restriction: CombatRestriction,
+        #[serde(default, skip_serializing_if = "CombatRestrictionDuration::is_default")]
+        duration: CombatRestrictionDuration,
     },
     GainLife {
         amount: Amount,
@@ -2877,13 +2898,13 @@ pub enum SpellEffectKind {
     ProduceManaFromOpponentLands {
         options: Vec<ManaAmount>,
     },
-    /// CR 605 mana ability whose chosen mana option is produced once for each counter of
-    /// `counter` on its source. The source remains on the battlefield while this activated
-    /// ability resolves; its current counter count is read when the ability is activated.
-    /// Astral Cornucopia and Everflowing Chalice share this tapped-source, one-mana-per-counter
-    /// shape. Each option must be exactly one mana unit so the source count is the output amount.
-    ProduceManaPerSourceCounter {
-        counter: CounterKind,
+    /// CR 605 mana ability whose chosen mana option is produced once for each unit of `count`:
+    /// Astral Cornucopia and Everflowing Chalice count charge counters on their source, and
+    /// Howlsquad Heavy counts Goblins you control. The count is read as the ability is activated,
+    /// relative to its source's controller. Each option must be exactly one mana unit so the
+    /// count is the output amount.
+    ProduceManaForEach {
+        count: super::CountExpression,
         options: Vec<ManaAmount>,
     },
     /// CR 605 / 607.2d mana ability: `amount` mana of the color this permanent's linked
@@ -2961,13 +2982,11 @@ pub enum SpellEffectKind {
         /// triggers.
         #[serde(default)]
         optional: bool,
-        /// Number of cards to choose. Existing search effects default to one.
-        #[serde(default = "default_one")]
-        count: u32,
-        /// Optional linked replacement for `count`, fixed by the cast-cost receipt. Grow from the
-        /// Ashes searches for two basics when kicked and one otherwise.
-        #[serde(default)]
-        count_by_cast_cost: Option<CastCostConditionalAmount>,
+        /// Number of cards to choose, fixed as the instruction resolves. Defaults to one. Grow
+        /// from the Ashes reads its kicker (`CastCost`); Point the Way counts its controller's
+        /// speed. The typed Program searches support only a printed number.
+        #[serde(default = "default_amount_one")]
+        count: Amount,
         /// `None` = any card is valid; `Some(f)` = every authored predicate must match.
         #[serde(default)]
         filter: Option<ZoneCardFilter>,
@@ -4101,8 +4120,9 @@ impl SpellEffectKind {
     /// are not walked; each helper owns that recursion. This is the single amount vocabulary
     /// that every amount-dependency helper derives from, so a new `Amount` field is added here.
     ///
-    /// [`Self::LoseLife`]'s target- and reveal-based `LifeAmount`s and the `count_by_cast_cost`
-    /// receipts are separate vocabularies with their own validation.
+    /// [`Self::LoseLife`]'s target- and reveal-based `LifeAmount`s and
+    /// [`Self::ExileTopWithPlayPermission`]'s `count_by_cast_cost` receipt are separate
+    /// vocabularies with their own validation.
     pub(crate) fn amounts(&self) -> impl Iterator<Item = &Amount> {
         let amount = match self {
             Self::DamageTarget { amount, .. }
@@ -4130,6 +4150,7 @@ impl SpellEffectKind {
             | Self::CreateTokenCopies { count: amount, .. }
             | Self::CreateAttackingTokens { count: amount, .. }
             | Self::SelectHandCards { count: amount, .. }
+            | Self::SearchLibrary { count: amount, .. }
             | Self::SetSourceBasePower { amount } => Some(amount),
             Self::LoseLife {
                 amount: LifeAmount::Amount(amount),
@@ -5158,7 +5179,9 @@ impl SpellEffectKind {
             } => Vec::new(),
             SpellEffectKind::ApplyCombatRestriction { scope, .. } => match scope {
                 CombatRestrictionScope::Chosen(target) => vec![TargetRole::Filtered(target)],
-                CombatRestrictionScope::Source | CombatRestrictionScope::Matching(_) => Vec::new(),
+                CombatRestrictionScope::Source
+                | CombatRestrictionScope::Matching(_)
+                | CombatRestrictionScope::CreatedTokens => Vec::new(),
             },
             SpellEffectKind::CreateTokenCopies {
                 source: TokenCopySource::Chosen(target),
@@ -5330,7 +5353,7 @@ impl SpellEffectKind {
             | SpellEffectKind::CreateAttackingTokens { .. }
             | SpellEffectKind::ProduceMana { .. }
             | SpellEffectKind::ProduceManaFromOpponentLands { .. }
-            | SpellEffectKind::ProduceManaPerSourceCounter { .. }
+            | SpellEffectKind::ProduceManaForEach { .. }
             | SpellEffectKind::ProduceManaOfChosenColor { .. }
             | SpellEffectKind::ProduceManaForEachColorAmong { .. }
             | SpellEffectKind::ProduceSplitManaFromRemovedStorageCounters { .. }
@@ -5386,7 +5409,7 @@ impl SpellEffectKind {
         match self {
             Self::ProduceMana { .. }
             | Self::ProduceManaFromOpponentLands { .. }
-            | Self::ProduceManaPerSourceCounter { .. }
+            | Self::ProduceManaForEach { .. }
             | Self::ProduceManaOfChosenColor { .. }
             | Self::ProduceManaForEachColorAmong { .. }
             | Self::ProduceSplitManaFromRemovedStorageCounters { .. } => true,
@@ -5402,15 +5425,15 @@ impl SpellEffectKind {
 
     /// Detect this mana effect anywhere in an effect tree so ability validation can enforce its
     /// single supported top-level shape instead of accepting a nested no-op.
-    pub(crate) fn contains_source_counter_scaled_mana(&self) -> bool {
+    pub(crate) fn contains_count_scaled_mana(&self) -> bool {
         match self {
-            Self::ProduceManaPerSourceCounter { .. } => true,
+            Self::ProduceManaForEach { .. } => true,
             Self::Conditional { effect, .. } | Self::ConditionalCastCost { effect, .. } => {
-                effect.contains_source_counter_scaled_mana()
+                effect.contains_count_scaled_mana()
             }
-            Self::MayBehold { if_beheld, .. } => if_beheld
-                .iter()
-                .any(Self::contains_source_counter_scaled_mana),
+            Self::MayBehold { if_beheld, .. } => {
+                if_beheld.iter().any(Self::contains_count_scaled_mana)
+            }
             _ => false,
         }
     }
@@ -5547,7 +5570,7 @@ impl SpellEffectKind {
             | Self::AddChosenMana { .. }
             | Self::ProduceMana { .. }
             | Self::ProduceManaFromOpponentLands { .. }
-            | Self::ProduceManaPerSourceCounter { .. }
+            | Self::ProduceManaForEach { .. }
             | Self::ProduceManaOfChosenColor { .. }
             | Self::ProduceManaForEachColorAmong { .. }
             | Self::ProduceSplitManaFromRemovedStorageCounters { .. } => true,
@@ -5903,7 +5926,6 @@ impl SpellEffectKind {
             who,
             optional,
             count,
-            count_by_cast_cost,
             filter,
             selection_constraint,
             slots,
@@ -5918,15 +5940,12 @@ impl SpellEffectKind {
         };
 
         let bounds = selection_bounds.as_ref()?;
-        let (first_count, second_count) = match count_by_cast_cost {
-            Some(conditional) => (conditional.if_selected, Some(conditional.otherwise)),
-            None => (*count, None),
+        let (first_count, second_count) = match count {
+            Amount::CastCost(conditional) => (conditional.if_selected, Some(conditional.otherwise)),
+            Amount::Fixed(count) => (*count, None),
+            _ => return None,
         };
-        if *count == 0
-            || first_count == 0
-            || bounds.min > bounds.max
-            || bounds.min > first_count.min(bounds.max)
-        {
+        if first_count == 0 || bounds.min > bounds.max || bounds.min > first_count.min(bounds.max) {
             return None;
         }
         let first_effective_max = first_count.min(bounds.max);
@@ -8154,10 +8173,15 @@ impl SpellEffectKind {
                     Ok(())
                 }
             }
-            SpellEffectKind::ApplyCombatRestriction { scope, restriction } => {
+            SpellEffectKind::ApplyCombatRestriction {
+                scope, restriction, ..
+            } => {
                 restriction.validate()?;
                 match scope {
-                    CombatRestrictionScope::Source => Ok(()),
+                    // Program validation requires the created-token binding this scope reads.
+                    CombatRestrictionScope::Source | CombatRestrictionScope::CreatedTokens => {
+                        Ok(())
+                    }
                     CombatRestrictionScope::Chosen(target) => {
                         if !target.is_permanent_only() {
                             Err(format!(
@@ -8243,16 +8267,16 @@ impl SpellEffectKind {
                 }
                 Ok(())
             }
-            SpellEffectKind::ProduceManaPerSourceCounter { counter, options } => {
+            SpellEffectKind::ProduceManaForEach { count, options } => {
                 if context == EffectContext::Spell {
                     return Err(
-                        "ProduceManaPerSourceCounter is only valid on a mana ability, not a spell"
+                        "ProduceManaForEach is only valid on a mana ability, not a spell"
                             .into(),
                     );
                 }
-                counter.validate()?;
+                count.validate_mana_multiplier()?;
                 if options.is_empty() {
-                    return Err("ProduceManaPerSourceCounter requires at least one option".into());
+                    return Err("ProduceManaForEach requires at least one option".into());
                 }
                 if options.iter().any(|amount| {
                     [amount.w, amount.u, amount.b, amount.r, amount.g, amount.c]
@@ -8265,7 +8289,7 @@ impl SpellEffectKind {
                             .any(|&count| count > 1)
                 }) {
                     return Err(
-                        "ProduceManaPerSourceCounter options must each contain exactly one mana"
+                        "ProduceManaForEach options must each contain exactly one mana"
                             .into(),
                     );
                 }
@@ -8389,7 +8413,6 @@ impl SpellEffectKind {
                 zones,
                 destination,
                 conditional_destination,
-                count_by_cast_cost,
                 ..
             } => {
                 if matches!(
@@ -8400,13 +8423,12 @@ impl SpellEffectKind {
                 ) {
                     return Err("SearchLibrary requires a single player recipient".into());
                 }
-                if slots.is_empty() && *count == 0 {
+                if slots.is_empty() && *count == Amount::Fixed(0) {
                     return Err("SearchLibrary requires a positive count".into());
                 }
                 if *selection_constraint == Some(SearchSelectionConstraint::SharedLandType)
                     && (*optional
-                        || *count != 2
-                        || count_by_cast_cost.is_some()
+                        || *count != Amount::Fixed(2)
                         || !slots.is_empty()
                         || !matches!(zones, SearchZoneSelection::Fixed(zones) if zones == &[CardSearchZone::Library])
                         || filter.as_ref().and_then(|filter| filter.card_type)
@@ -8416,13 +8438,13 @@ impl SpellEffectKind {
                 {
                     return Err("shared land type requires a mandatory two-basic library search to the battlefield tapped without slots, conditional count/destination, or result binding".into());
                 }
-                if !slots.is_empty() && (filter.is_some() || count_by_cast_cost.is_some()) {
+                if !slots.is_empty() && (filter.is_some() || !matches!(count, Amount::Fixed(_))) {
                     return Err(
-                        "SearchLibrary heterogeneous slots cannot combine with filter or count_by_cast_cost"
+                        "SearchLibrary heterogeneous slots cannot combine with filter or a computed count"
                             .into(),
                     );
                 }
-                if count_by_cast_cost.as_ref().is_some_and(|conditional| {
+                if count.cast_cost_amount().is_some_and(|conditional| {
                     conditional.if_selected == 0 || conditional.otherwise == 0
                 }) {
                     return Err("SearchLibrary cast-cost counts must be positive".into());
@@ -8464,8 +8486,7 @@ impl SpellEffectKind {
                     conditional.condition.validate_without_self_entry_spell()?;
                 }
                 if *destination == SearchDestination::BattlefieldTappedThenHand
-                    && (*count != 2
-                        || count_by_cast_cost.is_some()
+                    && (*count != Amount::Fixed(2)
                         || !slots.is_empty()
                         || !matches!(zones, SearchZoneSelection::Fixed(zones) if zones == &[CardSearchZone::Library])
                         || conditional_destination.is_some())
@@ -9186,6 +9207,9 @@ pub enum EffectDuration {
     /// spell or ability (Giant Growth, firebreathing) — independent of their source once made
     /// (CR 611.2g), so they persist even if the source permanent later leaves the battlefield.
     UntilEndOfTurn,
+    /// "This combat": expires when the current combat phase ends (CR 511.3), including when the
+    /// turn ends during combat (CR 725.1d).
+    UntilEndOfCombat,
     /// CR 611.2a / 514.2: expires during the cleanup step of the named player's first actual turn
     /// after the effect was created. Capturing the turn instance makes inserted and skipped turns
     /// behave without predicting future turn order.

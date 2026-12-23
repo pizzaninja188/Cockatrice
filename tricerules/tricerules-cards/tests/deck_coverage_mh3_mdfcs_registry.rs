@@ -100,6 +100,7 @@ fn sundering_front_keeps_target_controller_search_and_dynamic_restriction_ordere
         SpellEffectKind::ApplyCombatRestriction {
             scope: CombatRestrictionScope::Matching(filter),
             restriction: CombatRestriction { cant_block: true, .. },
+            ..
         } if filter.kind == TargetKind::Creature
             && filter.excluded_keywords == [Keyword::Flying]
     ));
