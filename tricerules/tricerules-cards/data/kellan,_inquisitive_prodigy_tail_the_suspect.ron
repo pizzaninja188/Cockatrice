@@ -1,0 +1,51 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle 2f2d75a0-d751-4c74-b357-8f92a992447f; Scryfall rulings (2024-02-02) checked 2026-12-22:
+// if the target artifact isn't destroyed (it is indestructible, say) you still draw while you
+// control it; the additional land play is cumulative with similar effects. CR 508.1 (attacks),
+// 608.2h (the target's current controller, or its last one once destroyed), 701.8 (destroy),
+// 701.16a/111.10f (investigate), 716 (Adventurer cards), 305.2/305.2a/305.3, 514.2.
+(
+  id: "kellan,_inquisitive_prodigy_tail_the_suspect",
+  name: "Kellan, Inquisitive Prodigy // Tail the Suspect",
+  layout: Adventure,
+  faces: [
+    (
+      name: "Kellan, Inquisitive Prodigy",
+      face_id: "kellan_inquisitive_prodigy",
+      mana_cost: "{2}{G}{U}",
+      types: ["Creature", "Human", "Faerie", "Detective"],
+      supertypes: ["Legendary"],
+      power: 3,
+      toughness: 4,
+      keywords: [Flying, Vigilance],
+      triggered_abilities: [(
+        ability_id: "triggered_01",
+        presentation: OracleLines([2]),
+        trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+        effect: [
+          Destroy(subject: Chosen((kind: AnyPermanent, permanent_types: [Artifact]))),
+          Conditional(
+            condition: ObjectControlledBy(
+              object: ChosenTarget(group_index: 0, target_index: 0),
+              players: Controller,
+            ),
+            effect: Draw(count: 1),
+          ),
+        ],
+        targeting: Some((groups: [(
+          min: 0,
+          max: 1,
+          prompt: "Choose up to one target artifact",
+          effect_indices: [0],
+        )])),
+      )],
+    ),
+    (
+      name: "Tail the Suspect",
+      face_id: "tail_the_suspect",
+      mana_cost: "{G}{U}",
+      types: ["Sorcery", "Adventure"],
+      spell_effect: [Investigate(count: 1), ExtraLandPlaysThisTurn(count: 1)],
+    ),
+  ],
+)

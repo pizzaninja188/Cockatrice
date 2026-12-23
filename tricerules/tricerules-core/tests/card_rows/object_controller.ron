@@ -1,0 +1,75 @@
+[
+  (
+    name: "kellan destroys an artifact you control and draws",
+    setup: [
+      Battlefield(card: "kellan,_inquisitive_prodigy_tail_the_suspect", name: "kellan"),
+      Battlefield(card: "sol_ring"),
+      Battlefield(card: "grizzly_bears"),
+    ],
+    play: [
+      Attack(["kellan"]),
+      Rejected(TriggerTargets([Object("grizzly_bears")])),
+      TriggerTargets([Object("sol_ring")]),
+      ResolveAll,
+      Expect([InZone("sol_ring", "Graveyard"), LibraryLost(0, 1), LibraryLost(1, 0), HandChange(0, 1), Untapped("kellan")]),
+    ],
+  ),
+  (
+    name: "kellan draws nothing for an opponent's artifact",
+    setup: [
+      Battlefield(card: "kellan,_inquisitive_prodigy_tail_the_suspect", name: "kellan"),
+      Battlefield(card: "sol_ring", player: 1),
+    ],
+    play: [
+      Attack(["kellan"]),
+      TriggerTargets([Object("sol_ring")]),
+      ResolveAll,
+      Expect([InZone("sol_ring", "Graveyard"), LibraryLost(0, 0), LibraryLost(1, 0)]),
+    ],
+  ),
+  (
+    name: "kellan may target nothing and then draws nothing",
+    setup: [
+      Battlefield(card: "kellan,_inquisitive_prodigy_tail_the_suspect", name: "kellan"),
+      Battlefield(card: "sol_ring"),
+    ],
+    play: [
+      Attack(["kellan"]),
+      TriggerTargets([]),
+      ResolveAll,
+      Expect([InZone("sol_ring", "Battlefield"), LibraryLost(0, 0)]),
+    ],
+  ),
+  // Ruling 2024-02-02: the draw needs only control of the artifact, not its destruction.
+  (
+    name: "kellan draws for your indestructible artifact",
+    setup: [
+      Battlefield(card: "kellan,_inquisitive_prodigy_tail_the_suspect", name: "kellan"),
+      Battlefield(card: "darksteel_ingot"),
+    ],
+    play: [
+      Attack(["kellan"]),
+      TriggerTargets([Object("darksteel_ingot")]),
+      ResolveAll,
+      Expect([InZone("darksteel_ingot", "Battlefield"), LibraryLost(0, 1)]),
+    ],
+  ),
+  // Control counts as the artifact is destroyed, not when it is targeted, and not ownership.
+  (
+    name: "kellan draws for an opponent's artifact you took in response",
+    setup: [
+      Battlefield(card: "kellan,_inquisitive_prodigy_tail_the_suspect", name: "kellan"),
+      Battlefield(card: "ornithopter", player: 1),
+      Hand(card: "ray_of_command"),
+    ],
+    play: [
+      Attack(["kellan"]),
+      TriggerTargets([Object("ornithopter")]),
+      Cast(card: "ray_of_command", targets: [Object("ornithopter")]),
+      Pass,
+      Expect([Controller("ornithopter", 0), StackSize(1), LibraryLost(0, 0)]),
+      ResolveAll,
+      Expect([InZone("ornithopter", "Graveyard"), LibraryLost(0, 1), LibraryLost(1, 0)]),
+    ],
+  ),
+]

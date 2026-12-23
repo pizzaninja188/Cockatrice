@@ -239,20 +239,37 @@ fn urban_evolution_draws_three_then_allows_one_more_land() {
 
 #[test]
 fn adventures_grant_one_more_land_then_cast_the_creature_from_exile() {
-    for (index, (card, creature, keyword, power, toughness)) in [
+    let simic = |c| ManaGift {
+        g: 1,
+        u: 1,
+        c,
+        ..Default::default()
+    };
+    for (index, (card, creature, [adventure_mana, creature_mana], keywords, size, clues)) in [
         (
             "beanstalk_wurm_plant_beans",
             "Beanstalk Wurm",
-            Keyword::Reach,
-            5,
-            4,
+            [green(1, 1), green(1, 4)],
+            &[Keyword::Reach][..],
+            (5, 4),
+            0,
         ),
         (
             "beorn,_reluctant_host_till_and_tend",
             "Beorn, Reluctant Host",
-            Keyword::Trample,
-            5,
-            5,
+            [green(1, 1), green(1, 4)],
+            &[Keyword::Trample],
+            (5, 5),
+            0,
+        ),
+        // Tail the Suspect investigates first.
+        (
+            "kellan,_inquisitive_prodigy_tail_the_suspect",
+            "Kellan, Inquisitive Prodigy",
+            [simic(0), simic(2)],
+            &[Keyword::Flying, Keyword::Vigilance],
+            (3, 4),
+            1,
         ),
     ]
     .into_iter()
@@ -260,7 +277,7 @@ fn adventures_grant_one_more_land_then_cast_the_creature_from_exile() {
     {
         let mut e = engine(306_010 + index as u64);
         let object = inject_card_into_hand(&mut e, 0, card);
-        give_mana(&mut e, 0, green(1, 1));
+        give_mana(&mut e, 0, adventure_mana);
         let slot = hand_index_for_card(&e, 0, card);
         e.apply_scenario_command(0, &cast_spell_face(slot, vec![], 1))
             .unwrap_or_else(|error| panic!("cast the Adventure of {card}: {error}"));
@@ -271,10 +288,16 @@ fn adventures_grant_one_more_land_then_cast_the_creature_from_exile() {
             Zone::Exile,
             "{card} goes on an adventure"
         );
+        let clue_count = e.state.players[0]
+            .battlefield
+            .iter()
+            .filter(|oid| e.state.objects[*oid].card_id == "clue")
+            .count();
+        assert_eq!(clue_count, clues, "{card}");
         assert_eq!(this_turn_land_grants(&e, 0), [1], "{card}");
         assert_eq!(play_forests_until_refused(&mut e), 2, "{card}");
 
-        give_mana(&mut e, 0, green(1, 4));
+        give_mana(&mut e, 0, creature_mana);
         let action = e.initial_response_batch().legal_by_player[&0]
             .zone_cast_actions
             .iter()
@@ -301,10 +324,12 @@ fn adventures_grant_one_more_land_then_cast_the_creature_from_exile() {
         let characteristics = e.characteristics(object).unwrap();
         assert_eq!(
             (characteristics.power, characteristics.toughness),
-            (Some(power), Some(toughness)),
+            (Some(size.0), Some(size.1)),
             "{creature}"
         );
-        assert!(characteristics.keywords.contains(&keyword), "{creature}");
+        for keyword in keywords {
+            assert!(characteristics.keywords.contains(keyword), "{creature}");
+        }
     }
 }
 
