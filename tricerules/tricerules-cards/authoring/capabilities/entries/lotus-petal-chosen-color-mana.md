@@ -40,9 +40,8 @@
 
 ## Shipped card evidence
 
-- `lotus_petal` — definition: [Lotus Petal](../../../data/lotus_petal.ron) — review map:
-  [map](../../review-maps/lotus_petal.json).
-- **Whole-card readiness:** `Unassessed` in this index pass. The linked map records prior complete-definition review; this entry assesses only the mana ability.
+- `lotus_petal` — definition: [Lotus Petal](../../../data/lotus_petal.ron).
+- **Whole-card readiness:** `Unassessed` in this index pass. This entry assesses only the mana ability.
 
 ## Semantic test coverage
 
@@ -63,7 +62,6 @@
 - **Reviewed revision:** `34bb8f7ccaee20e69ae3d0c90dde65edaf23f76b`.
 - **Reviewed paths:**
   - `tricerules/tricerules-cards/data/lotus_petal.ron`
-  - `tricerules/tricerules-cards/authoring/review-maps/lotus_petal.json`
   - `tricerules/tricerules-core/tests/scenario/deck_coverage_lotus_petal.rs`
   - `tricerules/tricerules-card-model/src/primitives/costs.rs`
   - `tricerules/tricerules-card-model/src/primitives/effects.rs`

@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle 467e22c3-6107-40ff-afc7-5960710c970b.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 (
   id: "adamant_will",
   name: "Adamant Will",

@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle f064a39e-ebb3-47b5-bd06-f39b02b95eaf.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // CR 502.3 (untap step) grants an additional untap attempt during each other player's
 // untap step; the permanent still untaps normally during its controller's untap step.
 (

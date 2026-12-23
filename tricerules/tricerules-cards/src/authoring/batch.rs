@@ -200,7 +200,7 @@ pub fn prepare(
             if score == 0.0 {
                 continue;
             }
-            analogues.push((score, json!({"id":card.id,"name":card.name,"path":paths[&card.id],"score":score,"sha256":hash_file(&paths[&card.id])?,"differences":differences(from,source),"review_map":read_map(package,&card.id)?})));
+            analogues.push((score, json!({"id":card.id,"name":card.name,"path":paths[&card.id],"score":score,"sha256":hash_file(&paths[&card.id])?,"differences":differences(from,source)})));
         }
         analogues.sort_by(|a, b| {
             b.0.total_cmp(&a.0)
@@ -213,13 +213,6 @@ pub fn prepare(
             .collect();
         for analogue in &analogues {
             dependencies.push(PathBuf::from(analogue["path"].as_str().unwrap()));
-            let map = package.join("authoring/review-maps").join(format!(
-                "{}.json",
-                crate::portable_file_stem(analogue["id"].as_str().unwrap())
-            ));
-            if map.exists() {
-                dependencies.push(map);
-            }
         }
         let faces = source["card_faces"]
             .as_array()
@@ -285,14 +278,4 @@ fn differences(from: &Value, to: &Value) -> Vec<Value> {
     .filter(|field| from[*field] != to[*field])
     .map(|field| json!({"field":field,"from":from[field],"to":to[field]}))
     .collect()
-}
-
-fn read_map(package: &Path, id: &str) -> Result<Value, String> {
-    let path = package
-        .join("authoring/review-maps")
-        .join(format!("{}.json", crate::portable_file_stem(id)));
-    if !path.exists() {
-        return Ok(Value::Null);
-    }
-    serde_json::from_slice(&fs::read(path).map_err(|e| e.to_string())?).map_err(|e| e.to_string())
 }

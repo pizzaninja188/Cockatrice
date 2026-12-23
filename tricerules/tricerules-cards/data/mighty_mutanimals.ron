@@ -1,5 +1,4 @@
 // Oracle and rulings checked 2026-09-22 against pinned Scryfall oracle fcdc7dfc-04b5-411a-ab49-282b9c2608e2; no card-specific rulings.
-// Reviewed direct-RON mapping: authoring/review-maps/mighty_mutanimals.json.
 (
   id: "mighty_mutanimals",
   name: "Mighty Mutanimals",

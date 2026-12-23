@@ -3,9 +3,8 @@ param([string] $PowerShell = (Get-Process -Id $PID).Path)
 $fixture = New-WorkflowFixture
 try {
     $data = Join-Path $fixture 'tricerules/tricerules-cards/data'
-    $maps = Join-Path $fixture 'tricerules/tricerules-cards/authoring/review-maps'
     $scenarios = Join-Path $fixture 'tricerules/tricerules-core/tests/scenario'
-    foreach ($dir in @($data, $maps, $scenarios)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
+    foreach ($dir in @($data, $scenarios)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
     [IO.File]::WriteAllText((Join-Path $data 'other.ron'), 'existing card')
     [IO.File]::WriteAllText((Join-Path $scenarios 'example.rs'), 'existing scenario')
     [IO.File]::WriteAllText((Join-Path $fixture 'inventory.txt'), "scripts/verify.ps1`ntricerules/Cargo.toml`n")
@@ -16,7 +15,7 @@ try {
 if ($tool -eq 'git' -and $arguments -contains '--stage') { exit 0 }
 if ($tool -eq 'git' -and $arguments -contains 'ls-files') {
     $names = @(Get-Content -LiteralPath (Join-Path $root 'inventory.txt'))
-    foreach ($directory in @('tricerules/tricerules-cards/data', 'tricerules/tricerules-cards/authoring/review-maps', 'tricerules/tricerules-core/tests')) {
+    foreach ($directory in @('tricerules/tricerules-cards/data', 'tricerules/tricerules-core/tests')) {
         $names += @(Get-ChildItem -LiteralPath (Join-Path $root $directory) -File -Recurse -Force | ForEach-Object {
             $_.FullName.Substring($root.Length + 1).Replace('\', '/')
         })
@@ -25,7 +24,7 @@ if ($tool -eq 'git' -and $arguments -contains 'ls-files') {
     exit 0
 }
 if ($tool -eq 'cargo' -and $arguments -contains '--version') { Write-Output 'fixture cargo 1'; exit 0 }
-if ($tool -eq 'cargo' -and $arguments -contains '--exact' -and (Test-Path (Join-Path $root 'ignored-test'))) {
+if ($tool -eq 'cargo' -and $arguments -contains 'example::' -and (Test-Path (Join-Path $root 'ignored-test'))) {
     Write-Output 'test result: ok. 0 passed; 0 failed; 1 ignored;'
     exit 0
 }
@@ -44,28 +43,26 @@ if ($tool -eq 'cargo' -and $arguments -contains 'clippy' -and (Test-Path (Join-P
     $baseline = Get-Content -LiteralPath $baselinePath -Raw | ConvertFrom-Json
     Assert-Workflow ($baseline.Status -eq 'Pass' -and $baseline.RoutineBaseline.StartSha256 -eq $baseline.RoutineBaseline.EndSha256) 'Full baseline was not bound to stable inputs.'
 
-    [IO.File]::WriteAllText((Join-Path $data 'example.ron'), 'new card')
-    @{ tokens = @(); semantic_fixtures = @(@{ test = 'scenario example::actual_card'; covers = 'actual behavior' });
-        complete_definition_review_confirmed = $true } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $maps 'example.json')
-    [IO.File]::AppendAllText((Join-Path $scenarios 'example.rs'), ' plus actual card scenario')
+    [IO.File]::WriteAllText((Join-Path $data 'example.ron'), '(id: "example")')
+    [IO.File]::AppendAllText((Join-Path $scenarios 'example.rs'), ' plus a scenario for "example"')
     $before = @(Read-WorkflowTrace $fixture).Count
     $result = Invoke-WorkflowFixture $fixture 'verify.ps1' @('-Side', 'Rust', '-CardData', '-RoutineRonBaseline', $baselinePath)
     Assert-Workflow ($result.ExitCode -eq 0) "Eligible narrow gate failed: $($result.Output)"
     $trace = @(Read-WorkflowTrace $fixture | Select-Object -Skip $before)
     Assert-Workflow (@($trace | Where-Object { $_.Tool -eq 'cargo' -and $_.Arguments -contains 'tricerules-cards' -and $_.Arguments[0] -eq 'test' -and $_.Arguments -notcontains 'authoring' }).Count -eq 1) 'Full card package tests were not run.'
     Assert-Workflow (@($trace | Where-Object { $_.Tool -eq 'cargo' -and $_.Arguments -contains 'conformance' }).Count -eq 1) 'Full conformance target was not run.'
-    Assert-Workflow (@($trace | Where-Object { $_.Arguments -contains 'example::actual_card' -and $_.Arguments -contains '--exact' }).Count -eq 1) 'Affected scenario was not executed exactly.'
+    Assert-Workflow (@($trace | Where-Object { $_.Arguments -contains 'example::' }).Count -eq 1) 'The affected scenario module was not executed.'
     Assert-Workflow (@($trace | Where-Object { $_.Tool -eq 'cargo' -and $_.Arguments.Count -eq 1 -and $_.Arguments[0] -eq 'test' }).Count -eq 0) 'Narrow gate unexpectedly ran the entire workspace test suite.'
 
     Set-Content -LiteralPath (Join-Path $fixture 'zero-tests') -Value 'fixture'
     $result = Invoke-WorkflowFixture $fixture 'verify.ps1' @('-Side', 'Rust', '-CardData', '-RoutineRonBaseline', $baselinePath)
-    Assert-Workflow ($result.ExitCode -ne 0 -and $result.Output -match 'Expected exactly one executed') 'A zero-test semantic result was accepted.'
+    Assert-Workflow ($result.ExitCode -ne 0 -and $result.Output -match 'Expected at least one executed') 'A zero-test semantic result was accepted.'
     Remove-Item -LiteralPath (Join-Path $fixture 'zero-tests')
     Set-Content -LiteralPath (Join-Path $fixture 'ignored-test') -Value 'fixture'
     $result = Invoke-WorkflowFixture $fixture 'verify.ps1' @('-Side', 'Rust', '-CardData', '-RoutineRonBaseline', $baselinePath)
-    Assert-Workflow ($result.ExitCode -ne 0 -and $result.Output -match 'Expected exactly one executed') 'An ignored semantic test was accepted.'
+    Assert-Workflow ($result.ExitCode -ne 0 -and $result.Output -match 'Expected at least one executed') 'An ignored semantic test was accepted.'
     Remove-Item -LiteralPath (Join-Path $fixture 'ignored-test')
-    Set-Content -LiteralPath (Join-Path $fixture 'fail-pattern') -Value 'cargo test.*example::actual_card' -NoNewline
+    Set-Content -LiteralPath (Join-Path $fixture 'fail-pattern') -Value 'cargo test.*example::' -NoNewline
     $result = Invoke-WorkflowFixture $fixture 'verify.ps1' @('-Side', 'Rust', '-CardData', '-RoutineRonBaseline', $baselinePath)
     Assert-Workflow ($result.ExitCode -eq 7 -and $result.Output -match 'fixture complete failure log') 'A failing semantic scenario lost its exit code or log.'
     Remove-Item -LiteralPath (Join-Path $fixture 'fail-pattern')

@@ -1,6 +1,5 @@
 // Oracle and rulings checked 2026-09-20 against pinned Scryfall oracle 58f83528-9110-4895-b5ea-51b90af30a8d.
-// Handwritten typed definition promoted through the reviewed direct-RON path (#338);
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
+// Handwritten typed definition (#338).
 (
   id: "seize_the_spoils",
   name: "Seize the Spoils",

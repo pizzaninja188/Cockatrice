@@ -74,12 +74,9 @@ The reviewed Rampant Growth, Farseek, and Larval Scoutlander definitions are dir
 coverage above is independent of any text-to-card generation route.
 ## Shipped card evidence
 
-- `rampant_growth` — definition: [Rampant Growth](../../../data/rampant_growth.ron) — review map:
-  [map](../../review-maps/rampant_growth.json).
-- `farseek` — definition: [Farseek](../../../data/farseek.ron) — review map:
-  [map](../../review-maps/farseek.json).
-- `larval_scoutlander` — definition: [Larval Scoutlander](../../../data/generated/l/larval_scoutlander.ron) —
-  review map: [map](../../review-maps/larval_scoutlander.json).
+- `rampant_growth` — definition: [Rampant Growth](../../../data/rampant_growth.ron).
+- `farseek` — definition: [Farseek](../../../data/farseek.ron).
+- `larval_scoutlander` — definition: [Larval Scoutlander](../../../data/generated/l/larval_scoutlander.ron).
 - **Whole-card readiness:** `Unassessed` in this navigation entry. The linked maps record independent
   complete-definition reviews; capability evidence does not replace applicable delivery gates.
 
@@ -104,8 +101,8 @@ coverage above is independent of any text-to-card generation route.
 
 ## Presentation prerequisites
 
-- The spell review maps link the Oracle lines to their typed search effects; Larval Scoutlander's
-  map links its ETB, Station, and threshold lines to typed paths. Scenarios inspect the
+- The definitions link their search, ETB, Station, and threshold abilities to Oracle lines.
+  Scenarios inspect the
   `LibrarySearch` choice kind and relevant private-search outcomes, but do not establish client
   rendering or manual play acceptance.
 
@@ -115,9 +112,6 @@ coverage above is independent of any text-to-card generation route.
 - **Reviewed paths:**
   - `tricerules/tricerules-cards/data/rampant_growth.ron`
   - `tricerules/tricerules-cards/data/farseek.ron`
-  - `tricerules/tricerules-cards/authoring/review-maps/rampant_growth.json`
-  - `tricerules/tricerules-cards/authoring/review-maps/farseek.json`
-  - `tricerules/tricerules-cards/authoring/review-maps/larval_scoutlander.json`
   - `tricerules/tricerules-cards/data/generated/l/larval_scoutlander.ron`
   - `tricerules/tricerules-core/tests/scenario/deck_coverage_search_lands.rs`
   - `tricerules/tricerules-core/tests/scenario/issue_423_station_thresholds.rs`

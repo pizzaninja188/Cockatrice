@@ -1,5 +1,4 @@
 // Oracle and rulings checked 2026-09-22 against pinned Scryfall oracle 73733fa5-d292-40ec-8f17-05ba5feb40ab; no card-specific rulings.
-// Reviewed direct-RON mapping: authoring/review-maps/reckless_lackey.json.
 (
   id: "reckless_lackey",
   name: "Reckless Lackey",

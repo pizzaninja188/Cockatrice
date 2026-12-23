@@ -2,7 +2,7 @@
 //!
 //! In Rust every battlefield and graveyard cohort count is one `CountExpression::Cohort`. The
 //! serialized form keeps the established single-zone spellings as exact shorthands, so card RON,
-//! review-map typed paths and serialized snapshots stay byte-for-byte stable:
+//! typed test expectations and serialized snapshots stay byte-for-byte stable:
 //!
 //! | Shorthand | Cohort | Aggregate |
 //! |---|---|---|

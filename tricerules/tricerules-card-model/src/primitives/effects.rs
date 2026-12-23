@@ -8902,7 +8902,7 @@ fn one() -> u32 {
     1
 }
 
-/// Keeps ordinary counters' serialized shape (and review-map typed paths) unchanged.
+/// Keeps ordinary counters' serialized shape unchanged.
 fn is_default_spell_card_destination(destination: &SpellCardDestination) -> bool {
     *destination == SpellCardDestination::Graveyard
 }

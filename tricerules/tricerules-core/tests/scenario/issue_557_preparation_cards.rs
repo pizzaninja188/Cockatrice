@@ -1,4 +1,4 @@
-//! Issue #557: the five Preparation cards admitted once review maps could classify Scryfall's
+//! Issue #557: the five Preparation cards admitted once the source check could classify Scryfall's
 //! `prepare` layout. Each test casts the actual creature face, proves it enters prepared
 //! (CR 723.3a/c), casts the exiled prepare-spell copy (which unprepares the source as it becomes
 //! cast, CR 723.3c / 601.2i) and asserts the inset spell's printed result.

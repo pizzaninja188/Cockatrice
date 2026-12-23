@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle 3cc333a1-c854-4b7c-8002-910e48222371.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // CR 301.5 / 702.6 (Equipment and equip) and CR 613.4c (attached P/T modification).
 (
   id: "well-worn_spatula",

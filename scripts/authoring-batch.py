@@ -1,7 +1,7 @@
 """Offline readiness checks, immutable review bundles and measured command phases.
 
 No source downloads, Git writes, card promotion or semantic approval. Use via the
-PowerShell wrapper; final CardData validates the full evidence contract.
+PowerShell wrapper; the final affected-side gate still applies.
 """
 import argparse
 from datetime import datetime, timezone
@@ -79,60 +79,6 @@ def candidate_status(entry):
             "meaning": "Selection aid only; recheck current registry, ownership, source and complete-card readiness before execution."}
 
 
-def map_scaffold(typed, source, tests):
-    """Use explicit presentation pointers, not Oracle text similarity, to draft line mappings."""
-    if typed.get("name") != source.get("name") or not source.get("oracle_id"):
-        raise ValueError("typed definition and exact Oracle source identity must match")
-    faces = typed.get("faces", [])
-    source_faces = source.get("card_faces") or [source]
-    if not faces or len(faces) != len(source_faces):
-        raise ValueError("typed/source face count mismatch")
-    spans, catalogue, tokens = [], [], set()
-    for index, (face, external) in enumerate(zip(faces, source_faces)):
-        if face.get("name") != external.get("name") or not face.get("face_id"):
-            raise ValueError("typed/source face identity mismatch")
-        text = external.get("oracle_text", "").replace("\r\n", "\n").replace("\r", "\n")
-        lines = [line.strip() for line in text.split("\n") if line.strip()]
-        by_line = {n: [] for n in range(1, len(lines) + 1)}
-
-        def walk(value, pointer):
-            catalogue.append(pointer)
-            if isinstance(value, dict):
-                presentation = value.get("presentation")
-                if isinstance(presentation, dict) and "OracleLines" in presentation:
-                    numbers = presentation["OracleLines"]
-                    if (not isinstance(numbers, list) or not numbers or
-                            any(type(n) is not int or n not in by_line for n in numbers) or
-                            numbers != sorted(set(numbers))):
-                        raise ValueError(f"invalid OracleLines at {pointer}")
-                    for number in numbers:
-                        by_line[number].append(pointer)
-                for key, child in value.items():
-                    if key in ("CreateTokens", "CreateAttackingTokens") and isinstance(child, dict) and isinstance(child.get("token"), str):
-                        tokens.add(child["token"])
-                    if key == "CreateTokenBatch" and isinstance(child, dict) and isinstance(child.get("tokens"), list):
-                        tokens.update(token for token in child["tokens"] if isinstance(token, str))
-                    walk(child, pointer + "/" + key.replace("~", "~0").replace("/", "~1"))
-            elif isinstance(value, list):
-                for n, child in enumerate(value):
-                    walk(child, f"{pointer}/{n}")
-
-        walk(face, f"/faces/{index}")
-        for number, paths in by_line.items():
-            span = dict(face_id=face["face_id"], start_line=number, end_line=number, typed_paths=paths)
-            if not paths:
-                span["unresolved_reason"] = "UNREVIEWED: map this source clause to the exact typed paths"
-            spans.append(span)
-    fixtures = []
-    for test in tests:
-        if not re.fullmatch(r"(?:scenario |[A-Za-z0-9_]+::)[A-Za-z0-9_]+(?:::[A-Za-z0-9_]+)*", test):
-            raise ValueError(f"noncanonical semantic test reference: {test}")
-        fixtures.append({"test": test, "covers": "UNREVIEWED: specify independently asserted clause coverage"})
-    return ({"format_version": 1, "oracle_id": source["oracle_id"], "spans": spans,
-             "primitive_references": [], "tokens": sorted(tokens), "semantic_fixtures": fixtures,
-             "complete_definition_review_confirmed": False}, catalogue)
-
-
 def validate_assessments(packet, cards, rows, parent):
     identities = {card["id"]: card for card in packet["cards"]}
     seen = set()
@@ -181,53 +127,6 @@ def validate_assessments(packet, cards, rows, parent):
     return dependencies
 
 
-def validate_maps(packet, cards, drafts, parent):
-    by_id = {draft["id"]: draft for draft in drafts}
-    sources = {source["id"]: source for source in packet["cards"]}
-    paths = []
-    for card in cards:
-        draft = by_id[card["id"]]
-        source = sources[card["id"]]
-        if draft["name"] != source["name"]:
-            raise ValueError("draft name must equal the exact source identity")
-        path = located(parent, card["review_map"])
-        mapping = read(path)
-        if mapping.get("format_version") != 1 or mapping.get("oracle_id") != source["oracle_id"]:
-            raise ValueError("review-map identity/version mismatch")
-        covered = set()
-        expected = {(line["face"], line["line"]) for line in source["oracle_lines"]}
-        for span in mapping["spans"]:
-            if span["face_id"] not in draft["faces"]:
-                raise ValueError("review-map face identity mismatch")
-            face = draft["faces"].index(span["face_id"])
-            if span["start_line"] > span["end_line"] or not span["typed_paths"]:
-                raise ValueError("empty map span or typed paths")
-            for line in range(span["start_line"], span["end_line"] + 1):
-                key = (face, line)
-                if key not in expected or key in covered:
-                    raise ValueError("overlapping or nonexistent map source line")
-                covered.add(key)
-            for pointer in span["typed_paths"]:
-                if not isinstance(pointer, str) or not pointer.startswith("/"):
-                    raise ValueError("typed path must be a JSON pointer")
-                value = draft["typed"]
-                try:
-                    for part in pointer.split("/")[1:]:
-                        part = part.replace("~1", "/").replace("~0", "~")
-                        if isinstance(value, list):
-                            if not re.fullmatch(r"0|[1-9][0-9]*", part):
-                                raise ValueError("noncanonical array index")
-                            value = value[int(part)]
-                        else:
-                            value = value[part]
-                except (KeyError, IndexError, ValueError, TypeError) as error:
-                    raise ValueError(f"unresolved typed map pointer: {pointer}") from error
-        if covered != expected:
-            raise ValueError("review-map must cover every source face/line")
-        paths.append(path)
-    return paths
-
-
 def preflight(manifest, exe, output):
     manifest = manifest.resolve()
     parent = manifest.parent
@@ -250,7 +149,9 @@ def preflight(manifest, exe, output):
     selected = {card["id"] for card in spec["cards"]}
     if {card["id"] for card in validated["drafts"]} != selected:
         raise ValueError("assessed identities must equal the draft set")
-    dependencies += validate_maps(packet, spec["cards"], validated["drafts"], parent)
+    names = {card["id"]: card["name"] for card in packet["cards"]}
+    if any(card["name"] != names[card["id"]] for card in validated["drafts"]):
+        raise ValueError("draft name must equal the exact source identity")
     dependencies += [manifest, packet_path, freshness_path, draft_path]
     dependencies += [Path(card["path"]) for card in validated["drafts"]]
     dependencies += [located(parent, p) for p in spec.get("dependencies", [])]
@@ -408,11 +309,6 @@ def main():
     p.add_argument("--out", type=Path, required=True)
     p = sub.add_parser("candidate-list")
     p.add_argument("--directory", type=Path, required=True)
-    p = sub.add_parser("map-scaffold")
-    p.add_argument("--typed", type=Path, required=True)
-    p.add_argument("--source", type=Path, required=True)
-    p.add_argument("--test", action="append", default=[])
-    p.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     if args.action == "preflight":
         result = preflight(args.manifest, args.exe.resolve(), args.out)
@@ -433,15 +329,6 @@ def main():
     elif args.action == "candidate-list":
         result = {"candidates": [candidate_status(read(p)) for p in sorted(args.directory.glob("*.json"))],
                   "semantic_approval": False}
-    elif args.action == "map-scaffold":
-        if args.out.resolve().is_relative_to((args.repo / "tricerules/tricerules-cards/data").resolve()):
-            raise ValueError("scaffolds must stay outside embedded card data")
-        mapping, catalogue = map_scaffold(read(args.typed), read(args.source), args.test)
-        args.out.mkdir(parents=True, exist_ok=False)
-        write(args.out / "review-map.json", mapping)
-        write(args.out / "typed-paths.json", {"paths": catalogue, "typed_sha256": sha(args.typed),
-                                            "source_sha256": sha(args.source), "semantic_approval": False})
-        result = {"directory": str(args.out), "semantic_approval": False}
     else:
         phases = [read(p) for p in args.directory.glob("*.json")]
         result = {"phases": sorted(phases, key=lambda p: p["started_at"]),

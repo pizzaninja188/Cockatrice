@@ -1,5 +1,4 @@
 // Oracle and rulings checked 2026-09-22 against pinned Scryfall oracle 33fff722-5cc5-4d0e-b788-166b3edb1223; no card-specific rulings.
-// Reviewed direct-RON mapping: authoring/review-maps/hopeful_vigil.json.
 // WhenSelfDies observes any permanent moving from battlefield to graveyard.
 (
   id: "hopeful_vigil",

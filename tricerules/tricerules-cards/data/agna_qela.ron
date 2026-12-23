@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle 22d0a848-2126-48f0-9050-38daaf93b1d0.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and review packet evidence live under authoring/review-maps and build/direct-ron.
 // CR 614.1c/d: the entered-tapped replacement is evaluated against the proposed entry, so
 // lands entering at the same time do not count as basic lands already controlled. CR 121.1
 // (draw) and CR 701.9 (discard) for the loot ability.

@@ -10,7 +10,6 @@ use std::path::{Path, PathBuf};
 pub mod batch;
 pub mod identity;
 pub mod presentation_audit;
-pub mod review;
 pub mod scaffold;
 pub mod source;
 
@@ -328,7 +327,7 @@ pub fn exact_source<'a>(cards: &'a [Value], name: &str) -> Result<&'a Value, Str
     Ok(selected[0])
 }
 
-pub fn clone_draft(text: &str, source: &Value) -> Result<(String, Value), String> {
+pub fn clone_draft(text: &str, source: &Value) -> Result<String, String> {
     let mut raw = raw_card(text)?;
     if raw.layout != Layout::Normal || source_layout(source)?.layout != Layout::Normal {
         return Err("clone supports single-face cards only; use scaffold for other layouts".into());
@@ -345,7 +344,7 @@ pub fn clone_draft(text: &str, source: &Value) -> Result<(String, Value), String
         .collect::<Vec<_>>()
         .join("_")
         .to_ascii_lowercase();
-    raw.face_id = CardFaceId::new(face_id.clone())?;
+    raw.face_id = CardFaceId::new(face_id)?;
     raw.mana_cost = ManaCost::parse(
         source["mana_cost"]
             .as_str()
@@ -395,13 +394,7 @@ pub fn clone_draft(text: &str, source: &Value) -> Result<(String, Value), String
     let serialized = serialized
         .strip_suffix(')')
         .ok_or("unexpected RON serialization")?;
-    let draft = format!("// AUTHORING_SCAFFOLD: copied mechanics are NOT reviewed.\n// MECHANICS UNRESOLVED: review every source difference, self-reference and presentation line.\n{undefined}{serialized}    __mechanics_unresolved: true,\n    __presentation_review_unresolved: true,\n)\n");
-    let lines = crate::external_oracle_lines(source["oracle_text"].as_str().unwrap_or(""));
-    let spans: Vec<_> = lines.iter().enumerate().map(|(index, _)| json!({"face_id":face_id,"start_line":index+1,"end_line":index+1,"typed_paths":[]})).collect();
-    Ok((
-        draft,
-        json!({"format_version":1,"oracle_id":source["oracle_id"],"spans":spans,"semantic_fixtures":[],"complete_definition_review_confirmed":false}),
-    ))
+    Ok(format!("// AUTHORING_SCAFFOLD: copied mechanics are NOT reviewed.\n// MECHANICS UNRESOLVED: review every source difference, self-reference and presentation line.\n{undefined}{serialized}    __mechanics_unresolved: true,\n    __presentation_review_unresolved: true,\n)\n"))
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -647,7 +640,7 @@ mod tests {
             .contains("single-face"));
         source["layout"] = json!("normal");
         source["color_indicator"] = json!(["U", "R"]);
-        let (draft, _) = clone_draft(raw, &source).unwrap();
+        let draft = clone_draft(raw, &source).unwrap();
         assert!(draft.contains("// Source power: \"*\""), "{draft}");
         assert!(draft.contains("power: None"), "{draft}");
         assert!(draft.contains("toughness: Some(2)"), "{draft}");
@@ -669,10 +662,8 @@ mod tests {
     fn clone_resets_review_and_preserves_copied_mechanics() {
         let raw = r#"(id:"divination",name:"Divination",face_id:"divination",mana_cost:"{2}{U}",types:["Sorcery"],spell_effect:[Draw(count:2)])"#;
         let source = serde_json::json!({"name":"Test Draw", "oracle_id":"test-id", "layout":"normal", "mana_cost":"{3}{U}", "type_line":"Sorcery", "oracle_text":"Draw three cards."});
-        let (draft, map) = clone_draft(raw, &source).unwrap();
+        let draft = clone_draft(raw, &source).unwrap();
         assert!(draft.contains("MECHANICS UNRESOLVED"));
-        assert_eq!(map["complete_definition_review_confirmed"], false);
-        assert_eq!(map["semantic_fixtures"], serde_json::json!([]));
         assert!(crate::registry::from_authoring_draft(&draft).is_err());
         let reviewed = draft
             .lines()
@@ -701,7 +692,7 @@ mod tests {
         let raw = r#"(id:"divination",name:"Divination",face_id:"divination",mana_cost:"{2}{U}",types:["Sorcery"],spell_effect:[Draw(count:2)])"#;
         let source = serde_json::json!({"name":"Test Draw", "oracle_id":"test-id", "layout":"normal", "mana_cost":"{3}{U}", "type_line":"Sorcery", "oracle_text":"Draw three cards."});
         let original = raw_card(raw).unwrap();
-        let (draft, _) = clone_draft(raw, &source).unwrap();
+        let draft = clone_draft(raw, &source).unwrap();
 
         assert!(draft.contains("// MECHANICS UNRESOLVED"));
         assert!(draft.contains("// AUTHORING_SCAFFOLD"));

@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle ff8fb796-af5d-4d64-ab3c-7f2469dfa6bf.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 (
   id: "wildheart_invoker",
   name: "Wildheart Invoker",

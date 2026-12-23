@@ -1,6 +1,5 @@
 // Oracle and rulings checked 2026-09-20 against pinned Scryfall oracle ce7582a2-e014-41fb-8753-00d29cffc81a.
-// Handwritten typed definition promoted through the reviewed direct-RON path (#338);
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
+// Handwritten typed definition (#338).
 (
   id: "lys_alana_dignitary",
   name: "Lys Alana Dignitary",

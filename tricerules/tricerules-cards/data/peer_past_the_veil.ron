@@ -2,8 +2,7 @@
 // (oracle-cards.jsonl.gz). Scryfall rulings were unreachable (HTTP 403); behavior follows CR.
 // CR 701.9 (discard), 608.2c ("then": the discard completes before X is counted), 205.2a and
 // 608.2h (card types among graveyard cards counted as the draw resolves), 608.2n (this spell is
-// not yet in the graveyard) and 121.2 (draw). Reviewed direct-RON mapping:
-// authoring/review-maps/peer_past_the_veil.json.
+// not yet in the graveyard) and 121.2 (draw).
 (
   id: "peer_past_the_veil",
   name: "Peer Past the Veil",

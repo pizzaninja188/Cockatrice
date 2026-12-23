@@ -1,6 +1,5 @@
 // Oracle and rulings checked 2026-09-20 against pinned Scryfall oracle b23dc81d-01bb-4bf0-9932-5d32a6b22cf7.
-// Handwritten typed definition promoted through the reviewed direct-RON path (#359);
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
+// Handwritten typed definition (#359).
 (
   id: "explosive_derailment",
   name: "Explosive Derailment",

@@ -25,12 +25,16 @@ function Write-Batch {
 }
 Write-Batch
 Invoke-Draft $true
-Import-Module (Join-Path $repo 'scripts/card-evidence.psm1') -Force
 $artifact = & (Join-Path $repo 'scripts/run-quiet-command.ps1') -Label 'Draft runner artifact' `
     -WorkingDirectory (Join-Path $repo 'tricerules') -Executable cargo `
     -ArgumentList @('test','--quiet','-p','tricerules-core','--features','authoring','--test','scenario','--no-run','--message-format=json') -AsResultObject
 if ($artifact.ExitCode -ne 0) { Get-Content $artifact.LogPath | Out-Host; exit $artifact.ExitCode }
-$binary = (Get-CardEvidenceExecutables @(Get-Content $artifact.LogPath) @('scenario'))['scenario']
+# Cargo's JSON stream may be interleaved with human-readable diagnostics.
+$binary = @(Get-Content $artifact.LogPath | Where-Object { $_.StartsWith('{') } | ForEach-Object { $_ | ConvertFrom-Json } |
+    Where-Object { $_.reason -eq 'compiler-artifact' -and $_.target.name -ceq 'scenario' -and $_.executable } |
+    ForEach-Object { [string] $_.executable })
+if ($binary.Count -ne 1) { throw "Expected one scenario test binary, got $($binary.Count)." }
+$binary = $binary[0]
 $hash = (Get-FileHash -LiteralPath $binary).Hash
 $stamp = (Get-Item -LiteralPath $binary).LastWriteTimeUtc
 [IO.File]::WriteAllText($draft,$ron.Replace('count:2','count:3'))

@@ -1,5 +1,4 @@
 // Oracle and four card-specific rulings checked 2026-09-22 against pinned Scryfall oracle 2c53a913-8a99-4a15-9c47-e79af026dc05.
-// Reviewed direct-RON mapping: authoring/review-maps/skybeast_tracker.json.
 // Cast-spell mana value includes announced X; a copied spell is not cast.
 (
   id: "skybeast_tracker",

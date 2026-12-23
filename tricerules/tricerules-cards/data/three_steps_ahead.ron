@@ -1,6 +1,5 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle 282dfeaa-6243-4f92-838a-5cb54fa85184.
-// Handwritten typed definition promoted through the reviewed direct-RON path (#359);
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
+// Handwritten typed definition (#359).
 // Spree: choose one or more additional mana costs; modes resolve in printed order, cannot repeat,
 // and mode-local targeting is ignored for unchosen modes (2024-04-12 rulings).
 (

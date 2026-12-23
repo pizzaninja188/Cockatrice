@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-22 against pinned Scryfall oracle 470c16c5-b078-47f5-89b0-42991e1f7157.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // CR 603.4/700.11 (an intervening-if condition) and CR 513.1/603.2b (the end-step trigger).
 (
   id: "sami,_ships_engineer",

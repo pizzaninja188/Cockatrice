@@ -18,7 +18,7 @@ path; a missing card file alone does not.
 | Tool arguments and fixture boundaries | [Workbench reference](../tricerules/tricerules-cards/authoring/BATCH-WORKBENCH.md) |
 | Independent semantic review | [Reviewer contract](CARD-REVIEW.md) |
 
-Keep one concise record with exact source/rulings, copy-from definition/map, relevant test assertions,
+Keep one concise record with exact source/rulings, copy-from definition, relevant test assertions,
 differences and acceptance command. Supply those paths directly in a handoff instead of making each
 worker rediscover them. Reuse dependency-fresh sources, candidate decisions, checks and prior review
 for unchanged content; refresh affected evidence when its inputs or assumptions change. Packets retain
@@ -32,18 +32,19 @@ incomplete and retain review sentinels until reviewed.
 ## Routine cards: reuse first
 
 1. Confirm exact corpus identity, current registration and live ownership; reuse valid saved decisions
-   and source/rulings. Start from the closest shipped definition/map and the assertions in its tests.
+   and source/rulings. Start from the closest shipped definition and the assertions in its tests.
    Stop searching when a suitable analogue is found. Preflight is **copy from; differences; reused
    evidence; distinguishing tests; gaps**, recorded once rather than in a separate dossier.
-2. Adapt the definition/map, preserving its valid primitive-list or Program form unless the new
-   semantics require a change. Check copied identity, quantities, costs, player/target scope,
+2. Adapt the definition, preserving its valid primitive-list or Program form unless the new
+   semantics require a change. Let `clone` or `scaffold`
+   fill the printed fields; never type them. Check quantities, costs, player/target scope,
    ordering, choices, tokens, presentation and source comments. Reuse shared actual-card scenarios
    with independent expected outcomes; add focused coverage for differences and prove intended red
    before implementation, then green. Every clause and relevant illegal path still needs asserted
    execution evidence for the new card. Read related APIs only where the analogue/tests leave a gap;
    do not audit unrelated cards, reload whole API files or migrate an analogue as preparation.
 3. Prepare compatible ready cards together using the verification guide: format, focused tests,
-   lint, structural evidence and metadata. Reuse unchanged passing prechecks.
+   lint, card identity and metadata. Reuse unchanged passing prechecks.
 4. Freeze explicit intended paths/evidence. Obtain independent inspection-only semantic review.
    Correct material findings and review affected deltas when prior assumptions remain valid.
    Formatting, clerical fixes and a planned passing final gate do not trigger another review;

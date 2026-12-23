@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-22 against pinned Scryfall oracle b2252471-01ca-4d58-aa99-4ab0aa5eae12.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // CR 702.10 (haste), CR 702.108 (prowess), and CR 601.2f: the reduction applies only to the
 // generic component of the controller's instant and sorcery spells.
 (

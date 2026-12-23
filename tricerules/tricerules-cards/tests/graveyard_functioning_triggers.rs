@@ -256,7 +256,7 @@ fn persistent_marshstalker_maps_its_printed_lines() {
 
 #[test]
 fn battlefield_triggers_keep_their_serialized_shape() {
-    // Review maps read typed paths from the serialized faces: the default zone is omitted.
+    // The serialized shape is stable: the default zone is omitted.
     let registry = tricerules_cards::registry::global();
     let trigger = |id: &str| {
         ron::to_string(&registry.get(id).expect("registered").faces[0].triggered_abilities[0])

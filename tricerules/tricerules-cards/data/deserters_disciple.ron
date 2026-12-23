@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle 73ca3132-d849-4cf9-beba-75ba09789332.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // 2025-10-02 rulings: the power bound is revalidated as the ability resolves (CR 608.2b), so a
 // target whose power rises above 2 before resolution makes the ability resolve with no effect.
 (

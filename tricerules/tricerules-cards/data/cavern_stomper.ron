@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-22 against pinned Scryfall oracle 94657522-9977-4d2b-8eb6-f1e64e82cd0f.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // CR 603.6a (entry trigger), CR 701.22 (scry), and CR 509.1b/611.2c (a resolved evasion
 // restriction does not undo blocks already declared; 2023-11-10 rulings).
 (

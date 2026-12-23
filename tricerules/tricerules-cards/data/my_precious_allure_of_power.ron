@@ -1,6 +1,5 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle 2e728381-6db0-4c66-883d-82d718fef833.
-// Handwritten typed definition promoted through the reviewed direct-RON path (#338);
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
+// Handwritten typed definition (#338).
 // The Adventure face is cast using only its alternative characteristics; if it resolves it is
 // exiled and may later be cast as the permanent face (fetched rulings reviewed 2026-09-21).
 (

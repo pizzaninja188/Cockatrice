@@ -27,7 +27,7 @@ history; they impose no workflow, measurement or catalogue-maintenance steps.
 
 Record each status independently. Use `Unassessed` when the evidence has not been reviewed. Explain
 partial or unsupported cases precisely; absence of an index entry also means unassessed, not
-unsupported. Do not promote a claim because an enum, recipe, card definition, review map, or test
+unsupported. Do not promote a claim because an enum, recipe, card definition, or test
 name exists by itself.
 
 ## Entry contract
@@ -43,7 +43,7 @@ Every entry keeps the template's headings and fields. In particular, it records:
 - exact behavior and composition, prerequisites, boundaries, and near misses;
 - separate runtime-support and generator-recognition statuses, with typed symbols and role-labeled
   implementation references;
-- shipped card IDs, definition links, and review-map links that demonstrate the claim;
+- shipped card IDs and definition links that demonstrate the claim;
 - exact semantic test identities, file/function anchors, and the behavior each test actually
   covers, using the checklist's `Exercised`, `N/A`, or `Fixture-blocked` classifications;
 - presentation prerequisites, or a reasoned statement that none apply; and
@@ -51,22 +51,20 @@ Every entry keeps the template's headings and fields. In particular, it records:
 
 Write implementation and test references as repository-relative paths with forward slashes. For
 their anchors, use `path#ExactSymbol`. For each semantic test, include both the exact Cargo test
-identity (the target/module/test form used by the test runner or review map) and its file/function
+identity (the target/module/test form used by the test runner) and its file/function
 anchor. For example, Divination is recorded as
 `scenario spell_effects::cast_divination_draws_two_cards` plus
 `tricerules/tricerules-core/tests/scenario/spell_effects.rs#cast_divination_draws_two_cards`.
 Keep paths and symbols exact so the optional lightweight checker can verify references and locate
-symbols. Link to card definitions and review maps with ordinary Markdown links relative to the entry
-file.
-List every implementation, card, review-map, presentation, and test path that supports the entry's
+symbols. Link to card definitions with ordinary Markdown links relative to the entry file.
+List every implementation, card, presentation, and test path that supports the entry's
 claims under **Reviewed paths**. The optional checker can warn when those paths changed after the
 entry's explicit reviewed revision; a warning requests review and does not decide semantic support.
 
 Use repository links to the existing [card authoring guide](../CARD-AUTHORING.md),
-[dependency report contract](../DEPENDENCY-REPORT.md),
-[card identity catalog](../../../CARDS.md), and existing
-[review maps](../review-maps/). For example, the Divination review map links its typed path and
-semantic fixture to the [Divination definition](../../data/divination.ron) and the
+[dependency report contract](../DEPENDENCY-REPORT.md) and
+[card identity catalog](../../../CARDS.md). For example, link the
+[Divination definition](../../data/divination.ron) and its
 [scenario test](../../../tricerules-core/tests/scenario/spell_effects.rs). These sources remain
 authoritative for their respective content; the index points to them instead of copying them.
 
@@ -103,7 +101,7 @@ engine behavior, or verification gates.
 ## Entry maintenance and scope
 
 When relying on an entry, inspect material changes to its behavior boundary, implementation,
-generator route, or supporting card, review-map, test, or presentation evidence. Correct or qualify
+generator route, or supporting card, test, or presentation evidence. Correct or qualify
 stale claims found during that work before relying on them. A freshness warning for an entry in use
 is a prompt to inspect the reported path diffs: retain the claim only when the reviewed evidence still
 supports it, and narrow the behavior or downgrade a status when it does not. Update **Reviewed
@@ -136,11 +134,11 @@ containing the script. Exit code 0 means the catalogue structure and checked ref
 exit code 1 reports structural or reference errors. Freshness warnings do not assert support or
 readiness and do not fail an otherwise valid catalogue.
 
-The default pass reads local Markdown, RON, JSON, and source text only. It checks required headings
+The default pass reads local Markdown, RON, and source text only. It checks required headings
 and fields, IDs and statuses, local link targets, cited-path coverage by **Reviewed paths**, card IDs
-against linked RON definitions, and exact semantic test IDs against linked review maps. It also
+against linked RON definitions, and the form of each semantic test ID. It also
 checks that referenced symbols and test functions appear in their cited source files. These are
-small lexical checks, not general Markdown, RON, JSON-schema, or Rust parsers; they do not compile or
+small lexical checks, not general Markdown, RON, or Rust parsers; they do not compile or
 run tests, establish that Cargo exposes an exact test identity, prove test assertions, or determine
 semantic support.
 

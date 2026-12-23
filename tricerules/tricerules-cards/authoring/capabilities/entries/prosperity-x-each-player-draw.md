@@ -39,9 +39,8 @@
 
 ## Shipped card evidence
 
-- `prosperity` — definition: [Prosperity](../../../data/prosperity.ron) — review map:
-  [map](../../review-maps/prosperity.json).
-- **Whole-card readiness:** `Unassessed` in this index pass. The linked map records prior complete-definition review; this entry assesses only X group draw.
+- `prosperity` — definition: [Prosperity](../../../data/prosperity.ron).
+- **Whole-card readiness:** `Unassessed` in this index pass. This entry assesses only X group draw.
 
 ## Semantic test coverage
 
@@ -62,7 +61,6 @@
 - **Reviewed revision:** `34bb8f7ccaee20e69ae3d0c90dde65edaf23f76b`.
 - **Reviewed paths:**
   - `tricerules/tricerules-cards/data/prosperity.ron`
-  - `tricerules/tricerules-cards/authoring/review-maps/prosperity.json`
   - `tricerules/tricerules-core/tests/scenario/deck_coverage_prosperity.rs`
   - `tricerules/tricerules-card-model/src/primitives/effects.rs`
   - `tricerules/tricerules-cards/src/registry.rs`

@@ -1,6 +1,5 @@
 // Oracle and rulings checked 2026-09-20 against pinned Scryfall oracle b63e5518-61f3-4cde-a799-5f3ee6aba70b.
-// Handwritten typed definition promoted through the reviewed direct-RON path (#338);
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
+// Handwritten typed definition (#338).
 (
   id: "mudbutton_cursetosser",
   name: "Mudbutton Cursetosser",

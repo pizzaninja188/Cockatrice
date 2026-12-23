@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle ed5d6aba-0b8d-48b3-a84c-618f45fb67b1.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 (
   id: "epic_downfall",
   name: "Epic Downfall",

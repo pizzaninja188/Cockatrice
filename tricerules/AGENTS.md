@@ -18,7 +18,9 @@ Game start is gated on `ValidateDeck`. An unimplemented mainboard card blocks ru
 ## Card authoring
 
 Follow [the execution path](../docs/AUTHORING-WORKFLOW.md). Routine cards default to adapting the
-closest shipped definition, map and relevant test assertions. Retain its valid representation;
+closest shipped definition and relevant test assertions. Never type a printed field (name, layout,
+mana cost, types, power/toughness, loyalty, defense, color indicator): `card-author` fills them from the
+pinned Scryfall file, and the identity check rejects any difference. Retain its valid representation;
 investigate semantic differences rather than rediscovering unchanged APIs. Use
 [the authoring reference](tricerules-cards/authoring/CARD-AUTHORING.md) for those differences,
 unfamiliar source/authority/tier rules, or a concrete capability gap. Do not reread its opening

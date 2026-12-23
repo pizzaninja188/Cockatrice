@@ -57,12 +57,12 @@
 
 ## Shipped card evidence
 
-- `astral_cornucopia` — definition: [Astral Cornucopia](../../../data/astral_cornucopia.ron) — review map: [map](../../review-maps/astral_cornucopia.json).
+- `astral_cornucopia` — definition: [Astral Cornucopia](../../../data/astral_cornucopia.ron).
   Oracle ID `1bc42024-52da-4d93-8b47-544f0a4a72a1`; one normal Artifact face, cost `{X}{X}{X}`,
   colorless, no power/toughness. It appears in Atraxa's pinned mainboard-plus-commander map;
   Moxfield section data was unavailable, so mainboard placement is inferred from the nonlegendary
   artifact identity.
-- Oracle source spans in the review map: face line 1 is the X Charge-counter entry clause; face
+- Oracle lines: face line 1 is the X Charge-counter entry clause; face
   line 2 is the tap, choose-a-color, one mana per Charge counter clause. The [Scryfall printing](https://scryfall.com/card/soc/342/astral-cornucopia)
   and its [rulings](https://api.scryfall.com/cards/15175742-11ae-4819-a5bd-412084b0b686/rulings) were checked; the
   2014-02-01 ruling is relevant to X payment/entry and mana-ability timing.
@@ -104,7 +104,6 @@
 - **Reviewed revision:** `944c1aab61457df53c4282128036abcd4d21db1b`.
 - **Reviewed paths:**
   - `tricerules/tricerules-cards/data/astral_cornucopia.ron`
-  - `tricerules/tricerules-cards/authoring/review-maps/astral_cornucopia.json`
   - `tricerules/tricerules-card-model/src/primitives/abilities.rs`
   - `tricerules/tricerules-card-model/src/primitives/effects.rs`
   - `tricerules/tricerules-card-model/src/primitives/presentation.rs`

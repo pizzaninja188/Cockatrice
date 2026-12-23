@@ -30,7 +30,7 @@ function Get-VerificationInputSnapshot {
     }
     # The card build script enumerates RON from disk, including ignored files. Tests may
     # likewise read ignored fixture/source files under these directories.
-    $directories = @('tricerules/tricerules-cards/data', 'tricerules/tricerules-cards/authoring/review-maps')
+    $directories = @('tricerules/tricerules-cards/data')
     $workspace = Join-Path $repo 'tricerules'
     if (Test-Path -LiteralPath $workspace -PathType Container) {
         foreach ($package in Get-ChildItem -LiteralPath $workspace -Directory -Force) {
@@ -194,45 +194,39 @@ function Get-RoutineRonPlan {
     foreach ($path in @('tricerules/CARDS.md', 'tricerules/tricerules-cards/presentation/oracle_fingerprints.tsv',
             'tricerules/tricerules-cards/presentation/oracle_fragments.tsv',
             'tricerules/tricerules-cards/authoring/partial-cards.tsv', 'tricerules/tricerules-cards/authoring/presentation-exceptions.tsv')) { $null = $allowed.Add($path) }
-    $tests = [Collections.Generic.List[object]]::new()
-    $seenTests = @{}
+    # Leaf test modules that already existed. Changed ones may ride along; a scenario module that
+    # names a changed card, or changed itself, is executed whole.
+    $scenarioModules = @{}
+    foreach ($path in $after.Keys) {
+        if ($path -cnotmatch '^tricerules/(tricerules-core/tests/scenario|tricerules-cards/tests)/([A-Za-z0-9_]+)\.rs$') { continue }
+        $directory = $Matches[1]; $module = $Matches[2]
+        if ($module -match '(?i)(helper|common|fixture)' -or -not $before.ContainsKey($path) -or -not $listed[$path]) { continue }
+        $null = $allowed.Add($path)
+        if ($directory -ceq 'tricerules-core/tests/scenario') {
+            $scenarioModules[$module] = [IO.File]::ReadAllText((Join-Path $Repository $path))
+        }
+    }
+    $selected = [Collections.Generic.SortedSet[string]]::new([StringComparer]::Ordinal)
+    foreach ($path in $changed) {
+        if ($path -cmatch '^tricerules/tricerules-core/tests/scenario/([A-Za-z0-9_]+)\.rs$' -and $scenarioModules.ContainsKey($Matches[1])) {
+            $null = $selected.Add($Matches[1])
+        }
+    }
     foreach ($card in $cards) {
         $ron = "tricerules/tricerules-cards/data/$card.ron"
-        $map = "tricerules/tricerules-cards/authoring/review-maps/$card.json"
         $null = $allowed.Add($ron)
-        $null = $allowed.Add($map)
-        if (-not $after.ContainsKey($map) -or -not $listed[$map]) { throw "Missing or ignored review map for $card." }
-        $definition = Get-Content -LiteralPath (Join-Path $Repository $map) -Raw | ConvertFrom-Json
-        if ($definition.complete_definition_review_confirmed -isnot [bool] -or -not $definition.complete_definition_review_confirmed) { throw "Unconfirmed review map for $card." }
-        if ($definition.PSObject.Properties.Name -notcontains 'tokens' -or @($definition.tokens).Count -ne 0) { throw "Shared token dependencies require the full gate: $card" }
-        if (-not @($definition.semantic_fixtures).Count) { throw "Missing semantic fixtures for $card." }
-        $scenario = $false
-        foreach ($fixture in $definition.semantic_fixtures) {
-            $reference = [string]$fixture.test
-            if ($reference -cmatch '^scenario ([A-Za-z0-9_]+)::([A-Za-z0-9_]+(?:::[A-Za-z0-9_]+)*)$') {
-                $module = $Matches[1]; $package = 'tricerules-core'; $target = 'scenario'; $name = "$module`::$($Matches[2])"
-                $path = "tricerules/tricerules-core/tests/scenario/$module.rs"
-                $scenario = $true
-            }
-            elseif ($reference -cmatch '^(batch_registry|deck_registry|generated_registry|mechanic_registry|standard_registry)::([A-Za-z0-9_]+)::([A-Za-z0-9_]+(?:::[A-Za-z0-9_]+)*)$') {
-                $target = $Matches[1]; $module = $Matches[2]; $name = "$module`::$($Matches[3])"; $package = 'tricerules-cards'
-                $path = "tricerules/tricerules-cards/tests/$module.rs"
-            }
-            else { throw "Unsupported semantic fixture for $card`: $reference" }
-            if ($module -match '(?i)(helper|common|fixture)') { throw "Shared test helper requires the full gate: $path" }
-            if (-not $after.ContainsKey($path)) { throw "Missing referenced leaf test module: $path" }
-            if (-not $before.ContainsKey($path)) { throw "A new test module requires the full gate: $path" }
-            $null = $allowed.Add($path)
-            $key = "$package|$target|$name"
-            if (-not $seenTests.ContainsKey($key)) {
-                $seenTests[$key] = $true
-                $tests.Add([pscustomobject]@{ Package = $package; Target = $target; Name = $name })
-            }
-        }
-        if (-not $scenario) { throw "A referenced actual-card scenario is required for $card." }
+        $definition = [IO.File]::ReadAllText((Join-Path $Repository $ron))
+        if ($definition -cmatch '\bCreate[A-Za-z]*Token') { throw "Shared token dependencies require the full gate: $card" }
+        # File names drop characters that card IDs keep, so read the ID from the definition.
+        if ($definition -cnotmatch '(?m)^\s*\(?\s*id:\s*"((?:[^"\\]|\\.)+)"') { throw "Could not read the card ID of $card." }
+        $literal = '"' + $Matches[1] + '"'
+        $modules = @($scenarioModules.Keys | Where-Object { $scenarioModules[$_].Contains($literal) })
+        if (-not $modules.Count) { throw "No existing scenario module names $card; run the full gate." }
+        foreach ($module in $modules) { $null = $selected.Add($module) }
     }
+    $tests = @($selected | ForEach-Object { [pscustomobject]@{ Package = 'tricerules-core'; Target = 'scenario'; Name = "$_`::" } })
     foreach ($path in $changed) {
         if (-not $allowed.Contains($path)) { throw "Change requires the full gate: $path" }
     }
-    [pscustomobject]@{ Cards = @($cards.ToArray()); Tests = @($tests.ToArray()); ChangedPaths = @($changed) }
+    [pscustomobject]@{ Cards = @($cards.ToArray()); Tests = $tests; ChangedPaths = @($changed) }
 }

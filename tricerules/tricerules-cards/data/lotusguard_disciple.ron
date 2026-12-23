@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-22 against pinned Scryfall oracle 1139ee31-cb6e-4ae6-a08b-252c46b2db97.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // CR 702.9 (flying), CR 603.6a (entry trigger), CR 702.15 (lifelink), CR 702.12 (indestructible),
 // and CR 611.2c (until-end-of-turn keyword grant).
 (

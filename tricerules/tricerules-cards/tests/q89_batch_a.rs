@@ -239,7 +239,7 @@ const PUMPS: &[PumpCase] = &[
     },
     PumpCase {
         // Engine slugify keeps the printed hyphen, so the card id keeps it too while the
-        // face id (and the review map span) use canonical snake_case.
+        // face id uses canonical snake_case.
         id: "ghor-clan_bloodscale",
         face_id: "ghor_clan_bloodscale",
         name: "Ghor-Clan Bloodscale",

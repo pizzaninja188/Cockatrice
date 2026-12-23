@@ -63,9 +63,8 @@ class AuthoringWorkflow(unittest.TestCase):
                   "--bulk", self.bulk, "--out", out)
         draft = (out / "authoring_trial.draft.ron").read_text()
         self.assertIn("__mechanics_unresolved", draft)
-        review = json.loads((out / "authoring_trial.json").read_text())
-        self.assertFalse(review["complete_definition_review_confirmed"])
-        self.assertEqual(review["semantic_fixtures"], [])
+        self.assertEqual(sorted(path.name for path in out.iterdir()),
+                         ["authoring_trial.draft.ron", "differences.json", "source.json"])
         diff = json.loads((out / "differences.json").read_text())
         self.assertIn("oracle_text", [row["field"] for row in diff["source_differences"]])
         self.call("clone", "--from", "divination", "--name", "Authoring Trial",
@@ -217,7 +216,7 @@ class AuthoringWorkflow(unittest.TestCase):
         batch.write_text(json.dumps(dict(drafts=["trial.ron"], rows=[row])))
         self.call("validate-batch", "--batch", batch, ok=False)
 
-    def test_preflight_integration_binds_maps_rows_source_and_freshness(self):
+    def test_preflight_integration_binds_rows_source_and_freshness(self):
         names = self.root / "names.txt"
         names.write_text("Authoring Trial\n")
         prepared = self.root / "prepared"
@@ -226,10 +225,8 @@ class AuthoringWorkflow(unittest.TestCase):
         rows = [dict(family="draw", card="authoring_trial", mana=[0,1,0,0,0,3], surface="spell", recipient=0, count=3, food=0)]
         (self.root / "drafts.json").write_text(json.dumps(dict(drafts=["trial.ron"], rows=rows)))
         (self.root / "rulings.json").write_text('{"object":"list","data":[]}')
-        mapping = dict(format_version=1, oracle_id="trial", spans=[dict(face_id="authoring_trial", start_line=1, end_line=1, typed_paths=["/faces/0/spell_effect/0"])])
-        (self.root / "map.json").write_text(json.dumps(mapping))
         card = dict(id="authoring_trial", route="reuse_only", differences="Divination quantity differs",
-                    rulings="rulings.json", review_map="map.json", clauses=[dict(face=0, line=1, row_indices=[0], tests=[])],
+                    rulings="rulings.json", clauses=[dict(face=0, line=1, row_indices=[0], tests=[])],
                     interactions={k: "Checked: unchanged analogue" for k in ("timing","simultaneous","identity","choices","costs","targets","tokens","presentation","client")})
         assessment = dict(version=1, packet="prepared/packet.json", freshness="prepared/dependencies.json", draft_batch="drafts.json", cards=[card])
         manifest = self.root / "assessment.json"

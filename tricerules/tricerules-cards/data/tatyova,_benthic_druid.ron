@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle 0715e860-3b3b-4331-9718-207973e94fee.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 (
   id: "tatyova,_benthic_druid",
   name: "Tatyova, Benthic Druid",

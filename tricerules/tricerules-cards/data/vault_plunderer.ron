@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle 80e5d768-cc1f-48f8-b0fe-ed974e4d1a56.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 (
   id: "vault_plunderer",
   name: "Vault Plunderer",

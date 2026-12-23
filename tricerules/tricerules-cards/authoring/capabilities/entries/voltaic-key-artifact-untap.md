@@ -48,13 +48,10 @@
 
 ## Shipped card evidence
 
-- `voltaic_key` — definition: [Voltaic Key](../../../data/voltaic_key.ron) — review map:
-  [map](../../review-maps/voltaic_key.json).
-- `clock_of_omens` — definition: [Clock of Omens](../../../data/clock_of_omens.ron) — review
-  map: [map](../../review-maps/clock_of_omens.json).
-- **Whole-card readiness:** Voltaic Key remains `Unassessed` in this index pass. Clock of Omens has
-  a complete-definition review recorded in its linked map; this entry assesses the shared untap
-  activation and does not claim generator recognition.
+- `voltaic_key` — definition: [Voltaic Key](../../../data/voltaic_key.ron).
+- `clock_of_omens` — definition: [Clock of Omens](../../../data/clock_of_omens.ron).
+- **Whole-card readiness:** `Unassessed` in this index pass for both cards. This entry assesses the
+  shared untap activation and does not claim generator recognition.
 
 ## Semantic test coverage
 
@@ -89,10 +86,8 @@
 - **Reviewed revision:** `539f6c9038c1ceec5dbf920ce86d85c70afc9cbc`.
 - **Reviewed paths:**
   - `tricerules/tricerules-cards/data/voltaic_key.ron`
-  - `tricerules/tricerules-cards/authoring/review-maps/voltaic_key.json`
   - `tricerules/tricerules-core/tests/scenario/deck_coverage_voltaic_key.rs`
   - `tricerules/tricerules-cards/data/clock_of_omens.ron`
-  - `tricerules/tricerules-cards/authoring/review-maps/clock_of_omens.json`
   - `tricerules/tricerules-cards/tests/deck_coverage_clock_of_omens.rs`
   - `tricerules/tricerules-core/tests/scenario/deck_coverage_clock_of_omens.rs`
   - `tricerules/tricerules-card-model/src/primitives/costs.rs`
@@ -103,4 +98,4 @@
   - `tricerules/tricerules-core/src/engine/casting.rs`
   - `tricerules/tricerules-core/src/engine/targeting.rs`
   - `tricerules/tricerules-core/src/engine/resolution/misc.rs`
-- **Review note:** Clock's definition, review map, registry test, and scenarios were reviewed against this delivered revision; the root ran the focused and full Rust/CardData gates, and Sol independently approved the frozen patch. No GUI acceptance is claimed.
+- **Review note:** Clock's definition, registry test, and scenarios were reviewed against this delivered revision; the root ran the focused and full Rust/CardData gates, and Sol independently approved the frozen patch. No GUI acceptance is claimed.

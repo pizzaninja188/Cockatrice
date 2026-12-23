@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle dfc1dc36-0cc2-47cc-b0dd-1cc7c31057aa.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // 2024-07-26 ruling: if the target is illegal at resolution the whole spell does not resolve,
 // so no Food token is created (CR 608.2b).
 (

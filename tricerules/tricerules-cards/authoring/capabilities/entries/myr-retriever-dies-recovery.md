@@ -43,9 +43,8 @@
 
 ## Shipped card evidence
 
-- `myr_retriever` — definition: [Myr Retriever](../../../data/myr_retriever.ron) — review map:
-  [map](../../review-maps/myr_retriever.json).
-- **Whole-card readiness:** `Unassessed` in this index pass. The linked map records prior complete-definition review; this entry assesses the dies trigger only.
+- `myr_retriever` — definition: [Myr Retriever](../../../data/myr_retriever.ron).
+- **Whole-card readiness:** `Unassessed` in this index pass. This entry assesses the dies trigger only.
 
 ## Semantic test coverage
 
@@ -64,7 +63,6 @@
 - **Reviewed revision:** `539f6c9038c1ceec5dbf920ce86d85c70afc9cbc`.
 - **Reviewed paths:**
   - `tricerules/tricerules-cards/data/myr_retriever.ron`
-  - `tricerules/tricerules-cards/authoring/review-maps/myr_retriever.json`
   - `tricerules/tricerules-core/tests/scenario/deck_coverage_myr_retriever.rs`
   - `tricerules/tricerules-card-model/src/primitives/abilities.rs`
   - `tricerules/tricerules-card-model/src/primitives/effects.rs`

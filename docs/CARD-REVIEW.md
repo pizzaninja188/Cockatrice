@@ -11,10 +11,9 @@ does not authorize spawning agents; use the host's permitted mechanism and curre
 - Existing issue(s), if any, or the task's routine batch preflight; exact Oracle identities,
   changed paths, frozen patch path and SHA-256. A routine batch does not need an issue.
 - Pinned source/rulings, typed mappings and relevant validators/runtime consumers.
-- Existing map paths, focused test logs, exit codes, final-gate status, and known risks.
-  Include packets if already generated; do not require separate packet generation before review
-  when the source, typed definitions, maps and assertions are available. Final CardData validates
-  the complete map corpus and retains packets for audit.
+- Focused test logs, exit codes, final-gate status, and known risks. Include prepared packets if
+  already generated; do not require separate packet generation before review when the source, typed
+  definitions and assertions are available.
 - For a delta: prior reviewed patch/hash, prior verdict, exact changed paths/hunks, findings
   addressed, and which evidence remains valid or requires the root to rerun it. Preserve both
   patch versions; do not overwrite the prior artifact and ask the reviewer to reconstruct it.
@@ -42,7 +41,7 @@ and compute hashes without writing files. You may inspect supplied source/ruling
 read-only source lookups. Do not mutate files, the index, GitHub issues or other external state.
 
 Do NOT run Cargo in any mode, tests or test executables, builds, lint/format commands, verification
-scripts, generators, metadata Refresh or Check, or review-packet generation. Do not redirect output
+scripts, generators, or metadata Refresh or Check. Do not redirect output
 to files or apply/reverse-apply patches. These restrictions include commands described as
 "read-only checks" that write logs, caches, build outputs or temporary files. Do not commit or push.
 If another command is needed, give the root the exact command and the question it must resolve.

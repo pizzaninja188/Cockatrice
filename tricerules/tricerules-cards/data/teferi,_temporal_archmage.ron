@@ -3,7 +3,7 @@
 // https://magic.wizards.com/en/news/feature/commander-masters-release-notes
 // +1 reuses Sleight of Hand's exact private look (CR 121.5, 401.4, 609.3).
 // Engine fixtures cover private choices, up-to-four targeting, emblem timing/lifecycle, and use limits.
-// Commander declaration and ordinary mainboard admission are engine-setup fixtures; see the review map.
+// Commander declaration and ordinary mainboard admission are engine-setup fixtures.
 (
   id: "teferi,_temporal_archmage",
   name: "Teferi, Temporal Archmage",

@@ -35,9 +35,8 @@
 
 ## Shipped card evidence
 
-- TODO: list each exact card ID from its RON definition, with links to that definition and its
-  review map. Example format: `card_id` — definition: [file](relative/path.ron) — review map:
-  [file](relative/review-map.json).
+- TODO: list each exact card ID from its RON definition, with a link to that definition.
+  Example format: `card_id` — definition: [file](relative/path.ron).
 - **Whole-card readiness:** `Unassessed`. Record a separate `Ready`, `Partial`, or `Unassessed`
   result for each named card, with its remaining requirements. Do not infer readiness from this
   pattern's runtime or generator status.
@@ -62,7 +61,7 @@
 ## Review provenance
 
 - **Reviewed revision:** TODO. Use the full Git commit SHA for the reviewed source state.
-- **Reviewed paths:** TODO. List each repository-relative source, definition, review-map,
+- **Reviewed paths:** TODO. List each repository-relative source, definition,
   presentation, and test path that supports this entry, one per line. Use `None — unassessed` when
   no review has been performed.
 - **Review note:** TODO. Record relevant semantic decisions or limits not already captured above.

@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-22 against pinned Scryfall oracle 57f15861-82cf-4faf-827c-9bc7f4844d2a.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // CR 603.6a (entry trigger), CR 120.3 (the entry damage), and CR 702.29 (cycling is a
 // hand-zone activated ability that discards this card as a cost).
 (

@@ -1,6 +1,5 @@
 // Oracle and rulings checked 2026-09-20 against pinned Scryfall oracle 011558f3-3c23-430e-a08b-8f91238e7971.
-// Handwritten typed definition promoted through the reviewed direct-RON path (#359);
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
+// Handwritten typed definition (#359).
 (
   id: "unfortunate_accident",
   name: "Unfortunate Accident",
